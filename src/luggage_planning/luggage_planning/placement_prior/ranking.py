@@ -1,11 +1,13 @@
 """Cheap measured-volume ranking before spending bounded native tool checks."""
 import math
 import numpy as np
+from luggage_planning.placement_prior.clearance_geometry import projected_half_extents
 
 
 def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
                            geometry=None, release_gap_m=0., vertical_margin=None,
-                           approach_clearance_m=0., preserve_packing_order=False, on_hint=None):
+                           approach_clearance_m=0., preserve_packing_order=False, on_hint=None,
+                           scene_bounds=()):
     """Prioritize clear payload AABBs, retaining solver order within each group.
 
     Input volume has already passed snapshot admission. This does not authorize
@@ -33,7 +35,6 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
         dimensions = box_wdh
         projected_half = None
         if geometry is not None:
-            from luggage_description.frame_transforms import rotate_vector
             quat=(0.,0.,math.sin(yaw/2),math.cos(yaw/2))
             center,envelope_quat=geometry.conservative_pose_at_box(center,quat)
             center=np.asarray(center)
@@ -41,9 +42,7 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
             # The frozen enclosure is tool-aligned, not nominal-box-aligned.
             # Use its full pose, including the measured contact tilt. The AABB
             # is a ranking overestimate; native oriented collision stays final.
-            rotation=np.column_stack([rotate_vector(envelope_quat,axis)
-                for axis in ((1.,0.,0.),(0.,1.,0.),(0.,0.,1.))])
-            projected_half=np.abs(rotation) @ (np.asarray(dimensions)/2)
+            projected_half=projected_half_extents(dimensions,envelope_quat)
         center=center+np.array([0.,0.,release_gap_m+approach_clearance_m/2])
         width, depth, height = dimensions
         mz=margin if vertical_margin is None else vertical_margin
@@ -62,8 +61,14 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
         x0, y0, z0 = lower; x1, y1, z1 = upper
         count = (prefix[z1,y1,x1]-prefix[z0,y1,x1]-prefix[z1,y0,x1]-prefix[z1,y1,x0]
                  +prefix[z0,y0,x1]+prefix[z0,y1,x0]+prefix[z1,y0,x0]-prefix[z0,y0,x0])
-        if on_hint is not None:on_hint(candidate['candidate_id'],outside_hull,bool(count))
-        ranked.append((outside_hull, bool(count), index, candidate))
+        # Existing scene boxes already carry their frozen representation. Do
+        # not apply the O-only padding a second time to that representation.
+        scene_half=projected_half+np.array([0.,0.,approach_clearance_m/2])
+        scene_blocked=any(np.all(center+scene_half > np.asarray(low)) and
+            np.all(center-scene_half < np.asarray(high)) for low,high in scene_bounds)
+        blocked=bool(count) or scene_blocked
+        if on_hint is not None:on_hint(candidate['candidate_id'],outside_hull,blocked)
+        ranked.append((outside_hull, blocked, index, candidate))
     def key(row):
         if preserve_packing_order:
             candidate = row[3]

@@ -378,7 +378,7 @@ class JointOperationPrepareNode(Node):
             PlanningSceneComponents.ALLOWED_COLLISION_MATRIX|PlanningSceneComponents.LINK_PADDING_AND_SCALING)
         return self.static_world.admit(self._call(self.scene_client,request,deadline,'scene').scene)
 
-    def _placements(self,request,confirmed,volume,*,ranking_geometry=None):
+    def _placements(self,request,confirmed,volume,*,ranking_geometry=None,ranking_snapshot=None):
         from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
         dimensions=(request.detection.width,request.detection.depth,request.detection.height)
         mode=getattr(request,'placement_task_mode','')
@@ -408,9 +408,14 @@ class JointOperationPrepareNode(Node):
         # contact/attachment and native checks remain the motion authority.
         if ranking_geometry is None:
             ranking_geometry=freeze_geometry(dimensions,(0.,0.,dimensions[2]/2),(1.,0.,0.,0.),self.limits)
+        scene_bounds=()
+        if ranking_snapshot is not None:
+            from luggage_planning.placement_prior.clearance_geometry import scene_box_bounds
+            scene_bounds=scene_box_bounds(ranking_snapshot,pickup_object_id=self.pickup_id)
         pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
-            vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
+            vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z,
+            scene_bounds=scene_bounds)
         # Diversity selects membership; execution retains floor/depth priority.
         # The preparation cursor continues batches under the same request caps.
         return pool
@@ -477,7 +482,7 @@ class JointOperationPrepareNode(Node):
             from luggage_planning.joint_operation.candidates import centered_ranking_geometry
             ranking_geometry = centered_ranking_geometry(domain,self.limits)
             placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
-                                     ranking_geometry=ranking_geometry)
+                                     ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
             inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}

@@ -290,6 +290,10 @@ The clearance hint projects the enclosure's full transformed orientation into
 container axes, including measured contact tilt. Its dimensions are tool-aligned
 and must never be combined with the nominal box yaw. The projected AABB is a
 conservative ordering hint; it does not replace native oriented collision checks.
+The same hint also includes existing world-box geometry from the frozen private
+PlanningScene, transformed into container axes. This includes retained placed-box
+enclosures which may extend beyond the O observations. That overlay gets no new
+padding, does not alter O or remove scene objects, and remains a ranking hint.
 
 The shared production query does not use `atlas_unreachable` as a slot veto.
 The legacy `placement.hard_reject` option affects direct/offline annotation;

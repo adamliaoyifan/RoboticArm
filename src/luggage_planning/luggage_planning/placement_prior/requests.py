@@ -89,7 +89,7 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
 
 def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.05,
                          ranking_geometry=None, release_gap_m=0., vertical_margin=None,
-                         approach_clearance_m=0.):
+                         approach_clearance_m=0., scene_bounds=()):
     from luggage_packing.placement_query import placement_query
     from luggage_packing.placement_solver import retain_directed_candidates
     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
@@ -107,7 +107,7 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
             hull=normalize_descriptor(descriptor) if ranking_geometry is not None else None,
             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
             approach_clearance_m=approach_clearance_m, preserve_packing_order=True,
-            on_hint=remember_clearance)
+            on_hint=remember_clearance,scene_bounds=scene_bounds)
     candidates = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
     result = []
     for candidate in candidates:
