@@ -191,3 +191,16 @@ def test_private_scene_rejects_g_source_binding_corruption(g_case,damage):
     with pytest.raises(ValueError,match='MAP_SURFACE_VOLUME_SOURCE_MISMATCH'):
         blocked_volume_runs(volume,corrupted)
     assert_released(f,f.boundary)
+
+
+def test_static_g_map_survives_view_departure_without_restamping(g_case):
+    f = g_case
+    f.port.static_environment = True
+    _, original_volume, original_source = capture(f)
+    f.clock.now += 60_000_000_000
+    _, volume, source = capture(f)
+    assert source == original_source
+    assert volume.states == original_volume.states
+    assert source.last_integrated_stamp_ns < f.clock.now - 1_000_000_000
+    assert f.port.current(source, deadline=time.monotonic()+3.)
+    assert_released(f, f.boundary)

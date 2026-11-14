@@ -32,8 +32,14 @@ the usual index/projection integrity predicate without inventing a sensor stamp
 or observed revision. Declaration-only readers retain the original declaration
 stamp and scene time basis; elapsed sensor-age limits do not expire this initial
 condition. Clock reversal and invalidated/reset identity still refuse admission.
-After any measured update, readers enforce actual acquisition age, even when
-some cells retain declaration provenance. A source identity alone
+Incoming measured frames enforce acquisition freshness. Snapshot readers use an
+explicit `map_static_environment` policy: under the confirmed stationary-world
+premise, known cells persist when sensors look away, retaining original stamps.
+They do not expire merely because acquisition age grows. Read-token/lease TTL,
+epoch, validity generation, configuration, coverage and content checks still
+apply. Dynamic/default readers retain acquisition-age admission. New contents
+require plan recertification; reset or a known incident invalidates affected
+evidence. Persistence never invents fresh observations or free space. A source identity alone
 does not assert G full-operation launch/driver qualification.
 
 Full-depth acquisitions use `OccupancyMapStore.apply_update` with
@@ -341,7 +347,9 @@ without artificial miss accumulation. Reset removes it; it does not reinitialize
 free space. ReadCells evidence_sources distinguishes unknown, sensor, and initial
 free. Snapshot and operation-source identities retain the declaration provenance.
 A declaration-only lease is an initial condition rather than an acquisition-age
-claim; after sensor integration, the normal acquisition-age rule applies.
+claim. After sensor integration, the explicit static/dynamic reader policy above
+applies equally to O and G. Complete-operation production enables static mode;
+generic readers default to dynamic mode.
 
 The same O writer may subscribe separately to optical and LiDAR XYZ clouds.
 LiDAR keeps its physical acquisition frame, uses acquisition-stamped TF, rejects

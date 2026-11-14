@@ -598,3 +598,19 @@ later arrives. Per-cloud status retains sensor, acquisition stamp, reason and
 `tf_wait_ms`. PENDING at acquisition remains a refusal, even if attachment is
 confirmed before the queued message is processed. Timer, queue and payload
 history access run in the serialized node executor.
+
+## OCC source modes and depth cadence
+
+Complete-operation production supports `rgbd`, `lidar`, `rgbd_lidar` for either
+map owner. The historical launch argument `operation_o_sources` and runner
+`--observation-sources` select OCC inputs only; RGB-D grasp perception remains
+available in Livox-only mode. Unselected owner subscriptions are disabled.
+Each modality retains its own acquisition frame/stamp/ray origin and receipt.
+
+Depth conversion is triggered by completion of an exact image/CameraInfo pair,
+not a 0.2-second polling timer. Storage is bounded to eight messages per input;
+the newest unconsumed complete pair is converted once. Diagnostic measured rays
+on `/luggage/observation/optical_points_measured` are separate from stationary
+admission and are never subscribed by a map owner. The admitted stream still
+passes acquisition-time full-body/payload self masking. Motion refusal does not
+mean conversion failure; conversion, admission and integration rates are separate.

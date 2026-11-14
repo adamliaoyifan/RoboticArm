@@ -324,6 +324,7 @@ class PlacementPlannerNode(Node):
         self.declare_parameter("volume_observer_prefix",
                                "/uld_occ_observer")
         self.declare_parameter("volume_max_age_ms", 1000)
+        self.declare_parameter("map_static_environment", False)
         # Zero inherits the exact owner configuration; a positive legacy override
         # is only a consistency assertion and cannot change the received grid.
         self.declare_parameter("volume_observer_resolution", 0.0)
@@ -795,11 +796,12 @@ class PlacementPlannerNode(Node):
         prefix = str(self.get_parameter(prefix_name).value)
         age = int(self.get_parameter("volume_max_age_ms").value)
         timeout = float(self.get_parameter("volume_service_timeout_s").value)
-        signature = (backend, configuration, prefix, age, timeout)
+        static_environment = self.get_parameter("map_static_environment").value
+        signature = (backend, configuration, prefix, age, timeout, static_environment)
         port = self._placement_snapshot_port
         if port is None:
             port = port_type(self, configuration=configuration, call=SnapshotServiceCaller(timeout),
-                prefix=prefix, max_age_ms=age)
+                prefix=prefix, max_age_ms=age, static_environment=static_environment)
             self._placement_snapshot_port = port
             self._placement_snapshot_configuration = signature
         elif self._placement_snapshot_configuration != signature:

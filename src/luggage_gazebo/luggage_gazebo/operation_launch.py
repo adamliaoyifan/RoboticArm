@@ -96,7 +96,7 @@ def validate_operation_selection(config):
 def operation_o_sources(config):
     """Existing launch knob selects measured inputs for either map backend."""
     selected=str(config.get('operation_o_sources','rgbd_lidar'))
-    if selected not in ('rgbd','rgbd_lidar'):
+    if selected not in ('rgbd','lidar','rgbd_lidar'):
         raise ValueError('UNSUPPORTED_OPERATION_O_SOURCES')
     return selected
 
@@ -136,7 +136,7 @@ def operation_composition(config, robot_xml, semantic_xml):
         container_translation=list(translation),
         container_quaternion_xyzw=Rotation.from_euler('xyz', rpy).as_quat().tolist(),
         observer_geometry_file=owner.geometry_file, observer_config_file=owner.observer_config_file,
-        map_backend=backend, cargo_map_resolution_m=str(owner.resolution_m),
+        map_backend=backend, map_static_environment=True, cargo_map_resolution_m=str(owner.resolution_m),
         # User's three-box qualification policy: 2cm per-side O expansion.
         # This does not change static mesh, payload or release geometry.
         scene_tf_config=scene, collision_margin_m=0.02,
@@ -207,7 +207,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         transform_wait_parameters='observer_self_mask ROS parameters',
         removed_endpoint='discard_whole_ray')
     manifest['observer_inputs'] = dict(selected=sources,
-        integrated_sensors=['rgbd','lidar'] if sources=='rgbd_lidar' else ['rgbd'],
+        integrated_sensors=([sources] if sources!='rgbd_lidar' else ['rgbd','lidar']),
+        static_environment=True,
         physical_lidar_present=True, lidar_filtered_topic='/luggage/observation/lidar_points')
     manifest['observer_depth'] = dict(pixel_stride=int(config.get('operation_depth_pixel_stride',4)),
         source='direct_measured_pixels_no_interpolation')

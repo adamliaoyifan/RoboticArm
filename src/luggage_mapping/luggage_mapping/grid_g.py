@@ -13,6 +13,7 @@ from luggage_mapping.grid_g_snapshot import (
 )
 from luggage_mapping.snapshot import same_planning_content
 from luggage_mapping.source import map_source_from_message
+from luggage_mapping.evidence_age import acquisition_age_admitted
 
 DENSE_PAGE_CELLS = 65536
 FIXED_SOURCE_FIELDS = ('producer', 'scene_revision', 'geometry_hash', 'epoch',
@@ -28,7 +29,7 @@ def source_progress(original, current):
 
 class GridGSnapshotPort:
     def __init__(self, node, configuration, call, *, prefix='/cargo_map',
-                 max_age_ms, recorder=None):
+                 max_age_ms, recorder=None, static_environment=False):
         from luggage_msgs.srv import (
             GetCargoMapSummaryV2, GetCargoSurfacePatchV2, QueryCargoCellsDenseV2,
         )
@@ -36,6 +37,9 @@ class GridGSnapshotPort:
                 or type(max_age_ms) is not int or max_age_ms <= 0):
             raise ValueError('EXPLICIT_GRID_G_CONFIGURATION_AND_AGE_REQUIRED')
         self.config, self.call, self.max_age_ms = configuration, call, max_age_ms
+        if type(static_environment) is not bool:
+            raise ValueError('STATIC_ENVIRONMENT_MUST_BE_BOOL')
+        self.static_environment = static_environment
         self.node, self.recorder = node, recorder
         self.services = dict(get_summary_v2=GetCargoMapSummaryV2,
             get_surface_patch_v2=GetCargoSurfacePatchV2,
@@ -133,10 +137,8 @@ class GridGSnapshotPort:
         now_ns = self.node.get_clock().now().nanoseconds
         stamp = source.initialization_stamp_ns if declaration_only else source.last_integrated_stamp_ns
         age_ns = now_ns-stamp
-        # An explicit empty declaration is an initial condition bound to this
-        # lifecycle, not a sensor frame. Preserve its stamp; measured sources
-        # still expire against their actual acquisition time.
-        if age_ns < 0 or (not declaration_only and age_ns > self.max_age_ms*1_000_000):
+        if not acquisition_age_admitted(age_ns, self.max_age_ms,
+                static_environment=self.static_environment, declaration_only=declaration_only):
             raise ValueError('GRID_G_ACQUISITION_AGE_REFUSED')
         return source
 

@@ -52,3 +52,35 @@ def test_bounded_latest_input_storage():
         image,info=pair();image.header.stamp.sec=stamp;info.header.stamp.sec=stamp
         output.store('image',image);output.store('info',info)
     assert len(output.images)==len(output.infos)==8
+
+
+def test_conversion_does_not_grant_motion_admission():
+    output = rays(moving=True)
+    cloud, reason = output.convert_next(1.)
+    assert cloud is not None and reason == 'OBSERVED_OPTICAL_RAYS'
+    assert output.admit(cloud, 1.) == (None, 'ROBOT_NOT_SETTLED')
+    assert output.counters['converted'] == output.counters['motion_refused'] == 1
+    assert output.convert_next(1.)[0] is None
+
+
+@pytest.mark.parametrize('first', ['image', 'info'])
+def test_fifteen_hz_pairs_complete_in_either_arrival_order_without_polling(first):
+    output = rays()
+    assert output.next_cloud(1.)[0] is not None
+    stamps = []
+    for index in range(1, 46):
+        image, info = pair()
+        stamp = 10**9 + round(index*10**9/15)
+        for message in (image, info):
+            message.header.stamp.sec, message.header.stamp.nanosec = divmod(stamp, 10**9)
+        messages = {'image': image, 'info': info}
+        output.store(first, messages[first])
+        assert output.convert_next(stamp/1e9)[0] is None
+        second = 'info' if first == 'image' else 'image'
+        output.store(second, messages[second])
+        cloud, _ = output.convert_next(stamp/1e9)
+        assert cloud is not None
+        stamps.append(cloud.header.stamp.sec*10**9+cloud.header.stamp.nanosec)
+        assert output.convert_next(stamp/1e9)[0] is None
+    assert len(set(stamps)) == 45
+    assert output.counters['overflow'] <= 2*46

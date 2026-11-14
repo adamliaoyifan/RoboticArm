@@ -1386,7 +1386,7 @@ def generate_launch_description():
             profile_arg('operation_lidar_structure_calibration_file', 'Measured empty-structure calibration JSON; empty retains all hits.'),
             profile_arg('operation_lidar_structure_sensor_mount_id', 'Reviewed mount/calibration identity matching that file.'),
             profile_arg('occupancy_backend', 'Complete-operation map owner: observer or grid_g; exactly one starts.'),
-            profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd or rgbd_lidar; physical LiDAR stays present.'),
+            profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),
             profile_arg('operation_prepare_budget_s', 'Diagnostic complete-preparation watchdog, not a production latency target.'),
             profile_arg('operation_execution_budget_s', 'Complete execution/observation watchdog; includes retained trajectory time and certification.'),

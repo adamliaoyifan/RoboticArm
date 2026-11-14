@@ -93,15 +93,15 @@ def final_result(manifest, client_result, *, start, three_box):
 
 
 def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
-    if observation_sources not in ('rgbd', 'rgbd_lidar'):
-        raise ValueError('observation_sources must be rgbd or rgbd_lidar')
+    if observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
+        raise ValueError('observation_sources must be rgbd, lidar or rgbd_lidar')
     topics=['/camera/color/image_raw','/camera/depth/image_raw','/camera/depth/camera_info',
         '/luggage/preprocessed/camera/color/image','/luggage/preprocessed/camera/depth/image',
         '/luggage/preprocessed/camera/depth/camera_info','/tf','/tf_static','/joint_states',
         '/uld_occ_observer/receipts','/uld_occ_observer/validity','/luggage/suction_top_domain_v2',
         '/cargo_map/physical_input_status','/luggage/cargo_map/validity',
         '/luggage/observation/status','/luggage/observation/self_mask_status','/clock']
-    if observation_sources == 'rgbd_lidar':
+    if observation_sources in ('lidar', 'rgbd_lidar'):
         topics.extend(['/livox/lidar', '/luggage/observation/lidar_points_unmasked',
             '/luggage/observation/lidar_points', '/luggage/observation/optical_points',
             '/luggage/observation/lidar_status'])
@@ -155,8 +155,8 @@ def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend
                               observation_sources=None):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
-    if observation_sources is not None and observation_sources not in ('rgbd', 'rgbd_lidar'):
-        raise ValueError('observation_sources must be rgbd or rgbd_lidar')
+    if observation_sources is not None and observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
+        raise ValueError('observation_sources must be rgbd, lidar or rgbd_lidar')
     command = ['ros2','launch','luggage_gazebo','sim_world.launch.py',
         'profile_config:='+str(profile),'operation_run_dir:='+str(run_dir),
         'semantic_pydeps_dir:='+str(semantic_deps),'occupancy_backend:='+occupancy_backend]
@@ -184,7 +184,7 @@ def main():
         help='Explicit model-bound simulated depth fault; requires --start and --capture-suction-inputs')
     parser.add_argument('--domain',default=7,type=int)
     parser.add_argument('--occupancy-backend',default='observer',choices=('observer','grid_g'))
-    parser.add_argument('--observation-sources',choices=('rgbd','rgbd_lidar'),
+    parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
     if args.three_box and not args.start:parser.error('--three-box requires --start')

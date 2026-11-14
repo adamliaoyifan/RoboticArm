@@ -165,7 +165,8 @@ def test_every_page_carries_the_entire_lease_identity(tmp_path,field,value):
     ({'age_ns': 1_000_000_001}, False),
     ({'age_ns': -1}, False),
 ])
-def test_current_checks_content_version_without_renewing_original_evidence(tmp_path,change,expected):
+@pytest.mark.parametrize('static_environment',[False,True])
+def test_current_checks_content_version_without_renewing_original_evidence(tmp_path,change,expected,static_environment):
     from uld_occ_observer.srv import GetSnapshot
     config,_,_=configuration(tmp_path)
     source=snapshot(config,[1]*64).source
@@ -177,15 +178,17 @@ def test_current_checks_content_version_without_renewing_original_evidence(tmp_p
         validity=SimpleNamespace(state=change.get('state','VALID'),epoch=latest['epoch'],
             generation=change.get('generation',source.validity_generation)))
     port=object.__new__(ObserverSnapshotPort)
-    port._capture_fault=None;port.max_age_ms=1000
+    port._capture_fault=None;port.max_age_ms=1000;port.static_environment=static_environment
     port.services={'get_snapshot':GetSnapshot}
     requests=[];released=[]
     port._get=lambda request,deadline:(requests.append(request) or lease)
     port._release=lambda response:released.append(response.handle)
+    if static_environment and ('stale' in change or change.get('age_ns',0)>1_000_000_000):
+        expected=True
     assert port.current(source,deadline=time.monotonic()+1.) is expected
     assert asdict(source)==original,'later sensor activity must not renew original evidence'
     assert released==['latest']
-    assert not requests[0].exact_revision and not requests[0].allow_stale
+    assert not requests[0].exact_revision and requests[0].allow_stale == static_environment
     assert requests[0].max_age_ms==1000
 
 

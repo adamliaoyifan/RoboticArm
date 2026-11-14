@@ -25,7 +25,7 @@ from test_operation_launch import config
 
 
 @pytest.mark.parametrize('backend',['observer','grid_g'])
-@pytest.mark.parametrize('sources',['rgbd','rgbd_lidar'])
+@pytest.mark.parametrize('sources',['rgbd','lidar','rgbd_lidar'])
 @pytest.mark.parametrize('resolution',[.01,.02])
 def test_one_selected_owner_and_consumer_resolution(tmp_path,monkeypatch,backend,sources,resolution):
     monkeypatch.setattr(operation_launch,'Node',lambda **kwargs:kwargs)
@@ -43,14 +43,15 @@ def test_one_selected_owner_and_consumer_resolution(tmp_path,monkeypatch,backend
         assert owner['executable']=='observer_node'
         import yaml
         assert yaml.safe_load(Path(p['config_file']).read_text())['resolution_m']==resolution
-        assert p['cloud_topic']=='/luggage/observation/optical_points'
-        assert bool(p['lidar_cloud_topic'])==(sources=='rgbd_lidar')
+        assert bool(p['cloud_topic']) == (sources != 'lidar')
+        assert bool(p['optical_frame']) == (sources != 'lidar')
+        assert bool(p['lidar_cloud_topic'])==(sources in ('lidar','rgbd_lidar'))
     else:
         assert owner['executable']=='cargo_volume_mapper_node.py'
         assert p['resolution']==resolution and p['require_initial_declaration']
         assert p['require_confirmed_map']
-        assert p['physical_optical_topic']=='/luggage/observation/optical_points'
-        assert bool(p['physical_lidar_topic'])==(sources=='rgbd_lidar')
+        assert bool(p['physical_optical_topic']) == (sources != 'lidar')
+        assert bool(p['physical_lidar_topic'])==(sources in ('lidar','rgbd_lidar'))
     placement=params(next(n for n in nodes if n['executable']=='placement_planner_node.py'))
     assert placement['volume_evidence_source']==backend
     assert placement['floor_prior_resolution']==resolution

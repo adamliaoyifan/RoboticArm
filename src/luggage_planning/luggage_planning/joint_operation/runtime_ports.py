@@ -142,9 +142,11 @@ class OperationRuntimePorts:
             raise ValueError('STATIONARY_MAP_ORIGINAL_STAMP_REQUIRED')
         initial_age_ns = now_ns - map_stamp
         retained_age_ns = initial_age_ns + math.ceil(goal.budget_s*1e9)
-        self.map_port.max_age_ms = math.ceil(retained_age_ns/1e6)
+        if not self.map_port.static_environment:
+            self.map_port.max_age_ms = math.ceil(retained_age_ns/1e6)
         self.record('stationary_map_scope.json',json.dumps(dict(
             premise='other_cargo_and_environment_stationary_during_one_operation',
+            static_environment=self.map_port.static_environment,
             original_acquisition_or_initialization_stamp_ns=map_stamp,
             scope_open_stamp_ns=now_ns,max_retained_age_ms=self.map_port.max_age_ms,
             wall_deadline=deadline,content_change='full_native_suffix_revalidation',

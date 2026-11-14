@@ -14,7 +14,7 @@ def runner():
 
 
 @pytest.mark.parametrize('backend',['observer','grid_g'])
-@pytest.mark.parametrize('selection',[None,'rgbd','rgbd_lidar'])
+@pytest.mark.parametrize('selection',[None,'rgbd','lidar','rgbd_lidar'])
 def test_actual_launch_preserves_profile_or_forwards_exact_override(backend,selection):
     command=runner().simulation_launch_command('/profile','/run','/deps',backend,selection)
     assert command[:4]==['ros2','launch','luggage_gazebo','sim_world.launch.py']
@@ -24,7 +24,7 @@ def test_actual_launch_preserves_profile_or_forwards_exact_override(backend,sele
     assert all('--start' not in arg for arg in command)
 
 
-@pytest.mark.parametrize('selection',['lidar','disabled','',False])
+@pytest.mark.parametrize('selection',['unknown','disabled','',False])
 def test_invalid_source_choice_refuses_before_launch(selection):
     with pytest.raises(ValueError,match='observation_sources'):
         runner().simulation_launch_command('/profile','/run','/deps','observer',selection)
@@ -32,7 +32,7 @@ def test_invalid_source_choice_refuses_before_launch(selection):
         runner().sensor_capture_topics(observation_sources=selection)
 
 
-@pytest.mark.parametrize('selection',['rgbd','rgbd_lidar'])
+@pytest.mark.parametrize('selection',['rgbd','lidar','rgbd_lidar'])
 @pytest.mark.parametrize('detector',[False,True])
 def test_capture_keeps_common_topics_and_actual_mixed_pipeline(selection,detector):
     module=runner()
@@ -41,17 +41,17 @@ def test_capture_keeps_common_topics_and_actual_mixed_pipeline(selection,detecto
     assert common<=set(topics) and len(topics)==len(set(topics))
     lidar={'/livox/lidar','/luggage/observation/lidar_points_unmasked',
            '/luggage/observation/lidar_points','/luggage/observation/optical_points'}
-    assert (lidar<=set(topics))==(selection=='rgbd_lidar')
+    assert (lidar<=set(topics))==(selection in ('lidar','rgbd_lidar'))
     assert ('/luggage/semantic/instance_mask' in topics)==detector
     assert '/cargo_map/physical_input_status' in topics
     assert '/uld_occ_observer/receipts' in topics
     assert '/luggage/observation/self_mask_status' in topics
-    assert ('/luggage/observation/lidar_status' in topics)==(selection=='rgbd_lidar')
+    assert ('/luggage/observation/lidar_status' in topics)==(selection in ('lidar','rgbd_lidar'))
 
 
 def test_cli_invalid_selection_never_creates_run_directory(tmp_path,monkeypatch):
     output=tmp_path/'not_created'
     monkeypatch.setattr(sys,'argv',['simulation.py','--evidence',str(output),
-        '--semantic-deps','/deps','--build-receipt','/build','--observation-sources','lidar'])
+        '--semantic-deps','/deps','--build-receipt','/build','--observation-sources','unknown'])
     with pytest.raises(SystemExit) as stopped:runner().main()
     assert stopped.value.code==2 and not output.exists()

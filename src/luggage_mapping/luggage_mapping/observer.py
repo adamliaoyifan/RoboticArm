@@ -19,6 +19,7 @@ import yaml
 from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
 from luggage_description.container_geometry import normalize_descriptor
 from luggage_mapping.source import OperationMapSource
+from luggage_mapping.evidence_age import acquisition_age_admitted
 # Compatibility names; snapshot ownership is backend-neutral.
 from luggage_mapping.snapshot import (
     MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_planning_content,
@@ -92,9 +93,10 @@ def declaration_only(identity):
             and identity['observed_revision'] == 0 and identity['last_integrated_stamp_ns'] == 0)
 
 
-def lease_age_admitted(lease, max_age_ms):
-    return (not lease.stale and lease.age_ns >= 0 and
-            (declaration_only(identity_record(lease.identity)) or lease.age_ns <= max_age_ms*1_000_000))
+def lease_age_admitted(lease, max_age_ms, *, static_environment=False):
+    return ((static_environment or not lease.stale) and acquisition_age_admitted(
+        lease.age_ns, max_age_ms, static_environment=static_environment,
+        declaration_only=declaration_only(identity_record(lease.identity))))
 
 
 def admit_response(response, identity, generation):
@@ -176,11 +178,14 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
 
 class ObserverSnapshotPort:
     def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
-                 recorder=None):
+                 recorder=None, static_environment=False):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
         if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
             raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
         self.config, self.call, self.max_age_ms = configuration, call, max_age_ms
+        if type(static_environment) is not bool:
+            raise ValueError('STATIC_ENVIRONMENT_MUST_BE_BOOL')
+        self.static_environment = static_environment
         self.recorder = recorder
         self.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface, read_cells=ReadCells,
                              release_snapshot=ReleaseSnapshot)
@@ -239,7 +244,8 @@ class ObserverSnapshotPort:
     def _admit_lease(self, lease, expected_epoch, expected_revision=None):
         identity = identity_record(lease.identity)
         admit_response(lease, identity, lease.validity.generation)
-        if (not lease.handle or not lease_age_admitted(lease, self.max_age_ms)
+        if (not lease.handle or not lease_age_admitted(lease, self.max_age_ms,
+                    static_environment=self.static_environment)
                 or identity['epoch'] != expected_epoch
                 or (expected_revision is not None and identity['map_revision'] != expected_revision)
                 or identity['config_digest'] != self.config.config_digest
@@ -257,7 +263,7 @@ class ObserverSnapshotPort:
             raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
         self._await_releases(deadline)
         request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
-            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
         lease = self._get(request, deadline)
         try:
             identity = self._admit_lease(lease, int(epoch))
@@ -278,7 +284,7 @@ class ObserverSnapshotPort:
         exact = expected_revision is not None
         request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
             exact_revision=exact, expected_revision=expected_revision if exact else 0,
-            max_age_ms=self.max_age_ms, allow_stale=False)
+            max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
         lease = self._get(request,deadline)
         handle = lease.handle
         try:
@@ -360,11 +366,12 @@ class ObserverSnapshotPort:
         # A fresh lease also checks observation age in the owner's clock.
         if self._capture_fault is not None or source.producer != 'observer':return False
         request = self.services['get_snapshot'].Request(expected_epoch=int(source.epoch),
-            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
         lease = self._get(request,deadline)
         try:
-            return (lease.status == 'OK' and bool(lease.handle) and not lease.stale
-                and lease_age_admitted(lease, self.max_age_ms)
+            return (lease.status == 'OK' and bool(lease.handle)
+                and lease_age_admitted(lease, self.max_age_ms,
+                    static_environment=self.static_environment)
                 and lease.validity.state == 'VALID' and str(lease.validity.epoch) == source.epoch
                 and lease.validity.generation == source.validity_generation
                 and all((str(identity_record(lease.identity)[name]) if name == 'epoch'

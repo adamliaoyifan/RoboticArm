@@ -13,12 +13,15 @@ def selected_map_backend(config):
 
 def selected_map_nodes(owner, *, scene, revision, sources, lidar_frame):
     """Return owner Node kwargs and placement parameters; common sensors stay upstream."""
+    if sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
+        raise ValueError('UNSUPPORTED_OPERATION_O_SOURCES')
     if owner.backend == 'observer':
         node = dict(package='uld_occ_observer', executable='observer_node', name='uld_occ_observer',
             output='screen', parameters=[dict(use_sim_time=True, geometry_file=owner.geometry_file,
                 config_file=owner.observer_config_file, input_mode='subscription',
-                cloud_topic='/luggage/observation/optical_points', optical_frame='camera_depth_optical_frame',
-                lidar_cloud_topic='/luggage/observation/lidar_points' if sources == 'rgbd_lidar' else '',
+                cloud_topic='/luggage/observation/optical_points' if sources != 'lidar' else '',
+                optical_frame='camera_depth_optical_frame' if sources != 'lidar' else '',
+                lidar_cloud_topic='/luggage/observation/lidar_points' if sources in ('lidar', 'rgbd_lidar') else '',
                 lidar_frame=lidar_frame)])
         placement = dict(volume_evidence_source='observer', validity_backend='observer_o',
             validity_topic='/uld_occ_observer/validity', validity_status_service='/uld_occ_observer/get_validity',
@@ -34,9 +37,9 @@ def selected_map_nodes(owner, *, scene, revision, sources, lidar_frame):
                 use_sim_time=True, scene_tf_config=scene, frame_scene_revision=revision,
                 resolution=owner.resolution_m, require_confirmed_map=True,
                 require_initial_declaration=True,
-                physical_optical_topic='/luggage/observation/optical_points',
+                physical_optical_topic='/luggage/observation/optical_points' if sources != 'lidar' else '',
                 physical_optical_frame='camera_depth_optical_frame',
-                physical_lidar_topic='/luggage/observation/lidar_points' if sources == 'rgbd_lidar' else '',
+                physical_lidar_topic='/luggage/observation/lidar_points' if sources in ('lidar', 'rgbd_lidar') else '',
                 physical_lidar_frame=lidar_frame,
                 physical_range_min_m=float(optical['depth_z_min_m']),
                 physical_range_max_m=float(optical['depth_z_max_m']))])
@@ -45,5 +48,6 @@ def selected_map_nodes(owner, *, scene, revision, sources, lidar_frame):
             volume_grid_g_cells=True)
     else:
         raise ValueError('occupancy_backend must be observer or grid_g')
+    placement['map_static_environment'] = True
     placement['floor_prior_resolution'] = owner.resolution_m
     return node, placement

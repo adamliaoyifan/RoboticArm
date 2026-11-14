@@ -100,7 +100,7 @@ def test_explicit_old_pipeline_retains_compatibility(tmp_path):
     assert validate_operation_selection(settings) is False
 
 
-@pytest.mark.parametrize('sources',['rgbd','rgbd_lidar'])
+@pytest.mark.parametrize('sources',['rgbd','lidar','rgbd_lidar'])
 def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeypatch,sources):
     import hashlib
     import json
@@ -136,8 +136,8 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     assert manifest['startup_authorizes_motion'] is False
     observer=next(node for node in nodes if node['package']=='uld_occ_observer')
     inputs=evaluate_parameters(LaunchContext(),normalize_parameters(observer['parameters']))[0]
-    assert inputs['cloud_topic']=='/luggage/observation/optical_points'
-    assert inputs['lidar_cloud_topic']==('/luggage/observation/lidar_points' if sources=='rgbd_lidar' else '')
+    assert bool(inputs['cloud_topic']) == (sources != 'lidar')
+    assert inputs['lidar_cloud_topic']==('/luggage/observation/lidar_points' if sources in ('lidar','rgbd_lidar') else '')
     assert manifest['observer_inputs']['selected']==sources
     assert any(node['executable']=='observer_lidar_node.py' for node in nodes)
     depth=next(node for node in nodes if node['executable']=='observer_depth_node.py')
