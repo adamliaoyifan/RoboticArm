@@ -217,6 +217,17 @@ def test_actual_mapper_node_wires_ingress_config_and_acquisition_tf(tmp_path):
                 freshness_window_sec=node._freshness_window_sec,
                 physical_inputs=ingress.config))
         assert node._store.lifecycle.record.config_digest == hashlib.sha256(effective).hexdigest()
+        from luggage_msgs.srv import InitializeCargoEmpty
+        request = InitializeCargoEmpty.Request(initialization_id='node-initial',
+            declared_by='component-test', producer='grid_g', expected_epoch=node._store.epoch,
+            config_digest=node._store.lifecycle.record.config_digest,
+            geometry_hash=node._mapper.geometry_hash)
+        assert node._empty_service.service.srv_name == '/cargo_map/initialize_empty'
+        (tmp_path/'actual_node_initialize_request.cdr').write_bytes(serialize_message(request))
+        initialized = node._empty_service.initialize(request, InitializeCargoEmpty.Response())
+        (tmp_path/'actual_node_initialize_response.cdr').write_bytes(serialize_message(initialized))
+        assert initialized.accepted and initialized.initialization_stamp_ns > 0
+        assert node._store.lifecycle.record.last_integrated_stamp_ns == 0
         stamp = node.get_clock().now().nanoseconds
         transform = TransformStamped()
         transform.header.frame_id = 'container_link'

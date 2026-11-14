@@ -1,0 +1,18 @@
+# Explicit declaration, once per owner lifetime. UUID epoch stays lossless.
+# Owner supplies acceptance time; retries must repeat the entire request.
+string initialization_id
+string declared_by
+string producer
+string expected_epoch
+string config_digest
+string geometry_hash
+---
+bool accepted
+bool replay
+string reason
+string epoch
+uint64 map_revision
+uint64 validity_generation
+string initialization_id
+string declared_by
+int64 initialization_stamp_ns

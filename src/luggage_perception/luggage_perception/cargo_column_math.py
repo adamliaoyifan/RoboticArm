@@ -21,9 +21,10 @@ def column_summary(grid, active, source, labels, resolution, inner_h):
     height = np.where(has_top, np.minimum((top + 1) * resolution, inner_h), 0.)
     state = np.where(has_top, "occupied", np.where(unknown.any(axis=0), "unknown", "free"))
     top_source = np.take_along_axis(source, top[None, ...], axis=0)[0]
+    declared = ((source == 3) & active).any(axis=0)
     confidence = np.where(
         has_top, np.where(top_source == 2, "geometry", "sensor"),
-        np.where(state == "free", "sensor", "none"))
+        np.where(state == "free", np.where(declared, "initial_empty", "sensor"), "none"))
     count = np.asarray(active).sum(axis=0)
     ratio = np.divide(observed.sum(axis=0), count, out=np.zeros(count.shape), where=count != 0)
     valid = occupied & (labels > 0)

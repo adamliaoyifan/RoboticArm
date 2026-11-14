@@ -45,6 +45,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/GetCargoSurfacePatchV2.srv"
   "srv/ResetCargoMapV2.srv"
   "srv/GetCargoValidity.srv"
+  "srv/InitializeCargoEmpty.srv"
   "msg/AttachmentGeometryV2.msg"
   "msg/FrameIdentityV2.msg"
   "msg/RuntimeArtifactV2.msg"

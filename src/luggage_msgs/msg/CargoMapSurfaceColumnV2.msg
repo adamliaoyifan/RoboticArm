@@ -4,6 +4,7 @@ uint8 OCCUPIED=2
 uint8 CONFIDENCE_NONE=0
 uint8 CONFIDENCE_SENSOR=1
 uint8 CONFIDENCE_GEOMETRY=2
+uint8 CONFIDENCE_INITIAL_EMPTY=3
 uint32 ix
 uint32 iy
 float64 height
@@ -16,5 +17,5 @@ bool has_surface_z
 float64 surface_z_container
 bool has_height_above_floor
 float64 height_above_floor
-# 0 unknown, 1 sensor, 2 verified_geometry.
+# 0 unknown, 1 sensor, 2 verified_geometry, 3 initial_empty (free only).
 uint8 contract_confidence

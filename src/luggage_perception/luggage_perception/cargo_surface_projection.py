@@ -20,7 +20,7 @@ from luggage_perception.cargo_voxel_delta import immutable_array
 
 TILE_EDGE = 16
 FIELD_DTYPES = MappingProxyType(dict(height='<f8', clearance='<f8', state='<U8',
-                                    known_ratio='<f8', confidence='<U8', semantic_label='<i8'))
+                                    known_ratio='<f8', confidence='<U13', semantic_label='<i8'))
 
 
 @dataclass(frozen=True)

@@ -16,8 +16,8 @@ from luggage_perception.cargo_map_query import (
 
 
 STATE = {'unknown': 0, 'free': 1, 'occupied': 2}
-CONFIDENCE = {'none': 0, 'sensor': 1, 'geometry': 2}
-CONTRACT_CONFIDENCE = {'unknown': 0, 'sensor': 1, 'verified_geometry': 2}
+CONFIDENCE = {'none': 0, 'sensor': 1, 'geometry': 2, 'initial_empty': 3}
+CONTRACT_CONFIDENCE = {'unknown': 0, 'sensor': 1, 'verified_geometry': 2, 'initial_empty': 3}
 
 
 def identity_tuple(message):

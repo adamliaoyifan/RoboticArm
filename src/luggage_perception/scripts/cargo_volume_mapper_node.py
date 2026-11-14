@@ -340,6 +340,10 @@ class CargoVolumeMapperNode(Node):
             physical_inputs, target_frame=self._frame, lookup_rt=self._lookup_rt,
             publish_snapshot=self._publish_all, callback_group=map_group,
             authorize=authorize_physical)
+        from luggage_perception.cargo_empty_service import EmptyInitializationService
+        self._empty_service = EmptyInitializationService(self, self._store,
+            callback_group=map_group, publish_snapshot=self._publish_all,
+            authorize=authorize_physical)
         self._publish_all()
         self.get_logger().info(
             "cargo_volume_mapper ready (inner %.2fx%.2fx%.2f m, res %.2f, "

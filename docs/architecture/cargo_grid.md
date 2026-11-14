@@ -1,5 +1,29 @@
 # Cargo grid: one resolution and one map owner
 
+G's `/cargo_map/initialize_empty` accepts an explicit `InitializeCargoEmpty`
+declaration bound to producer, UUID epoch, effective configuration and geometry.
+ID and declaring authority are mandatory; the owner records acceptance time.
+One declaration per owner lifetime is allowed, before observed/committed/pending
+map facts. Exact retries are read-only; conflicting requests and retries after
+reset are refused. Acceptance rotates the UUID. Reset removes the declaration
+without permitting a second initialization within the same owner lifetime.
+
+Declared active native cells are FREE with source `INITIAL_EMPTY=3`; inactive
+cells remain UNKNOWN. This is separate from sensor log odds and sensor history.
+Measured hits/misses replace declaration at the affected cells, including when
+fusion yields UNKNOWN. Geometry removal restores current measured evidence or,
+if none exists, the still-current declaration. Free surface columns retain
+`initial_empty` confidence while any active voxel relies on declaration; occupied
+tops use their actual sensor/geometry provenance. Cell and surface query wire
+code3 represents declaration. Native grid resolution and fusion are unchanged.
+
+Frozen snapshots and OperationMapSourceV2 preserve initialization ID, authority
+and original stamp, also after measured updates. Initial VALID admission uses
+the usual index/projection integrity predicate without inventing a sensor stamp
+or observed revision. Declaration-only readers use declaration age and scene
+time basis; measured readers use actual acquisition age. A source identity alone
+does not assert G full-operation launch/driver qualification.
+
 Full-depth acquisitions use `OccupancyMapStore.apply_update` with
 `INTEGRATE_DEPTH_VIEW`; sensor callbacks never mutate the owned mapper directly.
 The owner integrates measured native-grid rays and atomically publishes query,

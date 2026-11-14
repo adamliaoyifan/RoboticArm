@@ -67,6 +67,7 @@ from luggage_perception.cargo_view_integration import (
     validate_integrate_request,
 )
 from luggage_perception.cargo_volume_mapper import verify_anchor_delta_m
+from luggage_perception.cargo_empty_initialization import EmptyDeclaration, EmptyInitialization
 from luggage_perception.occupancy_confirmation import PendingConfirmation
 from luggage_perception.occupancy_content_digest import (
     content_digest as _content_digest,
@@ -183,6 +184,7 @@ class UpdateStatus(str, Enum):
 
 
 class UpdateKind(str, Enum):
+    INITIALIZE_EMPTY = "INITIALIZE_EMPTY"
     ADD_BOX_V1 = "ADD_BOX_V1"
     ADD_BOX_V2 = "ADD_BOX_V2"
     REMOVE_BOX_V1 = "REMOVE_BOX_V1"
@@ -234,6 +236,7 @@ class MapUpdate:
     # the Gazebo readback; the deploy path must declare its real
     # observation source). Recorded on the ledger trail.
     verify_source: str = ""
+    initialization: Optional[EmptyDeclaration] = None
 
     def content_fingerprint(self):
         """Digest over the FULL canonical content of this update.
@@ -271,6 +274,7 @@ class MapUpdate:
             int(self.event_stamp_ns),
             self.box_id,
             self.verify_source,
+            self.initialization,
             _points_fingerprint(self.points),
             self.sensor_modality,
             self.sensor_frame,
@@ -324,6 +328,9 @@ class MapSnapshot:
     map_source: str = MAP_STATIC_EMPTY
     placed_count: int = 0
     cargo_observed: bool = False
+    initialization_id: str = ""
+    declared_by: str = ""
+    initialization_stamp_ns: int = 0
 
     @property
     def revision(self):
@@ -379,6 +386,8 @@ class OccupancyMapStore(object):
         self._map_source = MAP_STATIC_EMPTY
         self._cargo_observed = False
         self._pose_at_confirm = None
+        self._empty_used = None  # Lifetime receipt survives RESET and FIFO eviction.
+        self._empty_current = None
         self._query_indexes = QueryIndexOwner()
         self._query_indexes.initialize(mapper)
         self._query_registry = QuerySnapshotRegistry()
@@ -563,6 +572,26 @@ class OccupancyMapStore(object):
         if not key:
             return self._reject(REASON_OPERATION_ID_CONFLICT,
                                 "operation_id is required")
+        if update.kind is UpdateKind.INITIALIZE_EMPTY:
+            if self._empty_used is not None:
+                reason = self._empty_used.replay_rejection(
+                    key, update.content_fingerprint(), self._epoch)
+                if reason:
+                    return self._reject(reason, 'empty declaration retry refused')
+                return UpdateResult(UpdateStatus.ALREADY_PROCESSED, '',
+                    self._snapshot.identity, self._snapshot,
+                    {'replay': True, 'validity_generation': self._lifecycle.generation})
+            if not isinstance(update.initialization, EmptyDeclaration):
+                return self._reject('INVALID_EMPTY_DECLARATION', 'declaration required')
+            reason = update.initialization.rejection(
+                epoch=self._epoch, config_digest=self._lifecycle.record.config_digest,
+                geometry_hash=self._mapper.geometry_hash,
+                expected_geometry_hash=update.geometry_hash,
+                pristine=(not self._integrated and not any(self._mapper._grid)
+                    and not self._mapper.commit_ledger()
+                    and not self._snapshot.pending_changes), stamp_ns=int(self._clock_ns()))
+            if reason:
+                return self._reject(reason, 'empty declaration premise refused')
         if update.kind is UpdateKind.RESET:
             outcome = self._reset_replay(update, key)
             if outcome is not None:
@@ -697,6 +726,9 @@ class OccupancyMapStore(object):
 
         # 5. SNAPSHOT + idempotency ledger -----------------------------
         self._snapshot = self._build_snapshot(update, details)
+        if update.kind is UpdateKind.INITIALIZE_EMPTY:
+            self._lifecycle.note_initialization(self._snapshot.identity,
+                self._mapper.geometry_hash, self._snapshot_integrity_ok)
         if update.kind in OBSERVATION_KINDS:
             # An observation was ACCEPTED in this epoch: record the
             # BUILDING->VALID premises (floor priors, bare message
@@ -799,6 +831,20 @@ class OccupancyMapStore(object):
                 details.update(depth_detail=outcome["depth_detail"],
                                sensor_modality=outcome["sensor_modality"],
                                sensor_frame=outcome["sensor_frame"])
+        elif update.kind is UpdateKind.INITIALIZE_EMPTY:
+            stamp = int(self._clock_ns())
+            if not 0 < stamp < 2**63:
+                return ('INITIALIZATION_CLOCK_INVALID', 'positive owner clock required')
+            self._mapper.initialize_empty()
+            old_epoch = self._epoch
+            self._epoch = uuid.uuid4().hex
+            self._empty_current = EmptyInitialization(str(update.operation_id),
+                update.initialization.declared_by, stamp, self._epoch,
+                update.content_fingerprint())
+            self._empty_used = self._empty_current
+            self._map_source = 'initial_empty'
+            self._lifecycle.note_reset(old_epoch, self._epoch, '', 'initial_empty')
+            details['epoch_rotated'] = True
         elif update.kind is UpdateKind.RESET:
             self._mapper.reset()
             self._pending.clear()
@@ -807,6 +853,7 @@ class OccupancyMapStore(object):
             self._map_source = MAP_STATIC_EMPTY
             self._cargo_observed = False
             self._pose_at_confirm = None
+            self._empty_current = None
             old_epoch = self._epoch
             self._epoch = uuid.uuid4().hex
             details["epoch_rotated"] = True
@@ -989,7 +1036,7 @@ class OccupancyMapStore(object):
         if self._cargo_observed:
             self._map_source = MAP_MEASURED
             return
-        self._map_source = MAP_STATIC_EMPTY
+        self._map_source = 'initial_empty' if self._empty_current else MAP_STATIC_EMPTY
         self._last_acquisition_ns = 0
         self._pending.clear()
 
@@ -1152,6 +1199,9 @@ class OccupancyMapStore(object):
             last_settle=_freeze_json(fields.get("last_settle") or {}),
             acquisition_stamp_ns=int(self._last_acquisition_ns),
             map_source=str(self._map_source),
+            initialization_id=(self._empty_current.initialization_id if self._empty_current else ''),
+            declared_by=(self._empty_current.declared_by if self._empty_current else ''),
+            initialization_stamp_ns=(self._empty_current.stamp_ns if self._empty_current else 0),
             placed_count=len(ledger),
             cargo_observed=bool(self._cargo_observed),
         )

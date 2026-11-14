@@ -451,7 +451,9 @@ class QueryIndexOwner:
         # acquisition/source/confirmation details under equal legacy legs.
         root.update(json.dumps((map_snapshot.acquisition_stamp_ns, map_snapshot.map_source,
             map_snapshot.cargo_observed, map_snapshot.change_token, map_snapshot.pending_details,
-            map_snapshot.last_settle, map_snapshot.ledger_details),
+            map_snapshot.last_settle, map_snapshot.ledger_details,
+            map_snapshot.initialization_id, map_snapshot.declared_by,
+            map_snapshot.initialization_stamp_ns),
             separators=(',', ':'), sort_keys=True).encode())
         identity = QueryIdentity(*map_snapshot.identity, root.hexdigest())
         # Legacy MapSnapshot.known_ratio contains nested list rows. Preserve

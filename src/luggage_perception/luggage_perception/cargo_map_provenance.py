@@ -18,6 +18,7 @@ def effective_configuration(mapper, *, require_confirmation, validity_max_age_ns
         'enabled', 'hit_increment', 'miss_increment', 'minimum', 'maximum',
         'occupied_threshold', 'free_threshold')}
     return freeze(dict(schema='grid_g_effective_configuration_v1',
+        initialization_policy='explicit_active_hull_separate_evidence',
         geometry_descriptor=mapper.geometry_descriptor,
         resolution_m=mapper.resolution, dimensions_xyz=(mapper.nx, mapper.ny, mapper.nz),
         inner_size=(mapper.inner_l, mapper.inner_w, mapper.inner_h),
@@ -36,10 +37,14 @@ def source_for_snapshot(data, lifecycle, *, scene_revision, confirmation_require
     Acquisition comes from this immutable query, never a later status timestamp.
     """
     snapshot = data.map_snapshot
-    if (lifecycle.state != 'VALID' or snapshot.map_source != 'measured'
+    declaration_only = (snapshot.map_source == 'initial_empty'
+        and bool(snapshot.initialization_id) and bool(snapshot.declared_by)
+        and snapshot.initialization_stamp_ns > 0
+        and snapshot.acquisition_stamp_ns == 0 and lifecycle.observed_revision == 0)
+    measured = snapshot.map_source == 'measured' and snapshot.acquisition_stamp_ns > 0
+    if (lifecycle.state != 'VALID' or not (declaration_only or measured)
             or not snapshot.occupancy_confirmed or snapshot.pending_changes
-            or (snapshot.placed_count > 0 and not confirmation_required)
-            or snapshot.acquisition_stamp_ns <= 0):
+            or (snapshot.placed_count > 0 and not confirmation_required)):
         raise QueryError('MAP_OPERATION_SOURCE_NOT_ADMITTED')
     if (lifecycle.backend != 'grid_g' or lifecycle.epoch != data.identity.epoch
             or lifecycle.geometry_hash != data.grid.geometry_hash
@@ -50,4 +55,6 @@ def source_for_snapshot(data, lifecycle, *, scene_revision, confirmation_require
         map_revision=data.identity.revision, observed_revision=lifecycle.observed_revision,
         last_integrated_stamp_ns=snapshot.acquisition_stamp_ns,
         config_digest=lifecycle.config_digest, clock_domain=lifecycle.clock_domain,
-        validity_generation=lifecycle.generation, content_sha256=data.identity.voxel_digest)
+        validity_generation=lifecycle.generation, content_sha256=data.identity.voxel_digest,
+        initialization_id=snapshot.initialization_id, declared_by=snapshot.declared_by,
+        initialization_stamp_ns=snapshot.initialization_stamp_ns)

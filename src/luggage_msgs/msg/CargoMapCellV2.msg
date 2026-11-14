@@ -4,6 +4,7 @@ uint8 OCCUPIED=2
 uint8 SOURCE_NONE=0
 uint8 SOURCE_SENSOR=1
 uint8 SOURCE_GEOMETRY=2
+uint8 SOURCE_INITIAL_EMPTY=3
 uint32[3] index
 uint64 flat_index
 uint8 state

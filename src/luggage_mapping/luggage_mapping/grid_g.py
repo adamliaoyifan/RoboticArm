@@ -117,6 +117,8 @@ class GridGSnapshotPort:
             raise ValueError('GRID_G_QUALIFIED_SUMMARY_REQUIRED:'+meta.status+':'+meta.reason)
         source = map_source_from_message(acquired.operation_source)
         grid = native_grid(meta.grid)
+        declaration_only = source is not None and source.observed_revision == 0
+        expected_map_source = 'initial_empty' if declaration_only else 'measured'
         if (source is None or source.producer != 'grid_g'
                 or source.scene_revision != scene_revision
                 or source.geometry_hash != self.config.descriptor()['geometry_hash']
@@ -124,11 +126,12 @@ class GridGSnapshotPort:
                 or source.map_revision != meta.identity.revision
                 or source.content_sha256 != meta.identity.voxel_digest
                 or grid != self.config.grid()
-                or not acquired.occupancy_confirmed or acquired.map_source != 'measured'
+                or not acquired.occupancy_confirmed or acquired.map_source != expected_map_source
                 or source.last_integrated_stamp_ns != acquired.acquisition_stamp_ns):
             raise ValueError('GRID_G_SOURCE_OR_CONFIGURATION_MISMATCH')
         now_ns = self.node.get_clock().now().nanoseconds
-        age_ns = now_ns-source.last_integrated_stamp_ns
+        stamp = source.initialization_stamp_ns if declaration_only else source.last_integrated_stamp_ns
+        age_ns = now_ns-stamp
         if age_ns < 0 or age_ns > self.max_age_ms*1_000_000:
             raise ValueError('GRID_G_ACQUISITION_AGE_REFUSED')
         return source

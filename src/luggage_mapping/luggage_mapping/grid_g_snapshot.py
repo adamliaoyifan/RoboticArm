@@ -81,7 +81,7 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
             or patch.ceiling_z_container != d['ceiling_z']):
         raise ValueError('GRID_G_INCOMPLETE_SURFACE')
     names = ('unknown', 'free', 'occupied')
-    confidences = ('unknown', 'sensor', 'verified_geometry')
+    confidences = ('unknown', 'sensor', 'verified_geometry', 'initial_empty')
     state, tops, heights, confidence = [], [], [], []
     for x in range(nx):
         sr, tr, hr, cr = [], [], [], []
@@ -89,7 +89,8 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
             i = x+nx*y
             s, c = patch.state[i], patch.contract_confidence[i]
             valid = s != 0
-            if (s not in (0, 1, 2) or c not in (0, 1, 2)
+            if (s not in (0, 1, 2) or c not in (0, 1, 2, 3)
+                    or (c == 3 and (s != 1 or not source.initialization_id))
                     or bool(patch.has_surface_z[i]) != valid
                     or bool(patch.has_height_above_floor[i]) != valid
                     or (not valid and (patch.surface_z_container[i] != 0.
@@ -101,8 +102,11 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
             tr.append(patch.surface_z_container[i] if valid else None)
             hr.append(patch.height_above_floor[i] if valid else None)
         state.append(sr); tops.append(tr); heights.append(hr); confidence.append(cr)
+    declaration_only = source.observed_revision == 0
+    basis = 'scene' if declaration_only else 'acquisition'
     record = dict(contract_version=2, frame_id='container_link', length_unit='m',
-        stamp_ns=source.last_integrated_stamp_ns, time_basis='acquisition',
+        stamp_ns=(source.initialization_stamp_ns if declaration_only else source.last_integrated_stamp_ns),
+        time_basis=basis,
         scene_revision=source.scene_revision, request_id=request_id, kind='surface',
         map_revision=source.map_revision, geometry_hash=source.geometry_hash,
         height_datum='container_origin', origin_xy_container=list(grid.origin_container[:2]),
@@ -112,7 +116,7 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
         content_digest=identity.content_digest, occupancy_confirmed=True,
         change_event='', validity_generation=source.validity_generation)
     context = BoundaryContext('JOINT_G_OCC', 'cargo_map', 'joint_operation',
-        request_id, source.scene_revision, 'container_link', '', 'acquisition',
+        request_id, source.scene_revision, 'container_link', '', basis,
         source.geometry_hash, source.map_revision)
     message = surface_to_message(record, context)
     confirmation = dict(producer='grid_g', source=asdict(source),

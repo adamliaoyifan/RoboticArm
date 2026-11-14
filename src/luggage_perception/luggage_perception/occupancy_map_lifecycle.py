@@ -259,6 +259,17 @@ class MapValidityLedger(object):
                "map_revision": int(identity.revision),
                "observed_revision": int(identity.revision)})
 
+    def note_initialization(self, identity, geometry_hash, integrity_check):
+        """Declaration admission is explicit; it never invents an observation."""
+        if (self._record.state != STATE_BUILDING or identity.epoch != self._record.epoch
+                or not integrity_check()):
+            return self._record.state
+        self._emit(STATE_VALID, identity.epoch, 'initial_empty', '')
+        self._record = ValidityRecord(**{**self._record.as_dict(),
+            'map_revision': int(identity.revision), 'observed_revision': 0,
+            'last_integrated_stamp_ns': 0, 'geometry_hash': str(geometry_hash)})
+        return self._record.state
+
     def observation_diagnostic(self, acquisition_stamp_ns):
         """Diagnostic only: stamp predates this epoch's birth?
 

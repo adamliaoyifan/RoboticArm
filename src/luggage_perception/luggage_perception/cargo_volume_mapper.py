@@ -24,6 +24,7 @@ OCCUPIED = 2
 SOURCE_NONE = 0
 SOURCE_SENSOR = 1
 SOURCE_GEOMETRY = 2
+SOURCE_INITIAL_EMPTY = 3
 
 
 def verify_anchor_delta_m(slot_center, verified_center):
@@ -361,6 +362,7 @@ class CargoVolumeMapper:
         self._occupancy = LogOddsGrid(total, **self.occupancy_params)
         self._grid = bytearray(self._occupancy.states())
         self._source = bytearray(total)
+        self._initial_empty = False
         self._labels = array("q", [0]) * total
         self._instance_ids = array("q", [0]) * total
         # Independent sensor evidence: a per-voxel shadow log-odds value
@@ -373,6 +375,20 @@ class CargoVolumeMapper:
         self._sensor_values = array("d", [0.0]) * total
         self._sensor_labels = array("q", [0]) * total
         self._sensor_instance_ids = array("q", [0]) * total
+
+    def initialize_empty(self):
+        """Store-authorized active-hull declaration; never fabricated misses.
+
+        The declaration is the fallback only where no sensor evidence exists.
+        Geometry overlays may hide it; removal restores it within this epoch.
+        Reset discards it. Store validates the lifetime/premise before calling.
+        """
+        self._clear_grid()
+        active = np.frombuffer(self._active, dtype=np.uint8).astype(bool)
+        np.frombuffer(self._grid, dtype=np.uint8)[active] = FREE
+        np.frombuffer(self._source, dtype=np.uint8)[active] = SOURCE_INITIAL_EMPTY
+        self._initial_empty = True
+        self.note_external_change()
 
     def _build_active_mask(self):
         """Index the enclosing AABB; deactivate voxels outside the 7-face hull."""
@@ -450,7 +466,7 @@ class CargoVolumeMapper:
         else:
             self._grid[idx] = self._occupancy.apply_hit(idx)
             self._record_sensor_hit(idx, label, instance_id)
-        if self._source[idx] == SOURCE_NONE:
+        if self._source[idx] in (SOURCE_NONE, SOURCE_INITIAL_EMPTY):
             self._source[idx] = source
         # Sensor observations overwrite geometry-inferred labels.
         if source == SOURCE_SENSOR or self._labels[idx] == 0:
@@ -500,6 +516,8 @@ class CargoVolumeMapper:
         self._observe_voxels((idx,))
         self._grid[idx] = self._occupancy.apply_miss(idx)
         self._record_sensor_miss(idx)
+        if self._source[idx] == SOURCE_INITIAL_EMPTY:
+            self._source[idx] = SOURCE_SENSOR
         if self._grid[idx] == FREE and self._source[idx] != SOURCE_GEOMETRY:
             self._source[idx] = SOURCE_NONE
             self._labels[idx] = 0
@@ -740,6 +758,8 @@ class CargoVolumeMapper:
         # -- source/label/instance reset (grid FREE and not geometry)
         grid_free = grid_new == FREE
         src_view = np.frombuffer(self._source, dtype=np.uint8)
+        declared = idx_arr[src_view[idx_arr] == SOURCE_INITIAL_EMPTY]
+        src_view[declared] = SOURCE_SENSOR
         not_geom = src_view[idx_arr] != SOURCE_GEOMETRY
         reset2 = idx_arr[grid_free & not_geom]
         if len(reset2):
@@ -810,7 +830,7 @@ class CargoVolumeMapper:
         si_view[idx_arr] = instances_arr
         # -- source: set if currently NONE
         src_view = np.frombuffer(self._source, dtype=np.uint8)
-        is_none = src_view[idx_arr] == SOURCE_NONE
+        is_none = np.isin(src_view[idx_arr], (SOURCE_NONE, SOURCE_INITIAL_EMPTY))
         set_src = idx_arr[is_none]
         if len(set_src):
             src_view[set_src] = SOURCE_SENSOR
@@ -900,7 +920,7 @@ class CargoVolumeMapper:
                     rejected=rejected,observed_points=list(hits.values()))
 
     def state_at(self, index):
-        return self._occupancy.state_at(index)
+        return self._grid[index]
 
     def voxel_records_world(self):
         """Return deterministic ``(center_xyz, state)`` records for scoring."""
@@ -1098,8 +1118,9 @@ class CargoVolumeMapper:
                         self._instance_ids[idx] = \
                             self._sensor_instance_ids[idx]
                 continue
-            self._grid[idx] = UNKNOWN
-            self._source[idx] = SOURCE_NONE
+            declared = self._initial_empty and self._active[idx]
+            self._grid[idx] = FREE if declared else UNKNOWN
+            self._source[idx] = SOURCE_INITIAL_EMPTY if declared else SOURCE_NONE
             self._labels[idx] = 0
             if self._instance_ids:
                 self._instance_ids[idx] = 0
@@ -1178,7 +1199,7 @@ class CargoVolumeMapper:
         for idx in indices:
             self._grid[idx] = self._occupancy.force_occupied(
                 idx, lock_geometry=True)
-            if self._source[idx] == SOURCE_NONE:
+            if self._source[idx] in (SOURCE_NONE, SOURCE_INITIAL_EMPTY):
                 self._source[idx] = SOURCE_GEOMETRY
 
     def fill_unoccupied_as_free(self):
@@ -1388,7 +1409,7 @@ class CargoVolumeMapper:
                 z_row.append(floor + height)
                 s_row.append(cell_state)
                 c_row.append(
-                    "verified_geometry" if source == "geometry" else "sensor")
+                    "verified_geometry" if source == "geometry" else source)
                 r_row.append(height)
             surface_z.append(z_row)
             state.append(s_row)
