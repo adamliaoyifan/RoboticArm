@@ -41,6 +41,11 @@ snapshot also includes raw Livox, unmasked/masked LiDAR and optical-point topics
 Topic selection alone does not qualify sensor integration: a mixed-sensor run
 must retain accepted measured observations from both modalities. The snapshot
 cache remains 512 MiB, so its retained time window depends on actual traffic.
+The capture includes the self-mask node's existing per-cloud status and, in
+mixed mode, the LiDAR preprocessing status. These distinguish upstream refusal,
+missing acquisition-time TF and unresolved payload barriers when a point-cloud
+output disappears. Recorder ordering can suggest a TF arrival race; the actual
+node status is needed before attributing a missing output to that cause.
 
 For a simulation diagnostic that needs exact suction-input replay, add
 `--capture-suction-inputs` to `simulation.py`. This enables the detector's existing

@@ -45,6 +45,8 @@ def test_capture_keeps_common_topics_and_actual_mixed_pipeline(selection,detecto
     assert ('/luggage/semantic/instance_mask' in topics)==detector
     assert '/cargo_map/physical_input_status' in topics
     assert '/uld_occ_observer/receipts' in topics
+    assert '/luggage/observation/self_mask_status' in topics
+    assert ('/luggage/observation/lidar_status' in topics)==(selection=='rgbd_lidar')
 
 
 def test_cli_invalid_selection_never_creates_run_directory(tmp_path,monkeypatch):
