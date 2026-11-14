@@ -74,6 +74,15 @@ their explicit terminal-band semantics for legacy callers; the physical Store
 transaction uses `integrate_physical_rays`. No declared-empty layer may silently
 replace missing or suppressed ordinary measured-hit evidence.
 
+G depth transactions expose a bounded `details.depth_observation` summary after
+the ray kernel runs, including on `VIEW_EMPTY` refusal. It contains finite-point
+and sampled-ray counts, native hit/free-cell counts, mapper revisions before and
+after integration, acquisition modality/frame and processing time. It contains
+no point arrays. Input validation failures before the kernel have no fabricated
+summary. These diagnostics do not advance observation time or change map/source
+admission; rejected empty coverage retains the existing snapshot and lifecycle.
+The existing physical-input status topic transports this same summary.
+
 `luggage_description/config/cargo_grid.yaml:resolution_m` is the sole deployment
 default (0.01 m). Shared configuration belongs to description because mapper,
 packing and planning all depend on it; putting the shared bound in perception

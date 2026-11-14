@@ -747,7 +747,7 @@ class OccupancyMapStore(object):
             # as an exception through the adapter boundary.
             rejection = (REASON_INVALID_PAYLOAD, str(error))
         if rejection is not None:
-            return self._reject(*rejection)
+            return self._reject(*rejection, depth_observation=details.get("depth_observation"))
 
         # 5. SNAPSHOT + idempotency ledger -----------------------------
         self._snapshot = self._build_snapshot(update, details)
@@ -817,6 +817,16 @@ class OccupancyMapStore(object):
             if update.kind is UpdateKind.INTEGRATE_DEPTH_VIEW:
                 from luggage_perception.cargo_depth_integration import apply_depth_update
                 outcome = apply_depth_update(self._mapper, update)
+                # Preserve kernel facts before VIEW_EMPTY returns. They explain
+                # the refusal without granting new source/observation authority.
+                details["depth_observation"] = {
+                    name: outcome[name] for name in (
+                        "n_finite", "n_kept", "latency_sec", "revision_before",
+                        "revision_after", "sensor_modality", "sensor_frame")}
+                details["depth_observation"]["depth_detail"] = {
+                    name: outcome["depth_detail"][name] for name in (
+                        "rays", "rays_admitted", "rays_sampled", "hits",
+                        "free_voxels", "rejected")}
             else:
                 outcome = apply_integrate(self._mapper, update.points,
                                           update.origin, minimum_z=update.minimum_z)
@@ -1068,11 +1078,14 @@ class OccupancyMapStore(object):
     # ------------------------------------------------------------------
     # Bookkeeping
 
-    def _reject(self, reason, message):
+    def _reject(self, reason, message, *, depth_observation=None):
+        details = {"message": message}
+        if depth_observation is not None:
+            details["depth_observation"] = depth_observation
         return UpdateResult(
             status=UpdateStatus.REJECTED, reason=reason,
             identity=self._snapshot.identity, snapshot=self._snapshot,
-            details={"message": message})
+            details=details)
 
     def _remember(self, key, update, status, reason):
         if update.kind is UpdateKind.RESET:
