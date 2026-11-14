@@ -82,13 +82,29 @@ must be limited to departure and cannot exempt later transport collisions.
 `luggage_gazebo` selects `planning_pipeline=joint_operation` explicitly through
 its grouped profile. The legacy `frame_runtime` peer graph is a separate
 compatibility mechanism, not the complete-operation identity or activation flag.
-The new mode composes one O owner, measured optical rays, common placement,
+The new mode selects exactly one owner with `occupancy_backend=observer|grid_g`,
+measured optical rays, common placement,
 prepare/native services and the bound execution consumer. All model readers use
 the same expanded full URDF/SRDF. No automatic startup FJT hold is issued in this
 mode. A diagnostic client requires explicit `--start` before map reset, observation
 motion, detection or cycle execution. Gazebo spawn output is physics-only; only
-measured detector and O outputs populate online planning requests. Legacy G and
-segmented selector owners must not coexist with this O composition.
+measured detector and selected map outputs populate online planning requests.
+Legacy mapper and segmented selector owners must not coexist with this composition.
+The grouped profile defaults to O; G selection uses the same physical/self-masked
+RGB-D/LiDAR inputs, native resolution and whole-operation consumer ports. The
+existing `operation_o_sources` launch knob selects inputs for either backend.
+G explicitly waits for the operator-start empty declaration before observation
+writes, preventing an initialization/first-cloud race. Reset revokes declaration
+and permits measured rebuilding. Backend selection alone is not G physical
+three-box qualification.
+
+`OperationMapSession` owns selected lifecycle/initialization transport. Both
+snapshot ports expose `pin_reference`: native O lease or G qualified summary token
+retains the immutable epoch/revision/geometry request reference without first
+transporting the volume. Preparation independently captures its complete map.
+The reference is released on success, refusal or late response; it never grants
+stale execution authority. Driver readiness, return-view collision input and
+failure capture use the same selected port as preparation and execution.
 
 For diagnostic observation repair, `--view-poses` may supply explicit JSON goals
 using `diagnostic_observation_poses_v1`, bound to the exact model SHA256 and scene
@@ -673,8 +689,8 @@ of the planned top. Completion does not claim full rectangular reconstruction,
 instance association or support suitability; missing O cells are not filled.
 The next shared placement query retains all support/tilt/known-volume hard gates.
 `joint_operation_sim_driver.py --three-box --failure-hold-s 25` explicitly drives
-floor/floor/stack in one O epoch, initializes empty once, finalizes each actual
-simulated box without deleting it, and returns with actual O before next pickup.
+floor/floor/stack in one selected-map epoch, initializes empty once, finalizes each
+actual simulated box without deleting it, and returns with the actual map before next pickup.
 All slots are filtered/ranked from exact pinned observed surface+volume; simulator
 spawn dimensions/poses remain actuator/eval-only. This diagnostic flag is not a
 new planner or a claim that bare launch defaults changed.

@@ -4,6 +4,7 @@ The owner alone admits lifecycle/confirmation. The reader admits the consumer's
 scene, native grid, acquisition age, every page identity and release outcome.
 """
 import threading
+from contextlib import contextmanager
 import time
 
 from luggage_mapping.admission import BACKEND_GRID_G, normalize_epoch
@@ -143,6 +144,22 @@ class GridGSnapshotPort:
                 or query_identity(m.identity) != query_identity(a.identity)
                 or native_grid(m.grid) != native_grid(a.grid)):
             raise ValueError('GRID_G_PAGE_IDENTITY_OR_GRID_MISMATCH')
+
+    @contextmanager
+    def pin_reference(self, *, scene_revision, request_id, expected_epoch, deadline):
+        """Qualify a native token without transporting the volume twice."""
+        from luggage_mapping.reference import MapReference
+        epoch = normalize_epoch(expected_epoch, BACKEND_GRID_G)
+        if not epoch:
+            raise ValueError('GRID_G_EXPECTED_EPOCH_REQUIRED')
+        acquired = self._acquire(scene_revision, request_id, deadline)
+        try:
+            source = self._source(acquired, scene_revision, request_id)
+            if source.epoch != epoch:
+                raise ValueError('GRID_G_EXPECTED_VERSION_MISMATCH')
+            yield MapReference('grid_g', source.epoch, source.map_revision, source.geometry_hash)
+        finally:
+            self._release(acquired)
 
     def capture(self, *, scene_revision, request_id, expected_epoch,
                 expected_revision, deadline, require_latest=True):

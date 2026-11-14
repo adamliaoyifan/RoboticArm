@@ -42,20 +42,30 @@ def test_invalid_simulated_range_bound_refuses(resolution):
             '</resolution></range></lidar></sensor></robot>')
 
 
-def test_every_default_can_actually_resolve_from_declared_launch_arguments():
+@pytest.mark.parametrize('backend',[None,'observer','grid_g'])
+def test_every_default_can_actually_resolve_from_declared_launch_arguments(backend):
     import importlib.util
     from pathlib import Path
     from launch import LaunchContext
     from launch.actions import DeclareLaunchArgument
-    path=Path(__file__).resolve().parents[1]/'launch/sim_world.launch.py'
+    import os
+    from ament_index_python.packages import get_package_share_directory
+    path=(Path(get_package_share_directory('luggage_gazebo'))/'launch/sim_world.launch.py'
+        if os.environ.get('G_INGRESS_TEST_MODE')=='installed' else
+        Path(__file__).resolve().parents[1]/'launch/sim_world.launch.py')
     spec=importlib.util.spec_from_file_location('operation_sim_world_test',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     context=LaunchContext()
+    if backend is not None:
+        context.launch_configurations['profile_config']=str(
+            path.parent.parent/'config/joint_operation.profile.yaml')
+        context.launch_configurations['occupancy_backend']=backend
     for action in module.generate_launch_description().entities:
         if isinstance(action,DeclareLaunchArgument):action.execute(context)
     resolved=module._resolved_launch_config(context)
     assert set(resolved)==set(module._default_launch_values())
-    assert resolved['planning_pipeline']=='legacy_segments'
+    assert resolved['planning_pipeline']==('legacy_segments' if backend is None else 'joint_operation')
+    assert resolved['occupancy_backend']==(backend or 'observer')
 
 
 def config(tmp_path):

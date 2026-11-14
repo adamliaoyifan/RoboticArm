@@ -1,7 +1,7 @@
 """Full-operation simulation composition; no client and no startup motion.
 
 The caller supplies the exact already-expanded Gazebo model used by RSP and
-move_group. This module owns the O map and new plan-only native services.
+move_group. This module selects one map and the plan-only native services.
 """
 import hashlib
 import json
@@ -19,6 +19,7 @@ from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_mapping.configuration import owner_configuration
+from luggage_gazebo.operation_map_launch import selected_map_backend, selected_map_nodes
 from luggage_planning.atlas.runtime import load_atlas_runtime_for_scene, resolve_atlas_files
 
 
@@ -77,12 +78,13 @@ def validate_operation_selection(config):
         raise ValueError('planning_pipeline must be legacy_segments or joint_operation')
     if pipeline == 'legacy_segments':
         return False
+    selected_map_backend(config)
     required = ('use_moveit', 'use_motion', 'use_vacuum', 'use_perception', 'use_semantic')
     enabled = lambda name: str(config[name]).lower() == 'true'
     if any(not enabled(name) for name in required):
         raise ValueError('joint_operation requires MoveIt, motion, vacuum and measured perception')
     if any(enabled(name) for name in ('use_cargo_map', 'use_packing', 'start_placement_prior', 'frame_runtime')):
-        raise ValueError('joint_operation composes its own O/placement/native owners; disable legacy owners')
+        raise ValueError('joint_operation composes its own map/placement/native owners; disable legacy owners')
     if config['top_surface_mode'] != 'dynamic':
         raise ValueError('joint_operation requires measured dynamic suction support')
     folder = Path(config['operation_run_dir'])
@@ -92,7 +94,7 @@ def validate_operation_selection(config):
 
 
 def operation_o_sources(config):
-    """Select measured O inputs explicitly; physical sensors remain present."""
+    """Existing launch knob selects measured inputs for either map backend."""
     selected=str(config.get('operation_o_sources','rgbd_lidar'))
     if selected not in ('rgbd','rgbd_lidar'):
         raise ValueError('UNSUPPORTED_OPERATION_O_SOURCES')
@@ -101,12 +103,13 @@ def operation_o_sources(config):
 
 def operation_composition(config, robot_xml, semantic_xml):
     sources=operation_o_sources(config)
+    backend=selected_map_backend(config)
     folder = Path(config['operation_run_dir'])
     folder.mkdir(parents=True, exist_ok=False)
     scene = config['scene_tf_config']
     source = load_scene_tf_config(scene)
     translation, rpy = world_transform(source, 'container_link')
-    owner = owner_configuration(backend='observer', scene=scene,
+    owner = owner_configuration(backend=backend, scene=scene,
         resolution_override=config['cargo_map_resolution_m'],
         observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
         artifact_root=folder/'map_owner')
@@ -133,6 +136,7 @@ def operation_composition(config, robot_xml, semantic_xml):
         container_translation=list(translation),
         container_quaternion_xyzw=Rotation.from_euler('xyz', rpy).as_quat().tolist(),
         observer_geometry_file=owner.geometry_file, observer_config_file=owner.observer_config_file,
+        map_backend=backend, cargo_map_resolution_m=str(owner.resolution_m),
         # User's three-box qualification policy: 2cm per-side O expansion.
         # This does not change static mesh, payload or release geometry.
         scene_tf_config=scene, collision_margin_m=0.02,
@@ -141,12 +145,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         vertical_collision_margin_m=0.0)
     kinematics_path = Path(get_package_share_directory('elfin_moveit_config'))/'config/kinematics.yaml'
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
-    nodes = [Node(package='uld_occ_observer', executable='observer_node', name='uld_occ_observer',
-        output='screen', parameters=[dict(use_sim_time=True, geometry_file=owner.geometry_file,
-            config_file=owner.observer_config_file, input_mode='subscription',
-            cloud_topic='/luggage/observation/optical_points', optical_frame='camera_depth_optical_frame',
-            lidar_cloud_topic='/luggage/observation/lidar_points' if sources=='rgbd_lidar' else '',
-            lidar_frame=config.get('operation_lidar_frame','livox_frame'))]),
+    owner_node, placement_map = selected_map_nodes(owner, scene=scene, revision=revision,
+        sources=sources, lidar_frame=config.get('operation_lidar_frame','livox_frame'))
+    nodes = [Node(**owner_node),
         Node(package='luggage_perception', executable='observer_depth_node.py', name='observer_depth',
             output='screen', parameters=[dict(use_sim_time=True,
                 pixel_stride=int(config.get('operation_depth_pixel_stride',4)))],
@@ -170,18 +171,14 @@ def operation_composition(config, robot_xml, semantic_xml):
         Node(package='luggage_packing', executable='placement_planner_node.py', name='placement_planner',
             output='screen', parameters=[dict(use_sim_time=True, scene_tf_config=scene,
                 atlas_runtime_config=operation_atlas_config(config),
-                volume_evidence_source='observer', validity_backend='observer_o',
-                validity_topic='/uld_occ_observer/validity', validity_status_service='/uld_occ_observer/get_validity',
-                volume_observer_geometry_file=owner.geometry_file,
-                volume_observer_config_file=owner.observer_config_file,
-                floor_prior_resolution=owner.resolution_m)])]
+                **placement_map)])]
     for executable, name in (('grasp_local_check_node','grasp_local_check'),
                               ('snapshot_joint_path_node','snapshot_joint_path')):
         nodes.append(Node(package='luggage_planning', executable=executable, name=name,
                           output='screen', parameters=[common,kinematics]))
     nodes.append(Node(package='luggage_planning', executable='joint_operation_prepare_node.py',
         name='joint_operation_prepare', output='screen', parameters=[common,dict(
-            map_backend='observer', evidence_dir=str(folder/'prepare'),
+            evidence_dir=str(folder/'prepare'),
             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
             max_branch_attempts=int(config.get('operation_max_branch_attempts',3)),
             max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),

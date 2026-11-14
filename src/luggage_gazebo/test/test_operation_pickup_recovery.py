@@ -13,7 +13,7 @@ from luggage_gazebo.operation_readiness import wait_observed_detection
 from luggage_planning.joint_operation.pickup_recovery import PickupPreparationAttempt
 from pickup_continuation_fixtures import case_archive
 from test_pickup_recovery_cycle import settings, attempt, domain_message
-from test_operation_sim_driver import driver_module
+from test_operation_sim_driver import driver_module, session_fixture
 
 
 def record_to(archive):
@@ -56,6 +56,7 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
         record(name+'_response',reply); return reply
     host=SimpleNamespace(validity='validity',snapshot='snapshot',release_snapshot='release',call=call,
         record=record,pickup_task_id='stable-box',pickup_capture=object(),pickup_capture_active=False)
+    host.map_session=session_fixture(host)
     helper=ObservedPickupPreparation(host); helper.settings=settings(1); helper.view_action='view'
     helper.observe=lambda **kw:(detection,domain)
     helper.prepare_from_observation=lambda *args,**kwargs:first

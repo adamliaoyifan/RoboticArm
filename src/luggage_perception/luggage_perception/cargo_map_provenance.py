@@ -7,7 +7,7 @@ from luggage_perception.cargo_map_query import QueryError
 
 
 def effective_configuration(mapper, *, require_confirmation, validity_max_age_ns,
-                            input_configuration):
+                            input_configuration, require_initial_declaration=False):
     """Canonical bytes from effective values, including expanded fusion defaults.
 
     The node supplies its actual input policy. A declared but unused YAML path
@@ -19,6 +19,7 @@ def effective_configuration(mapper, *, require_confirmation, validity_max_age_ns
         'occupied_threshold', 'free_threshold')}
     return freeze(dict(schema='grid_g_effective_configuration_v1',
         initialization_policy='explicit_active_hull_separate_evidence',
+        require_initial_declaration=bool(require_initial_declaration),
         geometry_descriptor=mapper.geometry_descriptor,
         resolution_m=mapper.resolution, dimensions_xyz=(mapper.nx, mapper.ny, mapper.nz),
         inner_size=(mapper.inner_l, mapper.inner_w, mapper.inner_h),

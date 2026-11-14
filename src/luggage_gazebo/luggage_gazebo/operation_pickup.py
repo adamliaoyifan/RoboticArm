@@ -11,8 +11,6 @@ import time
 from rclpy.action import ActionClient
 from luggage_msgs.action import ExecutePickupViewV2
 from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, ReprepareAfterPickupViewV2
-from uld_occ_observer.srv import GetSnapshot, GetValidity, ReleaseSnapshot
-from luggage_mapping.observer import admit_response, identity_record
 from luggage_planning.joint_operation.pickup_recovery import (
     PickupPreparationAttempt, PickupPreparationRecovery, PickupRecoveryPorts, PickupRecoverySettings,
 )
@@ -58,20 +56,9 @@ class ObservedPickupPreparation:
 
     def prepare_on_map(self, detection, domain, *, task_mode=None, deadline=None):
         host = self.host
-        validity = host.call(host.validity, GetValidity.Request(), 'prepare_validity', deadline=deadline)
-        # Pin actual repository bytes until the read-only owner has captured its
-        # independent snapshot. This lease ends before any extra view motion.
-        lease = host.call(host.snapshot, GetSnapshot.Request(expected_epoch=validity.epoch,
-            exact_revision=False, max_age_ms=1000, allow_stale=False), 'prepare_snapshot', deadline=deadline)
-        if not lease.handle: raise RuntimeError('MAP_SNAPSHOT:'+lease.status)
-        try:
-            admit_response(lease, identity_record(lease.identity), lease.validity.generation)
-            return self.prepare_from_observation(detection, domain, lease.identity,
+        with host.map_session.pin_identity(deadline=deadline) as identity:
+            return self.prepare_from_observation(detection, domain, identity,
                                                   task_mode=task_mode, deadline=deadline)
-        finally:
-            # Resource cleanup is permitted after a planning deadline. It cannot
-            # create a plan or another motion and does not renew recovery time.
-            host.call(host.release_snapshot, ReleaseSnapshot.Request(handle=lease.handle), 'release_prepare_snapshot')
 
     def prepare_from_observation(self, detection, domain, identity, *, slots=(), task_mode=None, deadline=None):
         host = self.host

@@ -38,6 +38,7 @@ from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rcl_interfaces.msg import ParameterDescriptor
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
@@ -141,6 +142,8 @@ class CargoVolumeMapperNode(Node):
         # an IntegrateCargoView confirms it. Off keeps the earlier commit
         # behaviour for flows that never integrate a view.
         self.declare_parameter("require_confirmed_map", False)
+        self.declare_parameter("require_initial_declaration", False,
+            ParameterDescriptor(read_only=True, description='Startup-only explicit-empty observation ordering.'))
         self._require_confirmed_map = bool(
             self.get_parameter("require_confirmed_map").value)
         # ST04 F06/F19: v2 surface publication and ledger services are
@@ -200,6 +203,7 @@ class CargoVolumeMapperNode(Node):
         self._store = OccupancyMapStore(
             self._mapper,
             require_confirmation=self._require_confirmed_map,
+            require_initial_declaration=bool(self.get_parameter("require_initial_declaration").value),
             clock_ns=self._node_clock_ns,
             input_configuration=dict(integration_frame_id=self._frame,
                 minimum_z_container=self._floor_z + self._min_z_above_floor,

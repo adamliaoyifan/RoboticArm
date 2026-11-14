@@ -5,6 +5,7 @@ detects an accidental pairing with another observer. No G confirmation flags
 are invented. All RPCs use the caller's one deadline and single-flight port.
 """
 from dataclasses import asdict, dataclass
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
@@ -235,6 +236,35 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
 
+    def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+        identity = identity_record(lease.identity)
+        admit_response(lease, identity, lease.validity.generation)
+        if (not lease.handle or not lease_age_admitted(lease, self.max_age_ms)
+                or identity['epoch'] != expected_epoch
+                or (expected_revision is not None and identity['map_revision'] != expected_revision)
+                or identity['config_digest'] != self.config.config_digest
+                or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
+                or identity['clock_domain'] != 'ros'):
+            raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
+        return identity
+
+    @contextmanager
+    def pin_reference(self, *, scene_revision, request_id, expected_epoch, deadline):
+        """Pin native metadata until the preparation owner acquires its map."""
+        from luggage_mapping.reference import MapReference
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        self._await_releases(deadline)
+        request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
+        lease = self._get(request, deadline)
+        try:
+            identity = self._admit_lease(lease, int(epoch))
+            yield MapReference('observer', epoch, identity['map_revision'], identity['geometry_hash'])
+        finally:
+            self._release(lease)
+
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
                 require_latest=True):
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
@@ -252,15 +282,7 @@ class ObserverSnapshotPort:
         lease = self._get(request,deadline)
         handle = lease.handle
         try:
-            identity = identity_record(lease.identity)
-            admit_response(lease,identity,lease.validity.generation)
-            if (not handle or not lease_age_admitted(lease, self.max_age_ms)
-                    or identity['epoch'] != expected_epoch
-                    or (exact and identity['map_revision'] != expected_revision)
-                    or identity['config_digest'] != self.config.config_digest
-                    or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
-                    or identity['clock_domain'] != 'ros'):
-                raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
+            identity = self._admit_lease(lease, expected_epoch, expected_revision)
             generation = lease.validity.generation
             nx, ny, nz = self.config.dimensions_xyz
             columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)

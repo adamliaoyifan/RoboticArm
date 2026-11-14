@@ -203,31 +203,25 @@ def test_actual_mapper_node_wires_ingress_config_and_acquisition_tf(tmp_path):
     rclpy.init(domain_id=131, args=['--ros-args', '-p', 'resolution:=0.05',
         '-p', 'physical_optical_topic:=/component/masked_optical',
         '-p', 'physical_optical_frame:=optical',
+        '-p', 'require_initial_declaration:=true',
         '-p', 'physical_range_min_m:=0.01', '-p', 'physical_range_max_m:=2.0'])
     node = None
     try:
         node = module.CargoVolumeMapperNode()
+        from rclpy.parameter import Parameter
+        changed = node.set_parameters([Parameter('require_initial_declaration',value=False)])
+        assert not changed[0].successful
         ingress = node._physical_ingress
         assert len(ingress.subscriptions) == 1
         assert ingress.subscriptions[0].topic_name == '/component/masked_optical'
         effective = effective_configuration(node._mapper,
             require_confirmation=node._require_confirmed_map, validity_max_age_ns=10**9,
+            require_initial_declaration=True,
             input_configuration=dict(integration_frame_id=node._frame,
                 minimum_z_container=node._floor_z+node._min_z_above_floor,
                 freshness_window_sec=node._freshness_window_sec,
                 physical_inputs=ingress.config))
         assert node._store.lifecycle.record.config_digest == hashlib.sha256(effective).hexdigest()
-        from luggage_msgs.srv import InitializeCargoEmpty
-        request = InitializeCargoEmpty.Request(initialization_id='node-initial',
-            declared_by='component-test', producer='grid_g', expected_epoch=node._store.epoch,
-            config_digest=node._store.lifecycle.record.config_digest,
-            geometry_hash=node._mapper.geometry_hash)
-        assert node._empty_service.service.srv_name == '/cargo_map/initialize_empty'
-        (tmp_path/'actual_node_initialize_request.cdr').write_bytes(serialize_message(request))
-        initialized = node._empty_service.initialize(request, InitializeCargoEmpty.Response())
-        (tmp_path/'actual_node_initialize_response.cdr').write_bytes(serialize_message(initialized))
-        assert initialized.accepted and initialized.initialization_stamp_ns > 0
-        assert node._store.lifecycle.record.last_integrated_stamp_ns == 0
         stamp = node.get_clock().now().nanoseconds
         transform = TransformStamped()
         transform.header.frame_id = 'container_link'
@@ -241,11 +235,35 @@ def test_actual_mapper_node_wires_ingress_config_and_acquisition_tf(tmp_path):
         message = cloud([(0., 0., 1.)], stamp=stamp)
         (tmp_path/'actual_node_input.cdr').write_bytes(serialize_message(message))
         (tmp_path/'actual_node_tf.cdr').write_bytes(serialize_message(transform))
+        early = ingress.receive(message, 'rgbd')
+        (tmp_path/'actual_node_early_result.json').write_text(json.dumps(early, default=str))
+        assert early['status'] == 'rejected' and early['reason'] == 'WAIT_INITIAL_EMPTY_DECLARATION'
+        assert not any(node._mapper._grid)
+        from luggage_msgs.srv import InitializeCargoEmpty
+        request = InitializeCargoEmpty.Request(initialization_id='node-initial',
+            declared_by='component-test', producer='grid_g', expected_epoch=node._store.epoch,
+            config_digest=node._store.lifecycle.record.config_digest,
+            geometry_hash=node._mapper.geometry_hash)
+        assert node._empty_service.service.srv_name == '/cargo_map/initialize_empty'
+        (tmp_path/'actual_node_initialize_request.cdr').write_bytes(serialize_message(request))
+        initialized = node._empty_service.initialize(request, InitializeCargoEmpty.Response())
+        (tmp_path/'actual_node_initialize_response.cdr').write_bytes(serialize_message(initialized))
+        assert initialized.accepted and initialized.initialization_stamp_ns > 0
+        assert node._store.lifecycle.record.last_integrated_stamp_ns == 0
         result = ingress.receive(message, 'rgbd')
         (tmp_path/'actual_node_result.json').write_text(json.dumps(result, default=str))
         assert result['status'] == 'accepted', result
         assert node._store.snapshot().acquisition_stamp_ns == stamp
         assert node._store.lifecycle.record.state == 'VALID'
+        assert node._store.apply_update(MapUpdate('node-reset',UpdateKind.RESET)).accepted
+        stamp = node.get_clock().now().nanoseconds
+        transform.header.stamp.sec, transform.header.stamp.nanosec = divmod(stamp,10**9)
+        node._tf_buffer.set_transform(transform, 'component-test')
+        message = cloud([(0.,0.,1.)], stamp=stamp)
+        rebuilt = ingress.receive(message,'rgbd')
+        (tmp_path/'actual_node_rebuild_result.json').write_text(json.dumps(rebuilt,default=str))
+        assert rebuilt['status']=='accepted' and node._store.lifecycle.state=='VALID'
+        assert node._store.snapshot().initialization_id==''
     finally:
         if node is not None:
             node.shutdown_tf()

@@ -362,8 +362,10 @@ class OccupancyMapStore(object):
                  epoch=None, processed_cap=PROCESSED_CAP,
                  reset_ledger_cap=RESET_LEDGER_CAP,
                  validity_max_age_ns=VALIDITY_MAX_AGE_NS,
-                 lifecycle_backend=None, input_configuration=None):
+                 lifecycle_backend=None, input_configuration=None,
+                 require_initial_declaration=False):
         self._mapper = mapper
+        self._require_initial_declaration = bool(require_initial_declaration)
         self._pending = PendingConfirmation(bool(require_confirmation))
         self._clock_ns = clock_ns or time.time_ns
         self._txn_lock = threading.RLock()
@@ -401,7 +403,8 @@ class OccupancyMapStore(object):
             config_digest=hashlib.sha256(effective_configuration(mapper,
                 require_confirmation=require_confirmation,
                 validity_max_age_ns=validity_max_age_ns,
-                input_configuration=input_configuration)).hexdigest())
+                input_configuration=input_configuration,
+                require_initial_declaration=self._require_initial_declaration)).hexdigest())
         self._lifecycle.on_boot(self._epoch)
         self._snapshot = self._build_snapshot()
 
@@ -569,6 +572,10 @@ class OccupancyMapStore(object):
         #                                   -> STAMP_ALREADY_INTEGRATED
         # RESETs use their own bounded epoch ledger (see _remember_reset).
         key = str(update.operation_id or "")
+        if (self._require_initial_declaration and self._empty_used is None
+                and update.kind in OBSERVATION_KINDS):
+            return self._reject('WAIT_INITIAL_EMPTY_DECLARATION',
+                'explicit-empty startup waits for operator declaration before observations')
         if not key:
             return self._reject(REASON_OPERATION_ID_CONFLICT,
                                 "operation_id is required")

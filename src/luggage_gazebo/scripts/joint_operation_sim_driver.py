@@ -2,7 +2,7 @@
 """Explicitly authorized, observed full-operation Gazebo diagnostic client.
 
 Spawn responses are physics-only and never supply detection/model/map inputs.
-Planning consumes exclusively the detector and O owner. Every RPC/action boundary
+Planning consumes exclusively the detector and selected map owner. Every RPC/action boundary
 is serialized with its ROS type so a refusal remains inspectable.
 """
 import argparse
@@ -31,9 +31,9 @@ from shape_msgs.msg import SolidPrimitive
 from luggage_msgs.action import ExecuteJointOperationV2
 from luggage_msgs.msg import SuctionTopDomainV2, DetectionFrame
 from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, SpawnNextBox, FinalizeCurrentBox
-from uld_occ_observer.srv import GetValidity, ResetObservation, GetSnapshot, ReleaseSnapshot, InitializeEmpty
 from uld_occ_observer.msg import UpdateReceipt
-from luggage_mapping.observer import admit_response, identity_record, ObserverConfiguration, ObserverSnapshotPort
+from luggage_mapping.session import OperationMapSession
+from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.runtime_ports import OperationRpc
 from luggage_planning.placement_prior.snapshot import build_private_snapshot, COLUMN_PREFIX
 from luggage_planning.placement_prior.contracts import Transform
@@ -86,6 +86,9 @@ class OperationSimDriver(Node):
         self.folder = Path(args.evidence)
         self.folder.mkdir(parents=True, exist_ok=False)
         self.launch = json.loads(Path(args.run_dir,'launch.json').read_text())
+        self.map_backend = self.launch['map_owner']['backend']
+        map_receipt_type, map_receipt_topic = ((UpdateReceipt, '/uld_occ_observer/receipts')
+            if self.map_backend == 'observer' else (String, '/cargo_map/physical_input_status'))
         self.extra_views=load_diagnostic_views(args.view_poses,self.launch)
         self.records, self.stages, self.joint, self.domain = [], [], None, None
         self._record_lock=threading.RLock()
@@ -121,7 +124,7 @@ class OperationSimDriver(Node):
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
                 disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if getattr(args,'three_box',False) else 256))*1024*1024)
             for topic,cls in [('/joint_states',JointState),('/tf',TFMessage),
-                    ('/tf_static',TFMessage),('/uld_occ_observer/receipts',UpdateReceipt),
+                    ('/tf_static',TFMessage),(map_receipt_topic,map_receipt_type),
                     ('/luggage/observation/optical_points',PointCloud2),
                     ('/luggage/observation/lidar_points',PointCloud2),
                     ('/luggage/observation/optical_points_unmasked',PointCloud2),
@@ -142,7 +145,7 @@ class OperationSimDriver(Node):
                 ('depth_status',String,'/luggage/observation/status'),
                 ('lidar_status',String,'/luggage/observation/lidar_status'),
                 ('self_mask_status',String,'/luggage/observation/self_mask_status'),
-                ('o_receipt',UpdateReceipt,'/uld_occ_observer/receipts'),
+                ('map_receipt',map_receipt_type,map_receipt_topic),
                 ('lidar',PointCloud2,'/livox/lidar'),
                 ('optical_rays',PointCloud2,'/luggage/observation/optical_points')]:
             self.create_subscription(cls,topic,
@@ -154,11 +157,6 @@ class OperationSimDriver(Node):
                 depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.prepare = self.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
         self.detect = self.create_client(DetectLuggage,'/luggage_detector/detect_luggage')
-        self.validity = self.create_client(GetValidity,'/uld_occ_observer/get_validity')
-        self.reset = self.create_client(ResetObservation,'/uld_occ_observer/reset_observation')
-        self.initialize = self.create_client(InitializeEmpty,'/uld_occ_observer/initialize_empty')
-        self.snapshot = self.create_client(GetSnapshot,'/uld_occ_observer/get_snapshot')
-        self.release_snapshot = self.create_client(ReleaseSnapshot,'/uld_occ_observer/release_snapshot')
         self.spawn = self.create_client(SpawnNextBox,'/pickup_box_spawner/spawn_next_box')
         self.finalize=self.create_client(FinalizeCurrentBox,'/pickup_box_spawner/finalize_current_box')
         self.execute = ActionClient(self,ExecuteJointOperationV2,'/joint_operation/execute')
@@ -167,9 +165,15 @@ class OperationSimDriver(Node):
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
         owner=self.launch['map_owner']
-        self.observer_rpc=OperationRpc(self.record)
-        self.observer=ObserverSnapshotPort(self,configuration=ObserverConfiguration.load(
-            owner['geometry_file'],owner['config_file']),call=self.observer_rpc.call,recorder=self.record)
+        self.map_rpc=OperationRpc(self.record)
+        map_parameters=dict(observer_geometry_file=owner['geometry_file'],
+            observer_config_file=owner['config_file'], cargo_map_resolution_m=str(owner['resolution_m']))
+        self.map_port=operation_map_port(self, backend=self.map_backend,
+            scene_config=load_scene_tf_config(self.launch['resolved']['scene_tf_config']),
+            param=lambda name,default:map_parameters.get(name,default),
+            call=self.map_rpc.call,recorder=self.record)
+        self.map_session=OperationMapSession(self,backend=self.map_backend,snapshot_port=self.map_port,
+            scene_revision=self.launch['scene_revision'],call=self.map_rpc.call)
         self.pickup_task_id = ''
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
 
@@ -290,9 +294,9 @@ class OperationSimDriver(Node):
         failures=[]
         for name,read in (
                 ('planning_scene',lambda:self.read_scene('failure_current_scene')),
-                ('observer',lambda:self.observer.capture(
+                ('map',lambda:self.map_port.capture(
                     scene_revision=self.launch['scene_revision'],request_id='failed-boundary',
-                    expected_epoch=self.call(self.validity,GetValidity.Request(),'failure_validity').epoch,
+                    expected_epoch=self.map_session.validity(stage='failure_validity').epoch,
                     expected_revision=None,deadline=time.monotonic()+15.,require_latest=False))):
             try:read()
             except Exception as error:
@@ -320,7 +324,7 @@ class OperationSimDriver(Node):
         self.wait(lambda:self.joint is not None and self.clock_count>1 and len(self.images)==3,
                   120.,'SENSOR_OR_JOINTS_NOT_READY')
         self.wait(lambda:self.count_publishers('/clock')==1,5.,'CLOCK_PUBLISHER_COUNT')
-        for client in (self.prepare,self.detect,self.validity,self.spawn):
+        for client in (self.prepare,self.detect,self.spawn,*self.map_session.ready_clients):
             if not client.wait_for_service(timeout_sec=10.):raise TimeoutError(client.srv_name)
         if not self.execute.wait_for_server(timeout_sec=10.):raise TimeoutError('EXECUTOR_NOT_READY')
         required = {'/placement_prior/check_local_paths','/joint_operation/plan_connection',
@@ -365,7 +369,7 @@ class OperationSimDriver(Node):
         self.read_scene('after_observe_'+name)
         # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
         time.sleep(1.)
-        validity = self.call(self.validity,GetValidity.Request(),'view_validity')
+        validity = self.map_session.validity(stage='view_validity')
         # Pickup is outside ULD. Its view must provide measured detection, not
         # an unrelated ULD hit; initial empty authorization comes from O.
         if require_uld_observation and validity.last_integrated_stamp_ns<=0:
@@ -381,8 +385,8 @@ class OperationSimDriver(Node):
         Only this diagnostic's generated O objects are applied/removed. Keep
         them on unresolved action/transport failure; never restore a whole scene.
         """
-        validity=self.call(self.validity,GetValidity.Request(),'return_view_validity')
-        captured=self.observer.capture(scene_revision=self.launch['scene_revision'],
+        validity=self.map_session.validity(stage='return_view_validity')
+        captured=self.map_port.capture(scene_revision=self.launch['scene_revision'],
             request_id='return-pick-view',expected_epoch=validity.epoch,
             expected_revision=None,deadline=time.monotonic()+15.,require_latest=False)
         baseline=self.read_scene('return_view_baseline').scene
@@ -428,17 +432,8 @@ class OperationSimDriver(Node):
             if getattr(self.args,'capture_operation',False):
                 self.failure_capture.trigger()
             # --start is an explicit operator authorization for this diagnostic.
-            def initialize():
-                from luggage_mapping.observer import ObserverConfiguration
-                owner=self.launch['map_owner']
-                config=ObserverConfiguration.load(owner['geometry_file'],owner['config_file'])
-                current=self.call(self.validity,GetValidity.Request(),'initial_validity')
-                request=InitializeEmpty.Request(expected_epoch=current.epoch,
-                    geometry_hash=config.descriptor()['geometry_hash'],config_digest=config.config_digest,
-                    declaration_id='initial-empty-'+self.folder.name,declared_by='explicit_operator_start')
-                result=self.call(self.initialize,request,'initialize_empty')
-                if result.status!='OK':raise RuntimeError('INITIALIZE_EMPTY:'+result.status)
-            self.stage('initialize_empty',initialize)
+            self.stage('initialize_empty',lambda:self.map_session.initialize_empty(
+                'initial-empty-'+self.folder.name, 'explicit_operator_start'))
             views=self.args.views.split(',') if self.args.views else list(self.extra_views)
             for pose in views:
                 self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p))
@@ -456,7 +451,7 @@ class OperationSimDriver(Node):
                 plan,outcome=run_observed_cycle(self,task_mode=mode,prefix=prefix)
                 source=outcome.final_map_source
                 if epoch is None:epoch=source.epoch
-                if source.epoch!=epoch:raise RuntimeError('PERSISTENT_O_EPOCH_CHANGED')
+                if source.epoch!=epoch:raise RuntimeError('PERSISTENT_MAP_EPOCH_CHANGED')
                 self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
                     map_epoch=source.epoch,map_revision=source.map_revision,success=True))
                 if self.failure_capture is not None:self.failure_capture.trigger()

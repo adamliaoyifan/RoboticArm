@@ -97,6 +97,7 @@ def sensor_capture_topics(*, detector_inputs=False):
         '/luggage/preprocessed/camera/color/image','/luggage/preprocessed/camera/depth/image',
         '/luggage/preprocessed/camera/depth/camera_info','/tf','/tf_static','/joint_states',
         '/uld_occ_observer/receipts','/uld_occ_observer/validity','/luggage/suction_top_domain_v2',
+        '/cargo_map/physical_input_status','/luggage/cargo_map/validity',
         '/luggage/observation/status','/clock']
     if detector_inputs:
         topics.extend(['/luggage/perception/detection_frame','/luggage/semantic/mask',
@@ -144,6 +145,14 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
         node.destroy_client(client)
 
 
+def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend):
+    if occupancy_backend not in ('observer', 'grid_g'):
+        raise ValueError('occupancy_backend must be observer or grid_g')
+    return ['ros2','launch','luggage_gazebo','sim_world.launch.py',
+        'profile_config:='+str(profile),'operation_run_dir:='+str(run_dir),
+        'semantic_pydeps_dir:='+str(semantic_deps),'occupancy_backend:='+occupancy_backend]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence',required=True,type=Path)
@@ -162,6 +171,7 @@ def main():
     parser.add_argument('--depth-dropout-fixture',type=Path,
         help='Explicit model-bound simulated depth fault; requires --start and --capture-suction-inputs')
     parser.add_argument('--domain',default=7,type=int)
+    parser.add_argument('--occupancy-backend',default='observer',choices=('observer','grid_g'))
     args = parser.parse_args()
     if args.three_box and not args.start:parser.error('--three-box requires --start')
     try:
@@ -252,9 +262,7 @@ def main():
         manifest.update(outcome='PRIOR_CLOCK_PUBLISHER',prior_clock_publishers=prior_clock)
         write();probe.destroy_node();rclpy.shutdown();return 75
     profile=Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml'
-    command=['ros2','launch','luggage_gazebo','sim_world.launch.py',
-             'profile_config:='+str(profile),'operation_run_dir:='+str(folder/'runtime'),
-             'semantic_pydeps_dir:='+str(args.semantic_deps)]
+    command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,args.occupancy_backend)
     manifest['launch_command']=command;write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))

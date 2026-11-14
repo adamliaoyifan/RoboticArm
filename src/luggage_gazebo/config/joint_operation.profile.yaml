@@ -2,6 +2,7 @@
 # Explicit client --start is required; launch alone does not run a cycle.
 runtime:
   planning_pipeline: joint_operation
+  occupancy_backend: observer
   gui: false
   # Known-plane replay at actual pickup pose: OGRE2 places17/40 floor rays
   # above .53m (max +7.9mm); OGRE places0/41 (max +0.42mm). Simulation-only.

@@ -25,13 +25,23 @@ The frozen dependency prefix requires a DEPLOYED.json inventory; the legacy
 self-referential pydeps-frozen symlink is not a valid dependency installation.
 
 The grouped profile selects `planning_pipeline=joint_operation`. It starts one
-O mapper and no G mapper, observed depth-to-optical-rays adapter, dynamic suction
+mapper using `occupancy_backend=observer|grid_g` (default observer), observed depth-to-optical-rays adapter, dynamic suction
 support export, common ComputePlacement, prepare, native endpoint/connection/
 certification services, full-model MoveIt and bound six-leg execution. Old
 SelectPlacePath and the automatic startup FJT hold are disabled. All model readers
 consume identical expanded URDF/SRDF bytes; launch.json records model and map-owner
 identity. The old frame_runtime switch belongs to the legacy peer graph and must
 remain false here; complete-operation typed identity is bound independently.
+
+To select G, add `occupancy_backend:=grid_g` to the launch command, or pass
+`--occupancy-backend grid_g` to `scripts/production/simulation.py`. Exactly one
+map owner starts. `cargo_map_resolution_m` remains the shared launch resolution
+knob; the grouped profile sets0.02m. The existing `operation_o_sources` knob
+selects RGB-D or RGB-D/LiDAR inputs for either owner. G waits for the driver's
+explicit-start empty declaration before integrating observations, so startup
+does not depend on beating the first cloud. Reset permits measured rebuilding
+and does not repeat the declaration. G selection is wired; full-model three-box
+qualification is a separate run and must not be inferred from component tests.
 
 Launch performs no authorized cycle. Readiness-only client:
 

@@ -10,8 +10,43 @@ from luggage_msgs.srv import PrepareJointOperationV2
 from uld_occ_observer.srv import GetSnapshot,GetValidity,ReleaseSnapshot
 
 
+def session_fixture(host):
+    """Mock only the map port; exercise the real shared session in driver tests."""
+    from contextlib import contextmanager
+    from luggage_mapping.session import OperationMapSession
+    from luggage_mapping.reference import MapReference
+    from luggage_mapping.observer import ObserverConfiguration
+    owner=getattr(host,'launch',{}).get('map_owner')
+    config=(ObserverConfiguration.load(owner['geometry_file'],owner['config_file']) if owner else None)
+    @contextmanager
+    def pin_reference(**kwargs):
+        lease=host.call(host.snapshot,GetSnapshot.Request(expected_epoch=int(kwargs['expected_epoch']),
+            exact_revision=False,max_age_ms=1000,allow_stale=False),'prepare_snapshot',deadline=kwargs['deadline'])
+        try:
+            yield MapReference('observer',str(lease.identity.epoch),lease.identity.map_revision,lease.identity.geometry_hash)
+        finally:
+            host.call(host.release_snapshot,ReleaseSnapshot.Request(handle=lease.handle),'release_prepare_snapshot')
+    names={'get_validity':'validity','initialize_empty':'initialize'}
+    node=SimpleNamespace(create_client=lambda kind,name:names[name.rsplit('/',1)[-1]])
+    return OperationMapSession(node,backend='observer',snapshot_port=SimpleNamespace(config=config,pin_reference=pin_reference),
+        scene_revision='scene',call=lambda client,request,deadline,stage:host.call(client,request,stage))
+
+
+def test_ready_only_driver_never_accesses_map_initializer_or_motion():
+    module=driver_module();events=[]
+    probe=SimpleNamespace(args=SimpleNamespace(start=False),
+        readiness=lambda:events.append('ready'),stage=lambda name,fn:fn(),
+        flush=lambda **kw:events.append(kw))
+    assert module.OperationSimDriver.run(probe)==0
+    assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
+
+
 def driver_module():
-    path=Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py'
+    import os
+    from ament_index_python.packages import get_package_prefix
+    path=(Path(get_package_prefix('luggage_gazebo'))/'lib/luggage_gazebo/joint_operation_sim_driver.py'
+        if os.environ.get('G_INGRESS_TEST_MODE')=='installed' else
+        Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py')
     spec=importlib.util.spec_from_file_location('operation_client_test',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
@@ -66,6 +101,7 @@ def test_prepare_binds_repository_identity_and_releases_lease_on_refusal(monkeyp
         joint=JointState(name=module.JOINTS,position=[0.]*6),images={},
         launch={'model_sha256':'model','resolved':{'operation_prepare_budget_s':300.}},
         folder=tmp_path,pickup_capture=None,pickup_task_id='test-task')
+    probe.map_session=session_fixture(probe)
     probe.pickup_preparation=module.ObservedPickupPreparation(probe)
     if success:module.OperationSimDriver.plan(probe,task_mode=task_mode)
     else:
@@ -110,6 +146,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
         action=action,execute_prepared=lambda plan,detection,domain,name:action('execute',
             module.ExecuteJointOperationV2.Goal(plan=plan,detection=detection,top_domain=domain),name,610.),
         flush=lambda **kwargs:None,capture_failure_state=lambda:None,domain=None,images={})
+    probe.map_session=session_fixture(probe)
     assert module.OperationSimDriver.run(probe)==0
     assert poses==(['pickup','retry_pick'] if replan else ['pickup'])
     assert [c for c,_ in calls]==['validity','initialize','spawn']
@@ -149,11 +186,12 @@ def test_return_view_includes_actual_unknown_and_occupied_o_until_terminal(tmp_p
     monkeypatch.setattr(module,'load_scene_tf_config',lambda _:None)
     monkeypatch.setattr(module,'world_transform',lambda *args:((0.,0.,0.),(0.,0.,0.)))
     probe=SimpleNamespace(validity='validity',apply_scene='apply',call=call,
-        observer=SimpleNamespace(capture=lambda **kwargs:captured),
+        map_port=SimpleNamespace(capture=lambda **kwargs:captured),
         launch={'scene_revision':'scene','model_sha256':'model',
             'resolved':{'scene_tf_config':'site','observe_pose_name':'pickup'},
             'collision_policy':{'collision_margin_m':.02,'vertical_collision_margin_m':0.}},
         read_scene=lambda _:SimpleNamespace(scene=baseline),observe_pose=observe)
+    probe.map_session=session_fixture(probe)
     from luggage_msgs.msg import JointOperationPlanV2
     plan=JointOperationPlanV2()
     plan.predicted_attachment.measured_dimensions_wdh=[.2,.3,.4]
@@ -181,6 +219,7 @@ def test_pickup_view_does_not_require_an_unrelated_uld_hit(tmp_path,monkeypatch,
         read_scene=lambda _:None,record=lambda *a:None,
         action=lambda *a,**kw:terminal,
         call=lambda *a:SimpleNamespace(last_integrated_stamp_ns=0))
+    probe.map_session=session_fixture(probe)
     if require_uld:
         with pytest.raises(RuntimeError,match='NO_INTEGRATED_SENSOR_VIEW'):
             module.OperationSimDriver.observe_pose(probe,'pickup',require_uld_observation=True)
@@ -262,9 +301,10 @@ def test_failure_scene_error_preserves_cause_and_still_captures_latest_o():
     def capture(**kwargs):
         assert kwargs['expected_epoch']==4 and not kwargs['require_latest']
         events.append('latest_o')
-    owner=SimpleNamespace(read_scene=scene,observer=SimpleNamespace(capture=capture),
+    owner=SimpleNamespace(read_scene=scene,map_port=SimpleNamespace(capture=capture),
         launch={'scene_revision':'frozen'},validity='validity',
         call=lambda *args:SimpleNamespace(epoch=4),record=lambda *args:events.append(args))
+    owner.map_session=session_fixture(owner)
     failures=module.OperationSimDriver.capture_failure_state(owner)
     assert failures==['planning_scene'] and events[-1]=='latest_o'
     assert 'scene_unavailable' in events[0][1].decode()
@@ -297,6 +337,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         return_to_pick_observation=lambda plan,**kw:events.append(('return',kw['pickup_present'])),
         flush=lambda **kw:events.append(('flush',kw)),capture_failure_state=lambda:[],
         sensor_diagnostics={},domain=None,images={},joint=None)
+    probe.map_session=session_fixture(probe)
     assert module.OperationSimDriver.run(probe)==(1 if changed_epoch else 0)
     assert events.count('initialize')==1
     if changed_epoch:
@@ -333,6 +374,7 @@ def test_task_intent_uses_one_observation_and_server_placement_ownership(monkeyp
         return PickupPreparationAttempt(PrepareJointOperationV2.Request(),response,actual,observed)
     probe=SimpleNamespace(detect='detect',domain=domain,images={},validity='validity',snapshot='snapshot',
         release_snapshot='release',record=lambda *a:None,call=call,pickup_capture=None,pickup_task_id='test-task')
+    probe.map_session=session_fixture(probe)
     probe.pickup_preparation=module.ObservedPickupPreparation(probe)
     probe.pickup_preparation.prepare_from_observation=prepare
     plan,actual,observed=module.OperationSimDriver.plan(probe,task_mode='stack')

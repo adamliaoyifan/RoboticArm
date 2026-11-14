@@ -1,5 +1,14 @@
 # Cargo grid: one resolution and one map owner
 
+The complete-operation G composition sets `require_initial_declaration=true`.
+Before the first authorized initializer succeeds, the Store rejects observation
+transactions with `WAIT_INITIAL_EMPTY_DECLARATION`, without advancing sensor
+time or deduplication. The transaction lock orders initialization and observations;
+no timing sleep or first-frame race controls which evidence survives. Default
+standalone G remains immediate measured mode. After resetting an initialized
+owner, real observations may rebuild the map; reset never redeclares it empty.
+This startup policy participates in the owner's effective configuration digest.
+
 G's `/cargo_map/initialize_empty` accepts an explicit `InitializeCargoEmpty`
 declaration bound to producer, UUID epoch, effective configuration and geometry.
 ID and declaring authority are mandatory; the owner records acceptance time.
