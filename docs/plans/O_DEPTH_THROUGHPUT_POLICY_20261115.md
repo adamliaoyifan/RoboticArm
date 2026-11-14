@@ -53,3 +53,14 @@ ROS messages or new sensor acquisition in these offline cases. Original recorded
 CDRs, if used, are referenced by hash and remain immutable. Capture complete
 requires all exact inputs and outputs; unavailable upstream masking/TF must be
 labelled and cannot qualify an exact physical-ingress replay.
+
+## User refinement before implementation (2026-11-15 06:25)
+
+Policy algorithm development is NOT authorized in this task. First diagnose the
+existing deep-candidate path using preserved inputs and native responses, distinguish
+not generated/admission/retention/not attempted/native failure, then discuss with
+the user. The policy implementation/acceptance controls above are proposals only;
+no code change to retention, ranking, budgets or routing before confirmation.
+Throughput implementation remains authorized independently. Policy deliverable is
+an evidence-backed causal report with remaining unknowns, not an optimized policy.
+Livox-only/mixed integration remain paused, G frozen.
