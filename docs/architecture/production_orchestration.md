@@ -706,6 +706,30 @@ a lost service reply, then a repeated failure requests named shutdown. Bare
 legacy startup remains unchanged. The recovery branch has behavioral event
 coverage; healthy live rehearsal alone is not failure-rate qualification.
 
+### Initial support and pickup departure
+
+The scoped pickup departure rule uses the frozen measured box/support relation
+as its initial datum. Measured support height need not numerically equal the
+configured platform top. Keep that configured platform in every scene; do not
+snap perception, enlarge a tolerance or grant an operation-wide collision
+permission. Initial nominal model overlap alone is not physical penetration.
+The nominal footprint must be inside the support and its observed top above
+the configured support plane; the fixed outward lift must finish with the
+entire conservative payload clear.
+
+While that payload overlaps the named support, every nominal and conservative
+box vertex must stay at or above its own initial support-normal coordinate.
+Ordered trajectory checks additionally require each coordinate to be
+nondecreasing until clearance. Stateless IK trials do not advance that history.
+For any rigid point enclosed by the conservative cuboid, the same property
+follows by convex combination: at checked samples it cannot move below its own
+initial height. This is a non-worsening departure guarantee, not a calibrated
+sensor-error bound or initial physical-contact certification. Once clear,
+ordinary collision checks apply and re-entry is refused. Only the explicit
+payload/support pair on pick_lift can receive this treatment; robot/platform
+and all other collisions remain active. Existing arithmetic epsilon is not a
+physical uncertainty allowance. Final physical qualification is separate.
+
 ### Configured simulation fixture geometry
 
 `sim_world.launch.py` must bind both the pickup platform and robot pedestal

@@ -1,5 +1,6 @@
-// Initial conservative-envelope/support overlap is not permission to move a
-// nominal box through its support. Shared by local proposals and final sampled
+// A measured initial support datum need not equal the configured support top.
+// Initial model overlap permits only non-worsening departure. Shared by local
+// proposals and final sampled
 // validation; no scene mutation or simulator data. All geometry is in metres.
 #pragma once
 #include "luggage_msgs/msg/pickup_departure_v2.hpp"
@@ -78,9 +79,10 @@ public:
         (start.linear()-finish.linear()).norm()>epsilon ||
         (support_from_world_.linear()*lift).z()<=epsilon)
       throw std::invalid_argument("PICKUP_SUPPORT_OUTWARD_LIFT_REQUIRED");
-    start_gap_ = extent(start,tool_from_nominal_,nominal_).lower.z()-half_.z();
-    if (start_gap_<-epsilon || !inside(extent(start,tool_from_nominal_,nominal_)))
+    const auto initial_nominal=extent(start,tool_from_nominal_,nominal_);
+    if (initial_nominal.upper.z()<=half_.z()+epsilon || !inside(initial_nominal))
       throw std::invalid_argument("PICKUP_SUPPORT_NOMINAL_NOT_SUPPORTED");
+    initial_heights_=heights(start);
     if (clearance(finish)<=epsilon)
       throw std::invalid_argument("PICKUP_SUPPORT_FINISH_NOT_CLEAR");
   }
@@ -89,9 +91,12 @@ public:
   // not mark a trial as an irreversible departure in a different IK branch.
   bool permits(const Eigen::Isometry3d& world_from_tool) const {
     if (!world_from_tool.matrix().allFinite()) return false;
+    if (clearance(world_from_tool)>epsilon) return true;
     const auto nominal=extent(world_from_tool,tool_from_nominal_,nominal_);
-    if (nominal.lower.z()-half_.z()<std::max(0.,start_gap_)-epsilon) return false;
-    return clearance(world_from_tool)>epsilon || inside(nominal);
+    const auto current=heights(world_from_tool);
+    for (size_t i=0;i<current.size();++i)
+      if (current[i]<initial_heights_[i]-epsilon) return false;
+    return inside(nominal);
   }
 
   // Ordered complete-path validation, separate from stateless IK trials.
@@ -99,6 +104,13 @@ public:
     if (!permits(world_from_tool)) return false;
     const bool clear=clearance(world_from_tool)>epsilon;
     if (departed_ && !clear) return false;
+    if (!clear) {
+      const auto current=heights(world_from_tool);
+      if (observed_) for (size_t i=0;i<current.size();++i)
+        if (current[i]<previous_heights_[i]-epsilon) return false;
+      previous_heights_=current;
+      observed_=true;
+    }
     departed_=departed_ || clear;
     return true;
   }
@@ -112,6 +124,16 @@ public:
   const std::string& support_id() const { return descriptor_.support_object_id; }
 
 private:
+  // Compare each fixed local vertex, not only the minimum: a rotation can
+  // lower a different corner while preserving the overall minimum clearance.
+  std::array<double,16> heights(const Eigen::Isometry3d& world_from_tool) const {
+    std::array<double,16> result;
+    const auto nominal_pose=support_from_world_*world_from_tool*tool_from_nominal_;
+    const auto envelope_pose=support_from_world_*world_from_tool*tool_from_envelope_;
+    for (size_t i=0;i<nominal_.size();++i) result[i]=(nominal_pose*nominal_[i]).z();
+    for (size_t i=0;i<envelope_.size();++i) result[i+nominal_.size()]=(envelope_pose*envelope_[i]).z();
+    return result;
+  }
   struct Extent { Eigen::Vector3d lower,upper; };
   static std::vector<Eigen::Vector3d> vertices(const std::array<double,3>& dimensions) {
     for (double d:dimensions) if (!std::isfinite(d) || d<=0)
@@ -141,7 +163,8 @@ private:
   Eigen::Isometry3d support_from_world_,tool_from_nominal_,tool_from_envelope_;
   Eigen::Vector3d half_;
   std::vector<Eigen::Vector3d> nominal_,envelope_;
-  double start_gap_{};
+  std::array<double,16> initial_heights_{},previous_heights_{};
+  bool observed_{false};
   bool departed_{false};
 };
 } // namespace luggage_planning

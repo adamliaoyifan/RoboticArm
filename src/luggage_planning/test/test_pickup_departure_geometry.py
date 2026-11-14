@@ -32,6 +32,8 @@ def departure_binary(tmp_path_factory):
     'nominal_penetration','footprint','downward','lateral_reference','finish_overlap',
     'rotation','attachment','nominal_dimensions','downward_sample','footprint_sample',
     'reentry','unordered_trials','not_finished','free_footprint','tilted_world','nonfinite_sample',
+    'support_datum_below','support_datum_above','nominal_below_support','ordered_descent',
+    'vertex_descent','envelope_vertex_descent','tilted_overlap',
 ])
 def test_native_departure_geometry_contract(departure_binary,case):
     result=subprocess.run([str(departure_binary),case],capture_output=True,text=True,timeout=5.)

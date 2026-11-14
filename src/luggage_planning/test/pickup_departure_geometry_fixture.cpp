@@ -16,6 +16,13 @@ geometry_msgs::msg::Pose message(const Eigen::Isometry3d& value) {
   out.orientation.x=q.x();out.orientation.y=q.y();out.orientation.z=q.z();out.orientation.w=q.w();
   return out;
 }
+std::array<double,8> corner_heights(const Eigen::Isometry3d& pose,
+                                  const std::array<double,3>& dimensions) {
+  std::array<double,8> result;size_t i=0;
+  for(int x:{-1,1}) for(int y:{-1,1}) for(int z:{-1,1})
+    result[i++]=(pose*Eigen::Vector3d(x*dimensions[0]/2.,y*dimensions[1]/2.,z*dimensions[2]/2.)).z();
+  return result;
+}
 int main(int argc,char** argv) {
   if(argc!=2) return 2;
   const std::string name=argv[1];
@@ -34,7 +41,11 @@ int main(int argc,char** argv) {
   if(name=="frame") {scene.world.collision_objects[0].header.frame_id="base";expect_throw=true;}
   if(name=="shape") {scene.world.collision_objects[0].primitives[0].type=box.SPHERE;expect_throw=true;}
   if(name=="dimensions") {scene.world.collision_objects[0].primitives[0].dimensions[0]=-1.;expect_throw=true;}
-  if(name=="nominal_penetration") {d.world_from_start_tool.position.z=.19;expect_throw=true;}
+  // This is initial model overlap, not permission to press further into support.
+  if(name=="nominal_penetration") d.world_from_start_tool.position.z=.19;
+  if(name=="support_datum_below") d.world_from_start_tool.position.z-=27.863e-6;
+  if(name=="support_datum_above") d.world_from_start_tool.position.z+=27.863e-6;
+  if(name=="nominal_below_support") {d.world_from_start_tool.position.z=-.01;expect_throw=true;}
   if(name=="footprint") {d.world_from_start_tool.position.x=.9;d.world_from_finish_tool.position.x=.9;expect_throw=true;}
   if(name=="downward") {d.world_from_finish_tool.position.z=.1;expect_throw=true;}
   if(name=="lateral_reference") {d.world_from_finish_tool.position.x=.1;expect_throw=true;}
@@ -46,7 +57,15 @@ int main(int argc,char** argv) {
     scene.world.collision_objects[0].pose=table.primitive_poses[0];
     scene.world.collision_objects[0].primitive_poses[0]=pose();
   }
-  if(name=="tilted_world") {
+  if(name=="vertex_descent" || name=="envelope_vertex_descent") {
+    auto tilted=Policy::transform(d.world_from_start_tool);
+    tilted.linear()*=Eigen::AngleAxisd(.2,Eigen::Vector3d::UnitY()).toRotationMatrix();
+    d.world_from_start_tool=message(tilted);
+    tilted.translation()-=.3*tilted.linear().col(2);
+    d.world_from_finish_tool=message(tilted);
+  }
+  if(name=="tilted_world" || name=="tilted_overlap") {
+    if(name=="tilted_overlap") d.world_from_start_tool.position.z-=27.863e-6;
     Eigen::Isometry3d world=Eigen::Isometry3d::Identity();
     world.translation()=Eigen::Vector3d(.4,-.2,.1);
     world.linear()=(Eigen::AngleAxisd(.7,Eigen::Vector3d::UnitZ())*
@@ -62,12 +81,40 @@ int main(int argc,char** argv) {
     auto start=Policy::transform(d.world_from_start_tool);
     auto finish=Policy::transform(d.world_from_finish_tool);
     bool ok=false;
-    if(name=="positive" || name=="normalized" || name=="tilted_world") {
+    if(name=="positive" || name=="normalized" || name=="tilted_world" ||
+       name=="tilted_overlap" || name=="nominal_penetration" ||
+       name=="support_datum_below" || name=="support_datum_above") {
       auto mid=start;mid.translation().z()+=.03;
       ok=policy.overlap(start) && policy.observe(start) && policy.observe(mid) &&
          policy.observe(finish) && !policy.overlap(finish) && policy.finished();
     } else if(name=="downward_sample") {
       auto bad=start;bad.translation().z()-=.001;ok=!policy.permits(bad);
+    } else if(name=="ordered_descent") {
+      auto up=start;up.translation().z()+=.03;
+      auto back=up;back.translation().z()-=.001;
+      ok=policy.observe(start) && policy.observe(up) &&
+         policy.permits(back) && !policy.observe(back);
+    } else if(name=="vertex_descent" || name=="envelope_vertex_descent") {
+      auto bad=start;
+      bad.linear()=Policy::transform(pose(0.,true)).linear()*
+          Eigen::AngleAxisd(-.2,Eigen::Vector3d::UnitY()).toRotationMatrix();
+      if(name=="envelope_vertex_descent") bad.translation().z()+=.09;
+      const auto before=corner_heights(start*Policy::transform(d.tool_from_nominal_box),d.nominal_dimensions_wdh);
+      const auto after=corner_heights(bad*Policy::transform(d.tool_from_nominal_box),d.nominal_dimensions_wdh);
+      if(name=="vertex_descent") {
+        // The competing minimum-only rule sees the same clearance.
+        if(std::abs(*std::min_element(before.begin(),before.end())-
+                    *std::min_element(after.begin(),after.end()))>1e-12) return 1;
+      } else {
+        // All nominal corners rise; only the conservative box exposes this dip.
+        for(size_t i=0;i<before.size();++i) if(after[i]<before[i]) return 1;
+        const auto env_before=corner_heights(start*tool_envelope,envelope);
+        const auto env_after=corner_heights(bad*tool_envelope,envelope);
+        bool lower=false;
+        for(size_t i=0;i<env_before.size();++i) lower=lower || env_after[i]<env_before[i];
+        if(!lower) return 1;
+      }
+      ok=policy.observe(start) && !policy.permits(bad);
     } else if(name=="footprint_sample") {
       auto bad=start;bad.translation().x()=1.;ok=!policy.permits(bad);
     } else if(name=="reentry") {
