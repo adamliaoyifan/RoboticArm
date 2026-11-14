@@ -156,6 +156,8 @@ def test_old_snapshot_cursor_and_new_identity_are_separate():
             s.acquire_query_snapshot(old.identity)
     s.mapper.note_external_change()
     publish_direct(s)
+    assert old.summary().as_dict() == before
+    old.close()
     with pytest.raises(QueryError, match='SNAPSHOT_EXPIRED'):
         old.summary()
 

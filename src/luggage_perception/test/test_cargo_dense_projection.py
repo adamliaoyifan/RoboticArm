@@ -108,6 +108,12 @@ def test_old_generation_remains_immutable_until_retirement(case):
     assert bytes(retained.states)==bytes(original.states) and retained.meta.examined_blocks==0
     assert c.store._query_registry.resource_summary()['dense_cached_bytes']==4*len(original.states)
     c.publish_occupied((2,2,2))
+    retained=c.dense(old,limit=1024)
+    assert retained.meta.status=='OK' and bytes(retained.states)==bytes(original.states)
+    summary=c.store._query_registry.resource_summary()
+    assert summary['dense_cache_generations']==summary['retained_generations']==3
+    assert summary['dense_cached_bytes']==4*len(original.states)
+    c.release(old)
     assert c.dense(old).meta.status=='SNAPSHOT_EXPIRED'
     summary=c.store._query_registry.resource_summary()
     assert summary['dense_cache_generations']==summary['retained_generations']==2

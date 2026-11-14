@@ -142,7 +142,9 @@ class GridGSnapshotPort:
 
     def _admit_page(self, result, acquired, request_id):
         m, a = result.meta, acquired.meta
-        if (m.status != 'OK' or m.request_id != request_id
+        if m.status != 'OK':
+            raise ValueError('GRID_G_PAGE_REFUSED:'+m.status+':'+m.reason)
+        if (m.request_id != request_id
                 or m.snapshot_token != a.snapshot_token
                 or query_identity(m.identity) != query_identity(a.identity)
                 or native_grid(m.grid) != native_grid(a.grid)):

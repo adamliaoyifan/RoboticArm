@@ -278,8 +278,12 @@ Read-only block queries (index schema 1)
 monotonic-wall-time handle to the current published bundle. Expected identity
 may be the existing three legs, or all five `(epoch, revision, content_digest,
 voxel_digest, index_schema_version)`; CURRENT/None selects the current bundle.
-Only two query generations are retained. An old handle expires explicitly when
-its epoch/generation is retired, its token expires, or it is closed. Query handle
+The newest and previous query generations are retained, plus older generations
+pinned by live same-epoch handles within the existing memory budget. Publication
+does not revoke a live handle merely because two newer generations arrive.
+Closing or expiry reclaims otherwise unneeded history and dense-cache roots.
+Reads, resumes and publications never renew the original five-second deadline.
+An old handle expires explicitly on epoch reset, token expiry or close. Query handle
 lifecycle uses a short registry lock independent of the write transaction lock.
 The registry publishes its data and the paired legacy snapshot/summary together.
 

@@ -157,9 +157,10 @@ def test_surface_full_roi_patch_metadata_and_cursor_contract():
     publish(s)
     with s.acquire_query_snapshot() as current:
         assert current.surface_changes(previous.identity).patches == ()
+        assert current.surface_changes(old.identity).patches == first.patches + second.patches
+        old.close()
         with pytest.raises(QueryError, match='SNAPSHOT_EXPIRED'):
             current.surface_changes(old.identity)
-    old.close()
     previous.close()
 
 

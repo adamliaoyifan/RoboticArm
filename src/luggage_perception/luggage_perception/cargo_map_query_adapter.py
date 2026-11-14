@@ -12,6 +12,7 @@ import time
 
 from luggage_perception.cargo_map_query import MapQuerySnapshot, QueryError
 from luggage_perception.cargo_dense_projection import DenseProjectionCache
+from luggage_perception.cargo_query_retention import retained_generations, retained_query_bytes
 
 
 class _NullCtx:
@@ -66,53 +67,44 @@ class QuerySnapshotRegistry:
                               'hold_ns': self._clock_ns() - t1})
 
     def _publish_body(self, data, publish_status=None):
-            generations = (data,)
-            if self._generations and self._generations[0].identity.epoch == data.identity.epoch:
-                previous = tuple(d for d in self._generations if d.identity != data.identity)
-                generations += previous[:1]
-            seen = set()
-            # Reserve both lazy dense planes for EACH retained generation before
-            # publishing it. All tokens for a generation share that reservation.
-            size = 128*1024 + data.owner_evidence_bytes
-            for generation in generations:
-                size += 2*generation.grid.shape[0]*generation.grid.shape[1]*generation.grid.shape[2]
-                # Retained legacy 2D projection + summary/reverse-map metadata.
-                size += (generation.grid.shape[0]*generation.grid.shape[1]*384
-                         + 256*(len(generation.sensor_blocks)+len(generation.box_blocks)
-                                + len(generation.summary_values['label_distribution'])))
-                for block in generation.blocks:
-                    if id(block) not in seen:
-                        size += block.byte_size()
-                        seen.add(id(block))
-                        layout = block.distance_layout
-                        if id(layout) not in seen:
-                            size += layout.byte_size()
-                            seen.add(id(layout))
-                if generation.surface_projection is not None:
-                    for tile in generation.surface_projection.tiles:
-                        if id(tile) not in seen:
-                            size += 1024 + sum(a.nbytes for a in tile.fields.values())
-                            seen.add(id(tile))
-                if generation.distance_index is not None and id(generation.distance_index) not in seen:
-                    size += generation.distance_index.byte_size()
-                    seen.add(id(generation.distance_index))
-            self._requested_bytes = size
-            if size > MAX_RETAINED_BYTES:
-                self._error = 'RESOURCE_LIMIT'
-                if publish_status is not None:
-                    publish_status()
-                return False
-            self._retained_bytes = size
-            valid = {d.identity for d in generations}
-            self._sessions = OrderedDict((k, v) for k, v in self._sessions.items() if v[0] in valid)
-            self._dense_projections = {
-                identity: self._dense_projections.get(identity) or DenseProjectionCache()
-                for identity in valid}
-            self._generations = generations
-            self._error = ''
+        self._expire_locked(self._clock_ns())
+        if self._generations and self._generations[0].identity.epoch != data.identity.epoch:
+            # Reset revokes the old epoch even if the new publication cannot fit.
+            self._sessions.clear()
+            self._generations = ()
+            self._dense_projections.clear()
+            self._retained_bytes = 0
+        generations = retained_generations(data, self._generations, self._sessions)
+        size = retained_query_bytes(generations)
+        self._requested_bytes = size
+        if size > MAX_RETAINED_BYTES:
+            self._error = 'RESOURCE_LIMIT'
             if publish_status is not None:
                 publish_status()
-            return True
+            return False
+        self._retained_bytes = size
+        valid = {d.identity for d in generations}
+        self._sessions = OrderedDict((k, v) for k, v in self._sessions.items() if v[0] in valid)
+        self._dense_projections = {
+            identity: self._dense_projections.get(identity) or DenseProjectionCache()
+            for identity in valid}
+        self._generations = generations
+        self._error = ''
+        if publish_status is not None:
+            publish_status()
+        return True
+
+    def _prune_unpinned_locked(self):
+        if not self._generations:
+            return
+        kept = retained_generations(self._generations[0], self._generations[1:], self._sessions)
+        if len(kept) == len(self._generations):
+            return
+        self._generations = kept
+        valid = {g.identity for g in kept}
+        self._dense_projections = {key: cache for key, cache in self._dense_projections.items()
+                                   if key in valid}
+        self._retained_bytes = retained_query_bytes(kept)
 
     def unavailable(self):
         with self._lock:
@@ -268,6 +260,7 @@ class QuerySnapshotRegistry:
     def close(self, snapshot):
         with self._lock:
             self._sessions.pop(snapshot._token, None)
+            self._prune_unpinned_locked()
 
     def dense_projection(self, data):
         """Get derived bytes for already-resolved immutable data, outside lock."""
@@ -290,6 +283,10 @@ class QuerySnapshotRegistry:
                 budget_bytes=MAX_RETAINED_BYTES, index_error=self._error))
 
     def _expire_locked(self, now):
+        expired = False
         for token in tuple(self._sessions):
             if self._sessions[token][1] <= now:
                 del self._sessions[token]
+                expired = True
+        if expired:
+            self._prune_unpinned_locked()
