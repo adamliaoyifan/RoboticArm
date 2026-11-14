@@ -18,7 +18,7 @@ def context_case():
     f.domain,f.contact_model,f.probe,f.view=domain,model,probe,view
     request=PrepareJointOperationV2.Request(request_id='task',observation_id='observation',
         generation=domain.generation,expected_model_sha256=f.model.model_sha256,
-        geometry_hash=f.source.geometry_hash,expected_map_revision=7,expected_map_epoch=1,
+        geometry_hash=f.source.geometry_hash,expected_map_revision=7,expected_map_epoch='1',
         robot_state_stamp_valid=True,robot_state_stamp_ns=domain.stamp_ns,start_joints=list(f.start),
         candidate_limit=2,budget_s=10.)
     detection=request.detection;detection.id=domain.box_id;detection.header.frame_id=domain.frame_id

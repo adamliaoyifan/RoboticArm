@@ -127,7 +127,7 @@ def test_latest_o_original_target_private_scene_and_exact_owner_receipt(owner_ca
     assert receipt is not None and deserialize_message(receipt.message_cdr,PickupViewPlanV2)==r.plan
     assert receipt.snapshot.scene_cdr==receipt.plan.view_scene_cdr
     assert receipt.map_source==f.captured.source and r.plan.query_id==f.probe.query_id
-    assert ('capture',True,1) in f.calls
+    assert ('capture',True,'1') in f.calls
     scenes=[row[1] for row in f.calls if row[0]=='motion']
     scene=deserialize_message(scenes[0].scene_cdr,PlanningScene)
     assert any(obj.id=='container' for obj in scene.world.collision_objects)

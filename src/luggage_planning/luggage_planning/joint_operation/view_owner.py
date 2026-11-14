@@ -14,6 +14,7 @@ from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_description.ros_frame_bindings.joints import joints_to_message
 from luggage_description.ros_frame_bindings.poses import pose_from_message
 from luggage_mapping.observer import ObserverSnapshot
+from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
 from luggage_perception.pickup_view_service import view_from_message
 from luggage_planning.joint_operation.contact_observation import UnresolvedContactProbe
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
@@ -194,7 +195,8 @@ class PickupViewPrepareOwner:
             if not proposals:raise ValueError('NO_USEFUL_CAMERA_PROPOSAL')
             surface,volume,source=node._capture_map(original,deadline,latest=True)
             if (source is None or source.geometry_hash!=original.geometry_hash
-                    or source.scene_revision!=node.revision or source.epoch!=original.expected_map_epoch):
+                    or source.producer!='observer' or source.scene_revision!=node.revision
+                    or source.epoch!=normalize_epoch(original.expected_map_epoch,BACKEND_OBSERVER_O)):
                 raise ValueError('PICKUP_VIEW_O_SOURCE_MISMATCH')
             captured=ObserverSnapshot(source,surface,volume)
             pose=pose_from_message(probe.placement,'slot',BoundaryContext(

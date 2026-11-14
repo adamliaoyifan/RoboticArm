@@ -135,7 +135,7 @@ def test_actual_o_default_returns_complete_plan_without_g(prepare_stack):
     provenance=check(f,response.plan)
     assert provenance.current and provenance.map_source.bound
     assert provenance.map_source.producer=='observer'
-    assert provenance.map_source.epoch==f.observer.lease.identity.epoch
+    assert provenance.map_source.epoch==str(f.observer.lease.identity.epoch)
     assert provenance.map_source.map_revision==f.observer.lease.identity.map_revision
     assert provenance.map_source.config_digest==f.observer.lease.identity.config_digest
     assert f.root.store.current() is None,'no G topics entered the default root'
@@ -148,7 +148,7 @@ def test_actual_o_default_returns_complete_plan_without_g(prepare_stack):
 @pytest.mark.parametrize('damage',['epoch','revision','geometry'])
 def test_actual_o_wrong_identity_never_issues(prepare_stack,damage):
     f=prepare_stack;request=copy.deepcopy(f.request);request.request_id='wrong-o-'+damage
-    if damage=='epoch':request.expected_map_epoch+=1
+    if damage=='epoch':request.expected_map_epoch=str(int(request.expected_map_epoch)+1)
     elif damage=='revision':request.expected_map_revision+=1
     else:request.geometry_hash='different'
     response=f.call(request)
@@ -157,7 +157,7 @@ def test_actual_o_wrong_identity_never_issues(prepare_stack,damage):
 
 
 def refresh_request(fixture):
-    fixture.request.expected_map_epoch=fixture.observer.lease.identity.epoch
+    fixture.request.expected_map_epoch=str(fixture.observer.lease.identity.epoch)
     fixture.request.expected_map_revision=fixture.observer.lease.identity.map_revision
 
 
@@ -286,7 +286,7 @@ def test_reset_without_new_observation_cannot_prepare(prepare_stack):
     assert response.status=='OK',str(response)
     f.observer.epoch=response.epoch
     try:
-        request=copy.deepcopy(f.request);request.expected_map_epoch=response.epoch
+        request=copy.deepcopy(f.request);request.expected_map_epoch=str(response.epoch)
         response=f.call(request)
         assert not response.success and not response.plan.legs
     finally:

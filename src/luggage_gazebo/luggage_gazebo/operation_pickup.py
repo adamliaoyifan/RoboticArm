@@ -82,7 +82,7 @@ class ObservedPickupPreparation:
         request = PrepareJointOperationV2.Request(request_id='observed-'+str(time.time_ns()),
             observation_id=domain.domain_sha256, detection=detection, generation=domain.generation,
             geometry_hash=identity.geometry_hash, expected_map_revision=identity.map_revision,
-            expected_map_epoch=identity.epoch, expected_model_sha256=host.launch['model_sha256'],
+            expected_map_epoch=str(identity.epoch), expected_model_sha256=host.launch['model_sha256'],
             robot_state_stamp_valid=True,
             robot_state_stamp_ns=joint.header.stamp.sec*10**9+joint.header.stamp.nanosec,
             start_joints=[positions[name] for name in JOINTS], candidate_limit=8,

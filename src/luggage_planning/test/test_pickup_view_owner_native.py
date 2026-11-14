@@ -113,7 +113,7 @@ def test_o_owner_generated_service_issues_native_view(view_owner_stack):
     assert r.success and r.reason=='PICKUP_VIEW_PREPARED',r.reason
     receipt=s.root.pickup_views.contexts.issued(s.request.task_request_id,r.plan.route_digest)
     assert receipt is not None and receipt.plan.certificate_id==r.plan.certificate_id
-    assert receipt.map_source.epoch==s.f.observer.lease.identity.epoch
+    assert receipt.map_source.epoch==str(s.f.observer.lease.identity.epoch)
     assert r.plan.model_sha256==s.root.model.model_sha256
     assert receipt.plan.view_scene_cdr==receipt.snapshot.scene_cdr
     assert any(row[0]=='view_motion' and row[2]=='VIEW_PATH_PREPARED' for row in json.loads(r.trace_json))

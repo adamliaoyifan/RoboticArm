@@ -40,6 +40,22 @@ missing strings stay missing for the existing admission gate to reject. Legacy
 undeclared-backend constructions retain their existing integer/string semantics.
 This codec contract does not imply backend-neutral complete-operation execution.
 
+Whole-operation provenance (`OperationMapSource` and `OperationMapSourceV2`)
+binds `producer=observer|grid_g` to a canonical **string** epoch using that codec.
+`PrepareJointOperationV2.expected_map_epoch` uses the same string encoding in
+the configured backend. Source construction accepts legacy O integers, but stores
+only the canonical string. Only the O adapter converts validated decimal strings
+to its native uint64 RPC field; a G source cannot authorize an O query. Producer,
+epoch, configuration and validity generation stay fixed across refresh. Original
+acquisition/declaration stamps are never replaced by later query times.
+
+Changing these existing wire fields requires rebuilding the complete closure and
+all clients together. Historical uint64 CDRs must use their archived generated
+message definitions/typesupport in a separate reader process; the new string
+schema cannot decode them by name alone. This source contract does not yet qualify
+G capture, initialization, execution or post-release adoption; those remain
+backend adapter/lifecycle obligations.
+
 `luggage_mapping.regions` defines exact source-grid half-open integer cell
 regions and immutable blocks. Blocks keep the original grid, explicit covered
 bounds, source identity bytes, x-fastest states and active mask. They cannot be

@@ -20,6 +20,7 @@ from luggage_description.container_geometry import normalize_descriptor
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.surface import ConfirmedSurface, freeze
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
+from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
 
 
 @dataclass(frozen=True)
@@ -265,8 +266,11 @@ class ObserverSnapshotPort:
 
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
                 require_latest=True):
-        if expected_epoch <= 0:
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
             raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        # The operation contract is string-based; O's native transport is uint64.
+        expected_epoch = int(epoch)
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
         self._await_releases(deadline)
@@ -361,16 +365,18 @@ class ObserverSnapshotPort:
     def current(self, source, *, deadline):
         # GetValidity reports the transition-time version, not the latest map.
         # A fresh lease also checks observation age in the owner's clock.
-        if self._capture_fault is not None:return False
-        request = self.services['get_snapshot'].Request(expected_epoch=source.epoch,
+        if self._capture_fault is not None or source.producer != 'observer':return False
+        request = self.services['get_snapshot'].Request(expected_epoch=int(source.epoch),
             exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
         lease = self._get(request,deadline)
         try:
             return (lease.status == 'OK' and bool(lease.handle) and not lease.stale
                 and lease_age_admitted(lease, self.max_age_ms)
-                and lease.validity.state == 'VALID' and lease.validity.epoch == source.epoch
+                and lease.validity.state == 'VALID' and str(lease.validity.epoch) == source.epoch
                 and lease.validity.generation == source.validity_generation
-                and all(identity_record(lease.identity)[name] == getattr(source,name) for name in CONTENT_VERSION_FIELDS)
+                and all((str(identity_record(lease.identity)[name]) if name == 'epoch'
+                         else identity_record(lease.identity)[name]) == getattr(source,name)
+                        for name in CONTENT_VERSION_FIELDS)
                 and lease.identity.observed_revision >= source.observed_revision
                 and lease.identity.last_integrated_stamp_ns >= source.last_integrated_stamp_ns)
         finally:
@@ -385,9 +391,10 @@ class ObserverSnapshotPort:
         Original evidence and its timestamps remain untouched.
         """
         source=checked.source
+        if source.producer != 'observer':return False
         current=self.capture(scene_revision=source.scene_revision,request_id=checked.surface.record()['request_id'],
             expected_epoch=source.epoch,expected_revision=None,deadline=deadline,require_latest=False)
-        fixed=('scene_revision','geometry_hash','epoch','config_digest','clock_domain',
+        fixed=('producer','scene_revision','geometry_hash','epoch','config_digest','clock_domain',
                'validity_generation','initialization_id','declared_by','initialization_stamp_ns')
         advances=('map_revision','observed_revision','last_integrated_stamp_ns')
         return (all(getattr(source,key)==getattr(current.source,key) for key in fixed)

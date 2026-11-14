@@ -156,7 +156,7 @@ def prepare_stack(native_stack,request):
         robot_state_stamp_valid=True,robot_state_stamp_ns=12_000_000_000,start_joints=list(q),candidate_limit=8,budget_s=10.)
     if observer is not None:
         request.expected_map_revision=observer.lease.identity.map_revision
-        request.expected_map_epoch=observer.lease.identity.epoch
+        request.expected_map_epoch=str(observer.lease.identity.epoch)
     box=request.detection;box.id=domain.box_id;box.header.frame_id='world';box.header.stamp.sec=12
     box.pose.position.x,box.pose.position.y,box.pose.position.z=domain.box_xyz_world;box.pose.orientation.w=1.
     box.width,box.depth,box.height=domain.box_wdh;box.top_surface_valid=box.height_valid=True

@@ -73,7 +73,7 @@ def test_planning_current_compares_full_content_and_fixed_source_not_logodds_rev
     def capture(**kwargs):requests.append(kwargs);return current
     port.capture=capture
     assert port.planning_current(original,deadline=123.) is (change is None)
-    assert requests[0]['expected_epoch']==1 and requests[0]['require_latest'] is False
+    assert requests[0]['expected_epoch']=='1' and requests[0]['require_latest'] is False
     assert original.source.map_revision==7 and original.source.last_integrated_stamp_ns==12_000_000_000
 
 
