@@ -174,6 +174,7 @@ class JointOperationPrepareNode(Node):
                 atlas_reason = 'ATLAS_REFUSED_ONLINE_IK:'+type(error).__name__+':'+str(error)
         self.preparation = JointOperationPreparation(contacts,planner,contact_model,self.limits,
             max_center_checks=int(param('max_center_checks',256)),
+            placement_batch_size=param('placement_batch_size',4),
             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
@@ -409,8 +410,8 @@ class JointOperationPrepareNode(Node):
         pool = enumerate_placements(confirmed,dimensions,self.slot_limit,volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
-        # Shared retention puts one deep target per directed heading first,
-        # then the shallow alternatives. Never fabricate a half turn here.
+        # Diversity selects membership; execution retains floor/depth priority.
+        # The preparation cursor continues batches under the same request caps.
         return pool
 
     def _prepare(self,request,response,*,latest_map=False):

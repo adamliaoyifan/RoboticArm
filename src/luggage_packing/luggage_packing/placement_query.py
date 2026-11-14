@@ -52,6 +52,7 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
                 or abs(math.remainder(yaw, math.pi / 2)) > 1e-6):
             raise ValueError('placement requires directed quarter-turn headings')
     cfg = dict(same_layer_clearance_m=NOMINAL_SIDE_GAP_M,
+               rank_layout_compactness=True,
                retain_heading_diversity=True, verify_floor_prior_volume=True,
                payload_symmetry='none', top_n=2000, keep_rejected=200)
     cfg.update(params or {})

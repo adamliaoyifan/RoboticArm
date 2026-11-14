@@ -509,3 +509,31 @@ score release clearance as though it guaranteed descent clearance. This remains
 a cheap ordering hint: exact offset/full-footprint contact qualification and
 full-model native local/whole-path checks are the authorities; blocked ranking
 proposals are retained as fallback.
+
+## Production policy priority and candidate continuation (2026-11-15)
+
+Floor/lower support first, then deeper placement within the same native-grid
+support layer, is the packing order. Payload-AABB clearance is a ranking hint
+within an equal layer/depth, not a reason to move an entire shallow group first.
+Directed-heading/interior/shallow diversity chooses retained membership; retained
+rows are restored to packing order before execution. Historical direct ranking
+callers may still explicitly use the old clearance-first order.
+
+Within equal layer/depth, production prefers smaller added XY bounding area of
+already observed occupied columns above the floor. This layout-expansion hint
+uses native cells and the complete candidate footprint; unknown cells and
+planned slots do not create cargo. It does not predict future box arrivals or
+prove optimal packing. Clearance and remaining score distinguish later ties.
+
+Preparation consumes one immutable admitted pool through a bounded cursor.
+`placement_batch_size` (default4, range1..8) partitions traversal for continuation
+and traceability; it does not enlarge the request's candidate_limit, global native
+candidate/branch limits or deadline. Each batch records offsets and pinned-map
+scope; each placement attempt records rank and why later fallback was reached.
+Truncation or exhausted search budgets remain SEARCH_INCOMPLETE, not physical
+unreachability or a full bin. This bounded search does not prove every deeper
+point has been considered.
+
+The autonomous three-box production diagnostic supplies no floor/stack task
+override. Explicit task intents remain available to focused capability tests.
+Three automatic placements are a smoke check, not stacking or capacity proof.

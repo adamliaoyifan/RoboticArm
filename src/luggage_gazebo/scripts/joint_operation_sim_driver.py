@@ -440,7 +440,8 @@ class OperationSimDriver(Node):
             self.stage('return_pick_observe',lambda:self.observe_pose(
                 self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
             box_count=getattr(self.args,'box_count',1)
-            modes=('floor','floor','stack') if getattr(self.args,'three_box',False) else (None,)*box_count
+            if getattr(self.args,'three_box',False):box_count=3
+            modes=(None,)*box_count
             epoch=None
             for index,mode in enumerate(modes):
                 if index:
@@ -506,7 +507,7 @@ def main():
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
     parser.add_argument('--box-count',type=int,default=1,
         help='Default observed cycles in one O epoch (1 or 2). 2 finalizes each placed body before the next spawn.')
-    parser.add_argument('--three-box',action='store_true',help='Same observed O epoch: floor, floor, stack; requires failure capture')
+    parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     args = parser.parse_args()

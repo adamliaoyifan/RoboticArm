@@ -103,7 +103,7 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
         candidates = rank_payload_clearance(candidates, box_wdh, volume, margin,
             hull=normalize_descriptor(descriptor) if ranking_geometry is not None else None,
             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
-            approach_clearance_m=approach_clearance_m)
+            approach_clearance_m=approach_clearance_m, preserve_packing_order=True)
     candidates = retain_directed_candidates(candidates, max_slots)
     result = []
     for candidate in candidates:

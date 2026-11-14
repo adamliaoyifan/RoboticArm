@@ -171,7 +171,7 @@ def main():
     parser.add_argument('--semantic-deps',required=True,type=Path)
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
-    parser.add_argument('--three-box',action='store_true',help='Observed floor/floor/stack; requires --start')
+    parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
     parser.add_argument('--capture-physics',action='store_true',help='Separate offline poses/contact ledger')

@@ -556,7 +556,8 @@ def _support_layer_z(peak, resolution):
 def _candidate_sort_key(candidate):
     """Deterministic deep-first selection key (frozen PlacementCandidate
     .sorting_key order): support layer low-to-high, depth deep-to-shallow,
-    route clearance large-to-small, score high-to-low, stable id last.
+    observed layout expansion small-to-large, route clearance large-to-small,
+    score high-to-low, stable id last.
 
     ``route_clearance_m`` stays 0.0 (route_not_evaluated) until ST09-B
     annotates it; equal-zero keeps the key total and deterministic.
@@ -565,6 +566,7 @@ def _candidate_sort_key(candidate):
     return (
         float(candidate.get("support_layer_z", 0.0)),
         -float(candidate.get("depth_m", 0.0)),
+        float(detail.get("layout_expansion_m2", 0.0)),
         -float(detail.get("route_clearance_m", 0.0) or 0.0),
         bool(detail.get("straight_corridor_blocked", False)),
         -float(candidate.get("score", 0.0)),
@@ -847,7 +849,9 @@ def retain_directed_candidates(candidates, limit):
         retain(candidate)
         if len(selected) == limit:
             break
-    return selected
+    # Diversity chooses membership, never the execution priority. In particular,
+    # a retained central/shallow fallback cannot precede a retained deeper row.
+    return sorted(selected, key=_candidate_sort_key)
 
 
 def _footprint_cells(footprint_l, footprint_w, resolution):
@@ -1569,6 +1573,9 @@ def generate_candidates(surface_map, box_size, allowed_yaws=None, params=None,
     # ST09-A S1 4.2 deterministic deep-first order (frozen sorting_key):
     # support layer low-to-high, depth deep-to-shallow, route clearance,
     # score, stable id. Feasible-first, then rejected in the same order.
+    if cfg.get('rank_layout_compactness', False):
+        from luggage_packing.placement_layout import annotate_layout_expansion
+        annotate_layout_expansion(candidates, surface_map)
     candidates.sort(key=lambda c: (not c["feasible"], _candidate_sort_key(c)))
     feasible = [c for c in candidates if c["feasible"]]
     if cfg.get("retain_heading_diversity", False):

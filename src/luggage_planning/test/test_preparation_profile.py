@@ -178,7 +178,8 @@ def test_candidate_stage_profile_runs_actual_proposal_quality_and_binding():
 
 
 @pytest.mark.parametrize('contacts_per_direction',[1,2])
-def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_per_direction):
+@pytest.mark.parametrize('batch_size',[2,4,8])
+def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_per_direction,batch_size):
     from dataclasses import replace
     from luggage_perception.directed_suction_service import DirectedSuctionService
     from luggage_planning.joint_operation.contacts import contact_query, contact_evidence
@@ -198,6 +199,7 @@ def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_
     owner=JointOperationPreparation(Contacts(),SimpleNamespace(reserve_s=.2,prepare=consume),
         context._model,EnvelopeLimits(5.,(.1,.1,.1),(.01,.02),.005),
         max_center_checks=64,max_contact_proposals_per_direction=contacts_per_direction,
+        placement_batch_size=batch_size,
         budget=PreparationBudget(60.),clock=lambda:10.)
     inputs=replace(inputs,placements=tuple(PlacementCandidate('slot-'+str(i),placed_pose(0.)) for i in range(10)),
         world_from_reference_tool=Transform((0.,-.8,1.),(1.,0.,0.,0.)))
@@ -206,6 +208,9 @@ def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_
     assert len(batches)==8*contacts_per_direction and all(len(batch)==2 for batch in batches)
     assert len({query for batch in batches for query in batch})==16*contacts_per_direction
     assert len(consumed)==16*contacts_per_direction
+    rows=[row for row in json.loads(response.trace_json) if row[0]=='placement_batch']
+    assert len(rows) >= 8//batch_size
+    assert all(row[4]=='PINNED_MAP_SAME_REQUEST' for row in rows)
 
 
 def test_new_prepare_refuses_old_observation_but_retained_same_plan_keeps_original_stamp():

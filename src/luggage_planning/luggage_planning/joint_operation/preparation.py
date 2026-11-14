@@ -10,6 +10,7 @@ from luggage_planning.joint_operation.adapters import operation_plan_to_message
 from luggage_planning.joint_operation.candidates import (
     candidate_for_contact, group_placement_positions, propose_contacts,
 )
+from luggage_planning.joint_operation.placement_batches import placement_stream
 from luggage_planning.joint_operation.contracts import OperationIdentity, MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS
 from luggage_perception.observed_suction_domain import ObservedSuctionDomain
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Snapshot, Transform
@@ -42,6 +43,7 @@ class JointOperationPreparation:
     def __init__(self, contacts, planner, contact_model, envelope_limits, *,
                  max_center_checks, max_contact_proposals_per_direction=2,
                  atlas=None, atlas_unavailable_reason='ATLAS_UNAVAILABLE_ONLINE_IK',
+                 placement_batch_size=4,
                  budget=None, clock=time.monotonic):
         if type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096:
             raise ValueError('bounded geometric centre checks required')
@@ -52,6 +54,9 @@ class JointOperationPreparation:
         self.model,self.limits = contact_model,envelope_limits
         self.max_center_checks,self.clock = max_center_checks,clock
         self.max_contact_proposals_per_direction = max_contact_proposals_per_direction
+        if type(placement_batch_size) is not int or not 1 <= placement_batch_size <= MAX_PLACEMENT_CANDIDATES:
+            raise ValueError('PLACEMENT_BATCH_SIZE_OUTSIDE_REQUEST_CAP')
+        self.placement_batch_size = placement_batch_size
         self.atlas = atlas
         self.atlas_unavailable_reason = atlas_unavailable_reason
         self.budget = budget if budget is not None else PreparationBudget()
@@ -95,11 +100,16 @@ class JointOperationPreparation:
             def candidates():
                 nonlocal selected
                 groups = 0
-                for placement in group_placement_positions(inputs.placements):
+                placements = group_placement_positions(inputs.placements)
+                for placement in placement_stream(placements,
+                        min(request.candidate_limit, self.placement_batch_size), trace):
                     timing.unit = placement.slot_id
                     if stopped() or self.clock() >= planning_deadline or groups >= request.candidate_limit:
                         return
                     groups += 1
+                    trace.append(('placement_attempt', groups, placement.slot_id,
+                        placement.container_from_box.translation,
+                        'FIRST_RANKED_PROPOSAL' if groups == 1 else 'PRIOR_PROPOSALS_NO_COMPLETE_PLAN'))
                     target_box = snapshot.world_from_container.compose(placement.container_from_box)
                     streams = []
                     for contact_index,opposite in enumerate(DIRECTED_CONTACT_REVERSALS):

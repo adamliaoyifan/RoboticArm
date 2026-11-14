@@ -3,6 +3,23 @@ import numpy as np
 from luggage_planning.placement_prior.ranking import rank_payload_clearance
 
 
+def test_production_clearance_hint_cannot_promote_shallow_or_stack_over_deep_floor():
+    states = np.ones((4, 4, 8), dtype=np.uint8)
+    states[:, :, 6:] = 0
+    volume = SimpleNamespace(dimensions_xyz=[8,4,4], states=states.ravel(),
+        active=np.ones(states.size,dtype=bool), origin_container=[0,0,0], resolution_m=.1)
+    rows = [dict(center_container=[.3,.2,.2], heading_theta=0., candidate_id='stack',
+                 support_layer_z=.1, depth_m=.3),
+            dict(center_container=[.3,.2,.1], heading_theta=0., candidate_id='shallow',
+                 support_layer_z=0., depth_m=.3),
+            dict(center_container=[.7,.2,.1], heading_theta=0., candidate_id='deep',
+                 support_layer_z=0., depth_m=.7)]
+    result = rank_payload_clearance(rows, [.1,.1,.1], volume, .05,
+                                    preserve_packing_order=True)
+    assert [row['candidate_id'] for row in result] == ['deep', 'shallow', 'stack']
+    assert {id(row) for row in result} == {id(row) for row in rows}
+
+
 def test_clear_payload_precedes_deep_unknown_without_dropping_candidates():
     states = np.ones((4, 4, 8), dtype=np.uint8)
     states[:, :, 6:] = 0

@@ -344,7 +344,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
     else:
         assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[
-            ('cycle','floor'),('cycle','floor'),('cycle','stack')]
+            ('cycle',None),('cycle',None),('cycle',None)]
         assert events.count('finalize')==3
         assert events.count(('return',False))==2
         assert events[-1][1]['outcome']=='THREE_BOX_PASS'

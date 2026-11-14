@@ -22,3 +22,18 @@ def test_legacy_rows_and_small_budget_keep_preferred_order_without_inventing_hea
     rows=[dict(candidate_id=str(i),heading_theta=i*math.pi/2,depth_m=1.) for i in range(4)]
     assert retain_directed_candidates(rows,2)==rows[:2]
     assert retain_directed_candidates(rows,20)==rows
+
+
+def test_diversity_membership_never_promotes_shallow_fallback_before_deeper_retained_row():
+    # Preferred rows for later headings are shallower than the first heading's
+    # interior alternative. Reservation order must not become execution order.
+    rows = [dict(candidate_id=str(i), heading_theta=heading*math.pi/2,
+        center_container=[x,0.,.2], support_layer_z=layer, depth_m=depth)
+        for i,(heading,x,layer,depth) in enumerate([
+            (0,.45,0.,1.4), (0,.01,0.,1.1), (0,-.45,0.,.2),
+            (1,.01,0.,.8), (1,-.45,0.,.1),
+            (2,.01,.2,1.4), (2,-.45,.2,.2)])]
+    kept = retain_directed_candidates(rows, 5)
+    priorities = [(r['support_layer_z'], -r['depth_m']) for r in kept]
+    assert priorities == sorted(priorities)
+    assert {r['heading_theta'] for r in kept} == {0., math.pi/2, math.pi}
