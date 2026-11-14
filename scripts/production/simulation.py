@@ -50,13 +50,15 @@ def stop(process,timeout=15.):
 
 
 def client_command(run_dir, evidence, *, start=False, three_box=False,
-                   failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None):
+                   failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
+                   box_count=1):
     """One actual installed driver, with motion authorized only by start."""
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
     if start:
         command.append('--start')
         if three_box:command.append('--three-box')
+        elif box_count != 1:command.extend(['--box-count',str(box_count)])
         if pickup_recovery_config:
             command.extend(['--pickup-recovery-config',str(pickup_recovery_config)])
         command.extend(['--failure-hold-s',str(failure_hold_s),
@@ -77,18 +79,20 @@ def freeze_pickup_recovery_config(source, folder):
         total_recovery_budget_s=settings.total_recovery_budget_s)
 
 
-def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None):
+def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None, box_count=1):
     # Diagnostic action budgets, not a production latency requirement.
     recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
                 recovery_receipt['max_extra_view_motions'] > 0 else 0.)
-    return (3 if three_box else 1)*(900.+650.*prepick_replans+recovery) if start else 180.
+    return (3 if three_box else box_count)*(900.+650.*prepick_replans+recovery) if start else 180.
 
 
-def final_result(manifest, client_result, *, start, three_box):
+def final_result(manifest, client_result, *, start, three_box, box_count=1):
     """Execution, evidence capture and teardown have independent failure facts."""
     result=client_result or int(bool(manifest.get('exception') or not manifest['capture_complete']))
     if manifest['residuals_after']:return 'TEARDOWN_INCOMPLETE',result or 1
     success=('THREE_BOX_PASS' if three_box else 'FULL_CYCLE_PASS') if start else 'STARTUP_READY'
+    if start and not three_box and box_count > 1:
+        success='TWO_BOX_PASS' if box_count==2 else 'BOX_LIMIT_REACHED'
     return (success if result==0 else 'INCOMPLETE'),result
 
 
@@ -172,6 +176,8 @@ def main():
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
+    parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
+    parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
     parser.add_argument('--capture-physics',action='store_true',help='Separate offline poses/contact ledger')
@@ -188,6 +194,9 @@ def main():
         help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
     if args.three_box and not args.start:parser.error('--three-box requires --start')
+    if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
+    if args.three_box and args.box_count!=1:parser.error('--three-box sets its own count')
+    if args.box_count>1 and not args.start:parser.error('--box-count requires --start')
     try:
         validate_fixture_options(enabled=args.depth_dropout_fixture is not None,
             start=args.start, capture_suction_inputs=args.capture_suction_inputs)
@@ -277,10 +286,17 @@ def main():
         manifest.update(outcome='PRIOR_CLOCK_PUBLISHER',prior_clock_publishers=prior_clock)
         write();probe.destroy_node();rclpy.shutdown();return 75
     profile=Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml'
+    if args.profile_config:profile=args.profile_config.resolve()
+    frozen_profile=folder/'input_profile.yaml'
+    frozen_profile.write_bytes(profile.read_bytes())
+    manifest['profile_source']=str(profile)
+    manifest['profile_sha256']=hashlib.sha256(frozen_profile.read_bytes()).hexdigest()
+    profile=frozen_profile
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources)
     manifest['launch_command']=command;write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
+                    box_count=3 if args.three_box else args.box_count,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
     launch=bag=client=physics=None
     result=1
@@ -318,13 +334,14 @@ def main():
                     nonlocal client
                     command=client_command(folder/'runtime',folder/name,start=start,
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
-                        prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input)
+                        prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
+                        box_count=args.box_count)
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
                         deadline=time.monotonic()+client_timeout_s(start=start,
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
-                            recovery_receipt=manifest.get('pickup_recovery_config'))
+                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
                         if not start:deadline=min(deadline,startup_deadline)
                         while client.poll() is None and launch.poll() is None and time.monotonic()<deadline:
                             time.sleep(.2)
@@ -394,7 +411,7 @@ def main():
         finish_owned_launch(launch, pidfile, folder, manifest)
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']
-        manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box)
+        manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,box_count=args.box_count)
         manifest['finished_at']=datetime.now().astimezone().isoformat();write()
         probe.destroy_node();rclpy.shutdown()
     print(json.dumps({key:manifest[key] for key in ('outcome','capture_complete','residuals_after')}))

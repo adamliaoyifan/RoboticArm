@@ -550,3 +550,13 @@ point has been considered.
 The autonomous three-box production diagnostic supplies no floor/stack task
 override. Explicit task intents remain available to focused capability tests.
 Three automatic placements are a smoke check, not stacking or capacity proof.
+
+Capacity diagnostics use `scripts/production/freeze_capacity_workload.py` to
+freeze the installed catalog's weighted mixed sequence (64 boxes, seeds 0/1/2)
+and spawn-only profile/catalog bytes. `simulation.py --profile-config ...
+--box-count 64 --start` consumes that profile and runs the same autonomous
+cycle, keeping one map epoch and per-box capture. Nominal catalog dimensions
+never feed perception, placement or map construction. The sequence seed does
+not control OMPL. `BOX_LIMIT_REACHED` means only the experiment cap was reached;
+candidate exhaustion and unclassified failures do not prove geometric capacity.
+Failures retain the original boundary reason and completed count.

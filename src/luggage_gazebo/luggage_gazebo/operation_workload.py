@@ -1,0 +1,15 @@
+"""Bounded autonomous workloads and descriptive stops, without capacity claims."""
+
+
+def workload_count(args):
+    return 3 if getattr(args, 'three_box', False) else getattr(args, 'box_count', 1)
+
+
+def failure_classification(reason):
+    # Only established boundary reasons are classified. Candidate exhaustion,
+    # unknown failures and observation timeouts never imply a full container.
+    if 'SEARCH_INCOMPLETE' in reason:
+        return 'search_incomplete'
+    if 'EXECUTE:' in reason:
+        return 'execution_failed'
+    return 'unclassified_failure'

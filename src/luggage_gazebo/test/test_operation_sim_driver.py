@@ -311,7 +311,8 @@ def test_failure_scene_error_preserves_cause_and_still_captures_latest_o():
 
 
 @pytest.mark.parametrize('changed_epoch',[False,True])
-def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch):
+@pytest.mark.parametrize('count',[3,4,64])
+def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch,count):
     module=driver_module()
     from test_joint_operation_observer import configuration
     from luggage_msgs.msg import JointOperationPlanV2
@@ -329,7 +330,8 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         outputs.append(result)
         return JointOperationPlanV2(plan_digest='plan'+str(index)),result
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
-    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,three_box=True,failure_hold_s=0.),
+    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,three_box=count==3,
+        box_count=1 if count==3 else count,failure_hold_s=0.),
         failure_capture=None,extra_views={},folder=tmp_path,completed_boxes=[],stages=[],
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{'geometry_file':str(geometry),'config_file':str(config_file)}},
         validity='validity',initialize='initialize',finalize='finalize',call=call,readiness=lambda:None,
@@ -343,11 +345,11 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
     if changed_epoch:
         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
     else:
-        assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[
-            ('cycle',None),('cycle',None),('cycle',None)]
-        assert events.count('finalize')==3
-        assert events.count(('return',False))==2
-        assert events[-1][1]['outcome']=='THREE_BOX_PASS'
+        assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[('cycle',None)]*count
+        assert events.count('finalize')==count
+        assert events.count(('return',False))==count-1
+        assert events[-1][1]['outcome']==('THREE_BOX_PASS' if count==3 else 'BOX_LIMIT_REACHED')
+        assert events[-1][1]['stop_classification']=='experiment_limit'
 
 
 def test_task_intent_uses_one_observation_and_server_placement_ownership(monkeypatch,tmp_path):

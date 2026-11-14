@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import threading
 import time
+from luggage_gazebo.operation_workload import workload_count, failure_classification
 
 import rclpy
 from rclpy.action import ActionClient
@@ -122,7 +123,7 @@ class OperationSimDriver(Node):
                     lambda msg,t=topic,c=cls:self.capture_pickup_input(t,c,msg),qos_profile_sensor_data)
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
-                disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if getattr(args,'three_box',False) else 256))*1024*1024)
+                disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if workload_count(args)>1 else 256))*1024*1024)
             for topic,cls in [('/joint_states',JointState),('/tf',TFMessage),
                     ('/tf_static',TFMessage),(map_receipt_topic,map_receipt_type),
                     ('/luggage/observation/optical_points',PointCloud2),
@@ -260,7 +261,7 @@ class OperationSimDriver(Node):
         if name.startswith('execute'):
             def feedback(message):
                 stage=message.feedback.stage
-                if getattr(self.args,'capture_operation',False) or (getattr(self.args,'three_box',False)
+                if getattr(self.args,'capture_operation',False) or (workload_count(self.args)>1
                         and stage.startswith('post_place_explore:')):
                     self.failure_capture.trigger()
             options['feedback_callback']=feedback
@@ -439,8 +440,7 @@ class OperationSimDriver(Node):
                 self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p))
             self.stage('return_pick_observe',lambda:self.observe_pose(
                 self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
-            box_count=getattr(self.args,'box_count',1)
-            if getattr(self.args,'three_box',False):box_count=3
+            box_count=workload_count(self.args)
             modes=(None,)*box_count
             epoch=None
             for index,mode in enumerate(modes):
@@ -466,13 +466,15 @@ class OperationSimDriver(Node):
                 self.failure_capture.close()
                 if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
-                          else 'TWO_BOX_PASS' if box_count==2 else 'FULL_CYCLE_PASS')
-            self.flush(outcome=outcome_name,capture_complete=True,replay_possible=True)
+                          else 'TWO_BOX_PASS' if box_count==2
+                          else 'BOX_LIMIT_REACHED' if box_count>1 else 'FULL_CYCLE_PASS')
+            self.flush(outcome=outcome_name,capture_complete=True,replay_possible=True,
+                       stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
         except Exception as error:
             if (getattr(self,'failure_capture',None) is not None
                     and (str(error).endswith(('CURRENT_SOURCE_REFUSED','BOUND_NATIVE_ADMISSION_REQUIRED'))
-                         or getattr(self.args,'three_box',False)
+                         or workload_count(self.args)>1
                          or (getattr(self.args,'capture_operation',False) and 'EXECUTE:' in str(error)))):
                 self.failure_capture.trigger()
                 self.stage('failure_stationary_capture',lambda:time.sleep(self.args.failure_hold_s))
@@ -487,6 +489,7 @@ class OperationSimDriver(Node):
             for name,msg in self.images.items():self.record('failure_'+name,msg)
             if self.joint is not None:self.record('failure_joints',self.joint)
             self.flush(outcome='INCOMPLETE',reason=type(error).__name__+':'+str(error),
+                       stop_classification=failure_classification(str(error)),
                        capture_complete=not capture_errors,replay_possible=not capture_errors,
                        latest_boundary_capture_errors=capture_errors)
             print(str(error),flush=True)
@@ -506,7 +509,7 @@ def main():
     parser.add_argument('--prepick-replans',type=int,default=0,
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
     parser.add_argument('--box-count',type=int,default=1,
-        help='Default observed cycles in one O epoch (1 or 2). 2 finalizes each placed body before the next spawn.')
+        help='Autonomous cycles in one map epoch (1..64), finalizing each placed body before the next spawn.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
@@ -514,7 +517,8 @@ def main():
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')
-    if args.box_count not in (1,2):parser.error('box count must be 1 or 2')
+    if not 1 <= args.box_count <= 64:parser.error('box count must be 1..64')
+    if args.box_count>2 and args.failure_hold_s<=0:parser.error('capacity workload requires failure capture')
     if args.three_box and args.box_count!=1:parser.error('three-box sets its own placement count')
     if args.three_box and (args.failure_hold_s<=0 or args.capture_operation):
         parser.error("three-box requires failure hold and uses bounded per-box exploration capture")
