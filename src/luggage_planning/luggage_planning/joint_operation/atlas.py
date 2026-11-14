@@ -46,7 +46,7 @@ def load_operation_atlas(npz_path,yaml_path,receipt_path,scene_path,*,robot_desc
 class AtlasOperationHints:
     def __init__(self,reader,ik,connections,*,scene_revision,model_sha256,
                  operation_geometry_hash,
-                 max_refinement_s=1.,fallback_time_fraction=.5):
+                 max_refinement_s=1.,fallback_time_fraction=.5, prefer_branch_quality=False):
         if reader.atlas is None or reader.source is None:
             raise ValueError('qualified reader required')
         if (not math.isfinite(max_refinement_s) or not 0<max_refinement_s<=10
@@ -62,6 +62,7 @@ class AtlasOperationHints:
             raise ValueError('operation normalized geometry identity required')
         self.operation_geometry_hash=operation_geometry_hash
         self.max_refinement_s,self.fallback_time_fraction=max_refinement_s,fallback_time_fraction
+        self.prefer_branch_quality = prefer_branch_quality
 
     def augment(self,candidate,*,request_id,deadline,cancelled,clock):
         scene=candidate.scenes.carry
@@ -107,7 +108,7 @@ class AtlasOperationHints:
             exact_contact_world=candidate.world_from_release_tool,
             world_from_container=scene.world_from_container,refine=refine,
             check_carrying=check_carrying,connect=connect,deadline=refine_deadline,
-            cancelled=cancelled,clock=clock)
+            cancelled=cancelled,clock=clock,prefer_branch_quality=self.prefer_branch_quality)
         trace.append(('atlas_pairs',refined.reason,refined.trace))
         hints=[JointSeedHint('atlas-pair:'+p.branch_id,p.transit_joints) for p in refined.pairs]
         if not hints:

@@ -36,8 +36,11 @@ pytestmark=pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECUTAB
 def atlas_stack(prepare_stack):
     fixture=prepare_stack;root=fixture.root
     model=fixture.quality_context._model
-    snapshot=build_private_snapshot(root.store.current(),fixture.state.scene,root.model.model_sha256,
-        root.container,collision_margin_m=root.margin,volume=fixture.state.volume)
+    # Offline pair construction uses the fixture's explicit measured geometry.
+    # The prepare RPC below independently captures its live backend snapshot.
+    snapshot=build_private_snapshot(fixture.confirmed_fixture,fixture.state.scene,root.model.model_sha256,
+        root.container,collision_margin_m=root.margin,volume=fixture.state.volume,
+        vertical_collision_margin_m=root.vertical_margin)
     p=fixture.request.slots[0].pose
     slot=PlacementCandidate('requested-0',Transform((p.position.x,p.position.y,p.position.z),
         (p.orientation.x,p.orientation.y,p.orientation.z,p.orientation.w)))
@@ -104,7 +107,8 @@ def test_actual_paired_seeds_check_distinct_transit_and_keep_storage_identity(at
     assert a.fixture.root.model.matches(hint.joints,a.transit)
     pairs=next(row for row in trace if row[0]=='atlas_pairs')
     assert pairs[1]=='PAIRS_READY'
-    assert [reason for _,reason in pairs[2]]==['CONTACT_REFINE_MISS','ONLINE_PAIR_CHECKED','TRANSIT_REFINE_MISS']
+    assert [row[1] for row in pairs[2] if row[1]!='BRANCH_HINT']==[
+        'CONTACT_REFINE_MISS','ONLINE_PAIR_CHECKED','TRANSIT_REFINE_MISS']
     (a.directory/'pair_trace.json').write_text(json.dumps(trace,indent=2))
 
 

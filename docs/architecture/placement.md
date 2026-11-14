@@ -299,6 +299,19 @@ feasibility. An atlas miss, a failed atlas seed, or a sampled-cell IK
 failure is not proof that the continuous configuration space has no
 route; online IK, collision checking and certification decide.
 
+The wavefront sampler can additionally store `branch_joint_margin`,
+`branch_joint_travel` and `branch_kind_by_seed` for each paired seed. Margin is
+the signed distance to the offline IK URDF's actual limits; travel is the L2
+distance between stored transit/contact joints without winding shortcuts.
+These optional arrays survive load/save. They do not certify an edge or carry
+payload geometry. `atlas_prefer_branch_quality` on whole-operation preparation
+can order refinements by larger margin, then shorter local travel, retaining
+storage identity and all online checks. It defaults to false until paired
+deployment replay establishes benefit; artifacts without hints keep storage
+order. Existing sample-domain lift/height policies are not physical reachability
+bounds. An autonomous recorded case is stratified by nominal settled bottom
+height and measured box height, explicitly distinct from observed stacking.
+
 Certification of one whole route is one `ValidateRouteV2` request.
 `CERT_BUDGET_S` is 2 seconds of service time, measured from callback
 entry through the last leg. Edge construction is outside that clock.

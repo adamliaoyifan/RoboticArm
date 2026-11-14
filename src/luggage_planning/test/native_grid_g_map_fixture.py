@@ -39,9 +39,9 @@ class NativeGridGMapFixture:
         if node is not None:
             archive=record
             class RecordedQueryService(MapQueryService):
-                def _execute(self,request,response,operation):
+                def _execute(self,request,response,operation,**kwargs):
                     if archive:archive('grid_g',type(request).__name__+'_request',serialize_message(request))
-                    result=super()._execute(request,response,operation)
+                    result=super()._execute(request,response,operation,**kwargs)
                     if archive:archive('grid_g',type(result).__name__+'_response',serialize_message(result))
                     return result
             self.services=RecordedQueryService(node,self.store,ReentrantCallbackGroup())

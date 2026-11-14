@@ -216,3 +216,18 @@ def test_assets_use_frozen_archive_and_current_wire_must_match(tmp_path,fault):
         assert provenance['source_capture_complete'] is False and provenance['source_outcome']=='INCOMPLETE'
     else:
         with pytest.raises((ValueError,KeyError)):recorded_assets(root,writer)
+
+
+@pytest.mark.parametrize('mode,above_floor',[('floor',0.),('stack',.3)])
+def test_autonomous_case_stratum_uses_nominal_support_and_measured_height(scene,mode,above_floor):
+    from luggage_description.container_geometry import descriptor_from_scene_config
+    geometry = descriptor_from_scene_config(scene)
+    xyz,rpy = world_transform(scene,'container_link')
+    world_container = Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat()))
+    height = .25
+    pose = world_container.compose(Transform((.1,0.,geometry.floor_z+above_floor+height/2),
+                                             (0.,0.,0.,1.)))
+    result = classify_case('',pose,scene,box_height_m=height)
+    assert result['status']=='classified' and result['task_mode']==mode
+    assert result['classification_source']=='nominal_settled_pose_and_measured_height'
+    assert classify_case('',pose,scene)['status']=='unclassified'

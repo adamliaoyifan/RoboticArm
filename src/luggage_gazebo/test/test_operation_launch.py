@@ -118,6 +118,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     settings['operation_o_sources']=sources
     settings['operation_source_refresh_attempts']='3'
     settings['operation_execution_budget_s']='540.0'
+    settings['operation_atlas_prefer_branch_quality']='true'
     xml,semantic='<robot name="test"><link name="world"/></robot>','<robot name="test"/>'
     nodes,runtime=operation_launch.operation_composition(settings,xml,semantic)
     assert [node['package'] for node in nodes].count('uld_occ_observer')==1
@@ -152,6 +153,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         for block in evaluate_parameters(LaunchContext(),normalize_parameters(prepare['parameters']))
         for key,value in block.items()}
     assert prepare_parameters['max_contact_proposals_per_direction']==3
+    assert prepare_parameters['atlas_prefer_branch_quality'] is True
     prepare=next(node for node in consumers if node['executable']=='joint_operation_prepare_node.py')
     prepare_parameters={}
     for group in evaluate_parameters(LaunchContext(),normalize_parameters(prepare['parameters'])):

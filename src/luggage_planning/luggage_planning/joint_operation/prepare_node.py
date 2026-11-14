@@ -165,6 +165,7 @@ class JointOperationPrepareNode(Node):
                 aperture_router.atlas = reader
                 atlas = AtlasOperationHints(reader,NativeSnapshotIKPort(self,self.model,
                     recorder=recorder('atlas_ik')),connections,scene_revision=self.revision,
+                    prefer_branch_quality=param('atlas_prefer_branch_quality',False),
                     model_sha256=self.model.model_sha256,
                     operation_geometry_hash=descriptor_from_scene_config(
                         load_scene_tf_config(atlas_paths[3])).geometry_hash,

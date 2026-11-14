@@ -169,7 +169,8 @@ def test_directed_pi_bins_and_query_misses_are_not_pi_folded(tmp_path):
     assert not reader.query(10., 0., .6).branches
 
 
-def consume(proposals, *, source=None, failure='', expire_stage='', cancel=False, check_result=None):
+def consume(proposals, *, source=None, failure='', expire_stage='', cancel=False, check_result=None,
+            prefer_branch_quality=False):
     calls = []
     time = [0.]
     exact = Transform((.081, .092, .618), (1., 0., 0., 0.))
@@ -195,7 +196,8 @@ def consume(proposals, *, source=None, failure='', expire_stage='', cancel=False
     result = refine_atlas_pairs(proposals, expected_source=source or proposals.source,
         exact_contact_world=exact, world_from_container=world_container,
         refine=refine, check_carrying=check, connect=connect,
-        deadline=1., cancelled=lambda: cancel, clock=lambda: time[0])
+        deadline=1., cancelled=lambda: cancel, clock=lambda: time[0],
+        prefer_branch_quality=prefer_branch_quality)
     if os.environ.get('ATLAS_PAIR_CASE_LOG'):
         def encode(value):
             return asdict(value) if hasattr(value, '__dataclass_fields__') else value
@@ -259,3 +261,31 @@ def test_cancelled_and_malformed_connection_do_not_yield_pair(tmp_path):
     assert not result.pairs and not calls
     result, *_ = consume(query(reader), failure='malformed')
     assert not result.pairs and result.fallback_required
+
+
+def test_branch_quality_changes_actual_refinement_order_without_losing_pair_identity(tmp_path):
+    def quality(data):
+        shape = data['solution_count'].shape+(3,)
+        data['branch_joint_margin'] = np.broadcast_to([.1,.3,.2],shape).copy()
+        data['branch_joint_travel'] = np.broadcast_to([.2,.1,.4],shape).copy()
+        data['branch_kind_by_seed'] = np.broadcast_to([1,2,1],shape).copy()
+    reader, *_ = artifact(tmp_path, mutate=quality)
+    proposals = query(reader)
+    assert [b.joint_margin_rad for b in proposals.branches] == pytest.approx([.1,.3,.2])
+    ordinary, calls, *_ = consume(proposals)
+    assert [row[2][0] for row in calls if row[0]=='refine'] == [1.,-1.,2.,-2.,3.,-3.]
+    enhanced, calls, *_ = consume(proposals, prefer_branch_quality=True)
+    assert [row[2][0] for row in calls if row[0]=='refine'] == [2.,-2.,3.,-3.,1.,-1.]
+    assert [p.branch_id for p in enhanced.pairs] == [proposals.branches[i].branch_id for i in (1,2,0)]
+    assert len(enhanced.pairs) == len(ordinary.pairs) == 3
+    from luggage_planning.atlas.model import ReachabilityAtlas
+    saved_npz, saved_meta = tmp_path/'saved.npz', tmp_path/'saved.yaml'
+    reader.atlas.save(saved_npz, saved_meta)
+    restored = ReachabilityAtlas.load(saved_npz, saved_meta)
+    for name, values in reader.atlas._branch_quality.items():
+        np.testing.assert_array_equal(restored._branch_quality[name], values)
+
+
+def test_bad_optional_quality_shape_cannot_enable_an_artifact(tmp_path):
+    reader, *_ = artifact(tmp_path, mutate=lambda data:data.update(branch_joint_margin=np.zeros((1,))))
+    assert reader.atlas is None and reader.reason.startswith('ATLAS_INVALID')

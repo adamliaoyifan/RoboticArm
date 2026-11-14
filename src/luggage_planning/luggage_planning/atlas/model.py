@@ -214,6 +214,16 @@ class ReachabilityAtlas:
                     % (self._shape, target.shape))
             self._transit_target = target
 
+        # Optional per-seed hints. Old artifacts retain storage order; quality
+        # never supplies collision or complete-edge evidence.
+        self._branch_quality = {}
+        for name in ('branch_joint_margin', 'branch_joint_travel', 'branch_kind_by_seed'):
+            if name in data:
+                values = np.asarray(data[name])
+                if values.shape != self._shape + (self._nseed,):
+                    raise ValueError('invalid per-branch quality shape: '+name)
+                self._branch_quality[name] = values
+
         # Kept for callers that used the v1 private member.
         self._seeds = (
             self._contact_seeds[..., 0, :]
@@ -254,6 +264,7 @@ class ReachabilityAtlas:
             payload["transit_lift"] = self._transit_lift
         if self._transit_target is not None:
             payload["transit_target"] = self._transit_target
+        payload.update(self._branch_quality)
         np.savez_compressed(npz_path, **payload)
         os.makedirs(os.path.dirname(meta_path) or ".", exist_ok=True)
         saved_meta = dict(self._meta)

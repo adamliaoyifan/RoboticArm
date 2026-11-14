@@ -65,6 +65,7 @@ from luggage_planning.atlas.wavefront import (  # noqa: E402
     joint_interpolation_samples,
     select_distinct_branches,
 )
+from luggage_planning.atlas.branch_quality import joint_limit_margin, local_joint_travel
 from luggage_planning.atlas.frame_contracts import (  # noqa: E402
     DIRECTED_YAW_BINS,
     atlas_contract_record,
@@ -491,15 +492,10 @@ class ReachabilityAtlasBuilder:
                 return sol
         return None
 
-    @staticmethod
-    def _joint_margin(joints):
-        """Conservative distance to the Elfin S20 joint limits."""
-        return min(
-            min(abs(j - (-6.28)), abs(6.28 - j)) if i in (0, 3, 4, 5)
-            else min(abs(j - (-3.32)), abs(0.17 - j)) if i == 1
-            else min(abs(j - (-2.93)), abs(2.93 - j))
-            for i, j in enumerate(joints)
-        )
+    def _joint_margin(self, joints):
+        """Signed distance to the same URDF limits used by offline IK."""
+        self._ensure_offline_ik()
+        return joint_limit_margin(joints, self._offline_urdf.joint_limits())
 
     def _state_is_valid(self, joints):
         """Return True/False, or None when validity cannot be established."""
@@ -784,6 +780,9 @@ class ReachabilityAtlasBuilder:
         lift_clearance = np.full(shape4, np.nan, dtype=np.float32)
         branch_kind = np.zeros(shape4, dtype=np.uint8)
         solution_count = np.zeros(shape4, dtype=np.uint8)
+        branch_joint_margin = np.full(shape4 + (self._max_branches,), np.nan, dtype=np.float32)
+        branch_joint_travel = np.full_like(branch_joint_margin, np.nan)
+        branch_kind_by_seed = np.zeros(shape4 + (self._max_branches,), dtype=np.uint8)
         joint_margin = np.zeros(shape4, dtype=np.float32)
         manipulability = np.zeros((nx, ny, nz, nyaw), dtype=np.float32)
         branches_by_yaw = [{} for _ in range(nyaw)]
@@ -915,6 +914,10 @@ class ReachabilityAtlasBuilder:
                 joint_margin[ix, iy, iz, iyaw] = min(
                     branch["margin"] for branch in selected)
                 for branch_index, branch in enumerate(selected):
+                    branch_joint_margin[ix, iy, iz, iyaw, branch_index] = branch['margin']
+                    branch_joint_travel[ix, iy, iz, iyaw, branch_index] = local_joint_travel(
+                        branch['transit'], branch['contact'])
+                    branch_kind_by_seed[ix, iy, iz, iyaw, branch_index] = branch['kind']
                     transit_seeds[ix, iy, iz, iyaw, branch_index] = (
                         branch["transit"])
                     contact_seeds[ix, iy, iz, iyaw, branch_index] = (
@@ -984,6 +987,9 @@ class ReachabilityAtlasBuilder:
              self._payload_offset, self._payload_attach_link]).encode())
         deterministic_hash.update(np.nan_to_num(lift_clearance, nan=-1.0).tobytes())
         deterministic_hash.update(branch_kind.tobytes())
+        deterministic_hash.update(np.nan_to_num(branch_joint_margin, nan=-1.).tobytes())
+        deterministic_hash.update(np.nan_to_num(branch_joint_travel, nan=-1.).tobytes())
+        deterministic_hash.update(branch_kind_by_seed.tobytes())
         deterministic_hash.update(np.nan_to_num(
             transit_lift, nan=-1.0).tobytes())
         deterministic_hash.update(np.nan_to_num(
@@ -1019,6 +1025,7 @@ class ReachabilityAtlasBuilder:
             _contract_payload_hash(payload_section),
         )
         meta = {
+            "branch_quality_schema": 1,
             "atlas_version": "3.0",
             "schema_version": 3,
             "contract": contract,
@@ -1098,6 +1105,9 @@ class ReachabilityAtlasBuilder:
         legacy_seeds[has_solution] = contact_seeds[..., 0, :][has_solution]
 
         data = {
+            "branch_joint_margin": branch_joint_margin,
+            "branch_joint_travel": branch_joint_travel,
+            "branch_kind_by_seed": branch_kind_by_seed,
             "status": status,
             "opening_connected": opening_connected,
             "contact_ik": contact_ik,

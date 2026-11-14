@@ -195,7 +195,8 @@ def prepare_stack(native_stack,request):
         assert root.domain and root.joints
         yield SimpleNamespace(request=request,call=call,root=root,state=state,domain=domain,
             publishers=publishers,messages=messages,directory=directory,quality=quality,
-            quality_context=quality_context,owner=owner,frozen=frozen,observer=observer,g_map=g_map)
+            quality_context=quality_context,owner=owner,frozen=frozen,observer=observer,g_map=g_map,
+            confirmed_fixture=confirmed)
     finally:
         root.map_port._await_releases(time.monotonic()+3.)
         resources=g_map.snapshot_receipt()['resources'] if g_map is not None else {}

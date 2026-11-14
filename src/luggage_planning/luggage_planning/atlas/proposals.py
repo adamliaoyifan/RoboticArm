@@ -56,6 +56,9 @@ class AtlasBranchProposal:
     transit_xyz_container: tuple = ()
     transit_lift_m: float | None = None
     reason: str = "CONTACT_ONLY"
+    joint_margin_rad: float | None = None
+    local_joint_travel_rad: float | None = None
+    branch_kind: int | None = None
 
 
 @dataclass(frozen=True)
@@ -200,8 +203,13 @@ def proposals_from_cell(atlas, point, yaw, source):
                     if atlas._transit_lift is not None:
                         lift = _optional_finite(atlas._transit_lift[cell][index])
             branch_id = source.artifact_sha256 + ":" + ":".join(map(str, cell+(index,)))
+            quality = atlas._branch_quality
+            at = cell+(index,)
             branches.append(AtlasBranchProposal(branch_id, index, contact, transit,
-                target, lift, "PAIRED_SEEDS_ONLY" if transit else "CONTACT_ONLY"))
+                target, lift, "PAIRED_SEEDS_ONLY" if transit else "CONTACT_ONLY",
+                _optional_finite(quality['branch_joint_margin'][at]) if 'branch_joint_margin' in quality else None,
+                _optional_finite(quality['branch_joint_travel'][at]) if 'branch_joint_travel' in quality else None,
+                int(quality['branch_kind_by_seed'][at]) if 'branch_kind_by_seed' in quality else None))
     payload = atlas.meta.get("payload", {})
     return AtlasProposalSet(source=source, query_xyz_container=point, query_yaw_rad=yaw,
         status=int(result.status), reason=reason, cell=cell, sample_xyz_container=sample,
@@ -238,7 +246,7 @@ class AtlasEndpointResult:
 
 def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
                        world_from_container, refine, check_carrying, connect,
-                       deadline, cancelled, clock):
+                       deadline, cancelled, clock, prefer_branch_quality=False):
     """Use both stored branches in the CURRENT carrying scene.
 
     Ports own the predicted attachment/snapshot and share the request deadline.
@@ -254,7 +262,16 @@ def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
         return AtlasEndpointResult((), (), (), True, "ATLAS_SOURCE_MISMATCH")
     if not isinstance(exact_contact_world, Transform) or not isinstance(world_from_container, Transform):
         raise ValueError("explicit world-frame transforms required")
-    for branch in proposals.branches:
+    branches = proposals.branches
+    if prefer_branch_quality:
+        branches = sorted(branches, key=lambda b: (
+            b.joint_margin_rad is None,
+            -b.joint_margin_rad if b.joint_margin_rad is not None else 0.,
+            b.local_joint_travel_rad if b.local_joint_travel_rad is not None else math.inf,
+            b.storage_index))
+    for branch in branches:
+        trace.append((branch.branch_id, 'BRANCH_HINT', branch.joint_margin_rad,
+                      branch.local_joint_travel_rad, branch.branch_kind))
         def stopped():
             return cancelled() or clock() >= deadline
         if stopped():

@@ -181,6 +181,7 @@ def operation_composition(config, robot_xml, semantic_xml):
             evidence_dir=str(folder/'prepare'),
             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
             placement_batch_size=int(config.get('operation_placement_batch_size',4)),
+            atlas_prefer_branch_quality=str(config.get('operation_atlas_prefer_branch_quality','false')).lower()=='true',
             max_branch_attempts=int(config.get('operation_max_branch_attempts',3)),
             max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),
             max_contact_proposals_per_direction=int(config.get('operation_max_contact_proposals_per_direction',2)),

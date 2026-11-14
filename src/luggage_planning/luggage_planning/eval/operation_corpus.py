@@ -178,7 +178,8 @@ def extract_run(root, writer, run_index):
             request=writer.put(boundary_bytes(driver_folder,request_row)),
             response=writer.put(boundary_bytes(driver_folder,response_row)),
             prepare_boundary_range=[begin,end], stratum=classify_case(
-                request.placement_task_mode, admitted.world_from_settled_box, scene),
+                request.placement_task_mode, admitted.world_from_settled_box, scene,
+                box_height_m=request.detection.height),
             budget_s=request.budget_s, start_joints=list(request.start_joints), seeds=[0,1,2],
             executed_successfully=False, cache_hit='not_evaluated', variants='not_run')
         execution = execution_for_plan(executions.get(request_id, []), plan, journals)

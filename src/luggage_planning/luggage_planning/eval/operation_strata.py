@@ -15,15 +15,24 @@ from luggage_planning.placement_prior.contracts import Transform
 STRATA = tuple(itertools.product(('floor', 'stack'), ('shallow', 'deep'), (0, 90, 180, 270)))
 
 
-def classify_case(task_mode, world_from_box, scene):
-    if task_mode not in ('floor', 'stack'):
-        return dict(status='unclassified', reason='explicit_floor_or_stack_task_required')
+def classify_case(task_mode, world_from_box, scene, *, box_height_m=None):
+    if task_mode not in ('', None, 'floor', 'stack'):
+        return dict(status='unclassified', reason='unknown_placement_task_mode')
     geometry = descriptor_from_scene_config(scene)
     corners = container_opening_aperture_corners_in_container(scene)
     opening, inward = opening_inward_datum(geometry, corners)
     xyz, rpy = world_transform(scene, 'container_link')
     world_from_container = Transform(tuple(xyz), tuple(Rotation.from_euler('xyz', rpy).as_quat()))
     box = world_from_container.inverse().compose(world_from_box)
+    classification_source = 'explicit_task_intent'
+    if not task_mode:
+        if box_height_m is None or not math.isfinite(box_height_m) or box_height_m <= 0:
+            return dict(status='unclassified', reason='nominal_measured_box_height_required')
+        bottom = box.translation[2]-box_height_m/2
+        if bottom < geometry.floor_z-1e-9:
+            return dict(status='unclassified', reason='nominal_box_below_floor')
+        task_mode = 'floor' if abs(bottom-geometry.floor_z) <= 1e-9 else 'stack'
+        classification_source = 'nominal_settled_pose_and_measured_height'
     depth = float(np.dot(np.asarray(box.translation)-opening, inward))
     midpoint = float(np.dot(np.asarray((0., 0., (geometry.floor_z+geometry.ceiling_z)/2))-opening, inward))
     rotation = Rotation.from_quat(box.quaternion_xyzw).as_matrix()
@@ -33,7 +42,8 @@ def classify_case(task_mode, world_from_box, scene):
                                atol=1e-9, rtol=0.)]
     # 1e-9 is a numerical equality check on constructed rotation matrices, not
     # a measured orientation tolerance or authority to snap a box pose.
-    result = dict(task_mode=task_mode, depth_m=depth, depth_midpoint_m=midpoint,
+    result = dict(task_mode=task_mode, classification_source=classification_source,
+                  depth_m=depth, depth_midpoint_m=midpoint,
                   box_center_container_m=box.translation, yaw_rad=yaw,
                   opening_container_m=opening, inward_container=inward)
     if len(headings) != 1:
