@@ -31,21 +31,31 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
         c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
         center = np.asarray(candidate['center_container'])
         dimensions = box_wdh
+        projected_half = None
         if geometry is not None:
+            from luggage_description.frame_transforms import rotate_vector
             quat=(0.,0.,math.sin(yaw/2),math.cos(yaw/2))
-            center,_=geometry.conservative_pose_at_box(center,quat)
+            center,envelope_quat=geometry.conservative_pose_at_box(center,quat)
             center=np.asarray(center)
             dimensions=geometry.conservative.dimensions_wdh
+            # The frozen enclosure is tool-aligned, not nominal-box-aligned.
+            # Use its full pose, including the measured contact tilt. The AABB
+            # is a ranking overestimate; native oriented collision stays final.
+            rotation=np.column_stack([rotate_vector(envelope_quat,axis)
+                for axis in ((1.,0.,0.),(0.,1.,0.),(0.,0.,1.))])
+            projected_half=np.abs(rotation) @ (np.asarray(dimensions)/2)
         center=center+np.array([0.,0.,release_gap_m+approach_clearance_m/2])
         width, depth, height = dimensions
         mz=margin if vertical_margin is None else vertical_margin
-        half = np.array([(c*width+s*depth)/2+margin,
-                         (s*width+c*depth)/2+margin, height/2+mz+approach_clearance_m/2])
+        if projected_half is None:
+            projected_half=np.array([(c*width+s*depth)/2,(s*width+c*depth)/2,height/2])
+        half = projected_half + np.array([margin,margin,mz+approach_clearance_m/2])
         outside_hull=False
         if hull is not None:
             from luggage_description.container_geometry import contains_oriented_box
+            hull_dimensions,hull_yaw=(dimensions,yaw) if geometry is None else (2*projected_half,0.)
             outside_hull=any(not contains_oriented_box(hull,
-                center+np.array([0.,0.,offset]),dimensions,yaw,margin=margin,floor_margin=0.)
+                center+np.array([0.,0.,offset]),hull_dimensions,hull_yaw,margin=margin,floor_margin=0.)
                 for offset in (-approach_clearance_m/2,approach_clearance_m/2))
         lower = np.maximum(0, np.minimum(maximum, np.floor((center-half-origin)/resolution).astype(int)))
         upper = np.maximum(0, np.minimum(maximum, np.ceil((center+half-origin)/resolution).astype(int)))

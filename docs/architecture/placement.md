@@ -286,6 +286,10 @@ It retains blocked/outside-envelope proposals as fallback; actual offset contact
 payload geometry and native whole-arm trajectories remain authoritative. The
 purpose is to avoid spending the bounded native budget exclusively on nominal
 wall-touching boxes whose existing conservative envelopes cross the ULD wall.
+The clearance hint projects the enclosure's full transformed orientation into
+container axes, including measured contact tilt. Its dimensions are tool-aligned
+and must never be combined with the nominal box yaw. The projected AABB is a
+conservative ordering hint; it does not replace native oriented collision checks.
 
 The shared production query does not use `atlas_unreachable` as a slot veto.
 The legacy `placement.hard_reject` option affects direct/offline annotation;

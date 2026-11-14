@@ -74,3 +74,37 @@ def test_clear_release_does_not_hide_an_obstacle_on_the_local_descent():
     assert rank_payload_clearance(rows,[.1,.1,.1],volume,0.,release_gap_m=.05,
         approach_clearance_m=.3)==[clear,blocked]
     assert rows==[blocked,clear] and states[4,2,2]==2
+
+
+def test_envelope_pose_not_nominal_yaw_controls_clearance_hint():
+    """A rotated tool enclosure must not advertise its short axis as clearance."""
+    states=np.ones((10,10,10),dtype=np.uint8)
+    states[4:6,7,4:6]=2
+    volume=SimpleNamespace(dimensions_xyz=[10]*3,states=states.ravel(),
+        active=np.ones(states.size,dtype=bool),origin_container=[0.]*3,resolution_m=.1)
+    class Geometry:
+        conservative=SimpleNamespace(dimensions_wdh=(.6,.1,.1))
+        def conservative_pose_at_box(self,center,quat):
+            return center,(0.,0.,2**-.5,2**-.5)
+    blocked=dict(center_container=[.5,.5,.5],heading_theta=0.,candidate_id='blocked')
+    clear=dict(blocked,center_container=[.2,.5,.5],candidate_id='clear')
+    hints={}
+    rows=rank_payload_clearance([blocked,clear],[.6,.1,.1],volume,0.,
+        geometry=Geometry(),on_hint=lambda identity,o,b:hints.update({identity:(o,b)}))
+    assert rows==[clear,blocked]
+    assert hints=={'blocked':(False,True),'clear':(False,False)}
+
+
+def test_tilted_envelope_uses_projected_height_for_volume_and_hull():
+    from luggage_description.container_geometry import cuboid_from_inner_size
+    volume=SimpleNamespace(dimensions_xyz=[10]*3,states=bytes([1])*1000,
+        active=[True]*1000,origin_container=[-.5,-.5,0.],resolution_m=.1)
+    class Geometry:
+        conservative=SimpleNamespace(dimensions_wdh=(.6,.1,.1))
+        def conservative_pose_at_box(self,center,quat):
+            return center,(0.,2**-.5,0.,2**-.5)
+    high=dict(center_container=[0.,0.,.8],heading_theta=0.,candidate_id='high')
+    middle=dict(high,center_container=[0.,0.,.5],candidate_id='middle')
+    rows=rank_payload_clearance([high,middle],[.6,.1,.1],volume,0.,
+        geometry=Geometry(),hull=cuboid_from_inner_size((1.,1.,1.)))
+    assert rows==[middle,high]
