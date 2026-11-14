@@ -14,9 +14,11 @@
 #include <cstring>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <sstream>
 #include "observer_payload_mask.hpp"
+#include "observer_acquisition_queue.hpp"
 
 using Cloud = sensor_msgs::msg::PointCloud2;
 using Handle = point_containment_filter::ShapeHandle;
@@ -45,6 +47,14 @@ struct Body { std::string link; Eigen::Isometry3d origin; };
 class SelfMask : public rclcpp::Node {
 public:
   SelfMask() : Node("observer_self_mask"), buffer_(get_clock()), listener_(buffer_) {
+    // Scheduling/resource bounds, never geometric or acquisition-time tolerance.
+    const auto tf_wait_s = declare_parameter<double>("tf_wait_timeout_s", .2);
+    const auto tf_queue_size = declare_parameter<int64_t>("tf_queue_size", 8);
+    const auto tf_queue_bytes = declare_parameter<int64_t>("tf_queue_max_bytes", 16777216);
+    const auto tf_poll_s = declare_parameter<double>("tf_poll_period_s", .01);
+    if (!std::isfinite(tf_wait_s) || tf_wait_s <= 0. || tf_queue_size <= 0 ||
+        tf_queue_bytes <= 0 || !std::isfinite(tf_poll_s) || tf_poll_s <= 0.)
+      throw std::runtime_error("positive finite acquisition TF queue bounds required");
     const auto xml = declare_parameter<std::string>("robot_description", "");
     const auto semantic_xml = declare_parameter<std::string>("robot_description_semantic", "");
     const auto urdf = urdf::parseURDF(xml);
@@ -88,13 +98,52 @@ public:
     for (const auto& name : {"optical", "lidar"}) {
       const auto output = std::string("/luggage/observation/") + name + "_points";
       auto publisher = create_publisher<Cloud>(output, 10);
+      auto queue = std::make_shared<ObserverAcquisitionQueue>(
+          tf_wait_s, size_t(tf_queue_size), size_t(tf_queue_bytes),
+          [this](const Cloud& input) { return acquisition_wait_reason(input); },
+          [this, publisher, name](const Cloud& input, double wait_ms) {
+            update(input, publisher, name, wait_ms);
+          },
+          [this, name](const Cloud& input, const std::string& reason, double wait_ms) {
+            publish_status(input, name, "REFUSED: " + reason, 0, 0, 0, wait_ms);
+          });
+      acquisition_queues_.push_back(queue);
       subscriptions_.push_back(create_subscription<Cloud>(output + "_unmasked", rclcpp::SensorDataQoS(),
-          [this, publisher, name](Cloud::ConstSharedPtr input) { update(*input, publisher, name); }));
+          [queue](Cloud::ConstSharedPtr input) { queue->submit(std::move(input)); }));
     }
+    acquisition_timer_ = create_wall_timer(std::chrono::duration<double>(tf_poll_s), [this] {
+      for (const auto& queue : acquisition_queues_) queue->poll();
+    });
   }
 private:
+  std::string acquisition_wait_reason(const Cloud& input) {
+    // Preserve the original immediate validation/payload refusal reasons.
+    if (input.header.frame_id.empty() ||
+        (input.header.stamp.sec == 0 && input.header.stamp.nanosec == 0) ||
+        input.is_bigendian || input.point_step == 0 ||
+        input.row_step < input.width * input.point_step ||
+        input.data.size() < size_t(input.row_step) * input.height) return "";
+    try {
+      const rclcpp::Time stamp(input.header.stamp);
+      const auto& payload = payload_->at(stamp.nanoseconds());
+      if (payload.mode == 1) return "";  // Waiting cannot resolve that past barrier.
+      std::string error;
+      if (payload.mode == 2 && !buffer_.canTransform(input.header.frame_id,
+          payload.tool_frame, stamp, rclcpp::Duration::from_seconds(0.), &error))
+        return "payload tool " + payload.tool_frame + ": " + error;
+      for (const auto& entry : bodies_) {
+        const auto& link = entry.second.link;
+        if (!buffer_.canTransform(input.header.frame_id, link, stamp,
+                                 rclcpp::Duration::from_seconds(0.), &error))
+          return "robot body " + link + ": " + error;
+      }
+    } catch (const std::exception&) {
+      return "";  // update() reports the original acquisition-state error.
+    }
+    return "";
+  }
   void update(const Cloud& input, const rclcpp::Publisher<Cloud>::SharedPtr& publisher,
-              const std::string& sensor) {
+              const std::string& sensor, double wait_ms) {
     size_t removed = 0, clipped = 0, payload_removed = 0;
     std::string reason = "FILTERED";
     try {
@@ -161,12 +210,17 @@ private:
     } catch (const std::exception& error) {
       reason = std::string("REFUSED: ") + error.what();
     }
+    publish_status(input, sensor, reason, removed, clipped, payload_removed, wait_ms);
+  }
+  void publish_status(const Cloud& input, const std::string& sensor, const std::string& reason,
+                      size_t removed, size_t clipped, size_t payload_removed, double wait_ms) {
     std::ostringstream report;
     report << "sensor=" << sensor << " stamp=" << input.header.stamp.sec << '.'
            << input.header.stamp.nanosec << " input=" << input.width * input.height
            << " robot_removed=" << removed << " clipped=" << clipped << " bodies=" << bodies_.size()
            << " payload_removed=" << payload_removed
            << " padding_m=" << padding_
+           << " tf_wait_ms=" << wait_ms
            << " model_sha256=" << model_sha_ << " reason=" << reason;
     std_msgs::msg::String status; status.data = report.str(); status_->publish(status);
   }
@@ -182,6 +236,8 @@ private:
   double padding_ = 0.;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_;
   std::vector<rclcpp::Subscription<Cloud>::SharedPtr> subscriptions_;
+  std::vector<std::shared_ptr<ObserverAcquisitionQueue>> acquisition_queues_;
+  rclcpp::TimerBase::SharedPtr acquisition_timer_;
 };
 }
 int main(int argc, char** argv) {

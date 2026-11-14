@@ -576,3 +576,25 @@ The launch manifest records this policy. Legacy routes leave this opt-in barrier
 disabled. Restarting either owner while carrying requires explicit recovery;
 unloaded initialization is only valid for the fresh unloaded joint-operation
 simulation startup, not arbitrary hardware recovery.
+
+### Acquisition-time TF arrival buffering
+
+The shared native self-mask may retain a cloud while its exact acquisition-time
+TF arrives. Each sensor has a separate FIFO; a missing LiDAR transform cannot
+block camera processing. Readiness requires every robot collision-body transform
+and the active payload tool transform. The original shape filter resolves them
+again before publishing. Original stamps, fields, points, payload-history lookup
+and whole-ray removal remain unchanged; there is no latest-TF substitution.
+
+The node's ROS parameters bound scheduling and memory: `tf_wait_timeout_s=0.2`,
+`tf_poll_period_s=0.01`, `tf_queue_size=8` and
+`tf_queue_max_bytes=16777216`, with count and data-byte bounds per sensor.
+These are resource limits, not spatial uncertainty or observation-age allowances.
+The initial wait budget spans four observed 50 ms TF publication intervals;
+production latency tuning requires measurement. Expiry uses monotonic time and
+discards the original cloud with `TF_WAIT_TIMEOUT`; count/byte overflow uses
+`TF_QUEUE_FULL` or `TF_QUEUE_BYTE_LIMIT`. Expired clouds cannot revive when TF
+later arrives. Per-cloud status retains sensor, acquisition stamp, reason and
+`tf_wait_ms`. PENDING at acquisition remains a refusal, even if attachment is
+confirmed before the queued message is processed. Timer, queue and payload
+history access run in the serialized node executor.

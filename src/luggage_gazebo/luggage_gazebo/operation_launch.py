@@ -203,7 +203,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         unresolved_payload='refuse_whole_cloud',
         scale=1.,padding_m=self_mask_error,padding_source='half_simulator_range_resolution',
         transform_time='cloud_acquisition',
-        missing_transform='refuse_whole_cloud',removed_endpoint='discard_whole_ray')
+        missing_transform='bounded_exact_acquisition_wait_then_refuse_whole_cloud',
+        transform_wait_parameters='observer_self_mask ROS parameters',
+        removed_endpoint='discard_whole_ray')
     manifest['observer_inputs'] = dict(selected=sources,
         integrated_sensors=['rgbd','lidar'] if sources=='rgbd_lidar' else ['rgbd'],
         physical_lidar_present=True, lidar_filtered_topic='/luggage/observation/lidar_points')
