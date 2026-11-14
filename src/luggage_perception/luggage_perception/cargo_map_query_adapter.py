@@ -69,9 +69,9 @@ class QuerySnapshotRegistry:
                 previous = tuple(d for d in self._generations if d.identity != data.identity)
                 generations += previous[:1]
             seen = set()
-            # Owner frontier bitmap and bounded session/container overhead.
+            # Owner evidence, dense state + active planes, bounded session overhead.
             size = (128*1024 + data.owner_evidence_bytes
-                    + data.grid.shape[0]*data.grid.shape[1]*data.grid.shape[2])
+                    + 2*data.grid.shape[0]*data.grid.shape[1]*data.grid.shape[2])
             for generation in generations:
                 # Retained legacy 2D projection + summary/reverse-map metadata.
                 size += (generation.grid.shape[0]*generation.grid.shape[1]*384

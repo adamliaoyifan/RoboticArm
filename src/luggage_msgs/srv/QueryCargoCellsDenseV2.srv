@@ -12,3 +12,6 @@ luggage_msgs/CargoMapQueryRequestV2 query
 ---
 luggage_msgs/CargoMapQueryMetaV2 meta
 uint8[] states
+# Same-page native domain membership, aligned 1:1 with states (0/1).
+# Inactive cells carry unknown state; consumers must not infer their membership.
+uint8[] active

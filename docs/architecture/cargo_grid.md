@@ -68,6 +68,18 @@ actual input frame, height filter and selection window. An unused YAML argument
 does not establish effective configuration. Reset preserves configuration while
 rotating epoch/generation; a changed configuration requires a new owner/epoch.
 
+`luggage_mapping.snapshot` owns MapSnapshot/MapVolume and the read-only
+SnapshotPort contract; historical Observer names remain aliases. G's qualified
+reader uses summary, FULL surface and all dense pages from one original token,
+checks the complete query identity/native grid/acquisition age, and releases on
+success, rejection or late acquisition. Expired tokens need no renewed lease;
+unknown release failures remain observable. Dense pages export the owner's active
+mask aligned with states; inactive remains unknown, never inferred free by a
+consumer. G surface semantics remain its own projection. Exact content refresh
+excludes fusion bookkeeping but still requires backend/configuration/epoch/
+generation continuity and monotonic evidence. Query time never updates evidence
+age. This reader alone does not qualify G production runtime or initialization.
+
 G placement dense pages resume the original surface token on every page, including
 the first. No additional CURRENT acquisition or topic fallback may supply part of
 that capture. These read contracts do not qualify G whole-operation execution or

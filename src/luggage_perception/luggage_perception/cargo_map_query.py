@@ -33,7 +33,7 @@ def set_span_collector(collector):
     global _SPAN_COLLECTOR
     _SPAN_COLLECTOR = collector
 MAX_PAGE = 4096
-#: Dense-plane page ceiling in CELLS (uint8): 262144 cells = 256 KiB
+#: Dense-plane page ceiling in CELLS (uint8): 262144 cells = 512 KiB for state + active
 #: per response — the full 1 cm container grid (4.34 M cells) needs
 #: ~17 pages at this size, ~66 at the 65536 default.
 MAX_DENSE_PAGE = 262144
@@ -139,6 +139,7 @@ class CellPage(QueryResult):
 class DensePage(QueryResult):
     """One byte slice of the full-grid state plane (x-fastest flat order)."""
     states: bytes = b''
+    active: bytes = b''
 
 
 @dataclass(frozen=True)
@@ -443,7 +444,7 @@ class MapQuerySnapshot:
 
         One uint8 per cell in the CargoMapCellV2 enum (0 unknown,
         1 free, 2 occupied), x-fastest over ``grid.shape``. The plane
-        materializes ONCE per snapshot handle by scattering every
+        materializes per read-handle object by scattering every
         block's active record states over a zeros array (cells absent
         from every block stay UNKNOWN); pages then serve byte slices
         along the flat order under the same HMAC cursor contract as
@@ -466,15 +467,17 @@ class MapQuerySnapshot:
         if cached is None or cached[1] != volume:
             import numpy as np
             plane = np.zeros(volume, dtype=np.uint8)
+            domain = np.zeros(volume, dtype=np.uint8)
             examined = 0
             for block in data.blocks:
                 active = np.frombuffer(block.active, 'u1').astype(bool)
                 flat = block.flat_indices[active]
                 plane[flat] = block.records()['state'][active]
+                domain[flat] = 1
                 examined += len(flat)
-            cached = (plane, volume, examined)
+            cached = (plane, volume, examined, domain)
             object.__setattr__(self, '_dense_plane', cached)
-        plane, _, examined = cached
+        plane, _, examined, domain = cached
         low = last + 1
         if low >= volume:
             return DensePage('INVALID_CURSOR', 'beyond end of plane',
@@ -490,7 +493,7 @@ class MapQuerySnapshot:
                          examined_cells=examined,
                          examined_blocks=len(data.blocks),
                          elapsed_ns=time.perf_counter_ns() - started,
-                         states=states)
+                         states=states, active=domain[low:high].tobytes())
 
     def query_instance(self, instance_key, region=None, page=None):
         return self._query(region, (2,), instance_key, page, frontier=False)

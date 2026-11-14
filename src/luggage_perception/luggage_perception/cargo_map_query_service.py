@@ -280,6 +280,7 @@ class MapQueryService:
         result = snapshot.query_dense(
             QueryPage(query.limit or 65536, query.cursor))
         response.states = result.states
+        response.active = result.active
         return result
 
     def distance(self, request, response):

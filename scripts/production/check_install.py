@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
     'luggage_mapping.observer',
+    'luggage_mapping.snapshot',
+    'luggage_mapping.grid_g_snapshot',
+    'luggage_mapping.grid_g',
     'luggage_mapping.configuration',
     'luggage_mapping.regions',
     'luggage_planning.joint_operation.prepare_node',

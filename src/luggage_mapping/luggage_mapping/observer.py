@@ -18,6 +18,10 @@ import yaml
 from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
 from luggage_description.container_geometry import normalize_descriptor
 from luggage_mapping.source import OperationMapSource
+# Compatibility names; snapshot ownership is backend-neutral.
+from luggage_mapping.snapshot import (
+    MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_planning_content,
+)
 from luggage_mapping.surface import ConfirmedSurface, freeze
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
 from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
@@ -97,39 +101,6 @@ def admit_response(response, identity, generation):
             or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
             or response.validity.generation != generation):
         raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
-
-
-@dataclass(frozen=True)
-class ObserverVolume:
-    """Admitted O volume; inactive voxels are separate from observed free."""
-    source: OperationMapSource
-    resolution_m: float
-    origin_container: tuple
-    dimensions_xyz: tuple
-    states: bytes
-    active: tuple
-
-
-@dataclass(frozen=True)
-class ObserverSnapshot:
-    source: OperationMapSource
-    surface: ConfirmedSurface
-    volume: ObserverVolume
-
-
-def same_planning_content(left, right):
-    """Exact classification/surface equality, excluding probability bookkeeping.
-
-    This is not source admission: callers must separately validate epoch,
-    configuration, validity generation and acquisition/version monotonicity.
-    """
-    a,b=left.volume,right.volume
-    if (a.resolution_m,a.origin_container,a.dimensions_xyz,a.states,a.active)!=(
-            b.resolution_m,b.origin_container,b.dimensions_xyz,b.states,b.active):return False
-    a,b=left.surface.record(),right.surface.record()
-    return all(a[key]==b[key] for key in (
-        'floor_z_container','ceiling_z_container','resolution_m','origin_xy_container',
-        'state','surface_z_container'))
 
 
 def _owner_bridge():
