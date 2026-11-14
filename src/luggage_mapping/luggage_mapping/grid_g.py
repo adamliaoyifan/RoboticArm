@@ -133,7 +133,10 @@ class GridGSnapshotPort:
         now_ns = self.node.get_clock().now().nanoseconds
         stamp = source.initialization_stamp_ns if declaration_only else source.last_integrated_stamp_ns
         age_ns = now_ns-stamp
-        if age_ns < 0 or age_ns > self.max_age_ms*1_000_000:
+        # An explicit empty declaration is an initial condition bound to this
+        # lifecycle, not a sensor frame. Preserve its stamp; measured sources
+        # still expire against their actual acquisition time.
+        if age_ns < 0 or (not declaration_only and age_ns > self.max_age_ms*1_000_000):
             raise ValueError('GRID_G_ACQUISITION_AGE_REFUSED')
         return source
 

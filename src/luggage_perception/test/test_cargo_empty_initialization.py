@@ -169,7 +169,7 @@ def test_geometry_removal_restores_declaration_or_actual_sensor_evidence():
     assert state(owner, (0., .005, .105)) == OCCUPIED
 
 
-def test_typed_initializer_query_and_reader_agree_and_reject_stale_age(tmp_path):
+def test_typed_initializer_query_and_reader_preserve_declaration_and_age_measurements(tmp_path):
     owner = store(); host = Node(); snapshots = []
     adapter = EmptyInitializationService(host, owner, callback_group=object(),
         publish_snapshot=snapshots.append)
@@ -201,7 +201,9 @@ def test_typed_initializer_query_and_reader_agree_and_reject_stale_age(tmp_path)
     assert snapshot.surface.record()['stamp_ns'] == 10**9
     assert snapshot.source.last_integrated_stamp_ns == 0
     f.clock.now += 1_000_000_001
-    with pytest.raises(ValueError, match='AGE_REFUSED'): port.capture(**args)
+    older = port.capture(**args)
+    assert older.source == snapshot.source
+    assert older.surface.record()['stamp_ns'] == snapshot.surface.record()['stamp_ns']
     assert owner._query_registry.resource_summary()['sessions'] == 0
     f.clock.now = 10**9+1
     assert owner.apply_update(acquisition(owner, 1)).accepted
@@ -211,6 +213,52 @@ def test_typed_initializer_query_and_reader_agree_and_reject_stale_age(tmp_path)
     assert measured.source.last_integrated_stamp_ns == 10**9+1
     assert measured.surface.record()['time_basis'] == 'acquisition'
     assert measured.surface.record()['confidence'][0][0] == 'initial_empty'
+    f.clock.now += 1_000_000_001
+    with pytest.raises(ValueError, match='AGE_REFUSED'): port.capture(**args)
+    assert owner._query_registry.resource_summary()['sessions'] == 0
+
+
+@pytest.mark.parametrize('entrypoint', ['capture', 'pin_reference'])
+@pytest.mark.parametrize('measured', [False, True])
+@pytest.mark.parametrize('age_ns', [-1, 0, 500_000_000, 1_000_000_000,
+                                  1_000_000_001, 5_000_000_000])
+def test_declaration_and_measured_age_admission_matrix(tmp_path, entrypoint, measured, age_ns):
+    import json
+    owner = store()
+    assert owner.apply_update(declaration(owner)).accepted
+    if measured:
+        assert owner.apply_update(acquisition(owner, 1)).accepted
+    stamp_ns = 10**9 + int(measured)
+    f = SimpleNamespace(store=owner, clock=SimpleNamespace(now=stamp_ns+age_ns))
+    boundary = Boundary(f, tmp_path)
+    port = GridGSnapshotPort(boundary,
+        GridGConfiguration.from_descriptor(owner.mapper.geometry_descriptor, .02),
+        boundary.call, max_age_ms=1000)
+    args = dict(scene_revision='scene', request_id='age-matrix', expected_epoch=owner.epoch,
+        deadline=time.monotonic()+5.)
+    expected = age_ns >= 0 and (not measured or age_ns <= 1_000_000_000)
+    record = dict(entrypoint=entrypoint, measured=measured, age_ns=age_ns,
+        stamp_ns=stamp_ns, initialization_stamp_ns=10**9, expected_admitted=expected)
+    (tmp_path/'case.json').write_text(json.dumps(record, indent=2))
+    try:
+        if entrypoint == 'capture':
+            snapshot = port.capture(**args, expected_revision=None, require_latest=False)
+            assert snapshot.source.initialization_stamp_ns == 10**9
+            assert snapshot.source.last_integrated_stamp_ns == (stamp_ns if measured else 0)
+            assert snapshot.surface.record()['time_basis'] == ('acquisition' if measured else 'scene')
+            assert snapshot.surface.record()['stamp_ns'] == stamp_ns
+        else:
+            with port.pin_reference(**args) as reference:
+                assert reference.epoch == owner.epoch
+        record['admitted'] = True
+    except ValueError as error:
+        record.update(admitted=False, reason=str(error))
+        assert str(error) == 'GRID_G_ACQUISITION_AGE_REFUSED'
+    finally:
+        record['remaining_sessions'] = owner._query_registry.resource_summary()['sessions']
+        (tmp_path/'case.json').write_text(json.dumps(record, indent=2))
+    assert record['remaining_sessions'] == 0
+    assert record['admitted'] == expected
 
 
 def test_initialization_validity_requires_projection_integrity(monkeypatch):

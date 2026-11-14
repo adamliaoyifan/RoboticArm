@@ -29,8 +29,11 @@ code3 represents declaration. Native grid resolution and fusion are unchanged.
 Frozen snapshots and OperationMapSourceV2 preserve initialization ID, authority
 and original stamp, also after measured updates. Initial VALID admission uses
 the usual index/projection integrity predicate without inventing a sensor stamp
-or observed revision. Declaration-only readers use declaration age and scene
-time basis; measured readers use actual acquisition age. A source identity alone
+or observed revision. Declaration-only readers retain the original declaration
+stamp and scene time basis; elapsed sensor-age limits do not expire this initial
+condition. Clock reversal and invalidated/reset identity still refuse admission.
+After any measured update, readers enforce actual acquisition age, even when
+some cells retain declaration provenance. A source identity alone
 does not assert G full-operation launch/driver qualification.
 
 Full-depth acquisitions use `OccupancyMapStore.apply_update` with
