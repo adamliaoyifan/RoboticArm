@@ -60,6 +60,9 @@ these derived values must not be presented as native producer provenance.
 - Production accepts directed quarter turns `{0, π/2, π, 3π/2}`. Footprint
   calculations reuse two rectangle classes, but all requested physical
   headings survive candidate generation, retention and slot serialization.
+  Floor and observed-top placements use the same native-grid surface/volume
+  admission for each heading; the cross-product is covered by
+  `test_placement_floor_stack_headings.py`.
   Bounded retention reserves one preferred, one existing feasible candidate
   nearest the container's XY centre, and one shallow alternative per heading
   before filling the remaining packing order. The interior proposal is a

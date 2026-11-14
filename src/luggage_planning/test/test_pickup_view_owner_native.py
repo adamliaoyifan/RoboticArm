@@ -71,7 +71,8 @@ def view_owner_stack(prepare_stack):
     initial.start_joints=list(start)
     # Rebind the frozen slot's request identity to this actual prepare call.
     for slot in initial.slots:slot.identity.request_id=initial.request_id
-    service=PickupViewService(context_lookup=f.quality.context_snapshot)
+    service=PickupViewService(context_lookup=f.quality.context_snapshot,
+        frozen_context_lookup=f.frozen.pickup_context)
     server=f.owner.create_service(GetPickupViewEvidenceV2,'/luggage/get_pickup_view_evidence_v2',service.get)
     client=f.owner.create_client(PreparePickupViewV2,'/joint_operation/prepare_pickup_view')
     assert client.wait_for_service(timeout_sec=5.)
