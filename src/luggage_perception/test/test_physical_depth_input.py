@@ -4,7 +4,7 @@ import pytest
 from luggage_perception.physical_depth_input import PhysicalRangePolicy, prepare_physical_depth
 
 
-@pytest.mark.parametrize('modality,expected', [('rgbd', [0, 1]), ('lidar', [0, 1, 2])])
+@pytest.mark.parametrize('modality,expected', [('rgbd', [0, 1]), ('lidar', [0, 1, 2, 4])])
 def test_sensor_range_domain_and_exact_limits(modality, expected):
     points = np.array([(0., 0., 1.), (0., 0., 2.), (0., 0., -1.),
         (0., 0., 0.), (0., 0., 3.), (0., 0., float('nan'))])
@@ -16,15 +16,15 @@ def test_sensor_range_domain_and_exact_limits(modality, expected):
     assert not result.flags.writeable
 
 
-def test_optical_z_not_euclidean_and_labels_follow_lidar_filter():
+def test_optical_z_filter_does_not_crop_lidar_and_labels_stay_aligned():
     points = np.array([(2., 0., 1.), (0., 0., -1.), (0., 0., 3.)])
     optical, _, _ = prepare_physical_depth(points, (0., 0., 0.), np.eye(3),
         'rgbd', PhysicalRangePolicy(.5, 2.))
     np.testing.assert_array_equal(optical, points[:1])
     lidar, labels, _ = prepare_physical_depth(points, (0., 0., 0.), np.eye(3),
         'lidar', PhysicalRangePolicy(.5, 2.), (0, 1, 0))
-    np.testing.assert_array_equal(lidar, points[1:2])
-    assert labels == (1,)
+    np.testing.assert_array_equal(lidar, points)
+    assert labels == (0, 1, 0)
 
 
 def test_proper_transform_keeps_sensor_zero_as_origin_and_no_quantization():

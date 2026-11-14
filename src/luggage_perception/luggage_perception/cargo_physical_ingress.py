@@ -13,8 +13,9 @@ from luggage_perception.occupancy_map_store import MapUpdate, UpdateKind, Update
 
 
 def declare_physical_inputs(node):
-    """Explicit opt-in; enabled streams require configured frames and ranges."""
-    config = {}
+    """Explicit opt-in; optical sources additionally require depth bounds."""
+    config = dict(physical_ray_policy='measured_endpoint_native_dda',
+                  lidar_filter_policy='finite_nonzero_xyz')
     for modality in ('optical', 'lidar'):
         for field in ('topic', 'frame'):
             name = 'physical_%s_%s' % (modality, field)
@@ -24,7 +25,8 @@ def declare_physical_inputs(node):
         config[name] = float(node.declare_parameter(name, 0.).value)
     enabled = [m for m in ('optical', 'lidar') if config['physical_%s_topic' % m]]
     if enabled:
-        PhysicalRangePolicy(config['physical_range_min_m'], config['physical_range_max_m'])
+        if 'optical' in enabled:
+            PhysicalRangePolicy(config['physical_range_min_m'], config['physical_range_max_m'])
         for modality in enabled:
             if not config['physical_%s_frame' % modality]:
                 raise ValueError('PHYSICAL_SOURCE_FRAME_REQUIRED')
@@ -108,9 +110,10 @@ class PhysicalDepthIngress:
             if rt is None:
                 raise ValueError('PHYSICAL_ACQUISITION_TF_MISSING')
             rotation, origin = rt
+            policy = (PhysicalRangePolicy(self.config['physical_range_min_m'],
+                      self.config['physical_range_max_m']) if modality == 'rgbd' else None)
             points, terminals, counts = prepare_physical_depth(points, origin, rotation,
-                modality, PhysicalRangePolicy(self.config['physical_range_min_m'],
-                    self.config['physical_range_max_m']), terminals)
+                                                              modality, policy, terminals)
             record['input_counts'] = counts
             result = self.store.apply_update(MapUpdate(
                 operation_id='physical:%s:%s:%s:%d' %

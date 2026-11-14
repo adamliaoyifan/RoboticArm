@@ -47,26 +47,29 @@ def frozen(owner):
 
 
 class TestDepthTransactions(unittest.TestCase):
-    def test_native_kernel_equivalence_and_frozen_provenance(self):
+    def test_native_analytic_ray_states_and_frozen_provenance(self):
         for resolution in (.01, .02, .05):
             with self.subTest(resolution=resolution):
                 owner = store(resolution)
-                reference = mapper(resolution)
                 old = owner.snapshot()
                 for n in range(5):
                     update = acquisition(owner, n)
                     result = owner.apply_update(update)
                     self.assertTrue(result.accepted, result)
-                    reference.integrate_depth_view(update.points, update.origin)
-                    self.assertEqual(owner.mapper._grid, reference._grid)
-                    self.assertEqual(owner.mapper._sensor_values, reference._sensor_values)
                     self.assertEqual(result.snapshot.acquisition_stamp_ns, 10**9+n)
                     self.assertEqual(result.snapshot.map_source, 'measured')
                     self.assertEqual(result.details['sensor_frame'], 'camera_optical')
                 self.assertEqual(state(owner, (0., .005, .105)), OCCUPIED)
                 self.assertEqual(state(owner, (.075, .005, .105)), UNKNOWN)
-                if resolution <= .02:
-                    self.assertEqual(state(owner, (-.075, .005, .105)), FREE)
+                self.assertEqual(state(owner, (-.075, .005, .105)), FREE)
+                # Independent exact row oracle for this axis-aligned measured ray.
+                m = owner.mapper
+                expected = bytearray(len(m._grid))
+                ix, iy, iz = int(.1/resolution), int(.105/resolution), int(.105/resolution)
+                for x in range(ix):
+                    expected[x+m.nx*(iy+m.ny*iz)] = FREE
+                expected[ix+m.nx*(iy+m.ny*iz)] = OCCUPIED
+                self.assertEqual(m._grid, expected)
                 self.assertEqual(old.acquisition_stamp_ns, 0)
                 self.assertNotEqual(old.identity, owner.snapshot().identity)
                 self.assertEqual(owner.lifecycle.record.last_integrated_stamp_ns, 10**9+4)
@@ -77,7 +80,7 @@ class TestDepthTransactions(unittest.TestCase):
                     self.assertEqual(source.last_integrated_stamp_ns, 10**9+4)
                     self.assertEqual(query.grid.resolution, resolution)
 
-    def test_wall_free_only_keeps_terminal_unknown(self):
+    def test_outside_endpoint_only_clears_measured_native_grid_prefix(self):
         for resolution in (.01, .02, .05):
             owner = store(resolution)
             for n in range(5):
@@ -85,7 +88,9 @@ class TestDepthTransactions(unittest.TestCase):
                     points=[(.1, .005, .105)]))
                 self.assertTrue(result.accepted)
                 self.assertEqual(result.details['depth_detail']['hits'], 0)
-            self.assertEqual(state(owner, (.095, .005, .105)), UNKNOWN)
+            # Endpoint is on the upper half-open grid boundary, outside native
+            # cells. Its measured prefix traverses the final interior cell.
+            self.assertEqual(state(owner, (.095, .005, .105)), FREE)
             self.assertEqual(state(owner, (-.075, .005, .105)), FREE)
 
     def test_exact_retry_conflict_and_sensor_namespaced_dedup(self):

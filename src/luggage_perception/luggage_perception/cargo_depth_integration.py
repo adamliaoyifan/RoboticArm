@@ -5,8 +5,7 @@ owns acquisition-time TF, modality-specific range filtering and stationary/self
 mask admission. Unlike semantic cargo integration, this path has no height crop.
 """
 import numpy as np
-
-from luggage_perception.depth_view_rays import integrate_depth_acquisition
+import time
 
 
 def apply_depth_update(mapper, update):
@@ -35,8 +34,22 @@ def apply_depth_update(mapper, update):
     terminals = update.structure_terminal
     if terminals is not None and update.sensor_modality != 'lidar':
         raise ValueError('calibrated structure labels require LiDAR modality')
-    outcome = integrate_depth_acquisition(mapper, points, origin,
-                                         structure_terminal=terminals)
+    started = time.monotonic()
+    finite = np.isfinite(points).all(axis=1)
+    if terminals is not None:
+        terminals = np.asarray(terminals)
+        if terminals.shape != (len(points),) or not np.isin(terminals, (0, 1)).all():
+            raise ValueError('STRUCTURE_TERMINALS_INVALID')
+        terminals = terminals[finite]
+    before = mapper.map_revision
+    detail = mapper.integrate_physical_rays(points[finite], origin,
+                                           structure_terminal=terminals)
+    after = mapper.map_revision
+    outcome = dict(ok=after > before, reason_code='' if after > before else 'VIEW_EMPTY',
+        n_finite=int(finite.sum()), n_kept=detail['rays'], latency_sec=time.monotonic()-started,
+        revision_before=before, revision_after=after,
+        observed_points=np.asarray(detail['observed_points'], dtype=float).reshape((-1, 3)),
+        depth_detail={key: value for key, value in detail.items() if key != 'observed_points'})
     outcome['sensor_modality'] = update.sensor_modality
     outcome['sensor_frame'] = update.sensor_frame
     return outcome

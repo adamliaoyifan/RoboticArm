@@ -23,7 +23,9 @@ def prepare_physical_depth(points, origin, rotation, modality, policy,
                            structure_terminal=None):
     """Return transformed measured endpoints, aligned labels and input counts.
 
-    Optical depth is Z; LiDAR range is Euclidean, including negative-Z returns.
+    Optical depth is Z; LiDAR keeps finite nonzero XYZ, including negative-Z
+    returns, matching the O owner's measured input contract. Optical depth
+    bounds do not become an unrequested LiDAR range crop.
     Filtering happens in the original physical frame, before its rigid transform.
     """
     if modality not in ('rgbd', 'lidar'):
@@ -45,13 +47,19 @@ def prepare_physical_depth(points, origin, rotation, modality, policy,
                 or not np.isin(labels, (0, 1)).all()):
             raise ValueError('STRUCTURE_TERMINALS_INVALID')
     finite = np.isfinite(points).all(axis=1)
-    distance = (points[:, 2] if modality == 'rgbd'
-                else np.linalg.norm(points, axis=1))
-    accepted = finite & (distance >= policy.minimum_m) & (distance <= policy.maximum_m)
+    if modality == 'rgbd':
+        if policy is None:
+            raise ValueError('OPTICAL_DEPTH_POLICY_REQUIRED')
+        below = finite & (points[:, 2] < policy.minimum_m)
+        above = finite & (points[:, 2] > policy.maximum_m)
+        zero = np.zeros(len(points), dtype=bool)
+    else:
+        below = above = np.zeros(len(points), dtype=bool)
+        zero = finite & ~np.any(points != 0., axis=1)
+    accepted = finite & ~below & ~above & ~zero
     selected = points[accepted] @ rotation.T + origin
     selected.setflags(write=False)
     terminals = None if labels is None else tuple(int(v) for v in labels[accepted])
     return selected, terminals, dict(raw=len(points), nonfinite=int((~finite).sum()),
-        below=int((finite & (distance < policy.minimum_m)).sum()),
-        above=int((finite & (distance > policy.maximum_m)).sum()),
+        below=int(below.sum()), above=int(above.sum()), zero=int(zero.sum()),
         accepted=int(accepted.sum()))

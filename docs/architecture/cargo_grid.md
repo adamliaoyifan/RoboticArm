@@ -2,7 +2,7 @@
 
 Full-depth acquisitions use `OccupancyMapStore.apply_update` with
 `INTEGRATE_DEPTH_VIEW`; sensor callbacks never mutate the owned mapper directly.
-The owner reuses the existing depth-ray kernel and atomically publishes query,
+The owner integrates measured native-grid rays and atomically publishes query,
 snapshot, acquisition provenance and lifecycle updates. Retry identity includes
 modality, original source frame and acquisition stamp, so simultaneous RGB-D and
 LiDAR observations remain distinct. The adapter must supply acquisition-time TF
@@ -14,17 +14,29 @@ G's opt-in physical ingress accepts the same stationary/self-masked optical and
 LiDAR streams as O. Enabled topics require explicit source frames and range
 bounds; actual topic/frame/range policy participates in effective configuration.
 The adapter resolves acquisition-time TF and transforms the sensor zero to its
-ray origin. Optical-Z and LiDAR Euclidean range filters are distinct. Optional
+ray origin. RGB-D uses configured optical-Z limits; LiDAR retains finite nonzero
+XYZ without inheriting those limits, matching O's input contract. Optional
 calibrated LiDAR `structure_terminal` labels suppress only their own cargo hit;
-their measured free prefix remains bounded by the existing terminal band. Labels
+their measured free prefix stops before their endpoint cell. Labels
 are aligned through filtering and included in transaction identity. Invalid
 layout/labels or unavailable acquisition TF cannot produce partial map writes.
 Legacy semantic subscriptions and transactions remain available independently.
 Mapper parameters are `physical_optical_topic` / `physical_optical_frame`,
 `physical_lidar_topic` / `physical_lidar_frame`, and shared
-`physical_range_min_m` / `physical_range_max_m`. Empty topics disable physical
-subscriptions. An enabled source has no implicit range fallback; composition
-must pass the selected observation configuration's actual bounds.
+`physical_range_min_m` / `physical_range_max_m` (RGB-D optical depth only).
+Empty topics disable physical subscriptions. An enabled RGB-D source has no
+implicit depth fallback; composition supplies the actual observation bounds.
+
+Ordinary physical endpoints inside an active native cell contribute hits even
+near a usable-volume face. Such a face is map authority, not proof of a wall
+return. Native DDA clips measured rays to grid authority, excludes each ray's
+own endpoint cell, and does not infer free space from zero-length corner touches.
+All ordinary hits are retained; bounded free-ray sampling rotates across actual
+intersecting rays. Hit evidence wins over free evidence within an acquisition.
+The old conservative `admit_depth_ray` / `integrate_depth_view` helpers retain
+their explicit terminal-band semantics for legacy callers; the physical Store
+transaction uses `integrate_physical_rays`. No declared-empty layer may silently
+replace missing or suppressed ordinary measured-hit evidence.
 
 `luggage_description/config/cargo_grid.yaml:resolution_m` is the sole deployment
 default (0.01 m). Shared configuration belongs to description because mapper,

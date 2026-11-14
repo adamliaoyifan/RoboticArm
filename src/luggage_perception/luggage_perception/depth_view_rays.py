@@ -83,27 +83,3 @@ def _admit_depth_ray(hull, origin, measured_end, terminal_band_m, physical_hit_d
         return DepthRay(origin,obstacle) if obstacle is not None else None
     free_end=tuple(a+stop*d for a,d in zip(origin,direction))
     return DepthRay(free_end,obstacle)
-
-
-def integrate_depth_acquisition(mapper, points, origin, *, structure_terminal=None):
-    """Owner callback result with the existing settled-view result vocabulary."""
-    import time
-    import numpy as np
-    started=time.monotonic()
-    points=np.asarray(points,dtype=float).reshape((-1,3))
-    finite_mask=np.isfinite(points).all(axis=1)
-    finite=points[finite_mask]
-    terminals=None
-    if structure_terminal is not None:
-        labels=np.asarray(structure_terminal)
-        if labels.shape != (len(points),) or not np.isin(labels,(0,1)).all():
-            raise ValueError('STRUCTURE_TERMINALS_INVALID')
-        terminals=labels[finite_mask]
-    before=int(mapper.stats()['map_revision'])
-    detail=mapper.integrate_depth_view(finite,origin,structure_terminal=terminals)
-    after=int(mapper.stats()['map_revision'])
-    return dict(ok=after>before,reason_code='' if after>before else 'VIEW_EMPTY',
-                n_finite=len(finite),n_kept=detail['rays'],
-                latency_sec=time.monotonic()-started,revision_before=before,revision_after=after,
-                observed_points=np.asarray(detail['observed_points'],dtype=float).reshape((-1,3)),
-                depth_detail={key:value for key,value in detail.items() if key!='observed_points'})

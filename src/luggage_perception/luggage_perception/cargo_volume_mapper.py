@@ -828,6 +828,19 @@ class CargoVolumeMapper:
         # NOTE: no _observe_voxels here -- the orchestrator notifies
         # the delta builder BEFORE mutation (record_before contract).
 
+    def integrate_physical_rays(self, points, origin, *, structure_terminal=None):
+        """Measured endpoints through the owned native grid, without a wall band."""
+        from luggage_perception.physical_grid_rays import prepare_physical_grid_rays
+        hits, misses, details = prepare_physical_grid_rays(self, points, origin, structure_terminal)
+        self._observe_voxels(misses)
+        self._observe_voxels(hits)
+        self._batch_miss_update(misses)
+        self._batch_hit_update(hits)
+        if hits or misses:
+            self._revision += 1
+            self._depth_ray_phase += 1
+        return details
+
     def integrate_depth_view(self, points, origin, *, structure_terminal=None):
         """Integrate full-depth returns, keeping model walls out of cargo hits.
 
