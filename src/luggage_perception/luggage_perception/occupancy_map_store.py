@@ -443,6 +443,24 @@ class OccupancyMapStore(object):
             return self._query_registry.resume(token, expected_identity)
         return self._query_registry.open(expected_identity)
 
+    def acquire_operation_snapshot(self, expected_identity=None, *, token='',
+                                   scene_revision, release_on_failure=False):
+        """Pin a query and its simultaneous source before allowing another write.
+
+        The caller owns a successful token. Failed new acquisitions are released;
+        a resumed caller token is kept unless its request explicitly releases it.
+        Immutable summary/page reads happen after this transaction lock is freed.
+        """
+        with self._txn_lock:
+            snapshot = self.acquire_query_snapshot(expected_identity, token=token)
+            try:
+                source = self.operation_source(snapshot, scene_revision=scene_revision)
+            except Exception:
+                if not token or release_on_failure:
+                    snapshot.close()
+                raise
+        return snapshot, source
+
     def operation_source(self, query_snapshot, *, scene_revision):
         """Atomic qualification of a current token; ordinary old reads stay legal.
 

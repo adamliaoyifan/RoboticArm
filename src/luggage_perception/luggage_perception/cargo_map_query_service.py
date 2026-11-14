@@ -65,7 +65,7 @@ class MapQueryService:
                 (srv.QueryCargoCellsDenseV2, '/cargo_map/query_cells_dense_v2', self.dense),
                 (srv.GetCargoSurfacePatchV2, '/cargo_map/get_surface_patch_v2', self.surface)))
 
-    def _open(self, query):
+    def _expected_identity(self, query):
         if (not query.request_id or len(query.request_id) > 128
                 or query.frame_id != 'container_link'):
             raise QueryError('INVALID_FILTER')
@@ -77,7 +77,11 @@ class MapQueryService:
         elif (not expected.epoch or not expected.content_digest or not expected.voxel_digest
               or expected.index_schema_version != INDEX_SCHEMA_VERSION):
             raise QueryError('SNAPSHOT_IDENTITY_MISMATCH')
-        return self._store.acquire_query_snapshot(expected, token=query.snapshot_token)
+        return expected
+
+    def _open(self, query):
+        return self._store.acquire_query_snapshot(
+            self._expected_identity(query), token=query.snapshot_token)
 
     def _meta(self, message, query, snapshot, result):
         message.request_id = query.request_id
@@ -93,7 +97,7 @@ class MapQueryService:
                      'examined_blocks', 'elapsed_ns'):
             setattr(message, name, getattr(result, name))
 
-    def _execute(self, request, response, operation):
+    def _execute(self, request, response, operation, *, qualified_scene_revision=''):
         # [G3 P0 D1 diagnostic] Same collector as the query core:
         # per-request service-boundary spans with the serving thread's
         # CPU time. Zero effect unless a collector is set. CDR
@@ -108,16 +112,26 @@ class MapQueryService:
             _wall0 = _time.perf_counter_ns()
             _cpu0 = _thread_ns()
         snapshot = None
+        source = None
         query = request.query
         response.meta.request_id = query.request_id
         try:
-            snapshot = self._open(query)
+            if qualified_scene_revision:
+                snapshot, source = self._store.acquire_operation_snapshot(
+                    self._expected_identity(query), token=query.snapshot_token,
+                    scene_revision=qualified_scene_revision,
+                    release_on_failure=query.release_after_query)
+            else:
+                snapshot = self._open(query)
             if _spans is not None:
                 _t_open = _time.perf_counter_ns()
             result = operation(request, response, snapshot)
             if _spans is not None:
                 _t_op = _time.perf_counter_ns()
             self._meta(response.meta, query, snapshot, result)
+            if source is not None:
+                from luggage_mapping.source import map_source_to_message
+                response.operation_source = map_source_to_message(source)
         except QueryError as error:
             response.meta.status = response.meta.reason = error.reason
             response.meta.complete = False
@@ -159,16 +173,13 @@ class MapQueryService:
         return response
 
     def summary(self, request, response):
-        return self._execute(request, response, self._summary)
+        return self._execute(request, response, self._summary,
+                             qualified_scene_revision=request.scene_revision)
 
     def _summary(self, request, response, snapshot):
         if request.query.has_region or request.query.cursor:
             raise QueryError('INVALID_FILTER')
         result = snapshot.summary()
-        if request.scene_revision:
-            from luggage_mapping.source import map_source_to_message
-            response.operation_source = map_source_to_message(
-                self._store.operation_source(snapshot, scene_revision=request.scene_revision))
         for name in ('total_voxels', 'inactive_count', 'unknown_count', 'free_count',
                      'occupied_count', 'frontier_count', 'unknown_ratio', 'occupancy_ratio',
                      'occupied_volume', 'free_volume'):

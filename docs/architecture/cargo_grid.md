@@ -171,6 +171,13 @@ volume binding helper checks O planning-content hashes and G's distinct full
 query and voxel digests against their captured operation source; private-scene
 consumers do not reinterpret a G snapshot as O or query newer identity metadata.
 
+Qualified G summary acquisition pins the query and binds its simultaneous
+lifecycle source in one Store transaction. Subsequent immutable summary and
+page reads do not hold the write lock. An observation after binding may advance
+the live owner without retroactively changing the returned source or rejecting
+an otherwise retained read. Explicit requalification of an already old token
+still refuses; reset, retention, age and execution content-refresh gates remain.
+
 G placement dense pages resume the original surface token on every page, including
 the first. No additional CURRENT acquisition or topic fallback may supply part of
 that capture. These read contracts do not qualify G whole-operation execution or
