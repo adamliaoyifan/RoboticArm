@@ -184,6 +184,24 @@ Build with `scripts/production/build.sh`: it removes only mapped obsolete Python
 modules after the replacement install succeeds. The installed checker imports
 every moved module, compares its source bytes and rejects old import paths.
 
+### Pre-pick carrying connection repair
+
+`joint_operation/connection_repair.py` owns bounded pre-pick recovery of the
+unconstrained inside-opening-to-place connection (also an already-inside start).
+The normal full-scene native search runs first. An incomplete `DEADLINE` or
+`NO_CONNECTION` may then use `connection_guidance.py` to propose a path without
+generated OCC primitives; this separate guide is not a map snapshot. Static ULD,
+precise placed boxes, robot and attached payload remain in the guide. Every
+proposal is checked by `geometric_check.py` against the original complete scene.
+On a native collision, retain its checked prefix and repair the suffix in that
+same original scene. Retrying backs off to an earlier checked prefix point.
+`connection_guide_repair_enabled` defaults true; `connection_max_repairs` defaults
+2 (allowed 1–8). All calls share the existing absolute branch deadline and per-edge
+budget. Constrained opening crossings and exact plane knots are unchanged.
+These geometric checks grant no execution authority: the existing timed six-leg
+whole-operation certificate and execution revalidation are still required.
+No repair is initiated after suction, and no target or attachment is changed.
+
 ### Successful whole-operation path reuse
 
 `joint_operation/path_cache.py` stores bounded geometric/timed proposals only

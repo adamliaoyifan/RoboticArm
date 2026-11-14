@@ -38,13 +38,20 @@ def passage_constraints(aperture, region, world_from_container, tolerance):
 
 class ApertureRouter:
     def __init__(self, aperture, model, ik, connections, *,
-                 max_points, max_seeds, atlas=None, hull=None, clock=time.monotonic):
+                 max_points, max_seeds, atlas=None, hull=None, clock=time.monotonic,
+                 connection_repair=None):
         if (type(max_points) is not int or not 1 <= max_points <= 32
                 or type(max_seeds) is not int or not 1 <= max_seeds <= 8):
             raise ValueError('bounded opening points and IK seeds required')
         self.aperture, self.model, self.ik, self.connections = aperture, model, ik, connections
         self.max_points, self.max_seeds, self.atlas, self.clock = max_points, max_seeds, atlas, clock
         self.hull = hull
+        self.connection_repair = connection_repair
+
+    def _inside_connection(self, scene, start, goal, *, trace, **kwargs):
+        if self.connection_repair is not None:
+            return self.connection_repair.connect(scene, start, goal, trace=trace, **kwargs)
+        return self.connections.connect(scene, start, goal, **kwargs)
 
     def _container_tool(self, snapshot, q):
         world = Transform.from_matrix(self.model.urdf.tcp(q, self.model.path))
@@ -97,8 +104,8 @@ class ApertureRouter:
             if self.aperture.coordinates(end.translation)[0] < -tolerance:
                 return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
             trace.append(('aperture', 'ALREADY_INSIDE_NO_FORCED_REENTRY'))
-            return self.connections.connect(scene, start, goal, request_id=request_id+':inside',
-                deadline=deadline, cancelled=cancelled)
+            return self._inside_connection(scene, start, goal, request_id=request_id+':inside',
+                deadline=deadline, cancelled=cancelled, trace=trace)
         if self.aperture.coordinates(end.translation)[0] < -tolerance:
             return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
         reference = scene.world_from_container.inverse().compose(candidate.world_from_release_tool)
@@ -143,7 +150,10 @@ class ApertureRouter:
                     for edge, (a, b) in enumerate(zip(waypoints, waypoints[1:])):
                         kwargs = dict(request_id=tag+':edge:'+str(edge), deadline=deadline, cancelled=cancelled)
                         if edge in (1, 2): kwargs['path_constraints'] = constraints
-                        result = self.connections.connect(scene, a, b, **kwargs)
+                        if edge == 3:
+                            result = self._inside_connection(scene, a, b, trace=trace, **kwargs)
+                        else:
+                            result = self.connections.connect(scene, a, b, **kwargs)
                         from luggage_planning.joint_operation.planner import _connection_rows
                         segment = _connection_rows(result, a, b)
                         if segment is None:

@@ -28,6 +28,8 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config
 from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
 from luggage_planning.joint_operation.certification import EndpointModel, NativeOperationCertificationPort
 from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
+from luggage_planning.joint_operation.connection_repair import BoundedConnectionRepair
+from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
 from luggage_planning.joint_operation.contacts import DirectedContactPort
 from luggage_planning.joint_operation.actual_contact import FrozenActualContactPort
 from luggage_perception.frozen_suction_service import binding_to_message
@@ -121,11 +123,21 @@ class JointOperationPrepareNode(Node):
         endpoints = NativeOperationEndpointPort(self,recorder=recorder('local'))
         connections = NativeSnapshotConnectionPort(self,recorder=recorder('connection'),
             max_edge_s=float(param('connection_max_edge_s',2.)))
+        repair_enabled = param('connection_guide_repair_enabled',True)
+        max_repairs = param('connection_max_repairs',2)
+        if (type(repair_enabled) is not bool or type(max_repairs) is not int
+                or not 1 <= max_repairs <= 8):
+            raise ValueError('BOUNDED_CONNECTION_REPAIR_CONFIGURATION_REQUIRED')
+        connection_repair = None
+        if repair_enabled:
+            connection_repair = BoundedConnectionRepair(connections,
+                NativeGeometricPathCheck(self,recorder=recorder('connection_check'),
+                    max_query_s=connections.max_edge_s),max_repairs=max_repairs)
         aperture_router = ApertureRouter(aperture,self.model,
             NativeSnapshotIKPort(self,self.model,recorder=recorder('aperture_ik')),connections,
             hull=descriptor_from_scene_config(scene_config),
             max_points=param('aperture_max_points_per_heading',6),
-            max_seeds=param('aperture_max_ik_seeds',3))
+            max_seeds=param('aperture_max_ik_seeds',3),connection_repair=connection_repair)
         velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
         vmax,amax = cartesian_joint_limits(velocity,acceleration)
         certifier = NativeOperationCertificationPort(self,self.model,velocity_limits=(vmax,)*6,

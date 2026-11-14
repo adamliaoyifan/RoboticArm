@@ -50,6 +50,22 @@ restored the inward local branches while retaining every occupied/unknown voxel.
 The complete trajectory and actual placement still require validation. Other
 profiles retain their explicitly configured collision-margin policy.
 
+Before issuing a whole-operation plan, an incomplete native internal carrying
+connection may use a separately typed geometric guide that omits only generated
+OCC primitives. The guide retains static ULD, robot, precise placed boxes and
+attached payload, but carries no map evidence or execution authority. Its entire
+path is checked against the original complete scene. A native first-collision
+index may select an already checked prefix for bounded suffix repair, followed
+by another original-scene full-path check. Start, goal, joint winding and
+attachment remain fixed. The existing absolute branch deadline and per-query
+budget apply; default maximum repair attempts is2. Complete invalid endpoints,
+source/transport errors and cancellation do not trigger this search fallback.
+Constrained opening crossings retain their exact required plane knots. Every
+accepted geometric connection still needs timed whole-operation certification
+and execution revalidation. This fallback never initiates a loaded reroute after
+suction. Implementation ownership is under `joint_operation/connection_*` and
+`geometric_check`, injected only into ApertureRouter's internal connection.
+
 ## Full-operation simulation adapter
 
 `luggage_gazebo` selects `planning_pipeline=joint_operation` explicitly through
