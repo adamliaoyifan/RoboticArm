@@ -40,6 +40,8 @@
 #include "luggage_msgs/msg/route_leg_v2.hpp"
 #include "luggage_msgs/srv/validate_route_v2.hpp"
 #include "luggage_planning/trajectory_derivative_bounds.hpp"
+#include "luggage_planning/pickup_departure.hpp"
+#include <geometric_shapes/shapes.h>
 
 namespace {
 
@@ -324,8 +326,30 @@ private:
     // checked so its contacts are still reported.
     collision_detection::AllowedCollisionMatrix distance_acm =
         scene->getAllowedCollisionMatrix();
+    auto collision_acm=scene->getAllowedCollisionMatrix();
     const bool has_support =
         !leg.support_payload_id.empty() && !leg.support_object_id.empty();
+    std::unique_ptr<luggage_planning::PickupDeparture> departure;
+    if (!leg.pickup_departure.support_object_id.empty()) {
+      try {
+        if (leg.edge_id!="pick_lift" || !leg.carrying || !has_support ||
+            leg.support_object_id!=leg.pickup_departure.support_object_id)
+          throw std::invalid_argument("PICKUP_SUPPORT_PHASE_OR_PAIR_MISMATCH");
+        const auto* body=scene->getCurrentState().getAttachedBody(leg.support_payload_id);
+        if (!body || body->getAttachedLinkName()!="suction_contact_frame" ||
+            body->getShapes().size()!=1 || body->getShapes()[0]->type!=shapes::BOX ||
+            body->getShapePoses().size()!=1)
+          throw std::invalid_argument("PICKUP_SUPPORT_ATTACHED_BOX_REQUIRED");
+        const auto* shape=static_cast<const shapes::Box*>(body->getShapes()[0].get());
+        std::array<double,3> dimensions{shape->size[0],shape->size[1],shape->size[2]};
+        departure=std::make_unique<luggage_planning::PickupDeparture>(leg.pickup_departure,
+            request->load_state_scenes[leg.load_state_index],dimensions,
+            body->getPose()*body->getShapePoses()[0]);
+      } catch (const std::exception& error) {
+        result.reason="PICKUP_SUPPORT_CONTRACT";result.detail=error.what();
+        return finish_leg();
+      }
+    }
     if (has_support) {
       distance_acm.setEntry(leg.support_payload_id, leg.support_object_id,
                             true);
@@ -518,6 +542,17 @@ private:
         return finish_leg();
       }
       state.update();
+      bool departure_overlap=false;
+      if (departure) {
+        const auto& tool=state.getGlobalLinkTransform("suction_contact_frame");
+        if (!departure->observe(tool)) {
+          result.reason="PICKUP_SUPPORT_GEOMETRY";
+          result.detail="nominal support or ordered departure violated";
+          result.first_invalid_sample=static_cast<uint32_t>(i);return finish_leg();
+        }
+        departure_overlap=departure->overlap(tool);
+        distance_acm.setEntry(leg.support_payload_id,leg.support_object_id,departure_overlap);
+      }
 
       // spatial sampling discipline via TCP position
       if (!leg.spatial_check_link.empty()) {
@@ -584,7 +619,9 @@ private:
       collision_request.verbose = false;
       collision_detection::CollisionResult collision_result;
       const auto collision_started = std::chrono::steady_clock::now();
-      scene->checkCollision(collision_request, collision_result, state);
+      if (departure)
+        collision_acm.setEntry(leg.support_payload_id,leg.support_object_id,departure_overlap);
+      scene->checkCollision(collision_request, collision_result, state, collision_acm);
       collision_ns += elapsed_ns(collision_started);
       if (collision_result.collision) {
         collision_detection::CollisionRequest contact_request;
@@ -599,7 +636,7 @@ private:
         bool forbidden = false;
         for (const auto &item : contact_result.contacts) {
           for (const auto &contact : item.second) {
-            if (has_support &&
+            if (has_support && !departure &&
                 is_support_pair(contact, leg.support_payload_id,
                                 leg.support_object_id)) {
               result.support_contacts.push_back(
@@ -624,6 +661,22 @@ private:
           result.leg_time_ns = elapsed_ns(leg_start);
           return finish_leg();
         }
+      }
+
+      if (departure && departure_overlap) {
+        // Collect only the approved initial pair as evidence. The separate
+        // collision pass above already checked all other pairs, so a bounded
+        // contact list cannot hide another obstacle behind support contacts.
+        collision_detection::CollisionRequest support_request;
+        support_request.contacts=true;support_request.max_contacts=32;
+        support_request.max_contacts_per_pair=8;
+        collision_detection::CollisionResult support_result;
+        const auto support_started=std::chrono::steady_clock::now();
+        scene->checkCollision(support_request,support_result,state);
+        collision_ns+=elapsed_ns(support_started);
+        for (const auto& item:support_result.contacts) for (const auto& contact:item.second)
+          if (is_support_pair(contact,leg.support_payload_id,leg.support_object_id))
+            result.support_contacts.push_back(contact_from(contact,static_cast<uint32_t>(i)));
       }
 
       // measured minimum distance (exempt pairs excluded), at the
@@ -660,6 +713,10 @@ private:
       }
     }
 
+    if (departure && !departure->finished()) {
+      result.reason="PICKUP_SUPPORT_FINISH_NOT_CLEAR";
+      result.first_invalid_sample=static_cast<uint32_t>(n_samples-1);return finish_leg();
+    }
     result.valid = true;
     result.first_invalid_sample = static_cast<uint32_t>(n_samples);
     result.leg_time_ns = elapsed_ns(leg_start);

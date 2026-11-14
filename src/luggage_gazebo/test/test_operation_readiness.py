@@ -28,6 +28,22 @@ def test_missing_geometry_or_scene_diff_cannot_authorize_motion(sample):
     assert now[0]==.5
 
 
+def test_static_readiness_uses_geometry_admission_not_just_object_names():
+    from luggage_gazebo.operation_readiness import wait_static_scene
+    now = [0.]
+    samples = iter([scene([('uld',True),('pickup_platform',True)]),
+                    scene([('uld',True),('pickup_platform',True)])])
+    attempts = []
+    def admit(value):
+        attempts.append(value)
+        if len(attempts) == 1:
+            raise ValueError('STATIC_PICKUP_PLATFORM_GEOMETRY_OR_POSE_MISMATCH')
+        return value
+    result = wait_static_scene(lambda:next(samples), {'uld','pickup_platform'},
+        deadline=1., clock=lambda:now[0], pause=lambda dt:now.__setitem__(0,now[0]+dt), admit=admit)
+    assert result.scene is attempts[-1] and len(attempts) == 2 and now[0] == .2
+
+
 def states(arm, broadcaster='active'):
     return SimpleNamespace(controller=[SimpleNamespace(name='joint_state_broadcaster',state=broadcaster),
         SimpleNamespace(name='elfin_arm_controller',state=arm)])

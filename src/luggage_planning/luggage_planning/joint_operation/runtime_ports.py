@@ -68,9 +68,11 @@ class OperationRuntimePorts:
             raise ValueError('BOUNDED_OPERATION_GEOMETRY_POLICY_REQUIRED')
         self.rpc = OperationRpc(record)
         from luggage_description.scene_tf_config_utils import load_scene_tf_config
+        from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
         self.map_backend = str(param('map_backend','observer'))
-        scene_config = (load_scene_tf_config(param('scene_tf_config',''))
-                        if self.map_backend == 'grid_g' else None)
+        scene_config = load_scene_tf_config(param('scene_tf_config',''))
+        self.static_world = StaticWorldAdmission(scene_config, self.container,
+            mesh_path=str(param('container_collision_mesh','')))
         self.map_port = operation_map_port(node, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self.rpc.call, recorder=record)
         self.check_type, self.vacuum_type = CheckPreparedOperationV2, VacuumCommandV2
@@ -199,7 +201,7 @@ class OperationRuntimePorts:
             C.ALLOWED_COLLISION_MATRIX|C.LINK_PADDING_AND_SCALING)
         scene = self.rpc.call(self.scene_client,request,self.deadline if deadline is None else deadline,'current_scene').scene
         if scene.is_diff or scene.robot_state.is_diff:raise ValueError('FULL_OPERATION_SCENE_REQUIRED')
-        return scene
+        return self.static_world.admit(scene)
 
     def capture(self):
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,

@@ -43,10 +43,9 @@ from luggage_gazebo.operation_readiness import wait_active_controllers, wait_sta
 from luggage_gazebo.operation_pickup import ObservedPickupPreparation
 from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
-from luggage_description.scene_tf_config_utils import load_scene_tf_config, pedestal_enabled, world_transform
+from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from scipy.spatial.transform import Rotation
 from rclpy.serialization import deserialize_message
-from luggage_description.scene_mesh_utils import container_model_name
 
 
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
@@ -334,9 +333,13 @@ class OperationSimDriver(Node):
         for name,msg in self.images.items():self.record('ready_'+name,msg)
         self.record('ready_joints',self.joint)
         config=load_scene_tf_config(self.launch['resolved']['scene_tf_config'])
-        required={container_model_name(config)}
-        if pedestal_enabled(config):required.add('robot_pedestal')
-        wait_static_scene(lambda:self.read_scene('ready_scene'),required,deadline=time.monotonic()+45.)
+        from luggage_planning.motion.static_workspace import required_static_object_ids
+        from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
+        xyz,rpy=world_transform(config,'container_link')
+        static_world=StaticWorldAdmission(config,Transform(xyz,
+            tuple(Rotation.from_euler('xyz',rpy).as_quat())))
+        wait_static_scene(lambda:self.read_scene('ready_scene'),required_static_object_ids(config),
+            deadline=time.monotonic()+45.,admit=static_world.admit)
 
     def read_scene(self,name):
         request=GetPlanningScene.Request()

@@ -3,6 +3,7 @@ from copy import deepcopy
 from types import SimpleNamespace as NS
 
 import pytest
+from luggage_msgs.msg import RouteLegV2
 
 from luggage_planning.joint_operation.certification import _valid_response, _wire_leg, EndpointModel
 from luggage_planning.joint_operation.planner import timed_operation_leg
@@ -12,7 +13,7 @@ from test_snapshot_joint_path_native import robot_fixture
 
 def fixture():
     request=NS(request_id='req',route_digest='route',scene_digest='scene',
-               legs=[NS(edge_id='carry',n_samples=3)])
+               legs=[RouteLegV2(edge_id='carry',n_samples=3)])
     response=NS(request_id='req',route_digest='route',scene_digest='scene',model_sha256='model',
         result=0,all_valid=True,detail='',leg_results=[NS(edge_id='carry',valid=True,reason='',
             n_samples=3,first_invalid_sample=3,min_distance_m=[.1,float('nan'),float('nan')],

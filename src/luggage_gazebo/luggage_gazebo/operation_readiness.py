@@ -2,7 +2,8 @@
 import time
 
 
-def wait_static_scene(read, required_ids, *, deadline, clock=time.monotonic, pause=time.sleep):
+def wait_static_scene(read, required_ids, *, deadline, clock=time.monotonic, pause=time.sleep,
+                      admit=None):
     """A responsive scene service can still precede static world insertion."""
     required=set(required_ids)
     if not required:raise ValueError('EXPECTED_STATIC_OBJECTS_REQUIRED')
@@ -11,7 +12,16 @@ def wait_static_scene(read, required_ids, *, deadline, clock=time.monotonic, pau
         scene=response.scene
         populated={obj.id for obj in scene.world.collision_objects
                    if obj.primitives or any(mesh.triangles for mesh in obj.meshes)}
-        if not scene.is_diff and required.issubset(populated):return response
+        if not scene.is_diff and required.issubset(populated):
+            try:
+                if admit is not None:
+                    admit(scene)
+            except ValueError:
+                # Sync may be between remove/add messages. Wait for a complete
+                # correct snapshot, bounded by the same readiness deadline.
+                pass
+            else:
+                return response
         pause(min(.2,max(0.,deadline-clock())))
     raise TimeoutError('STATIC_WORLD_GEOMETRY_NOT_READY')
 

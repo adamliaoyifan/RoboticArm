@@ -87,6 +87,7 @@ def _wire_leg(leg):
 
 
 def _valid_response(response, request, model_sha256):
+    from luggage_planning.joint_operation.pickup_departure import scoped_support_response
     if (response.request_id != request.request_id or response.route_digest != request.route_digest
             or response.scene_digest != request.scene_digest or response.model_sha256 != model_sha256):
         return 'CERTIFICATION_IDENTITY_MISMATCH'
@@ -98,7 +99,7 @@ def _valid_response(response, request, model_sha256):
         if (result.edge_id != leg.edge_id or result.valid is not True or result.reason
                 or result.n_samples != leg.n_samples or result.first_invalid_sample != leg.n_samples
                 or len(result.min_distance_m) != leg.n_samples
-                or result.contacts or result.support_contacts):
+                or result.contacts or not scoped_support_response(result, leg)):
             return 'INVALID_LEG_CERTIFICATION:'+leg.edge_id
         # This preserves the existing contact-free policy: measured zero or
         # negative clearance rejects. Native collision checks run every sample;
@@ -196,6 +197,11 @@ class NativeOperationCertificationPort:
         if count > self.max_samples:
             return receipt('CERTIFICATION_SAMPLE_CAP')
         request.legs = [_wire_leg(leg) for leg in draft.legs]
+        from luggage_planning.joint_operation.pickup_departure import bind_departure_leg
+        for leg in request.legs:
+            bind_departure_leg(leg, request.load_state_scenes[leg.load_state_index],
+                draft.predicted_attachment, draft.world_from_pick_tool, candidate.pick_lift,
+                candidate.scenes.pickup_object_id)
         if stopped():
             return receipt('CANCELLED_OR_DEADLINE')
         request.budget_s = deadline-time.monotonic()

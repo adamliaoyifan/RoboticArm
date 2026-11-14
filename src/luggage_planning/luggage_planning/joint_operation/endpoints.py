@@ -57,6 +57,9 @@ def build_local_query(candidate, *, service, request_id, budget_s):
     query.model_sha256 = candidate.scenes.pick.model_hash
     query.scene = scene
     geometry = candidate.predicted_attachment
+    from luggage_planning.joint_operation.pickup_departure import pickup_departure
+    query.pickup_departure = pickup_departure(scene, geometry,
+        candidate.world_from_pick_tool, candidate.pick_lift)
     envelope = geometry.conservative
     for name, nominal in (('pick_box_world', candidate.world_from_pick_box),
                           ('place_box_world', candidate.world_from_release_box)):

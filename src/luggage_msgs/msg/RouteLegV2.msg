@@ -31,6 +31,10 @@ trajectory_msgs/JointTrajectory knots
 # support_payload_id disables the exemption.
 string support_payload_id
 string support_object_id
+# Stronger optional policy for initial pickup departure only. When enabled,
+# edge_id must be pick_lift and the support fields must match this descriptor.
+# The validator enforces geometry/order itself, before exempting any contact.
+luggage_msgs/PickupDepartureV2 pickup_departure
 # Optional per-sample TCP pose constraint (e.g. carry-level orientation):
 # empty tcp_link disables it.
 string tcp_link

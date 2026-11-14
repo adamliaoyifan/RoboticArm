@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Sync static container / pedestal collision objects into MoveIt.
+"""Sync configured static container, pedestal and pickup platform into MoveIt.
 
 Humble port of the ROS 1 scene_manager. Pickup-box attach/detach stays on
 PlanningSceneClient inside vacuum_controller; this node only owns:
 
 - container collision mesh
 - pedestal AABB
+- pickup platform BOX (bottom-frame configuration, world collision centre)
 - placed-box collision objects
 - pickup_box <-> (container + placed_*) ACM for descend contact
 """
@@ -28,12 +29,10 @@ from luggage_description.scene_mesh_utils import (
 from luggage_description.scene_tf_config_utils import (
     load_scene_tf_config,
     origin_in_world,
-    pedestal_collision_pose_in_world,
-    pedestal_dimensions,
-    pedestal_enabled,
     resolve_scene_tf_config_path,
 )
 from luggage_description.scene_tf_publisher import rpy_to_quaternion
+from luggage_planning.motion.static_workspace import STATIC_BOX_IDS, static_workspace_boxes
 from luggage_msgs.srv import (
     AddSceneBoxV2, RemoveSceneBoxV2, SyncStaticScene,
 )
@@ -171,6 +170,7 @@ class SceneManagerNode(Node):
         try:
             try:
                 config = self._config()
+                static_boxes = static_workspace_boxes(config)
             except Exception as exc:  # noqa: BLE001
                 return False, "scene_tf load failed: %s" % exc
             mesh_override = str(
@@ -196,15 +196,17 @@ class SceneManagerNode(Node):
                 return False, "container mesh apply: %s" % message
             self._container_id = obj_id
 
-            self._scene.remove_object("robot_pedestal")
-            if pedestal_enabled(config):
-                center, ped_rpy = pedestal_collision_pose_in_world(config)
-                length, width, height = pedestal_dimensions(config)
+            # Validate every configured BOX above before the first mutation.
+            # Remove disabled owned objects, retaining unrelated world obstacles.
+            for static_id in STATIC_BOX_IDS:
+                self._scene.remove_object(static_id)
+            for box in static_boxes:
                 ok, message = self._scene.add_collision_box(
-                    "robot_pedestal", center, rpy_to_quaternion(ped_rpy),
-                    (length, width, height), frame_id=self._world_frame)
+                    box.object_id, box.centre_world, box.quaternion_world_xyzw,
+                    box.dimensions, frame_id=self._world_frame)
                 if not ok:
-                    return False, "pedestal apply: %s" % message
+                    return False, "%s apply: %s" % (box.object_id, message)
+            if any(box.object_id == 'robot_pedestal' for box in static_boxes):
                 from luggage_planning.motion.moveit_state_validity import (
                     DECLARED_STRUCTURE_PAIRS,
                 )

@@ -68,6 +68,17 @@ suction. Implementation ownership is under `joint_operation/connection_*` and
 
 ## Full-operation simulation adapter
 
+Configured static workspace geometry is part of the motion contract. The shared
+`motion.static_workspace` specification supplies pedestal and pickup-platform
+BOX poses/sizes to scene synchronization, whole-operation preparation, execution
+scene admission and simulation readiness. Platform translation names its bottom
+frame; collision centre composes the rotated half-height. Every enabled static
+object must be present with matching shape and world pose. A responsive scene
+service or an object id alone is insufficient. Platform remains in local, guide,
+timed-certificate and execution scenes; no arm/platform collision permission is
+declared. Nominal-safe pickup support treatment, when implemented and qualified,
+must be limited to departure and cannot exempt later transport collisions.
+
 `luggage_gazebo` selects `planning_pipeline=joint_operation` explicitly through
 its grouped profile. The legacy `frame_runtime` peer graph is a separate
 compatibility mechanism, not the complete-operation identity or activation flag.

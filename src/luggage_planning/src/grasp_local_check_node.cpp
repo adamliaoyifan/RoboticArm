@@ -3,6 +3,7 @@
 // authority.
 #include "luggage_msgs/srv/check_grasp_local_paths.hpp"
 #include "luggage_planning/snapshot_tool_ik.hpp"
+#include "luggage_planning/pickup_departure.hpp"
 #include <algorithm>
 #include <chrono>
 #include <geometric_shapes/shapes.h>
@@ -74,6 +75,17 @@ public:
     g_ = pose(req.box_from_tcp);
     shape_ = std::make_shared<shapes::Box>(req.box_wdh[0], req.box_wdh[1],
                                            req.box_wdh[2]);
+    if (!req.pickup_departure.support_object_id.empty()) {
+      departure_ = std::make_unique<luggage_planning::PickupDeparture>(
+          req.pickup_departure, req.scene, req.box_wdh, g_.inverse());
+      const auto start = luggage_planning::PickupDeparture::transform(
+          req.pickup_departure.world_from_start_tool);
+      const auto finish = luggage_planning::PickupDeparture::transform(
+          req.pickup_departure.world_from_finish_tool);
+      if ((start.matrix()-(pose(req.pick_box_world)*g_).matrix()).norm()>1e-7 ||
+          (finish.matrix()-pose(req.pick_lift_world).matrix()).norm()>1e-7)
+        throw std::invalid_argument("PICKUP_SUPPORT_LOCAL_TARGET_MISMATCH");
+    }
     // Same cup-only contact permission as production pickup. No sensor, arm,
     // floor, cargo or container contacts are exempted.
     scene_.getAllowedCollisionMatrixNonConst().setEntry(payload_,
@@ -108,6 +120,8 @@ public:
     diagnostic.pop_back();
     std::ostringstream detail;
     detail << diagnostic << ",\"last_contact\":" << std::quoted(last_contact_)
+           << ",\"pickup_support_rejections\":" << support_rejections_
+           << ",\"last_pickup_support_reason\":" << std::quoted(last_support_reason_)
            << ",\"pick_hint_count\":" << req_.pick_entry_seed_joints_flat.size() / 6
            << ",\"place_hint_count\":" << req_.place_entry_seed_joints_flat.size() / 6
            << ",\"collision_samples\":[";
@@ -137,11 +151,20 @@ private:
       return false;
     state.update();
     ++checks_;
+    auto acm = scene_.getAllowedCollisionMatrix();
+    if (phase_=="pick_departure" && departure_) {
+      const auto& tool=state.getGlobalLinkTransform(tcp_);
+      if (!departure_->permits(tool)) {
+        ++support_rejections_;last_support_reason_="NOMINAL_CLEARANCE_OR_FOOTPRINT";
+        return false;
+      }
+      if (departure_->overlap(tool)) acm.setEntry(payload_, departure_->support_id(),true);
+    }
     collision_detection::CollisionRequest q;
     q.contacts = true;
     q.max_contacts = 1;
     collision_detection::CollisionResult r;
-    scene_.checkCollision(q, r, state);
+    scene_.checkCollision(q, r, state, acm);
     if (r.collision) {
       ++collisions_;
       if (!r.contacts.empty())
@@ -288,6 +311,21 @@ private:
       phase_=incoming_carrying ? "place_departure" : "pick_departure";
       if (!valid(state) || !path(state, exit, branch.outgoing))
         continue;
+      if (!incoming_carrying && departure_) {
+        auto ordered = *departure_;
+        bool supported = true;
+        for (const auto& point : branch.outgoing.points) {
+          state.setJointGroupPositions(group_, point.positions);
+          state.update();
+          if (!ordered.observe(state.getGlobalLinkTransform(tcp_))) {
+            supported=false;break;
+          }
+        }
+        if (!supported || !ordered.finished()) {
+          ++support_rejections_;last_support_reason_="ORDERED_DEPARTURE_OR_FINAL_CLEARANCE";
+          continue;
+        }
+      }
       bool duplicate = false;
       for (const auto &b : branches) {
         double d = 0;
@@ -310,12 +348,15 @@ private:
   const moveit::core::LinkModel *tcp_;
   Eigen::Isometry3d g_;
   shapes::ShapeConstPtr shape_;
+  std::unique_ptr<luggage_planning::PickupDeparture> departure_;
   const std::string payload_ = "prior-local-box";
   std::string last_contact_;
   std::string phase_;
+  std::string last_support_reason_;
   std::set<std::string> sampled_contacts_;
   std::vector<std::string> contact_samples_;
   unsigned ik_ = 0, checks_ = 0, collisions_ = 0, jumps_ = 0;
+  unsigned support_rejections_ = 0;
 };
 } // namespace
 int main(int argc, char **argv) {

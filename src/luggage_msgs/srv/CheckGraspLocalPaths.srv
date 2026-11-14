@@ -11,6 +11,8 @@ geometry_msgs/Pose pick_lift_world
 geometry_msgs/Pose place_entry_world
 geometry_msgs/Pose place_retreat_world
 float64[3] box_wdh
+# Scoped initial support; never applies to place or later carrying branches.
+luggage_msgs/PickupDepartureV2 pickup_departure
 # Optional entry IK hints, row-major canonical elfin_joint1..elfin_joint6.
 # At most 3 six-joint rows per endpoint; empty preserves legacy ordering.
 # Hints are tried first within the existing total 8-seed budget per endpoint.

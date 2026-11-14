@@ -58,6 +58,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/BoundaryDiagnosticV2.msg"
   "msg/MotionSegmentV2.msg"
   "msg/RouteContact.msg"
+  "msg/PickupDepartureV2.msg"
   "msg/RouteLegV2.msg"
   "msg/RouteLegResultV2.msg"
   "srv/ValidateRouteV2.srv"

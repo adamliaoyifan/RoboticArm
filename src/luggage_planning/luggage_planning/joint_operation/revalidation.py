@@ -220,6 +220,17 @@ class NativeOperationRevalidationPort:
             joint_velocity_limits=list(self.velocity_limits),joint_acceleration_limits=list(self.acceleration_limits),
             distance_stride=2**30)
         request.legs = [_wire_leg(leg) for leg in suffix]
+        from luggage_planning.joint_operation.pickup_departure import (
+            bind_departure_leg, lift_reference_from_plan)
+        try:
+            for leg in request.legs:
+                if leg.edge_id == 'pick_lift' and any(
+                        obj.id == 'pickup_platform' for obj in decoded[leg.load_state_index].world.collision_objects):
+                    bind_departure_leg(leg, decoded[leg.load_state_index], active_geometry,
+                        plan.world_from_pick_tool, lift_reference_from_plan(self.model, plan),
+                        pickup_object_id)
+        except ValueError as error:
+            return result('PICKUP_SUPPORT_BINDING_REFUSED:'+str(error))
         if stopped():
             return result('CANCELLED_OR_DEADLINE')
         request.budget_s = deadline-time.monotonic()

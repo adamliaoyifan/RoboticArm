@@ -46,6 +46,10 @@ install(TARGETS snapshot_joint_path_node DESTINATION lib/${PROJECT_NAME})
 
 ament_python_install_package(${PROJECT_NAME})
 
+# Preserve the exact shared geometric policy as an inspectable native artifact.
+install(FILES include/luggage_planning/pickup_departure.hpp
+  DESTINATION include/luggage_planning)
+
 install(DIRECTORY data
   DESTINATION share/${PROJECT_NAME}
 )
