@@ -32,6 +32,16 @@ replacement source and installed file to exist. The checker imports all relocate
 modules and requires their old paths to be unimportable; stale installed files
 cannot silently preserve an obsolete route implementation.
 
+`simulation.py --occupancy-backend observer|grid_g` selects the map owner.
+Optional `--observation-sources rgbd|rgbd_lidar` forwards the existing
+`operation_o_sources` launch setting for either owner. Omission preserves the
+installed profile's choice. The run manifest records the requested override and
+the actual resolved source selection. In mixed mode its existing bounded sensor
+snapshot also includes raw Livox, unmasked/masked LiDAR and optical-point topics.
+Topic selection alone does not qualify sensor integration: a mixed-sensor run
+must retain accepted measured observations from both modalities. The snapshot
+cache remains 512 MiB, so its retained time window depends on actual traffic.
+
 For a simulation diagnostic that needs exact suction-input replay, add
 `--capture-suction-inputs` to `simulation.py`. This enables the detector's existing
 bounded input capture under that run's `suction_inputs/`; it records the actual

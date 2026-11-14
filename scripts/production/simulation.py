@@ -92,13 +92,18 @@ def final_result(manifest, client_result, *, start, three_box):
     return (success if result==0 else 'INCOMPLETE'),result
 
 
-def sensor_capture_topics(*, detector_inputs=False):
+def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
+    if observation_sources not in ('rgbd', 'rgbd_lidar'):
+        raise ValueError('observation_sources must be rgbd or rgbd_lidar')
     topics=['/camera/color/image_raw','/camera/depth/image_raw','/camera/depth/camera_info',
         '/luggage/preprocessed/camera/color/image','/luggage/preprocessed/camera/depth/image',
         '/luggage/preprocessed/camera/depth/camera_info','/tf','/tf_static','/joint_states',
         '/uld_occ_observer/receipts','/uld_occ_observer/validity','/luggage/suction_top_domain_v2',
         '/cargo_map/physical_input_status','/luggage/cargo_map/validity',
         '/luggage/observation/status','/clock']
+    if observation_sources == 'rgbd_lidar':
+        topics.extend(['/livox/lidar', '/luggage/observation/lidar_points_unmasked',
+            '/luggage/observation/lidar_points', '/luggage/observation/optical_points'])
     if detector_inputs:
         topics.extend(['/luggage/perception/detection_frame','/luggage/semantic/mask',
             '/luggage/semantic/instance_mask','/luggage/semantic/yolo_detections',
@@ -145,12 +150,18 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
         node.destroy_client(client)
 
 
-def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend):
+def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
+                              observation_sources=None):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
-    return ['ros2','launch','luggage_gazebo','sim_world.launch.py',
+    if observation_sources is not None and observation_sources not in ('rgbd', 'rgbd_lidar'):
+        raise ValueError('observation_sources must be rgbd or rgbd_lidar')
+    command = ['ros2','launch','luggage_gazebo','sim_world.launch.py',
         'profile_config:='+str(profile),'operation_run_dir:='+str(run_dir),
         'semantic_pydeps_dir:='+str(semantic_deps),'occupancy_backend:='+occupancy_backend]
+    if observation_sources is not None:
+        command.append('operation_o_sources:='+observation_sources)
+    return command
 
 
 def main():
@@ -172,6 +183,8 @@ def main():
         help='Explicit model-bound simulated depth fault; requires --start and --capture-suction-inputs')
     parser.add_argument('--domain',default=7,type=int)
     parser.add_argument('--occupancy-backend',default='observer',choices=('observer','grid_g'))
+    parser.add_argument('--observation-sources',choices=('rgbd','rgbd_lidar'),
+        help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
     if args.three_box and not args.start:parser.error('--three-box requires --start')
     try:
@@ -192,6 +205,7 @@ def main():
         environment={key:env.get(key) for key in ('ROS_DOMAIN_ID','AMENT_PREFIX_PATH','PYTHONPATH')},
         capture_complete=False,replay_possible=False,stages=[],missing=[],
         suction_input_capture=suction_capture)
+    manifest['observation_sources_override'] = args.observation_sources
     def write():
         (folder/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     write()
@@ -262,7 +276,8 @@ def main():
         manifest.update(outcome='PRIOR_CLOCK_PUBLISHER',prior_clock_publishers=prior_clock)
         write();probe.destroy_node();rclpy.shutdown();return 75
     profile=Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml'
-    command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,args.occupancy_backend)
+    command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
+                                     args.occupancy_backend,args.observation_sources)
     manifest['launch_command']=command;write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
@@ -289,7 +304,10 @@ def main():
             if not config_ready:raise RuntimeError('LAUNCH_CONFIGURATION_NOT_READY')
             if manifest['depth_dropout_fixture'] is not None:
                 validate_fixture_binding(manifest['depth_dropout_fixture'], resolved)
-            topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None)
+            actual_sources=resolved['observer_inputs']['selected']
+            manifest['observation_sources_resolved']=actual_sources
+            topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None,
+                                         observation_sources=actual_sources)
             bag_command=['ros2','bag','record','--snapshot-mode','--max-cache-size',str(512*1024*1024),
                 '--use-sim-time','--output',str(folder/'sensor_window'),*topics]
             manifest['bag_command']=bag_command;write()
