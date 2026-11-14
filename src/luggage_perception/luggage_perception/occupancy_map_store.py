@@ -188,9 +188,14 @@ class UpdateKind(str, Enum):
     REMOVE_BOX_V1 = "REMOVE_BOX_V1"
     REMOVE_BOX_V2 = "REMOVE_BOX_V2"
     INTEGRATE_VIEW = "INTEGRATE_VIEW"
+    INTEGRATE_DEPTH_VIEW = "INTEGRATE_DEPTH_VIEW"
     RESET = "RESET"
     NOTE_EVENT = "NOTE_EVENT"
     CONTAINER_POSE = "CONTAINER_POSE"
+
+
+OBSERVATION_KINDS = frozenset((UpdateKind.INTEGRATE_VIEW,
+                               UpdateKind.INTEGRATE_DEPTH_VIEW))
 
 
 @dataclass(frozen=True)
@@ -213,6 +218,9 @@ class MapUpdate:
     settled: bool = False
     schema_version: int = 0
     pose_at_confirm: Optional[dict] = None
+    # Full-depth acquisition identity; semantic cargo views keep their existing key.
+    sensor_modality: str = ""
+    sensor_frame: str = ""
     # Fact payloads:
     event: str = ""
     event_stamp_ns: int = 0
@@ -231,12 +239,12 @@ class MapUpdate:
 
         Includes the point payload and the confirm pose: "same operation
         id, different content" must be detectable exactly — a retry is
-        the same content (for INTEGRATE_VIEW the premise legs are context,
+        the same content (for observations the premise legs are context,
         not content: the operation IS the physical view, so a same-view
         retry whose expected revision moved still replays, while different
         points under the same id conflict).
         """
-        premise = (None if self.kind is UpdateKind.INTEGRATE_VIEW
+        premise = (None if self.kind in OBSERVATION_KINDS
                    else self.expected_snapshot)
         return _digest_of(
             self.kind.value,
@@ -263,6 +271,8 @@ class MapUpdate:
             self.box_id,
             self.verify_source,
             _points_fingerprint(self.points),
+            self.sensor_modality,
+            self.sensor_frame,
         )
 
 
@@ -575,7 +585,7 @@ class OccupancyMapStore(object):
                 return self._reject(
                     REASON_OPERATION_ID_CONFLICT,
                     "operation_id %r reused with different content" % key)
-            if (update.kind is UpdateKind.INTEGRATE_VIEW
+            if (update.kind in OBSERVATION_KINDS
                     and tuple(update.stamp_key or ())
                     in self._integrated):
                 return self._reject(
@@ -657,7 +667,7 @@ class OccupancyMapStore(object):
             if isinstance(anchor, str):
                 return self._reject(anchor, self._evidence_message(
                     anchor, update))
-        elif update.kind is UpdateKind.INTEGRATE_VIEW:
+        elif update.kind in OBSERVATION_KINDS:
             reason = validate_integrate_request(
                 update.settled, update.schema_version, update.geometry_hash,
                 current.revision, self._mapper.geometry_hash,
@@ -684,7 +694,7 @@ class OccupancyMapStore(object):
 
         # 5. SNAPSHOT + idempotency ledger -----------------------------
         self._snapshot = self._build_snapshot(update, details)
-        if update.kind is UpdateKind.INTEGRATE_VIEW:
+        if update.kind in OBSERVATION_KINDS:
             # An observation was ACCEPTED in this epoch: record the
             # BUILDING->VALID premises (floor priors, bare message
             # arrivals and empty receipts never reach here).
@@ -743,9 +753,13 @@ class OccupancyMapStore(object):
                         "no committed box matches the removal")
             details["removed"] = True
             self._adopt_after_removal(update.box)
-        elif update.kind is UpdateKind.INTEGRATE_VIEW:
-            outcome = apply_integrate(self._mapper, update.points,
-                                      update.origin, minimum_z=update.minimum_z)
+        elif update.kind in OBSERVATION_KINDS:
+            if update.kind is UpdateKind.INTEGRATE_DEPTH_VIEW:
+                from luggage_perception.cargo_depth_integration import apply_depth_update
+                outcome = apply_depth_update(self._mapper, update)
+            else:
+                outcome = apply_integrate(self._mapper, update.points,
+                                          update.origin, minimum_z=update.minimum_z)
             if not outcome["ok"]:
                 # Nothing mutated: the operation id is NOT consumed, so an
                 # I/O-level retry with a fresh cloud stays meaningful.
@@ -778,6 +792,10 @@ class OccupancyMapStore(object):
                 "cleared_tokens": list(cleared or ()),
                 "cleared_free_tokens": list(freed or ()),
             })
+            if update.kind is UpdateKind.INTEGRATE_DEPTH_VIEW:
+                details.update(depth_detail=outcome["depth_detail"],
+                               sensor_modality=outcome["sensor_modality"],
+                               sensor_frame=outcome["sensor_frame"])
         elif update.kind is UpdateKind.RESET:
             self._mapper.reset()
             self._pending.clear()

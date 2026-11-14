@@ -1,5 +1,15 @@
 # Cargo grid: one resolution and one map owner
 
+Full-depth acquisitions use `OccupancyMapStore.apply_update` with
+`INTEGRATE_DEPTH_VIEW`; sensor callbacks never mutate the owned mapper directly.
+The owner reuses the existing depth-ray kernel and atomically publishes query,
+snapshot, acquisition provenance and lifecycle updates. Retry identity includes
+modality, original source frame and acquisition stamp, so simultaneous RGB-D and
+LiDAR observations remain distinct. The adapter must supply acquisition-time TF
+and admitted stationary/self-masked observations. Full rays do not inherit the
+legacy semantic cargo height crop. This transaction contract alone does not
+qualify a sensor adapter, empty initialization or G whole-operation execution.
+
 `luggage_description/config/cargo_grid.yaml:resolution_m` is the sole deployment
 default (0.01 m). Shared configuration belongs to description because mapper,
 packing and planning all depend on it; putting the shared bound in perception
