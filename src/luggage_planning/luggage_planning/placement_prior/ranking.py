@@ -5,7 +5,7 @@ import numpy as np
 
 def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
                            geometry=None, release_gap_m=0., vertical_margin=None,
-                           approach_clearance_m=0., preserve_packing_order=False):
+                           approach_clearance_m=0., preserve_packing_order=False, on_hint=None):
     """Prioritize clear payload AABBs, retaining solver order within each group.
 
     Input volume has already passed snapshot admission. This does not authorize
@@ -52,6 +52,7 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
         x0, y0, z0 = lower; x1, y1, z1 = upper
         count = (prefix[z1,y1,x1]-prefix[z0,y1,x1]-prefix[z1,y0,x1]-prefix[z1,y1,x0]
                  +prefix[z0,y0,x1]+prefix[z0,y1,x0]+prefix[z1,y0,x0]-prefix[z0,y0,x0])
+        if on_hint is not None:on_hint(candidate['candidate_id'],outside_hull,bool(count))
         ranked.append((outside_hull, bool(count), index, candidate))
     def key(row):
         if preserve_packing_order:

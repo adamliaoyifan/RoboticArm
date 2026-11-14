@@ -14,10 +14,13 @@ def test_production_clearance_hint_cannot_promote_shallow_or_stack_over_deep_flo
                  support_layer_z=0., depth_m=.3),
             dict(center_container=[.7,.2,.1], heading_theta=0., candidate_id='deep',
                  support_layer_z=0., depth_m=.7)]
+    hints={}
+    def record(identity,outside,blocked):hints[identity]=(outside,blocked)
     result = rank_payload_clearance(rows, [.1,.1,.1], volume, .05,
-                                    preserve_packing_order=True)
+                                    preserve_packing_order=True,on_hint=record)
     assert [row['candidate_id'] for row in result] == ['deep', 'shallow', 'stack']
     assert {id(row) for row in result} == {id(row) for row in rows}
+    assert hints['deep']==(False,True) and hints['shallow']==(False,False)
 
 
 def test_clear_payload_precedes_deep_unknown_without_dropping_candidates():

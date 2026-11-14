@@ -803,7 +803,7 @@ def _headings_for_footprint(allowed_yaws, rotated, expand_half_turn):
     return [quadrant * math.pi / 2 for quadrant in result]
 
 
-def retain_directed_candidates(candidates, limit):
+def retain_directed_candidates(candidates, limit, *, clearance_hints=None):
     """Reserve preferred, interior and shallow proposals per admitted heading.
 
     Then retain the remaining packing order. A limit smaller than the number
@@ -811,6 +811,7 @@ def retain_directed_candidates(candidates, limit):
     No new target or heading is invented here.
     """
     limit = max(0, int(limit))
+    clearance_hints = clearance_hints or {}
     # A full finite query must preserve packing order for downstream geometric
     # ranking. Diversification is relevant only when this call truncates it.
     if limit >= len(candidates):
@@ -839,6 +840,8 @@ def retain_directed_candidates(candidates, limit):
         positioned = [row for row in group if 'center_container' in row]
         if positioned:
             retain(min(positioned, key=lambda row: (
+                float(row.get('support_layer_z', 0.)),
+                *clearance_hints.get(row['candidate_id'],(False,False)),
                 sum(float(v)**2 for v in row['center_container'][:2]),
                 row['candidate_id'])))
     for group in groups.values():

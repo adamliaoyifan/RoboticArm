@@ -531,6 +531,12 @@ within an equal layer/depth, not a reason to move an entire shallow group first.
 Directed-heading/interior/shallow diversity chooses retained membership; retained
 rows are restored to packing order before execution. Historical direct ranking
 callers may still explicitly use the old clearance-first order.
+Interior membership compares support height before distance from the XY origin;
+a central box top must not displace an available interior floor alternative.
+For that interior reservation only, the existing same-snapshot payload/hull
+clearance hint precedes XY centrality within a support layer. This retains a
+useful clear alternative beside preferred deep boundary candidates; hints never
+reject a target or replace the actual directed attachment and native checks.
 
 Within equal layer/depth, production prefers smaller added XY bounding area of
 already observed occupied columns above the floor. This layout-expansion hint

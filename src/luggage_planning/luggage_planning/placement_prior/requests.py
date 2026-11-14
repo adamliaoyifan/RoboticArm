@@ -97,14 +97,18 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
     result = placement_query(surface, box_wdh,
         volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
     candidates = [candidate for candidate in result['candidates'] if candidate['feasible']]
+    clearance_hints = {}
+    def remember_clearance(identity,outside_hull,blocked):
+        clearance_hints[identity] = (outside_hull,blocked)
     if volume is not None:
         from luggage_planning.placement_prior.ranking import rank_payload_clearance
         from luggage_description.container_geometry import normalize_descriptor
         candidates = rank_payload_clearance(candidates, box_wdh, volume, margin,
             hull=normalize_descriptor(descriptor) if ranking_geometry is not None else None,
             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
-            approach_clearance_m=approach_clearance_m, preserve_packing_order=True)
-    candidates = retain_directed_candidates(candidates, max_slots)
+            approach_clearance_m=approach_clearance_m, preserve_packing_order=True,
+            on_hint=remember_clearance)
+    candidates = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
     result = []
     for candidate in candidates:
         if not candidate['feasible']:
