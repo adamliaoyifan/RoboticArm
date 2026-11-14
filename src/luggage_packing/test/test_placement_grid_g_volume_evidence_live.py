@@ -29,21 +29,23 @@ from luggage_perception.occupancy_map_store import OccupancyMapStore,MapUpdate,U
 from test_placement_grid_g_snapshot_compute import load_node_module
 
 
-@pytest.mark.parametrize('query_graph',[True,False],ids=['observed_positive','missing_query'])
-def test_current_g_compute_placement_service(query_graph,tmp_path):
+@pytest.mark.parametrize('resolution,query_graph',[(.05,True),(.05,False),(.01,True)],
+    ids=['observed_positive','missing_query','native_1cm_positive'])
+def test_current_g_compute_placement_service(resolution,query_graph,tmp_path):
     base=Path(os.environ.get('G_COMPUTE_NATIVE_EVIDENCE',str(tmp_path)))
-    folder=base/('positive' if query_graph else 'missing_query');folder.mkdir(parents=True,exist_ok=False)
+    case_name=('native_1cm' if resolution==.01 else 'positive') if query_graph else 'missing_query'
+    folder=base/case_name;folder.mkdir(parents=True,exist_ok=False)
     root=Path(os.environ.get('G_COMPUTE_WORKSPACE',str(Path.cwd())))
     scene=root/'src/luggage_description/config/scene_tf_deploy_update.yaml'
     manifest=dict(capture_complete=False,worker_joined=False,query_graph=query_graph,
-        resolution_m=.05,workload='analytical observed rays on current deploy hull',
+        resolution_m=resolution,workload='analytical observed rays on current deploy hull',
         camera_accuracy_evaluated=False,robot_motion_evaluated=False)
     (folder/'scene.yaml').write_bytes(scene.read_bytes())
     rclpy.init()
     owner=Node('g_compute_fixture');client_node=Node('g_compute_request')
     parameters=dict(scene_tf_config=str(scene),frame_scene_revision='compute-native-scene',
         volume_evidence_source='grid_g',validity_backend='grid_g',validity_topic='/cargo_map/validity',
-        validity_status_service='/cargo_map/get_validity',floor_prior_resolution=.05,
+        validity_status_service='/cargo_map/get_validity',floor_prior_resolution=resolution,
         atlas_enabled=False,volume_service_timeout_s=2. if query_graph else .1)
     planner=None;worker=None;store=None;failure=None
     executor=MultiThreadedExecutor(num_threads=4)
@@ -60,14 +62,18 @@ def test_current_g_compute_placement_service(query_graph,tmp_path):
     try:
         planner=load_node_module()['PlacementPlannerNode'](
             parameter_overrides=[Parameter(k,value=v) for k,v in parameters.items()])
+        manifest['resolved_age_ms']=planner.get_parameter('volume_max_age_ms').value
         d=descriptor_from_scene_config(load_scene_tf_config(str(scene))).descriptor()
         floor=d['floor_z'];height=d['ceiling_z']-floor
-        mapper=CargoVolumeMapper((d['length'],d['width'],height),(0.,0.,floor+height/2),0.,.05,geometry_descriptor=d)
+        mapper=CargoVolumeMapper((d['length'],d['width'],height),(0.,0.,floor+height/2),0.,resolution,geometry_descriptor=d)
         store=OccupancyMapStore(mapper,clock_ns=lambda:owner.get_clock().now().nanoseconds,
             epoch='00000000000000000000000000000054')
         # Multiple returns on a flat observed patch; owner raycast and fusion
         # alone determine free/occupied/unknown. No direct grid mutation.
-        points=[(float(x),float(y),floor+.001) for x in np.linspace(-.4,.4,33) for y in np.linspace(-.4,.4,33)]
+        # Native 1cm coverage needs denser actual rays to authorize a complete
+        # footprint. Preserve the original coarse positive as a separate case.
+        coordinates=np.linspace(-.2,.2,81) if resolution==.01 else np.linspace(-.4,.4,33)
+        points=[(float(x),float(y),floor+.001) for x in coordinates for y in coordinates]
         origin=(0.,0.,floor+.6)
         manifest['input']=dict(points_container=points,ray_origin_container=origin)
         for i in range(3):
@@ -125,6 +131,8 @@ def test_current_g_compute_placement_service(query_graph,tmp_path):
         import traceback
         manifest['failure']=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())
     finally:
+        if planner is not None and getattr(planner,'_placement_snapshot_port',None) is not None:
+            planner._placement_snapshot_port._await_releases(time.monotonic()+3.)
         if store:manifest['resources']=dict(store._query_registry.resource_summary())
         if worker:
             executor.shutdown(timeout_sec=3.);worker.join(timeout=3.);manifest['worker_joined']=not worker.is_alive()

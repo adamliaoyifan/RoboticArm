@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
+    'luggage_perception.cargo_dense_projection',
     'luggage_packing.placement_map_inputs',
     'luggage_mapping.observer',
     'luggage_mapping.snapshot',

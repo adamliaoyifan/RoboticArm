@@ -11,6 +11,7 @@ import threading
 import time
 
 from luggage_perception.cargo_map_query import MapQuerySnapshot, QueryError
+from luggage_perception.cargo_dense_projection import DenseProjectionCache
 
 
 class _NullCtx:
@@ -34,6 +35,7 @@ class QuerySnapshotRegistry:
         # zero effect unless set.
         self.span_collector = None
         self._generations = ()
+        self._dense_projections = {}
         self._sessions = OrderedDict()
         self._error = 'QUERY_INDEX_UNAVAILABLE'
         self._retained_bytes = 0
@@ -69,10 +71,11 @@ class QuerySnapshotRegistry:
                 previous = tuple(d for d in self._generations if d.identity != data.identity)
                 generations += previous[:1]
             seen = set()
-            # Owner evidence, dense state + active planes, bounded session overhead.
-            size = (128*1024 + data.owner_evidence_bytes
-                    + 2*data.grid.shape[0]*data.grid.shape[1]*data.grid.shape[2])
+            # Reserve both lazy dense planes for EACH retained generation before
+            # publishing it. All tokens for a generation share that reservation.
+            size = 128*1024 + data.owner_evidence_bytes
             for generation in generations:
+                size += 2*generation.grid.shape[0]*generation.grid.shape[1]*generation.grid.shape[2]
                 # Retained legacy 2D projection + summary/reverse-map metadata.
                 size += (generation.grid.shape[0]*generation.grid.shape[1]*384
                          + 256*(len(generation.sensor_blocks)+len(generation.box_blocks)
@@ -102,6 +105,9 @@ class QuerySnapshotRegistry:
             self._retained_bytes = size
             valid = {d.identity for d in generations}
             self._sessions = OrderedDict((k, v) for k, v in self._sessions.items() if v[0] in valid)
+            self._dense_projections = {
+                identity: self._dense_projections.get(identity) or DenseProjectionCache()
+                for identity in valid}
             self._generations = generations
             self._error = ''
             if publish_status is not None:
@@ -111,6 +117,7 @@ class QuerySnapshotRegistry:
     def unavailable(self):
         with self._lock:
             self._generations = ()
+            self._dense_projections.clear()
             self._sessions.clear()
             self._error = 'QUERY_INDEX_UNAVAILABLE'
             self._retained_bytes = 0
@@ -262,12 +269,24 @@ class QuerySnapshotRegistry:
         with self._lock:
             self._sessions.pop(snapshot._token, None)
 
+    def dense_projection(self, data):
+        """Get derived bytes for already-resolved immutable data, outside lock."""
+        with self._lock:
+            cache = self._dense_projections.get(data.identity)
+            if cache is None:
+                raise QueryError('SNAPSHOT_EXPIRED')
+        return cache.get(data)
+
     def resource_summary(self):
         with self._lock:
             self._expire_locked(self._clock_ns())
             return MappingProxyType(dict(retained_generations=len(self._generations),
                 sessions=len(self._sessions), conservative_retained_bytes=self._retained_bytes,
                 requested_publication_bytes=self._requested_bytes,
+                dense_cache_generations=len(self._dense_projections),
+                dense_cached_bytes=sum(c.byte_size for c in self._dense_projections.values()),
+                dense_reserved_bytes=sum(2*d.grid.shape[0]*d.grid.shape[1]*d.grid.shape[2]
+                                         for d in self._generations),
                 budget_bytes=MAX_RETAINED_BYTES, index_error=self._error))
 
     def _expire_locked(self, now):

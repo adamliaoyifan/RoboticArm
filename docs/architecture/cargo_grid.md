@@ -87,6 +87,16 @@ the first. No additional CURRENT acquisition or topic fallback may supply part o
 that capture. These read contracts do not qualify G whole-operation execution or
 declare unobserved space empty.
 
+G dense query state/active planes are immutable derived data, materialized once
+per retained full query identity and shared across tokens and pagination. Cache
+construction uses a per-generation lock outside the registry transaction lock;
+retirement/reset/unavailability removes that generation's cache root. Publication
+reserves both byte planes for every retained generation before admitting memory.
+Only materialization examines owner blocks; warm pages report zero examined work.
+Cache hits never renew a token, change primary occupancy or refresh acquisition
+time. Consumer bulk validation preserves the exact state and inactive-unknown
+rules and exports the same immutable volume representation.
+
 `luggage_mapping.regions` defines exact source-grid half-open integer cell
 regions and immutable blocks. Blocks keep the original grid, explicit covered
 bounds, source identity bytes, x-fastest states and active mask. They cannot be

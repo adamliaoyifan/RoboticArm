@@ -3,6 +3,8 @@ from dataclasses import asdict, dataclass
 import json
 import math
 
+import numpy as np
+
 from luggage_description.container_geometry import normalize_descriptor
 from luggage_mapping.regions import NativeGrid
 from luggage_mapping.snapshot import MapSnapshot, MapVolume
@@ -58,10 +60,16 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
     grid = config.grid()
     nx, ny, nz = grid.dimensions_xyz
     count = nx*ny*nz
-    if (len(states) != count or len(active) != count
-            or any(s not in (0, 1, 2) for s in states)
-            or any(a not in (0, 1) for a in active)
-            or any(s != 0 for s, a in zip(states, active) if not a)):
+    if len(states) != count or len(active) != count:
+        raise ValueError('GRID_G_INVALID_VOLUME_COVERAGE')
+    # Validate the exact received bytes in bulk. Native grids have millions of
+    # cells; Python callbacks per cell consume acquisition freshness while doing
+    # the same predicates. Inactive cells must still carry unknown state zero.
+    states, active = bytes(states), bytes(active)
+    state_values = np.frombuffer(states, dtype=np.uint8)
+    active_values = np.frombuffer(active, dtype=np.uint8)
+    if (np.any(state_values > 2) or np.any(active_values > 1)
+            or np.any((active_values == 0) & (state_values != 0))):
         raise ValueError('GRID_G_INVALID_VOLUME_COVERAGE')
     fields = ('state', 'contract_confidence', 'has_surface_z', 'surface_z_container',
               'has_height_above_floor', 'height_above_floor')
@@ -111,5 +119,5 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
         query_identity=dict(zip(IDENTITY_FIELDS, query_identity(identity))))
     surface = ConfirmedSurface(freeze(record), serialize_message(message), freeze(confirmation))
     volume = MapVolume(source, grid.resolution_m, grid.origin_container,
-                       grid.dimensions_xyz, bytes(states), tuple(bool(a) for a in active))
+                       grid.dimensions_xyz, states, tuple(map(bool, active)))
     return MapSnapshot(source, surface, volume)

@@ -111,7 +111,8 @@ def test_actual_single_token_cdr_snapshot_preserves_surface_and_native_states(tm
 
 @pytest.mark.parametrize('fault', ['epoch', 'revision', 'content_digest', 'voxel_digest',
     'index_schema', 'token', 'request_id', 'frame', 'resolution', 'origin', 'shape',
-    'empty', 'short_active', 'state', 'active', 'false_terminal', 'cursor', 'count', 'inactive_occupied'])
+    'empty', 'short_active', 'state', 'active', 'state_high_byte', 'active_high_byte',
+    'false_terminal', 'cursor', 'count', 'inactive_occupied'])
 def test_page_corruption_refuses_and_releases(tmp_path, fault):
     f, boundary, port = fixture(tmp_path)
     def mutate(name, request, result):
@@ -131,6 +132,8 @@ def test_page_corruption_refuses_and_releases(tmp_path, fault):
         elif fault == 'short_active': result.active = []
         elif fault == 'state': result.states = [3]*len(result.states)
         elif fault == 'active': result.active = [2]*len(result.active)
+        elif fault == 'state_high_byte': result.states = [255]*len(result.states)
+        elif fault == 'active_high_byte': result.active = [255]*len(result.active)
         elif fault == 'false_terminal': result.meta.complete = False
         elif fault == 'cursor': result.meta.next_cursor = 'unexpected'
         elif fault == 'count': result.meta.returned_count += 1

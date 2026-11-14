@@ -444,7 +444,7 @@ class MapQuerySnapshot:
 
         One uint8 per cell in the CargoMapCellV2 enum (0 unknown,
         1 free, 2 occupied), x-fastest over ``grid.shape``. The plane
-        materializes per read-handle object by scattering every
+        materializes once per retained full identity by scattering every
         block's active record states over a zeros array (cells absent
         from every block stay UNKNOWN); pages then serve byte slices
         along the flat order under the same HMAC cursor contract as
@@ -463,37 +463,23 @@ class MapQuerySnapshot:
         last = self._decode_cursor(data, page.cursor, query_hash) if page.cursor else -1
         shape = self.grid.shape
         volume = int(shape[0]) * int(shape[1]) * int(shape[2])
-        cached = getattr(self, '_dense_plane', None)
-        if cached is None or cached[1] != volume:
-            import numpy as np
-            plane = np.zeros(volume, dtype=np.uint8)
-            domain = np.zeros(volume, dtype=np.uint8)
-            examined = 0
-            for block in data.blocks:
-                active = np.frombuffer(block.active, 'u1').astype(bool)
-                flat = block.flat_indices[active]
-                plane[flat] = block.records()['state'][active]
-                domain[flat] = 1
-                examined += len(flat)
-            cached = (plane, volume, examined, domain)
-            object.__setattr__(self, '_dense_plane', cached)
-        plane, _, examined, domain = cached
         low = last + 1
         if low >= volume:
             return DensePage('INVALID_CURSOR', 'beyond end of plane',
                              self.identity, self.grid)
         high = min(low + page.limit, volume)
-        states = plane[low:high].tobytes()
+        projection, built = self._provider.dense_projection(data)
+        states = projection.states[low:high]
         complete = high >= volume
         cursor = '' if complete else self._encode_cursor(
             data, query_hash, high - 1)
         return DensePage('OK', '', self.identity, self.grid,
                          complete=complete, next_cursor=cursor,
                          returned_count=high - low,
-                         examined_cells=examined,
-                         examined_blocks=len(data.blocks),
+                         examined_cells=projection.examined_cells if built else 0,
+                         examined_blocks=projection.examined_blocks if built else 0,
                          elapsed_ns=time.perf_counter_ns() - started,
-                         states=states, active=domain[low:high].tobytes())
+                         states=states, active=projection.active[low:high])
 
     def query_instance(self, instance_key, region=None, page=None):
         return self._query(region, (2,), instance_key, page, frontier=False)
