@@ -1,4 +1,4 @@
-"""Actual O/prepare/runtime/native/controller transports; synthetic actuator.
+"""Actual O/G/prepare/runtime/native/controller transports; synthetic actuator.
 
 Declared missing-depth fixture and fixed wrist camera come from the view owner
 gate. No Gazebo physics, new acquisition, association or hardware qualification.
@@ -21,7 +21,7 @@ from test_joint_operation_observer_native import observer_owner
 pytestmark=[pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECUTABLE'),
     reason='explicit native view execution gate'),
     pytest.mark.parametrize('native_stack',[camera_model()],indirect=True,ids=['fixed-camera']),
-    pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)]
+    pytest.mark.parametrize('prepare_stack',[os.environ.get('JOINT_MAP_BACKEND','observer')],indirect=True)]
 
 
 def until(predicate,timeout=5.):
@@ -63,10 +63,14 @@ def runtime_view(view_owner_stack,request):
         robot_description=camera_model()[0],
         robot_description_semantic=camera_model()[1],
         container_translation=[0.,0.,0.],container_quaternion_xyzw=[0.,0.,0.,1.],
-        observer_geometry_file=str(f.observer.geometry),observer_config_file=str(f.observer.config),
-        observer_max_age_ms=60000,geometric_slot_limit=2048,
+        map_backend=f.root.map_backend,geometric_slot_limit=2048,
         operation_state_file=str(directory/'journal.json'),operation_evidence_dir=str(directory/'execution'),
         settle_hold_time=.04,settle_timeout=1.)
+    if f.g_map is not None:
+        params.update(cargo_map_resolution_m='0.05',grid_g_max_age_ms=60000)
+    else:
+        params.update(observer_geometry_file=str(f.observer.geometry),
+            observer_config_file=str(f.observer.config),observer_max_age_ms=60000)
     for name in ('scene_tf_config','container_collision_mesh'):
         params[name]=f.root.get_parameter(name).value
     node=module.MotionPlannerNode(context=f.owner.context,
@@ -166,12 +170,15 @@ def invoke(f,goal=None):
     return response.result
 
 
-def test_actual_o_view_dispatch_settle_and_retry_count(runtime_view):
+def test_actual_selected_map_view_dispatch_settle_and_retry_count(runtime_view):
     from rclpy.serialization import deserialize_message
     from luggage_msgs.msg import PickupViewPlanV2
     f=runtime_view
     result=invoke(f)
     assert result.success and result.submitted and result.motion_terminal,result.reason
+    assert result.plan.map_source.bound
+    assert result.plan.map_source.producer==f.f.root.map_backend==f.runtime.ports.map_backend
+    assert result.plan.map_source.epoch==f.f.request.expected_map_epoch
     assert result.settled_stamp_valid and result.settled_stamp_ns>f.s.domain.stamp_ns
     assert result.dispatched_motions==1 and len(f.state.goals)==1
     assert f.state.goals[0].trajectory.joint_trajectory==result.plan.leg.trajectory.trajectory
@@ -183,6 +190,14 @@ def test_actual_o_view_dispatch_settle_and_retry_count(runtime_view):
     result=invoke(f,retry)
     assert not result.success and not result.submitted and result.dispatched_motions==1
     assert 'MOTION_LIMIT' in result.reason and len(f.state.goals)==1
+
+
+def test_selected_backend_mismatch_never_dispatches(runtime_view):
+    f=runtime_view
+    f.runtime.ports.map_backend='observer' if f.f.root.map_backend=='grid_g' else 'grid_g'
+    result=invoke(f)
+    assert not result.success and not result.submitted and not f.state.goals
+    assert 'PICKUP_VIEW_MAP_BACKEND_MISMATCH' in result.reason,result.reason
 
 
 @pytest.mark.parametrize('fault',['loaded','vacuum_on','missing','zero'])

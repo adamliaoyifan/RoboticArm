@@ -36,7 +36,7 @@ from luggage_planning.joint_operation.adapters import operation_plan_from_messag
 from luggage_planning.joint_operation.issuance import IssuedOperationRegistry
 from luggage_planning.joint_operation.map_source import map_source_to_message
 from luggage_mapping.snapshot import MapSnapshot
-from luggage_planning.joint_operation.map_inputs import preparation_map_port
+from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPort
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
@@ -166,7 +166,7 @@ class JointOperationPrepareNode(Node):
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
-        self.map_port = preparation_map_port(self, backend=self.map_backend,
+        self.map_port = operation_map_port(self, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self._call, recorder=self._record)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,

@@ -450,18 +450,20 @@ before issuance. G uses one original query token across surface/dense pages;
 separately joined topics or legacy volume reads cannot authorize preparation.
 Changed map content needs fresh native validation before execution;
 changed epoch/config/model/hull invalidate the original source association.
-Optional pickup-view preparation and continuation use the same selected backend
-and bound source. A G-prepared plan cannot enter an O-only execution adapter;
-preparation support alone does not qualify G execution or initialization.
+Optional pickup-view preparation, execution and continuation use the same selected
+backend and bound source. RuntimePorts selects the shared port through the same
+map_backend parameter as preparation. An issued source from another backend is
+refused before owned scene/vacuum/controller effects. Source-adapter support does
+not itself qualify G sensor ingress, initialization or whole-model execution.
 
-A later O lease remains current for an original source when epoch, validity
-generation, hull/config digests, clock and map_revision match, observation
-revision and acquisition stamp have not gone backwards, and the owner's live
-lease is valid and within the configured age limit. Repeated observations alone
-do not require recertification. O currently advances map_revision on every
-changed cell value, including probability changes; this conservatively triggers
-recertification even when the collision classification remains unchanged.
-Each page of one lease still requires its entire exact snapshot identity.
+A later complete O/G capture admits an original source when backend, epoch,
+validity generation, hull/config digests and clock match, revisions and acquisition
+stamp have not gone backwards, and the selected reader admits evidence age.
+Exact collision-volume and surface content determine whether native certification
+must repeat. Repeated observations or fusion bookkeeping alone do not discard a
+valid trajectory. A changed collision map or baseline scene requires full native
+suffix certification before dispatch; this is not permission to reroute a loaded
+robot. Each page of one capture still requires its entire exact snapshot identity.
 Retain the original source acquisition stamp and provenance; record the later
 lease separately. Global observation activity does not renew the age of an
 unobserved region or establish per-region freshness. Regional age admission

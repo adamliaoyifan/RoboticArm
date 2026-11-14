@@ -1,6 +1,6 @@
 """Current-source and native admission for an empty pre-pick view.
 
-Composes the whole-operation transport/model/O reader without changing its plan,
+Composes the whole-operation transport/model/selected map reader without changing its plan,
 attachment or world state. Preparation provenance alone never permits dispatch.
 """
 import hashlib
@@ -53,6 +53,8 @@ class PickupViewExecutionPorts:
         if self.plan.model_sha256!=self.base.model.model_sha256:
             raise ValueError('PICKUP_VIEW_MODEL_MISMATCH')
         self.source=map_source_from_message(self.plan.map_source)
+        if self.source.producer != self.base.map_backend:
+            raise ValueError('PICKUP_VIEW_MAP_BACKEND_MISMATCH')
         self.checked=self.check(deadline)
         self.domain=domain_from_message(self.checked.top_domain)
         if self.domain.digest()!=search.domain_sha256:
@@ -73,9 +75,9 @@ class PickupViewExecutionPorts:
         return result
 
     def capture(self,deadline):
-        """Latest O and complete static/pickup scene, with original target kept."""
+        """Latest selected map and complete static/pickup scene, with original target kept."""
         if self.static_world is None:self.static_world=self.static_world_factory()
-        current=self.base.observer.capture(scene_revision=self.base.revision,request_id=self.plan.request_id,
+        current=self.base.map_port.capture(scene_revision=self.base.revision,request_id=self.plan.request_id,
             expected_epoch=self.source.epoch,expected_revision=None,deadline=deadline,require_latest=False)
         baseline=self.base.scene(deadline=deadline)
         self.static_world.admit(baseline)
@@ -111,4 +113,4 @@ class PickupViewExecutionPorts:
         # captures and checks the full latest scene. Later calls bind its source.
         if not hasattr(self,'snapshot'):return True
         return (proposal_scene_hash(self.base.scene(deadline=deadline))==proposal_scene_hash(self.baseline)
-            and self.base.observer.planning_current(self.current_map,deadline=deadline))
+            and self.base.map_port.planning_current(self.current_map,deadline=deadline))

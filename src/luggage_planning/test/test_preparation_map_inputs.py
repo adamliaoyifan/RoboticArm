@@ -16,7 +16,7 @@ import pytest
 from luggage_mapping.observer import ObserverSnapshotPort
 from luggage_perception.cargo_volume_mapper import CargoVolumeMapper
 from luggage_perception.occupancy_map_store import OccupancyMapStore,MapUpdate,UpdateKind
-from luggage_planning.joint_operation.map_inputs import preparation_map_port
+from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
 from test_grid_g_snapshot_port import Boundary,assert_released
 from test_cargo_operation_source import observe
@@ -43,7 +43,7 @@ def g_case(tmp_path,request):
         for index in range(3):
             clock.now+=1;observe(f,'initial-%d'%index)
         f.boundary=Boundary(f,directory)
-        f.port=preparation_map_port(f.boundary,backend='grid_g',scene_config=f.scene,
+        f.port=operation_map_port(f.boundary,backend='grid_g',scene_config=f.scene,
             param=lambda name,default:f.parameters.get(name,default),call=f.boundary.call,recorder=None)
         f.root=SimpleNamespace(map_port=f.port,revision='scene')
         f.request=SimpleNamespace(request_id='prepare-map',expected_map_epoch=f.store.identity.epoch,
@@ -161,7 +161,7 @@ def test_owner_call_failure_cannot_fall_back_to_topics(g_case):
 def test_o_factory_keeps_existing_frozen_owner_configuration(g_case,tmp_path):
     f=g_case;config,geometry,settings=configuration(tmp_path)
     values={'observer_geometry_file':str(geometry),'observer_config_file':str(settings)}
-    port=preparation_map_port(f.boundary,backend='observer',scene_config=f.scene,
+    port=operation_map_port(f.boundary,backend='observer',scene_config=f.scene,
         param=lambda name,default:values.get(name,default),call=f.boundary.call,recorder=None)
     assert type(port) is ObserverSnapshotPort and port.config==config and port.max_age_ms==1000
     assert all(client.srv_name.startswith('/uld_occ_observer/') for client in port.clients.values())
@@ -170,7 +170,7 @@ def test_o_factory_keeps_existing_frozen_owner_configuration(g_case,tmp_path):
 def test_unknown_backend_cannot_select_an_owner(g_case):
     f=g_case
     with pytest.raises(ValueError,match='map_backend'):
-        preparation_map_port(f.boundary,backend='invalid',scene_config=f.scene,
+        operation_map_port(f.boundary,backend='invalid',scene_config=f.scene,
             param=lambda name,default:default,call=f.boundary.call,recorder=None)
     assert not f.boundary.requests
 

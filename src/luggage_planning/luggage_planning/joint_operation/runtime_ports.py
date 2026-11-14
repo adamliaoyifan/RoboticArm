@@ -1,7 +1,7 @@
-"""Actual O, perception, MoveIt scene, vacuum and native ports for one operation.
+"""Selected map, perception, MoveIt scene, vacuum and native ports for one operation.
 
-Only owned payload scene diffs are written. O remains the observed-map owner;
-this module has no O write, global planning or controller API.
+Only owned payload scene diffs are written. The selected mapper remains the observed-map owner;
+this module has no map write, global planning or controller API.
 """
 from dataclasses import asdict, replace
 import copy
@@ -19,7 +19,8 @@ from luggage_planning.joint_operation.certification import EndpointModel
 from luggage_planning.joint_operation.contracts import OperationIdentity, OPERATION_JOINTS
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh
-from luggage_planning.joint_operation.observer import ObserverConfiguration, ObserverSnapshotPort
+from luggage_planning.joint_operation.map_inputs import operation_map_port
+from luggage_mapping.snapshot import same_planning_content
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
 from luggage_planning.joint_operation.scenes import build_operation_scenes, _reset_payload_contacts
 from luggage_planning.joint_operation.motion import MeasuredJointSample
@@ -66,10 +67,12 @@ class OperationRuntimePorts:
                 or not 1<=self.slot_limit<=2048):
             raise ValueError('BOUNDED_OPERATION_GEOMETRY_POLICY_REQUIRED')
         self.rpc = OperationRpc(record)
-        config = ObserverConfiguration.load(param('observer_geometry_file',''),param('observer_config_file',''))
-        self.observer = ObserverSnapshotPort(node, configuration=config, call=self.rpc.call,
-            prefix=param('observer_prefix','/uld_occ_observer'),
-            max_age_ms=int(param('observer_max_age_ms',1000)),recorder=record)
+        from luggage_description.scene_tf_config_utils import load_scene_tf_config
+        self.map_backend = str(param('map_backend','observer'))
+        scene_config = (load_scene_tf_config(param('scene_tf_config',''))
+                        if self.map_backend == 'grid_g' else None)
+        self.map_port = operation_map_port(node, backend=self.map_backend,
+            scene_config=scene_config, param=param, call=self.rpc.call, recorder=record)
         self.check_type, self.vacuum_type = CheckPreparedOperationV2, VacuumCommandV2
         self.check_client = node.create_client(CheckPreparedOperationV2,'/joint_operation/check_prepared')
         self.vacuum_client = node.create_client(VacuumCommandV2,'/vacuum/command_v2')
@@ -123,6 +126,8 @@ class OperationRuntimePorts:
         self.detection = copy.deepcopy(goal.detection)
         self.observation = RetainedContactObservation(binding_from_message(checked.frozen_observation),domain)
         self.original_source = map_source_from_message(checked.map_source)
+        if self.original_source.producer != self.map_backend:
+            raise ValueError('OPERATION_MAP_BACKEND_MISMATCH')
         # The user-confirmed operation premise keeps all other cargo/static
         # geometry stationary while this one box moves. A wrist sensor can
         # temporarily look away from ULD. Bound retained map age by this action,
@@ -134,11 +139,11 @@ class OperationRuntimePorts:
             raise ValueError('STATIONARY_MAP_ORIGINAL_STAMP_REQUIRED')
         initial_age_ns = now_ns - map_stamp
         retained_age_ns = initial_age_ns + math.ceil(goal.budget_s*1e9)
-        self.observer.max_age_ms = math.ceil(retained_age_ns/1e6)
+        self.map_port.max_age_ms = math.ceil(retained_age_ns/1e6)
         self.record('stationary_map_scope.json',json.dumps(dict(
             premise='other_cargo_and_environment_stationary_during_one_operation',
             original_acquisition_or_initialization_stamp_ns=map_stamp,
-            scope_open_stamp_ns=now_ns,max_retained_age_ms=self.observer.max_age_ms,
+            scope_open_stamp_ns=now_ns,max_retained_age_ms=self.map_port.max_age_ms,
             wall_deadline=deadline,content_change='full_native_suffix_revalidation',
             physical_collision_detection_available=False),sort_keys=True).encode())
         # Preparation admitted a recent stationary observation, then consumed
@@ -197,7 +202,7 @@ class OperationRuntimePorts:
         return scene
 
     def capture(self):
-        current = self.observer.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
+        current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
             deadline=self.deadline,require_latest=False)
         baseline = self.scene()
@@ -212,7 +217,6 @@ class OperationRuntimePorts:
 
     @staticmethod
     def same_collision_map(a,b):
-        from luggage_mapping.observer import same_planning_content
         return same_planning_content(a,b)
 
     def source_current(self, snapshot, geometry):
@@ -222,7 +226,7 @@ class OperationRuntimePorts:
             self.provider.expire_stale(self.plan.identity.request_id,self.node.get_clock().now().nanoseconds)
             if self.provider.latest_record(self.plan.identity.request_id).evidence_digest!=self.actual.evidence.digest():return False
         checked = self.last_map
-        current = self.observer.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
+        current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
             deadline=self.deadline,require_latest=False)
         refresh = OperationMapRefresh(self.original_source,current.source,
@@ -248,7 +252,7 @@ class OperationRuntimePorts:
                 geometry_digest=geometry.digest(), verdict=verdict), sort_keys=True).encode())
         if self.released:
             # Release follows the successful pre-release check. Native retreat
-            # still includes both current O obstacles and the released world box.
+            # still includes both current map obstacles and the released world box.
             accepted = self.released_target==settled
             record_verdict(dict(accepted=accepted, reason=None if accepted else 'released_target_mismatch',
                                 policy='bound_released_target'))
@@ -337,7 +341,7 @@ class OperationRuntimePorts:
     def finalize_world(self):
         """Retain released cargo under a unique ID, or restore untouched pickup.
 
-        This is a collision-world bookkeeping transaction, never an O map write
+        This is a collision-world bookkeeping transaction, never a map write
         or an observed-placement claim. No attached load can enter this path.
         """
         if not self.owned_payload or self.finalized:return
@@ -371,7 +375,7 @@ class OperationRuntimePorts:
 
         The grouped profile shares its existing support-ratio policy as a minimum
         observation fraction. This is neither identity proof nor stacking approval:
-        the next placement still checks the unchanged complete O hard gates.
+        the next placement still checks the unchanged complete map hard gates.
         Unconfigured consumers retain historical full-rectangle coverage.
         """
         from luggage_planning.joint_operation.release_coverage import release_coverage

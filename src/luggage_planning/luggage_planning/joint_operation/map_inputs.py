@@ -1,4 +1,4 @@
-"""Select one read-only map port for complete-operation preparation.
+"""Select one read-only map port for complete-operation preparation and execution.
 
 The owner supplies confirmation, native coverage and operation provenance in one
 snapshot. Topics and separately acquired legacy volumes cannot substitute for it.
@@ -10,7 +10,7 @@ from luggage_mapping.grid_g_snapshot import GridGConfiguration
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 
-def preparation_map_port(node, *, backend, scene_config, param, call, recorder):
+def operation_map_port(node, *, backend, scene_config, param, call, recorder):
     """Resolve startup configuration once; never select a fallback after failure."""
     if backend == 'observer':
         configuration = ObserverConfiguration.load(param('observer_geometry_file',''),

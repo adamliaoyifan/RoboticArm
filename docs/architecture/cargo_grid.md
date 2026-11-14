@@ -83,9 +83,13 @@ prepare uses the selected port for capture, content-current checks and final
 certification, including pickup-view continuation. G preparation resolves
 `cargo_map_resolution_m` once from the same deployment default/override; O uses
 its frozen owner configuration. There is no topic/legacy-volume fallback in
-complete preparation. Runtime and G initialization still require their own
-integration and qualification. The explicit legacy topic-only Compute mode is
-not full evidence.
+complete preparation. Runtime and empty pickup-view dispatch use the same selected
+port and refuse a prepared source from another backend before effects. Execution
+refresh preserves original provenance and applies the existing native suffix
+checks; post-release adoption requires actual later observed-top coverage, never
+a planned-box map write. These source adapters do not qualify G initialization,
+sensor ingress or whole-model execution. The explicit legacy topic-only Compute
+mode is not full evidence.
 
 Shared snapshot confirmation supplies the authoritative geometry descriptor and
 usable inner dimensions required by placement admission. The shared surface/
