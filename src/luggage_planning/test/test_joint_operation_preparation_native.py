@@ -29,8 +29,6 @@ def prepare_stack(native_stack,request):
     from rclpy.parameter import Parameter
     from rclpy.executors import MultiThreadedExecutor
     from rclpy.serialization import serialize_message
-    from rcl_interfaces.msg import ParameterValue
-    from rcl_interfaces.srv import GetParameters
     from sensor_msgs.msg import JointState
     from std_msgs.msg import String
     from moveit_msgs.msg import PlanningScene
@@ -113,13 +111,12 @@ def prepare_stack(native_stack,request):
         if state.on_scene: state.on_scene(state.scene_calls)
         response.scene=copy.deepcopy(state.scene)
         return response
-    def serve_volume(request,response): return copy.deepcopy(state.volume)
     services = [owner.create_service(GetPlanningScene,'/get_planning_scene',serve_scene),
         owner.create_service(EvaluateDirectedSuctionV2,'/luggage/evaluate_directed_suction_v2',quality.handle)]
+    g_map=None
     if backend == 'grid_g':
-        services.extend([owner.create_service(GetCargoVolumeV2,'/cargo_map/get_volume_v2',serve_volume),
-            owner.create_service(GetParameters,'/cargo_volume_mapper/get_parameters',
-                lambda req,res:GetParameters.Response(values=[ParameterValue(type=1,bool_value=True)]))])
+        from native_grid_g_map_fixture import NativeGridGMapFixture
+        g_map=NativeGridGMapFixture(directory/'grid_g',node=owner,record=stack.record)
     xml,srdf=stack.robot_description,stack.robot_description_semantic
     from test_joint_operation_scene_admission import fixture_scene_file
     fixture_scene,fixture_mesh,fixture_object=fixture_scene_file(directory)
@@ -130,7 +127,7 @@ def prepare_stack(native_stack,request):
         suction_contact_model_config=str(contact_file),attachment_geometry_config=str(
             Path('src/luggage_planning/config/attachment_geometry.yaml').resolve()),
         geometric_slot_limit=2048,evidence_dir=str(directory/'boundaries'))
-    if observer is None:params['map_backend']='grid_g'
+    if observer is None:params.update(map_backend='grid_g',cargo_map_resolution_m='0.05')
     else:params.update(observer_geometry_file=str(observer.geometry),observer_config_file=str(observer.config))
     root=JointOperationPrepareNode(context=owner.context,
         parameter_overrides=[Parameter(k,value=v) for k,v in params.items()])
@@ -138,13 +135,14 @@ def prepare_stack(native_stack,request):
     # Keep the root on that explicit ROS clock instead of the host wall clock.
     from rclpy.time import Time
     root.get_clock().set_ros_time_override(Time(nanoseconds=12_000_000_000))
+    if g_map is not None:
+        g_map.clock_listeners.append(lambda stamp:root.get_clock().set_ros_time_override(Time(nanoseconds=stamp)))
     executor=MultiThreadedExecutor(context=owner.context,num_threads=4);executor.add_node(root)
     worker=threading.Thread(target=executor.spin,daemon=True);worker.start()
     client=owner.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
     from rclpy.qos import QoSProfile,DurabilityPolicy,ReliabilityPolicy
     qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,reliability=ReliabilityPolicy.RELIABLE)
-    publishers=[owner.create_publisher(SurfaceContractV2,'/luggage/cargo_map/surface_v2',qos) if observer is None else None,
-        owner.create_publisher(String,'/luggage/cargo_map/surface_2d',qos) if observer is None else None,
+    publishers=[None,None,
         owner.create_publisher(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',10),
         owner.create_publisher(JointState,'/joint_states',10)]
     surface=surface_to_message(record,BoundaryContext('TEST','owner','joint_operation','map','scene',
@@ -154,6 +152,9 @@ def prepare_stack(native_stack,request):
     request=PrepareJointOperationV2.Request(request_id='native-root',observation_id='observed',generation=3,
         geometry_hash=record['geometry_hash'],expected_map_revision=7,expected_model_sha256=stack.model.model_sha256,
         robot_state_stamp_valid=True,robot_state_stamp_ns=12_000_000_000,start_joints=list(q),candidate_limit=8,budget_s=10.)
+    if g_map is not None:
+        request.expected_map_revision=g_map.store.identity.revision
+        request.expected_map_epoch=g_map.store.identity.epoch
     if observer is not None:
         request.expected_map_revision=observer.lease.identity.map_revision
         request.expected_map_epoch=str(observer.lease.identity.epoch)
@@ -168,7 +169,7 @@ def prepare_stack(native_stack,request):
     for name,message in zip(('surface','confirmation','top_domain','joints'),messages):
         (directory/('original_'+name+'.cdr')).write_bytes(serialize_message(message))
     (directory/'original_detection.cdr').write_bytes(serialize_message(request.detection))
-    if observer is None:(directory/'original_volume.cdr').write_bytes(serialize_message(volume))
+    if g_map is not None:g_map.snapshot_receipt()
     (directory/'original_scene.cdr').write_bytes(serialize_message(scene))
     def call(current):
         future=client.call_async(current);limit=time.monotonic()+15.
@@ -180,8 +181,7 @@ def prepare_stack(native_stack,request):
         for port in (root.preparation.contacts,root.preparation.planner.endpoints,
                      root.preparation.planner.connections,root.preparation.planner.certification):
             assert port.client.wait_for_service(timeout_sec=5.)
-        clients = (root.scene_client,root.volume_client,root.map_parameters) if observer is None else (
-            root.scene_client,*root.observer.clients.values())
+        clients = (root.scene_client,*root.map_port.clients.values())
         for client_ in clients:
             assert client_.wait_for_service(timeout_sec=5.)
         for client_ in (root.observed_contacts.retain_client,root.preparation.contacts.frozen_client):
@@ -189,20 +189,24 @@ def prepare_stack(native_stack,request):
         limit=time.monotonic()+5.
         while time.monotonic()<limit:
             for index,(pub,msg) in enumerate(zip(publishers,messages)):
-                if observer is None or index>=2:pub.publish(msg)
-            if (observer is not None or root.store.current()) and root.domain is not None and root.joints is not None:break
+                if pub is not None:pub.publish(msg)
+            if root.domain is not None and root.joints is not None:break
             time.sleep(.05)
-        assert (observer is not None or root.store.current()) and root.domain and root.joints
+        assert root.domain and root.joints
         yield SimpleNamespace(request=request,call=call,root=root,state=state,domain=domain,
             publishers=publishers,messages=messages,directory=directory,quality=quality,
-            quality_context=quality_context,owner=owner,frozen=frozen,observer=observer)
+            quality_context=quality_context,owner=owner,frozen=frozen,observer=observer,g_map=g_map)
     finally:
+        root.map_port._await_releases(time.monotonic()+3.)
+        resources=g_map.snapshot_receipt()['resources'] if g_map is not None else {}
         executor.shutdown(timeout_sec=3.);worker.join(timeout=3.)
         (directory/'root_teardown.json').write_text(json.dumps(dict(worker_stopped=not worker.is_alive(),
+            map_backend=backend,resources=resources,
             scope='synthetic measured fixture; no controllers/vacuum/scene writes')))
         root.destroy_node()
         owner.destroy_client(client)
-        for service in (*services,*frozen.services):owner.destroy_service(service)
+        query_services=g_map.services._services if g_map is not None else ()
+        for service in (*services,*frozen.services,*query_services):owner.destroy_service(service)
         for pub in publishers:
             if pub is not None:owner.destroy_publisher(pub)
 
@@ -212,6 +216,14 @@ def test_generated_prepare_rpc_returns_whole_certified_plan(prepare_stack):
     assert result.success,result.reason+' '+result.trace_json
     assert result.reason=='PLAN_READY' and len(result.plan.legs)==6 and len(result.plan.barriers)==2
     assert not result.unresolved_contacts
+    from test_joint_operation_issuance_native import check
+    provenance=check(prepare_stack,result.plan)
+    assert provenance.current and provenance.map_source.bound
+    assert provenance.map_source.producer==prepare_stack.root.map_backend
+    assert provenance.map_source.epoch==prepare_stack.request.expected_map_epoch
+    if prepare_stack.g_map is not None:
+        assert provenance.map_source.last_integrated_stamp_ns==prepare_stack.g_map.clock_ns
+        assert prepare_stack.g_map.store._query_registry.resource_summary()['sessions']==0
     assert result.elapsed_s<=prepare_stack.request.budget_s
     rounds=[row for row in json.loads(result.trace_json) if row[0]=='contact_round']
     assert rounds and all(row[2]==0 for row in rounds)
@@ -488,49 +500,126 @@ def test_invalid_prepare_inputs_return_inactive_plan(prepare_stack,damage):
         prepare_stack.quality.replace_context(prepare_stack.quality_context)
 
 
-@pytest.mark.parametrize('change',['world','frozen_revoked','occ','joints'])
-def test_inputs_changing_during_final_scene_read_refuse_certified_result(prepare_stack,change):
-    """Exercise the race after certification, while scene RPC is pending."""
-    from std_msgs.msg import String
+@pytest.mark.parametrize('change',['world','world_blocked','frozen_revoked','occ','joints'])
+def test_final_scene_changes_require_current_full_certification(prepare_stack,change):
+    """Keep a legal route only after fresh certification; reject actual blockers."""
+    from rclpy.serialization import serialize_message,deserialize_message
+    from luggage_msgs.srv import ValidateRouteV2
     fixture=prepare_stack
+    folder=fixture.directory/('final_change_'+change);folder.mkdir()
     original_scene=copy.deepcopy(fixture.state.scene)
+    current=copy.deepcopy(fixture.request);current.request_id+='-final-'+change
+    (folder/'request.cdr').write_bytes(serialize_message(current))
+    (folder/'original_scene.cdr').write_bytes(serialize_message(original_scene))
+    receipts=[];native_results=[];recorded=[];result=None;injected=[]
+    certifier=fixture.root.preparation.planner.certification
+    original_certify=certifier.certify;original_recorder=certifier.recorder
+    def record_native(kind,raw):
+        (folder/('native_%03d_'%len(recorded)+kind+'.cdr')).write_bytes(raw)
+        recorded.append(kind)
+        if kind=='response':native_results.append(deserialize_message(raw,ValidateRouteV2.Response))
+        if original_recorder:original_recorder(kind,raw)
+    certifier.recorder=record_native
+    def certify(*args,**kwargs):
+        receipt=original_certify(*args,**kwargs);receipts.append(receipt)
+        return receipt
+    certifier.certify=certify
     fixture.state.scene_calls=0
     def mutate(count):
         if count!=2:return
+        injected.append(change)
         if change=='world':
-            # A change in padding changes actual collision semantics.
             from moveit_msgs.msg import LinkPadding
             fixture.state.scene.link_padding=[LinkPadding(link_name='suction_contact_frame',padding=.001)]
+            return
+        if change=='world_blocked':
+            from geometry_msgs.msg import Pose
+            from moveit_msgs.msg import CollisionObject
+            from shape_msgs.msg import SolidPrimitive
+            tcp=fixture.root.model.urdf.tcp(list(current.start_joints),fixture.root.model.path)
+            pose=Pose();pose.orientation.w=1.
+            pose.position.x,pose.position.y,pose.position.z=map(float,tcp[:3,3])
+            obstacle=CollisionObject(id='fixture_new_blocker',operation=CollisionObject.ADD)
+            obstacle.header.frame_id='world'
+            obstacle.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,dimensions=[.2,.2,.2])]
+            obstacle.primitive_poses=[pose]
+            fixture.state.scene.world.collision_objects.append(obstacle)
             return
         if change=='frozen_revoked':
             fixture.frozen.store.revoke_all()
             return
-        elif change=='occ':
-            confirmation=json.loads(fixture.messages[1].data);confirmation['pending_changes']=[{'event':'observed_change'}]
-            fixture.publishers[1].publish(String(data=json.dumps(confirmation)))
-            changed=lambda:fixture.root.store.current() is None
+        if change=='occ':
+            from luggage_perception.occupancy_map_store import MapUpdate,UpdateKind
+            update=fixture.g_map.store.apply_update(MapUpdate(operation_id='native-map-reset',
+                kind=UpdateKind.RESET,geometry_hash=current.geometry_hash))
+            assert update.accepted,update
+            changed=lambda:fixture.g_map.store.identity.epoch!=current.expected_map_epoch
         else:
             message=copy.deepcopy(fixture.messages[3]);message.position[0]+=.1;message.header.stamp.sec=13
             fixture.publishers[3].publish(message)
             changed=lambda:abs(fixture.root.joints[1][0])>.05
         limit=time.monotonic()+1.
         while not changed() and time.monotonic()<limit:time.sleep(.005)
-        assert changed(),'test did not deliver the changing input before scene response'
+        assert changed(),'input change not delivered before final scene response'
     fixture.state.on_scene=mutate
     try:
-        result=fixture.call(copy.deepcopy(fixture.request))
-        assert fixture.state.scene_calls==2
-        assert not result.success and not result.plan.legs and not result.plan.barriers
-        assert 'SNAPSHOT_CHANGED' in result.reason or 'START_STATE_MISMATCH' in result.reason
+        result=fixture.call(current)
+        (folder/'response.cdr').write_bytes(serialize_message(result))
+        assert injected==[change]
+        assert receipts and receipts[0].passed
+        if change=='world':
+            assert fixture.state.scene_calls==4
+            assert result.success and result.reason=='PLAN_READY'
+            assert len(result.plan.legs)==6 and len(result.plan.barriers)==2
+            assert len(receipts)==2 and receipts[1].passed
+            assert receipts[0].certificate_id!=receipts[1].certificate_id
+            assert result.plan.certificate_id==receipts[1].certificate_id
+            assert len(native_results)==2 and all(v.result==0 and v.all_valid for v in native_results)
+        else:
+            assert not result.success and not result.plan.legs and not result.plan.barriers
+            expected=dict(world_blocked='REFRESH_NATIVE_CERTIFICATE_REFUSED',
+                frozen_revoked='REFRESH_OBSERVATION_OR_START_CHANGED',
+                occ='REFRESH_REFUSED:GRID_G_QUALIFIED_SUMMARY_REQUIRED:MAP_OPERATION_SOURCE_NOT_ADMITTED:MAP_OPERATION_SOURCE_NOT_ADMITTED',
+                joints='REFRESH_REFUSED:CURRENT_START_STATE_MISMATCH')
+            assert result.reason==expected[change],result.reason
+            if change=='world_blocked':
+                assert len(receipts)==2 and not receipts[1].passed
+                assert len(native_results)==2 and native_results[1].result==0
+                assert not native_results[1].all_valid
+                collisions=[leg for leg in native_results[1].leg_results if leg.reason=='COLLISION']
+                assert collisions and any('fixture_new_blocker' in (c.body_1,c.body_2)
+                    for leg in collisions for c in leg.contacts)
+            else:
+                assert fixture.state.scene_calls==2 and len(receipts)==1
     finally:
+        (folder/'changed_scene.cdr').write_bytes(serialize_message(fixture.state.scene))
+        (folder/'case.json').write_text(json.dumps(dict(change=change,injected=injected,
+            scene_calls=fixture.state.scene_calls,receipts=[dataclasses.asdict(v) for v in receipts],
+            native_results=[dict(result=v.result,all_valid=v.all_valid,request_id=v.request_id,
+                scene_digest=v.scene_digest,route_digest=v.route_digest,
+                legs=[dict(name=leg.edge_id,valid=leg.valid,reason=leg.reason,
+                    first_invalid_sample=leg.first_invalid_sample,n_samples=leg.n_samples,
+                    contacts=[dict(body_1=c.body_1,body_2=c.body_2,depth=c.depth,
+                        sample_index=c.sample_index) for c in leg.contacts]) for leg in v.leg_results])
+                for v in native_results],
+            success=result.success if result is not None else None,
+            reason=result.reason if result is not None else None,
+            trace=json.loads(result.trace_json) if result is not None else [],
+            capture_complete=result is not None,replay_possible=True),indent=2))
+        certifier.certify=original_certify;certifier.recorder=original_recorder
         fixture.state.on_scene=None;fixture.state.scene=original_scene
-        for publisher,message in zip(fixture.publishers,fixture.messages):publisher.publish(message)
+        if change=='occ':
+            fixture.g_map.reset_empty()
+            fixture.request.expected_map_epoch=fixture.g_map.store.identity.epoch
+            fixture.request.expected_map_revision=fixture.g_map.store.identity.revision
+        for publisher,message in zip(fixture.publishers,fixture.messages):
+            if publisher is not None:publisher.publish(message)
         limit=time.monotonic()+1.
         while time.monotonic()<limit:
-            if (fixture.root.store.current() and fixture.root.domain.digest()==fixture.domain.digest()
+            if (fixture.root.domain.digest()==fixture.domain.digest()
                     and fixture.root.joints[1]==tuple(fixture.request.start_joints)):break
             time.sleep(.005)
-        assert fixture.root.store.current() and fixture.root.domain.digest()==fixture.domain.digest()
+        assert fixture.root.domain.digest()==fixture.domain.digest()
         assert fixture.root.joints[1]==tuple(fixture.request.start_joints)
 
 

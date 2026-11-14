@@ -440,15 +440,19 @@ observation liveness or physical seal; execution must check the actual perceptio
 and attachment owners before native/controller admission. A stored binding is
 not a new view, a pose correction or a reason to skip any execution gate.
 
-The original O source is also retained independently with the issued plan:
+The original map source is also retained independently with the issued plan:
 epoch, map/observed revisions, acquisition stamp, hull/config digests, clock,
 validity generation and full content digest. CheckPreparedOperationV2 returns
 typed OperationMapSourceV2; duplicate issuance cannot replace or drop it and
-its bytes count against retention. The default preparation root reads one O
-lease for both surface and volume and rechecks a fresh lease before issuance.
+its bytes count against retention. The preparation root selects one O/G snapshot
+port for surface, full volume and source, and checks current planning content
+before issuance. G uses one original query token across surface/dense pages;
+separately joined topics or legacy volume reads cannot authorize preparation.
 Changed map content needs fresh native validation before execution;
 changed epoch/config/model/hull invalidate the original source association.
-Legacy explicit G has an unbound O source and cannot enter an O-only consumer.
+Optional pickup-view preparation and continuation use the same selected backend
+and bound source. A G-prepared plan cannot enter an O-only execution adapter;
+preparation support alone does not qualify G execution or initialization.
 
 A later O lease remains current for an original source when epoch, validity
 generation, hull/config digests, clock and map_revision match, observation

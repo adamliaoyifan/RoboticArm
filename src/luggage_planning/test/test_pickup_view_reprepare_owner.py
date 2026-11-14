@@ -38,7 +38,7 @@ def detection_for(domain):
 
 
 @pytest.fixture
-def reprepare_case(case_archive):
+def reprepare_case(case_archive,request):
     from pathlib import Path
     f = context_case(); f.archive = case_archive
     model = load_suction_contact_model(str(Path('src/luggage_description/config/suction_contact_model.yaml').resolve()))
@@ -48,6 +48,8 @@ def reprepare_case(case_archive):
         support=support.tobytes(), contact_model_hash=model.identity_hash, contact_model_version=model.model_version))
     f.new_domain, f.new_view = planar_view(newer=True, domain_changes=dict(
         contact_model_hash=model.identity_hash, contact_model_version=model.model_version))
+    backend=getattr(request,'param','observer')
+    if backend=='grid_g':f.original.expected_map_epoch='00000000000000000000000000000071'
     f.original.detection = detection_for(f.domain)
     f.original.generation = f.domain.generation
     f.original.observation_id = f.domain.digest()
@@ -93,7 +95,7 @@ def reprepare_case(case_archive):
         response.trace_json = '[["scripted_ordinary_boundary","not_full_motion_qualification"]]'
         record('ordinary_prepare_output', response)
         return response
-    f.node = SimpleNamespace(observer=object(), _active=threading.Lock(), _state_lock=threading.Lock(),
+    f.node = SimpleNamespace(map_backend=backend,map_port=object(), _active=threading.Lock(), _state_lock=threading.Lock(),
         joints=(3_000_000_001, f.q), domain_history=history, start_tolerance=.01,
         get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=f.now_ns)),
         preparation=SimpleNamespace(model=model), budget=PreparationBudget(30.),
@@ -126,6 +128,7 @@ def run(f):
     return output
 
 
+@pytest.mark.parametrize('reprepare_case',['observer','grid_g'],indirect=True)
 def test_unique_new_id_reprepares_exact_original_target_from_actual_joints(reprepare_case):
     f = reprepare_case; original = f.context.request_cdr
     result = run(f)
@@ -165,7 +168,7 @@ def test_zero_gain_does_not_invent_support_or_skip_independent_preparation(repre
     ('grid', 'BOUNDED_REGION_SAMPLE'), ('budget', 'INPUT_INVALID'), ('id', 'INPUT_INVALID'),
     ('generation', 'OBSERVED_DOMAIN_UNAVAILABLE'), ('missing_joints', 'JOINTS_UNAVAILABLE_OR_STALE'),
     ('stale_joints', 'JOINTS_UNAVAILABLE_OR_STALE'), ('expired', 'EXACT_RETAINED_VIEW_REQUIRED'),
-    ('backend', 'REQUIRES_O_BACKEND'), ('need', 'NO_DECISION_RELEVANT_VIEW_GAP'),
+    ('backend', 'MAP_BACKEND_UNAVAILABLE'), ('need', 'NO_DECISION_RELEVANT_VIEW_GAP'),
 ])
 def test_refused_inputs_never_invoke_ordinary_planning(reprepare_case, damage, reason):
     f = reprepare_case
@@ -188,7 +191,7 @@ def test_refused_inputs_never_invoke_ordinary_planning(reprepare_case, damage, r
     elif damage == 'missing_joints': f.node.joints = None
     elif damage == 'stale_joints': f.node.joints = (1, f.q)
     elif damage == 'expired': f.retention_clock[0] = 15.
-    elif damage == 'backend': f.node.observer = None
+    elif damage == 'backend': f.node.map_port = None
     elif damage == 'need':
         view = replace(f.view, acquisition=replace(f.view.acquisition,
                        depth_mm=np.full((16, 16), 1000, np.uint16).tobytes()))

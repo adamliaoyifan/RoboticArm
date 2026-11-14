@@ -1,0 +1,28 @@
+"""Select one read-only map port for complete-operation preparation.
+
+The owner supplies confirmation, native coverage and operation provenance in one
+snapshot. Topics and separately acquired legacy volumes cannot substitute for it.
+"""
+from luggage_description.cargo_grid_parameters import resolve_resolution
+from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_mapping.grid_g import GridGSnapshotPort
+from luggage_mapping.grid_g_snapshot import GridGConfiguration
+from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
+
+
+def preparation_map_port(node, *, backend, scene_config, param, call, recorder):
+    """Resolve startup configuration once; never select a fallback after failure."""
+    if backend == 'observer':
+        configuration = ObserverConfiguration.load(param('observer_geometry_file',''),
+            param('observer_config_file',''))
+        return ObserverSnapshotPort(node, configuration=configuration, call=call,
+            prefix=str(param('observer_prefix','/uld_occ_observer')),
+            max_age_ms=int(param('observer_max_age_ms',1000)), recorder=recorder)
+    if backend == 'grid_g':
+        resolution = resolve_resolution(param('cargo_map_resolution_m',''))
+        configuration = GridGConfiguration.from_descriptor(
+            descriptor_from_scene_config(scene_config).descriptor(), resolution)
+        return GridGSnapshotPort(node, configuration=configuration, call=call,
+            prefix=str(param('grid_g_prefix','/cargo_map')),
+            max_age_ms=int(param('grid_g_max_age_ms',1000)), recorder=recorder)
+    raise ValueError('map_backend must be observer or grid_g')

@@ -12,16 +12,9 @@ def blocked_volume_runs(response, confirmed_surface):
     """
     surface = confirmed_surface.record()
     confirmation = json.loads(confirmed_surface.confirmation_json)
-    from luggage_planning.joint_operation.observer import ObserverVolume
-    if type(response) is ObserverVolume:
-        from dataclasses import asdict
-        source = response.source
-        if (confirmation.get('source') != 'observer'
-                or confirmation.get('observer_source') != asdict(source)
-                or (source.scene_revision, source.geometry_hash, source.map_revision, source.content_sha256) !=
-                   (surface['scene_revision'], surface['geometry_hash'], surface['map_revision'],
-                    surface.get('content_digest'))):
-            raise ValueError('observer volume/surface source mismatch')
+    from luggage_mapping.snapshot import MapVolume, require_surface_volume_binding
+    if type(response) is MapVolume:
+        require_surface_volume_binding(confirmed_surface,response)
     elif (not response.success or response.frame_id != 'container_link' or
             response.scene_revision != surface['scene_revision'] or
             response.geometry_hash != surface['geometry_hash'] or

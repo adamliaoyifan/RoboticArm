@@ -116,7 +116,8 @@ def assemble_snapshot(config, source, identity, patch, states, active, *, reques
         source.geometry_hash, source.map_revision)
     message = surface_to_message(record, context)
     confirmation = dict(producer='grid_g', source=asdict(source),
-        query_identity=dict(zip(IDENTITY_FIELDS, query_identity(identity))))
+        query_identity=dict(zip(IDENTITY_FIELDS, query_identity(identity))),
+        geometry_descriptor=d, inner_size=[d['length'],d['width'],d['ceiling_z']-d['floor_z']])
     surface = ConfirmedSurface(freeze(record), serialize_message(message), freeze(confirmation))
     volume = MapVolume(source, grid.resolution_m, grid.origin_container,
                        grid.dimensions_xyz, states, tuple(map(bool, active)))

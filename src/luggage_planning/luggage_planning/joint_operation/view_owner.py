@@ -1,4 +1,4 @@
-"""Read-only pickup-view preparation at the existing O/source ownership boundary.
+"""Read-only pickup-view preparation using the selected map/source boundary.
 
 Only owner-issued unresolved contacts are eligible. This adapter never executes,
 updates a map, fills support or changes the six-leg operation interface.
@@ -13,8 +13,9 @@ from rclpy.serialization import serialize_message
 from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_description.ros_frame_bindings.joints import joints_to_message
 from luggage_description.ros_frame_bindings.poses import pose_from_message
-from luggage_mapping.observer import ObserverSnapshot
-from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
+from luggage_mapping.snapshot import MapSnapshot
+from luggage_mapping.admission import normalize_epoch
+from luggage_mapping.source import PRODUCER_BACKENDS
 from luggage_perception.pickup_view_service import view_from_message
 from luggage_planning.joint_operation.contact_observation import UnresolvedContactProbe
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
@@ -116,7 +117,7 @@ class PickupViewPrepareOwner:
 
     def remember(self,request,response,domain,observation):
         """Called only after the ordinary prepare response has been captured."""
-        if (self.node.observer is None or response.success or response.reason!='SEARCH_INCOMPLETE'
+        if (self.node.map_port is None or response.success or response.reason!='SEARCH_INCOMPLETE'
                 or not response.unresolved_contacts):return
         try:
             context=PickupViewContext.capture(request,domain,observation,response.unresolved_contacts)
@@ -169,7 +170,7 @@ class PickupViewPrepareOwner:
         context=None
         try:
             node._record('pickup_view_prepare_request',request)
-            if node.observer is None:raise ValueError('PICKUP_VIEW_REQUIRES_O_BACKEND')
+            if node.map_port is None:raise ValueError('PICKUP_VIEW_MAP_BACKEND_UNAVAILABLE')
             if (not node.budget.admits(request.budget_s) or not request.request_id.strip()
                     or not 1<=request.max_ik_seeds<=64):
                 raise ValueError('PICKUP_VIEW_REQUEST_LIMITS_INVALID')
@@ -195,10 +196,10 @@ class PickupViewPrepareOwner:
             if not proposals:raise ValueError('NO_USEFUL_CAMERA_PROPOSAL')
             surface,volume,source=node._capture_map(original,deadline,latest=True)
             if (source is None or source.geometry_hash!=original.geometry_hash
-                    or source.producer!='observer' or source.scene_revision!=node.revision
-                    or source.epoch!=normalize_epoch(original.expected_map_epoch,BACKEND_OBSERVER_O)):
-                raise ValueError('PICKUP_VIEW_O_SOURCE_MISMATCH')
-            captured=ObserverSnapshot(source,surface,volume)
+                    or source.producer!=node.map_backend or source.scene_revision!=node.revision
+                    or source.epoch!=normalize_epoch(original.expected_map_epoch,PRODUCER_BACKENDS[node.map_backend])):
+                raise ValueError('PICKUP_VIEW_MAP_SOURCE_MISMATCH')
+            captured=MapSnapshot(source,surface,volume)
             pose=pose_from_message(probe.placement,'slot',BoundaryContext(
                 'PICKUP_VIEW_TARGET','prepare_owner','joint_operation',original.request_id,
                 node.revision,'container_link','box_center','scene'))
@@ -214,7 +215,7 @@ class PickupViewPrepareOwner:
                 self._current(context,request,deadline)
                 fresh=self._acquisition(context,deadline)
                 return (proposal_scene_hash(scene)==baseline_hash and fresh.digest()==view.digest()
-                    and node.observer.planning_current(captured,deadline=deadline))
+                    and node.map_port.planning_current(captured,deadline=deadline))
             seeds=tuple(dict.fromkeys((tuple(request.start_joints),tuple(original.start_joints))))[:request.max_ik_seeds]
             for index,proposal in enumerate(proposals):
                 if time.monotonic()>=deadline:raise TimeoutError('PICKUP_VIEW_DEADLINE')

@@ -79,8 +79,19 @@ consumer. G surface semantics remain its own projection. Exact content refresh
 excludes fusion bookkeeping but still requires backend/configuration/epoch/
 generation continuity and monotonic evidence. Query time never updates evidence
 age. Production ComputePlacement consumes this shared snapshot; complete-operation
-prepare/runtime and G initialization still require their own integration and
-qualification. The explicit legacy topic-only Compute mode is not full evidence.
+prepare uses the selected port for capture, content-current checks and final
+certification, including pickup-view continuation. G preparation resolves
+`cargo_map_resolution_m` once from the same deployment default/override; O uses
+its frozen owner configuration. There is no topic/legacy-volume fallback in
+complete preparation. Runtime and G initialization still require their own
+integration and qualification. The explicit legacy topic-only Compute mode is
+not full evidence.
+
+Shared snapshot confirmation supplies the authoritative geometry descriptor and
+usable inner dimensions required by placement admission. The shared surface/
+volume binding helper checks O planning-content hashes and G's distinct full
+query and voxel digests against their captured operation source; private-scene
+consumers do not reinterpret a G snapshot as O or query newer identity metadata.
 
 G placement dense pages resume the original surface token on every page, including
 the first. No additional CURRENT acquisition or topic fallback may supply part of

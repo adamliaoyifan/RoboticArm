@@ -37,8 +37,8 @@ class PickupViewReprepareOwner:
         """Caller holds the ordinary owner's lock; return an immutable handoff."""
         from luggage_msgs.msg import PickupViewPlanV2
         node, views = self.node, self.views
-        if node.observer is None:
-            raise ValueError('PICKUP_VIEW_REQUIRES_O_BACKEND')
+        if node.map_port is None:
+            raise ValueError('PICKUP_VIEW_MAP_BACKEND_UNAVAILABLE')
         if (not node.budget.admits(request.budget_s) or not request.request_id.strip()
                 or request.request_id == request.previous_view.task_request_id
                 or not request.settled_stamp_valid):

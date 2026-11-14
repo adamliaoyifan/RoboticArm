@@ -10,19 +10,16 @@ import time
 import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.serialization import serialize_message
 from sensor_msgs.msg import JointState
-from std_msgs.msg import String
-from rcl_interfaces.srv import GetParameters
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
-from luggage_msgs.msg import SuctionTopDomainV2, SurfaceContractV2
-from luggage_msgs.srv import CheckPreparedOperationV2, GetCargoVolumeV2, PrepareJointOperationV2
+from luggage_msgs.msg import SuctionTopDomainV2
+from luggage_msgs.srv import CheckPreparedOperationV2, PrepareJointOperationV2
 
 from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_description.ros_frame_bindings.poses import pose_from_message
-from luggage_description.ros_frame_bindings.surfaces import surface_from_message
 from luggage_description.suction_contact_model import load_suction_contact_model
 from luggage_perception.ros_suction_domain import domain_from_message, domain_to_message, require_matching_detection
 from luggage_perception.suction_acquisition_history import SuctionAcquisitionHistory
@@ -38,7 +35,8 @@ from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, Operati
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.issuance import IssuedOperationRegistry
 from luggage_planning.joint_operation.map_source import map_source_to_message
-from luggage_planning.joint_operation.observer import ObserverConfiguration, ObserverSnapshotPort
+from luggage_mapping.snapshot import MapSnapshot
+from luggage_planning.joint_operation.map_inputs import preparation_map_port
 from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPort
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
@@ -53,7 +51,6 @@ from luggage_planning.pick.pickup_collision import pickup_collision_aabb
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
 from luggage_planning.placement_prior.requests import enumerate_placements, admit_placement_targets
 from luggage_planning.placement_prior.snapshot import build_private_snapshot, proposal_scene_hash
-from luggage_planning.placement_prior.surface import ConfirmedSurfaceStore
 from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
 from luggage_planning.joint_operation.preparation_profile import (
@@ -102,7 +99,7 @@ class JointOperationPrepareNode(Node):
                 or self.start_tolerance < 0 or not 1 <= self.slot_limit <= 2048):
             raise ValueError('finite nonnegative margins and bounded geometry pool required')
         self.pickup_id = str(param('pickup_object_id',BOX_OBJECT_ID))
-        self.store,self.domain,self.joints = ConfirmedSurfaceStore(),None,None
+        self.domain,self.joints = None,None
         self.domain_history = SuctionAcquisitionHistory(
             max_records=param('observed_domain_record_limit',16),
             max_bytes=param('observed_domain_byte_limit',16*1024*1024),
@@ -169,21 +166,8 @@ class JointOperationPrepareNode(Node):
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
-        self.observer = None
-        if self.map_backend == 'observer':
-            configuration = ObserverConfiguration.load(param('observer_geometry_file',''),
-                                                        param('observer_config_file',''))
-            self.observer = ObserverSnapshotPort(self,configuration=configuration,call=self._call,
-                prefix=str(param('observer_prefix','/uld_occ_observer')),
-                max_age_ms=int(param('observer_max_age_ms',1000)),recorder=self._record)
-        elif self.map_backend == 'grid_g':
-            self.volume_client = self.create_client(GetCargoVolumeV2,'/cargo_map/get_volume_v2')
-            self.map_parameters = self.create_client(GetParameters,param('map_parameter_service','/cargo_volume_mapper/get_parameters'))
-            qos = QoSProfile(depth=1,reliability=ReliabilityPolicy.RELIABLE,durability=DurabilityPolicy.TRANSIENT_LOCAL)
-            self.create_subscription(SurfaceContractV2,'/luggage/cargo_map/surface_v2',self._surface,qos)
-            self.create_subscription(String,'/luggage/cargo_map/surface_2d',self._confirmation,qos)
-        else:
-            raise ValueError('map_backend must be observer or explicit grid_g compatibility')
+        self.map_port = preparation_map_port(self, backend=self.map_backend,
+            scene_config=scene_config, param=param, call=self._call, recorder=self._record)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
             velocity_scale=velocity,acceleration_scale=acceleration,
@@ -242,17 +226,6 @@ class JointOperationPrepareNode(Node):
                 encoding='gzip',stored_bytes=len(stored),
                 stored_sha256=hashlib.sha256(stored).hexdigest(),
                 monotonic_ns=time.monotonic_ns(),sha256=hashlib.sha256(raw).hexdigest()))+'\n')
-
-    def _surface(self,message):
-        try:
-            context = BoundaryContext('JOINT_OCC','cargo_volume_mapper','joint_operation',
-                message.identity.request_id,self.revision,'container_link','','scene',message.geometry_hash,message.map_revision)
-            self.store.update_typed(surface_from_message(message,context),serialize_message(message))
-        except (TypeError,ValueError): self.store.invalidate()
-
-    def _confirmation(self,message):
-        try: self.store.update_confirmation(json.loads(message.data))
-        except (TypeError,ValueError,KeyError): self.store.invalidate()
 
     def _domain(self,message):
         from luggage_perception.ros_suction_domain import acquisition_metadata_from_message
@@ -377,30 +350,11 @@ class JointOperationPrepareNode(Node):
             else:consumed.set()
 
     def _capture_map(self,request,deadline,*,latest=False):
-        if self.observer is not None:
-            captured = self.observer.capture(scene_revision=self.revision,request_id=request.request_id,
-                expected_epoch=request.expected_map_epoch,
-                expected_revision=None if latest else request.expected_map_revision,
-                deadline=deadline,require_latest=False)
-            return captured.surface,captured.volume,captured.source
-        parameters = self._call(self.map_parameters,GetParameters.Request(names=['require_confirmed_map']),deadline,'map_parameters')
-        if len(parameters.values)!=1 or parameters.values[0].type!=1:
-            raise ValueError('MAP_CONFIRMATION_CONFIGURATION_UNAVAILABLE')
-        self.store.set_confirmation_required(parameters.values[0].bool_value)
-        confirmed = self.store.current()
-        if confirmed is None:raise ValueError('NO_CONFIRMED_OCC_SNAPSHOT')
-        return confirmed,None,None
-
-    def _grid_g_volume(self,confirmed,deadline):
-        record = confirmed.record()
-        volume_request = GetCargoVolumeV2.Request(scene_revision=record['scene_revision'],geometry_hash=record['geometry_hash'],
-            expected_map_revision=record['map_revision'],expected_epoch=str(record.get('epoch') or ''),
-            expected_content_digest=str(record.get('content_digest') or ''))
-        volume = self._call(self.volume_client,volume_request,deadline,'volume')
-        if ((volume_request.expected_epoch and volume.epoch!=volume_request.expected_epoch) or
-                (volume_request.expected_content_digest and volume.content_digest!=volume_request.expected_content_digest)):
-            raise ValueError('VOLUME_SNAPSHOT_IDENTITY_MISMATCH')
-        return volume
+        captured = self.map_port.capture(scene_revision=self.revision,request_id=request.request_id,
+            expected_epoch=request.expected_map_epoch,
+            expected_revision=None if latest else request.expected_map_revision,
+            deadline=deadline,require_latest=False)
+        return captured.surface,captured.volume,captured.source
 
     def _scene(self,deadline):
         request = GetPlanningScene.Request()
@@ -487,11 +441,11 @@ class JointOperationPrepareNode(Node):
             if not retained.retained:raise ValueError(retained.reason)
             observed = retained.observation
             if latest_map:
-                # Private recovery handoff: capture latest O once, within the
+                # Private recovery handoff: capture latest map once, within the
                 # original epoch/config, after fresh domain admission.
                 confirmed,volume,map_source = timing.call('map_capture',self._capture_map,
                     request,deadline,latest=True)
-                if map_source is None:raise ValueError('CONTINUATION_REQUIRES_O_SOURCE')
+                if map_source is None:raise ValueError('CONTINUATION_REQUIRES_MAP_SOURCE')
                 request.expected_map_revision = map_source.map_revision
                 self._record('continuation_map_bound_request',request)
             else:
@@ -502,8 +456,6 @@ class JointOperationPrepareNode(Node):
                 raise ValueError('OCC_INPUT_IDENTITY_MISMATCH')
             baseline = timing.call('base_scene',self._scene,deadline)
             expected_world = proposal_scene_hash(baseline)
-            if volume is None:
-                volume = timing.call('g_volume_capture',self._grid_g_volume,confirmed,deadline)
             snapshot = timing.call('private_scene',build_private_snapshot,
                 confirmed,baseline,self.model.model_sha256,self.container,
                                               collision_margin_m=self.margin,volume=volume,
@@ -514,9 +466,7 @@ class JointOperationPrepareNode(Node):
                                      ranking_geometry=ranking_geometry)
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
             inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed)
-            from luggage_mapping.observer import ObserverSnapshot
-            captured_maps = ({map_source:ObserverSnapshot(map_source,confirmed,volume)}
-                             if self.observer is not None else {})
+            captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):
                 checked = self.observed_contacts.retain(domain,request.detection,
                     request_id=request.request_id,observation_id=request.observation_id,
@@ -528,34 +478,30 @@ class JointOperationPrepareNode(Node):
                 # can advance the map/domain/joints while that read is pending.
                 scene = self._scene(limit)
                 observed_current = observation_current(limit)
-                latest = self.store.current()
-                map_current = (self.observer.planning_current(captured_maps[map_source],deadline=limit) if self.observer is not None
-                               else latest is not None and latest.identity==confirmed.identity)
+                map_current = self.map_port.planning_current(captured_maps[map_source],deadline=limit)
                 return (map_current
                     and observed_current
                     and proposal_scene_hash(scene)==expected_world)
-            finalize = None
-            if self.observer is not None:
-                def capture_latest(limit):
-                    surface,latest_volume,source = self._capture_map(request,limit,latest=True)
-                    captured_maps[source]=ObserverSnapshot(source,surface,latest_volume)
-                    scene = self._scene(limit)
-                    fresh_snapshot = build_private_snapshot(surface,scene,self.model.model_sha256,self.container,
-                        collision_margin_m=self.margin,volume=latest_volume,
-                        vertical_collision_margin_m=self.vertical_margin)
-                    return RefreshCapture(surface,latest_volume,source,scene,fresh_snapshot)
-                finalizer = LatestMapFinalizer(original_surface=confirmed,original_source=map_source,
-                    original_snapshot=snapshot,baseline_hash=expected_world,capture=capture_latest,
-                    read_baseline=self._scene,source_current=lambda source,limit:
-                        self.observer.planning_current(captured_maps[source],deadline=limit),observation_current=observation_current,
-                    certification=self.preparation.planner.certification,attempts=self.refresh_attempts)
-                def finalize(plan,candidate,current,limit):
-                    nonlocal map_source
-                    result = finalizer.finalize(plan,candidate,current,limit)
-                    if result.plan is not None:map_source = result.map_source
-                    return result
+            def capture_latest(limit):
+                surface,latest_volume,source = self._capture_map(request,limit,latest=True)
+                captured_maps[source]=MapSnapshot(source,surface,latest_volume)
+                scene = self._scene(limit)
+                fresh_snapshot = build_private_snapshot(surface,scene,self.model.model_sha256,self.container,
+                    collision_margin_m=self.margin,volume=latest_volume,
+                    vertical_collision_margin_m=self.vertical_margin)
+                return RefreshCapture(surface,latest_volume,source,scene,fresh_snapshot)
+            finalizer = LatestMapFinalizer(original_surface=confirmed,original_source=map_source,
+                original_snapshot=snapshot,baseline_hash=expected_world,capture=capture_latest,
+                read_baseline=self._scene,source_current=lambda source,limit:
+                    self.map_port.planning_current(captured_maps[source],deadline=limit),observation_current=observation_current,
+                certification=self.preparation.planner.certification,attempts=self.refresh_attempts)
+            def finalize(plan,candidate,current,limit):
+                nonlocal map_source
+                result = finalizer.finalize(plan,candidate,current,limit)
+                if result.plan is not None:map_source = result.map_source
+                return result
             kwargs = dict(deadline=deadline,revalidate=revalidate)
-            if finalize is not None:kwargs['finalize'] = finalize
+            kwargs['finalize'] = finalize
             timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
             if response.success:
                 # Internal owner output, before publication; external check

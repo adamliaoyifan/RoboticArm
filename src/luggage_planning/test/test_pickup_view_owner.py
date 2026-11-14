@@ -68,7 +68,7 @@ def owner_case(tmp_path,request):
         if f.on_scene:f.on_scene()
         copy=deserialize_message(serialize_message(f.baseline),PlanningScene)
         return static_admission(copy)
-    f.node=SimpleNamespace(observer=SimpleNamespace(planning_current=lambda *a,**k:f.current),
+    f.node=SimpleNamespace(map_backend='observer',map_port=SimpleNamespace(planning_current=lambda *a,**k:f.current),
         _active=threading.Lock(),_state_lock=threading.Lock(),joints=(f.domain.stamp_ns,f.start),
         model=f.model,revision='scene',container=Transform((0.,0.,0.),(0.,0.,0.,1.)),
         margin=.02,vertical_margin=0.,pickup_id='pickup_box',budget=PreparationBudget(30.),
@@ -182,7 +182,7 @@ def test_unowned_hypothesis_does_not_read_camera_or_plan(owner_case,field,value)
     assert not any(row[0] in ('camera','motion','capture') for row in f.calls)
 
 
-@pytest.mark.parametrize('fault',['expired','no_view','wrong_view','revoked','stale_start','moved_start','g_backend'])
+@pytest.mark.parametrize('fault',['expired','no_view','wrong_view','revoked','stale_start','moved_start','source_backend_mismatch'])
 def test_source_start_and_backend_failures_cannot_issue_view(owner_case,fault):
     f=owner_case
     if fault=='expired':f.owner.contexts.forget('task')
@@ -191,7 +191,7 @@ def test_source_start_and_backend_failures_cannot_issue_view(owner_case,fault):
     elif fault=='revoked':f.retained=False
     elif fault=='stale_start':f.node.joints=(f.domain.stamp_ns-2_000_000_000,f.start)
     elif fault=='moved_start':f.request.start_joints[0]+=.2
-    else:f.node.observer=None
+    else:f.node.map_backend='grid_g'
     r=prepare(f);assert not r.success and not r.plan.route_digest
     assert not any(row[0]=='motion' for row in f.calls)
     assert not f.node._active.locked()
@@ -269,3 +269,31 @@ def test_optional_context_failure_does_not_modify_original_response(owner_case):
     f.owner.remember(f.original,response,f.domain,f.observation)
     assert response.reason=='SEARCH_INCOMPLETE' and response.unresolved_contacts==[f.probe_message]
     assert f.owner.contexts.lookup('task',f.domain.digest()) is None
+
+
+def test_grid_g_view_uses_bound_uuid_source_and_current_checks(owner_case):
+    """Scripted motion fixture tests source binding, not a measured G map."""
+    from dataclasses import asdict
+    from luggage_mapping.snapshot import MapSnapshot
+    from luggage_mapping.surface import ConfirmedSurface,freeze
+    f=owner_case;epoch='00000000000000000000000000000071'
+    source=replace(f.captured.source,producer='grid_g',epoch=epoch)
+    record=f.captured.surface.record();record['epoch']=epoch
+    metadata=json.loads(f.captured.surface.confirmation_json)
+    surface=ConfirmedSurface(freeze(record),f.captured.surface.surface_cdr,
+        freeze(dict(producer='grid_g',source=asdict(source),
+            geometry_descriptor=metadata['geometry_descriptor'],inner_size=metadata['inner_size'],query_identity=dict(
+            epoch=epoch,revision=source.map_revision,voxel_digest=source.content_sha256,
+            content_digest=record['content_digest'],index_schema_version=1))))
+    f.captured=MapSnapshot(source,surface,replace(f.captured.volume,source=source))
+    f.original.expected_map_epoch=epoch;f.node.map_backend='grid_g'
+    # Retire the unused O fixture task before creating an independent G context.
+    f.owner.contexts.forget('task')
+    f.context=PickupViewContext.capture(f.original,f.domain,f.observation,[f.probe_message])
+    f.owner.contexts.remember(f.context)
+    result=prepare(f)
+    assert result.success,result.reason
+    assert result.plan.map_source.producer=='grid_g' and result.plan.map_source.epoch==epoch
+    assert ('capture',True,epoch) in f.calls
+    receipt=f.owner.contexts.issued('task',result.plan.route_digest)
+    assert receipt.map_source==source

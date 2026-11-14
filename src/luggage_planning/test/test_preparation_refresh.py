@@ -261,7 +261,7 @@ def test_latest_capture_preserves_epoch_but_does_not_request_old_revision():
     from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
     calls = []
     captured = SimpleNamespace(surface='surface', volume='volume', source='source')
-    root = SimpleNamespace(revision='scene', observer=SimpleNamespace(
+    root = SimpleNamespace(revision='scene', map_port=SimpleNamespace(
         capture=lambda **kwargs:(calls.append(kwargs) or captured)))
     request = SimpleNamespace(request_id='req', expected_map_epoch=3, expected_map_revision=7)
     assert JointOperationPrepareNode._capture_map(root, request, 20., latest=True) == ('surface', 'volume', 'source')
@@ -335,7 +335,7 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
         _scene=lambda deadline:f.fresh.baseline if len(leases) > 1 else f.old.baseline,
         _placements=lambda *args,**kwargs:(), observed_contacts=SimpleNamespace(retain=retain),
         limits=load_attachment_geometry_policy(),
-        observer=SimpleNamespace(planning_current=lambda captured, **kwargs:captured.source == f.fresh.source),
+        map_port=SimpleNamespace(planning_current=lambda captured, **kwargs:captured.source == f.fresh.source),
         preparation=SimpleNamespace(prepare=run, planner=SimpleNamespace(certification=f.certifier)),
         refresh_attempts=2, revision='scene', margin=.05, vertical_margin=.05,
         container=f.old.snapshot.world_from_container,

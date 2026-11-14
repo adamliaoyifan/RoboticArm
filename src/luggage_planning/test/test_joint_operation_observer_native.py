@@ -126,7 +126,7 @@ def observer_owner(native_stack):
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_actual_o_default_returns_complete_plan_without_g(prepare_stack):
     f=prepare_stack
-    assert f.root.map_backend=='observer' and f.root.observer is not None
+    assert f.root.map_backend=='observer' and f.root.map_port is not None
     assert not hasattr(f.root,'volume_client') and not hasattr(f.root,'map_parameters')
     request=copy.deepcopy(f.request);request.request_id='actual-o-full-prepare'
     response=f.call(request)
@@ -138,7 +138,7 @@ def test_actual_o_default_returns_complete_plan_without_g(prepare_stack):
     assert provenance.map_source.epoch==str(f.observer.lease.identity.epoch)
     assert provenance.map_source.map_revision==f.observer.lease.identity.map_revision
     assert provenance.map_source.config_digest==f.observer.lease.identity.config_digest
-    assert f.root.store.current() is None,'no G topics entered the default root'
+    assert f.g_map is None,'default O preparation did not construct a G owner'
     (f.directory/'o_positive.json').write_text(json.dumps(dict(plan_digest=response.plan.plan_digest,
         certificate=response.plan.certificate_id,legs=len(response.plan.legs),map_revision=provenance.map_source.map_revision,
         epoch=provenance.map_source.epoch,source='actual O services; actual native full operation certification'),indent=2))
@@ -165,7 +165,7 @@ def refresh_request(fixture):
 def test_current_guard_detects_changed_map_instead_of_transition_time_validity(prepare_stack):
     from uld_occ_observer.srv import GetValidity
     f=prepare_stack
-    original=f.root.observer.capture(scene_revision='scene',request_id='guard',
+    original=f.root.map_port.capture(scene_revision='scene',request_id='guard',
         expected_epoch=f.request.expected_map_epoch,expected_revision=f.request.expected_map_revision,
         deadline=time.monotonic()+2.)
     f.observer.observe();refresh_request(f)
@@ -173,7 +173,7 @@ def test_current_guard_detects_changed_map_instead_of_transition_time_validity(p
     assert transition.observed_revision==original.source.observed_revision
     assert f.observer.lease.identity.observed_revision>original.source.observed_revision
     assert f.observer.lease.identity.map_revision>original.source.map_revision
-    assert f.root.observer.current(original.source,deadline=time.monotonic()+2.) is False
+    assert f.root.map_port.current(original.source,deadline=time.monotonic()+2.) is False
 
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
@@ -183,10 +183,10 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
     def advance(*args,**kwargs):
         result=original(*args,**kwargs)
         if kwargs.get('expected_observation') is not None and not changes:
-            before=f.root.observer.capture(scene_revision='scene',request_id='before-probability',
+            before=f.root.map_port.capture(scene_revision='scene',request_id='before-probability',
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             latest=f.observer.observe()
-            after=f.root.observer.capture(scene_revision='scene',request_id='after-probability',
+            after=f.root.map_port.capture(scene_revision='scene',request_id='after-probability',
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             changes.append((before.source.map_revision,after.source.map_revision))
             (f.directory/'log_odds_only_change.json').write_text(json.dumps(dict(
@@ -222,7 +222,7 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
     def advance(*args,**kwargs):
         result=original(*args,**kwargs)
         if kwargs.get('expected_observation') is not None and not changed:
-            before=f.root.observer.capture(scene_revision='scene',request_id='before-classification',
+            before=f.root.map_port.capture(scene_revision='scene',request_id='before-classification',
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             hit_counts=[]
             # At the configured free clamp, <=4 standard hit integrations must
@@ -231,7 +231,7 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
                 latest=f.observer.observe(hit_container=(-.65,-.65,.75))
                 hit_counts.append(int(f.observer.last_receipt.occupancy_changed_keys))
                 if hit_counts[-1]:break
-            after=f.root.observer.capture(scene_revision='scene',request_id='after-classification',
+            after=f.root.map_port.capture(scene_revision='scene',request_id='after-classification',
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             (f.directory/'actual_content_change.json').write_text(json.dumps(dict(
                 revisions=[before.source.map_revision,after.source.map_revision],
@@ -258,12 +258,12 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_real_owner_config_mismatch_is_refused(prepare_stack):
-    f=prepare_stack;original=f.root.observer.config
-    f.root.observer.config=replace(original,config_digest='a'*64)
+    f=prepare_stack;original=f.root.map_port.config
+    f.root.map_port.config=replace(original,config_digest='a'*64)
     try:
         response=f.call(copy.deepcopy(f.request))
         assert not response.success and 'LEASE_CONFIGURATION' in response.reason and not response.plan.legs
-    finally:f.root.observer.config=original
+    finally:f.root.map_port.config=original
 
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
@@ -291,7 +291,7 @@ def test_reset_without_new_observation_cannot_prepare(prepare_stack):
         assert not response.success and not response.plan.legs
     finally:
         f.observer.observe(partial=True);refresh_request(f)
-    captured=f.root.observer.capture(scene_revision='scene',request_id='partial-real-o',
+    captured=f.root.map_port.capture(scene_revision='scene',request_id='partial-real-o',
         expected_epoch=f.request.expected_map_epoch,expected_revision=f.request.expected_map_revision,
         deadline=time.monotonic()+2.)
     from luggage_planning.placement_prior.volume import blocked_volume_runs
@@ -313,14 +313,14 @@ def test_real_owner_repeated_unchanged_observation_keeps_original_evidence_curre
     else:
         pytest.fail('unchanged-content integration not observed in 20 identical-ray samples')
     refresh_request(f)
-    original=f.root.observer.capture(scene_revision='scene',request_id='unchanged-real-o',
+    original=f.root.map_port.capture(scene_revision='scene',request_id='unchanged-real-o',
         expected_epoch=f.request.expected_map_epoch,expected_revision=f.request.expected_map_revision,
         deadline=time.monotonic()+2.)
     latest=f.observer.observe()
     assert latest.identity.map_revision==original.source.map_revision
     assert latest.identity.observed_revision>original.source.observed_revision
     assert latest.identity.last_integrated_stamp_ns>original.source.last_integrated_stamp_ns
-    assert f.root.observer.current(original.source,deadline=time.monotonic()+2.) is True
+    assert f.root.map_port.current(original.source,deadline=time.monotonic()+2.) is True
     assert original.volume.source==original.source
     assert original.source.last_integrated_stamp_ns<latest.identity.last_integrated_stamp_ns
     refresh_request(f)

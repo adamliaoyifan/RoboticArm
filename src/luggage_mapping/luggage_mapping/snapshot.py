@@ -3,7 +3,8 @@
 A snapshot is read-only evidence, never motion permission. Partial cell blocks
 remain in regions.py and cannot masquerade as a complete volume here.
 """
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import json
 from typing import Protocol
 
 from luggage_mapping.source import OperationMapSource
@@ -35,6 +36,37 @@ class SnapshotPort(Protocol):
     def current(self, source: OperationMapSource, *, deadline) -> bool: ...
 
     def planning_current(self, checked: MapSnapshot, *, deadline) -> bool: ...
+
+
+def require_surface_volume_binding(surface: ConfirmedSurface, volume: MapVolume):
+    """Admit source coherence without exposing O/G wire details downstream.
+
+    O's content digest is its planning-content hash. G's full query digest also
+    covers fusion bookkeeping; its voxel digest binds planning volume. Both
+    must agree with captured confirmation, never a later owner state.
+    """
+    record = surface.record()
+    confirmation = json.loads(surface.confirmation_json)
+    source = volume.source
+    matched = ((source.scene_revision, source.geometry_hash, source.map_revision) ==
+        (record['scene_revision'], record['geometry_hash'], record['map_revision']))
+    if source.producer == 'observer':
+        matched = (matched and confirmation.get('source') == 'observer'
+            and confirmation.get('observer_source') == asdict(source)
+            and record.get('content_digest') == source.content_sha256)
+    elif source.producer == 'grid_g':
+        identity = confirmation.get('query_identity', {})
+        matched = (matched and confirmation.get('producer') == 'grid_g'
+            and confirmation.get('source') == asdict(source)
+            and record.get('epoch') == source.epoch
+            and identity.get('epoch') == source.epoch
+            and identity.get('revision') == source.map_revision
+            and identity.get('voxel_digest') == source.content_sha256
+            and identity.get('content_digest') == record.get('content_digest'))
+    else:
+        matched = False
+    if not matched:
+        raise ValueError('MAP_SURFACE_VOLUME_SOURCE_MISMATCH')
 
 
 def same_planning_content(left, right):
