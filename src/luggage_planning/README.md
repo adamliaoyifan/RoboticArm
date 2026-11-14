@@ -204,6 +204,11 @@ No repair is initiated after suction, and no target or attachment is changed.
 
 ### Successful whole-operation path reuse
 
+Offline current-route case extraction lives in `eval/operation_corpus.py` and
+`scripts/joint_operation/operation_corpus.py`; its README defines captured inputs,
+hash/identity checks and explicit missing strata. Extraction is not a native
+replay or an Atlas/cache benefit experiment, and never supplies motion permission.
+
 `joint_operation/path_cache.py` stores bounded geometric/timed proposals only
 after terminal, payload-free successful execution. `successful_path_cache_directory`
 (default `~/.ros/luggage_successful_paths`; empty disables) must be the same for
