@@ -1,7 +1,9 @@
 """One pinned candidate stream continues without regenerating or inventing slots."""
 import pytest
 
-from luggage_planning.joint_operation.placement_batches import PlacementCandidateCursor, placement_stream
+from luggage_planning.joint_operation.placement_batches import (
+    PlacementCandidateCursor, placement_stream, interleave_candidate_streams,
+)
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
 
 
@@ -41,3 +43,13 @@ def test_invalid_work_bound(size):
 def test_duplicate_identity_cannot_be_retried_as_a_new_slot():
     row = slots()[0]
     with pytest.raises(ValueError):PlacementCandidateCursor((row,row), 2)
+
+
+def test_native_cap_reaches_each_slot_before_extra_eccentric_contacts():
+    from itertools import islice
+    # Bind each slot in its own iterator, as actual preparation does.
+    streams=[iter([(slot,contact) for contact in range(4)]) for slot in range(8)]
+    trace=[]
+    first=list(islice(interleave_candidate_streams(streams,2,trace),16))
+    assert first==[(slot,contact) for slot in range(8) for contact in range(2)]
+    assert len(set(slot for slot,_ in first))==8

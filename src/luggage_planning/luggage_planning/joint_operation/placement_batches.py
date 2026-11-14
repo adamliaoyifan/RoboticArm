@@ -31,3 +31,29 @@ def placement_stream(placements, batch_size, trace):
         trace.append(('placement_batch', start, cursor.offset, len(cursor.placements),
                       'PINNED_MAP_SAME_REQUEST'))
         yield from batch
+
+
+def interleave_candidate_streams(streams, chunk_size, trace):
+    """Give each ordered placement one directed-contact round before refinements.
+
+    Streams are bounded by the request's retained placement count. This changes
+    neither membership nor the global native cap and never fabricates a target.
+    """
+    pending = [iter(stream) for stream in streams]
+    round_index = 0
+    while pending:
+        trace.append(('placement_contact_pass',round_index,len(pending),
+                      'ALTERNATE_CONTACTS_DEFERRED_WITHIN_SAME_NATIVE_CAP'))
+        next_pending = []
+        for stream in pending:
+            exhausted = False
+            for _ in range(chunk_size):
+                try:
+                    value = next(stream)
+                except StopIteration:
+                    exhausted = True
+                    break
+                yield value
+            if not exhausted:next_pending.append(stream)
+        pending = next_pending
+        round_index += 1

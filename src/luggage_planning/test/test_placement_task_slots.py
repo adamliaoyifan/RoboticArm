@@ -33,3 +33,19 @@ def test_ambiguous_intent_is_refused(mode,slots):
         detection=SimpleNamespace(width=.2,depth=.1,height=.1))
     with pytest.raises(ValueError,match='AMBIGUOUS_OR_UNKNOWN_PLACEMENT_TASK'):
         JointOperationPrepareNode._placements(SimpleNamespace(),request,None,None)
+
+
+def test_automatic_membership_matches_request_budget_and_retains_interior(tmp_path):
+    cfg,_,_=configuration(tmp_path,size=(.8,.8,1.),floor=.53,resolution=.02)
+    captured=snapshot(cfg,[1]*math.prod(cfg.dimensions_xyz))
+    owner=SimpleNamespace(limits=load_attachment_geometry_policy(),margin=.02,
+        vertical_margin=0.,slot_limit=256)
+    request=SimpleNamespace(placement_task_mode='',slots=[],candidate_limit=8,
+        detection=SimpleNamespace(width=.2,depth=.14,height=.12))
+    selected=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
+    assert len(selected)==8
+    xy=[p.container_from_box.translation[:2] for p in selected]
+    assert min(math.hypot(*p) for p in xy)<.04
+    assert max(math.hypot(*p) for p in xy)>.2
+    assert all(admit_placement_targets(captured.surface,(.2,.14,.12),
+        tuple(p.container_from_box for p in selected),volume=captured.volume))

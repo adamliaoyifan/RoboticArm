@@ -408,7 +408,7 @@ class JointOperationPrepareNode(Node):
         # contact/attachment and native checks remain the motion authority.
         if ranking_geometry is None:
             ranking_geometry=freeze_geometry(dimensions,(0.,0.,dimensions[2]/2),(1.,0.,0.,0.),self.limits)
-        pool = enumerate_placements(confirmed,dimensions,self.slot_limit,volume=volume,margin=self.margin,
+        pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
         # Diversity selects membership; execution retains floor/depth priority.

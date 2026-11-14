@@ -543,6 +543,13 @@ Preparation consumes one immutable admitted pool through a bounded cursor.
 and traceability; it does not enlarge the request's candidate_limit, global native
 candidate/branch limits or deadline. Each batch records offsets and pinned-map
 scope; each placement attempt records rank and why later fallback was reached.
+Automatic diversity retention uses the effective request placement budget, rather
+than retaining256 then consuming only its adjacent leading8. Within that set,
+the first pass offers both directed contacts per position in packing order;
+additional eccentric contacts resume only after every retained position has had
+that pass. This prevents contact multiplicity from starving interior fallback
+under the unchanged native candidate cap. The trace records deferred alternatives;
+a shallow success is not proof that all deeper contacts were exhausted.
 Truncation or exhausted search budgets remain SEARCH_INCOMPLETE, not physical
 unreachability or a full bin. This bounded search does not prove every deeper
 point has been considered.

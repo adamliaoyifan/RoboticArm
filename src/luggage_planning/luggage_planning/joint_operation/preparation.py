@@ -10,7 +10,7 @@ from luggage_planning.joint_operation.adapters import operation_plan_to_message
 from luggage_planning.joint_operation.candidates import (
     candidate_for_contact, group_placement_positions, propose_contacts,
 )
-from luggage_planning.joint_operation.placement_batches import placement_stream
+from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.contracts import OperationIdentity, MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS
 from luggage_perception.observed_suction_domain import ObservedSuctionDomain
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Snapshot, Transform
@@ -97,64 +97,67 @@ class JointOperationPreparation:
                 int(request.robot_state_stamp_ns),domain.box_id,domain.generation,domain.contact_model_hash)
             planning_deadline = deadline-self.planner.reserve_s
             selected = None
-            def candidates():
+            def candidates_for_placement(placement, groups):
                 nonlocal selected
-                groups = 0
-                placements = group_placement_positions(inputs.placements)
-                for placement in placement_stream(placements,
-                        min(request.candidate_limit, self.placement_batch_size), trace):
+                timing.unit = placement.slot_id
+                trace.append(('placement_attempt', groups, placement.slot_id,
+                    placement.container_from_box.translation,
+                    'FIRST_RANKED_PROPOSAL' if groups == 1 else 'PRIOR_PROPOSALS_NO_COMPLETE_PLAN'))
+                target_box = snapshot.world_from_container.compose(placement.container_from_box)
+                streams = []
+                for contact_index,opposite in enumerate(DIRECTED_CONTACT_REVERSALS):
+                    hint = inputs.world_from_reference_tool
+                    if opposite:
+                        hint = hint.compose(Transform((0.,0.,0.),(0.,0.,1.,0.)))
+                    streams.append(propose_contacts(domain,self.model,
+                        query_id=placement.slot_id+':heading-'+str(contact_index),
+                        world_from_place_box=target_box,desired_world_from_tool=hint,
+                        max_center_checks=self.max_center_checks,
+                        max_proposals=self.max_contact_proposals_per_direction))
+                for contact_round in range(self.max_contact_proposals_per_direction):
                     timing.unit = placement.slot_id
-                    if stopped() or self.clock() >= planning_deadline or groups >= request.candidate_limit:
-                        return
-                    groups += 1
-                    trace.append(('placement_attempt', groups, placement.slot_id,
-                        placement.container_from_box.translation,
-                        'FIRST_RANKED_PROPOSAL' if groups == 1 else 'PRIOR_PROPOSALS_NO_COMPLETE_PLAN'))
-                    target_box = snapshot.world_from_container.compose(placement.container_from_box)
-                    streams = []
-                    for contact_index,opposite in enumerate(DIRECTED_CONTACT_REVERSALS):
-                        hint = inputs.world_from_reference_tool
-                        if opposite:
-                            hint = hint.compose(Transform((0.,0.,0.),(0.,0.,1.,0.)))
-                        streams.append(propose_contacts(domain,self.model,
-                            query_id=placement.slot_id+':heading-'+str(contact_index),
-                            world_from_place_box=target_box,desired_world_from_tool=hint,
-                            max_center_checks=self.max_center_checks,
-                            max_proposals=self.max_contact_proposals_per_direction))
-                    for contact_round in range(self.max_contact_proposals_per_direction):
+                    if stopped() or self.clock() >= planning_deadline:return
+                    proposed = []
+                    for stream in streams:
+                        proposal = timing.call('contact_proposal',next,stream,None)
+                        if proposal is None:continue
+                        search_evidence.proposal(proposal)
+                        trace.append((proposal.query_id,proposal.reason,proposal.checked_centres))
+                        if proposal.unresolved_probe is not None:
+                            unresolved.append(proposal.unresolved_probe.to_message(placement,snapshot,
+                                request.request_id,proposal.checked_centres))
+                        if proposal.reason == 'OBSERVED_FOOTPRINT_PROPOSAL':proposed.append(proposal)
+                    if not proposed:break
+                    trace.append(('contact_round',placement.slot_id,contact_round,
+                        placement.container_from_box.translation))
+                    evidence = timing.call('contact_quality',self.contacts.evaluate,domain,request.detection,
+                        [p.to_message() for p in proposed],self.model,deadline=planning_deadline,cancelled=cancelled,
+                        retained_observation=inputs.retained_observation)
+                    search_evidence.quality(evidence)
+                    trace.append((placement.slot_id,evidence.reason,evidence.verdicts))
+                    if not evidence.complete:continue
+                    for rank,contact in enumerate(evidence.contacts):
+                        timing.unit = placement.slot_id
                         if stopped() or self.clock() >= planning_deadline:return
-                        proposed = []
-                        for stream in streams:
-                            proposal = timing.call('contact_proposal',next,stream,None)
-                            if proposal is None:continue
-                            search_evidence.proposal(proposal)
-                            trace.append((proposal.query_id,proposal.reason,proposal.checked_centres))
-                            if proposal.unresolved_probe is not None:
-                                unresolved.append(proposal.unresolved_probe.to_message(placement,snapshot,
-                                    request.request_id,proposal.checked_centres))
-                            if proposal.reason == 'OBSERVED_FOOTPRINT_PROPOSAL':proposed.append(proposal)
-                        if not proposed:break
-                        trace.append(('contact_round',placement.slot_id,contact_round,
-                            placement.container_from_box.translation))
-                        evidence = timing.call('contact_quality',self.contacts.evaluate,domain,request.detection,
-                            [p.to_message() for p in proposed],self.model,deadline=planning_deadline,cancelled=cancelled,
-                            retained_observation=inputs.retained_observation)
-                        search_evidence.quality(evidence)
-                        trace.append((placement.slot_id,evidence.reason,evidence.verdicts))
-                        if not evidence.complete:continue
-                        for rank,contact in enumerate(evidence.contacts):
-                            if stopped() or self.clock() >= planning_deadline:return
-                            candidate = timing.call('bound_candidate',candidate_for_contact,
-                                snapshot,domain,contact,placement,self.limits,
-                                pickup_object_id=inputs.pickup_object_id,observation_id=request.observation_id,rank=rank)
-                            if self.atlas is not None:
-                                candidate,atlas_trace = timing.call('atlas_augmentation',self.atlas.augment,
-                                    candidate,request_id=request.request_id,
-                                    deadline=planning_deadline,cancelled=cancelled,clock=self.clock)
-                                trace.extend(atlas_trace)
-                            selected = candidate
-                            search_evidence.candidate_yielded()
-                            yield candidate
+                        candidate = timing.call('bound_candidate',candidate_for_contact,
+                            snapshot,domain,contact,placement,self.limits,
+                            pickup_object_id=inputs.pickup_object_id,observation_id=request.observation_id,rank=rank)
+                        if self.atlas is not None:
+                            candidate,atlas_trace = timing.call('atlas_augmentation',self.atlas.augment,
+                                candidate,request_id=request.request_id,
+                                deadline=planning_deadline,cancelled=cancelled,clock=self.clock)
+                            trace.extend(atlas_trace)
+                        selected = candidate
+                        search_evidence.candidate_yielded()
+                        yield candidate
+            def candidates():
+                placements = group_placement_positions(inputs.placements)[:request.candidate_limit]
+                streams = (candidates_for_placement(placement,index+1)
+                    for index,placement in enumerate(placement_stream(placements,
+                        min(request.candidate_limit,self.placement_batch_size),trace)))
+                # First try both directed contacts for every retained slot before
+                # a second eccentric contact consumes the finite native cap.
+                yield from interleave_candidate_streams(streams,len(DIRECTED_CONTACT_REVERSALS),trace)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled)

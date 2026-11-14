@@ -208,6 +208,8 @@ def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_
     assert len(batches)==8*contacts_per_direction and all(len(batch)==2 for batch in batches)
     assert len({query for batch in batches for query in batch})==16*contacts_per_direction
     assert len(consumed)==16*contacts_per_direction
+    assert [candidate.candidate_id.split(':')[0] for candidate in consumed[:16]]==[
+        'slot-'+str(i) for i in range(8) for _ in range(2)]
     rows=[row for row in json.loads(response.trace_json) if row[0]=='placement_batch']
     assert len(rows) >= 8//batch_size
     assert all(row[4]=='PINNED_MAP_SAME_REQUEST' for row in rows)
