@@ -1336,7 +1336,7 @@ class CargoVolumeMapper:
         """F06 v2: strict container-origin surface record for this map.
 
         ``surface_z_container`` is measured from the container origin
-        (``floor_z_container = center[2] - inner_h/2``); unknown columns are
+        (the authoritative hull's ``floor_z_container``); unknown columns are
         ``None`` with confidence ``unknown`` — never a numeric zero or the
         floor. The v1 ``surface_map_2d`` output is unchanged; this record is
         its scene-bound v2 counterpart (dual datum agrees within 1e-9 m on
@@ -1344,8 +1344,11 @@ class CargoVolumeMapper:
         """
         from luggage_description.frame_contracts import validate_surface
 
-        floor = self.center[2] - 0.5 * self.inner_h
-        ceiling = self.center[2] + 0.5 * self.inner_h
+        # Query-grid metadata uses this same hull. Reconstructing its bounds
+        # from center +/- height/2 changes decimal datums by roundoff and makes
+        # two exports of one immutable map disagree on their exact geometry.
+        floor = self._hull.floor_z
+        ceiling = self._hull.ceiling_z
         legacy = self.surface_map_2d() if projection is None else projection
         surface_z, state, confidence, relative = [], [], [], []
         for ix in range(self.nx):

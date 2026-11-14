@@ -1,314 +1,202 @@
-"""Unit checks for the grid_g single-snapshot compute (G v2 wiring).
-
-The real ``_grid_g_snapshot_compute`` runs against SCRIPTED service
-clients (no ROS graph): one get_surface_patch_v2 FULL acquire plus
-query_cells_v2 token pages. These checks pin the wire-format assembly
-the live test cannot easily inspect — the x-fastest-to-rows transpose,
-the UNKNOWN-by-default dense scatter, the epoch/geometry/identity
-fail-closed branches, and the verifier built from the SAME snapshot.
-"""
-import os
+"""Production ComputePlacement method -> shared port -> actual Store/generated CDRs."""
+from concurrent.futures import Future
+from dataclasses import replace
+from pathlib import Path
 import runpy
 import sys
-import types
+import time
+from types import MethodType, SimpleNamespace
 
-sys.path.insert(0, os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), '..'))
+import pytest
 
-RESOLUTION = 0.1
-NX, NY, NZ = 3, 2, 2
-# grid_g epochs are full UUIDs in canonical 32-hex form (the validity
-# intake normalizes; the direct ValidityObservation constructor does not)
-EPOCH, REVISION = "bef3707b9b274859b9fb3eee84f823bf", 7
-HULL = "hull-cb41"
+# Shared read-boundary fixtures are copied alongside this package in installed
+# verification. Production modules still resolve from the selected installation.
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'luggage_perception'/'test'))
+from test_grid_g_snapshot_port import Boundary
+from test_cargo_operation_source import case, observe, EPOCH
+from luggage_mapping.admission import AdmissionGate, ValidityObservation
+from luggage_packing.placement_map_inputs import SnapshotServiceCaller
 
 
 def load_node_module():
-    try:
-        from luggage_msgs.srv import (  # noqa: F401
-            GetCargoSurfacePatchV2, QueryCargoCellsV2)
-    except ImportError as exc:
-        import unittest
-        raise unittest.SkipTest("luggage_msgs unavailable: %s" % exc)
-    path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        'scripts', 'placement_planner_node.py')
-    return runpy.run_path(path)
+    return runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts'/'placement_planner_node.py'))
 
 
-class _FakeFuture:
-    def __init__(self, result):
-        self._result = result
-
-    def done(self):
-        return True
-
-    def result(self):
-        return self._result
-
-
-class _ScriptedClient:
-    """Replays canned responses in order and records every request."""
-
-    def __init__(self, name, responses, available=True):
-        self.srv_name = name
-        self._available = available
-        self._responses = list(responses)
-        self.requests = []
-
-    def wait_for_service(self, timeout_sec=None):
-        return self._available
-
-    def call_async(self, request):
-        self.requests.append(request)
-        assert self._responses, "unexpected extra call to %s" % self.srv_name
-        return _FakeFuture(self._responses.pop(0))
-
-
-def _identity(epoch=EPOCH, revision=REVISION):
-    return types.SimpleNamespace(
-        epoch=epoch, revision=revision, content_digest="cd-1",
-        voxel_digest="vd-1", index_schema_version=2)
-
-
-def _meta(**overrides):
-    meta = types.SimpleNamespace(
-        request_id="r", status="OK", reason="", identity=_identity(),
-        grid=types.SimpleNamespace(
-            shape=[NX, NY, NZ],
-            origin=types.SimpleNamespace(x=-0.15, y=-0.10, z=0.0),
-            resolution=RESOLUTION, frame_id="container_link",
-            geometry_hash=HULL),
-        snapshot_token="tok-1", complete=True, next_cursor="",
-        returned_count=0, examined_cells=0, examined_blocks=0,
-        elapsed_ns=1)
-    for key, value in overrides.items():
-        setattr(meta, key, value)
-    return meta
+def fixture(tmp_path, size=.4):
+    f=case()
+    if size != .4:
+        from luggage_perception.cargo_volume_mapper import CargoVolumeMapper
+        from luggage_perception.occupancy_map_store import OccupancyMapStore
+        f.store=OccupancyMapStore(CargoVolumeMapper((size,)*3,(0.,0.,size/2),0.,.1),clock_ns=lambda:f.clock.now,epoch=EPOCH)
+    from luggage_perception.occupancy_map_store import MapUpdate,UpdateKind
+    for i in range(2):
+        f.clock.now+=1_000_000
+        stamp=f.clock.now
+        result=f.store.apply_update(MapUpdate(operation_id='observed-%d'%i,
+            kind=UpdateKind.INTEGRATE_VIEW,geometry_hash=f.store.mapper.geometry_hash,
+            settled=True,schema_version=1,points=[(0.,0.,.15),(.1,0.,.15)],
+            origin=(0.,0.,size-.01),stamp_key=(stamp//10**9,stamp%10**9),acquisition_stamp_ns=stamp))
+        assert result.accepted
+    boundary=Boundary(f,tmp_path)
+    params=dict(volume_evidence_source='grid_g',volume_grid_g_cells=True,
+        floor_prior_resolution=.1,volume_grid_g_prefix='/cargo_map',volume_max_age_ms=1000,
+        volume_service_timeout_s=2.,volume_operation_timeout_s=5.,hull_margin=-1.)
+    admission=AdmissionGate()
+    admission.observe_validity(ValidityObservation('VALID',EPOCH,f.store.lifecycle.record.generation,
+        transition_mono_ns=1,backend='grid_g'))
+    descriptor=f.store.mapper.geometry_descriptor
+    def create_client(kind,name):
+        client=boundary.create_client(kind,name)
+        client.wait_for_service=lambda timeout_sec:True
+        return client
+    node=SimpleNamespace(_validity_backend='grid_g',_admission=admission,
+        _geometry_hash=descriptor['geometry_hash'],_inner_size=(size,)*3,
+        _hull=SimpleNamespace(descriptor=lambda:descriptor),_placement_snapshot_port=None,
+        _placement_snapshot_configuration=None,_frame_scene_revision='scene',_rejected_maps=0,
+        _ever_admitted_map=False,create_client=create_client,get_clock=boundary.get_clock,
+        get_parameter=lambda key:SimpleNamespace(value=params[key]),
+        get_logger=lambda:SimpleNamespace(error=lambda *a:None,info=lambda *a:None),
+        _active_surface=lambda:pytest.fail('production snapshot must not read topic/floor prior'))
+    cls=load_node_module()['PlacementPlannerNode']
+    for name in ('_compute_inputs','_snapshot_compute','_surface_view_from_record','_admit_surface_map'):
+        setattr(node,name,MethodType(getattr(cls,name),node))
+    return f,boundary,node,params
 
 
-def _patch():
-    """FULL surface patch: every column observed free at z=0.2."""
-    count = NX * NY
-    return types.SimpleNamespace(
-        meta=_meta(complete=True),
-        is_full=True, since_identity=_identity(),
-        floor_z_container=0.0, ceiling_z_container=0.2,
-        origin_index_xy=[0, 0], shape_xy=[NX, NY],
-        height=[0.2] * count, clearance=[0.0] * count,
-        state=[1] * count, known_ratio=[1.0] * count,
-        confidence=[1] * count, semantic_label=[0] * count,
-        has_surface_z=[True] * count, surface_z_container=[0.2] * count,
-        has_height_above_floor=[True] * count,
-        height_above_floor=[0.2] * count,
-        contract_confidence=[1] * count, patches=[])
+def candidate(center,size=.05):
+    return dict(center_container=center,footprint=[size,size],size=[size]*3)
 
 
-def _dense_page(states, *, complete=True, next_cursor="",
-                identity=None, status="OK"):
-    """One dense-plane page: raw state bytes over the 3x2x2 grid."""
-    return types.SimpleNamespace(
-        meta=_meta(
-            status=status, complete=complete, next_cursor=next_cursor,
-            identity=identity or _identity(), snapshot_token="tok-1"),
-        states=bytes(states))
+def test_actual_production_g_uses_complete_source_volume_and_releases(tmp_path):
+    f,b,node,_=fixture(tmp_path)
+    surface,verify=node._compute_inputs()
+    assert verify is not None and verify.error is None
+    assert surface['origin_local']==[-.2,-.2]
+    assert surface['epoch']==EPOCH and surface['map_revision']==f.store.identity.revision
+    assert surface['validity_generation']==f.store.lifecycle.record.generation
+    assert node._constraint_margin==.1 and node._ever_admitted_map
+    assert f.store._query_registry.resource_summary()['sessions']==0
+    # Choose cells from actual owner state; do not manufacture authorization.
+    grid=f.store.mapper
+    for state in (0,1,2):
+        flat=next(i for i,v in enumerate(grid._grid) if v==state and grid._active[i])
+        x,y,z=flat%grid.nx,(flat//grid.nx)%grid.ny,flat//(grid.nx*grid.ny)
+        point=[-.2+(x+.5)*.1,-.2+(y+.5)*.1,(z+.5)*.1]
+        reason=verify(candidate(point))
+        assert (reason is None)==(state==1)
+        if state==0:assert 'unknown' in reason
+        if state==2:assert 'occupied' in reason
+    dense=[q for n,q in b.requests if n=='query_cells_dense_v2']
+    assert dense and all(q.query.snapshot_token for q in dense)
 
 
-def _plane_bytes(free_indices=()):
-    plane = bytearray(NX * NY * NZ)
-    for index in free_indices:
-        plane[index] = 1        # FREE
-    return bytes(plane)
+@pytest.mark.parametrize('fault',['epoch','generation','backend','configuration'])
+def test_production_admission_does_not_borrow_current_identity(tmp_path,fault):
+    f,b,node,params=fixture(tmp_path)
+    if fault=='epoch':
+        node._admission.observe_validity(ValidityObservation('VALID','0'*32,100,transition_mono_ns=2,backend='grid_g'))
+    elif fault=='generation':
+        node._admission.observe_validity(ValidityObservation('VALID',EPOCH,100,transition_mono_ns=2,backend='grid_g'))
+    elif fault=='backend':node._validity_backend='observer_o'
+    else:params['floor_prior_resolution']=.05
+    with pytest.raises((ValueError,RuntimeError)):node._compute_inputs()
+    assert not node._ever_admitted_map and f.store._query_registry.resource_summary()['sessions']==0
 
 
-def make_stub(module, patch, cells_pages, cells_mode=True):
-    planner = module['PlacementPlannerNode']
-    admission = module['AdmissionGate']()
-    stub = types.SimpleNamespace(
-        _validity_backend="grid_g",
-        _admission=admission,
-        _geometry_hash=HULL,
-        _inner_size=(0.3, 0.2, 0.2),
-        _hull=types.SimpleNamespace(
-            descriptor=lambda: {"geometry_hash": HULL, "floor_z": 0.0}),
-        _surface=None,
-        _rejected_maps=0,
-        _grid_g_clients={
-            "get_surface_patch_v2": _ScriptedClient("/cargo_map/get_surface_patch_v2",
-                                             [patch]),
-            "query_cells_dense_v2": _ScriptedClient(
-                "/cargo_map/query_cells_dense_v2",
-                list(cells_pages) + [types.SimpleNamespace(
-                    meta=_meta(), states=b"\x00")])},
-        get_parameter=lambda name: types.SimpleNamespace(
-            value={"volume_evidence_source": "grid_g",
-                   "volume_service_timeout_s": 2.0,
-                   "volume_grid_g_cells": cells_mode}.get(name, "")),
-        get_logger=lambda: types.SimpleNamespace(
-            info=lambda *a, **k: None, error=lambda *a, **k: None),
-    )
-    for name in ('_grid_g_snapshot_compute', '_compute_inputs',
-                 '_surface_view_from_record', '_admit_surface_map',
-                 '_evidence_unavailable_code'):
-        setattr(stub, name,
-                types.MethodType(getattr(planner, name), stub))
-    # bind the planner's VALID epoch so the snapshot binding passes
-    admission.observe_validity(module['ValidityObservation'](
-        "VALID", EPOCH, 3, transition_mono_ns=1))
-    return stub
+@pytest.mark.parametrize('fault',['origin','shape','active','status','short_page'])
+def test_actual_production_refuses_corrupt_dense_evidence_without_topic_fallback(tmp_path,fault):
+    f,b,node,_=fixture(tmp_path)
+    def mutate(name,request,response):
+        if name!='query_cells_dense_v2':return
+        if fault=='origin':response.meta.grid.origin.x+=.001
+        elif fault=='shape':response.meta.grid.shape=[8,4,2]
+        elif fault=='active':response.active=[]
+        elif fault=='status':response.meta.status='SNAPSHOT_EXPIRED'
+        elif fault=='short_page':response.states=[]
+    b.mutate=mutate
+    with pytest.raises(ValueError):node._compute_inputs()
+    assert f.store._query_registry.resource_summary()['sessions']==0
 
 
-def _candidate():
-    """Box volume = cells (1, 0..1, 0): x in cell 1, z in layer 0."""
-    return {
-        "center_container": [0.0, 0.0, 0.05],
-        "size": [0.08, 0.08, 0.1],
-        # the verifier consumes the solver's footprint form: [l, w]
-        "footprint": [0.08, 0.08],
-    }
+def test_production_explicit_surface_only_setting_refuses(tmp_path):
+    f,b,node,params=fixture(tmp_path);params['volume_grid_g_cells']=False
+    with pytest.raises(ValueError,match='FULL_VOLUME_REQUIRED'):node._compute_inputs()
+    assert not b.requests
 
 
-def test_healthy_snapshot_builds_same_revision_surface_and_verifier():
-    module = load_node_module()
-    plane = bytearray(_plane_bytes())
-    for index in (1, 4, 6, 11):
-        plane[index] = 1
-    pages = [
-        _dense_page(bytes(plane[:7]), complete=False, next_cursor="c2"),
-        _dense_page(bytes(plane[7:]), complete=True),
-    ]
-    stub = make_stub(module, _patch(), pages)
-    surface, verifier = stub._grid_g_snapshot_compute()
-    assert (surface["nx"], surface["ny"]) == (NX, NY), surface["nx"]
-    assert surface["map_revision"] == REVISION
-    assert surface["height"] == [[0.2, 0.2], [0.2, 0.2], [0.2, 0.2]]
-    # the queried box volume is observed FREE on the same snapshot
-    assert verifier(_candidate()) is None
-    # Every dense page resumes the original surface token, including the
-    # first; a second CURRENT acquire could select a different generation.
-    dense = stub._grid_g_clients["query_cells_dense_v2"]
-    for request in dense.requests:
-        assert request.query.snapshot_token == "tok-1"
-        assert request.query.use_current is False
-        assert request.query.expected_identity.epoch == EPOCH
-        assert request.query.expected_identity.revision == REVISION
-    # the last scripted call is the explicit one-byte release
-    assert dense.requests[-1].query.release_after_query is True
-    assert dense.requests[-1].query.limit == 1
+def test_configuration_cannot_change_under_existing_reader(tmp_path):
+    f,b,node,params=fixture(tmp_path);node._compute_inputs();params['volume_max_age_ms']=2000
+    with pytest.raises(ValueError,match='RESTART_REQUIRED'):node._compute_inputs()
 
 
-def test_absent_cells_default_unknown_and_fail_the_volume_gate():
-    module = load_node_module()
-    # no cell pages at all: the snapshot exists but the volume is
-    # unobserved -> the verifier must fail closed, never pass.
-    stub = make_stub(module, _patch(),
-                     [_dense_page(_plane_bytes(), complete=True)])
-    _surface, verifier = stub._grid_g_snapshot_compute()
-    reason = verifier(_candidate())
-    assert reason and "volume_unknown" in reason, reason
+def test_native_nondivisible_surface_origin_survives_actual_node_adapter(tmp_path):
+    _,_,node,_=fixture(tmp_path)
+    record=dict(floor_z_container=.53,resolution_m=.02,geometry_hash=node._geometry_hash,
+        map_revision=7,origin_xy_container=[-.745,-.985],surface_z_container=[[.53]],
+        state=[['free']],confidence=[['sensor']])
+    surface=node._surface_view_from_record(record)
+    assert surface['origin_local']==[-.745,-.985] and surface['height']==[[0.]]
 
 
-def test_epoch_mismatch_fails_closed():
-    module = load_node_module()
-    stub = make_stub(module, _patch(),
-                     [_dense_page(_plane_bytes(), complete=True)])
-    patch = stub._grid_g_clients["get_surface_patch_v2"]._responses[0]
-    patch.meta.identity = _identity(epoch="ep-other")
-    try:
-        stub._grid_g_snapshot_compute()
-    except RuntimeError as error:
-        assert "epoch" in str(error), error
-    else:
-        raise AssertionError("epoch mismatch admitted")
+def test_rpc_timeout_releases_late_actual_acquisition(tmp_path):
+    f,b,_,_=fixture(tmp_path)
+    from luggage_msgs.srv import GetCargoMapSummaryV2
+    client=b.create_client(GetCargoMapSummaryV2,'/cargo_map/get_summary_v2')
+    client.wait_for_service=lambda timeout_sec:True
+    original=client.call_async
+    pending=Future();captured=[]
+    client.call_async=lambda request:(captured.append(request) or pending)
+    request=GetCargoMapSummaryV2.Request();request.scene_revision='scene'
+    request.query.request_id='late';request.query.frame_id='container_link';request.query.use_current=True
+    def cleanup(response):
+        q=GetCargoMapSummaryV2.Request();q.query.request_id='cleanup';q.query.frame_id='container_link'
+        q.query.snapshot_token=response.meta.snapshot_token;q.query.expected_identity=response.meta.identity
+        q.query.release_after_query=True
+        original(q)
+    caller=SnapshotServiceCaller(.002)
+    with pytest.raises(TimeoutError):caller(client,request,time.monotonic()+1.,'summary',late_response=cleanup)
+    result=b.respond(client,captured[0]);assert result.meta.status=='OK'
+    assert f.store._query_registry.resource_summary()['sessions']==1
+    pending.set_result(result)
+    assert f.store._query_registry.resource_summary()['sessions']==0
 
 
-def test_foreign_hull_is_rejected_with_geometry_attribution():
-    module = load_node_module()
-    stub = make_stub(module, _patch(),
-                     [_dense_page(_plane_bytes(), complete=True)])
-    patch = stub._grid_g_clients["get_surface_patch_v2"]._responses[0]
-    patch.meta.grid.geometry_hash = "hull-of-another-container"
-    try:
-        stub._grid_g_snapshot_compute()
-    except RuntimeError as error:
-        assert "CARGO_MAP_GEOMETRY_MISMATCH" in str(error), error
-    else:
-        raise AssertionError("foreign hull admitted")
+def test_inactive_partial_edge_is_not_free_space(tmp_path):
+    f,_,node,_=fixture(tmp_path,size=.31)
+    _,verify=node._compute_inputs()
+    mapper=f.store.mapper
+    flat=next(i for i,a in enumerate(mapper._active) if not a)
+    x,y,z=flat%mapper.nx,(flat//mapper.nx)%mapper.ny,flat//(mapper.nx*mapper.ny)
+    point=[-.155+(x+.5)*.1,-.155+(y+.5)*.1,(z+.5)*.1]
+    assert verify(candidate(point,size=.01))=='volume_unknown'
 
 
-def test_page_identity_drift_inside_one_snapshot_fails_closed():
-    module = load_node_module()
-    plane = _plane_bytes((1,))
-    pages = [
-        _dense_page(plane[:6], complete=False, next_cursor="c2"),
-        _dense_page(plane[6:], complete=True,
-                    identity=_identity(revision=REVISION + 1)),
-    ]
-    stub = make_stub(module, _patch(), pages)
-    try:
-        stub._grid_g_snapshot_compute()
-    except RuntimeError as error:
-        assert "identity" in str(error), error
-    else:
-        raise AssertionError("drifted page admitted")
-
-
-def test_short_dense_plane_fails_closed():
-    module = load_node_module()
-    # a complete plane that is SHORT of nx*ny*nz must never be padded
-    # silently into evidence
-    stub = make_stub(module, _patch(),
-                     [_dense_page(b"\x00" * 5, complete=True)])
-    try:
-        stub._grid_g_snapshot_compute()
-    except RuntimeError as error:
-        assert "dense plane short" in str(error), error
-    else:
-        raise AssertionError("short plane admitted")
-
-
-def test_default_mode_is_snapshot_surface_without_cells():
-    """volume_grid_g_cells=false (default): ONE surface call, released
-    with the query (no token session), verifier None — the
-    chain-accepted G semantics; the cells dump cannot fit the service's
-    five-second token at container scale."""
-    module = load_node_module()
-    stub = make_stub(module, _patch(), [], cells_mode=False)
-    surface, verifier = stub._grid_g_snapshot_compute()
-    assert surface["map_revision"] == REVISION
-    assert verifier is None
-    patch_client = stub._grid_g_clients["get_surface_patch_v2"]
-    assert patch_client.requests[0].query.release_after_query is True
-    # no cells calls at all were made
-    assert stub._grid_g_clients["query_cells_dense_v2"].requests == []
-
-
-def test_compute_inputs_dispatches_grid_g_and_names_failures():
-    module = load_node_module()
-    stub = make_stub(module, _patch(),
-                     [_dense_page(_plane_bytes(), complete=True)])
-    # dispatch: _compute_inputs routes grid_g to the snapshot compute
-    surface, verifier = stub._compute_inputs()
-    assert surface["map_revision"] == REVISION
-    assert stub._evidence_unavailable_code() == "GRID_G_SNAPSHOT_UNAVAILABLE"
-    # and a missing service surface is NAMED, never a silent fallback
-    stub.create_client = lambda srv, name: _ScriptedClient(
-        name, [], available=False)
-    stub._grid_g_clients = None
-    try:
-        stub._compute_inputs()
-    except RuntimeError as error:
-        assert "service missing" in str(error), error
-    else:
-        raise AssertionError("missing service admitted")
-
-
-if __name__ == "__main__":
-    test_healthy_snapshot_builds_same_revision_surface_and_verifier()
-    test_absent_cells_default_unknown_and_fail_the_volume_gate()
-    test_epoch_mismatch_fails_closed()
-    test_foreign_hull_is_rejected_with_geometry_attribution()
-    test_page_identity_drift_inside_one_snapshot_fails_closed()
-    test_short_dense_plane_fails_closed()
-    test_compute_inputs_dispatches_grid_g_and_names_failures()
-    print("grid_g snapshot compute checks passed")
+def test_common_conversion_preserves_equivalent_o_native_geometry(tmp_path,monkeypatch):
+    import json
+    from luggage_mapping import observer
+    from luggage_mapping.snapshot import MapSnapshot
+    from luggage_mapping.surface import ConfirmedSurface,freeze
+    from luggage_msgs.srv import GetCargoMapSummaryV2
+    f,b,node,params=fixture(tmp_path)
+    g_surface,g_verify=node._compute_inputs()
+    snapshot=node._placement_snapshot_port.capture(scene_revision='scene',request_id='comparison',
+        expected_epoch=EPOCH,expected_revision=None,deadline=time.monotonic()+5.)
+    config=observer.ObserverConfiguration(json.dumps(node._hull.descriptor()).encode(),.1,'c'*64,(4,4,4))
+    source=replace(snapshot.source,producer='observer',epoch='7',config_digest=config.config_digest)
+    surface=ConfirmedSurface(snapshot.surface.record_json,snapshot.surface.surface_cdr,snapshot.surface.confirmation_json)
+    captured=MapSnapshot(source,surface,replace(snapshot.volume,source=source))
+    class Port:
+        def __init__(self,*args,configuration,**kwargs):self.config=configuration
+        def capture(self,**kwargs):return captured
+    monkeypatch.setattr(observer.ObserverConfiguration,'load',classmethod(lambda cls,*args:config))
+    monkeypatch.setattr(observer,'ObserverSnapshotPort',Port)
+    params.update(volume_evidence_source='observer',volume_observer_geometry_file='geometry',
+        volume_observer_config_file='config',volume_observer_resolution=0.,volume_observer_prefix='/o')
+    node._placement_snapshot_port=None;node._validity_backend='observer_o'
+    node._admission=AdmissionGate()
+    node._admission.observe_validity(ValidityObservation('VALID','7',source.validity_generation,
+        transition_mono_ns=1,backend='observer_o'))
+    o_surface,o_verify=node._compute_inputs()
+    for key in ('resolution','origin_local','height','state','confidence','map_revision'):
+        assert o_surface[key]==g_surface[key]
+    assert o_verify.origin==g_verify.origin and o_verify.dimensions==g_verify.dimensions

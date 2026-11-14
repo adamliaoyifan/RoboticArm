@@ -2,16 +2,17 @@
 import json
 import math
 from pathlib import Path
-from types import SimpleNamespace as NS
+from types import MethodType, SimpleNamespace as NS
 
 import pytest
 
 from luggage_mapping.configuration import owner_configuration
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
-ROOT = Path(__file__).resolve().parents[3]
-SCENE = ROOT/'src/luggage_description/config/scene_tf_deploy_update.yaml'
-CONFIG = ROOT/'src/uld_occ_observer/config/observer.yaml'
+from ament_index_python.packages import get_package_share_directory
+PACKAGE_TREE = Path(__file__).resolve().parents[2]
+SCENE = PACKAGE_TREE/'luggage_description/config/scene_tf_deploy_update.yaml'
+CONFIG = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
 
 
 @pytest.mark.parametrize('backend', ['observer', 'grid_g'])
@@ -141,7 +142,7 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
             calls.append(kwargs)
             return captured
     monkeypatch.setattr(observer, 'ObserverSnapshotPort', Port)
-    path = ROOT/'src/luggage_packing/scripts/placement_planner_node.py'
+    path = PACKAGE_TREE/'luggage_packing/scripts/placement_planner_node.py'
     spec = importlib.util.spec_from_file_location('map_compute_callback', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -149,16 +150,23 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
         volume_observer_config_file=str(config_file), volume_observer_resolution=0.,
         volume_operation_timeout_s=20., volume_service_timeout_s=2.,
         volume_observer_prefix='/uld_occ_observer', volume_max_age_ms=1000,
-        hull_margin=-1.)
+        hull_margin=-1., volume_evidence_source='observer')
     admitted = []
+    descriptor=config.descriptor()
     planner = NS(_admission=NS(validity=NS(epoch='1')), _frame_scene_revision='scene',
+        _validity_backend='observer_o',_geometry_hash=descriptor['geometry_hash'],
+        _hull=NS(descriptor=lambda:descriptor),
+        _inner_size=(descriptor['length'],descriptor['width'],descriptor['ceiling_z']-descriptor['floor_z']),
+        _placement_snapshot_port=None,_placement_snapshot_configuration=None,
         get_parameter=lambda name: NS(value=params[name]),
         _admit_surface_map=lambda surface, source: admitted.append((surface, source)) or True)
-    surface, verifier = module.PlacementPlannerNode._observer_snapshot_compute(planner)
+    planner._snapshot_compute=MethodType(module.PlacementPlannerNode._snapshot_compute,planner)
+    planner._surface_view_from_record=MethodType(module.PlacementPlannerNode._surface_view_from_record,planner)
+    surface, verifier = module.PlacementPlannerNode._compute_inputs(planner)
     assert surface['resolution'] == config.resolution_m
-    assert planner._observer_snapshot_port.config == config
-    assert calls[0]['expected_epoch'] == 1 and calls[0]['expected_revision'] is None
-    assert admitted[0][1] == 'observer_lease' and callable(verifier)
+    assert planner._placement_snapshot_port.config == config
+    assert calls[0]['expected_epoch'] == '1' and calls[0]['expected_revision'] is None
+    assert admitted[0][1] == 'shared_observer' and callable(verifier)
     # The solver emits container-absolute centers; the voxel origin is not
     # the legacy projection's floor-relative zero.
     candidate = dict(center_container=[0., 0., config.descriptor()['floor_z']+.1],
@@ -168,7 +176,7 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
     assert verifier(upper) is None
     params['volume_observer_resolution'] = .02
     with pytest.raises(RuntimeError, match='SOURCE_RESOLUTION_MISMATCH'):
-        module.PlacementPlannerNode._observer_snapshot_compute(planner)
+        module.PlacementPlannerNode._compute_inputs(planner)
 
 
 def test_ordinary_launch_callback_defaults_to_o(monkeypatch, tmp_path):
@@ -177,7 +185,7 @@ def test_ordinary_launch_callback_defaults_to_o(monkeypatch, tmp_path):
     from luggage_planning.deploy import hardware_placement_launch
     monkeypatch.setenv('ROS_HOME', str(tmp_path))
     spec = importlib.util.spec_from_file_location('map_owner_hardware_launch',
-        ROOT/'src/luggage_planning/launch/hardware_pick.launch.py')
+        PACKAGE_TREE/'luggage_planning/launch/hardware_pick.launch.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, '_frame_runtime_params', lambda context: {})

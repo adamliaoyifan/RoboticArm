@@ -78,7 +78,9 @@ mask aligned with states; inactive remains unknown, never inferred free by a
 consumer. G surface semantics remain its own projection. Exact content refresh
 excludes fusion bookkeeping but still requires backend/configuration/epoch/
 generation continuity and monotonic evidence. Query time never updates evidence
-age. This reader alone does not qualify G production runtime or initialization.
+age. Production ComputePlacement consumes this shared snapshot; complete-operation
+prepare/runtime and G initialization still require their own integration and
+qualification. The explicit legacy topic-only Compute mode is not full evidence.
 
 G placement dense pages resume the original surface token on every page, including
 the first. No additional CURRENT acquisition or topic fallback may supply part of

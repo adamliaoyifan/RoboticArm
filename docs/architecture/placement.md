@@ -13,6 +13,24 @@ admitted surface and same-source 3D volume. It uses the existing
 for offline replay and the unported ROS 1 planner. That path is not the live
 node until the node and this document switch together.
 
+Production ComputePlacement obtains O/G inputs through the shared
+`luggage_mapping.snapshot.SnapshotPort` contract. Each request uses one admitted
+native surface and full volume; G's summary, surface and dense pages retain one
+original token. `placement_map_inputs` converts container-absolute surface heights
+to the solver's floor-relative datum and preserves the explicit native XY origin.
+Volume states, active mask, XYZ origin and resolution are unchanged. Admission
+uses the captured source's epoch/generation, never the current subscriber's
+generation substituted into older evidence. G `volume_grid_g_cells=false` is an
+explicit refusal; its default is true. There is no production topic fallback.
+The explicit legacy `volume_evidence_source=""` topic path remains compatibility
+only and cannot authorize a complete operation. Shared Compute inputs do not
+by themselves qualify G whole-operation prepare, execution or initialization.
+
+G's surface contract exports the authoritative hull floor/ceiling directly, as
+the native query grid does. Reconstructing these bounds from center +/- height/2
+can change their binary values; consumers must not need a relaxed geometry
+comparison to join exports from the same immutable map.
+
 Hard rules:
 
 - Candidate generation enumerates discrete support-surface poses. It is not
