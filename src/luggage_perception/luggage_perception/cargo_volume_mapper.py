@@ -828,7 +828,7 @@ class CargoVolumeMapper:
         # NOTE: no _observe_voxels here -- the orchestrator notifies
         # the delta builder BEFORE mutation (record_before contract).
 
-    def integrate_depth_view(self, points, origin):
+    def integrate_depth_view(self, points, origin, *, structure_terminal=None):
         """Integrate full-depth returns, keeping model walls out of cargo hits.
 
         This owner-side operation consumes measured points, never synthetic
@@ -836,6 +836,13 @@ class CargoVolumeMapper:
         It does not stamp/confirm the map; the settled-view adapter owns that.
         """
         from luggage_perception.depth_view_rays import admit_depth_ray
+        from itertools import repeat
+        if structure_terminal is None:
+            terminals=repeat(False)
+        else:
+            terminals=np.asarray(structure_terminal)
+            if terminals.shape != (len(points),) or not np.isin(terminals,(0,1)).all():
+                raise ValueError('STRUCTURE_TERMINALS_INVALID')
         mid_z=0.5*(self._hull.floor_z+self._hull.ceiling_z)
         def hull_point(point):
             x,y,z=self._world_to_local(*point)
@@ -844,13 +851,15 @@ class CargoVolumeMapper:
             return self._local_to_world(point[0],point[1],point[2]-mid_z)
         camera=hull_point(origin)
         rays=[];hits={};rejected=0
-        for point in points:
+        for point,structure in zip(points,terminals):
             ray=admit_depth_ray(self._hull,camera,hull_point(point),math.sqrt(3.)*self.resolution)
             if ray is None:
                 rejected+=1
                 continue
             rays.append(world_point(ray.free_end))
-            if ray.obstacle is not None:
+            # A calibrated structure return still ends the measured free ray;
+            # only its cargo hit is suppressed. No region is erased or filled.
+            if ray.obstacle is not None and not structure:
                 hit=world_point(ray.obstacle)
                 voxel=self._local_to_voxel(*self._world_to_local(*hit))
                 if voxel is not None:hits[self._index(*voxel)]=hit

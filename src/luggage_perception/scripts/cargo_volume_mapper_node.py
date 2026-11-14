@@ -190,6 +190,8 @@ class CargoVolumeMapperNode(Node):
             self.get_parameter("freshness_window_sec").value)
         self._lock = threading.Lock()
         self._clouds = OrderedDict()
+        from luggage_perception.cargo_physical_ingress import declare_physical_inputs
+        physical_inputs = declare_physical_inputs(self)
         # [B1] The store is the sole transactional owner of the map: the
         # service handlers below are adapters that build MapUpdate records
         # and call apply_update. ``_pending`` bookkeeping, the integrated
@@ -201,7 +203,8 @@ class CargoVolumeMapperNode(Node):
             clock_ns=self._node_clock_ns,
             input_configuration=dict(integration_frame_id=self._frame,
                 minimum_z_container=self._floor_z + self._min_z_above_floor,
-                freshness_window_sec=self._freshness_window_sec),
+                freshness_window_sec=self._freshness_window_sec,
+                physical_inputs=physical_inputs),
             validity_max_age_ns=int(
                 self.get_parameter("validity_max_age_ms").value) * 1_000_000)
         self._pending = self._store.pending
@@ -248,12 +251,8 @@ class CargoVolumeMapperNode(Node):
             str(self.get_parameter("cargo_cloud_topic").value),
             self._on_cloud, sensor_qos, callback_group=group)
 
-        # [integration-prior-g1 merge] The prior branch's depth-view
-        # acquisition channel (/cargo_map/integrate_container_depth_view
-        # + container_depth_topic buffer) is PARKED: it wrote the mapper
-        # directly (integrate_depth_acquisition), bypassing the
-        # OccupancyMapStore. Re-entering requires an apply_update
-        # INTEGRATE wrapper; until then single-authority wins.
+        # Physical streams are handled by the dedicated transactional ingress
+        # below; the legacy request-driven cargo channel remains independent.
 
         self.create_service(
             AddPlacedBox, "/cargo_map/add_placed_box",
@@ -331,6 +330,16 @@ class CargoVolumeMapperNode(Node):
                 modules=[(_sys.modules["__main__"], "module", "application")],
                 package_names=["luggage_perception"])
 
+        from luggage_perception.cargo_physical_ingress import PhysicalDepthIngress
+        from types import SimpleNamespace
+        def authorize_physical():
+            response = SimpleNamespace(success=True, message='')
+            if not self._gate_mutation(response):
+                raise ValueError(response.message)
+        self._physical_ingress = PhysicalDepthIngress(self, self._store,
+            physical_inputs, target_frame=self._frame, lookup_rt=self._lookup_rt,
+            publish_snapshot=self._publish_all, callback_group=map_group,
+            authorize=authorize_physical)
         self._publish_all()
         self.get_logger().info(
             "cargo_volume_mapper ready (inner %.2fx%.2fx%.2f m, res %.2f, "

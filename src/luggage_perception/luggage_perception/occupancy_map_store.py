@@ -221,6 +221,7 @@ class MapUpdate:
     # Full-depth acquisition identity; semantic cargo views keep their existing key.
     sensor_modality: str = ""
     sensor_frame: str = ""
+    structure_terminal: object = None  # aligned calibrated LiDAR endpoint labels
     # Fact payloads:
     event: str = ""
     event_stamp_ns: int = 0
@@ -273,6 +274,8 @@ class MapUpdate:
             _points_fingerprint(self.points),
             self.sensor_modality,
             self.sensor_frame,
+            None if self.structure_terminal is None else
+            tuple(float(v) for v in self.structure_terminal),
         )
 
 

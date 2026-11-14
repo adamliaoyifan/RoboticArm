@@ -32,7 +32,11 @@ def apply_depth_update(mapper, update):
     points = np.asarray(update.points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3:
         raise ValueError('depth points must have shape (N, 3)')
-    outcome = integrate_depth_acquisition(mapper, points, origin)
+    terminals = update.structure_terminal
+    if terminals is not None and update.sensor_modality != 'lidar':
+        raise ValueError('calibrated structure labels require LiDAR modality')
+    outcome = integrate_depth_acquisition(mapper, points, origin,
+                                         structure_terminal=terminals)
     outcome['sensor_modality'] = update.sensor_modality
     outcome['sensor_frame'] = update.sensor_frame
     return outcome

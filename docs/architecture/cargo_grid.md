@@ -10,6 +10,22 @@ and admitted stationary/self-masked observations. Full rays do not inherit the
 legacy semantic cargo height crop. This transaction contract alone does not
 qualify a sensor adapter, empty initialization or G whole-operation execution.
 
+G's opt-in physical ingress accepts the same stationary/self-masked optical and
+LiDAR streams as O. Enabled topics require explicit source frames and range
+bounds; actual topic/frame/range policy participates in effective configuration.
+The adapter resolves acquisition-time TF and transforms the sensor zero to its
+ray origin. Optical-Z and LiDAR Euclidean range filters are distinct. Optional
+calibrated LiDAR `structure_terminal` labels suppress only their own cargo hit;
+their measured free prefix remains bounded by the existing terminal band. Labels
+are aligned through filtering and included in transaction identity. Invalid
+layout/labels or unavailable acquisition TF cannot produce partial map writes.
+Legacy semantic subscriptions and transactions remain available independently.
+Mapper parameters are `physical_optical_topic` / `physical_optical_frame`,
+`physical_lidar_topic` / `physical_lidar_frame`, and shared
+`physical_range_min_m` / `physical_range_max_m`. Empty topics disable physical
+subscriptions. An enabled source has no implicit range fallback; composition
+must pass the selected observation configuration's actual bounds.
+
 `luggage_description/config/cargo_grid.yaml:resolution_m` is the sole deployment
 default (0.01 m). Shared configuration belongs to description because mapper,
 packing and planning all depend on it; putting the shared bound in perception
