@@ -9,7 +9,7 @@ find_package(OpenSSL REQUIRED)
 find_package(Threads REQUIRED)
 find_package(yaml-cpp REQUIRED)
 add_library(uld_occ_observer_core src/validity.cpp
-  src/preprocessing.cpp src/geometry.cpp src/block_storage.cpp src/snapshot.cpp
+  src/preprocessing.cpp src/observation_fingerprint.cpp src/geometry.cpp src/block_storage.cpp src/snapshot.cpp
   src/occupancy_grid.cpp src/observer.cpp src/initial_empty.cpp
   src/snapshot_repository.cpp src/observation_worker.cpp
   src/observation_ledger.cpp src/observation_ingress.cpp src/snapshot_wait_board.cpp
@@ -26,6 +26,9 @@ add_library(uld_occ_observer_io src/configuration.cpp src/checkpoint_io.cpp src/
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(observer_fingerprint_checks test/test_observation_fingerprint.cpp)
+  target_link_libraries(observer_fingerprint_checks PRIVATE uld_occ_observer_core)
+  add_test(NAME observer_fingerprint_checks COMMAND observer_fingerprint_checks)
   add_executable(observer_initial_input_checks test/test_initial_input.cpp)
   target_link_libraries(observer_initial_input_checks PRIVATE uld_occ_observer_io)
   add_test(NAME observer_initial_input_checks COMMAND observer_initial_input_checks)

@@ -1,4 +1,5 @@
 #include "uld_occ_observer/observer.hpp"
+#include "uld_occ_observer/observation_fingerprint.hpp"
 #include "uld_occ_observer/initial_empty.hpp"
 #include "uld_occ_observer/resource_usage.hpp"
 #include "uld_occ_observer/interface_trace.hpp"
@@ -17,24 +18,6 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double milliseconds(Clock::time_point start, Clock::time_point end) {
   return std::chrono::duration<double, std::milli>(end-start).count();
-}
-std::string fingerprint(const OpticalObservation& observation) {
-  std::ostringstream stream;
-  stream.imbue(std::locale::classic());
-  stream << std::setprecision(17);
-  const auto& id = observation.identity;
-  stream << id.stamp_ns << ':' << id.epoch << ':' << std::quoted(id.optical_frame)
-         << std::quoted(id.clock_domain) << std::quoted(id.geometry_hash) << observation.lidar_xyz;
-  for (double value : observation.uld_from_optical.rotation) stream << ':' << value;
-  const auto& t = observation.uld_from_optical.translation;
-  stream << ':' << t.x << ':' << t.y << ':' << t.z << ':' << observation.uld_from_optical.stamp_ns;
-  for (const auto& point : observation.points_m)
-    stream << ';' << point.x << ',' << point.y << ',' << point.z;
-  if (!observation.structure_terminal.empty()) {
-    stream << ";structure:";
-    for (auto label : observation.structure_terminal) stream << static_cast<int>(label);
-  }
-  return sha256(stream.str());
 }
 }
 std::string sha256(const std::string& bytes) {
@@ -98,7 +81,7 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
       observation.uld_from_optical.validate(id.stamp_ns);
     }
     std::string digest;
-    { auto span = diagnostic.span(ProfileStage::Fingerprint); digest = fingerprint(observation); }
+    { auto span = diagnostic.span(ProfileStage::Fingerprint); digest = observation_fingerprint(observation); }
     const auto dedup_key = std::make_pair(id.sensor_id, id.observation_id);
     bool duplicate = false;
     { auto span = diagnostic.span(ProfileStage::Dedup);

@@ -378,3 +378,15 @@ ULD planning collision geometry remains authoritative. RGB-D has unchanged hit
 semantics. This does not change native source resolution or authorize historical
 occupied-cell deletion. A measured patch/calibration is required before enabling
 `operation_lidar_structure_calibration_file`; missing calibration retains hits.
+
+## O Depth fingerprint CPU contract
+
+O retry fingerprints retain the original classic-locale, defaultfloat precision17
+text encoding, including point order, transform, stamp, epoch, quoted identities,
+modality and optional structure labels. Dense point coordinates use bounded
+`to_chars` conversion with explicit general precision17; this is a CPU formatting
+change, not point rounding, quantization, downsampling or a new identity schema.
+The small metadata prefix retains its existing stream encoding. Independent
+legacy-encoder parity, retry/conflict and checkpoint digest controls must accompany
+changes to this module. All original rays, cell evidence, map clocks, queue bounds
+and collision representations remain the consumers' existing authorities.
