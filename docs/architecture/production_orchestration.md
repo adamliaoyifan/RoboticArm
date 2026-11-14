@@ -502,11 +502,20 @@ not itself qualify G sensor ingress, initialization or whole-model execution.
 A later complete O/G capture admits an original source when backend, epoch,
 validity generation, hull/config digests and clock match, revisions and acquisition
 stamp have not gone backwards, and the selected reader admits evidence age.
-Exact collision-volume and surface content determine whether native certification
-must repeat. Repeated observations or fusion bookkeeping alone do not discard a
-valid trajectory. A changed collision map or baseline scene requires full native
-suffix certification before dispatch; this is not permission to reroute a loaded
-robot. Each page of one capture still requires its entire exact snapshot identity.
+Runtime comparison distinguishes exact map equality from equal or weaker motion
+constraints. With identical native grid and active mask, an unchanged complete
+support surface, and no formerly FREE active cell becoming UNKNOWN or OCCUPIED,
+the current blocked volume is contained in the checked volume. UNKNOWN remains
+blocked; UNKNOWN/OCCUPIED transitions do not change collision geometry. Vertical
+run merging and unchanged nonnegative padding preserve this containment. The
+comparison records its relation and changed/added/removed cell counts separately
+from exact equality, without replacing the checked snapshot or its timestamps.
+Source, static-world, observation, actual attachment and certificate gates still
+apply; native suffix validation before dispatch remains mandatory. Stronger or
+unproven constraints, changed support or baseline scene require fresh native
+suffix certification; this is not permission to reroute a loaded robot. Generic
+exact-content comparisons elsewhere are unchanged. Each page of one capture
+still requires its entire exact snapshot identity.
 Retain the original source acquisition stamp and provenance; record the later
 lease separately. Global observation activity does not renew the age of an
 unobserved region or establish per-region freshness. Regional age admission

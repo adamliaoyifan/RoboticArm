@@ -21,6 +21,7 @@ from luggage_planning.joint_operation.adapters import operation_plan_from_messag
 from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_mapping.snapshot import same_planning_content
+from luggage_mapping.constraint_reuse import compare_motion_constraints
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
 from luggage_planning.joint_operation.scenes import build_operation_scenes, _reset_payload_contacts
 from luggage_planning.joint_operation.motion import MeasuredJointSample
@@ -237,15 +238,17 @@ class OperationRuntimePorts:
                         surface_content_hash=refresh.surface_record_sha256)
         source_admitted=refresh.admits(self.plan.identity,probe)
         map_equal=self.same_collision_map(checked,current)
+        constraints=compare_motion_constraints(checked,current)
         world_equal=proposal_scene_hash(self.scene())==proposal_scene_hash(self._last_scene)
-        self.retryable_change=source_admitted and (not map_equal or not world_equal)
+        self.retryable_change=source_admitted and (not constraints.compatible or not world_equal)
         self.record('current_source_verdict.json',json.dumps(dict(source_admitted=source_admitted,
             map_equal=map_equal,world_equal=world_equal,
+            motion_constraints=asdict(constraints),
             checked_revision=checked.source.map_revision,current_revision=current.source.map_revision,
             checked_volume_sha256=hashlib.sha256(checked.volume.states).hexdigest(),
             current_volume_sha256=hashlib.sha256(current.volume.states).hexdigest(),
             checked_occupied=checked.volume.states.count(2),current_occupied=current.volume.states.count(2)),sort_keys=True).encode())
-        return source_admitted and map_equal and world_equal
+        return source_admitted and constraints.compatible and world_equal
 
     def settled_admission(self,snapshot,geometry,settled,**kwargs):
         def record_verdict(verdict):
