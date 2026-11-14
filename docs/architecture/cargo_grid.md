@@ -56,6 +56,23 @@ schema cannot decode them by name alone. This source contract does not yet quali
 G capture, initialization, execution or post-release adoption; those remain
 backend adapter/lifecycle obligations.
 
+G operation provenance is requested through `GetCargoMapSummaryV2.scene_revision`.
+The owner binds `operation_source` under its transaction lock only for the exact
+current full query identity, a VALID lifecycle and measured, confirmed, nonpending
+acquisition. Ordinary summary requests leave that field empty and retain existing
+old-token read semantics. A retained token cannot borrow newer lifecycle evidence.
+The source keeps its actual acquisition stamp; qualification time is not a new
+observation. G's configuration digest includes effective native grid/active mask,
+expanded occupancy math, ray budget, confirmation/validity policy and the node's
+actual input frame, height filter and selection window. An unused YAML argument
+does not establish effective configuration. Reset preserves configuration while
+rotating epoch/generation; a changed configuration requires a new owner/epoch.
+
+G placement dense pages resume the original surface token on every page, including
+the first. No additional CURRENT acquisition or topic fallback may supply part of
+that capture. These read contracts do not qualify G whole-operation execution or
+declare unobserved space empty.
+
 `luggage_mapping.regions` defines exact source-grid half-open integer cell
 regions and immutable blocks. Blocks keep the original grid, explicit covered
 bounds, source identity bytes, x-fastest states and active mask. They cannot be

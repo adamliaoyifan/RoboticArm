@@ -199,6 +199,9 @@ class CargoVolumeMapperNode(Node):
             self._mapper,
             require_confirmation=self._require_confirmed_map,
             clock_ns=self._node_clock_ns,
+            input_configuration=dict(integration_frame_id=self._frame,
+                minimum_z_container=self._floor_z + self._min_z_above_floor,
+                freshness_window_sec=self._freshness_window_sec),
             validity_max_age_ns=int(
                 self.get_parameter("validity_max_age_ms").value) * 1_000_000)
         self._pending = self._store.pending

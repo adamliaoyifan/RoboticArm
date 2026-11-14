@@ -36,12 +36,15 @@ epoch and retried pre-restart updates fail with ``EPOCH_MISMATCH``.
 """
 
 import threading
+import hashlib
 import time
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import NamedTuple, Optional
+
+from luggage_perception.cargo_map_provenance import effective_configuration, source_for_snapshot
 
 from luggage_perception.cargo_view_integration import (
     MAP_MEASURED,
@@ -339,7 +342,7 @@ class OccupancyMapStore(object):
                  epoch=None, processed_cap=PROCESSED_CAP,
                  reset_ledger_cap=RESET_LEDGER_CAP,
                  validity_max_age_ns=VALIDITY_MAX_AGE_NS,
-                 lifecycle_backend=None):
+                 lifecycle_backend=None, input_configuration=None):
         self._mapper = mapper
         self._pending = PendingConfirmation(bool(require_confirmation))
         self._clock_ns = clock_ns or time.time_ns
@@ -372,7 +375,11 @@ class OccupancyMapStore(object):
         # the frozen records to topics/services and never guesses state).
         self._lifecycle = MapValidityLedger(
             self._clock_ns, backend=lifecycle_backend,
-            max_age_ns=validity_max_age_ns)
+            max_age_ns=validity_max_age_ns,
+            config_digest=hashlib.sha256(effective_configuration(mapper,
+                require_confirmation=require_confirmation,
+                validity_max_age_ns=validity_max_age_ns,
+                input_configuration=input_configuration)).hexdigest())
         self._lifecycle.on_boot(self._epoch)
         self._snapshot = self._build_snapshot()
 
@@ -410,6 +417,21 @@ class OccupancyMapStore(object):
         if token:
             return self._query_registry.resume(token, expected_identity)
         return self._query_registry.open(expected_identity)
+
+    def operation_source(self, query_snapshot, *, scene_revision):
+        """Atomic qualification of a current token; ordinary old reads stay legal.
+
+        A retained older token cannot borrow current lifecycle/configuration
+        evidence. Nothing here updates the map or extends the token lifetime.
+        """
+        with self._txn_lock:
+            data = query_snapshot._data()
+            if not self._query_registry.is_current(query_snapshot.identity):
+                from luggage_perception.cargo_map_query import QueryError
+                raise QueryError('SNAPSHOT_IDENTITY_MISMATCH')
+            return source_for_snapshot(data, self._lifecycle.record,
+                scene_revision=scene_revision,
+                confirmation_required=self._pending.require_confirmation)
 
     def status_bundle(self):
         """One atomic read: immutable map and summary of exactly that map."""

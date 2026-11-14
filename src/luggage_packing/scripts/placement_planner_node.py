@@ -1060,15 +1060,14 @@ class PlacementPlannerNode(Node):
                 request.query.request_id = "planner-dense-%d" % (
                     _time.monotonic_ns(),)
                 request.query.frame_id = "container_link"
-                request.query.use_current = pages == 0
-                request.query.snapshot_token = "" if pages == 0 else token
+                request.query.use_current = False
+                request.query.snapshot_token = token
                 request.query.cursor = cursor
                 request.query.limit = 65536
-                if pages:
-                    for field in ("epoch", "revision", "content_digest",
-                                  "voxel_digest", "index_schema_version"):
-                        setattr(request.query.expected_identity, field,
-                                getattr(ident, field))
+                for field in ("epoch", "revision", "content_digest",
+                              "voxel_digest", "index_schema_version"):
+                    setattr(request.query.expected_identity, field,
+                            getattr(ident, field))
                 page = call(
                     self._grid_g_clients["query_cells_dense_v2"], request)
                 pages += 1

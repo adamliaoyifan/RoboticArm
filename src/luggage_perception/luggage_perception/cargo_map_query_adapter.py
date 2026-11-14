@@ -39,6 +39,12 @@ class QuerySnapshotRegistry:
         self._retained_bytes = 0
         self._requested_bytes = 0
 
+    def is_current(self, identity):
+        """Full published identity only; this neither opens nor renews a token."""
+        with self._lock:
+            return bool(not self._error and self._generations
+                        and self._generations[0].identity == identity)
+
     def publish(self, data, publish_status=None):
         # [G3 P0 diagnostic] lock wait/hold spans when a collector is
         # set; the no-collector path keeps the original with-block.

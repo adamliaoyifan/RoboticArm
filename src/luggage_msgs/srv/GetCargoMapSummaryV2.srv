@@ -1,4 +1,7 @@
 luggage_msgs/CargoMapQueryRequestV2 query
+# Empty preserves ordinary retained-data reads. Nonempty asks the owner to bind
+# operation provenance to this exact CURRENT full query identity atomically.
+string scene_revision
 ---
 luggage_msgs/CargoMapQueryMetaV2 meta
 bool occupancy_confirmed
@@ -20,3 +23,6 @@ int64 acquisition_stamp_ns
 string map_source
 bool cargo_observed
 string change_event
+# Bound only on successful explicit scene_revision qualification. Never motion
+# permission: the consumer still checks age, geometry and the complete trajectory.
+luggage_msgs/OperationMapSourceV2 operation_source

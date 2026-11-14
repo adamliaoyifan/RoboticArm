@@ -165,6 +165,10 @@ class MapQueryService:
         if request.query.has_region or request.query.cursor:
             raise QueryError('INVALID_FILTER')
         result = snapshot.summary()
+        if request.scene_revision:
+            from luggage_mapping.source import map_source_to_message
+            response.operation_source = map_source_to_message(
+                self._store.operation_source(snapshot, scene_revision=request.scene_revision))
         for name in ('total_voxels', 'inactive_count', 'unknown_count', 'free_count',
                      'occupied_count', 'frontier_count', 'unknown_ratio', 'occupancy_ratio',
                      'occupied_volume', 'free_volume'):

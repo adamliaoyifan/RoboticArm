@@ -132,10 +132,11 @@ class MapValidityLedger(object):
 
     def __init__(self, clock_ns, *, mono_clock_ns=None, backend=BACKEND,
                  max_age_ns=VALIDITY_MAX_AGE_NS,
-                 events_cap=LIFECYCLE_EVENTS_CAP):
+                 events_cap=LIFECYCLE_EVENTS_CAP, config_digest=''):
         self._clock_ns = clock_ns
         self._mono_clock_ns = mono_clock_ns or time.monotonic_ns
         self._backend = str(backend or BACKEND)
+        self._config_digest = str(config_digest)
         self._max_age_ns = int(max_age_ns)
         self._events_cap = max(1, int(events_cap))
         self._events = []
@@ -145,7 +146,7 @@ class MapValidityLedger(object):
             state=STATE_INVALID, epoch="", generation=0, reason="",
             reset_id="", transition_mono_ns=0, transition_stamp_ns=0,
             map_revision=0, observed_revision=0,
-            last_integrated_stamp_ns=0, geometry_hash="", config_digest="",
+            last_integrated_stamp_ns=0, geometry_hash="", config_digest=self._config_digest,
             clock_domain=CLOCK_DOMAIN, backend=self._backend)
         # Premises for BUILDING->VALID:
         self._new_epoch_observed = False
@@ -198,8 +199,7 @@ class MapValidityLedger(object):
             if state == STATE_VALID else 0,
             geometry_hash=self._record.geometry_hash
             if state == STATE_VALID else "",
-            config_digest=self._record.config_digest
-            if state == STATE_VALID else "",
+            config_digest=self._config_digest,
             clock_domain=CLOCK_DOMAIN, backend=self._backend)
         self._events.append(ValidityEvent(
             generation=generation, state=state, epoch=epoch, reason=reason,
@@ -214,7 +214,7 @@ class MapValidityLedger(object):
             state=STATE_INVALID, epoch="", generation=0, reason="",
             reset_id="", transition_mono_ns=0, transition_stamp_ns=0,
             map_revision=0, observed_revision=0,
-            last_integrated_stamp_ns=0, geometry_hash="", config_digest="",
+            last_integrated_stamp_ns=0, geometry_hash="", config_digest=self._config_digest,
             clock_domain=CLOCK_DOMAIN, backend=self._backend)
         self._new_epoch_observed = False
         self._epoch_birth_stamp_ns = int(self._clock_ns())
@@ -312,5 +312,5 @@ class MapValidityLedger(object):
                "observed_revision": int(identity.revision),
                "last_integrated_stamp_ns": last,
                "geometry_hash": str(geometry_hash or ""),
-               "config_digest": ""})
+               "config_digest": self._config_digest})
         return self._record.state

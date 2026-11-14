@@ -184,12 +184,10 @@ def test_healthy_snapshot_builds_same_revision_surface_and_verifier():
     assert surface["height"] == [[0.2, 0.2], [0.2, 0.2], [0.2, 0.2]]
     # the queried box volume is observed FREE on the same snapshot
     assert verifier(_candidate()) is None
-    # every resume page carried the full pinned identity; the FIRST
-    # page is a use_current acquire (no token by contract)
+    # Every dense page resumes the original surface token, including the
+    # first; a second CURRENT acquire could select a different generation.
     dense = stub._grid_g_clients["query_cells_dense_v2"]
-    assert dense.requests[0].query.use_current is True
-    assert dense.requests[0].query.snapshot_token == ""
-    for request in dense.requests[1:]:
+    for request in dense.requests:
         assert request.query.snapshot_token == "tok-1"
         assert request.query.use_current is False
         assert request.query.expected_identity.epoch == EPOCH
