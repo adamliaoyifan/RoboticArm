@@ -96,3 +96,12 @@ outside this contract require a recorded review with the user.
 - docs/architecture/sensor_data_pipeline.md
 - docs/plans/ATLAS_ROUTE_TOLERANCE_EVALUATION_20261113.md
 - docs/status/evidence/loading_tolerance_go/20261115/o_rgbd_checkpoint_01/REPORT.md
+
+## User scope supersession: O only, G frozen (2026-11-15)
+
+G-specific development, acceptance and capacity runs are paused by the user.
+Follow G_BACKEND_FREEZE_20261115.md for the frozen baseline, evidence limits
+and active O-only matrix. Earlier six-mode requirements are historical and
+are superseded only as to backend scope; O gates and evidence rules remain.
+O+RGB-D autonomous04 passed functionally; third sampled enclosure coverage
+failed separately. O+Livox-only and O+mixed remain unexecuted.
