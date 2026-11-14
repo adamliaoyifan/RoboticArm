@@ -5,6 +5,7 @@ and complete-operation execution remain with the cycle driver. Online geometry
 comes only from detector/domain/map owners, never the spawner response.
 """
 import json
+import os
 from pathlib import Path
 import time
 
@@ -15,6 +16,7 @@ from luggage_planning.joint_operation.pickup_recovery import (
     PickupPreparationAttempt, PickupPreparationRecovery, PickupRecoveryPorts, PickupRecoverySettings,
 )
 from luggage_gazebo.operation_readiness import wait_observed_detection
+from luggage_gazebo.selected_suction_capture import SelectedSuctionCapture
 
 
 JOINTS = tuple('elfin_joint%d'%i for i in range(1, 7))
@@ -23,6 +25,9 @@ JOINTS = tuple('elfin_joint%d'%i for i in range(1, 7))
 class ObservedPickupPreparation:
     def __init__(self, host, config_path=None):
         self.host = host
+        capture_enabled = bool(os.environ.get('ELFIN_SUCTION_INPUT_CAPTURE'))
+        self.selected_input_capture = SelectedSuctionCapture(host,
+            enabled=capture_enabled, call=host.call if capture_enabled else None, record=host.record)
         self.settings = None
         self._recovery_task_id = self._recovery_deadline = None
         self.view_action = self.continuation = None
@@ -52,6 +57,9 @@ class ObservedPickupPreparation:
             host.record('pickup_acquisition_receipt', json.dumps(receipt).encode())
             host.pickup_capture_active = False
         for key, message in host.images.items(): host.record('detection_'+key, message)
+        # Freeze the passive input ring before a diagnostic RPC can wait. Its
+        # finite retention must not be consumed while the exact owner is read.
+        self.selected_input_capture.capture(detection, domain, deadline=limit)
         return detection, domain
 
     def prepare_on_map(self, detection, domain, *, task_mode=None, deadline=None):

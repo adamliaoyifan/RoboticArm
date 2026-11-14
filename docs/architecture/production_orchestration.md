@@ -691,6 +691,15 @@ exhaustion is an incomplete operation, never a successful placement observation.
 
 ### Explicit joint-operation release observation and persistent diagnostic
 
+With exact suction-input diagnostics enabled, the simulation driver reads the
+existing exact pickup-view service immediately after joining detection/domain,
+before any map admission. This lets the owner's existing diagnostic hook pin
+the selected evaluator inputs even if a later map query refuses. It is not a new
+observation or retention authority. Disabled diagnostics create no client/read;
+enabled reads share the existing observation deadline, record failures, and never
+replace the selected acquisition or trigger retries. Final capture audit still
+requires the exact persisted inputs; a successful read alone is not that proof.
+
 The explicit Gazebo joint profile passes its existing `min_support_ratio` into
 `release_observation_min_ratio` (currently0.6); bare consumers default1.0. The
 ratio applies only to fresh directly occupied columns within one source voxel
