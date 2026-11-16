@@ -1,6 +1,6 @@
 # 2026-11-16 -- call-route-consolidation
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6.1-sol
@@ -85,3 +85,13 @@ reference samples lack full depths; known envelope coverage remains separate,
 following the user's functional/physical assessment decision. No hardware run.
 Historical v1 IDL/offline client deletion is explicit retained debt, while
 runtime endpoint retirement and isolated/production entry separation are done.
+## Result -- eng/codex -- 2026-11-16 20:37 -- codex/gpt-6.1-sol
+
+- outcome: pass
+- completed_at: 2026-11-16T20:37:16+08:00
+- revision: 341f0cc3c388598af86132607ec998030bc8a0ab
+- tests: 202 focused contracts; G2 96 units; R1 5 profiles; R2 8 actual ROS requests; install08 261 checks; build08 final three-box functional pass
+- summary: Implemented shared geometry and O/native call-route consolidation; isolated phased pickup retained; final three-box functional pass. Physical penetration qualification not_evaluated and historical IDL deletion explicitly retained as separate work; no hardware movement.
+- evidence: docs/status/reviews/CALL_ROUTE_CONSOLIDATION_20261116.md
+- evidence: docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+- evidence: docs/status/evidence/call_route_consolidation/20261116/three_box02/manifest.json
