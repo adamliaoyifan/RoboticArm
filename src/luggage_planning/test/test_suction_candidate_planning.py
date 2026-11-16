@@ -602,15 +602,19 @@ class TestWiring(unittest.TestCase):
         self.assertIn("probe_segment", source)
 
     def test_waypoint_node_refuses_candidate_requests(self):
-        source = self._source(os.path.join(
-            "scripts", "waypoint_generator_node.py"))
-        self.assertIn("PLANNING_ROUTE_REQUIRED", source)
+        from luggage_msgs.srv import BuildMotionSequenceV2
+        from luggage_planning.place.place_service import handle_build_v2
+        request = BuildMotionSequenceV2.Request(phase='place')
+        response = handle_build_v2(request, BuildMotionSequenceV2.Response())
+        self.assertFalse(response.success)
+        self.assertEqual(response.reason_code, 'PLANNING_ROUTE_REQUIRED')
+        self.assertFalse(response.motion_segments)
     def test_executor_refuses_generation_segments(self):
         # [ST09-I] fraction enforcement moved upstream with generation:
         # the route adapter owns cartesian verdicts; the executor refuses
         # generation-type segments by name with zero submissions.
         source = self._source(os.path.join(
-            "luggage_planning", "motion_executor.py"))
+            "luggage_planning", "motion", "motion_executor.py"))
         self.assertIn("SEGMENT_GENERATION_REMOVED", source)
         self.assertNotIn("def _plan_cartesian", source)
 
@@ -627,7 +631,7 @@ class TestArchitectureIsolation(unittest.TestCase):
 
     def test_no_ros_imports_no_io_no_time(self):
         here = os.path.dirname(os.path.abspath(__file__))
-        package = os.path.join(here, "..", "luggage_planning")
+        package = os.path.join(here, "..", "luggage_planning", "pick")
         forbidden = (
             "import rclpy", "import rospy", "tf2_ros", "luggage_msgs",
             "moveit_msgs", "geometry_msgs", "import time", "time.sleep",

@@ -789,3 +789,39 @@ before the existing dynamic release handover. The initial physical relation is
 preserved; no cargo reference geometry enters perception or planning. Legacy
 profiles keep SetPose following. One built-in plugin per cargo remains for the
 world lifetime; this campaign has three, with no unlimited-run cleanup claim.
+
+## Isolated pickup and compatibility endpoints
+
+Packing production uses `PrepareJointOperationV2` then
+`ExecuteJointOperationV2`. The production simulation profile is also the bare
+simulation launch's default profile; a fresh explicit evidence directory is
+required. Historical segmented fixtures select a legacy profile explicitly.
+
+`hardware_pick_driver.py` is an isolated pickup/debug tool. Its default is the
+typed runtime, with explicit `--compatibility-v1` only for migration. It never
+computes a post-pick packing operation. `--plan-place-after-pick` is refused
+before ROS actions. Holding preserves vacuum at process exit. Release must be
+explicit and successful before removing the attachment representation.
+
+Independent `BuildMotionSequenceV2` pickup is phased. `pick` certifies the three
+unloaded incoming joint legs for the explicitly selected measured candidate.
+After confirmed suction, `attached_exit` captures current O/full static scene,
+requires the exact actual conservative attachment body, and certifies departure.
+`retry_reverse` requires an unloaded scene and certifies the recorded Cartesian
+reverse as joint motion. Configured named poses remain isolated unloaded debug
+motion. All phases reuse the whole-operation O snapshot, exact native model,
+connection/timing, static admission and sampled collision certification ports.
+They confer no packing authority. Cartesian proposals are never sent directly
+to the execution-only motion endpoint.
+
+The existing scoped pickup-support departure rule applies to attached exit.
+Native IK uses its stateless support predicate; final timed certification uses
+its ordered predicate and requires complete final clearance. It does not exempt
+ULD, other cargo, arm links or unidentified supports. No uncertainty magnitudes
+or release height change during interface migration.
+
+Legacy behavioural endpoints register only with explicit
+`enable_legacy_interfaces=true`; it cannot coexist with whole-operation motion
+ownership. Frozen G compatibility remains separately listed and is not migrated
+or certified by this O-only work. Old IDL retained for frozen imports is not
+proof that a production endpoint is registered.

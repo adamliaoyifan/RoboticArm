@@ -137,7 +137,7 @@ class MotionExecutorIkFallbackTest(unittest.TestCase):
     def test_pose_target_fails_closed_when_ik_misses(self):
         src = (
             Path(__file__).resolve().parents[1]
-            / "luggage_planning" / "motion_executor.py"
+            / "luggage_planning" / "motion" / "motion_executor.py"
         ).read_text(encoding="utf-8")
         # [ST09-I] pose-target generation itself is the removed bypass.
         self.assertIn("SEGMENT_GENERATION_REMOVED", src)
@@ -146,7 +146,7 @@ class MotionExecutorIkFallbackTest(unittest.TestCase):
     def test_cartesian_and_joint_goals_use_rest_to_rest_not_totg(self):
         src = (
             Path(__file__).resolve().parents[1]
-            / "luggage_planning" / "motion_executor.py"
+            / "luggage_planning" / "motion" / "motion_executor.py"
         ).read_text(encoding="utf-8")
         self.assertIn("apply_rest_to_rest_to_joint_trajectory", src)
         self.assertIn("time_parameterize_cartesian", src)

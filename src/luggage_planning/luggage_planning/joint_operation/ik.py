@@ -48,7 +48,8 @@ class NativeSnapshotIKPort:
         self.model,self.recorder,self.max_query_s=model,recorder,max_query_s
         self.inflight=None
 
-    def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled):
+    def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled,
+               pickup_departure=None,support_payload_id=""):
         from luggage_planning.joint_operation.scenes import _pose
         seed=finite_tuple(seed,6,'IK proposal seed')
         def stopped():return cancelled() or time.monotonic()>=deadline
@@ -63,6 +64,9 @@ class NativeSnapshotIKPort:
             model_sha256=snapshot.model_hash,scene_sha256=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
             scene_cdr=list(snapshot.scene_cdr),world_from_tool=_pose(target),seed_joints=list(seed),
             budget_s=min(self.max_query_s,deadline-time.monotonic()))
+        if pickup_departure is not None:
+            request.pickup_departure=pickup_departure
+            request.support_payload_id=str(support_payload_id)
         if request.budget_s<=0:return refused('CANCELLED_OR_DEADLINE')
         if self.recorder:self.recorder('request',request)
         event=threading.Event();self.inflight=self.client.call_async(request)

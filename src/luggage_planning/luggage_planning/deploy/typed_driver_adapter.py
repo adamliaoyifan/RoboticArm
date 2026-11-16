@@ -688,6 +688,7 @@ class TypedDriverAdapter:
         from luggage_msgs.srv import BuildMotionSequenceV2
         request = BuildMotionSequenceV2.Request()
         request.phase = "pick"
+        request.budget_s = float(timeout_sec)
         request.pick = pick_message
         candidates = list(getattr(pick_message, "suction_candidates", ()) or ())
         selected = [item for item in candidates if item.candidate_id==suction_candidate_id]
@@ -698,6 +699,29 @@ class TypedDriverAdapter:
         request.scene_revision = str(scene_revision)
         request.pick_pose = pose_message(detection_record_from_box(
             pick_message, request_id, scene_revision))
+        return self._call(self._build, request, timeout_sec)
+
+    def build_pick_debug_pose(self, *, pose_name, request_id, scene_revision, timeout_sec=60.):
+        from luggage_msgs.srv import BuildMotionSequenceV2
+        request = BuildMotionSequenceV2.Request(phase='named_pose',debug_pose_name=pose_name,
+            request_id=request_id,scene_revision=scene_revision,budget_s=float(timeout_sec))
+        return self._call(self._build,request,timeout_sec)
+
+    def build_pick_phase(self, *, phase, proposal, request_id, scene_revision,
+                         pick_message, suction_candidate_id, geometry=None, timeout_sec=60.):
+        """Post-attachment departure or confirmed-unloaded retry; plan only."""
+        from luggage_msgs.srv import BuildMotionSequenceV2
+        from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message
+        if phase not in ('attached_exit', 'retry_reverse'):
+            raise ValueError('EXPLICIT_ISOLATED_PICK_PHASE_REQUIRED')
+        if phase == 'attached_exit' and geometry is None:
+            raise ValueError('CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED')
+        request = BuildMotionSequenceV2.Request(phase=phase, request_id=request_id,
+            scene_revision=scene_revision, pick=pick_message,
+            suction_candidate_id=suction_candidate_id, segment_proposal=proposal,
+            budget_s=float(timeout_sec))
+        if geometry is not None:
+            request.geometry = geometry_to_message(geometry)
         return self._call(self._build, request, timeout_sec)
 
     def build_place(self, *, slot, grasp, box_wdh, container_transform):

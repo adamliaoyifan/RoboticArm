@@ -1,6 +1,9 @@
 // Exact-target IK on one caller-owned full scene. No live-scene mutation.
 #pragma once
 #include "luggage_msgs/srv/refine_snapshot_tool_target_v2.hpp"
+#include "luggage_planning/pickup_departure.hpp"
+#include <geometric_shapes/shapes.h>
+#include <memory>
 #include <moveit/planning_scene/planning_scene.h>
 #include <openssl/sha.h>
 #include <rclcpp/rclcpp.hpp>
@@ -92,11 +95,32 @@ class SnapshotToolIK {
       if (!orientation.coeffs().allFinite() || std::abs(orientation.squaredNorm()-1)>1e-6
           || !target.matrix().allFinite()) throw std::invalid_argument("invalid target pose");
       target.linear()=orientation.toRotationMatrix();
+      std::unique_ptr<PickupDeparture> departure;
+      if (!req.pickup_departure.support_object_id.empty()) {
+        const auto* body=scene.getCurrentState().getAttachedBody(req.support_payload_id);
+        if (!body || body->getAttachedLinkName()!="suction_contact_frame" ||
+            body->getShapes().size()!=1 || body->getShapes()[0]->type!=shapes::BOX ||
+            body->getShapePoses().size()!=1)
+          throw std::invalid_argument("PICKUP_SUPPORT_ATTACHED_BOX_REQUIRED");
+        const auto* shape=static_cast<const shapes::Box*>(body->getShapes()[0].get());
+        std::array<double,3> dimensions{shape->size[0],shape->size[1],shape->size[2]};
+        departure=std::make_unique<PickupDeparture>(req.pickup_departure,snapshot,dimensions,
+            body->getPose()*body->getShapePoses()[0]);
+      } else if (!req.support_payload_id.empty()) {
+        throw std::invalid_argument("PICKUP_SUPPORT_DESCRIPTOR_REQUIRED");
+      }
       auto valid=[&](moveit::core::RobotState& sample) {
         if (elapsed()>=req.budget_s || ++res.checked_states>1000 || !sample.satisfiesBounds(group)) return false;
         sample.update();
         collision_detection::CollisionRequest query;query.contacts=true;query.max_contacts=1;
-        collision_detection::CollisionResult result;scene.checkCollision(query,result,sample);
+        auto acm=scene.getAllowedCollisionMatrix();
+        if (departure) {
+          const auto& tool=sample.getGlobalLinkTransform(tcp);
+          if (!departure->permits(tool)) return false;
+          if (departure->overlap(tool))
+            acm.setEntry(req.support_payload_id,departure->support_id(),true);
+        }
+        collision_detection::CollisionResult result;scene.checkCollision(query,result,sample,acm);
         if (!result.contacts.empty()) contact=result.contacts.begin()->first.first+" / "+result.contacts.begin()->first.second;
         return !result.collision;
       };

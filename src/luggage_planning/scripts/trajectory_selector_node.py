@@ -86,9 +86,7 @@ class TrajectorySelectorNode(Node):
         from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
         self._service_group = MutuallyExclusiveCallbackGroup()
-        self.create_service(
-            SelectPlacePath, "/trajectory_selector/select_place_path",
-            self._select, callback_group=self._service_group)
+        self.declare_parameter('enable_legacy_interfaces', False)
         self.create_service(
             SelectPlacePathV2, "/trajectory_selector/select_place_path_v2",
             self._select_v2, callback_group=self._service_group)
@@ -266,27 +264,6 @@ class TrajectorySelectorNode(Node):
             origin[1] + s * x + c * y,
             origin[2] + z,
         ]
-
-    def _select(self, request, response):
-        """v1 surface preserved as a named refusal (ST09-I).
-
-        The unified route produces complete typed legs on the v2
-        endpoint; the legacy in-process selection was a geometric bypass.
-        """
-        if getattr(self, "_frame_runtime", None) is not None:
-            from luggage_description.frame_contracts import ContractError
-            try:
-                self._frame_runtime.authorize_legacy_effect()
-            except ContractError as error:
-                response.success = False
-                response.reason_code = error.code
-                response.rows_json = json.dumps({"error": error.code})
-                return response
-        response.success = False
-        response.reason_code = "PLANNING_ROUTE_REQUIRED"
-        response.rows_json = json.dumps(
-            {"error": "v1 selection removed; use select_place_path_v2"})
-        return response
 
     def _fetch_cargo_map_stats(self):
         """Cargo-map stats for admission, or None when the service fails.

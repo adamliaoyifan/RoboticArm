@@ -29,37 +29,15 @@ def request():
     candidate.contact_pose.orientation.w = 1.
     box.suction_candidates = [candidate]
     fake = SimpleNamespace(_build=None, _call=lambda client, value, timeout: value)
-    return TypedDriverAdapter.build_pick(fake, request_id='pick', scene_revision='scene', pick_message=box)
+    return TypedDriverAdapter.build_pick(fake, request_id='pick', scene_revision='scene',
+        pick_message=box,suction_candidate_id='offset')
 
 
-def test_contact_reaches_actual_encoder_and_certification(monkeypatch):
-    path = Path(__file__).parents[1] / 'scripts/waypoint_generator_node.py'
-    spec = importlib.util.spec_from_file_location('candidate_waypoint_node', path)
-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    import luggage_planning.routing.producer as producer
-    from luggage_planning.planning_contract.fixtures import make_timed_trajectory
-    captured = []; certified = []
-    def records(waypoints, **kwargs):
-        captured.extend(waypoints)
-        return [producer._leg_record(name, make_timed_trajectory(),
-                kwargs['request_id'], kwargs['scene_revision'], kwargs['stamp_ns'])
-                for name, _, _ in waypoints], ('edges',)
-    monkeypatch.setattr(producer, 'pick_leg_records', records)
-    node = SimpleNamespace(_joints_live=[.1]*6,
-        _pick_builder=lambda: dict(graph=None,edge_builder=None,refine=None,fk=None),
-        _clearances=lambda: None,
-        _certify_pick_legs=lambda *args, **kwargs: certified.append(args))
-    wire = request()
-    assert wire.suction_candidate_id == 'offset'
-    response = handle_build_v2(wire, BuildMotionSequenceV2.Response(),
-        pick=pick_from_detected(wire.pick),
-        pick_encoder=module.WaypointGeneratorNode._pick_leg_encoder(node))
-    assert response.success, response.message
-    attach = next(p for name,p,q in captured if name=='attach')
-    assert attach == pytest.approx((.532,.1,.56))
-    assert attach[0] != wire.pick.pose.position.x
-    assert certified
-    assert all(segment.segment_type=='joint_path' for segment in response.motion_segments)
+def test_contact_reaches_actual_encoder_and_certification():
+    # The live Build owner is phased and O-backed; exercise that adapter rather
+    # than the retired G-only node encoder. The native planner is separately tested.
+    from test_isolated_pick_phases import test_service_pick_keeps_selected_contact_and_omits_unloaded_departure
+    test_service_pick_keeps_selected_contact_and_omits_unloaded_departure()
 
 
 @pytest.mark.parametrize('candidate_id', ['', 'missing'])

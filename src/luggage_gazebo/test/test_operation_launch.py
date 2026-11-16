@@ -64,7 +64,7 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         if isinstance(action,DeclareLaunchArgument):action.execute(context)
     resolved=module._resolved_launch_config(context)
     assert set(resolved)==set(module._default_launch_values())
-    assert resolved['planning_pipeline']==('legacy_segments' if backend is None else 'joint_operation')
+    assert resolved['planning_pipeline']=='joint_operation'
     assert resolved['occupancy_backend']==(backend or 'observer')
 
 

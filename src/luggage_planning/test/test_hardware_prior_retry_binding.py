@@ -18,7 +18,7 @@ def load_driver():
     return module
 
 
-def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present=True):
+def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present=True, release=True):
     calls, logs = [], []
     logger = NS(**{name: lambda text: logs.append(text) for name in ('info','warn','warning','error')})
     attachment = NS(box_id='measured-box', generation=2) if attachment_present else None
@@ -27,7 +27,7 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
     detection = NS(stamp_ns=100, candidates=())
     fake = NS(_args=NS(skip_observe=True, observe_pose='unused', settle_sec=0.,
                       detect_only=False, dry_run=False, plan_only=False, trace_out='',
-                      use_vacuum=True, release=True, frame_scene_revision='scene'),
+                      use_vacuum=True, release=release, frame_scene_revision='scene'),
         get_logger=lambda: logger, wait_graph=lambda: (True,'injected ready'),
         detect_until_authorized=lambda: NS(authorized=True, box=object(),
             decision=NS(action='authorize', reason='injected', attempts=1)),
@@ -40,7 +40,7 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
         _place_planner=NS(plan=lambda *args,**kw: (calls.append(('plan',kw)) or
                                                 NS(success=True,selection_id='route'))),
         vacuum=lambda enable: (calls.append(('vacuum',enable)) or (True,'injected')),
-        remove_scene_box=lambda: calls.append(('remove',None)))
+        remove_scene_box=lambda: (calls.append(('remove',None)) or (True,'removed')))
     if choice:
         fake._placement_prior_client=NS(prepare=lambda *args: prior,
             bind=lambda *args: (detection,choice))
@@ -53,22 +53,15 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
     return result,calls,logs
 
 
-def test_changed_candidate_stops_before_place_and_preserves_vacuum(monkeypatch):
-    code,calls,logs=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='B')
-    assert code == 10
-    assert calls == [('close',None)]
-    assert any('pickup retry changed the prior binding' in text for text in logs)
-
-
-@pytest.mark.parametrize('bound_id', ['B', None])
-def test_matching_rebound_candidate_or_ordinary_path_can_reach_place(monkeypatch,bound_id):
+@pytest.mark.parametrize('bound_id', ['A', 'B', None])
+def test_isolated_completed_pick_never_calls_segmented_packing(monkeypatch,bound_id):
     code,calls,_=run_boundary(load_driver(),monkeypatch,bound_id=bound_id,picked_id='B')
     assert code == 0
-    assert [kind for kind,_ in calls] == ['plan','vacuum','remove','close']
-    selected=calls[0][1]['selected_choice']
-    assert (selected.candidate_id if selected else None) == bound_id
+    assert [kind for kind,_ in calls] == ['vacuum','remove','close']
+    assert calls[0] == ('vacuum',False)  # Explicit release flag only.
 
 
-def test_missing_measured_attachment_never_reaches_place_or_release(monkeypatch):
-    code,calls,_=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='A',attachment_present=False)
-    assert code == 10 and calls == [('close',None)]
+def test_hold_does_not_release_or_start_packing_after_pick(monkeypatch):
+    code,calls,logs=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='B',release=False)
+    assert code == 0 and calls == [('close',None)]
+    assert any('process exit preserves vacuum' in text for text in logs)

@@ -220,3 +220,18 @@ No cached certificate, contact permission or map evidence is reused. Failure
 returns to local/connection search. Current execution checks and event barriers
 still apply. The first implementation requires exact spatial keys; it does not
 claim approximate endpoint repair or measured latency improvement.
+
+### Phased isolated pickup
+
+The independent hardware pickup tool defaults to typed V2 and cannot continue
+into segmented packing. Packing uses Prepare/ExecuteJointOperationV2 only.
+`isolated_pick/` owns its BuildMotionSequenceV2 adapter, not packing strategy:
+`pick` returns unloaded incoming joint paths; `attached_exit` uses confirmed
+AttachmentGeometry and the current O/full scene; `retry_reverse` certifies
+unloaded recovery. A named pose is an isolated debug action. Planning shares
+`joint_operation/` native/map/static/timing/certification ports. Cartesian
+proposals remain plan inputs; the executor receives joint paths only.
+
+`enable_legacy_interfaces` defaults false on service/action providers. A legacy
+fixture must select compatibility explicitly; packing motion ownership and
+legacy behavioural endpoints cannot be combined. G remains frozen.

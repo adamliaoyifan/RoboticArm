@@ -301,23 +301,27 @@ class MotionPlannerNode(Node):
         self._fjt = OwnedActionClient(self._fjt, self._motion_owner,
             str(self.get_parameter("fjt_action").value))
 
-        self._plan_action = ActionServer(
-            self, PlanMotion, "/motion_planner/plan_motion",
-            execute_callback=self._execute_plan_motion,
-            goal_callback=self._accept_goal,
-            cancel_callback=self._accept_cancel,
-            callback_group=self._group)
-        self._pose_action = ActionServer(
-            self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
-            execute_callback=self._execute_goto_pose,
-            goal_callback=self._accept_goal,
-            cancel_callback=self._accept_cancel,
-            callback_group=self._group)
-        # Plan-only reachability probe (candidate selection, gate C1):
-        # IK + raw Cartesian fraction; never moves the arm.
-        self._probe_service = self.create_service(
-            ProbeMotionSegment, "/motion_planner/probe_motion_segment",
-            self._handle_probe_segment, callback_group=self._group)
+        legacy_enabled=bool(self.declare_parameter('enable_legacy_interfaces',False).value)
+        if legacy_enabled and self.get_parameter('enable_joint_operation').value:
+            raise ValueError('JOINT_OPERATION_CANNOT_ENABLE_LEGACY_INTERFACES')
+        if legacy_enabled:
+            self._plan_action = ActionServer(
+                self, PlanMotion, "/motion_planner/plan_motion",
+                execute_callback=self._execute_plan_motion,
+                goal_callback=self._accept_goal,
+                cancel_callback=self._accept_cancel,
+                callback_group=self._group)
+            self._pose_action = ActionServer(
+                self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
+                execute_callback=self._execute_goto_pose,
+                goal_callback=self._accept_goal,
+                cancel_callback=self._accept_cancel,
+                callback_group=self._group)
+            # Plan-only reachability probe (candidate selection, gate C1):
+            # IK + raw Cartesian fraction; never moves the arm.
+            self._probe_service = self.create_service(
+                ProbeMotionSegment, "/motion_planner/probe_motion_segment",
+                self._handle_probe_segment, callback_group=self._group)
         self._probe_v2_service = self.create_service(
             ProbeMotionSegmentV2, "/motion_planner/probe_motion_segment_v2",
             self._handle_probe_segment_v2, callback_group=self._group)

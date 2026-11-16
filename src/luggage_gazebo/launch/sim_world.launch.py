@@ -1145,6 +1145,7 @@ def _launch_setup(context):
                 "scene_tf_config": scene_tf_config,
                 "world_frame": "world",
                 "place_slot_frame": "elfin_base_link",
+                "enable_legacy_interfaces": True,
                 **frame_params,
             }],
             condition=IfCondition(_bool_text(cfg["use_motion"])),
@@ -1164,6 +1165,7 @@ def _launch_setup(context):
                 "named_pose_max_vel": float(cfg["named_pose_max_vel"]),
                 "velocity_scaling": float(cfg["velocity_scaling"]),
                 "acceleration_scaling": float(cfg["acceleration_scaling"]),
+                "enable_legacy_interfaces": not complete_operation,
                 **frame_params,
             }, atlas_params, operation_runtime],
             condition=IfCondition(_bool_text(cfg["use_motion"])),
@@ -1187,6 +1189,7 @@ def _launch_setup(context):
                 "robot_poses_config": poses_path,
                 "corridor_planner": str(cfg["corridor_planner"]),
                 "box_count": int(cfg["box_count"]),
+                "enable_legacy_interfaces": True,
                 "diagnostic_route_budget_s": float(
                     cfg["diagnostic_route_budget_s"]),
                 **frame_params,
@@ -1296,6 +1299,7 @@ def _launch_setup(context):
                 # 0 keeps the historical flush-wall hull gate; the
                 # place-only profile configures 0.01 (>=10 mm clearance).
                 "floor_prior_resolution": resolve_resolution(cfg["cargo_map_resolution_m"]),
+                "allow_unbound_geometry": str(cfg.get('volume_evidence_source',''))=='grid_g',
                 "hull_margin": float(cfg["hull_margin"]),
                 "min_support_ratio": float(cfg["min_support_ratio"]),
                 "last_result_max_candidates": int(
@@ -1347,7 +1351,8 @@ def _launch_setup(context):
             parameters=[{"use_sim_time": True, "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
                          "physical_release_on_detach": complete_operation,
                          "rigid_physics_attachment": complete_operation,
-                         "observer_payload_mask_barrier": complete_operation, **frame_params}],
+                         "observer_payload_mask_barrier": complete_operation,
+                         "enable_legacy_interfaces": not complete_operation, **frame_params}],
             condition=IfCondition(_bool_text(cfg["use_vacuum"])),
         ),
         *_robot_state_publisher_actions(
@@ -1379,7 +1384,8 @@ def generate_launch_description():
         [
             DeclareLaunchArgument(
                 "profile_config",
-                default_value="",
+                default_value=os.path.join(get_package_share_directory('luggage_gazebo'),
+                                           'config', 'joint_operation.profile.yaml'),
                 description="Optional grouped YAML profile. CLI launch args override profile values.",
             ),
             profile_arg('planning_pipeline', 'legacy_segments or joint_operation; select the complete observed operation explicitly.'),

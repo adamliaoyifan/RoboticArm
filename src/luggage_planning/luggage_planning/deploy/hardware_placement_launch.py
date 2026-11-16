@@ -42,7 +42,8 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
              }])
         consumer = dict(volume_evidence_source='grid_g', validity_backend='grid_g',
             validity_topic='/cargo_map/validity',
-            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True)
+            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True,
+            allow_unbound_geometry=True)  # Explicit frozen-G compatibility only.
     else:
         raise ValueError('Unknown map owner backend')
     return [producer,

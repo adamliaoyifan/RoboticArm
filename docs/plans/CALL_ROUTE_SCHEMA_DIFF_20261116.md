@@ -33,3 +33,32 @@ uses this canonical owner. There is no new packing-to-planning dependency.
 |local/connection/certification|existing native ports|whole operation and independent route tools|
 |pick effects/retry|PickSession + typed ports|hardware pick-only tool|
 |packing orchestration|JointOperationPreparation + execution owner|Prepare/Execute only|
+
+## Confirmed extension: phased independent pickup (2026-11-16)
+
+The user confirmed unloaded incoming planning before pickup and a new attached
+exit after measured attachment. `BuildMotionSequenceV2` adds `geometry`,
+`segment_proposal`, `budget_s`, and `debug_pose_name`; its response binds O
+`map_source`, `geometry_digest`, and independent `certificate_ids`.
+
+- `pick`: explicit measured candidate, three unloaded incoming joint legs.
+- `attached_exit`: current full O/static scene, exact actual AttachmentGeometry,
+  one straight departure. The owned scene body must match that geometry.
+- `retry_reverse`: current unloaded scene after vacuum-off, recorded reverse
+  target; generates and certifies a joint path rather than executing Cartesian.
+- `named_pose`: isolated empty-arm debugging/observation motion to a configured
+  joint pose; it cannot be used as a packing continuation.
+
+The same private O snapshot, exact-model native IK, joint connection, timing,
+static-scene admission and independent sampled collision certification ports
+are reused. Cartesian phase proposals retain their tool-space straight line;
+interpolated joint states must meet existing 2 mm / 0.02 rad FK tolerances.
+
+`RefineSnapshotToolTargetV2` additionally carries optional `pickup_departure`
+and `support_payload_id`. Both local IK and final ordered departure validation
+use the existing native `PickupDeparture` policy. This is scoped only to the
+identified pickup support/payload, with nominal support, non-worsening departure
+and complete final clearance. It is not a new ACM relaxation for ULD/cargo/arm.
+
+No inflation or release-height values change. The interface and algorithms
+remain under verification; this section is not acceptance evidence.

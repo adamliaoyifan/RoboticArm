@@ -419,9 +419,10 @@ class PlacementPlannerNode(Node):
             0.5, self._drive_pending_confirmation,
             callback_group=group)
 
-        self.create_service(
-            ComputePlacement, "/placement_planner/compute_placement",
-            self._handle, callback_group=group)
+        if self.declare_parameter('enable_legacy_interfaces',False).value:
+            self.create_service(
+                ComputePlacement, "/placement_planner/compute_placement",
+                self._handle, callback_group=group)
 
         # ST09 F21: when frame_runtime is on, this node publishes its
         # measured identity, observes peers, and admits placement requests
