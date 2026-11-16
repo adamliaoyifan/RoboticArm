@@ -266,7 +266,9 @@ class OperationRuntimePorts:
             return accepted
         target = self.container.inverse().compose(settled)
         return admit_placement_targets(self.last_map.surface,geometry.measured_dimensions_wdh,
-            (target,),volume=self.last_map.volume,on_verdict=record_verdict)[0]
+            (target,),volume=self.last_map.volume,on_verdict=record_verdict,geometry=geometry,
+            release_gap_m=PLACE_RELEASE_GAP_M,
+            obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 
     def validate(self,index):
         self.retryable_change=False

@@ -48,7 +48,8 @@ def _placement_surface(confirmed):
     return surface, descriptor
 
 
-def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None):
+def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None,
+                            geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
     """Admit actual poses; optionally emit the same predicate's bounded verdict.
 
     ``on_verdict`` is synchronous evidence capture, never another permission.
@@ -57,8 +58,11 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
     surface, _ = _placement_surface(confirmed)
+    from luggage_packing.attachment_geometry_adapter import placement_geometry
     admission = SelectedPoseAdmission(surface, box_wdh,
-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
+        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
+        geometry=placement_geometry(geometry) if geometry is not None else None,
+        release_gap_m=release_gap_m,obstacle_margin_xyz=obstacle_margin_xyz)
     accepted = []
     for index, target in enumerate(targets):
         detail = dict(schema='selected_pose_admission_v1', target_index=index,
@@ -89,12 +93,13 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
 
 def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.05,
                          ranking_geometry=None, release_gap_m=0., vertical_margin=None,
-                         approach_clearance_m=0., scene_bounds=()):
+                         approach_clearance_m=0., scene_bounds=(), proposal_pool=False):
     from luggage_packing.placement_query import placement_query
     from luggage_packing.placement_solver import retain_directed_candidates
     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
     surface, descriptor = _placement_surface(confirmed)
-    result = placement_query(surface, box_wdh,
+    params = {'top_n':len(surface['state'])*len(surface['state'][0])*4} if proposal_pool else None
+    result = placement_query(surface, box_wdh,params=params,
         volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
     candidates = [candidate for candidate in result['candidates'] if candidate['feasible']]
     clearance_hints = {}
@@ -108,7 +113,11 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
             approach_clearance_m=approach_clearance_m, preserve_packing_order=True,
             on_hint=remember_clearance,scene_bounds=scene_bounds)
-    candidates = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
+    preferred = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
+    if proposal_pool:
+        retained = {row['candidate_id'] for row in preferred}
+        candidates = preferred+[row for row in candidates if row['candidate_id'] not in retained]
+    else:candidates = preferred
     result = []
     for candidate in candidates:
         if not candidate['feasible']:
@@ -116,7 +125,7 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
         yaw=float(candidate['heading_theta'])
         result.append(PlacementCandidate(str(candidate['candidate_id']),
             Transform(candidate['center_container'],(0,0,math.sin(yaw/2),math.cos(yaw/2)))))
-        if len(result)>=max_slots:
+        if not proposal_pool and len(result)>=max_slots:
             break
     return tuple(result)
 

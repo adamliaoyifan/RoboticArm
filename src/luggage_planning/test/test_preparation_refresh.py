@@ -319,6 +319,10 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
         return SimpleNamespace(retained=not revoked, observation=observation, reason='OBSERVATION_REVOKED')
     def run(query, response, inputs, **kwargs):
         prepared.append(query.expected_map_revision)
+        # This fixture exercises issuance/finalization only; its synthetic
+        # surface has no physical hull. Geometry admission has separate full
+        # surface/volume tests and is not claimed by this scripted planner.
+        inputs=replace(inputs,placement_admission=None)
         result = kwargs['finalize'](f.plan, f.candidate, inputs, kwargs['deadline'])
         response.reason, response.trace_json = result.reason, json.dumps(result.trace)
         if result.plan:

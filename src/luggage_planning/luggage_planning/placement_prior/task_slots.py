@@ -17,7 +17,7 @@ from luggage_planning.planning_contract.attachment_geometry import freeze_geomet
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M,DEFAULT_PLACE_CLEARANCE_Z
 
 
-def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin):
+def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin,proposal_pool=False):
     if mode not in ('floor','stack'):raise ValueError('EXPLICIT_PLACEMENT_TASK_REQUIRED')
     surface,descriptor=_placement_surface(confirmed)
     capacity=len(surface['state'])*len(surface['state'][0])*len(DIRECTED_PLACEMENT_YAWS)
@@ -36,6 +36,9 @@ def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,ve
         hull=normalize_descriptor(descriptor),geometry=geometry,release_gap_m=PLACE_RELEASE_GAP_M,
         vertical_margin=vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
     retained=retain_directed_candidates(candidates,32)
+    if proposal_pool:
+        preferred={row['candidate_id'] for row in retained}
+        retained+= [row for row in candidates if row['candidate_id'] not in preferred]
     slots=tuple(Transform(row['center_container'],(0.,0.,math.sin(row['heading_theta']/2),
         math.cos(row['heading_theta']/2))) for row in retained)
     metadata=json.loads(confirmed.confirmation_json)

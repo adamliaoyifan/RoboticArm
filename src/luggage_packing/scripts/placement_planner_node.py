@@ -427,6 +427,8 @@ class PlacementPlannerNode(Node):
         # measured identity, observes peers, and admits placement requests
         # only against a fully ready v2 graph. Off = legacy byte-identical.
         self.declare_parameter("frame_runtime", False)
+        # Frozen G callers can opt in explicitly while their migration is held.
+        self._allow_unbound_geometry = bool(self.declare_parameter("allow_unbound_geometry", False).value)
         self.declare_parameter("frame_identity_json", "")
         self.declare_parameter("frame_peers", "")
         self._runtime = None
@@ -814,6 +816,7 @@ class PlacementPlannerNode(Node):
             expected_epoch=self._admission.validity.epoch, expected_revision=None,
             deadline=_time.monotonic()+budget)
         source = captured.source
+        self._compute_source = source
         surface = self._surface_view_from_record(captured.surface.record())
         # The source's generation is part of the captured evidence, never
         # substituted from the current subscriber state to force admission.
@@ -1191,6 +1194,7 @@ class PlacementPlannerNode(Node):
         # admission gate here, and the gate/commit checks below still
         # bind the solve to the token captured after this point.
         volume_verifier = None
+        self._compute_source = None
         try:
             surface, volume_verifier = self._compute_inputs()
         except Exception as error:  # noqa: BLE001 - fail closed
@@ -1250,6 +1254,30 @@ class PlacementPlannerNode(Node):
             response.reason_code = "INVALID_BOX_SIZE"
             response.message = "box_wdh must be positive"
             return response
+        geometry = None
+        try:
+            from luggage_description.payload_geometry.transport import geometry_from_message
+            from luggage_packing.attachment_geometry_adapter import placement_geometry
+            from luggage_mapping.source import map_source_from_message, map_source_to_message
+            from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
+            wire = getattr(request,'geometry',None)
+            if wire is not None and wire.geometry_digest:
+                geometry = geometry_from_message(wire)
+                if geometry.measured_dimensions_wdh != tuple(size):
+                    raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+                source = map_source_from_message(request.map_source)
+                if source is None or source != self._compute_source:
+                    raise ValueError('PLACEMENT_MAP_SOURCE_MISMATCH')
+                response.map_source = map_source_to_message(source)
+                response.geometry_digest = geometry.digest()
+                response.release_gap_m = PLACE_RELEASE_GAP_M
+            elif not getattr(self,'_allow_unbound_geometry',False):
+                raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
+        except (ValueError,TypeError,AttributeError) as error:
+            response.success = False
+            response.reason_code = str(error)
+            response.message = str(error)
+            return response
         try:
             # [B2 single-source] Once the mapper's committed ledger is
             # latched, the request-carried placed copy is VALIDATED against
@@ -1285,7 +1313,9 @@ class PlacementPlannerNode(Node):
             params=self._params,
             placed_aabbs=placed_aabbs,
             atlas_annotate=self._atlas_hook(size),
-            volume_verifier=volume_verifier)
+            volume_verifier=volume_verifier,
+            geometry=placement_geometry(geometry) if geometry is not None else None,
+            release_gap_m=PLACE_RELEASE_GAP_M if geometry is not None else 0.)
         response.resulting_map_revision = int(
             surface.get("map_revision") or 0)
         if not result["success"]:

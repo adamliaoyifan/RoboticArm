@@ -28,6 +28,7 @@ class PreparationInputs:
     world_from_reference_tool: Transform
     pickup_object_id: str
     retained_observation: object = None
+    placement_admission: object = None
 
     def __post_init__(self):
         placements = tuple(self.placements)
@@ -97,8 +98,11 @@ class JointOperationPreparation:
                 int(request.robot_state_stamp_ns),domain.box_id,domain.generation,domain.contact_model_hash)
             planning_deadline = deadline-self.planner.reserve_s
             selected = None
+            admitted_slots = set()
             def candidates_for_placement(placement, groups):
                 nonlocal selected
+                if (inputs.placement_admission is not None and len(admitted_slots)>=request.candidate_limit
+                        and placement.slot_id not in admitted_slots):return
                 timing.unit = placement.slot_id
                 trace.append(('placement_attempt', groups, placement.slot_id,
                     placement.container_from_box.translation,
@@ -142,6 +146,13 @@ class JointOperationPreparation:
                         candidate = timing.call('bound_candidate',candidate_for_contact,
                             snapshot,domain,contact,placement,self.limits,
                             pickup_object_id=inputs.pickup_object_id,observation_id=request.observation_id,rank=rank)
+                        if inputs.placement_admission is not None:
+                            verdict = timing.call('bound_placement_admission',inputs.placement_admission,candidate)
+                            trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
+                            if not verdict['accepted']:continue
+                            if placement.slot_id not in admitted_slots:
+                                if len(admitted_slots)>=request.candidate_limit:return
+                                admitted_slots.add(placement.slot_id)
                         if self.atlas is not None:
                             candidate,atlas_trace = timing.call('atlas_augmentation',self.atlas.augment,
                                 candidate,request_id=request.request_id,
@@ -151,7 +162,8 @@ class JointOperationPreparation:
                         search_evidence.candidate_yielded()
                         yield candidate
             def candidates():
-                placements = group_placement_positions(inputs.placements)[:request.candidate_limit]
+                placements = group_placement_positions(inputs.placements)
+                if inputs.placement_admission is None:placements=placements[:request.candidate_limit]
                 streams = (candidates_for_placement(placement,index+1)
                     for index,placement in enumerate(placement_stream(placements,
                         min(request.candidate_limit,self.placement_batch_size),trace)))

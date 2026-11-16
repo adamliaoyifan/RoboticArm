@@ -546,16 +546,20 @@ class TypedDriverAdapter:
     def compute_placement(self, *, request_id, box_wdh, height_measured,
                           scene_revision, placed=(), placed_wdh_flat=(),
                           geometry_hash="", expected_map_revision=0,
-                          max_candidates=5, conservative_geometry=None):
+                          max_candidates=5, conservative_geometry=None, map_source=None):
         """ComputePlacementV2 with an empty (first-box) placed list by default."""
         from luggage_msgs.srv import ComputePlacementV2
         request = ComputePlacementV2.Request()
-        dimensions = box_wdh
-        if conservative_geometry is not None:
-            if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
-                raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
-            dimensions = conservative_geometry.conservative.dimensions_wdh
-        request.box_wdh = [float(v) for v in dimensions]
+        if conservative_geometry is None:
+            raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
+        if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
+            raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+        from luggage_description.payload_geometry.transport import geometry_to_message
+        request.geometry = geometry_to_message(conservative_geometry)
+        if map_source is None:raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
+        from luggage_mapping.source import map_source_to_message
+        request.map_source = map_source_to_message(map_source)
+        request.box_wdh = [float(v) for v in box_wdh]
         request.height_measured = bool(height_measured)
         for record in placed:
             request.placed.append(pose_message(record))
@@ -563,11 +567,7 @@ class TypedDriverAdapter:
         request.geometry_hash = str(geometry_hash)
         request.expected_map_revision = int(expected_map_revision)
         request.max_candidates = int(max_candidates)
-        response = self._call(self._compute, request, 30.0)
-        if conservative_geometry is None:
-            return response
-        from luggage_planning.attachment.attachment_placement_adapter import nominal_placement_response
-        return nominal_placement_response(response, conservative_geometry)
+        return self._call(self._compute, request, 30.0)
 
     # -- selection ---------------------------------------------------------
     def select_place_path(self, *, request_id, box_wdh, slots, slot_scores,
@@ -679,7 +679,7 @@ class TypedDriverAdapter:
 
     # -- waypoint/execution chain ---------------------------------------------
     def build_pick(self, *, request_id, scene_revision, pick_message,
-                   timeout_sec=60.0):
+                   suction_candidate_id, timeout_sec=60.0):
         """BuildMotionSequenceV2 pick phase from the measured detection.
 
         The edge builder's first MoveIt call pays the kinematics-loader
@@ -690,9 +690,10 @@ class TypedDriverAdapter:
         request.phase = "pick"
         request.pick = pick_message
         candidates = list(getattr(pick_message, "suction_candidates", ()) or ())
-        if candidates:
-            selected = min(candidates, key=lambda item: (item.rank, item.candidate_id))
-            request.suction_candidate_id = str(selected.candidate_id)
+        selected = [item for item in candidates if item.candidate_id==suction_candidate_id]
+        if len(selected)!=1:
+            raise ValueError('EXPLICIT_SUCTION_CANDIDATE_REQUIRED')
+        request.suction_candidate_id = str(suction_candidate_id)
         request.request_id = str(request_id)
         request.scene_revision = str(scene_revision)
         request.pick_pose = pose_message(detection_record_from_box(

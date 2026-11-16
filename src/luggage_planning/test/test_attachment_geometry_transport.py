@@ -40,7 +40,7 @@ def test_changed_geometry_refused(field):
         geometry_from_message(wire)
 
 
-def test_capacity_adapter_uses_conservative_dimensions_and_preserves_nominal_input():
+def test_capacity_adapter_transports_geometry_and_returns_nominal_pose_without_remapping():
     from luggage_msgs.srv import ComputePlacementV2
     from luggage_planning.deploy.typed_driver_adapter import TypedDriverAdapter
     geometry = freeze_geometry((.5,.3,.2), (.08,-.03,.1), (1,0,0,0),
@@ -50,15 +50,19 @@ def test_capacity_adapter_uses_conservative_dimensions_and_preserves_nominal_inp
     response = ComputePlacementV2.Response()
     response.success = True
     response.slot.pose.orientation.w = 1.
-    response.slot.pose.position.z = geometry.conservative.dimensions_wdh[2]/2
+    response.slot.pose.position.z = .1
     response.candidates = [response.slot]
     calls = []
     adapter._call = lambda client, request, timeout: (calls.append(request) or response)
+    from luggage_mapping.source import OperationMapSource
+    source=OperationMapSource('scene','hull','3',7,7,10**9,'a'*64,'ros',1,'b'*64)
     result = adapter.compute_placement(request_id='test', box_wdh=(.5,.3,.2),
-        height_measured=True, scene_revision='scene', conservative_geometry=geometry)
-    assert list(calls[0].box_wdh) == pytest.approx((.55,.33,.225))
-    # Solver envelope bottom at floor; nominal bottom has the known clearance.
-    assert result.slot.pose.position.z == pytest.approx(.125)
+        height_measured=True, scene_revision='scene', conservative_geometry=geometry,map_source=source)
+    assert list(calls[0].box_wdh) == pytest.approx((.5,.3,.2))
+    assert geometry_from_message(calls[0].geometry)==geometry
+    assert calls[0].map_source.content_sha256==source.content_sha256
+    assert result is response
+    assert result.slot.pose.position.z == pytest.approx(.1)
     assert result.slot.pose.orientation.w == pytest.approx(1.)
-    assert response.slot.pose.position.z == pytest.approx(.1125)
+    assert response.slot.pose.position.z == pytest.approx(.1)
     assert geometry.measured_dimensions_wdh == (.5,.3,.2)

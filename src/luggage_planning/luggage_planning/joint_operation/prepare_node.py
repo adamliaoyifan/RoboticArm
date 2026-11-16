@@ -387,7 +387,7 @@ class JointOperationPrepareNode(Node):
         if mode:
             from luggage_planning.placement_prior.task_slots import observed_placement_slots
             slots,report=observed_placement_slots(confirmed,volume,dimensions,mode,
-                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin)
+                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin,proposal_pool=True)
             self._record('placement_task_candidates.json',json.dumps(report,sort_keys=True).encode())
             if not slots:raise ValueError('NO_OBSERVED_'+mode.upper()+'_PLACEMENT')
             return tuple(PlacementCandidate('observed-'+str(index),slot) for index,slot in enumerate(slots))
@@ -415,7 +415,7 @@ class JointOperationPrepareNode(Node):
         pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z,
-            scene_bounds=scene_bounds)
+            scene_bounds=scene_bounds,proposal_pool=True)
         # Diversity selects membership; execution retains floor/depth priority.
         # The preparation cursor continues batches under the same request caps.
         return pool
@@ -484,7 +484,11 @@ class JointOperationPrepareNode(Node):
             placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
                                      ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
-            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed)
+            from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
+            bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
+                release_gap_m=PLACE_RELEASE_GAP_M,
+                obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))
+            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed,bound_admission)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):
                 checked = self.observed_contacts.retain(domain,request.detection,
