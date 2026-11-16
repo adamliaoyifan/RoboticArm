@@ -8,8 +8,8 @@
 |---|---|---|
 |ComputePlacementV2 request|bare box_wdh, hash, revision|retain box_wdh as measured-only cross-check; add AttachmentGeometryV2 geometry and OperationMapSourceV2 map_source|
 |ComputePlacementV2 response|nominal slot/candidates, map revision|same nominal poses; add geometry_digest, map_source, release_gap_m; exact frozen enclosure derivable without center remapping|
-|BuildMotionSequenceV2|candidate_id exists; adapter chooses minimum rank|caller must supply selected candidate_id; keep IDL, certify joint legs under that identity|
-|SelectPlacePathV2|attachment geometry and surface revision, but no complete O provenance|add map_source/budget_s; return map_source/geometry_digest/certificate_ids; read-only shared-core planning|
+|BuildMotionSequenceV2|candidate_id exists; adapter chooses minimum rank|caller supplies selected candidate_id; add phase/geometry/segment_proposal/debug_pose_name/budget_s and source/digest/certificates; unloaded pick, actual loaded exit, unloaded retry/named phases|
+|SelectPlacePathV2|attachment geometry and surface revision, but no complete O provenance|add map_source/budget_s; return map_source/geometry_digest/certificate_ids; read-only shared-core planning; legacy instance/generation claims rejected by O (no live identity owner), excluded path hashes honored|
 |ProbeMotionSegmentV2|typed segment only; joint probe could succeed structurally without collision certification|add optional geometry/map_source and bounded budget_s; return bound source/geometry/certificate; full native certification|
 |Prepare/ExecuteJointOperationV2|complete plan and actual attachment binding|retain wire; add concrete geometry spatial admission before native candidate budget|
 

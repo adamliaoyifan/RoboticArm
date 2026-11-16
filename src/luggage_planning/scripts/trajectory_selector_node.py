@@ -20,7 +20,7 @@ from std_msgs.msg import String
 
 from geometry_msgs.msg import Pose
 from luggage_msgs.msg import MotionSegment
-from luggage_msgs.srv import SelectPlacePath, SelectPlacePathV2
+from luggage_msgs.srv import SelectPlacePathV2
 from luggage_description.scene_tf_config_utils import (
     load_scene_tf_config,
     origin_in_world,

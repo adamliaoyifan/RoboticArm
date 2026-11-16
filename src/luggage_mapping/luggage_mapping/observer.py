@@ -161,7 +161,16 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     # Record the actual acquisition, never a query/confirmation wall time.
     record['stamp_ns'] = identity['last_integrated_stamp_ns'] or identity.get('initialization_stamp_ns', 0)
     record['time_basis'] = 'scene' if declaration_only(identity) else 'acquisition'
-    content = hashlib.sha256(freeze(dict(identity=identity, surface=record))+bytes(states)).hexdigest()
+    # A lease request/observation is provenance, not map content. Hashing the
+    # request ID (or acquisition stamp) prevents independent consumers from
+    # sharing the very same map and makes repeated observations look changed.
+    # Keep those fields losslessly in source/record for age and lifecycle checks.
+    content_fields = ('frame_id', 'height_datum', 'origin_xy_container',
+        'resolution_m', 'floor_z_container', 'ceiling_z_container',
+        'surface_z_container', 'state', 'confidence')
+    content = hashlib.sha256(freeze(dict(schema='observer_planning_content_v2',
+        descriptor=config.descriptor(), config_digest=config.config_digest,
+        surface={key:record[key] for key in content_fields}))+bytes(states)).hexdigest()
     source = OperationMapSource(scene_revision=scene_revision, content_sha256=content, **identity)
     record['content_digest'] = content
     context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,

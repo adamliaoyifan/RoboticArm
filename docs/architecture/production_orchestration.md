@@ -822,6 +822,13 @@ Repeated observations of the same planning content may change observation ID
 and acquisition time without invalidating a source binding. This comparison
 does not refresh the original evidence age. Content, epoch, configuration,
 validity generation and initialization identity remain part of admission.
+O's content digest hashes the canonical grid, support/confidence, native states
+and geometry/configuration; request IDs and acquisition stamps remain separate
+provenance. Two independent lease readers must obtain the same content digest
+for unchanged content. No comparison rewrites the original acquisition time.
+The O read-only Select adapter cannot authenticate instance/generation claims:
+legacy box_id/generation must be empty/zero; actual scene geometry is checked.
+Its returned path hash can be excluded by a subsequent diagnostic request.
 
 Packing production uses `PrepareJointOperationV2` then
 `ExecuteJointOperationV2`. The production simulation profile is also the bare

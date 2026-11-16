@@ -20,9 +20,9 @@ float64[4] container_quaternion_xyzw
 int64 container_stamp_ns
 bool container_stamp_is_null
 string[] excluded_ids
-# Attach identity frozen with the grasp. Empty box_id and generation 0
-# mean "not claimed"; a claim that disagrees with the frozen record is
-# ATTACHMENT_REQUEST_MISMATCH.
+# Legacy compatibility attachment identity. The read-only O adapter requires
+# empty box_id / generation 0: it validates the attached geometry but has no
+# live instance owner and rejects unverifiable claims. No execution authority.
 string box_id
 uint64 generation
 luggage_msgs/AttachmentGeometryV2 conservative_geometry

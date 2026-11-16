@@ -53,3 +53,14 @@ Implementing approved S0-S5 on `refactor/packing-call-route-consolidation-202611
   Failed intermediate fixture/import runs preserved under `offline/`.
 - build05 passed, new Select/Probe type support regenerated. Later source edits
   need another stable build. G2/R1/R2 and final integration remain open.
+
+## Progress 2026-11-16 20:20
+
+G2 96 entry units / 384 controls passed; R1 actual five-profile census passed;
+R2 eight real ROS calls against actual O/native core passed with zero effects.
+Full focused contracts 202 passed. Compute exposed an O content digest that
+incorrectly included request/acquisition provenance: fixed with behavioural
+assembly tests, preserving acquisition age and all actual content changes.
+No geometry, perception or policy tuning. Original product/harness failures
+are retained, with different causes distinguished in the progress report.
+Fresh stable build/install and final-revision three-box integration remain.

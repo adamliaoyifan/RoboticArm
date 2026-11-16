@@ -146,3 +146,18 @@ def test_carried_place_certifies_each_scene_and_never_returns_partial_success(re
         assert len(plan.certificate_ids)==3
     assert [snapshot for snapshot,leg in calls]==[
         candidate.scenes.carry,candidate.scenes.carry,candidate.scenes.retreat]
+
+
+@pytest.mark.parametrize('box_id,generation',[('claimed-box',0),('',2)])
+def test_select_refuses_unverifiable_instance_claim_before_snapshot(monkeypatch,box_id,generation):
+    import luggage_planning.standalone.select as select_module
+    from luggage_msgs.srv import SelectPlacePathV2
+    service=object.__new__(select_module.IndependentSelectService)
+    service.lock=threading.Lock()
+    service.record=lambda *args:None
+    service.context=NS(capture=lambda **kwargs:pytest.fail('identity claim reached map/native work'))
+    monkeypatch.setattr(select_module,'request_dict',lambda message:
+        dict(box_id=box_id,generation=generation))
+    result=service.handle(SelectPlacePathV2.Request(budget_s=1.),SelectPlacePathV2.Response())
+    assert not result.success and result.reason_code=='SELECT_ATTACHMENT_IDENTITY_UNAVAILABLE'
+    assert not result.motion_segments and result.slot_index==-1

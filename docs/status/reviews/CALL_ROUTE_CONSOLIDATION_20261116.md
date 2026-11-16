@@ -119,3 +119,40 @@ prepare. No policy ranking or sensor estimator was tuned.
 Open acceptance remains G2's complete comparison matrix, R1 all-profile actual
 endpoint census, R2 actual native legal/mismatch calls, and final-revision
 integration/install checks. The implementation task remains open.
+
+## Progress 2026-11-16 20:20: matrix and actual retained services
+
+- G2: 96 parameterized entry units passed (16 contact transforms × six entries).
+  Each unit has floor/upper safe and wall controls: 384 recorded comparisons;
+  task-layer applicability is explicit, not an alteration of collision geometry.
+  Actual `_placements`, candidate-bound gate, LatestMapFinalizer and pre-release
+  OperationRuntimePorts were invoked. Refresh native certification uses an
+  explicit spy here; these tests do not measure IK or physical coverage.
+- R1 `route_profiles02/`: five sequential installed MotionPlannerNode profiles
+  passed; actual server publisher ownership excludes action-client status
+  subscriptions. Zero controller/vacuum calls. The first census's harness error
+  is preserved in `route_profiles01/`.
+- R2 `retained_services07/`: eight actual ROS requests passed: Compute, Select,
+  loaded Probe, isolated Build named/debug; one legal and one mismatch per
+  service. Real O C++ fixture owner, explicit empty initialization and full
+  archived model/static scene; actual native endpoints/connection/certification.
+  Legal wall costs were 1.66 / 4.11 / 1.62 / 1.80 s respectively, diagnostic
+  measurements only. No sensors or hardware were claimed; zero effects.
+  `isolated_native01/` separately covers the actual loaded-departure core.
+- The actual Compute call exposed request-dependent O content digests. The
+  original mismatch is preserved in `retained_services03/`. The O assembly now
+  hashes grid/support/confidence/native states and geometry/configuration;
+  request/acquisition identities remain lossless separate provenance. New
+  behavioural tests cover independent reads, repeated observations without
+  renewing old age, and occupied/unknown changes. No mapper fusion or perception
+  threshold changed. Other retained_services01–06 issues were harness setup
+  (parameter flattening, uninitialized validity identity, wire pose semantics,
+  byte recorder and named-pose parameter override); original logs retained.
+- Final focused contract selection: 202 passed, including G2 and phased pickup.
+  Earlier test counts overlap. build07 compiled successfully but its receipt
+  is invalid because test inputs changed during the build; it is not a stable
+  integration artifact. A fresh stable build/install and final integration are
+  still required. The task remains open.
+- Read-only O Select rejects legacy instance/generation claims it cannot
+  authenticate, validates actual attached geometry, and honors excluded path
+  hashes. This does not create execution permission.

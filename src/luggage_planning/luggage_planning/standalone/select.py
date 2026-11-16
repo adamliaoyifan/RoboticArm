@@ -90,6 +90,11 @@ class IndependentSelectService:
                 raise ValueError('BOUNDED_SELECT_BUDGET_REQUIRED')
             deadline = began+message.budget_s
             request = request_dict(message)
+            # The O diagnostic captures the attached body's exact geometry but
+            # has no live instance/generation owner. Do not silently authenticate
+            # a legacy identity claim using caller-supplied metadata.
+            if request['box_id'] or request['generation']:
+                raise ValueError('SELECT_ATTACHMENT_IDENTITY_UNAVAILABLE')
             geometry = request['conservative_geometry']
             expected = requested_source(message.map_source, required=True)
             captured, baseline, snapshot, query = self.context.capture(request_id=message.request_id,
@@ -138,6 +143,10 @@ class IndependentSelectService:
                 response.carry_segments = _route_carry_segments(records,request)
                 response.slot_index = index
                 response.path_hash = hashlib.sha256(repr((captured.source,geometry.digest(),plan)).encode()).hexdigest()
+                if response.path_hash in request['excluded_ids']:
+                    trace.append(('route_excluded',index,response.path_hash))
+                    response.path_hash = ''
+                    continue
                 response.selection_id = response.path_hash
                 response.path_source = 'joint_operation_native_core'
                 response.map_source = map_source_to_message(captured.source)
