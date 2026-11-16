@@ -146,7 +146,7 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
     spec = importlib.util.spec_from_file_location('map_compute_callback', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    params = dict(volume_observer_geometry_file=str(geometry),
+    params = dict(map_static_environment=False,volume_observer_geometry_file=str(geometry),
         volume_observer_config_file=str(config_file), volume_observer_resolution=0.,
         volume_operation_timeout_s=20., volume_service_timeout_s=2.,
         volume_observer_prefix='/uld_occ_observer', volume_max_age_ms=1000,

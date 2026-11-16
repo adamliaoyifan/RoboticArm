@@ -66,7 +66,56 @@ judging how strict the placement contract should be.
 - Independent Select/Probe adapters have not yet completed the shared O/core
   migration and their full legal/mismatched-input runtime matrix.
 - Complete G2 cross-entry matrix and R1 live route census remain to finish.
-- Full-model observed three-box integration of this revision is pending.
+- build04 full-model three-box integration passed; later shared-adapter extraction still needs its final integration check.
 - Frozen G and old offline fixtures retain some legacy IDL/import dependencies;
   they are not proof of production endpoint registration or G certification.
 - No hardware movement or hardware migration acceptance has been performed.
+
+## Progress 2026-11-16: O shared diagnostics and launch profiles
+
+The independent Select and Probe adapters now use the joint-operation O capture,
+complete static scene, actual attached geometry and native planning ports. The
+shared place-target conversion preserves existing release/clearance values.
+Compute consumes explicit O obstacle margins from the same collision policy.
+Complete map identity is carried in Select; Probe can pin a source or request a
+fresh capture. Repeated observation IDs do not change content identity or renew
+old evidence age. Frozen G is behind explicit compatibility registration.
+
+Hardware packing has a separate launch entry, no startup action, and a receipt
+for its full model/scene/O configuration. Independent pickup and read-only
+planning have separate entries. Production does not register single-segment
+execution or diagnostic Probe actions/services. No real hardware was launched.
+
+- Selected shared-service regression: 273 passed (one xacro warning).
+- Read-only planner core: 8 passed, including refusal of partial retreat results.
+- Earlier failed fixture runs are preserved in `offline/`; they exposed missing
+  fixture defaults/full geometry and the extracted payload module's missing ID
+  import. No collision margin was relaxed to pass them.
+- build05 regenerated Select/Probe IDL and passed with unchanged build inputs.
+- Newer source refinements after build05 require a fresh build/install check.
+
+### build04 whole-model observation/execution
+
+`three_box01/manifest.json`: THREE_BOX_PASS; capture_complete=true; residuals=[];
+owned teardown confirmed stopped. All three executions returned COMPLETE,
+motion_terminal=true, may_have_payload=false. The audit preserves original CDR
+and plan digests. No explicit stack task was sent.
+
+| Box | Settled centre in container, m | Prepare wall s | Execute wall s |
+|---|---|---:|---:|
+| 1 | (0.005, 0.005, 0.65357) | 37.09 | 167.28 |
+| 2 | (0.005, -0.505, 0.65357) | 47.14 | 194.97 |
+| 3 | (0.205, -0.515, 0.91358) | 81.62 | 305.83 |
+
+Third-box physical contacts include its body on the second box's upper rim,
+consistent with the observed higher support. Captured pairs include no arm
+contact; the first two ULD-mesh contacts have floor-level sampled coordinates.
+Reference stream coverage and sampled contacts are not a hardware error bound
+or proof of every possible penetration. Geometry-envelope coverage remains a
+separate recorded issue. The third box's post-release view trajectory lasted
+95.92 seconds; it is recorded as a throughput cost, not hidden by timing only
+prepare. No policy ranking or sensor estimator was tuned.
+
+Open acceptance remains G2's complete comparison matrix, R1 all-profile actual
+endpoint census, R2 actual native legal/mismatch calls, and final-revision
+integration/install checks. The implementation task remains open.

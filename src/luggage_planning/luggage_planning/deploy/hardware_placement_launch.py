@@ -9,7 +9,7 @@ from luggage_mapping.configuration import MapOwnerConfiguration
 
 def placement_nodes(*, frame, scene, atlas, poses, owner,
                     observer_input_mode='service', observer_cloud_topic='',
-                    observer_optical_frame=''):
+                    observer_optical_frame='', model_parameters=()):
     if type(owner) is not MapOwnerConfiguration:
         raise ValueError('Explicit map-owner configuration required')
     resolution = owner.resolution_m
@@ -32,6 +32,8 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
             validity_status_service='/uld_occ_observer/get_validity',
             volume_observer_geometry_file=owner.geometry_file,
             volume_observer_config_file=owner.observer_config_file)
+        diagnostic = dict(observer_geometry_file=owner.geometry_file,
+            observer_config_file=owner.observer_config_file, enable_legacy_interfaces=False)
     elif owner.backend == 'grid_g':
         producer = Node(package="luggage_perception", executable="cargo_volume_mapper_node.py",
              name="cargo_volume_mapper", output="screen", parameters=[{
@@ -44,6 +46,7 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
             validity_topic='/cargo_map/validity',
             validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True,
             allow_unbound_geometry=True)  # Explicit frozen-G compatibility only.
+        diagnostic = dict(enable_legacy_interfaces=True)
     else:
         raise ValueError('Unknown map owner backend')
     return [producer,
@@ -56,5 +59,6 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
              name="trajectory_selector", output="screen", parameters=[{
                  **common, "atlas_runtime_config": atlas,
                  "robot_poses_config": poses, "corridor_planner": "graph",
-             }]),
+                 **diagnostic,
+             }, *model_parameters]),
     ]

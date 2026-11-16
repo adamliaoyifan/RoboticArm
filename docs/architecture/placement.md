@@ -456,6 +456,18 @@ top can sit slightly above the geometric lid.
 
 ## Place motion through occupancy
 
+O production uses PrepareJointOperationV2/ExecuteJointOperationV2 with the shared
+full-model private scenes. Independent SelectPlacePathV2 is a read-only adapter
+over that core, not another packing orchestrator. It receives actual
+AttachmentGeometry and a pinned OperationMapSource. Nominal support and release
+enclosure use SelectedPoseAdmission; native endpoints, opening routing and
+timed certification use the same frozen conservative transform. Compute's O
+obstacle margins come from the explicit collision policy shared with planning.
+No consumer grows the attachment again.
+
+The candidate-path/selector mechanism below describes explicit legacy/frozen-G
+compatibility. It is not selected by the O production or diagnostic profiles.
+
 `ComputePlacement` choosing a feasible slot is not permission to carry.
 Every place-motion planner (cartesian interpolation, OMPL, or a later
 search) must query the **current** cargo occupancy at the request

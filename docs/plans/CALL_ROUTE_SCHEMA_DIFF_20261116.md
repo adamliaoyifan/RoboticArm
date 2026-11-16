@@ -9,8 +9,8 @@
 |ComputePlacementV2 request|bare box_wdh, hash, revision|retain box_wdh as measured-only cross-check; add AttachmentGeometryV2 geometry and OperationMapSourceV2 map_source|
 |ComputePlacementV2 response|nominal slot/candidates, map revision|same nominal poses; add geometry_digest, map_source, release_gap_m; exact frozen enclosure derivable without center remapping|
 |BuildMotionSequenceV2|candidate_id exists; adapter chooses minimum rank|caller must supply selected candidate_id; keep IDL, certify joint legs under that identity|
-|SelectPlacePathV2|already carries attachment geometry/source binding|retain wire; use common frozen geometry and motion ownership; independent planning only|
-|ProbeMotionSegmentV2|typed local diagnostic|retain wire; diagnostic has no execution grant|
+|SelectPlacePathV2|attachment geometry and surface revision, but no complete O provenance|add map_source/budget_s; return map_source/geometry_digest/certificate_ids; read-only shared-core planning|
+|ProbeMotionSegmentV2|typed segment only; joint probe could succeed structurally without collision certification|add optional geometry/map_source and bounded budget_s; return bound source/geometry/certificate; full native certification|
 |Prepare/ExecuteJointOperationV2|complete plan and actual attachment binding|retain wire; add concrete geometry spatial admission before native candidate budget|
 
 The O Compute adapter requires both geometry and same-snapshot map source.
@@ -62,3 +62,30 @@ and complete final clearance. It is not a new ACM relaxation for ULD/cargo/arm.
 
 No inflation or release-height values change. The interface and algorithms
 remain under verification; this section is not acceptance evidence.
+
+## Additional S3 boundary findings (2026-11-16)
+
+Source review found Select's surface revision insufficient to bind O epoch,
+configuration, validity generation and volume content. Probe lacked a geometry
+and map input entirely. The additional fields above close those gaps rather
+than preserving a second G/segmented implementation as O's default. All changed
+IDL and consumers rebuild together. Frozen G continues only behind explicit
+legacy registration; its retained schema dependencies are not a second O route.
+
+`standalone/context.py` owns capture/recheck, `standalone/payload_scene.py` owns
+the exact one-body scene replacement, and `standalone/ports.py` composes the
+existing native ports. The independent Build adapter uses those same modules.
+`joint_operation/place_targets.py` supplies identical settled/release/entry/exit
+targets to whole-operation and independent Select. No geometry growth,
+clearance, heading priority or Atlas policy is changed here.
+
+The native local transport remains CheckGraspLocalPaths, preserving the 63
+original requests. Its new Python place-only evidence view validates the place
+branches without demanding an unused pick branch. It disables the unused
+pickup-support descriptor; the actual place path still needs full-scene native
+checking and independent timed certification. Select returns hypothetical
+release/retreat paths as diagnostic evidence, not barrier execution authority.
+
+Map bindings compare planning content while retaining original evidence age.
+Repeated observation IDs alone no longer reject. Full content, epoch,
+configuration, validity and initialization identity still must agree.

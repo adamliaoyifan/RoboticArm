@@ -26,6 +26,9 @@ string[] excluded_ids
 string box_id
 uint64 generation
 luggage_msgs/AttachmentGeometryV2 conservative_geometry
+# O diagnostic route: pin the same complete owner snapshot as placement.
+luggage_msgs/OperationMapSourceV2 map_source
+float64 budget_s
 ---
 bool success
 string reason_code
@@ -41,3 +44,6 @@ string rows_json
 # split across graph/edge search, certification, and map revalidation
 # (JSON object of floats in ms).
 string stage_timings_json
+luggage_msgs/OperationMapSourceV2 map_source
+string geometry_digest
+string[] certificate_ids

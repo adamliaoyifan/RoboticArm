@@ -1,5 +1,10 @@
 # Plan-only probe of one typed motion segment. v1 ProbeMotionSegment is unchanged.
 luggage_msgs/MotionSegmentV2 segment
+# Optional when empty-arm; mandatory if the scene contains an attachment.
+luggage_msgs/AttachmentGeometryV2 geometry
+# Optional pin: an unbound source asks the adapter to capture current O.
+luggage_msgs/OperationMapSourceV2 map_source
+float64 budget_s
 ---
 bool success
 string message
@@ -7,3 +12,6 @@ bool ik_ok
 float64 fraction
 int32 moveit_error_code
 luggage_msgs/BoundaryDiagnosticV2 diagnostic
+luggage_msgs/OperationMapSourceV2 map_source
+string geometry_digest
+string certificate_id

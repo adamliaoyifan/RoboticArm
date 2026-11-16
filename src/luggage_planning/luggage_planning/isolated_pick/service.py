@@ -4,7 +4,6 @@ Owns no execution or packing state. Every call captures the same native O lease
 format and complete static scene used by whole-operation planning. Attachment
 is explicit, verified against the scene, and never inferred from a phase name.
 """
-from dataclasses import replace
 import hashlib
 import math
 import threading
@@ -12,108 +11,39 @@ import time
 
 from scipy.spatial.transform import Rotation
 
-from luggage_description.scene_tf_config_utils import world_transform
 from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
 from luggage_planning.attachment.attachment_geometry_transport import geometry_from_message
-from luggage_planning.joint_operation.certification import EndpointModel, _trajectory
-from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
-from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
-from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
-from luggage_planning.joint_operation.map_inputs import operation_map_port
-from luggage_planning.joint_operation.rpc import OperationRpc
-from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
-from luggage_planning.joint_operation.scenes import _box, _reset_payload_contacts, same_payload_object
-from luggage_planning.joint_operation.single_path_certification import NativeSinglePathCertificationPort
-from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
+from luggage_planning.joint_operation.certification import _trajectory
 from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.pick import transform_from_pose, candidates_for_prior
 from luggage_planning.placement_prior.requests import measured_detection_view
-from luggage_planning.placement_prior.snapshot import build_private_snapshot, proposal_scene_hash
+from luggage_planning.placement_prior.snapshot import proposal_scene_hash
 from luggage_planning.pick.suction_candidate_waypoints import build_candidate_pick_segments
 from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
-from luggage_planning.isolated_pick.planner import PickPhasePlanner
 
 
-def phase_scene(snapshot, *, geometry, world_box, loaded, object_id=BOX_OBJECT_ID):
-    """Only replace the explicitly owned body; preserve all other obstacles."""
-    from moveit_msgs.msg import AttachedCollisionObject, PlanningScene
-    from rclpy.serialization import deserialize_message, serialize_message
-    from luggage_planning.joint_operation.scenes import SUCTION_TOUCH_LINKS
-    scene = deserialize_message(snapshot.scene_cdr,PlanningScene)
-    attached = list(scene.robot_state.attached_collision_objects)
-    envelope = geometry.conservative
-    expected = _box(object_id,envelope.dimensions_wdh,
-        Transform(envelope.t_tcp_box_translation,envelope.t_tcp_box_quaternion_xyzw),
-        'suction_contact_frame')
-    if loaded:
-        if (len(attached)!=1 or attached[0].object.id!=object_id
-                or attached[0].link_name!='suction_contact_frame'
-                or not same_payload_object(attached[0].object,expected)):
-            raise ValueError('ACTUAL_ATTACHMENT_SCENE_MISMATCH')
-        attached[0].touch_links = list(SUCTION_TOUCH_LINKS)
-    elif attached:
-        raise ValueError('UNLOADED_PHASE_HAS_ATTACHMENT')
-    scene.world.collision_objects = [obj for obj in scene.world.collision_objects if obj.id!=object_id]
-    if not loaded:
-        # The physical resting box, not its downward-grown transport enclosure.
-        scene.world.collision_objects.append(_box(object_id,geometry.measured_dimensions_wdh,world_box,'world'))
-    _reset_payload_contacts(scene,object_id)
-    raw = serialize_message(scene)
-    return replace(snapshot,scene_cdr=raw,scene_content_hash=hashlib.sha256(raw).hexdigest(),proposal_scene_hash='')
+from luggage_planning.standalone.payload_scene import phase_scene
 
 
 class IsolatedPickBuildService:
     def __init__(self,node,scene_config,*,clearances,record):
-        from moveit_msgs.srv import GetPlanningScene
-        from uld_occ_observer.srv import GetValidity
+        from luggage_planning.standalone.context import ReadOnlyPlanningContext
         self.node,self.clearances,self.record = node,clearances,record
-        def param(name,default):
-            return node.get_parameter(name).value if node.has_parameter(name) else node.declare_parameter(name,default).value
-        xml,semantic = param('robot_description',''),param('robot_description_semantic','')
-        if not xml or not semantic:
-            raise ValueError('EXPLICIT_FULL_MODEL_REQUIRED_FOR_ISOLATED_PICK')
-        self.model = EndpointModel(xml,semantic,position_tolerance_m=.002,orientation_tolerance_rad=.02)
-        xyz,rpy = world_transform(scene_config,'container_link')
-        self.container = Transform(xyz,tuple(Rotation.from_euler('xyz',rpy).as_quat()))
-        self.static = StaticWorldAdmission(scene_config,self.container)
-        self.rpc = OperationRpc(record)
-        self.map = operation_map_port(node,backend='observer',scene_config=scene_config,param=param,
-            call=self.rpc.call,recorder=record)
-        self.scene_client = node.create_client(GetPlanningScene,'/get_planning_scene')
-        self.validity = node.create_client(GetValidity,param('observer_prefix','/uld_occ_observer')+'/get_validity')
+        self.context = ReadOnlyPlanningContext(node,scene_config,record=record)
+        param = self.context.param
+        self.model,self.container = self.context.model,self.context.container
+        self.static,self.rpc,self.map = self.context.static,self.context.rpc,self.context.map
+        self.scene_client = self.context.scene_client
+        self.margin,self.vertical_margin = self.context.margin,self.context.vertical_margin
         self.limits = load_attachment_geometry_policy(param('attachment_geometry_config',''))
-        self.margin = float(param('collision_margin_m',.05))
-        self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
-        velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
-        vmax,amax = cartesian_joint_limits(velocity,acceleration)
-        recorder = lambda port:lambda kind,value:record(port+'_'+kind,value)
-        self.planner = PickPhasePlanner(self.model,
-            NativeSnapshotIKPort(node,self.model,recorder=recorder('isolated_ik')),
-            NativeSnapshotConnectionPort(node,recorder=recorder('isolated_connection')),
-            NativeGeometricPathCheck(node,recorder=recorder('isolated_geometry')),
-            NativeSinglePathCertificationPort(node,self.model,velocity_limits=(vmax,)*6,
-                acceleration_limits=(amax,)*6,max_samples=50000,recorder=record),
-            velocity_scale=velocity,acceleration_scale=acceleration)
+        from luggage_planning.standalone.ports import motion_planner
+        self.planner = motion_planner(self.context,record=record)
         self.lock = threading.Lock()
 
     def _capture(self,request,deadline):
-        from moveit_msgs.msg import PlanningSceneComponents
-        from moveit_msgs.srv import GetPlanningScene
-        from uld_occ_observer.srv import GetValidity
-        validity = self.rpc.call(self.validity,GetValidity.Request(),deadline,'isolated_validity')
-        captured = self.map.capture(scene_revision=request.scene_revision,request_id=request.request_id,
-            expected_epoch=str(validity.epoch),expected_revision=None,deadline=deadline,require_latest=False)
-        query = GetPlanningScene.Request()
-        query.components.components = (PlanningSceneComponents.SCENE_SETTINGS|PlanningSceneComponents.ROBOT_STATE|
-            PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS|PlanningSceneComponents.WORLD_OBJECT_NAMES|
-            PlanningSceneComponents.WORLD_OBJECT_GEOMETRY|PlanningSceneComponents.OCTOMAP|
-            PlanningSceneComponents.TRANSFORMS|PlanningSceneComponents.ALLOWED_COLLISION_MATRIX|
-            PlanningSceneComponents.LINK_PADDING_AND_SCALING)
-        baseline = self.static.admit(self.rpc.call(self.scene_client,query,deadline,'isolated_scene').scene)
-        snapshot = build_private_snapshot(captured.surface,baseline,self.model.model_sha256,self.container,
-            collision_margin_m=self.margin,vertical_collision_margin_m=self.vertical_margin,volume=captured.volume)
-        return captured,baseline,snapshot,query
+        return self.context.capture(request_id=request.request_id,
+            scene_revision=request.scene_revision,deadline=deadline)
 
     def handle(self,request,response):
         if not self.lock.acquire(blocking=False):

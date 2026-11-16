@@ -14,6 +14,19 @@ from luggage_mapping.admission import (
 PRODUCER_BACKENDS = {'observer': BACKEND_OBSERVER_O, 'grid_g': BACKEND_GRID_G}
 
 
+def same_planning_content(left, right):
+    """Match motion-relevant provenance without refreshing evidence age.
+
+    Repeated observations may advance observation IDs/stamps. Comparing this
+    identity does not assert that any unobserved region became newer or known.
+    """
+    names = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'map_revision',
+        'config_digest', 'clock_domain', 'validity_generation', 'content_sha256',
+        'initialization_id', 'declared_by', 'initialization_stamp_ns')
+    return (type(left) is OperationMapSource and type(right) is OperationMapSource
+        and all(getattr(left, name) == getattr(right, name) for name in names))
+
+
 @dataclass(frozen=True)
 class OperationMapSource:
     scene_revision: str

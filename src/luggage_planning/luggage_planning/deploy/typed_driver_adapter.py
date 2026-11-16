@@ -575,11 +575,16 @@ class TypedDriverAdapter:
                           map_revision, start_tcp, start_joints, grasp,
                           container_transform, excluded_ids=(),
                           box_id="", generation=0, timeout_sec=30.0, placement_prior=None,
-                          conservative_geometry=None):
+                          conservative_geometry=None, map_source=None):
         """SelectPlacePathV2; the mapper's surface message rides verbatim."""
         from luggage_msgs.srv import SelectPlacePathV2
         source, target, translation, quaternion = container_transform
         request = SelectPlacePathV2.Request()
+        if map_source is None:
+            raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
+        from luggage_mapping.source import map_source_to_message
+        request.map_source = map_source_to_message(map_source)
+        request.budget_s = float(timeout_sec)
         if conservative_geometry is not None:
             from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message
             request.conservative_geometry = geometry_to_message(conservative_geometry)
@@ -620,6 +625,7 @@ class TypedDriverAdapter:
         from luggage_msgs.srv import ProbeMotionSegmentV2
         request = ProbeMotionSegmentV2.Request()
         request.segment = segment_message
+        request.budget_s = float(timeout_sec)
         return self._call(self._probe, request, timeout_sec)
 
     # -- attachment ----------------------------------------------------------

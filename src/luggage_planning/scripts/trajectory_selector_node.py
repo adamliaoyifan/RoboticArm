@@ -90,58 +90,59 @@ class TrajectorySelectorNode(Node):
         self.create_service(
             SelectPlacePathV2, "/trajectory_selector/select_place_path_v2",
             self._select_v2, callback_group=self._service_group)
-        # [ST09-I S5.7] pre-execution re-verification of the selected
-        # certified route (certify A, execute A — never a second path).
-        from luggage_msgs.srv import ValidateSelectedRoute
-        self.create_service(
-            ValidateSelectedRoute,
-            "/trajectory_selector/validate_selected_route",
-            self._verify_selected, callback_group=self._service_group)
-        # [ST09-I S5.7-4] certified observation motion (the driver +
-        # ObservationPolicy declare WHERE; this node builds + certifies).
-        from luggage_msgs.srv import PlanObservationRouteV2
-        self.create_service(
-            PlanObservationRouteV2,
-            "/trajectory_selector/plan_observation_route",
-            self._plan_observation, callback_group=self._service_group)
-        # [ST09-I S5.7-3b] execution-admission liveness (the pure
-        # executor checks here between legs; certify A, execute A, and
-        # the certification still holds when A executes).
-        from luggage_msgs.srv import CheckExecutionAdmission
-        self.create_service(
-            CheckExecutionAdmission,
-            "/trajectory_selector/check_execution_admission",
-            self._check_execution_admission,
-            callback_group=self._service_group)
-        # [ST09-I S5.7-6] release-boundary phase transition: the driver
-        # owns the release effect and its evidence; this service is the
-        # certifier-side verdict that ACTIVATES the unloaded phase.
-        from luggage_msgs.srv import TransitionAdmissionPhase
-        self.create_service(
-            TransitionAdmissionPhase,
-            "/trajectory_selector/transition_admission_phase",
-            self._transition_admission_phase,
-            callback_group=self._service_group)
-        # [ST09-I S5.7-6] certified motion to a NAMED site pose: the
-        # site-pose file (sim schema) is validated against the live
-        # identity; one MoveIt edge + the full certification pipeline
-        # under the explicit UNLOADED admission.
-        from luggage_msgs.srv import GoToRobotPoseV2
-        self.create_service(
-            GoToRobotPoseV2,
-            "/trajectory_selector/goto_robot_pose_v2",
-            self._goto_robot_pose_v2,
-            callback_group=self._service_group)
-        # [ST09-I S5.7-6 §2] cycle-start adjudication: authoritative
-        # state only (latched joints + vacuum + scene config + offline
-        # FK), NO route planning and no frame_runtime admission — the
-        # same pure-verdict shape as check_execution_admission.
-        from luggage_msgs.srv import EnsureCycleStartV2
-        self.create_service(
-            EnsureCycleStartV2,
-            "/trajectory_selector/ensure_cycle_start_v2",
-            self._ensure_cycle_start,
-            callback_group=self._service_group)
+        if self.get_parameter('enable_legacy_interfaces').value:
+            # [ST09-I S5.7] pre-execution re-verification of the selected
+            # certified route (certify A, execute A — never a second path).
+            from luggage_msgs.srv import ValidateSelectedRoute
+            self.create_service(
+                ValidateSelectedRoute,
+                "/trajectory_selector/validate_selected_route",
+                self._verify_selected, callback_group=self._service_group)
+            # [ST09-I S5.7-4] certified observation motion (the driver +
+            # ObservationPolicy declare WHERE; this node builds + certifies).
+            from luggage_msgs.srv import PlanObservationRouteV2
+            self.create_service(
+                PlanObservationRouteV2,
+                "/trajectory_selector/plan_observation_route",
+                self._plan_observation, callback_group=self._service_group)
+            # [ST09-I S5.7-3b] execution-admission liveness (the pure
+            # executor checks here between legs; certify A, execute A, and
+            # the certification still holds when A executes).
+            from luggage_msgs.srv import CheckExecutionAdmission
+            self.create_service(
+                CheckExecutionAdmission,
+                "/trajectory_selector/check_execution_admission",
+                self._check_execution_admission,
+                callback_group=self._service_group)
+            # [ST09-I S5.7-6] release-boundary phase transition: the driver
+            # owns the release effect and its evidence; this service is the
+            # certifier-side verdict that ACTIVATES the unloaded phase.
+            from luggage_msgs.srv import TransitionAdmissionPhase
+            self.create_service(
+                TransitionAdmissionPhase,
+                "/trajectory_selector/transition_admission_phase",
+                self._transition_admission_phase,
+                callback_group=self._service_group)
+            # [ST09-I S5.7-6] certified motion to a NAMED site pose: the
+            # site-pose file (sim schema) is validated against the live
+            # identity; one MoveIt edge + the full certification pipeline
+            # under the explicit UNLOADED admission.
+            from luggage_msgs.srv import GoToRobotPoseV2
+            self.create_service(
+                GoToRobotPoseV2,
+                "/trajectory_selector/goto_robot_pose_v2",
+                self._goto_robot_pose_v2,
+                callback_group=self._service_group)
+            # [ST09-I S5.7-6 §2] cycle-start adjudication: authoritative
+            # state only (latched joints + vacuum + scene config + offline
+            # FK), NO route planning and no frame_runtime admission — the
+            # same pure-verdict shape as check_execution_admission.
+            from luggage_msgs.srv import EnsureCycleStartV2
+            self.create_service(
+                EnsureCycleStartV2,
+                "/trajectory_selector/ensure_cycle_start_v2",
+                self._ensure_cycle_start,
+                callback_group=self._service_group)
         # ST09-I: the unified route producer (off = legacy selection).
         self.declare_parameter("route_planning", True)
         # graph: GraphRoutePlanner hop search. lattice: corridor lattice
@@ -669,6 +670,25 @@ class TrajectorySelectorNode(Node):
         }
 
     def _select_v2(self, request, response):
+        if self.get_parameter('enable_legacy_interfaces').value:
+            return self._select_v2_compatibility(request, response)
+        try:
+            if getattr(self, '_frame_runtime', None) is not None:
+                self._frame_runtime.admit_request(request.request_id,
+                    endpoint='/trajectory_selector/select_place_path_v2')
+            if not hasattr(self, '_independent_select'):
+                from luggage_planning.isolated_pick.evidence import PickBoundaryEvidence
+                from luggage_planning.standalone.select import IndependentSelectService
+                self.declare_parameter('independent_select_evidence_dir', '')
+                recorder = PickBoundaryEvidence(str(self.get_parameter('independent_select_evidence_dir').value))
+                self._independent_select = IndependentSelectService(self, self._scene, record=recorder)
+            return self._independent_select.handle(request, response)
+        except Exception as error:
+            response.success = False
+            response.reason_code = str(error)
+            return response
+
+    def _select_v2_compatibility(self, request, response):
         # World poses come from transform_pose. v1 keeps _segments.
         # This callback does not execute motion.
         from luggage_planning.capture.boundary_capture import capture_service_request

@@ -9,6 +9,18 @@ Use `scripts/production/run.sh COMMAND [ARGS...]` for all production commands.
 It clears inherited Python/library/workspace overlays, sources ROS Humble and
 only the named production local setup. It does not authorize robot movement.
 
+Packing uses `hardware_packing.launch.py operation_run_dir:=/absolute/fresh/path`
+on the real cell and the default joint-operation simulation profile. Launch
+starts services only; an explicit Prepare/Execute request is still required.
+The real-cell entry retains the existing hardware collision-policy defaults
+(0.05 m lateral/vertical); the measured simulation profile explicitly uses
+0.02 m lateral/0 vertical. This interface refactor does not tune those values.
+`hardware_pick.launch.py` and `hardware_pick_driver.py` are isolated pickup/debug
+tools. `planning_diagnostics.launch.py model_parameters:=...` is read-only,
+against the existing exact O/MoveIt scene. Leave its native-backend option off
+when those services already run in production. No G or Livox qualification is
+included in this call-route migration.
+
 Verify installation with:
 
 ```bash

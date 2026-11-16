@@ -216,18 +216,10 @@ def candidate_for_contact(snapshot, domain, contact, placement, limits, *,
     tool_box = grasp.box_from_tcp.inverse()
     geometry = freeze_geometry(domain.box_wdh,tool_box.translation,tool_box.quaternion_xyzw,limits)
     pick_box = Transform(domain.box_xyz_world,domain.box_quaternion_xyzw)
-    settled = snapshot.world_from_container.compose(placement.container_from_box)
-    released_container = Transform(tuple(v+d for v,d in zip(placement.container_from_box.translation,
-        (0.,0.,PLACE_RELEASE_GAP_M))),placement.container_from_box.quaternion_xyzw)
-    released = snapshot.world_from_container.compose(released_container)
-    release_tool = released.compose(grasp.box_from_tcp)
-    clearance = corridor_clearance(corridor_surface_max,domain.box_wdh[2],
-        release_tool.translation[2],DEFAULT_PLACE_CLEARANCE_Z)
-    up = rotate_vector(snapshot.world_from_container.quaternion_xyzw,(0.,0.,1.))
-    def raised(distance):
-        return Transform(tuple(p+distance*n for p,n in zip(release_tool.translation,up)),
-                         release_tool.quaternion_xyzw)
-    entry, retreat = raised(clearance), raised(clearance+EXIT_EXTRA_LIFT_M)
+    from luggage_planning.joint_operation.place_targets import placement_waypoints
+    settled,released,release_tool,entry,retreat = placement_waypoints(
+        snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
+        measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max)
     scenes = build_operation_scenes(snapshot,pickup_object_id=pickup_object_id,geometry=geometry,
         world_from_pick_box=pick_box,world_from_settled_box=settled)
     material = (snapshot.identity,placement,contact.quality.evidence_sha256,geometry.digest(),

@@ -30,7 +30,7 @@ def _pose(transform):
     return result
 
 
-def build_local_query(candidate, *, service, request_id, budget_s):
+def build_local_query(candidate, *, service, request_id, budget_s, place_only=False):
     """Translate nominal box/G to the already-conservative envelope once."""
     from moveit_msgs.msg import PlanningScene
     from rclpy.serialization import deserialize_message
@@ -58,8 +58,9 @@ def build_local_query(candidate, *, service, request_id, budget_s):
     query.scene = scene
     geometry = candidate.predicted_attachment
     from luggage_planning.joint_operation.pickup_departure import pickup_departure
-    query.pickup_departure = pickup_departure(scene, geometry,
-        candidate.world_from_pick_tool, candidate.pick_lift)
+    if not place_only:
+        query.pickup_departure = pickup_departure(scene, geometry,
+            candidate.world_from_pick_tool, candidate.pick_lift)
     envelope = geometry.conservative
     for name, nominal in (('pick_box_world', candidate.world_from_pick_box),
                           ('place_box_world', candidate.world_from_release_box)):
@@ -116,17 +117,18 @@ def _branches(branches, hints, endpoint):
     return tuple(result)
 
 
-def endpoint_evidence(response, request, candidate):
+def endpoint_evidence(response, request, candidate, *, place_only=False):
     def result(complete, reason, pick=(), place=()):
         return LocalEndpointEvidence(candidate.candidate_id, request.model_sha256,
             candidate.scenes.digests, candidate.predicted_attachment.digest(), complete, reason, pick, place)
     if ((response.request_id, response.snapshot_id, response.model_sha256) !=
             (request.request_id, request.snapshot_id, request.model_sha256)):
         return result(False, 'LOCAL_PATH_IDENTITY_MISMATCH')
-    if response.complete is not True or response.reason != 'LOCAL_PATHS_VALID':
+    allowed = ('LOCAL_PATHS_VALID', 'NO_PICK_LOCAL_BRANCH') if place_only else ('LOCAL_PATHS_VALID',)
+    if response.complete is not True or response.reason not in allowed:
         return result(False, str(response.reason))
     try:
-        pick = _branches(response.pick_branches, candidate.pick_entry_seeds, 'pick')
+        pick = () if place_only else _branches(response.pick_branches, candidate.pick_entry_seeds, 'pick')
         place = _branches(response.place_branches, candidate.place_entry_seeds, 'place')
     except (TypeError, ValueError) as error:
         return result(False, 'INVALID_LOCAL_PATH_WITNESS:'+str(error))
@@ -143,7 +145,7 @@ class NativeOperationEndpointPort:
         self.client = node.create_client(self.service, '/placement_prior/check_local_paths')
         self.max_query_s, self.recorder, self.inflight = max_query_s, recorder, None
 
-    def solve(self, candidate, *, request_id, deadline, cancelled):
+    def solve(self, candidate, *, request_id, deadline, cancelled, place_only=False):
         from rclpy.serialization import serialize_message
         def refused(reason):
             return LocalEndpointEvidence(candidate.candidate_id, candidate.scenes.pick.model_hash,
@@ -159,7 +161,8 @@ class NativeOperationEndpointPort:
         budget = min(self.max_query_s, deadline-time.monotonic())
         if budget <= 0:
             return refused('CANCELLED_OR_DEADLINE')
-        query = build_local_query(candidate, service=self.service, request_id=request_id, budget_s=budget)
+        query = build_local_query(candidate, service=self.service, request_id=request_id,
+            budget_s=budget, place_only=place_only)
         if stopped():
             return refused('CANCELLED_OR_DEADLINE')
         query.budget_s = min(self.max_query_s, deadline-time.monotonic())
@@ -179,4 +182,13 @@ class NativeOperationEndpointPort:
             self.recorder('response', serialize_message(response))
         if stopped():
             return refused('CANCELLED_OR_DEADLINE')
-        return endpoint_evidence(response, query, candidate)
+        return endpoint_evidence(response, query, candidate, place_only=place_only)
+
+    def solve_place(self, candidate, *, request_id, deadline, cancelled):
+        """Independent carried placement; unused pickup is not an admission gate.
+
+        Transport and native place search are identical to whole-operation
+        endpoint solving. No pickup path is returned or certified by this view.
+        """
+        return self.solve(candidate, request_id=request_id, deadline=deadline,
+            cancelled=cancelled, place_only=True)

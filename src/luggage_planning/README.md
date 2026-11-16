@@ -1,8 +1,10 @@
 # Planning routes and module ownership
 
 The Python algorithms live under `luggage_planning/`, grouped by responsibility.
-These folders are not four interchangeable execution modes: prior and atlas are
-inputs to planning; whole-operation and segmented planning have separate entries.
+Prior and atlas are inputs to planning. Prepare/ExecuteJointOperationV2 is the
+only packing execution chain. Independent pickup/debug and read-only planning
+have explicitly separate launch entries; segmented packing is retired from the
+hardware driver.
 
 `joint_operation/pickup_recovery.py` owns the bounded node-layer pre-pick
 workflow. It consumes explicit observation-deficit probes, uses the actual
@@ -14,6 +16,8 @@ from physics spawn responses. No recovery configuration means no extra views.
 ```text
 luggage_planning/
 ├── joint_operation/    complete pick/carry/place preparation and bound execution
+├── standalone/         read-only O snapshot + native-core adapters
+├── isolated_pick/      phased independent pickup adapter, no packing strategy
 ├── placement_prior/    read-only candidate screening and snapshot evidence
 ├── routing/            segmented route production and connection strategies
 ├── atlas/              sampling, qualified proposals, graph and seed helpers
@@ -25,7 +29,9 @@ luggage_planning/
 | Whole operation | `joint_operation_prepare.launch.py`, `/joint_operation/prepare` | [joint_operation/prepare_node.py](luggage_planning/joint_operation/prepare_node.py) | `preparation`, `candidates`, `planner`, `aperture`, `certification`, `revalidation` |
 | Bound execution | `motion_planner_node.py`, prepared-operation consumer | [joint_operation/runtime.py](luggage_planning/joint_operation/runtime.py) | `runtime_ports`, `execution`, `attachment`, `actual_contact` |
 | Placement prior | `place_prior_node.py`, `/placement_prior/prepare` | [placement_prior/worker.py](luggage_planning/placement_prior/worker.py) | `core`, `snapshot`, `pick`, `local_paths`, `ranking`, `adoption` |
-| Segmented route | `trajectory_selector_node.py`, `/trajectory_selector/select_place_path_v2` | [routing/factory.py](luggage_planning/routing/factory.py) | `producer`, `direct_first`, `lattice`, `corridor_supergraph` |
+| Independent planning | `planning_diagnostics.launch.py`, retained V2 planning services | [standalone/context.py](luggage_planning/standalone/context.py) | `select`, `probe`, `place_path`, shared native ports |
+| Independent pickup | `hardware_pick.launch.py`, `hardware_pick_driver.py` | [isolated_pick/service.py](luggage_planning/isolated_pick/service.py) | phased Build; typed joint execution, DI0/retry/hold/release |
+| Frozen compatibility | explicit legacy registration only | [routing/factory.py](luggage_planning/routing/factory.py) | frozen G/fixtures; excluded from O production |
 | Atlas | builder tools and planning consumers; no independent execution service | [atlas/proposals.py](luggage_planning/atlas/proposals.py), [atlas/runtime.py](luggage_planning/atlas/runtime.py) | `model`, `wavefront`, `graph`, `seed_chain`, `frame_contracts` |
 
 ## Whole-operation route

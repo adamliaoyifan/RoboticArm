@@ -172,7 +172,10 @@ class ApertureRouter:
 
     def has_plane_witness(self, draft, candidate):
         """Independent FK check before native whole-chain certification."""
-        leg = draft.legs[3]
+        return self.has_leg_plane_witness(draft.legs[3], candidate)
+
+    def has_leg_plane_witness(self, leg, candidate):
+        """The same opening witness for a read-only independent carry leg."""
         scene = candidate.scenes.carry
         tolerance = self.model.position_tolerance_m
         initial = self._container_tool(scene, leg.knots[0].positions)

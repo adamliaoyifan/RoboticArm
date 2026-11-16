@@ -45,6 +45,35 @@ def _plan_only(context):
     return _bool_text(LaunchConfiguration("plan_only", default="false").perform(context))
 
 
+def _joint_pipeline(context):
+    return LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)=='joint_operation'
+
+
+def _pipeline_gate(context, *args, **kwargs):
+    """Reject mixed owners before any hardware/camera launch action executes."""
+    import math
+    from pathlib import Path
+    pipeline = LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)
+    if pipeline not in ('isolated_pick','joint_operation'):
+        raise ValueError('planning_pipeline must be isolated_pick or joint_operation')
+    if not _joint_pipeline(context):
+        return []
+    if _bool_text(LaunchConfiguration('frame_runtime', default='true').perform(context)):
+        raise ValueError('joint_operation cannot compose the isolated frame/driver graph; use hardware_packing.launch.py')
+    if _placement_enabled(context) or LaunchConfiguration('occupancy_backend',default='observer').perform(context)!='observer':
+        raise ValueError('joint_operation hardware owns O; disable independent placement/prior/G owners')
+    if not _bool_text(LaunchConfiguration('start_planning',default='true').perform(context)):
+        raise ValueError('joint_operation requires its single planning/execution owner')
+    folder = Path(LaunchConfiguration('operation_run_dir',default='').perform(context))
+    if not folder.is_absolute() or folder.exists():
+        raise ValueError('operation_run_dir must be absolute and fresh')
+    for name in ('collision_margin_m','vertical_collision_margin_m'):
+        value = float(LaunchConfiguration(name,default='.05').perform(context))
+        if not math.isfinite(value) or value<0:
+            raise ValueError('finite nonnegative '+name+' required')
+    return []
+
+
 def _execution_gate(context, *args, **kwargs):
     """Plan-only launch must not start the CPS hardware owner."""
     if _plan_only(context):
@@ -161,6 +190,21 @@ def _frame_runtime_params(context):
 
 def _frame_nodes(context, *args, **kwargs):
     """Planning-chain nodes with the frame runtime parameters attached."""
+    if _joint_pipeline(context):
+        from luggage_description.xacro_robot_with_scene_base import expand_and_patch
+        from luggage_planning.deploy.hardware_packing_launch import packing_nodes
+        scene = LaunchConfiguration('scene_tf_config').perform(context)
+        xml,_ = expand_and_patch(os.path.join(get_package_share_directory('luggage_description'),
+            'urdf','elfin_s20_with_camera.urdf.xacro'),config_path=scene,xacro_args=[])
+        with open(os.path.join(get_package_share_directory('elfin_moveit_config'),'config','kinematics.yaml')) as stream:
+            kinematics = dict(robot_description_kinematics=yaml.safe_load(stream))
+        return packing_nodes(scene=scene,robot_xml=xml,semantic_xml=_semantic_srdf()['robot_description_semantic'],
+            kinematics=kinematics,run_dir=LaunchConfiguration('operation_run_dir').perform(context),
+            observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
+                or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
+            vacuum_backend='stub' if _plan_only(context) else 'hardware',
+            collision_margin_m=float(LaunchConfiguration('collision_margin_m').perform(context)),
+            vertical_collision_margin_m=float(LaunchConfiguration('vertical_collision_margin_m').perform(context)))
     frame = _frame_runtime_params(context)
     legacy = not bool(frame.get('frame_runtime', False))
     standalone = {}
@@ -223,8 +267,9 @@ def _frame_nodes(context, *args, **kwargs):
                 "acceleration_scaling": 0.6,
                 "fjt_action": "/elfin_arm_controller/follow_joint_trajectory",
                 "enable_legacy_interfaces": legacy,
+                **standalone,
                 **frame,
-            }],
+            }, _robot_description(LaunchConfiguration("scene_tf_config")), _semantic_srdf()],
             condition=start_planning_of(context),
         ),
         Node(
@@ -300,12 +345,15 @@ def _placement_service_nodes(context, *args, **kwargs):
         atlas=LaunchConfiguration("atlas_runtime_config"),
         poses=LaunchConfiguration("robot_poses_config"),
         owner=owner,
+        model_parameters=(_robot_description(LaunchConfiguration('scene_tf_config')), _semantic_srdf()),
         observer_input_mode=LaunchConfiguration('observer_input_mode', default='service').perform(context),
         observer_cloud_topic=LaunchConfiguration('observer_cloud_topic', default='').perform(context),
         observer_optical_frame=LaunchConfiguration('observer_optical_frame', default='').perform(context))
 
 
 def _certification_nodes(context, *args, **kwargs):
+    if _joint_pipeline(context):
+        return []  # The packing composition owns these exact same backends.
     if not _bool_text(LaunchConfiguration("start_planning").perform(context)):
         return []
     model = [_robot_description(LaunchConfiguration('scene_tf_config')),
@@ -543,6 +591,10 @@ def _launch_description():
                     "values in robot_poses_config."
                 ),
             ),
+            DeclareLaunchArgument('planning_pipeline',default_value='isolated_pick'),
+            DeclareLaunchArgument('operation_run_dir',default_value=''),
+            DeclareLaunchArgument('collision_margin_m',default_value='.05'),
+            DeclareLaunchArgument('vertical_collision_margin_m',default_value='.05'),
             DeclareLaunchArgument("use_rviz", default_value="false"),
             DeclareLaunchArgument("use_moveit", default_value="true"),
             DeclareLaunchArgument(
@@ -670,6 +722,7 @@ def _launch_description():
             # ST09-PD: resolve the deploy profile before any node starts;
             # a missing/ambiguous/sim-named/hash-mismatched asset fails
             # the whole launch instead of starting on the wrong cell.
+            OpaqueFunction(function=_pipeline_gate),
             OpaqueFunction(function=_deploy_profile_gate),
             OpaqueFunction(function=_execution_gate),
             IncludeLaunchDescription(

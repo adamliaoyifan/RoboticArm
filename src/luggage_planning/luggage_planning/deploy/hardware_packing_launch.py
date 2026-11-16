@@ -1,0 +1,73 @@
+"""Explicit O/Depth real-cell packing composition; no startup motion.
+
+The physical executor, MoveIt, TF and measured perception are supplied by the
+existing hardware bringup. This module replaces its independent pick planners
+with the complete-operation owner. Initialization remains an explicit measured
+or operator event, never an invented empty map at launch.
+"""
+import json
+from pathlib import Path
+
+from launch_ros.actions import Node
+from scipy.spatial.transform import Rotation
+
+from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
+from luggage_description.runtime_identity import scene_revision_from_path
+from luggage_mapping.configuration import owner_configuration
+from luggage_mapping.composition import observer_node_kwargs
+
+
+def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
+                  observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m):
+    folder = Path(run_dir)
+    if not folder.is_absolute() or folder.exists():
+        raise ValueError('HARDWARE_PACKING_REQUIRES_FRESH_ABSOLUTE_RUN_DIRECTORY')
+    if vacuum_backend not in ('hardware','stub'):
+        raise ValueError('EXPLICIT_HARDWARE_OR_PLAN_ONLY_VACUUM_REQUIRED')
+    from luggage_planning.joint_operation.certification import EndpointModel
+    model = EndpointModel(robot_xml,semantic_xml,position_tolerance_m=.002,orientation_tolerance_rad=.02)
+    config = load_scene_tf_config(scene)
+    xyz,rpy = world_transform(config,'container_link')
+    revision = scene_revision_from_path(scene)
+    folder.mkdir(parents=True)
+    owner = owner_configuration(backend='observer',scene=scene,observer_config=observer_config,
+        artifact_root=folder/'map_owner')
+    common = dict(use_sim_time=False,frame_runtime=False,frame_scene_revision=revision,
+        robot_description=robot_xml,robot_description_semantic=semantic_xml,scene_tf_config=scene,
+        container_translation=list(xyz),container_quaternion_xyzw=Rotation.from_euler('xyz',rpy).as_quat().tolist(),
+        map_backend='observer',map_static_environment=True,
+        observer_geometry_file=owner.geometry_file,observer_config_file=owner.observer_config_file,
+        collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m,
+        enable_legacy_interfaces=False)
+    receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
+        model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
+        map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
+            geometry_file=owner.geometry_file,config_file=owner.observer_config_file),
+        input_sources=['rgbd'],motion_owners=['motion_planner'],
+        production_services=['/joint_operation/prepare','/joint_operation/execute'],
+        startup_authorizes_motion=False,initialization='external_explicit_event',
+        collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
+        independent_pick_services=False,legacy_interfaces=False)
+    (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    nodes = [Node(**observer_node_kwargs(owner,use_sim_time=False,sources='rgbd')),
+        Node(package='luggage_perception',executable='observer_depth_node.py',name='observer_depth',
+            output='screen',parameters=[dict(use_sim_time=False)],
+            remappings=[('/luggage/observation/optical_points','/luggage/observation/optical_points_unmasked')]),
+        Node(package='luggage_perception',executable='observer_self_mask_node',name='observer_self_mask',
+            output='screen',parameters=[dict(use_sim_time=False,robot_description=robot_xml,
+                robot_description_semantic=semantic_xml,require_payload_mask_barrier=True)]),
+        Node(package='luggage_planning',executable='scene_manager_node.py',name='scene_manager',
+            output='screen',parameters=[common,dict(world_frame='world',pickup_object_id='pickup_box',auto_sync=True)]),
+        Node(package='luggage_planning',executable='vacuum_controller_node.py',name='vacuum_controller',
+            output='screen',parameters=[common,dict(backend=vacuum_backend,observer_payload_mask_barrier=True)]),
+        Node(package='luggage_planning',executable='motion_planner_node.py',name='motion_planner',output='screen',
+            parameters=[common,kinematics,dict(enable_joint_operation=True,
+                operation_state_file=str(folder/'operation_state.json'),operation_evidence_dir=str(folder/'execution'))]),
+        Node(package='luggage_planning',executable='joint_operation_prepare_node.py',name='joint_operation_prepare',
+            output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'))])]
+    for executable,name in (('grasp_local_check_node','grasp_local_check'),
+                            ('snapshot_joint_path_node','snapshot_joint_path'),
+                            ('validate_route_node','validate_route_v2')):
+        nodes.append(Node(package='luggage_planning',executable=executable,name=name,output='screen',
+            parameters=[common,kinematics]))
+    return nodes

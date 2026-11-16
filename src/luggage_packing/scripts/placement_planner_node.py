@@ -330,6 +330,13 @@ class PlacementPlannerNode(Node):
         self.declare_parameter("volume_observer_resolution", 0.0)
         self.declare_parameter("volume_observer_geometry_file", "")
         self.declare_parameter("volume_observer_config_file", "")
+        self.declare_parameter('collision_margin_m', .05)
+        self.declare_parameter('vertical_collision_margin_m', float(self.get_parameter('collision_margin_m').value))
+        self._collision_margin_xyz = (float(self.get_parameter('collision_margin_m').value),
+            float(self.get_parameter('collision_margin_m').value),
+            float(self.get_parameter('vertical_collision_margin_m').value))
+        if any(not math.isfinite(v) or v < 0 for v in self._collision_margin_xyz):
+            raise ValueError('FINITE_NONNEGATIVE_COLLISION_POLICY_REQUIRED')
         self.declare_parameter("volume_operation_timeout_s", 20.0)
         self.declare_parameter("volume_service_timeout_s", 2.0)
         # Both production backends require a complete native surface+volume
@@ -1259,7 +1266,7 @@ class PlacementPlannerNode(Node):
         try:
             from luggage_description.payload_geometry.transport import geometry_from_message
             from luggage_packing.attachment_geometry_adapter import placement_geometry
-            from luggage_mapping.source import map_source_from_message, map_source_to_message
+            from luggage_mapping.source import map_source_from_message, map_source_to_message, same_planning_content
             from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
             wire = getattr(request,'geometry',None)
             if wire is not None and wire.geometry_digest:
@@ -1267,9 +1274,9 @@ class PlacementPlannerNode(Node):
                 if geometry.measured_dimensions_wdh != tuple(size):
                     raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
                 source = map_source_from_message(request.map_source)
-                if source is None or source != self._compute_source:
+                if not same_planning_content(source, self._compute_source):
                     raise ValueError('PLACEMENT_MAP_SOURCE_MISMATCH')
-                response.map_source = map_source_to_message(source)
+                response.map_source = map_source_to_message(self._compute_source)
                 response.geometry_digest = geometry.digest()
                 response.release_gap_m = PLACE_RELEASE_GAP_M
             elif not getattr(self,'_allow_unbound_geometry',False):
@@ -1316,7 +1323,8 @@ class PlacementPlannerNode(Node):
             atlas_annotate=self._atlas_hook(size),
             volume_verifier=volume_verifier,
             geometry=placement_geometry(geometry) if geometry is not None else None,
-            release_gap_m=PLACE_RELEASE_GAP_M if geometry is not None else 0.)
+            release_gap_m=PLACE_RELEASE_GAP_M if geometry is not None else 0.,
+            obstacle_margin_xyz=getattr(self,'_collision_margin_xyz',(0.,0.,0.)))
         response.resulting_map_revision = int(
             surface.get("map_revision") or 0)
         if not result["success"]:

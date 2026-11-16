@@ -38,3 +38,18 @@ Implementing approved S0-S5 on `refactor/packing-call-route-consolidation-202611
   refusal and unloaded-only retreat certification. Build/driver migration and
   shared native initial-support treatment are now under implementation/test.
 - build02 in progress to regenerate phased Build/IK type support.
+
+## Progress 2026-11-16: shared services and observed baseline
+
+- build04 one complete-model O/Depth run: THREE_BOX_PASS, all COMPLETE/terminal,
+  no payload retained; autonomous third-box stacking. Owned stack stopped and
+  residual list empty. See `three_box01/audit.json`; physical coverage separately
+  reported, no hardware qualification or perception tuning.
+- Shared read-only context/payload/planner now under `standalone/`; Select/Probe
+  use whole-operation native ports and complete O provenance. Build reuses it.
+- Explicit hardware packing / isolated pick / diagnostic compositions; no
+  PlanMotionV2 registration in production or read-only diagnostics.
+- Shared-service selection 273 tests passed; planner-core selection 8 passed.
+  Failed intermediate fixture/import runs preserved under `offline/`.
+- build05 passed, new Select/Probe type support regenerated. Later source edits
+  need another stable build. G2/R1/R2 and final integration remain open.

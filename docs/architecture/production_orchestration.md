@@ -792,6 +792,37 @@ world lifetime; this campaign has three, with no unlimited-run cleanup claim.
 
 ## Isolated pickup and compatibility endpoints
 
+The real-cell packing entry is `hardware_packing.launch.py`; the simulation
+default is the joint-operation profile. Both expose Prepare/Execute as the only
+packing execution chain. Their motion owner does not register PlanMotionV2 or
+ProbeMotionSegmentV2. `hardware_pick.launch.py` remains an isolated pick/debug
+composition. `planning_diagnostics.launch.py` provides read-only Compute,
+Select, Build and Probe against an existing O/complete scene and exposes no
+execution action. Mixing whole-operation, legacy and diagnostics-only execution
+flags rejects before action registration. Launching a profile never dispatches
+a task, initializes an empty ULD or authorizes vacuum changes.
+
+The hardware packing entry reuses calibrated bringup, MoveIt and measured
+perception. Its O owner consumes self-masked Depth rays. It records exact model,
+scene, collision policy, owner files and native resolution in a fresh run
+directory. It does not start G, Livox, an independent selector or a waypoint
+packing owner. Hardware qualification and real ULD acquisition remain separate
+from no-motion launch validation.
+
+Independent O Select and Probe capture through `standalone.context` and use the
+same complete-scene native IK, local endpoint, aperture, timing and sampled
+certification ports as whole-operation planning. Select has a bound
+OperationMapSource, AttachmentGeometry and redundant-field crosschecks; it
+returns certified carry/release/hypothetical-retreat legs and no release event
+authority. Probe certifies a joint path or plans one typed pose/Cartesian target
+in the captured scene. Actual attachment geometry is mandatory when loaded.
+Neither adapter changes the live scene, occupancy, vacuum or controller.
+
+Repeated observations of the same planning content may change observation ID
+and acquisition time without invalidating a source binding. This comparison
+does not refresh the original evidence age. Content, epoch, configuration,
+validity generation and initialization identity remain part of admission.
+
 Packing production uses `PrepareJointOperationV2` then
 `ExecuteJointOperationV2`. The production simulation profile is also the bare
 simulation launch's default profile; a fresh explicit evidence directory is

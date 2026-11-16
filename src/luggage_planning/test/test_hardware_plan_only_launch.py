@@ -121,7 +121,8 @@ def test_certifier_receives_exact_planning_model(monkeypatch):
     monkeypatch.setattr(module,'_semantic_srdf',lambda: {'robot_description_semantic':'exact-srdf'})
     node=module._certification_nodes(context)[0]
     assert node['executable']=='validate_route_node'
-    assert node['parameters']==[{'robot_description':'exact-urdf'},
+    assert node['parameters'][:3]==[{'robot_description':'exact-urdf'},
         {'robot_description_semantic':'exact-srdf'},{'use_sim_time':False}]
+    assert node['parameters'][3]['robot_description_kinematics']['elfin_arm']['kinematics_solver']
     context.launch_configurations['start_planning']='false'
     assert module._certification_nodes(context)==[]
