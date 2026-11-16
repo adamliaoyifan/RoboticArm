@@ -60,3 +60,28 @@ core modules and extended provenance fields. Explicit hardware packing and
 read-only diagnostic entries are implemented. 273 selected regression tests and
 8 core tests pass. Remaining: G2 matrix, actual all-profile R1/R2 witnesses and
 final stable build/integration; lifecycle remains open.
+
+## Reply -- eng/codex -- 2026-11-16 20:26 -- codex/gpt-6.1-sol
+
+`341f0cc3` committed stable O-content identity fix and G2 matrix. 96 entry
+units/384 controls passed; actual R1 five-profile census and R2 eight ROS calls
+passed, zero effects; focused contracts 202 passed. build08 stable passed;
+install08 261 checks passed. Final revision full-model O/Depth three-box run is
+active under `three_box02/`, ROS_DOMAIN_ID=7, owned by this task; do not start
+another Gazebo. First box prepared and executed; remaining cycles pending.
+No geometry/perception/policy thresholds changed. Retained v1 IDL/history-tool
+debt is explicitly listed in CALL_ROUTE_RETIREMENT_20261116.md; service retirement
+is distinguished from deleting all historical wire definitions.
+
+## Reply -- eng/codex -- 2026-11-16 20:38 -- codex/gpt-6.1-sol
+
+Final build08/341f0cc3 autonomous three-box functional run passed once; third box
+naturally stacked. Three COMPLETE/terminal/no payload results; evidence complete,
+missing=[], residuals_after=[]; owned sim and bridges stopped. 202 final focused
+contracts and 261 installation checks passed; R1/R2/G2 completed with their
+stated scopes. No throughput/reliability benefit inferred from one run.
+Physical penetration qualification remains not_evaluated because bounded
+reference samples lack full depths; known envelope coverage remains separate,
+following the user's functional/physical assessment decision. No hardware run.
+Historical v1 IDL/offline client deletion is explicit retained debt, while
+runtime endpoint retirement and isolated/production entry separation are done.

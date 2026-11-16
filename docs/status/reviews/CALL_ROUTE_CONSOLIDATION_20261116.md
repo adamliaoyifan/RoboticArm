@@ -2,7 +2,10 @@
 
 Branch: `refactor/packing-call-route-consolidation-20261116`.
 Approved plan: `faef8b36`. Scope: O + Depth; G remains frozen.
-This is a progress record, not a declaration that S0–S5 all passed.
+Implementation and O/Depth three-box functional regression are complete at
+`341f0cc3` / build08. This is not a claim of hardware qualification, complete
+physical penetration measurement, Atlas efficacy or deletion of every old IDL.
+Current interface/retirement inventory: `CALL_ROUTE_RETIREMENT_20261116.md`.
 
 ## Implemented
 
@@ -61,7 +64,7 @@ branch does not establish the requested enclosure is wholly inside the usable
 hull. No further relaxation was applied. These cases must stay visible when
 judging how strict the placement contract should be.
 
-## Still open
+## Historical open items before shared-service completion
 
 - Independent Select/Probe adapters have not yet completed the shared O/core
   migration and their full legal/mismatched-input runtime matrix.
@@ -156,3 +159,63 @@ integration/install checks. The implementation task remains open.
 - Read-only O Select rejects legacy instance/generation claims it cannot
   authenticate, validates actual attached geometry, and honors excluded path
   hashes. This does not create execution permission.
+
+
+## Final functional result: build08 / 341f0cc3
+
+`three_box02/manifest.json`: THREE_BOX_PASS, capture_complete=true,
+replay_possible=true, missing=[], residuals_after=[]. The driver ran once on the
+final stable artifact; the preceding build04 result is separate. All three
+returned COMPLETE / OBSERVED_OPERATION_COMPLETE / motion_terminal=true /
+may_have_payload=false. Final operation_state.active is null. Owned Gazebo and
+bridges are stopped; the final process census is empty.
+
+| Box | Measured W×D×H, m | Nominal settled centre, container absolute m | Prepare wall s | Execute wall s |
+|---|---|---|---:|---:|
+|1|0.49524×0.36917×0.24716|(0.005, 0.005, 0.65358)|35.34|231.23|
+|2|0.49567×0.36478×0.24716|(0.005, -0.495, 0.65358)|59.83|147.51|
+|3|0.49561×0.36908×0.24716|(0.165, -0.475, 0.91358)|43.45|224.39|
+
+The third box naturally used higher support; no explicit stacking task was
+sent. Exact nominal targets are distinct from measured settled poses. The
+reference includes third-body / second-box upper-rim contacts, two floor-level
+ULD/body contact pairs, and pickup-platform support. No arm contact pair was
+recorded. Reference captures all observed pair/phase occurrences and bounded
+coordinate examples, not full penetration depths: physical penetration
+qualification is **not_evaluated**, not silently assigned zero. The prior
+planning-envelope coverage issue stays recorded, without estimator tuning or a
+relaxed acceptance threshold. This follows the user's functional/physical
+separate-assessment decision; functional success is not hardware clearance.
+
+### Acceptance accounting
+
+| Gate | Evidence / actual scope |
+|---|---|
+|G1|16 complete transforms and transport/owner identity tests; shared-geometry regression 91 passed|
+|G2|96 actual entry units passed; 384 safe/wall comparisons, 64 task-layer applicability exclusions explicit|
+|G3|Independent hull/occupied/free/physical-support controls passed in bound-admission selection|
+|G4|63 archived native requests once each; exact reconstructed enclosure, zero local branch-count changes|
+|R1|Five actual installed endpoint profiles passed; final production graph also has one clock and no v1/single-segment fallback|
+|R2|Eight actual ROS calls passed against real O fixture owner and native core; no controller/vacuum effects|
+|R3|Phased incoming/exit/retry, DI0 refusal, holding and explicit release behavioral regressions passed; no hardware claim|
+|M1|Content/provenance, refresh/reset and unknown-space regressions passed; actual independent-read digest bug preserved and fixed|
+|I1|Stable build08 with changed_inputs=[]; 261 installed path/schema/resource checks passed; prior stale schema/fixture failures retained|
+|E1 functional|Final artifact autonomous three-box pass, all terminal/no payload, complete evidence and teardown|
+|E1 physical penetration / hardware|not_evaluated; bounded contact reference and known enclosure issue reported separately|
+
+Final focused contracts: 202 passed. These overlap earlier selections and are
+not summed. One functional run does not estimate per-box production reliability
+or prove throughput/capacity gains. No Policy score, Atlas sampling, perception
+estimator, uncertainty growth or release height was tuned.
+
+### Remaining explicitly retained work
+
+- Delete/retire old offline tool clients and legacy message-decoding fixtures
+  before physically deleting v1 Build/Select IDL. Runtime service retirement is
+  complete; historical source/IDL deletion is not. Exact paths are in the
+  retirement report, not hidden as production traffic.
+- Full physical penetration/coverage assessment and real-cell acceptance remain
+  separate; no real arm movement was performed. The hardware launch was checked
+  without starting hardware or publishing actuator commands.
+- G remains frozen; Livox-only/mixed, Atlas efficacy and depth/height policy
+  tuning remain deferred by user scope.

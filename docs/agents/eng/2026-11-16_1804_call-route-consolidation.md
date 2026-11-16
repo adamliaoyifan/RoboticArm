@@ -4,7 +4,7 @@
 - agent: codex
 - model: gpt-6.1-sol
 - cli: codex
-- status: open
+- status: done
 
 ## Summary
 
@@ -64,3 +64,20 @@ assembly tests, preserving acquisition age and all actual content changes.
 No geometry, perception or policy tuning. Original product/harness failures
 are retained, with different causes distinguished in the progress report.
 Fresh stable build/install and final-revision three-box integration remain.
+
+
+## Final result 2026-11-16 20:38
+
+Source `341f0cc3` / stable build08: final autonomous O/Depth three-box functional
+regression passed once, third box naturally stacked. Three COMPLETE terminal
+results, no payload retained, active operation null; capture complete, no
+missing evidence, residuals empty; owned sim stopped. Install08 261 passed.
+Final focused contracts 202 passed; G2 96 units, R1 five profiles, R2 eight actual
+ROS calls. Counts overlap and are not reliability estimates.
+
+Physical penetration qualification is not_evaluated: retained pair/phase
+occurrences and bounded coordinate examples do not provide full penetration
+depths. Known enclosure coverage remains recorded. No arm contact pair was
+recorded, no hardware movement or perception/policy/margin tuning performed.
+Legacy service registrations retired; historical IDL/offline tool deletion is
+explicit remaining debt. See the final progress and retirement reports.
