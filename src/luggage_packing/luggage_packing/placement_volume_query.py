@@ -40,6 +40,7 @@ class KnownFreeVolume:
                 active = np.asarray(active, dtype=bool).reshape(states.shape)
             self.unknown = self._prefix(~active | ((states != 1) & (states != 2)))
             self.occupied = self._prefix(active & (states == 2))
+            self.states, self.active = states, active
             self.error = None
         except (KeyError, TypeError, ValueError, OverflowError):
             return
@@ -84,6 +85,39 @@ class KnownFreeVolume:
             return REASON_VOLUME_UNKNOWN
         if self._count(self.occupied, lower, upper):
             return REASON_VOLUME_OCCUPIED
+        return None
+
+    def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
+        """Check exactly overlapping source voxels, preserving unknown space.
+
+        The supplied obstacle margin is the same O representation margin used
+        by the scene builder. The attachment dimensions are already grown.
+        """
+        from luggage_packing.placement_geometry import boxes_overlap
+        if self.error: return self.error
+        center, half = np.asarray(center), np.asarray(dimensions)/2
+        axes, margin = np.asarray(axes), np.asarray(obstacle_margin_xyz)
+        if (margin.shape!=(3,) or np.any(margin<0) or not np.isfinite(margin).all()):
+            raise ValueError('NONNEGATIVE_OBSTACLE_MARGIN_REQUIRED')
+        projected = np.abs(axes)@half
+        grid_end = np.asarray(self.origin)+np.asarray(self.dimensions)*self.resolution
+        if np.any(center-projected<np.asarray(self.origin)-1e-9) or np.any(center+projected>grid_end+1e-9):
+            return REASON_VOLUME_UNVERIFIED
+        low = np.maximum(0,np.floor((center-projected-margin-self.origin)/self.resolution+1e-9).astype(int))
+        high = np.minimum(self.dimensions,np.ceil((center+projected+margin-self.origin)/self.resolution-1e-9).astype(int))
+        x0,y0,z0=low; x1,y1,z1=high
+        states = self.states[z0:z1,y0:y1,x0:x1]
+        active = self.active[z0:z1,y0:y1,x0:x1]
+        zz,yy,xx = np.nonzero(~active | (states!=1))
+        if not len(xx):return None
+        # Unknown space is not padded; only occupied obstacles use O margins.
+        occupied = active[zz,yy,xx] & (states[zz,yy,xx]==2)
+        centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
+        for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
+                (occupied,margin,REASON_VOLUME_OCCUPIED)):
+            if boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
+                    center,dimensions,axes).any():
+                return reason
         return None
 
 

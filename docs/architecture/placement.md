@@ -64,6 +64,29 @@ Hard rules:
 
 ## Candidate generation (live Humble)
 
+### Bound attachment admission (call-route consolidation)
+
+The packing production owner is `PrepareJointOperationV2` followed by
+`ExecuteJointOperationV2`. Independent V2 placement and motion tools consume
+the same admission core and do not authorize another packing execution route.
+
+For a concrete grasp, `AttachmentGeometry` is the sole uncertainty owner.
+Packing consumes a read-only geometry view containing measured dimensions,
+the complete box-to-envelope transform, conservative dimensions and digest;
+it never applies growth again. Nominal centers are always container-absolute.
+At the settled pose, measured dimensions determine support and physical
+nonpenetration. At the release pose (the configured release gap above the
+settled pose), the complete conservative oriented box must fit the hull and
+known-free volume. This phase distinction was confirmed by the user on
+2026-11-16; downward uncertainty is not a physical support footprint.
+
+Nominal search results are proposals until the actual grasp geometry has
+passed this admission. An envelope bound to a provisional centered grasp
+cannot exclude an eccentric grasp. Proposal truncation cannot be presented
+as exhaustive geometry search. Full carried-arm motion, aperture transit and
+retreat still require the shared trajectory certification. The same geometry
+and snapshot binding applies during map refresh and before release.
+
 `generate_candidates` slides an axis-aligned footprint over the
 container-local 2.5D height map:
 

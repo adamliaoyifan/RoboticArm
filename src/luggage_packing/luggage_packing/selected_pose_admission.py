@@ -15,7 +15,8 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 
 
 class SelectedPoseAdmission:
-    def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=()):
+    def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
+                 geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
         self.surface, self.size = surface, tuple(map(float, box_size))
         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
             raise ValueError('positive finite box dimensions required')
@@ -26,6 +27,10 @@ class SelectedPoseAdmission:
         self.volume, self.placed = volume_verifier, tuple(placed_aabbs)
         self.support = HorizontalContactSupport(surface)
         self.origin_xy_container = self.support.origin_xy_container
+        self.geometry, self.release_gap_m = geometry, release_gap_m
+        self.obstacle_margin_xyz = tuple(obstacle_margin_xyz)
+        if geometry is not None and geometry.measured_dimensions_wdh != self.size:
+            raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
 
     def candidate(self, center, yaw):
         center = tuple(map(float, center))
@@ -85,6 +90,23 @@ class SelectedPoseAdmission:
         try:
             if detail is not None:
                 detail['volume_checked'] = True
-            return self.volume(candidate)
+            reason = self.volume(candidate)
+            if reason or self.geometry is None:return reason
+            from luggage_packing.placement_geometry import box_corners
+            from luggage_description.container_geometry import contains_point
+            yaw = candidate['heading_theta']
+            center, axes = self.geometry.at_release(center,
+                (0.,0.,math.sin(yaw/2),math.cos(yaw/2)),self.release_gap_m)
+            if detail is not None:
+                detail.update(geometry_digest=self.geometry.geometry_digest,
+                    release_conservative_center_container=center.tolist(),
+                    conservative_dimensions_wdh=list(self.geometry.conservative_dimensions_wdh),
+                    release_gap_m=self.release_gap_m)
+            if not all(contains_point(self.hull,p) for p in box_corners(center,
+                    self.geometry.conservative_dimensions_wdh,axes)):
+                return 'release_envelope_outside_hull'
+            reason = self.volume.oriented_box(center,self.geometry.conservative_dimensions_wdh,axes,
+                obstacle_margin_xyz=self.obstacle_margin_xyz)
+            return 'release_envelope_'+reason if reason else None
         except Exception:
             return 'volume_evidence_unavailable'

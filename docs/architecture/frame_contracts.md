@@ -468,10 +468,15 @@ and orientation, policy provenance and digests. Nominal fields never become
 inflated fields. Missing or mismatched geometry is a named refusal at executable
 selection admission. No online physics/reference size enters this construction.
 
+Canonical geometry, limits, digest helpers and rigid transforms now live in
+`luggage_description.payload_geometry`, below both planning and packing.
+Historical planning imports re-export the same objects, never copies.
+
 The scene attach and route consumers use that frozen output. Selector/provider
 must not load tolerance configuration or rebuild envelopes. Capacity generation
-receives conservative dimensions; its conservative-centre targets are converted
-back to nominal box targets by an Attachment adapter. Inputs and shared message
+uses measured dimensions for settled support and the frozen conservative full
+pose for release-volume admission. Outputs remain nominal box targets; an
+enclosure center is never returned as a nominal center. Inputs and shared message
 objects must not be mutated; each converted target is a fresh output. Envelope
 +Z is represented parallel to nominal box +Z (equivalent cuboid axis signs), so
 an upright packing target cannot flip the nominal box. All geometry stays frozen
