@@ -1,0 +1,72 @@
+# Call-route consolidation: measured progress
+
+Branch: `refactor/packing-call-route-consolidation-20261116`.
+Approved plan: `faef8b36`. Scope: O + Depth; G remains frozen.
+This is a progress record, not a declaration that S0–S5 all passed.
+
+## Implemented
+
+- `cffc2c23`: shared ROS-free AttachmentGeometry below planning and packing;
+  compatibility imports preserve exact class identity and geometry digests.
+- `a2fdf8ce`: actual-grasp release-enclosure admission on the pinned O volume,
+  measured settled support, and geometry/map binding in ComputePlacementV2.
+- `299bd2b6`: phased independent pickup, actual attached exit, certified retry
+  joint motion, explicit release/holding, and legacy endpoint registration gates.
+  The old G-only unloaded pickup certifier was removed from the waypoint node.
+
+No geometry inflation magnitude, release gap, policy score, Atlas sampling or
+perception estimator was tuned. No simulated measurements are declared hardware
+accuracy bounds. Independent pickup cannot start a second packing orchestrator.
+
+## Completed measurements
+
+- Shared geometry/transport: 91 tests passed.
+- Selected bound-admission/map-refresh/query regression: 82 tests passed.
+- Preparation/entry regression: 119 tests passed.
+- Phased pickup and related regression: 176 tests + 79 subtests passed.
+  Counts overlap where files occur in multiple selections; do not sum them.
+- build03: full production closure passed, no inputs changed during build.
+- install03: 247 installed-runtime checks passed. New Build/IK generated fields
+  and isolated planner imports were also checked from the installed prefix.
+- One archived full deployment-model attached departure: actual native IK and
+  timed certification passed in 3.38 s, with the existing scoped initial-support
+  departure rule. No live map, controller, or hardware success is claimed.
+
+Evidence root: `docs/status/evidence/call_route_consolidation/20261116/`.
+
+## Frozen deep-placement replay (G4)
+
+Each of 63 diagnosis03 cases ran once. diagnosis02 was excluded. Original
+request bytes, rebuilt owner geometry, reconstructed O lease pages, response
+bytes, individual old/new admission and native diagnostics are preserved in
+`deep_replay01/`. All reconstructed envelopes agree with the original requests
+within 1e-9; no geometry was shrunk or re-inflated. No native branch count changed.
+
+| Box | Cases | Old nominal admission accepted | New admission accepted | Release enclosure outside hull | Enclosure overlaps O occupancy | Native local place branches exist |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 21 | 21 | 5 | 16 | 0 | 9 |
+| 2 | 21 | 21 | 1 | 20 | 0 | 1 |
+| 3 | 21 | 21 | 1 | 16 | 4 | 1 |
+
+The three original09 successful controls remain admitted and locally feasible.
+The 52 hull rejections and 4 occupied-volume rejections now happen before local
+route search. This is a measured change in admission, not a measured throughput
+or packing-capacity improvement. All 52 original native local failures remain
+failures; IK misses are not relabelled as proven geometric unreachability.
+
+Four box1 omitted cases have native local branches but fail the complete release
+hull predicate. They are explicitly retained for review:
+`box1_omitted02_contact0/1`, `box1_omitted03_contact0/1`. A local collision-free
+branch does not establish the requested enclosure is wholly inside the usable
+hull. No further relaxation was applied. These cases must stay visible when
+judging how strict the placement contract should be.
+
+## Still open
+
+- Independent Select/Probe adapters have not yet completed the shared O/core
+  migration and their full legal/mismatched-input runtime matrix.
+- Complete G2 cross-entry matrix and R1 live route census remain to finish.
+- Full-model observed three-box integration of this revision is pending.
+- Frozen G and old offline fixtures retain some legacy IDL/import dependencies;
+  they are not proof of production endpoint registration or G certification.
+- No hardware movement or hardware migration acceptance has been performed.

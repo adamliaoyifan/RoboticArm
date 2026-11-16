@@ -129,6 +129,18 @@ public:
       if (i) detail << ',';
       detail << contact_samples_[i];
     }
+    detail << "],\"phase_counts\":{";
+    bool first_phase=true;
+    for (const auto& item : phase_counts_) {
+      if (!first_phase) detail << ',';
+      first_phase=false;
+      detail << std::quoted(item.first) << ":" << item.second;
+    }
+    detail << "}" << ",\"seed_outcomes\":[";
+    for (size_t i=0;i<seed_outcomes_.size();++i) {
+      if (i) detail << ',';
+      detail << std::quoted(seed_outcomes_[i]);
+    }
     detail << "]}";
     res.diagnostics_json = detail.str();
   }
@@ -147,10 +159,13 @@ private:
     state.update();
   }
   bool valid(State &state) {
-    if (expired() || !state.satisfiesBounds(group_))
+    if (expired() || !state.satisfiesBounds(group_)) {
+      ++phase_counts_[phase_+".expired_or_bounds"];
       return false;
+    }
     state.update();
     ++checks_;
+    ++phase_counts_[phase_+".checks"];
     auto acm = scene_.getAllowedCollisionMatrix();
     if (phase_=="pick_departure" && departure_) {
       const auto& tool=state.getGlobalLinkTransform(tcp_);
@@ -167,12 +182,14 @@ private:
     scene_.checkCollision(q, r, state, acm);
     if (r.collision) {
       ++collisions_;
+      ++phase_counts_[phase_+".collision_rejections"];
       if (!r.contacts.empty())
         last_contact_ = r.contacts.begin()->first.first + " / " +
                         r.contacts.begin()->first.second;
       if (!r.contacts.empty() && !r.contacts.begin()->second.empty() &&
-          contact_samples_.size()<12 &&
+          phase_sample_counts_[phase_]<12 &&
           sampled_contacts_.insert(phase_+":"+last_contact_).second) {
+        ++phase_sample_counts_[phase_];
         const auto &contact=r.contacts.begin()->second.front();
         std::vector<double> joints;
         state.copyJointGroupPositions(group_,joints);
@@ -194,6 +211,7 @@ private:
     if (expired())
       return false;
     ++ik_;
+    ++phase_counts_[phase_+".ik_attempts"];
     std::vector<double> reference;
     state.copyJointGroupPositions(group_,reference);
     auto cb = [this,&reference](State *s, const moveit::core::JointModelGroup *g,
@@ -202,8 +220,10 @@ private:
       return luggage_planning::selectNearestIKWinding(*s,g,reference) && valid(*s);
     };
     if (!state.setFromIK(group_, target, tcp_->getName(),
-                         std::min(.05, req_.budget_s - elapsed()), cb))
+                         std::min(.05, req_.budget_s - elapsed()), cb)) {
+      ++phase_counts_[phase_+".ik_failed"];
       return false;
+    }
     if (!luggage_planning::selectNearestIKWinding(state,group_,reference)) return false;
     state.update();
     auto actual = state.getGlobalLinkTransform(tcp_);
@@ -248,6 +268,7 @@ private:
         delta = std::max(delta, std::abs(a[j] - b[j]));
       if (delta > .15) {
         ++jumps_;
+        ++phase_counts_[phase_+".joint_jump"];
         return false;
       }
       int steps = std::max(1, static_cast<int>(std::ceil(delta / .01)));
@@ -300,17 +321,23 @@ private:
         state.update();
       }
       phase_=incoming_carrying ? "place_entry" : "pick_entry";
-      if (!solve(state, entry))
+      if (!solve(state, entry)) {
+        seed_outcomes_.push_back(phase_+":"+std::to_string(seed)+":IK_FAILED");
         continue;
+      }
       luggage_msgs::msg::GraspLocalBranch branch;
       branch.seed_index = seed;
       phase_=incoming_carrying ? "place_contact" : "pick_contact";
-      if (!path(state, contact, branch.incoming))
+      if (!path(state, contact, branch.incoming)) {
+        seed_outcomes_.push_back(phase_+":"+std::to_string(seed)+":PATH_FAILED");
         continue;
+      }
       payload(state, box, !incoming_carrying);
       phase_=incoming_carrying ? "place_departure" : "pick_departure";
-      if (!valid(state) || !path(state, exit, branch.outgoing))
+      if (!valid(state) || !path(state, exit, branch.outgoing)) {
+        seed_outcomes_.push_back(phase_+":"+std::to_string(seed)+":PATH_FAILED");
         continue;
+      }
       if (!incoming_carrying && departure_) {
         auto ordered = *departure_;
         bool supported = true;
@@ -352,6 +379,9 @@ private:
   const std::string payload_ = "prior-local-box";
   std::string last_contact_;
   std::string phase_;
+  std::map<std::string,unsigned> phase_counts_;
+  std::map<std::string,unsigned> phase_sample_counts_;
+  std::vector<std::string> seed_outcomes_;
   std::string last_support_reason_;
   std::set<std::string> sampled_contacts_;
   std::vector<std::string> contact_samples_;
