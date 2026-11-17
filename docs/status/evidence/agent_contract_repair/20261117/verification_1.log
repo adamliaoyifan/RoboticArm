@@ -1,0 +1,11 @@
+test_all_inputs_checked_before_first_write (test_contract_repair.MigrationTests) ... ok
+test_drift_collision_traversal_and_duplicate_refuse_before_mutation (test_contract_repair.MigrationTests) ... ok
+test_preview_apply_and_idempotence_through_cli (test_contract_repair.MigrationTests) ... ok
+test_unrelated_note_retained (test_contract_repair.MigrationTests) ... ok
+test_import_cannot_be_claimed_or_pass_a_dependency (test_contract_repair.NoteGateTests) ... ok
+test_official_note_controls (test_contract_repair.NoteGateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.410s
+
+OK

@@ -1,0 +1,10 @@
+{
+  "live_docs": [
+    "docs/agents/discuss/2026-10-26_2231_occ-octomap-perf-measure-g1.md",
+    "docs/agents/discuss/2026-10-29_1007_occ-fusion-breakdown-g1.md",
+    "docs/agents/discuss/2026-10-29_1447_occ-block-storage-g1.md",
+    "docs/agents/discuss/2026-10-29_1711_occ-apply-batch-g1.md"
+  ],
+  "change": "remove blank EOF only; preserved originals unchanged",
+  "raw_fixture_policy": "retain exact consumed negative control bytes with diff attribute; do not strip/rewrite them"
+}

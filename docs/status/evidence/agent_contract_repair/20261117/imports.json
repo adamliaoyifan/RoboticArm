@@ -1,0 +1,377 @@
+{
+  "schema": "agent-historical-imports-v1",
+  "id": "agent-contract-20261117",
+  "baseline": "baseline.json",
+  "findings": "findings.json",
+  "notes": {
+    "docs/agents/reviews/2026-10-02_1725_st09-pd-dispatch.md": {
+      "original_path": "docs/agents/reviews/2026-10-02_1725_st09-pd-dispatch.md",
+      "original_sha256": "70feb3afd1994ef8e30a64a3cd98011861ba0c4388180092be46feadc536f359",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-10-02_1835_st09-pd-acceptance.md": {
+      "original_path": "docs/agents/reviews/2026-10-02_1835_st09-pd-acceptance.md",
+      "original_sha256": "fc32db6fa76596b7db1f051a02a6813cd88d726651ae256bfebedadc8121f7f9",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-16-campaign01-final-review.md": {
+      "original_path": "docs/agents/reviews/2026-10-16_campaign01-final-review.md",
+      "original_sha256": "7113d5c5e36aaa8df8fa3077580e7b7667cf05a96b47e28ce520f6e01cb142aa",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-16-cartesian-corridor-discussion.md": {
+      "original_path": "docs/agents/reviews/2026-10-16_cartesian-corridor-discussion.md",
+      "original_sha256": "5076709d54d3f9bc78bdb88775e7ff74b1a00f7cafa5ac6aba6a9ac17dd8a49f",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-16-cartesian-corridor-execution-plan.md": {
+      "original_path": "docs/agents/reviews/2026-10-16_cartesian-corridor-execution-plan.md",
+      "original_sha256": "acb0d907a0a04409b1dd047f5184d02c20d3838ad7043ef37afcbda39ca75bbb",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-16-speculative-next-box-planning.md": {
+      "original_path": "docs/agents/reviews/2026-10-16_speculative-next-box-planning.md",
+      "original_sha256": "ebb34731097357e49195001c16165a55e1ab5c48046912286d05c97fd99107fe",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-29-occ-block-storage-result-review.md": {
+      "original_path": "docs/agents/reviews/2026-10-29_occ-block-storage-result-review.md",
+      "original_sha256": "c758c1830872c537b467fe972ac7d4b0a90751a224923ff9d8861d7cc45a5b86",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-10-29-occ-fusion-breakdown-result-review.md": {
+      "original_path": "docs/agents/reviews/2026-10-29_occ-fusion-breakdown-result-review.md",
+      "original_sha256": "1877f135182fe4071364e9b0b10968f801d083a007451a413b02ac93bf9381f3",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-01-placement-regions-landing-recheck.md": {
+      "original_path": "docs/agents/reviews/2026-11-01_placement-regions-landing-recheck.md",
+      "original_sha256": "7fbf6d53b79c08ce6b2cae6d0dbeaee580a5cd3633be9edef0e687b094240a47",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-01-surface-freespace-consolidation.md": {
+      "original_path": "docs/agents/reviews/2026-11-01_surface-freespace-consolidation.md",
+      "original_sha256": "a7d1f2830f580c48f40cc1092e5db39f44717c63ce70e373c663817e1cb03f94",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-08_0033_occ-g3c-readiness-review.md": {
+      "original_path": "docs/agents/reviews/2026-11-08_0033_occ-g3c-readiness-review.md",
+      "original_sha256": "58162f477dc5fdd3a1014e2f66319d48e569383079cad785048367df7feee96a",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-08-occ-convergence-summary.md": {
+      "original_path": "docs/agents/reviews/2026-11-08_occ-convergence-summary.md",
+      "original_sha256": "4adfbab8b4550b0b63470bf4be90ca5a97ac0d01344b0df20069777fb94f8246",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-08-occ-d1-d2-disposition.md": {
+      "original_path": "docs/agents/reviews/2026-11-08_occ-d1-d2-disposition.md",
+      "original_sha256": "667cd16b292c416e3e55da9cdc47c5b7da88dc52eaf779622086008294597e45",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-08-occ-k01-disposition.md": {
+      "original_path": "docs/agents/reviews/2026-11-08_occ-k01-disposition.md",
+      "original_sha256": "d702b467265ff1af1ae88498af11512a622acd87cf8ef039af11d914c9d970df",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/reviews/2026-11-17_2320_legacy-2026-11-13-loading-plan-interactive-review.md": {
+      "original_path": "docs/agents/reviews/2026-11-13_loading-plan-interactive-review.md",
+      "original_sha256": "08e13f0f63b3243b422d9555c7521ffecc22ab5a09b0d19bb55bdfc3b1e6c3dc",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-02_1855_st09-pd.md": {
+      "original_path": "docs/agents/eng/2026-10-02_1855_st09-pd.md",
+      "original_sha256": "a6dde741b95d3922375711f9ce71d2dbbd6a433e65c34dd4972a4dd4debd3082",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-04_0955_bag-detect-place3.md": {
+      "original_path": "docs/agents/eng/2026-10-04_0955_bag-detect-place3.md",
+      "original_sha256": "c1a9418bcdfc92ae107e26bab4df168ae0e191e10f07576d2c2e338514c208af",
+      "unknowns": {
+        "base_revision": "Original field absent; compatible task thread is missing, ambiguous or lacks a unique matching lifecycle event. Git/file times and filename HHMM do not establish lifecycle time/revision.",
+        "started_at": "Original field absent; compatible task thread is missing, ambiguous or lacks a unique matching lifecycle event. Git/file times and filename HHMM do not establish lifecycle time/revision."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-04_1056_st09-i-support-reason.md": {
+      "original_path": "docs/agents/eng/2026-10-04_1056_st09-i-support-reason.md",
+      "original_sha256": "ba4d3f64dfd0882e64572766637cf6d1448b6e7b108e33200f3af042db968af8",
+      "unknowns": {
+        "base_revision": "Original field absent; compatible task thread is missing, ambiguous or lacks a unique matching lifecycle event. Git/file times and filename HHMM do not establish lifecycle time/revision.",
+        "started_at": "Original field absent; compatible task thread is missing, ambiguous or lacks a unique matching lifecycle event. Git/file times and filename HHMM do not establish lifecycle time/revision."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-13_1330_surface2d-placed-box-invisibility.md": {
+      "original_path": "docs/agents/eng/2026-10-13_1330_surface2d-placed-box-invisibility.md",
+      "original_sha256": "cdfd49507bcc6726fba1c02850231626a06b5ed79b82b377a1ad2a10cd0367f4",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "cli": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-13_1550_slot-b-review-reverification.md": {
+      "original_path": "docs/agents/eng/2026-10-13_1550_slot-b-review-reverification.md",
+      "original_sha256": "862281fb4d88c04501680ae1ce50666cca6f7d5689647c6f74b124996314aa30",
+      "unknowns": {
+        "model": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "cli": "Original header/combined fields, explicit linked thread identities and available per-path Git history do not establish this field. Adjacent notes/current agent are not evidence.",
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-14_1310_master-pack-baseline-g3-blocked.md": {
+      "original_path": "docs/agents/eng/2026-10-14_1310_master-pack-baseline-g3-blocked.md",
+      "original_sha256": "7d42c87bf9bf0ae90f6c2db2bcf44031ec405bf0086bf5f02a75c4cac0f9ae56",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-15_1115_master-pack-baseline-g3-wave2-blocked.md": {
+      "original_path": "docs/agents/eng/2026-10-15_1115_master-pack-baseline-g3-wave2-blocked.md",
+      "original_sha256": "fb2e731a4900cc8a81d7e2d83bdff132edc59dc77e182ecb1233be2a3c9ce6f2",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-15_1600_master-pack-baseline-g3-wave3-scored.md": {
+      "original_path": "docs/agents/eng/2026-10-15_1600_master-pack-baseline-g3-wave3-scored.md",
+      "original_sha256": "5333c8b1bdfe9dd012f3e5109d826254a6872e27f16f6d9ac03e4b633c5fa176",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-hardware-place-binding-progress.md": {
+      "original_path": "docs/agents/eng/2026-10-16_hardware-place-binding-progress.md",
+      "original_sha256": "f747e196c71247172823b9ab897244004d04938a22fd30b1927c72114649d5aa",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-placement-offset-chain-design.md": {
+      "original_path": "docs/agents/eng/2026-10-16_placement-offset-chain-design.md",
+      "original_sha256": "cf6dcef795388c66f5f6a9c4c8fcd17193c8aae0d1f27d29dfeb4b21e98fb1bd",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-prior-native-recovery-progress.md": {
+      "original_path": "docs/agents/eng/2026-10-16_prior-native-recovery-progress.md",
+      "original_sha256": "78275d88827d6d4d428a045ae8efc1e30a00d38dc57d679acaa14ba156063aee",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-prior-prefetch-progress.md": {
+      "original_path": "docs/agents/eng/2026-10-16_prior-prefetch-progress.md",
+      "original_sha256": "a8f6c10feb05f7f6cb43d33f16e76e584ebaa818b009780454eb5b027ac6d69c",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-prior-spline-timing-progress.md": {
+      "original_path": "docs/agents/eng/2026-10-16_prior-spline-timing-progress.md",
+      "original_sha256": "ec0a71523181f1b5a1d68505157b97e3b287b2c4e49ce88f6905bf782894944c",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-16-prior-typed-candidate-progress.md": {
+      "original_path": "docs/agents/eng/2026-10-16_prior-typed-candidate-progress.md",
+      "original_sha256": "8dae0e1dec676bbfeaa9eeafa8c8894fd5fd6837208279ab0a8b5227a9b8b965",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-20-2c-replay-input-audit.md": {
+      "original_path": "docs/agents/eng/2026-10-20_2c-replay-input-audit.md",
+      "original_sha256": "9507bcf9980b1c8f7a6b0ae1c3e30da1e4fca88e001c402fff8d16600fae0daa",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-20-production-transit-capture-preparation.md": {
+      "original_path": "docs/agents/eng/2026-10-20_production-transit-capture-preparation.md",
+      "original_sha256": "865e5a4b4da833bd8cad254702055826d8feff0afa7a58afc6c864b6342a6e46",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-10-22_1440_phase2-executor-root-cause.md": {
+      "original_path": "docs/agents/eng/2026-10-22_1440_phase2-executor-root-cause.md",
+      "original_sha256": "e1b191c74baf5e441b05aaa0a4f315cb49296a3f068c2194accab3c79aa49a65",
+      "unknowns": {
+        "historical_status": "No valid original role-note status; missing status cannot prove completion. Imported conservatively as open; original body claims remain attributed."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-23-grid-layout-plan-g1.md": {
+      "original_path": "docs/agents/eng/2026-10-23_grid-layout-plan-g1.md",
+      "original_sha256": "7768c2e3ec866b52aa23bbe6dab0f896f7e3b25e4c297cf4d2a3b473f529cf29",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-23-grid-resolution-discussion.md": {
+      "original_path": "docs/agents/eng/2026-10-23_grid-resolution-discussion.md",
+      "original_sha256": "083f844b99672f203e55e03fdd67ac0d8c99715f7c94abc3c82810d8f233f1e1",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-23-placement-continuity-discussion.md": {
+      "original_path": "docs/agents/eng/2026-10-23_placement-continuity-discussion.md",
+      "original_sha256": "d7ae0ae2d21877cde313f70e518881e53cd319658c50f2afe843915828625aaa",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-23-placement-layout-cost-design.md": {
+      "original_path": "docs/agents/eng/2026-10-23_placement-layout-cost-design.md",
+      "original_sha256": "0afbf6eec6608f37ea0e0d80d716c078eebab4d62fddae0d73cf323b71874740",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-27-occ-octomap-perf-review.md": {
+      "original_path": "docs/agents/eng/2026-10-27_occ-octomap-perf-review.md",
+      "original_sha256": "be2261ad761160b8a8bbc6d5d29061c29880c3e707697845bb82400e257c2712",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-occ-agx-orin-resource-review.md": {
+      "original_path": "docs/agents/eng/2026-10-29_occ-agx-orin-resource-review.md",
+      "original_sha256": "249a4589f76e85b657d97d2ce00a7db6db4a09710d18d697396c9a874f0420a3",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-occ-apply-batch-g1.md": {
+      "original_path": "docs/agents/eng/2026-10-29_occ-apply-batch-g1.md",
+      "original_sha256": "f950891a370de8ac1503ceae86bd137c4c36789b9e092b7d24a443fdc2a8c165",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-occ-backend-options.md": {
+      "original_path": "docs/agents/eng/2026-10-29_occ-backend-options.md",
+      "original_sha256": "254b5e8a0ae77f1d92342a5c838e775efaf06530d81af81c4975a005ca68dfaa",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-occ-bitmap-perf-review.md": {
+      "original_path": "docs/agents/eng/2026-10-29_occ-bitmap-perf-review.md",
+      "original_sha256": "ef46d56d41a47c1445782d623d49d8f18acf0bdc21d173cc3b6291aa0ba38e24",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-occ-gate-inventory-review.md": {
+      "original_path": "docs/agents/eng/2026-10-29_occ-gate-inventory-review.md",
+      "original_sha256": "7ed75f461814b88b17b14821c9be916dd3839aea82b4eeab4170af01bdc7c80b",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-10-29-octomap-optimization-investigation.md": {
+      "original_path": "docs/agents/eng/2026-10-29_octomap-optimization-investigation.md",
+      "original_sha256": "29f8cff918e6d5eed9010d123b44060b2e5bd66fb2c5d1ea4f62ab252750a75c",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-11-13-loading-envelope-size-clarification.md": {
+      "original_path": "docs/agents/eng/2026-11-13_loading-envelope-size-clarification.md",
+      "original_sha256": "04a66842a035bddf8ae2fb5705c0cc03d52d0bd5fa5e54b2f0a7085e7d2ca2d3",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    },
+    "docs/agents/eng/2026-11-17_2320_legacy-2026-11-13-loading-tolerance-go-s0-s1.md": {
+      "original_path": "docs/agents/eng/2026-11-13_loading-tolerance-go-s0-s1.md",
+      "original_sha256": "84a041a5280aa52f048aa9dcf04efda4ca2917f12ff489041be26e3c697d50a7",
+      "unknowns": {
+        "historical_note_time": "Original filename has no HHMM; no explicit note-creation timestamp in original header or linked events. Lifecycle and Git commit times are not note-creation time. New filename records migration time only."
+      },
+      "migrated_at": "2026-11-17T23:20:07+08:00"
+    }
+  }
+}

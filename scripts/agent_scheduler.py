@@ -153,6 +153,8 @@ def replacement_for_stop(path: Path) -> str:
 
 
 def result_passed(path: Path) -> bool:
+    if read_metadata(path).get("historical_import"):
+        return False
     text = path.read_text(encoding="utf-8")
     return "## Result -- " in text and "\n- outcome: pass\n" in text
 
@@ -215,6 +217,8 @@ def row_stopped(row: dict[str, str], threads_dir: Path) -> bool:
 
 
 def reviewers_dispatch_ready(metadata: dict[str, str]) -> tuple[bool, str]:
+    if metadata.get("historical_import"):
+        return False, "historical imports cannot be runnable owner work"
     value = metadata.get("dispatch_ready", "")
     if not value:
         return True, "legacy dispatch gate absent"

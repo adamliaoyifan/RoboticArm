@@ -1,0 +1,479 @@
+{
+  "revision": "08e1d6aa7c9976b91f6f6b34775fb686e8dd395d",
+  "captured_at": "2026-11-17T23:13:33.018052+08:00",
+  "dirty_state": " M .cursor/rules/sim-lifecycle.mdc\n M AGENTS.md\n M docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md\n M docs/archive/README.md\n M docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md\n D pydeps-frozen\n M research/pf_r6_ransac/README.md\n M scripts/st09_i/s5_m3_run.sh\n D src/luggage_description/config/robot_poses.sim_deploy.yaml\n D src/luggage_description/config/robot_poses.yaml.example\n D src/luggage_description/config/scene_tf.yaml\n D src/luggage_description/config/scene_tf.yaml.example\n D src/luggage_description/config/scene_tf_deploy.yaml\n M src/luggage_description/launch/scene.launch.py\n M src/luggage_description/launch/scene_hardware.launch.py\n M src/luggage_description/launch/scene_tf.launch.py\n M src/luggage_description/luggage_description/frame_contracts.py\n M src/luggage_description/luggage_description/scene_tf_config_utils.py\n M src/luggage_description/test/test_container_geometry.py\n M src/luggage_description/test/test_scene_assets.py\n M src/luggage_description/test/test_scene_mesh_utils.py\n M src/luggage_description/test/test_scene_tf_config_utils.py\n M src/luggage_description/test/test_scene_tf_live.py\n M src/luggage_description/test/test_scene_tf_publisher.py\n M src/luggage_description/test/test_suitcase_visual.py\n M src/luggage_description/test/test_task_roi_params.py\n M src/luggage_gazebo/launch/calib_check.launch.py\n M src/luggage_gazebo/scripts/scene_viz_node.py\n M src/luggage_gazebo/test/test_home_arm_containment.py\n M src/luggage_gazebo/test/test_payload_attachment_gate.py\n M src/luggage_gazebo/test/test_place_only_fixture.py\n M src/luggage_msgs/CMakeLists.txt\n D src/luggage_msgs/action/AimCameraAtContainer.action\n D src/luggage_msgs/action/GoToJointValues.action\n D src/luggage_msgs/action/PlanNextCargoView.action\n D src/luggage_msgs/action/ValidateMotionSequence.action\n D src/luggage_msgs/msg/LoadTaskStatus.msg\n D src/luggage_msgs/msg/OperatorPrompt.msg\n D src/luggage_msgs/msg/PickupReady.msg\n D src/luggage_msgs/srv/EvaluateCargoViews.srv\n D src/luggage_msgs/srv/GetNextSlot.srv\n D src/luggage_msgs/srv/InspectContainer.srv\n D src/luggage_msgs/srv/OrchestratorStep.srv\n M src/luggage_msgs/srv/VacuumCommandV2.srv\n D src/luggage_msgs/srv/VerifyPlacedBox.srv\n D src/luggage_packing/scripts/bin_packer_node.py\n M src/luggage_packing/scripts/capacity_orientation_analysis.py\n D src/luggage_packing/scripts/ros1_reference/placement_planner_node.py\n M src/luggage_packing/test/test_ems.py\n M src/luggage_packing/test/test_placement_hull_gates.py\n M src/luggage_packing/test/test_placement_v2_placed_copy.py\n M src/luggage_packing/test/test_placement_volume_evidence.py\n M src/luggage_perception/launch/orin_perception.launch.py\n M src/luggage_perception/launch/perception_site.launch.py\n M src/luggage_perception/luggage_perception/eval/__init__.py\n M src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py\n D src/luggage_perception/scripts/ros1_reference/container_inspector_node.py\n D src/luggage_perception/scripts/ros1_reference/container_opening_estimator_node.py\n D src/luggage_perception/scripts/ros1_reference/continuous_size_matrix.py\n D src/luggage_perception/scripts/ros1_reference/detect_overlay_node.py\n D src/luggage_perception/scripts/ros1_reference/luggage_detector_node.py\n D src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py\n D src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py\n D src/luggage_perception/scripts/ros1_reference/pickup_detection_matrix.py\n D src/luggage_perception/scripts/ros1_reference/placed_pose_verifier_node.py\n D src/luggage_perception/scripts/ros1_reference/semantic_point_filter_node.py\n D src/luggage_perception/scripts/ros1_reference/semantic_segmenter_node.py\n D src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py\n M src/luggage_perception/test/eval/test_pf_a1_static_audit.py\n M src/luggage_perception/test/occ_query_concurrency_owner.py\n M src/luggage_perception/test/test_cargo_instance_tracker.py\n M src/luggage_perception/test/test_depth_boundary_assets.py\n M src/luggage_perception/test/test_occ_query_placement_cases.py\n M src/luggage_perception/test/test_pf_r8_acceptance.py\n M src/luggage_perception/test/test_semantic_integration.py\n D src/luggage_planning/luggage_planning/contracts/__init__.py\n D src/luggage_planning/luggage_planning/contracts/exploration_contracts.py\n D src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py\n M src/luggage_planning/luggage_planning/pick/suction_retry_contracts.py\n M src/luggage_planning/test/test_frame_migration_messages.py\n D src/luggage_planning/test/test_sim_r1_contracts.py\n M src/luggage_planning/test/test_suction_candidate_planning.py\n M tests/st09_parallel/PD/test_deploy_profile.py\n M tests/st09_parallel/PD/test_install_resolution.py\n?? SDK_sample/COLCON_IGNORE\n?? deployment_ws/COLCON_IGNORE\n?? diagrams/COLCON_IGNORE\n?? docs/COLCON_IGNORE\n?? docs/archive/code/\n?? docs/archive/plans/\n?? docs/archive/status/\n?? docs/runbooks/uld-cuda-shared-gpu.md\n?? docs/runbooks/uld-inch-rl-campaign.md\n?? research/COLCON_IGNORE\n?? robot_assets/COLCON_IGNORE\n?? scripts/joint_plan/audit_baseline.py\n?? scripts/seed_chain_hindsight_table.py\n?? src/luggage_planning/test/test_joint_operation_cycle_native.py\n?? src/vendor/COLCON_IGNORE\n?? tests/COLCON_IGNORE\n?? third_party/COLCON_IGNORE\n",
+  "originals": [
+    {
+      "path": "docs/agents/discuss/2026-10-31_1940_occ-query-opt-g8-review.md",
+      "sha256": "450e9c679b75727b5c7c625ee4af9f6dbda49e38e4a4b244fa6801cdb4e2fb1f"
+    },
+    {
+      "path": "docs/agents/discuss/OPEN.md",
+      "sha256": "d7c0b6aca28ab4b941945bf20b9c0a8d3adbdfe36a4a67df5548d68fabbaa936"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-02_1658_st09-i-production-integration-g2.md",
+      "sha256": "e966ea7b6f43ef533b93528f396e14ed6160a08182ea9344cc5037e4e2af3eef"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-02_1855_st09-pd.md",
+      "sha256": "a6dde741b95d3922375711f9ce71d2dbbd6a433e65c34dd4972a4dd4debd3082"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_0920_st09-i-g2-ground-camera-repro.md",
+      "sha256": "aa8de7cf29d8d8251ae4c201ee9a9679ccea7bb21f480e8549c45dedd3acef98"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_0925_st09-i-platform-056-yolo.md",
+      "sha256": "eb315217b4e54923b74d447a4eeb7d36752e4c9db5bae454244baa2416914030"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_0955_bag-detect-place3.md",
+      "sha256": "c1a9418bcdfc92ae107e26bab4df168ae0e191e10f07576d2c2e338514c208af"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_1036_st09-i-textured-g2.md",
+      "sha256": "3355d8f1b5cf540358e4547151f6c02aeb4ae6779458e75bd31c4f62a23a0c3a"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_1056_st09-i-support-reason.md",
+      "sha256": "ba4d3f64dfd0882e64572766637cf6d1448b6e7b108e33200f3af042db968af8"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-04_2310_st09-i-state-conditioned-search.md",
+      "sha256": "ca22019dff9ad6dd1019201ede168f83ee767f4166cccd649df9f37b1d5f8904"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-05_0255_st09-matrix-g2-baseline.md",
+      "sha256": "77a434f700283e9d1507909f22fa62fdeb89368bd203a82762dcc1f764f08e20"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-05_0315_st09-joint1-seed-acceptance.md",
+      "sha256": "3bd65f6063094a724a8d1d7495f7a9bdc8dca5ad55f3e01f16a43f4b4dec5826"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-07_2130_deploy-layout-two-box-n2.md",
+      "sha256": "cc023f73da859a6be3f5c15ada6ce7a9c3d9577c6b578268500cc05ac5610d5f"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-07_2330_two-box-commit-confirm-n2.md",
+      "sha256": "94039f8c10ebe8420881032f0a005f4729138ad287730c76e9a86a8bc9ab6962"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_0030_contract-freeze-n2.md",
+      "sha256": "ea9b63aec3ff34ebf484fe9c0eea89fe0fd0e07a514dec0a5ca8cdaa8307150b"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_0103_deploy-n3-run09.md",
+      "sha256": "de183693b9226baa1a4b8d5d70f668c9a67fb6b5cca78955e33d93cdd9973987"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_0845_run08-handoff-offline.md",
+      "sha256": "9e4d5fc33cf6f86fc46e159f6bb5986cd1ac7f2f2465810f39a518130a6c634b"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_0905_handoff-wait-impl.md",
+      "sha256": "71040507ca7bbba5e09f44179d4e6443eb21047bb43b81a9f85e1f388e6ead15"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_0935_reference-capture-run.md",
+      "sha256": "0c682d52da73dce669a4b39029aacc7c669baad57400c03d9b7c0e4cd90994f4"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1005_joint2-tracking-offline.md",
+      "sha256": "bc21fabc1744e08b74325639d29cba3ac58f545b9a40808af68d5784559f720c"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1010_payload-coupling-readonly.md",
+      "sha256": "a34e7650ea71a5e392ac2cc16cfa264c45b5ef862a7dcafc2444ec26f406473b"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1045_static-box-contact.md",
+      "sha256": "0bbb0fcb5a9c773463945bbfa68b297bb47bf1b617a3076e5473eec7a6445231"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1115_p04-collision-contrast.md",
+      "sha256": "475dc787d307fd257294df373b6a6bb0b0fa64236ef54d1a1d4a4c78fc30b485"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1145_p04-pair-filter.md",
+      "sha256": "2d3966fd48cf859ec20b866a0f9b32a111a4345589bc437c905f0d786231abf0"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1210_pick-size-boundary.md",
+      "sha256": "619446f69716137383dfd12d024aeebf431ef942be24db7646523eaaf2f8945b"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1245_pick-association-gate.md",
+      "sha256": "38b7ab51c30d9e510df9603ed1e279803dc8f5264560d853acc372da80c85956"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1427_pick-size-scene.md",
+      "sha256": "eb22c4af6f6f22960c43346602e8ba6a912244cdab0584bebce8536c85206603"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1436_rgb-yolo-not-in-bag.md",
+      "sha256": "5fdf1f5cf7a3abb727d67567808ed24236f1f3cb8734f0dbe97801ff46fe80b2"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1446_how-125-entered-pick.md",
+      "sha256": "002473bc4ed89d9227d1f460531d36afb782711de71f7480d9ca738f1dc8990e"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1457_association-stamp-gate.md",
+      "sha256": "4bae9eb9626ce5a0a36ea3b9e03d79dc424a46cbcf93eee180bcf6b5d665dc54"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1518_repro-second-box-scene.md",
+      "sha256": "c57a7821dba749c47527bb2b8f8dd83eeac3330c136b7f264dadf10d372264e2"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1535_capture-pin-partial.md",
+      "sha256": "f1d8bc46f412b0a2c7e6bd6667d4482a775bd54881993cc0a76a3d187323fc17"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1600_pickup-arm-pixels.md",
+      "sha256": "f3e5e14eaeecd0c2c1af24d48f9d94ac844cae96ccc2b969a3b8a04e1e464666"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1622_temporal-hold-instance.md",
+      "sha256": "7ccd874586218eb42e98bab4c8e74594a22b00648e514afd40385a4d79b74a8e"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1636_hold-not-a-measure.md",
+      "sha256": "33bbb63bb2ef6a5a3fb4306138ac56bad8af7a5a0c93e686302d6ad24d424d9d"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-08_1639_instance-fix-frozen.md",
+      "sha256": "ac3076aea324ba2877f25d7329e9019b2fec85a9928bcc66714b06ec51929e3f"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-13_1330_surface2d-placed-box-invisibility.md",
+      "sha256": "cdfd49507bcc6726fba1c02850231626a06b5ed79b82b377a1ad2a10cd0367f4"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-13_1550_slot-b-review-reverification.md",
+      "sha256": "862281fb4d88c04501680ae1ce50666cca6f7d5689647c6f74b124996314aa30"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-13_2215_master-pack-baseline-g2-portal-payload.md",
+      "sha256": "4bdb2c3a9df8d9dd1fa6b02af892b993037695daedc5c914391fcb40eca66d79"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-14_1310_master-pack-baseline-g3-blocked.md",
+      "sha256": "7d42c87bf9bf0ae90f6c2db2bcf44031ec405bf0086bf5f02a75c4cac0f9ae56"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-15_1115_master-pack-baseline-g3-wave2-blocked.md",
+      "sha256": "fb2e731a4900cc8a81d7e2d83bdff132edc59dc77e182ecb1233be2a3c9ce6f2"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-15_1600_master-pack-baseline-g3-wave3-scored.md",
+      "sha256": "5333c8b1bdfe9dd012f3e5109d826254a6872e27f16f6d9ac03e4b633c5fa176"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_1523_placement-prior-core-progress.md",
+      "sha256": "b2e1a386c34fa586f9e247cdfc62ae36f3c6dc874112689e3e6fd8c25c60b5ed"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_hardware-place-binding-progress.md",
+      "sha256": "f747e196c71247172823b9ab897244004d04938a22fd30b1927c72114649d5aa"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_placement-offset-chain-design.md",
+      "sha256": "cf6dcef795388c66f5f6a9c4c8fcd17193c8aae0d1f27d29dfeb4b21e98fb1bd"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_prior-native-recovery-progress.md",
+      "sha256": "78275d88827d6d4d428a045ae8efc1e30a00d38dc57d679acaa14ba156063aee"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_prior-prefetch-progress.md",
+      "sha256": "a8f6c10feb05f7f6cb43d33f16e76e584ebaa818b009780454eb5b027ac6d69c"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_prior-spline-timing-progress.md",
+      "sha256": "ec0a71523181f1b5a1d68505157b97e3b287b2c4e49ce88f6905bf782894944c"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-16_prior-typed-candidate-progress.md",
+      "sha256": "8dae0e1dec676bbfeaa9eeafa8c8894fd5fd6837208279ab0a8b5227a9b8b965"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-20_2c-replay-input-audit.md",
+      "sha256": "9507bcf9980b1c8f7a6b0ae1c3e30da1e4fca88e001c402fff8d16600fae0daa"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-20_production-transit-capture-preparation.md",
+      "sha256": "865e5a4b4da833bd8cad254702055826d8feff0afa7a58afc6c864b6342a6e46"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-22_1440_phase2-executor-root-cause.md",
+      "sha256": "e1b191c74baf5e441b05aaa0a4f315cb49296a3f068c2194accab3c79aa49a65"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-23_grid-layout-plan-g1.md",
+      "sha256": "7768c2e3ec866b52aa23bbe6dab0f896f7e3b25e4c297cf4d2a3b473f529cf29"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-23_grid-resolution-discussion.md",
+      "sha256": "083f844b99672f203e55e03fdd67ac0d8c99715f7c94abc3c82810d8f233f1e1"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-23_placement-continuity-discussion.md",
+      "sha256": "d7ae0ae2d21877cde313f70e518881e53cd319658c50f2afe843915828625aaa"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-23_placement-layout-cost-design.md",
+      "sha256": "0afbf6eec6608f37ea0e0d80d716c078eebab4d62fddae0d73cf323b71874740"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-25_1130_placement-admission-diagnosis.md",
+      "sha256": "c0d831d5d3513082906fda29728335a5ef46ad3a8840fa4e0ff1220a8de55c85"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-26_0100_occ-query-g3-claude.md",
+      "sha256": "efb7ef615a7ac6d41b0949479a979e78dc6f5d33e849525fb1fed22d424dc9bd"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-27_occ-octomap-perf-review.md",
+      "sha256": "be2261ad761160b8a8bbc6d5d29061c29880c3e707697845bb82400e257c2712"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_occ-agx-orin-resource-review.md",
+      "sha256": "249a4589f76e85b657d97d2ce00a7db6db4a09710d18d697396c9a874f0420a3"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_occ-apply-batch-g1.md",
+      "sha256": "f950891a370de8ac1503ceae86bd137c4c36789b9e092b7d24a443fdc2a8c165"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_occ-backend-options.md",
+      "sha256": "254b5e8a0ae77f1d92342a5c838e775efaf06530d81af81c4975a005ca68dfaa"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_occ-bitmap-perf-review.md",
+      "sha256": "ef46d56d41a47c1445782d623d49d8f18acf0bdc21d173cc3b6291aa0ba38e24"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_occ-gate-inventory-review.md",
+      "sha256": "7ed75f461814b88b17b14821c9be916dd3839aea82b4eeab4170af01bdc7c80b"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-29_octomap-optimization-investigation.md",
+      "sha256": "29f8cff918e6d5eed9010d123b44060b2e5bd66fb2c5d1ea4f62ab252750a75c"
+    },
+    {
+      "path": "docs/agents/eng/2026-10-30_1446_octomap-acceptance-closeout-g2.md",
+      "sha256": "0b93d0b7bec2992f3d08b83e5f9b625f64ac64ac57b2645bea60d0da23287929"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1244_joint-operation-assembly.md",
+      "sha256": "26cd68fb422e0b1a181a821df42701d42794c006aaf142af916b5432cd5490a1"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1303_joint-operation-endpoints.md",
+      "sha256": "4e5a5c9b7033715aca374a17454fa4f68ceabdd46b4990aa5fbf515520172149"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1329_observed-suction-domain-transport.md",
+      "sha256": "7a88cb695e6e1011b7f6b22f0e6408e600c086cf5b29b56ffd42fde027a0adf4"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1335_directed-contact-footprint.md",
+      "sha256": "36fa33ac7eb3d1864b301eb91632e16e7ee81c3aa11f1f3b87e4429c8985e855"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1401_directed-suction-quality-service.md",
+      "sha256": "69a24f77091ce181bf40041392728a3a612d86cb34f6b176c029ebe6f92d9b69"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1418_tilted-attachment-envelope.md",
+      "sha256": "f93f986c5343776a0bbfca863d611e760fce3de6a464c4fe92dedb825376e8ec"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1431_joint-operation-contact-consumer.md",
+      "sha256": "d064715cdebec1b53d36730ab258469bbe0f301aa0d776292720b22c662b62bf"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1502_joint-operation-candidates.md",
+      "sha256": "11d38e6d69f53d4d754288a5d7b9c81a085413606443b6df386255912e36cfe1"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1538_joint-operation-prepare-entry.md",
+      "sha256": "d01a12ad6bd565a76a3075325bf2c6ec073669556581b96b4386ea973a1da7c1"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1607_joint-operation-atlas-native.md",
+      "sha256": "9d1980f3fbcc1f870942052c32fec45fea4b89b54b15a0ff8a6bbce31451beb2"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_1620_deploy-update-frozen-atlas.md",
+      "sha256": "fe4f5a14ba0d6adbe0ad92255001f340007404ce325d1940b47e62514f4b835a"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_2028_joint-operation-observer-source.md",
+      "sha256": "6a38d4aed0bfe90596d3d39760373cb8fe95aace213c1b4772aab03a76b7a44a"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_2139_upper-layer-geometry-g10.md",
+      "sha256": "2f7754b803ad6725be716e65b0de5f098c480d2bfb0068569aec22e419b2d442"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_2152_joint-operation-release-map-review.md",
+      "sha256": "e8d9a09301fae22dc129aceda983ec5531c69841193ece691cb3730d5a80bf35"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-11_2222_upper-layer-motion-physics-g11.md",
+      "sha256": "e76dcae1cba431fe62de7f16e80933b1ed4e6040f0ec7437d65b956f11373d60"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-12_1505_production-convergence-p0.md",
+      "sha256": "fb94e390867ad6937929ec29807da6362327390bbed79bcc3e2c72d522ad0ea0"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-12_1525_production-convergence-p1.md",
+      "sha256": "2a399f81cc2e8747326cbccb5185467209d17e7ea204c8f5973df3445c7db991"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-12_2345_three-box-observed-g2.md",
+      "sha256": "54fa5da0c506c1928af3c88e34044660c82b272bc00362b2f427d067e269e464"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1015_upper-prior-claude-g1.md",
+      "sha256": "9fcc5450101871e3a88ef3b2e5aa83e99cf2a577354ca43b34b2060107320a44"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1113_docs-framework-hardware-commit.md",
+      "sha256": "5b4622010a2bb95101de621b4e3082c31b1c95da6d452b9b03cebe0905f81c5c"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1122_remove-exited-nbv.md",
+      "sha256": "5f4eb4703c04b345b0dcf3f7859710d378d83facbc5faaea3b722adb21714fd3"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1145_planning-contract-move.md",
+      "sha256": "38d8fddfd32eee4bc47ff2a82746efbaed99b6e555cceac17b736100fb1fa4af"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1225_two-box-closed-loop.md",
+      "sha256": "c09226056bb7aae1df53be3c4185011c2bf1484813482ba45295d0a8f1a0c554"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1554_loading-s2-search-evidence.md",
+      "sha256": "7fdda24faba7da702903e243a43e5ed0757e78ad6b677322366dd961d1f8c07b"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_1627_loading-s2-view-evidence.md",
+      "sha256": "af4381bc51fac5d29579148a1b2af71ceb8aa74521519143dbc08068edd18f22"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_2120_upper-size-eval-claude-g1.md",
+      "sha256": "88837473bed70549beb6c9127f36776e1c55c7ae742e3af77f594aa763046f40"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_2125_loading-startup-slot.md",
+      "sha256": "567b8a0909c9fb92942bcf1a944120b443450100f8e89d1284b17104b21a1e6f"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_2334_loading-view-continuation-core.md",
+      "sha256": "655b43c7ff75a9ba85a380ad8562682a36e803de8a0e25ed461e348b525e22e1"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_loading-envelope-size-clarification.md",
+      "sha256": "04a66842a035bddf8ae2fb5705c0cc03d52d0bd5fa5e54b2f0a7085e7d2ca2d3"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-13_loading-tolerance-go-s0-s1.md",
+      "sha256": "84a041a5280aa52f048aa9dcf04efda4ca2917f12ff489041be26e3c697d50a7"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-14_1941_loading-g-full-model.md",
+      "sha256": "8ff8739c21f7d7d78eda8ef8cb61661719e3a18b0b4449629c49164c44ffec5a"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-14_1957_loading-g-full-model-g2.md",
+      "sha256": "872ec6685a84e36c135800101ba86057528989be5ba335f292d8ed1df4afe2b5"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-14_2029_loading-g-full-model-g3.md",
+      "sha256": "91a6c3774102841c9bb9a0b624aa76c47b3b2661c865f05cf3d01f5af8f816d8"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-14_2247_loading-o-mixed-full-model.md",
+      "sha256": "e748daef63246e34347a1a6e3a3c4997e1a94f3d194b599ee4c329da2d7704d5"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-15_0444_policy-atlas-sensors-p4.md",
+      "sha256": "58b3c48b33e37772cd20f432a656657815e0f9ee0c46b7109c0dc83a3f44ac27"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-16_2350_retired-build-select-test-migration.md",
+      "sha256": "3131b8657a99b8f5fc28d3410254d8d1971be9b39b473bebe8992f4f9f7e39d0"
+    },
+    {
+      "path": "docs/agents/eng/2026-11-17_0007_legacy-cleanup-design-purpose.md",
+      "sha256": "3dc307ab46be665186be6fd0c7579d4da01aa53f478fa2e8c4e0fa229cb20a4a"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-02_1725_st09-pd-dispatch.md",
+      "sha256": "70feb3afd1994ef8e30a64a3cd98011861ba0c4388180092be46feadc536f359"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-02_1835_st09-pd-acceptance.md",
+      "sha256": "fc32db6fa76596b7db1f051a02a6813cd88d726651ae256bfebedadc8121f7f9"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-16_campaign01-final-review.md",
+      "sha256": "7113d5c5e36aaa8df8fa3077580e7b7667cf05a96b47e28ce520f6e01cb142aa"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-16_cartesian-corridor-discussion.md",
+      "sha256": "5076709d54d3f9bc78bdb88775e7ff74b1a00f7cafa5ac6aba6a9ac17dd8a49f"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-16_cartesian-corridor-execution-plan.md",
+      "sha256": "acb0d907a0a04409b1dd047f5184d02c20d3838ad7043ef37afcbda39ca75bbb"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-16_speculative-next-box-planning.md",
+      "sha256": "ebb34731097357e49195001c16165a55e1ab5c48046912286d05c97fd99107fe"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-29_occ-block-storage-result-review.md",
+      "sha256": "c758c1830872c537b467fe972ac7d4b0a90751a224923ff9d8861d7cc45a5b86"
+    },
+    {
+      "path": "docs/agents/reviews/2026-10-29_occ-fusion-breakdown-result-review.md",
+      "sha256": "1877f135182fe4071364e9b0b10968f801d083a007451a413b02ac93bf9381f3"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-01_placement-regions-landing-recheck.md",
+      "sha256": "7fbf6d53b79c08ce6b2cae6d0dbeaee580a5cd3633be9edef0e687b094240a47"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-01_surface-freespace-consolidation.md",
+      "sha256": "a7d1f2830f580c48f40cc1092e5db39f44717c63ce70e373c663817e1cb03f94"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-08_0033_occ-g3c-readiness-review.md",
+      "sha256": "58162f477dc5fdd3a1014e2f66319d48e569383079cad785048367df7feee96a"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-08_occ-convergence-summary.md",
+      "sha256": "4adfbab8b4550b0b63470bf4be90ca5a97ac0d01344b0df20069777fb94f8246"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-08_occ-d1-d2-disposition.md",
+      "sha256": "667cd16b292c416e3e55da9cdc47c5b7da88dc52eaf779622086008294597e45"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-08_occ-k01-disposition.md",
+      "sha256": "d702b467265ff1af1ae88498af11512a622acd87cf8ef039af11d914c9d970df"
+    },
+    {
+      "path": "docs/agents/reviews/2026-11-13_loading-plan-interactive-review.md",
+      "sha256": "08e13f0f63b3243b422d9555c7521ffecc22ab5a09b0d19bb55bdfc3b1e6c3dc"
+    }
+  ]
+}

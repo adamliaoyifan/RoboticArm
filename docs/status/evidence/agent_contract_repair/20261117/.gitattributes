@@ -1,0 +1,4 @@
+originals/** -diff
+sources/** -diff
+*.log -diff
+controls_run/**/fixture/** -diff

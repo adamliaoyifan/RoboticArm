@@ -1,0 +1,59 @@
+[
+  {
+    "command": [
+      "bash",
+      "scripts/check_agent_contract.sh"
+    ],
+    "exit_code": 0,
+    "log": "final_verification_0.log"
+  },
+  {
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "scripts/agent_contract",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "log": "final_verification_1.log"
+  },
+  {
+    "command": [
+      "bash",
+      "scripts/test_agent_lifecycle_smoke.sh"
+    ],
+    "exit_code": 0,
+    "log": "verification_2.log"
+  },
+  {
+    "command": [
+      "bash",
+      "scripts/test_agent_mailbox_freshness.sh"
+    ],
+    "exit_code": 0,
+    "log": "verification_3.log"
+  },
+  {
+    "command": [
+      "bash",
+      "scripts/test_agent_scheduler_poller_freshness.sh"
+    ],
+    "exit_code": 0,
+    "log": "verification_4.log"
+  },
+  {
+    "command": [
+      "git",
+      "diff",
+      "--cached",
+      "--check"
+    ],
+    "exit_code": 0,
+    "log": "whitespace_final.log"
+  }
+]

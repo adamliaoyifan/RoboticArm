@@ -1,0 +1,9 @@
+{
+  "excluded_generated_metadata": {
+    "pattern": "controls_run/*/fixture/.git",
+    "count": 11,
+    "reason": "Empty git-init administrative directories only; reproduce with git init -q fixture before invoking the retained command. All consumed Markdown, original snapshots, copied checker code and stdout/stderr retained."
+  },
+  "capture_complete": true,
+  "replay_possible": true
+}

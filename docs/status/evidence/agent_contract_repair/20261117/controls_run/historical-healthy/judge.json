@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "scope": "role-notes",
+  "checked": 1,
+  "reason": [],
+  "actual_cli": [
+    "bash",
+    "scripts/check_agent_contract.sh",
+    "--notes-json",
+    "docs/agents/eng/2026-11-01_1200_fixture.md"
+  ],
+  "actual_cwd": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/agent_contract_repair/20261117/controls_run/historical-healthy/fixture",
+  "actual_exit_code": 0
+}
