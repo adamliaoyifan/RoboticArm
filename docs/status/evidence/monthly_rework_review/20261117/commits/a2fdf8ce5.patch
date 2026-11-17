@@ -1,0 +1,544 @@
+commit a2fdf8ce513db61b35af9ddeaa4bc6e8f8e3e76a
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Mon Nov 16 18:21:46 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Mon Nov 16 18:21:46 2026 +0800
+
+    fix: bind placement admission to actual grasp enclosure and map source
+
+diff --git a/src/luggage_msgs/srv/ComputePlacementV2.srv b/src/luggage_msgs/srv/ComputePlacementV2.srv
+index b28c4943..6c6a4174 100644
+--- a/src/luggage_msgs/srv/ComputePlacementV2.srv
++++ b/src/luggage_msgs/srv/ComputePlacementV2.srv
+@@ -4,6 +4,10 @@
+ # the parallel flat array (3 per placed box, WDH). height_measured carries
+ # the E0/E4 measured-geometry gate the v1 DetectedLuggage box expressed.
+ float64[3] box_wdh
++# box_wdh is measured-only and must agree with geometry. The geometry carries
++# the concrete grasp and single frozen enclosure; no consumer inflates again.
++luggage_msgs/AttachmentGeometryV2 geometry
++luggage_msgs/OperationMapSourceV2 map_source
+ bool height_measured
+ luggage_msgs/PoseContractV2[] placed
+ float64[] placed_wdh_flat
+@@ -20,3 +24,6 @@ luggage_msgs/PoseContractV2[] candidates
+ float64[] candidate_scores
+ string[] candidate_reasons
+ uint64 resulting_map_revision
++string geometry_digest
++luggage_msgs/OperationMapSourceV2 map_source
++float64 release_gap_m
+diff --git a/src/luggage_packing/scripts/placement_planner_node.py b/src/luggage_packing/scripts/placement_planner_node.py
+index bc0e9454..e7dc097e 100755
+--- a/src/luggage_packing/scripts/placement_planner_node.py
++++ b/src/luggage_packing/scripts/placement_planner_node.py
+@@ -427,6 +427,8 @@ class PlacementPlannerNode(Node):
+         # measured identity, observes peers, and admits placement requests
+         # only against a fully ready v2 graph. Off = legacy byte-identical.
+         self.declare_parameter("frame_runtime", False)
++        # Frozen G callers can opt in explicitly while their migration is held.
++        self._allow_unbound_geometry = bool(self.declare_parameter("allow_unbound_geometry", False).value)
+         self.declare_parameter("frame_identity_json", "")
+         self.declare_parameter("frame_peers", "")
+         self._runtime = None
+@@ -814,6 +816,7 @@ class PlacementPlannerNode(Node):
+             expected_epoch=self._admission.validity.epoch, expected_revision=None,
+             deadline=_time.monotonic()+budget)
+         source = captured.source
++        self._compute_source = source
+         surface = self._surface_view_from_record(captured.surface.record())
+         # The source's generation is part of the captured evidence, never
+         # substituted from the current subscriber state to force admission.
+@@ -1191,6 +1194,7 @@ class PlacementPlannerNode(Node):
+         # admission gate here, and the gate/commit checks below still
+         # bind the solve to the token captured after this point.
+         volume_verifier = None
++        self._compute_source = None
+         try:
+             surface, volume_verifier = self._compute_inputs()
+         except Exception as error:  # noqa: BLE001 - fail closed
+@@ -1250,6 +1254,30 @@ class PlacementPlannerNode(Node):
+             response.reason_code = "INVALID_BOX_SIZE"
+             response.message = "box_wdh must be positive"
+             return response
++        geometry = None
++        try:
++            from luggage_description.payload_geometry.transport import geometry_from_message
++            from luggage_packing.attachment_geometry_adapter import placement_geometry
++            from luggage_mapping.source import map_source_from_message, map_source_to_message
++            from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
++            wire = getattr(request,'geometry',None)
++            if wire is not None and wire.geometry_digest:
++                geometry = geometry_from_message(wire)
++                if geometry.measured_dimensions_wdh != tuple(size):
++                    raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
++                source = map_source_from_message(request.map_source)
++                if source is None or source != self._compute_source:
++                    raise ValueError('PLACEMENT_MAP_SOURCE_MISMATCH')
++                response.map_source = map_source_to_message(source)
++                response.geometry_digest = geometry.digest()
++                response.release_gap_m = PLACE_RELEASE_GAP_M
++            elif not getattr(self,'_allow_unbound_geometry',False):
++                raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
++        except (ValueError,TypeError,AttributeError) as error:
++            response.success = False
++            response.reason_code = str(error)
++            response.message = str(error)
++            return response
+         try:
+             # [B2 single-source] Once the mapper's committed ledger is
+             # latched, the request-carried placed copy is VALIDATED against
+@@ -1285,7 +1313,9 @@ class PlacementPlannerNode(Node):
+             params=self._params,
+             placed_aabbs=placed_aabbs,
+             atlas_annotate=self._atlas_hook(size),
+-            volume_verifier=volume_verifier)
++            volume_verifier=volume_verifier,
++            geometry=placement_geometry(geometry) if geometry is not None else None,
++            release_gap_m=PLACE_RELEASE_GAP_M if geometry is not None else 0.)
+         response.resulting_map_revision = int(
+             surface.get("map_revision") or 0)
+         if not result["success"]:
+diff --git a/src/luggage_packing/test/test_placement_planner_validity_wiring.py b/src/luggage_packing/test/test_placement_planner_validity_wiring.py
+index ebfb81a6..5ab8105c 100644
+--- a/src/luggage_packing/test/test_placement_planner_validity_wiring.py
++++ b/src/luggage_packing/test/test_placement_planner_validity_wiring.py
+@@ -57,6 +57,7 @@ def make_stub(module):
+             return NOW[0]
+ 
+     stub = types.SimpleNamespace(
++        _allow_unbound_geometry=True,  # Explicit legacy fixture, no geometry claim.
+         # reset-contract state (real gate, enforced stream)
+         _admission=admission,
+         _validity_seen=True,
+diff --git a/src/luggage_packing/test/test_placement_query_consumers.py b/src/luggage_packing/test/test_placement_query_consumers.py
+index 0abe4cf6..8dfc2a54 100644
+--- a/src/luggage_packing/test/test_placement_query_consumers.py
++++ b/src/luggage_packing/test/test_placement_query_consumers.py
+@@ -35,6 +35,19 @@ def compute_fixture():
+     request.expected_map_revision = 3
+     request.box_wdh = [.2, .1, .2]
+     request.max_candidates = 8
++    from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
++    from luggage_description.payload_geometry.payload_envelope import EnvelopeLimits
++    from luggage_description.payload_geometry.transport import geometry_to_message
++    from luggage_mapping.source import OperationMapSource, map_source_to_message
++    source=OperationMapSource('cal',stub._geometry_hash,'3',3,3,10**9,'a'*64,'ros',1,'b'*64)
++    stub._allow_unbound_geometry=False
++    def inputs():
++        stub._compute_source=source
++        return surface,KnownFreeVolume(evidence_from_volume(volume))
++    stub._compute_inputs=inputs
++    request.geometry=geometry_to_message(freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),
++        EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.)))
++    request.map_source=map_source_to_message(source)
+     return stub, request, response, confirmed, volume
+ 
+ 
+@@ -52,9 +65,9 @@ def test_compute_and_complete_prepare_preserve_the_same_directed_candidates():
+     from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
+     prepare = NS(slot_limit=8, margin=0., vertical_margin=0., revision='cal',
+                  limits=EnvelopeLimits(0., (0.,0.,0.), (0.,0.), 0.))
+-    prepare_request = NS(detection=NS(width=.2, depth=.1, height=.2), slots=[])
++    prepare_request = NS(detection=NS(width=.2, depth=.1, height=.2), slots=[],candidate_limit=8)
+     pool = JointOperationPrepareNode._placements(prepare, prepare_request, confirmed, volume)
+-    assert len(pool) == len(result.candidates)
++    assert len(pool) >= len(result.candidates)
+     for slot, candidate in zip(result.candidates, pool):
+         actual = (slot.pose.position.x, slot.pose.position.y, slot.pose.position.z)
+         assert actual == pytest.approx(candidate.container_from_box.translation)
+@@ -72,7 +85,12 @@ def test_compute_refuses_unknown_volume_and_unverified_planned_box_copy():
+     stub, request, response, _, volume = compute_fixture()
+     volume.states = bytes([0]) * len(volume.states)
+     surface, _ = stub._compute_inputs()
+-    stub._compute_inputs = lambda: (surface, KnownFreeVolume(evidence_from_volume(volume)))
++    source=request.map_source
++    from luggage_mapping.source import map_source_from_message
++    def inputs():
++        stub._compute_source=map_source_from_message(source)
++        return surface,KnownFreeVolume(evidence_from_volume(volume))
++    stub._compute_inputs = inputs
+     result = stub._handle_v2(request, response)
+     assert not result.success and not result.candidates
+     assert result.reason_code != 'BIN_FULL'
+diff --git a/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py b/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
+index 0aedb44d..5e7ff644 100644
+--- a/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
++++ b/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
+@@ -546,16 +546,20 @@ class TypedDriverAdapter:
+     def compute_placement(self, *, request_id, box_wdh, height_measured,
+                           scene_revision, placed=(), placed_wdh_flat=(),
+                           geometry_hash="", expected_map_revision=0,
+-                          max_candidates=5, conservative_geometry=None):
++                          max_candidates=5, conservative_geometry=None, map_source=None):
+         """ComputePlacementV2 with an empty (first-box) placed list by default."""
+         from luggage_msgs.srv import ComputePlacementV2
+         request = ComputePlacementV2.Request()
+-        dimensions = box_wdh
+-        if conservative_geometry is not None:
+-            if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
+-                raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+-            dimensions = conservative_geometry.conservative.dimensions_wdh
+-        request.box_wdh = [float(v) for v in dimensions]
++        if conservative_geometry is None:
++            raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
++        if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
++            raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
++        from luggage_description.payload_geometry.transport import geometry_to_message
++        request.geometry = geometry_to_message(conservative_geometry)
++        if map_source is None:raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
++        from luggage_mapping.source import map_source_to_message
++        request.map_source = map_source_to_message(map_source)
++        request.box_wdh = [float(v) for v in box_wdh]
+         request.height_measured = bool(height_measured)
+         for record in placed:
+             request.placed.append(pose_message(record))
+@@ -563,11 +567,7 @@ class TypedDriverAdapter:
+         request.geometry_hash = str(geometry_hash)
+         request.expected_map_revision = int(expected_map_revision)
+         request.max_candidates = int(max_candidates)
+-        response = self._call(self._compute, request, 30.0)
+-        if conservative_geometry is None:
+-            return response
+-        from luggage_planning.attachment.attachment_placement_adapter import nominal_placement_response
+-        return nominal_placement_response(response, conservative_geometry)
++        return self._call(self._compute, request, 30.0)
+ 
+     # -- selection ---------------------------------------------------------
+     def select_place_path(self, *, request_id, box_wdh, slots, slot_scores,
+@@ -679,7 +679,7 @@ class TypedDriverAdapter:
+ 
+     # -- waypoint/execution chain ---------------------------------------------
+     def build_pick(self, *, request_id, scene_revision, pick_message,
+-                   timeout_sec=60.0):
++                   suction_candidate_id, timeout_sec=60.0):
+         """BuildMotionSequenceV2 pick phase from the measured detection.
+ 
+         The edge builder's first MoveIt call pays the kinematics-loader
+@@ -690,9 +690,10 @@ class TypedDriverAdapter:
+         request.phase = "pick"
+         request.pick = pick_message
+         candidates = list(getattr(pick_message, "suction_candidates", ()) or ())
+-        if candidates:
+-            selected = min(candidates, key=lambda item: (item.rank, item.candidate_id))
+-            request.suction_candidate_id = str(selected.candidate_id)
++        selected = [item for item in candidates if item.candidate_id==suction_candidate_id]
++        if len(selected)!=1:
++            raise ValueError('EXPLICIT_SUCTION_CANDIDATE_REQUIRED')
++        request.suction_candidate_id = str(suction_candidate_id)
+         request.request_id = str(request_id)
+         request.scene_revision = str(scene_revision)
+         request.pick_pose = pose_message(detection_record_from_box(
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/placement_admission.py b/src/luggage_planning/luggage_planning/joint_operation/placement_admission.py
+new file mode 100644
+index 00000000..be620569
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/joint_operation/placement_admission.py
+@@ -0,0 +1,35 @@
++"""Concrete grasp admission before native-search budgets, over a pinned map."""
++import math
++
++from luggage_packing.attachment_geometry_adapter import placement_geometry
++from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
++from luggage_packing.selected_pose_admission import SelectedPoseAdmission
++from luggage_planning.placement_prior.requests import _placement_surface
++
++
++class BoundPlacementAdmission:
++    def __init__(self, surface, volume, world_from_container, *, release_gap_m,
++                 obstacle_margin_xyz=(0.,0.,0.)):
++        self.confirmed = surface
++        self.surface = None
++        self.volume = KnownFreeVolume(evidence_from_volume(volume))
++        self.container = world_from_container
++        self.release_gap_m, self.margin = release_gap_m, obstacle_margin_xyz
++        self._geometry_digest, self._admission = None, None
++
++    def check(self, geometry, target):
++        if self.surface is None:self.surface, _ = _placement_surface(self.confirmed)
++        if geometry.digest()!=self._geometry_digest:
++            self._admission = SelectedPoseAdmission(self.surface,geometry.measured_dimensions_wdh,
++                volume_verifier=self.volume,geometry=placement_geometry(geometry),
++                release_gap_m=self.release_gap_m,obstacle_margin_xyz=self.margin)
++            self._geometry_digest=geometry.digest()
++        x,y,z,w=target.quaternion_xyzw
++        if abs(x)>1e-8 or abs(y)>1e-8:
++            return dict(accepted=False,reason='nonhorizontal_placement_target',
++                geometry_digest=geometry.digest())
++        return self._admission.explain(self._admission.candidate(target.translation,2*math.atan2(z,w)))
++
++    def __call__(self,candidate):
++        return self.check(candidate.predicted_attachment,
++            self.container.inverse().compose(candidate.world_from_settled_box))
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/preparation.py b/src/luggage_planning/luggage_planning/joint_operation/preparation.py
+index f3e7774c..7f0215d6 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/preparation.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/preparation.py
+@@ -28,6 +28,7 @@ class PreparationInputs:
+     world_from_reference_tool: Transform
+     pickup_object_id: str
+     retained_observation: object = None
++    placement_admission: object = None
+ 
+     def __post_init__(self):
+         placements = tuple(self.placements)
+@@ -97,8 +98,11 @@ class JointOperationPreparation:
+                 int(request.robot_state_stamp_ns),domain.box_id,domain.generation,domain.contact_model_hash)
+             planning_deadline = deadline-self.planner.reserve_s
+             selected = None
++            admitted_slots = set()
+             def candidates_for_placement(placement, groups):
+                 nonlocal selected
++                if (inputs.placement_admission is not None and len(admitted_slots)>=request.candidate_limit
++                        and placement.slot_id not in admitted_slots):return
+                 timing.unit = placement.slot_id
+                 trace.append(('placement_attempt', groups, placement.slot_id,
+                     placement.container_from_box.translation,
+@@ -142,6 +146,13 @@ class JointOperationPreparation:
+                         candidate = timing.call('bound_candidate',candidate_for_contact,
+                             snapshot,domain,contact,placement,self.limits,
+                             pickup_object_id=inputs.pickup_object_id,observation_id=request.observation_id,rank=rank)
++                        if inputs.placement_admission is not None:
++                            verdict = timing.call('bound_placement_admission',inputs.placement_admission,candidate)
++                            trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
++                            if not verdict['accepted']:continue
++                            if placement.slot_id not in admitted_slots:
++                                if len(admitted_slots)>=request.candidate_limit:return
++                                admitted_slots.add(placement.slot_id)
+                         if self.atlas is not None:
+                             candidate,atlas_trace = timing.call('atlas_augmentation',self.atlas.augment,
+                                 candidate,request_id=request.request_id,
+@@ -151,7 +162,8 @@ class JointOperationPreparation:
+                         search_evidence.candidate_yielded()
+                         yield candidate
+             def candidates():
+-                placements = group_placement_positions(inputs.placements)[:request.candidate_limit]
++                placements = group_placement_positions(inputs.placements)
++                if inputs.placement_admission is None:placements=placements[:request.candidate_limit]
+                 streams = (candidates_for_placement(placement,index+1)
+                     for index,placement in enumerate(placement_stream(placements,
+                         min(request.candidate_limit,self.placement_batch_size),trace)))
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/preparation_refresh.py b/src/luggage_planning/luggage_planning/joint_operation/preparation_refresh.py
+index 4d83cc85..088e976b 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/preparation_refresh.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/preparation_refresh.py
+@@ -121,6 +121,14 @@ class LatestMapFinalizer:
+                     box_size=plan.predicted_attachment.measured_dimensions_wdh,
+                     yaw_rad=2 * math.atan2(qz, qw))
+                 if reason:return finish(reason)
++                if getattr(inputs,'placement_admission',None) is not None:
++                    from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
++                    admission=BoundPlacementAdmission(fresh.surface,fresh.volume,snapshot.world_from_container,
++                        release_gap_m=inputs.placement_admission.release_gap_m,
++                        obstacle_margin_xyz=inputs.placement_admission.margin)
++                    verdict=timing.call('bound_placement_proof',admission.check,plan.predicted_attachment,placed)
++                    trace.append(('bound_placement_admission',verdict))
++                    if not verdict['accepted']:return finish('REFRESH_'+str(verdict['reason']).upper())
+                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
+                 scenes = timing.call('phase_scenes', build_operation_scenes, snapshot,
+                     pickup_object_id=candidate.scenes.pickup_object_id, geometry=plan.predicted_attachment,
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py b/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
+index cb088420..dee90431 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
+@@ -387,7 +387,7 @@ class JointOperationPrepareNode(Node):
+         if mode:
+             from luggage_planning.placement_prior.task_slots import observed_placement_slots
+             slots,report=observed_placement_slots(confirmed,volume,dimensions,mode,
+-                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin)
++                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin,proposal_pool=True)
+             self._record('placement_task_candidates.json',json.dumps(report,sort_keys=True).encode())
+             if not slots:raise ValueError('NO_OBSERVED_'+mode.upper()+'_PLACEMENT')
+             return tuple(PlacementCandidate('observed-'+str(index),slot) for index,slot in enumerate(slots))
+@@ -415,7 +415,7 @@ class JointOperationPrepareNode(Node):
+         pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
+             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
+             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z,
+-            scene_bounds=scene_bounds)
++            scene_bounds=scene_bounds,proposal_pool=True)
+         # Diversity selects membership; execution retains floor/depth priority.
+         # The preparation cursor continues batches under the same request caps.
+         return pool
+@@ -484,7 +484,11 @@ class JointOperationPrepareNode(Node):
+             placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
+                                      ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
+             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
+-            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed)
++            from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
++            bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
++                release_gap_m=PLACE_RELEASE_GAP_M,
++                obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))
++            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed,bound_admission)
+             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
+             def observation_current(limit):
+                 checked = self.observed_contacts.retain(domain,request.detection,
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/runtime_ports.py b/src/luggage_planning/luggage_planning/joint_operation/runtime_ports.py
+index e91e7361..fbec22fa 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/runtime_ports.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/runtime_ports.py
+@@ -266,7 +266,9 @@ class OperationRuntimePorts:
+             return accepted
+         target = self.container.inverse().compose(settled)
+         return admit_placement_targets(self.last_map.surface,geometry.measured_dimensions_wdh,
+-            (target,),volume=self.last_map.volume,on_verdict=record_verdict)[0]
++            (target,),volume=self.last_map.volume,on_verdict=record_verdict,geometry=geometry,
++            release_gap_m=PLACE_RELEASE_GAP_M,
++            obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
+ 
+     def validate(self,index):
+         self.retryable_change=False
+diff --git a/src/luggage_planning/luggage_planning/place/waypoint_generator.py b/src/luggage_planning/luggage_planning/place/waypoint_generator.py
+index 478775e4..cab0a204 100644
+--- a/src/luggage_planning/luggage_planning/place/waypoint_generator.py
++++ b/src/luggage_planning/luggage_planning/place/waypoint_generator.py
+@@ -26,7 +26,7 @@ EXIT_EXTRA_LIFT_M = 0.10
+ # (slot center + half height). SlotSpec.place_pose stays the rest pose.
+ # 50 mm keeps the physical mesh bottom above the cargo slab at detach
+ # (hang + mesh-vs-measured); the box then drops onto OCC.
+-PLACE_RELEASE_GAP_M = 0.05
++from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
+ 
+ DEFAULT_PICK_CLEARANCES = {
+     "pre_grasp": 0.30,
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/requests.py b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+index 1c53cd3d..6bf36578 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/requests.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+@@ -48,7 +48,8 @@ def _placement_surface(confirmed):
+     return surface, descriptor
+ 
+ 
+-def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None):
++def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None,
++                            geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
+     """Admit actual poses; optionally emit the same predicate's bounded verdict.
+ 
+     ``on_verdict`` is synchronous evidence capture, never another permission.
+@@ -57,8 +58,11 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
+     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
+     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+     surface, _ = _placement_surface(confirmed)
++    from luggage_packing.attachment_geometry_adapter import placement_geometry
+     admission = SelectedPoseAdmission(surface, box_wdh,
+-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
++        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
++        geometry=placement_geometry(geometry) if geometry is not None else None,
++        release_gap_m=release_gap_m,obstacle_margin_xyz=obstacle_margin_xyz)
+     accepted = []
+     for index, target in enumerate(targets):
+         detail = dict(schema='selected_pose_admission_v1', target_index=index,
+@@ -89,12 +93,13 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
+ 
+ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.05,
+                          ranking_geometry=None, release_gap_m=0., vertical_margin=None,
+-                         approach_clearance_m=0., scene_bounds=()):
++                         approach_clearance_m=0., scene_bounds=(), proposal_pool=False):
+     from luggage_packing.placement_query import placement_query
+     from luggage_packing.placement_solver import retain_directed_candidates
+     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+     surface, descriptor = _placement_surface(confirmed)
+-    result = placement_query(surface, box_wdh,
++    params = {'top_n':len(surface['state'])*len(surface['state'][0])*4} if proposal_pool else None
++    result = placement_query(surface, box_wdh,params=params,
+         volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
+     candidates = [candidate for candidate in result['candidates'] if candidate['feasible']]
+     clearance_hints = {}
+@@ -108,7 +113,11 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
+             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
+             approach_clearance_m=approach_clearance_m, preserve_packing_order=True,
+             on_hint=remember_clearance,scene_bounds=scene_bounds)
+-    candidates = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
++    preferred = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
++    if proposal_pool:
++        retained = {row['candidate_id'] for row in preferred}
++        candidates = preferred+[row for row in candidates if row['candidate_id'] not in retained]
++    else:candidates = preferred
+     result = []
+     for candidate in candidates:
+         if not candidate['feasible']:
+@@ -116,7 +125,7 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
+         yaw=float(candidate['heading_theta'])
+         result.append(PlacementCandidate(str(candidate['candidate_id']),
+             Transform(candidate['center_container'],(0,0,math.sin(yaw/2),math.cos(yaw/2)))))
+-        if len(result)>=max_slots:
++        if not proposal_pool and len(result)>=max_slots:
+             break
+     return tuple(result)
+ 
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/task_slots.py b/src/luggage_planning/luggage_planning/placement_prior/task_slots.py
+index f6cb5006..7108b766 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/task_slots.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/task_slots.py
+@@ -17,7 +17,7 @@ from luggage_planning.planning_contract.attachment_geometry import freeze_geomet
+ from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M,DEFAULT_PLACE_CLEARANCE_Z
+ 
+ 
+-def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin):
++def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin,proposal_pool=False):
+     if mode not in ('floor','stack'):raise ValueError('EXPLICIT_PLACEMENT_TASK_REQUIRED')
+     surface,descriptor=_placement_surface(confirmed)
+     capacity=len(surface['state'])*len(surface['state'][0])*len(DIRECTED_PLACEMENT_YAWS)
+@@ -36,6 +36,9 @@ def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,ve
+         hull=normalize_descriptor(descriptor),geometry=geometry,release_gap_m=PLACE_RELEASE_GAP_M,
+         vertical_margin=vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
+     retained=retain_directed_candidates(candidates,32)
++    if proposal_pool:
++        preferred={row['candidate_id'] for row in retained}
++        retained+= [row for row in candidates if row['candidate_id'] not in preferred]
+     slots=tuple(Transform(row['center_container'],(0.,0.,math.sin(row['heading_theta']/2),
+         math.cos(row['heading_theta']/2))) for row in retained)
+     metadata=json.loads(confirmed.confirmation_json)
+diff --git a/src/luggage_planning/test/test_attachment_geometry_transport.py b/src/luggage_planning/test/test_attachment_geometry_transport.py
+index b00e4276..f218b835 100644
+--- a/src/luggage_planning/test/test_attachment_geometry_transport.py
++++ b/src/luggage_planning/test/test_attachment_geometry_transport.py
+@@ -40,7 +40,7 @@ def test_changed_geometry_refused(field):
+         geometry_from_message(wire)
+ 
+ 
+-def test_capacity_adapter_uses_conservative_dimensions_and_preserves_nominal_input():
++def test_capacity_adapter_transports_geometry_and_returns_nominal_pose_without_remapping():
+     from luggage_msgs.srv import ComputePlacementV2
+     from luggage_planning.deploy.typed_driver_adapter import TypedDriverAdapter
+     geometry = freeze_geometry((.5,.3,.2), (.08,-.03,.1), (1,0,0,0),
+@@ -50,15 +50,19 @@ def test_capacity_adapter_uses_conservative_dimensions_and_preserves_nominal_inp
+     response = ComputePlacementV2.Response()
+     response.success = True
+     response.slot.pose.orientation.w = 1.
+-    response.slot.pose.position.z = geometry.conservative.dimensions_wdh[2]/2
++    response.slot.pose.position.z = .1
+     response.candidates = [response.slot]
+     calls = []
+     adapter._call = lambda client, request, timeout: (calls.append(request) or response)
++    from luggage_mapping.source import OperationMapSource
++    source=OperationMapSource('scene','hull','3',7,7,10**9,'a'*64,'ros',1,'b'*64)
+     result = adapter.compute_placement(request_id='test', box_wdh=(.5,.3,.2),
+-        height_measured=True, scene_revision='scene', conservative_geometry=geometry)
+-    assert list(calls[0].box_wdh) == pytest.approx((.55,.33,.225))
+-    # Solver envelope bottom at floor; nominal bottom has the known clearance.
+-    assert result.slot.pose.position.z == pytest.approx(.125)
++        height_measured=True, scene_revision='scene', conservative_geometry=geometry,map_source=source)
++    assert list(calls[0].box_wdh) == pytest.approx((.5,.3,.2))
++    assert geometry_from_message(calls[0].geometry)==geometry
++    assert calls[0].map_source.content_sha256==source.content_sha256
++    assert result is response
++    assert result.slot.pose.position.z == pytest.approx(.1)
+     assert result.slot.pose.orientation.w == pytest.approx(1.)
+-    assert response.slot.pose.position.z == pytest.approx(.1125)
++    assert response.slot.pose.position.z == pytest.approx(.1)
+     assert geometry.measured_dimensions_wdh == (.5,.3,.2)
+diff --git a/src/luggage_planning/test/test_preparation_refresh.py b/src/luggage_planning/test/test_preparation_refresh.py
+index fc9b923a..3cc3c0d9 100644
+--- a/src/luggage_planning/test/test_preparation_refresh.py
++++ b/src/luggage_planning/test/test_preparation_refresh.py
+@@ -319,6 +319,10 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
+         return SimpleNamespace(retained=not revoked, observation=observation, reason='OBSERVATION_REVOKED')
+     def run(query, response, inputs, **kwargs):
+         prepared.append(query.expected_map_revision)
++        # This fixture exercises issuance/finalization only; its synthetic
++        # surface has no physical hull. Geometry admission has separate full
++        # surface/volume tests and is not claimed by this scripted planner.
++        inputs=replace(inputs,placement_admission=None)
+         result = kwargs['finalize'](f.plan, f.candidate, inputs, kwargs['deadline'])
+         response.reason, response.trace_json = result.reason, json.dumps(result.trace)
+         if result.plan:

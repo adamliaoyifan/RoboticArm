@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/install/module.py",
+    "sha256": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f",
+    "kind": "module"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/install/executable",
+    "sha256": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f",
+    "kind": "executable"
+  }
+]

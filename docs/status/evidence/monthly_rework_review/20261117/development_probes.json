@@ -1,0 +1,7 @@
+{
+  "probe": "initial staged whitespace validation",
+  "outcome": "failed on byte-exact historical patch whitespace and helper-created thread EOF",
+  "correction": "Preserved original evidence bytes using directory-local -diff attributes; normalized only the new task thread EOF. Final staged diff check passed.",
+  "product_failure": false,
+  "original_log": "staged_diff_check_initial.log"
+}

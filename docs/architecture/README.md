@@ -13,6 +13,8 @@ contract. Historical dual-machine hardware notes live in
 [`docs/hardware/README.md`](../hardware/README.md) and
 [eef_sensor_frames.md](eef_sensor_frames.md).
 
+- [Regression closure and acceptance tools](validation.md): recurring repair
+  boundaries, official-command controls and evidence reuse limits.
 - [Perception module architecture](perception_architecture.md): algorithm
   classes versus ROS nodes, state ownership, output contracts.
 - [Sensor data pipeline](sensor_data_pipeline.md): per-frame data structures,

@@ -1,0 +1,52 @@
+{
+  "schema": "gate-controls-v1",
+  "command": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+    "--freeze",
+    "{input}",
+    "--probes",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json",
+    "--out",
+    "{output}"
+  ],
+  "tracked_files": [
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/inventory.py",
+    "probes.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/store/ca/ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f"
+  ],
+  "verdict_pointer": "/verdict",
+  "reason_pointer": "/problems",
+  "cases": [
+    {
+      "id": "healthy",
+      "kind": "healthy",
+      "input": "healthy.json",
+      "expect": {
+        "verdict": "PASS",
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "wrong_digest",
+      "kind": "negative",
+      "input": "wrong_digest.json",
+      "expect": {
+        "verdict": "REJECTED",
+        "exit_code": 1,
+        "reason_contains": "declared payload(s) missing from store"
+      }
+    },
+    {
+      "id": "missing_input",
+      "kind": "negative",
+      "input": "missing_input.json",
+      "expect": {
+        "verdict": "REJECTED",
+        "exit_code": 1,
+        "reason_contains": "declared payload(s) missing from store"
+      }
+    }
+  ]
+}

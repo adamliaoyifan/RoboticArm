@@ -1,0 +1,78 @@
+# Regression closure and trustworthy acceptance tools
+
+This contract applies when repairing recurring failures or changing a test
+runner, judge, replay, evidence collector or acceptance aggregator. Product
+geometry, safety and timing policies remain defined by their existing owners.
+The motivating cases and evidence are in
+[the monthly review](../status/reviews/MONTHLY_REWORK_REVIEW_20261117.md).
+
+## Repair the failed boundary
+
+State the violated invariant and the first differing boundary, then test the
+actual consumer chain. A helper-level test cannot substitute for a converter,
+service, installed import or official CLI that previously bypassed that helper.
+After a second repair of the same invariant, inspect its complete producer,
+transport, consumer and verdict path before another local patch. This is a
+review boundary, not a requirement for an additional worker or approval.
+
+Optimized/reference equivalence must include the contract's state, refusal,
+deadline and ownership cases, not just successful numeric outputs. Use a
+controlled clock for deadline semantics and real intervals for timing claims.
+Resource ownership tests include an external reader outliving its repository.
+
+## Qualify the judge through its real entry
+
+Before freezing a changed acceptance tool, run a healthy control and a negative
+control for each repaired invariant through the same official command. Require
+the planned verdict, exit code and named rule; a crash or an unrelated refusal
+is not coverage. Include missing/empty/short evidence, wrong identity and
+contradictory result cases when those are relevant to the tool. Inputs used as
+observed facts must come from the adapter; healthy test factories cannot fill
+missing production measurements. An independent expected unit/region/test set
+must determine completeness, rather than the result's own count or digest.
+
+`scripts/validation/gate_controls.py` automates this control-run discipline:
+
+```bash
+python3 scripts/validation/gate_controls.py --config controls.json --output NEW_DIRECTORY
+python3 -m unittest discover -s scripts/validation -p 'test_*.py' -v
+```
+
+Config schema is `gate-controls-v1`. `command` is argv (no shell), with
+`{input}` and optionally `{output}` placeholders. Relative `cwd`, input and
+`tracked_files` paths resolve from the config directory. Declare all relevant
+judge dependencies in `tracked_files`; the config, inputs, control runner and
+resolved command executable are additionally hashed. Each case has a unique `id`, `kind`
+(`healthy` or `negative`), input file and `expect` with `exit_code` and `verdict`.
+Healthy controls must expect `PASS` or `pass` and exit zero; negatives must exit nonzero, differ from the
+healthy verdict and declare `reason_contains`. `verdict_pointer` and
+`reason_pointer` select JSON fields; reason matching is against a string or
+individual string entries of an array. Choose a specific stable rule, not a
+generic word. `timeout_s` defaults to 30 seconds per control. Results are read
+from `{output}` when declared, otherwise from JSON stdout. The existing A0 CLI
+is exercised with a synthetic content-addressed fixture in
+`scripts/validation/test_gate_controls.py` as a working integration example.
+
+The runner preserves config, exact case bytes, stdout/stderr, argv, file hashes,
+wall duration and each failure under a new output directory. It refuses to
+overwrite and stops on declared input/code drift. Its exit codes are 0 for all
+declared controls meeting expectations, 1 for a control failure, 2 for a config
+or invocation error. Passing negative controls proves tool sensitivity only:
+it is not a product acceptance verdict, input-provenance proof or reliability
+estimate. It cannot detect undeclared dependencies or transient edits restored
+between hash checks. A wrapper around an internal function must be labelled as
+such; it cannot stand in for the official entry.
+
+## Preserve identity and limit retesting
+
+Use the existing [production build/install checks](../../scripts/production/README.md)
+and [failure evidence rules](../../.cursor/rules/debug-evidence.mdc). Keep run,
+collector, judged artifact and judge identities distinct. A historical path or
+today's hash cannot prove the original bytes. Preserve original results when
+rejudging and write a new result with its input hashes and judge revision.
+
+Retest the dependency closure affected by a repair. Keep unaffected evidence
+only with an explicit identity/dependency argument. Separate a user-approved
+workload/threshold change from a defect and issue a new generation where needed;
+neither silent relaxation nor unconditional rerunning of every matrix is valid.
+No additional product thresholds are introduced by this contract.

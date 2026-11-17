@@ -1,0 +1,527 @@
+commit 2ad10333f0c28793f97484860d6fc8a92bb20d2a
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Sun Nov 15 04:24:38 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Sun Nov 15 04:24:38 2026 +0800
+
+    fix(packing): preserve floor and depth priority through route proposals
+
+diff --git a/docs/architecture/placement.md b/docs/architecture/placement.md
+index 4136d305..c8d7a67f 100644
+--- a/docs/architecture/placement.md
++++ b/docs/architecture/placement.md
+@@ -509,3 +509,31 @@ score release clearance as though it guaranteed descent clearance. This remains
+ a cheap ordering hint: exact offset/full-footprint contact qualification and
+ full-model native local/whole-path checks are the authorities; blocked ranking
+ proposals are retained as fallback.
++
++## Production policy priority and candidate continuation (2026-11-15)
++
++Floor/lower support first, then deeper placement within the same native-grid
++support layer, is the packing order. Payload-AABB clearance is a ranking hint
++within an equal layer/depth, not a reason to move an entire shallow group first.
++Directed-heading/interior/shallow diversity chooses retained membership; retained
++rows are restored to packing order before execution. Historical direct ranking
++callers may still explicitly use the old clearance-first order.
++
++Within equal layer/depth, production prefers smaller added XY bounding area of
++already observed occupied columns above the floor. This layout-expansion hint
++uses native cells and the complete candidate footprint; unknown cells and
++planned slots do not create cargo. It does not predict future box arrivals or
++prove optimal packing. Clearance and remaining score distinguish later ties.
++
++Preparation consumes one immutable admitted pool through a bounded cursor.
++`placement_batch_size` (default4, range1..8) partitions traversal for continuation
++and traceability; it does not enlarge the request's candidate_limit, global native
++candidate/branch limits or deadline. Each batch records offsets and pinned-map
++scope; each placement attempt records rank and why later fallback was reached.
++Truncation or exhausted search budgets remain SEARCH_INCOMPLETE, not physical
++unreachability or a full bin. This bounded search does not prove every deeper
++point has been considered.
++
++The autonomous three-box production diagnostic supplies no floor/stack task
++override. Explicit task intents remain available to focused capability tests.
++Three automatic placements are a smoke check, not stacking or capacity proof.
+diff --git a/scripts/production/simulation.py b/scripts/production/simulation.py
+index 83e04408..d0e34336 100644
+--- a/scripts/production/simulation.py
++++ b/scripts/production/simulation.py
+@@ -171,7 +171,7 @@ def main():
+     parser.add_argument('--semantic-deps',required=True,type=Path)
+     parser.add_argument('--build-receipt',required=True,type=Path)
+     parser.add_argument('--start',action='store_true')
+-    parser.add_argument('--three-box',action='store_true',help='Observed floor/floor/stack; requires --start')
++    parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
+     parser.add_argument('--failure-hold-s',default=25.,type=float)
+     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
+     parser.add_argument('--capture-physics',action='store_true',help='Separate offline poses/contact ledger')
+diff --git a/src/luggage_gazebo/launch/sim_world.launch.py b/src/luggage_gazebo/launch/sim_world.launch.py
+index 0d215cd8..314bf792 100644
+--- a/src/luggage_gazebo/launch/sim_world.launch.py
++++ b/src/luggage_gazebo/launch/sim_world.launch.py
+@@ -85,6 +85,7 @@ def _default_launch_values():
+         "operation_prepare_budget_s": "300.0",
+         "operation_execution_budget_s": "600.0",
+         "operation_connection_max_edge_s": "2.0",
++        "operation_placement_batch_size": "4",
+         "operation_max_branch_attempts": "3",
+         "operation_max_branch_attempts_per_candidate": "2",
+         "operation_max_contact_proposals_per_direction": "2",
+@@ -1391,6 +1392,7 @@ def generate_launch_description():
+             profile_arg('operation_prepare_budget_s', 'Diagnostic complete-preparation watchdog, not a production latency target.'),
+             profile_arg('operation_execution_budget_s', 'Complete execution/observation watchdog; includes retained trajectory time and certification.'),
+             profile_arg('operation_connection_max_edge_s', 'Maximum native connection search time per edge.'),
++            profile_arg('operation_placement_batch_size', 'Pinned placement batch size within unchanged total candidate and time caps.'),
+             profile_arg('operation_max_branch_attempts', 'Complete-operation branch attempts within the shared deadline.'),
+             profile_arg('operation_max_branch_attempts_per_candidate', 'Branch attempts per coupled grasp and placement candidate.'),
+             profile_arg('operation_max_contact_proposals_per_direction', 'Observed contact proposals per directed heading, 1..4; a search bound, not an error tolerance.'),
+diff --git a/src/luggage_gazebo/luggage_gazebo/operation_launch.py b/src/luggage_gazebo/luggage_gazebo/operation_launch.py
+index d951ce45..1f58631c 100644
+--- a/src/luggage_gazebo/luggage_gazebo/operation_launch.py
++++ b/src/luggage_gazebo/luggage_gazebo/operation_launch.py
+@@ -180,6 +180,7 @@ def operation_composition(config, robot_xml, semantic_xml):
+         name='joint_operation_prepare', output='screen', parameters=[common,dict(
+             evidence_dir=str(folder/'prepare'),
+             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
++            placement_batch_size=int(config.get('operation_placement_batch_size',4)),
+             max_branch_attempts=int(config.get('operation_max_branch_attempts',3)),
+             max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),
+             max_contact_proposals_per_direction=int(config.get('operation_max_contact_proposals_per_direction',2)),
+diff --git a/src/luggage_gazebo/scripts/joint_operation_sim_driver.py b/src/luggage_gazebo/scripts/joint_operation_sim_driver.py
+index 65c18cb2..dc17afc4 100755
+--- a/src/luggage_gazebo/scripts/joint_operation_sim_driver.py
++++ b/src/luggage_gazebo/scripts/joint_operation_sim_driver.py
+@@ -440,7 +440,8 @@ class OperationSimDriver(Node):
+             self.stage('return_pick_observe',lambda:self.observe_pose(
+                 self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
+             box_count=getattr(self.args,'box_count',1)
+-            modes=('floor','floor','stack') if getattr(self.args,'three_box',False) else (None,)*box_count
++            if getattr(self.args,'three_box',False):box_count=3
++            modes=(None,)*box_count
+             epoch=None
+             for index,mode in enumerate(modes):
+                 if index:
+@@ -506,7 +507,7 @@ def main():
+         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
+     parser.add_argument('--box-count',type=int,default=1,
+         help='Default observed cycles in one O epoch (1 or 2). 2 finalizes each placed body before the next spawn.')
+-    parser.add_argument('--three-box',action='store_true',help='Same observed O epoch: floor, floor, stack; requires failure capture')
++    parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
+     parser.add_argument('--capture-operation',action='store_true',
+         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
+     args = parser.parse_args()
+diff --git a/src/luggage_gazebo/test/test_operation_sim_driver.py b/src/luggage_gazebo/test/test_operation_sim_driver.py
+index 2cb2945d..171f6996 100644
+--- a/src/luggage_gazebo/test/test_operation_sim_driver.py
++++ b/src/luggage_gazebo/test/test_operation_sim_driver.py
+@@ -344,7 +344,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
+         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
+     else:
+         assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[
+-            ('cycle','floor'),('cycle','floor'),('cycle','stack')]
++            ('cycle',None),('cycle',None),('cycle',None)]
+         assert events.count('finalize')==3
+         assert events.count(('return',False))==2
+         assert events[-1][1]['outcome']=='THREE_BOX_PASS'
+diff --git a/src/luggage_packing/luggage_packing/placement_layout.py b/src/luggage_packing/luggage_packing/placement_layout.py
+new file mode 100644
+index 00000000..8536f4b3
+--- /dev/null
++++ b/src/luggage_packing/luggage_packing/placement_layout.py
+@@ -0,0 +1,27 @@
++"""Measured-layout compactness hint; never a feasibility or future-capacity claim."""
++import numpy as np
++
++
++def annotate_layout_expansion(candidates, surface):
++    """Rank equal-layer/depth proposals by added occupied XY bounding area.
++
++    Only observed occupied columns above the inner floor contribute. Unknown
++    columns and planned slots are not inferred cargo. This cheap global envelope
++    is a tie breaker, not a free-space decomposition or a capacity certificate.
++    """
++    occupied = ((np.asarray(surface['state']) == 'occupied')
++                & (np.asarray(surface['height']) > 0.))
++    indices = np.argwhere(occupied)
++    if len(indices) == 0:
++        return
++    resolution = float(surface['resolution'])
++    origin = np.asarray(surface.get('origin_local',
++        [-float(v)/2 for v in surface['inner_size'][:2]]))
++    lower = origin + indices.min(axis=0)*resolution
++    upper = origin + (indices.max(axis=0)+1)*resolution
++    existing_area = float(np.prod(upper-lower))
++    for candidate in candidates:
++        center = np.asarray(candidate['center_container'][:2])
++        half = np.asarray(candidate['footprint'])/2
++        area = float(np.prod(np.maximum(upper, center+half)-np.minimum(lower, center-half)))
++        candidate.setdefault('detail', {})['layout_expansion_m2'] = max(0., area-existing_area)
+diff --git a/src/luggage_packing/luggage_packing/placement_query.py b/src/luggage_packing/luggage_packing/placement_query.py
+index 2daaf46d..bcd9fc5a 100644
+--- a/src/luggage_packing/luggage_packing/placement_query.py
++++ b/src/luggage_packing/luggage_packing/placement_query.py
+@@ -52,6 +52,7 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
+                 or abs(math.remainder(yaw, math.pi / 2)) > 1e-6):
+             raise ValueError('placement requires directed quarter-turn headings')
+     cfg = dict(same_layer_clearance_m=NOMINAL_SIDE_GAP_M,
++               rank_layout_compactness=True,
+                retain_heading_diversity=True, verify_floor_prior_volume=True,
+                payload_symmetry='none', top_n=2000, keep_rejected=200)
+     cfg.update(params or {})
+diff --git a/src/luggage_packing/luggage_packing/placement_solver.py b/src/luggage_packing/luggage_packing/placement_solver.py
+index 4fdf6426..a8fa17f0 100755
+--- a/src/luggage_packing/luggage_packing/placement_solver.py
++++ b/src/luggage_packing/luggage_packing/placement_solver.py
+@@ -556,7 +556,8 @@ def _support_layer_z(peak, resolution):
+ def _candidate_sort_key(candidate):
+     """Deterministic deep-first selection key (frozen PlacementCandidate
+     .sorting_key order): support layer low-to-high, depth deep-to-shallow,
+-    route clearance large-to-small, score high-to-low, stable id last.
++    observed layout expansion small-to-large, route clearance large-to-small,
++    score high-to-low, stable id last.
+ 
+     ``route_clearance_m`` stays 0.0 (route_not_evaluated) until ST09-B
+     annotates it; equal-zero keeps the key total and deterministic.
+@@ -565,6 +566,7 @@ def _candidate_sort_key(candidate):
+     return (
+         float(candidate.get("support_layer_z", 0.0)),
+         -float(candidate.get("depth_m", 0.0)),
++        float(detail.get("layout_expansion_m2", 0.0)),
+         -float(detail.get("route_clearance_m", 0.0) or 0.0),
+         bool(detail.get("straight_corridor_blocked", False)),
+         -float(candidate.get("score", 0.0)),
+@@ -847,7 +849,9 @@ def retain_directed_candidates(candidates, limit):
+         retain(candidate)
+         if len(selected) == limit:
+             break
+-    return selected
++    # Diversity chooses membership, never the execution priority. In particular,
++    # a retained central/shallow fallback cannot precede a retained deeper row.
++    return sorted(selected, key=_candidate_sort_key)
+ 
+ 
+ def _footprint_cells(footprint_l, footprint_w, resolution):
+@@ -1569,6 +1573,9 @@ def generate_candidates(surface_map, box_size, allowed_yaws=None, params=None,
+     # ST09-A S1 4.2 deterministic deep-first order (frozen sorting_key):
+     # support layer low-to-high, depth deep-to-shallow, route clearance,
+     # score, stable id. Feasible-first, then rejected in the same order.
++    if cfg.get('rank_layout_compactness', False):
++        from luggage_packing.placement_layout import annotate_layout_expansion
++        annotate_layout_expansion(candidates, surface_map)
+     candidates.sort(key=lambda c: (not c["feasible"], _candidate_sort_key(c)))
+     feasible = [c for c in candidates if c["feasible"]]
+     if cfg.get("retain_heading_diversity", False):
+diff --git a/src/luggage_packing/test/test_directed_retention.py b/src/luggage_packing/test/test_directed_retention.py
+index e7541fc1..fce6203b 100644
+--- a/src/luggage_packing/test/test_directed_retention.py
++++ b/src/luggage_packing/test/test_directed_retention.py
+@@ -22,3 +22,18 @@ def test_legacy_rows_and_small_budget_keep_preferred_order_without_inventing_hea
+     rows=[dict(candidate_id=str(i),heading_theta=i*math.pi/2,depth_m=1.) for i in range(4)]
+     assert retain_directed_candidates(rows,2)==rows[:2]
+     assert retain_directed_candidates(rows,20)==rows
++
++
++def test_diversity_membership_never_promotes_shallow_fallback_before_deeper_retained_row():
++    # Preferred rows for later headings are shallower than the first heading's
++    # interior alternative. Reservation order must not become execution order.
++    rows = [dict(candidate_id=str(i), heading_theta=heading*math.pi/2,
++        center_container=[x,0.,.2], support_layer_z=layer, depth_m=depth)
++        for i,(heading,x,layer,depth) in enumerate([
++            (0,.45,0.,1.4), (0,.01,0.,1.1), (0,-.45,0.,.2),
++            (1,.01,0.,.8), (1,-.45,0.,.1),
++            (2,.01,.2,1.4), (2,-.45,.2,.2)])]
++    kept = retain_directed_candidates(rows, 5)
++    priorities = [(r['support_layer_z'], -r['depth_m']) for r in kept]
++    assert priorities == sorted(priorities)
++    assert {r['heading_theta'] for r in kept} == {0., math.pi/2, math.pi}
+diff --git a/src/luggage_packing/test/test_placement_layout.py b/src/luggage_packing/test/test_placement_layout.py
+new file mode 100644
+index 00000000..440c6492
+--- /dev/null
++++ b/src/luggage_packing/test/test_placement_layout.py
+@@ -0,0 +1,28 @@
++import copy
++from luggage_packing.placement_layout import annotate_layout_expansion
++from luggage_packing.placement_solver import _candidate_sort_key
++
++
++def test_compactness_uses_observed_columns_but_does_not_override_depth_or_floor():
++    surface = dict(state=[['occupied','free'],['free','unknown']],
++        height=[[.2,0.],[0.,0.]], resolution=.1, origin_local=[0.,0.], inner_size=[.2,.2,1.])
++    rows = [dict(candidate_id='far', center_container=[.15,.15,.1], footprint=[.1,.1],
++                 support_layer_z=0., depth_m=.2),
++            dict(candidate_id='adjacent', center_container=[.15,.05,.1], footprint=[.1,.1],
++                 support_layer_z=0., depth_m=.2)]
++    original = copy.deepcopy(surface)
++    annotate_layout_expansion(rows, surface)
++    assert sorted(rows, key=_candidate_sort_key)[0] is rows[1]
++    rows[0]['depth_m'] = .3
++    assert sorted(rows, key=_candidate_sort_key)[0] is rows[0]
++    rows[0]['support_layer_z'] = .2
++    assert sorted(rows, key=_candidate_sort_key)[0] is rows[1]
++    assert surface == original and all('feasible' not in r for r in rows)
++
++
++def test_unknown_and_floor_do_not_invent_an_occupied_layout():
++    surface = dict(state=[['unknown','occupied']], height=[[.2,0.]],
++                   resolution=.1, origin_local=[0.,0.], inner_size=[.1,.2,1.])
++    row = dict(center_container=[.05,.05,.1], footprint=[.1,.1])
++    annotate_layout_expansion([row], surface)
++    assert 'detail' not in row
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/placement_batches.py b/src/luggage_planning/luggage_planning/joint_operation/placement_batches.py
+new file mode 100644
+index 00000000..c8a70682
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/joint_operation/placement_batches.py
+@@ -0,0 +1,33 @@
++"""A bounded cursor over one immutable, admitted placement pool.
++
++No map read, candidate regeneration or geometry synthesis occurs here. The
++request's global placement/native/branch/deadline caps remain authoritative.
++"""
++
++
++class PlacementCandidateCursor:
++    def __init__(self, placements, batch_size):
++        if type(batch_size) is not int or batch_size < 1:
++            raise ValueError('POSITIVE_PLACEMENT_BATCH_SIZE_REQUIRED')
++        self.placements = tuple(placements)
++        if len({row.slot_id for row in self.placements}) != len(self.placements):
++            raise ValueError('DUPLICATE_PLACEMENT_SLOT_ID')
++        self.batch_size = batch_size
++        self.offset = 0
++
++    def next_batch(self):
++        batch = self.placements[self.offset:self.offset+self.batch_size]
++        self.offset += len(batch)
++        return batch
++
++
++def placement_stream(placements, batch_size, trace):
++    cursor = PlacementCandidateCursor(placements, batch_size)
++    while True:
++        start = cursor.offset
++        batch = cursor.next_batch()
++        if not batch:
++            return
++        trace.append(('placement_batch', start, cursor.offset, len(cursor.placements),
++                      'PINNED_MAP_SAME_REQUEST'))
++        yield from batch
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/preparation.py b/src/luggage_planning/luggage_planning/joint_operation/preparation.py
+index 310687c7..18df1aa7 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/preparation.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/preparation.py
+@@ -10,6 +10,7 @@ from luggage_planning.joint_operation.adapters import operation_plan_to_message
+ from luggage_planning.joint_operation.candidates import (
+     candidate_for_contact, group_placement_positions, propose_contacts,
+ )
++from luggage_planning.joint_operation.placement_batches import placement_stream
+ from luggage_planning.joint_operation.contracts import OperationIdentity, MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS
+ from luggage_perception.observed_suction_domain import ObservedSuctionDomain
+ from luggage_planning.placement_prior.contracts import PlacementCandidate, Snapshot, Transform
+@@ -42,6 +43,7 @@ class JointOperationPreparation:
+     def __init__(self, contacts, planner, contact_model, envelope_limits, *,
+                  max_center_checks, max_contact_proposals_per_direction=2,
+                  atlas=None, atlas_unavailable_reason='ATLAS_UNAVAILABLE_ONLINE_IK',
++                 placement_batch_size=4,
+                  budget=None, clock=time.monotonic):
+         if type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096:
+             raise ValueError('bounded geometric centre checks required')
+@@ -52,6 +54,9 @@ class JointOperationPreparation:
+         self.model,self.limits = contact_model,envelope_limits
+         self.max_center_checks,self.clock = max_center_checks,clock
+         self.max_contact_proposals_per_direction = max_contact_proposals_per_direction
++        if type(placement_batch_size) is not int or not 1 <= placement_batch_size <= MAX_PLACEMENT_CANDIDATES:
++            raise ValueError('PLACEMENT_BATCH_SIZE_OUTSIDE_REQUEST_CAP')
++        self.placement_batch_size = placement_batch_size
+         self.atlas = atlas
+         self.atlas_unavailable_reason = atlas_unavailable_reason
+         self.budget = budget if budget is not None else PreparationBudget()
+@@ -95,11 +100,16 @@ class JointOperationPreparation:
+             def candidates():
+                 nonlocal selected
+                 groups = 0
+-                for placement in group_placement_positions(inputs.placements):
++                placements = group_placement_positions(inputs.placements)
++                for placement in placement_stream(placements,
++                        min(request.candidate_limit, self.placement_batch_size), trace):
+                     timing.unit = placement.slot_id
+                     if stopped() or self.clock() >= planning_deadline or groups >= request.candidate_limit:
+                         return
+                     groups += 1
++                    trace.append(('placement_attempt', groups, placement.slot_id,
++                        placement.container_from_box.translation,
++                        'FIRST_RANKED_PROPOSAL' if groups == 1 else 'PRIOR_PROPOSALS_NO_COMPLETE_PLAN'))
+                     target_box = snapshot.world_from_container.compose(placement.container_from_box)
+                     streams = []
+                     for contact_index,opposite in enumerate(DIRECTED_CONTACT_REVERSALS):
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py b/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
+index f90076df..45a1f83a 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py
+@@ -174,6 +174,7 @@ class JointOperationPrepareNode(Node):
+                 atlas_reason = 'ATLAS_REFUSED_ONLINE_IK:'+type(error).__name__+':'+str(error)
+         self.preparation = JointOperationPreparation(contacts,planner,contact_model,self.limits,
+             max_center_checks=int(param('max_center_checks',256)),
++            placement_batch_size=param('placement_batch_size',4),
+             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
+             atlas_unavailable_reason=atlas_reason,budget=self.budget)
+         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
+@@ -409,8 +410,8 @@ class JointOperationPrepareNode(Node):
+         pool = enumerate_placements(confirmed,dimensions,self.slot_limit,volume=volume,margin=self.margin,
+             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
+             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z)
+-        # Shared retention puts one deep target per directed heading first,
+-        # then the shallow alternatives. Never fabricate a half turn here.
++        # Diversity selects membership; execution retains floor/depth priority.
++        # The preparation cursor continues batches under the same request caps.
+         return pool
+ 
+     def _prepare(self,request,response,*,latest_map=False):
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/ranking.py b/src/luggage_planning/luggage_planning/placement_prior/ranking.py
+index 1450acda..db7f06bc 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/ranking.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/ranking.py
+@@ -5,7 +5,7 @@ import numpy as np
+ 
+ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
+                            geometry=None, release_gap_m=0., vertical_margin=None,
+-                           approach_clearance_m=0.):
++                           approach_clearance_m=0., preserve_packing_order=False):
+     """Prioritize clear payload AABBs, retaining solver order within each group.
+ 
+     Input volume has already passed snapshot admission. This does not authorize
+@@ -53,4 +53,10 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
+         count = (prefix[z1,y1,x1]-prefix[z0,y1,x1]-prefix[z1,y0,x1]-prefix[z1,y1,x0]
+                  +prefix[z0,y0,x1]+prefix[z0,y1,x0]+prefix[z1,y0,x0]-prefix[z0,y0,x0])
+         ranked.append((outside_hull, bool(count), index, candidate))
+-    return [row[3] for row in sorted(ranked, key=lambda row: row[:3])]
++    def key(row):
++        if preserve_packing_order:
++            candidate = row[3]
++            return (float(candidate['support_layer_z']), -float(candidate['depth_m']),
++                    float(candidate.get('detail', {}).get('layout_expansion_m2', 0.)), *row[:3])
++        return row[:3]
++    return [row[3] for row in sorted(ranked, key=key)]
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/requests.py b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+index 3e7ce04d..0808b05c 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/requests.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+@@ -103,7 +103,7 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
+         candidates = rank_payload_clearance(candidates, box_wdh, volume, margin,
+             hull=normalize_descriptor(descriptor) if ranking_geometry is not None else None,
+             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
+-            approach_clearance_m=approach_clearance_m)
++            approach_clearance_m=approach_clearance_m, preserve_packing_order=True)
+     candidates = retain_directed_candidates(candidates, max_slots)
+     result = []
+     for candidate in candidates:
+diff --git a/src/luggage_planning/test/test_placement_batches.py b/src/luggage_planning/test/test_placement_batches.py
+new file mode 100644
+index 00000000..e30bf823
+--- /dev/null
++++ b/src/luggage_planning/test/test_placement_batches.py
+@@ -0,0 +1,43 @@
++"""One pinned candidate stream continues without regenerating or inventing slots."""
++import pytest
++
++from luggage_planning.joint_operation.placement_batches import PlacementCandidateCursor, placement_stream
++from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
++
++
++def slots():
++    return tuple(PlacementCandidate(str(i), Transform((float(i), 0., 1.), (0.,0.,0.,1.)))
++                 for i in range(7))
++
++
++def test_failed_initial_batch_can_continue_to_later_admitted_slot():
++    inputs = slots()
++    trace = []
++    attempts = []
++    selected = None
++    for row in placement_stream(inputs, 3, trace):
++        attempts.append(row)
++        if row.slot_id == '4':
++            selected = row
++            break
++    assert selected is inputs[4]
++    assert attempts == list(inputs[:5])
++    assert [row[1:3] for row in trace] == [(0,3), (3,6)]
++
++
++def test_cursor_exhaustion_and_request_isolation():
++    inputs = slots()
++    cursor = PlacementCandidateCursor(inputs, 3)
++    assert cursor.next_batch()+cursor.next_batch()+cursor.next_batch() == inputs
++    assert cursor.next_batch() == cursor.next_batch() == ()
++    assert PlacementCandidateCursor(inputs, 3).next_batch() == inputs[:3]
++
++
++@pytest.mark.parametrize('size', [0, -1, True, 1.5])
++def test_invalid_work_bound(size):
++    with pytest.raises(ValueError):PlacementCandidateCursor(slots(), size)
++
++
++def test_duplicate_identity_cannot_be_retried_as_a_new_slot():
++    row = slots()[0]
++    with pytest.raises(ValueError):PlacementCandidateCursor((row,row), 2)
+diff --git a/src/luggage_planning/test/test_placement_prior_ranking.py b/src/luggage_planning/test/test_placement_prior_ranking.py
+index 9a6a490f..5afc437a 100644
+--- a/src/luggage_planning/test/test_placement_prior_ranking.py
++++ b/src/luggage_planning/test/test_placement_prior_ranking.py
+@@ -3,6 +3,23 @@ import numpy as np
+ from luggage_planning.placement_prior.ranking import rank_payload_clearance
+ 
+ 
++def test_production_clearance_hint_cannot_promote_shallow_or_stack_over_deep_floor():
++    states = np.ones((4, 4, 8), dtype=np.uint8)
++    states[:, :, 6:] = 0
++    volume = SimpleNamespace(dimensions_xyz=[8,4,4], states=states.ravel(),
++        active=np.ones(states.size,dtype=bool), origin_container=[0,0,0], resolution_m=.1)
++    rows = [dict(center_container=[.3,.2,.2], heading_theta=0., candidate_id='stack',
++                 support_layer_z=.1, depth_m=.3),
++            dict(center_container=[.3,.2,.1], heading_theta=0., candidate_id='shallow',
++                 support_layer_z=0., depth_m=.3),
++            dict(center_container=[.7,.2,.1], heading_theta=0., candidate_id='deep',
++                 support_layer_z=0., depth_m=.7)]
++    result = rank_payload_clearance(rows, [.1,.1,.1], volume, .05,
++                                    preserve_packing_order=True)
++    assert [row['candidate_id'] for row in result] == ['deep', 'shallow', 'stack']
++    assert {id(row) for row in result} == {id(row) for row in rows}
++
++
+ def test_clear_payload_precedes_deep_unknown_without_dropping_candidates():
+     states = np.ones((4, 4, 8), dtype=np.uint8)
+     states[:, :, 6:] = 0
+diff --git a/src/luggage_planning/test/test_preparation_profile.py b/src/luggage_planning/test/test_preparation_profile.py
+index 2ba49103..dd9efdd8 100644
+--- a/src/luggage_planning/test/test_preparation_profile.py
++++ b/src/luggage_planning/test/test_preparation_profile.py
+@@ -178,7 +178,8 @@ def test_candidate_stage_profile_runs_actual_proposal_quality_and_binding():
+ 
+ 
+ @pytest.mark.parametrize('contacts_per_direction',[1,2])
+-def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_per_direction):
++@pytest.mark.parametrize('batch_size',[2,4,8])
++def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_per_direction,batch_size):
+     from dataclasses import replace
+     from luggage_perception.directed_suction_service import DirectedSuctionService
+     from luggage_planning.joint_operation.contacts import contact_query, contact_evidence
+@@ -198,6 +199,7 @@ def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_
+     owner=JointOperationPreparation(Contacts(),SimpleNamespace(reserve_s=.2,prepare=consume),
+         context._model,EnvelopeLimits(5.,(.1,.1,.1),(.01,.02),.005),
+         max_center_checks=64,max_contact_proposals_per_direction=contacts_per_direction,
++        placement_batch_size=batch_size,
+         budget=PreparationBudget(60.),clock=lambda:10.)
+     inputs=replace(inputs,placements=tuple(PlacementCandidate('slot-'+str(i),placed_pose(0.)) for i in range(10)),
+         world_from_reference_tool=Transform((0.,-.8,1.),(1.,0.,0.,0.)))
+@@ -206,6 +208,9 @@ def test_candidate_limit_covers_placements_with_both_directed_contacts(contacts_
+     assert len(batches)==8*contacts_per_direction and all(len(batch)==2 for batch in batches)
+     assert len({query for batch in batches for query in batch})==16*contacts_per_direction
+     assert len(consumed)==16*contacts_per_direction
++    rows=[row for row in json.loads(response.trace_json) if row[0]=='placement_batch']
++    assert len(rows) >= 8//batch_size
++    assert all(row[4]=='PINNED_MAP_SAME_REQUEST' for row in rows)
+ 
+ 
+ def test_new_prepare_refuses_old_observation_but_retained_same_plan_keeps_original_stamp():

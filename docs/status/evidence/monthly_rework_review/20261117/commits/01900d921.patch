@@ -1,0 +1,228 @@
+commit 01900d921835549758ea981c0b503d1ef278a688
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Thu Oct 22 19:04:16 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Thu Oct 22 19:04:16 2026 +0800
+
+    fix(planning): reduce Z envelope bound and expose diagnostic slot bypass
+
+diff --git a/docs/architecture/frame_contracts.md b/docs/architecture/frame_contracts.md
+index 509cded5..ea130f3c 100644
+--- a/docs/architecture/frame_contracts.md
++++ b/docs/architecture/frame_contracts.md
+@@ -331,3 +331,12 @@ Configuration changes require a selector restart/new frozen attachment and
+ new certification. Out-of-bound observed slip retains the existing invalidation
+ and stop/reconfirmation behaviour; this change adds no slip sensor or claim
+ that unobserved motion is detected.
++
++
++G2 diagnostic exception (user-directed 2026-10-22): tool-Z translation bound
++is now5mm (XY100mm and per-face50mm unchanged). Explicit
++`diagnostic_skip_slot_envelope_check=true` bypasses only the placement
++closed-hull prefilter. Defaultfalse retains it. Record this diagnostic mode in
++candidate rows/manifests; full-arm trajectory collision certification and
++actual post-place verification remain authoritative. The exception does not
++claim hull containment and does not authorize link2 collision.
+diff --git a/scripts/g3/n3_functional_run.sh b/scripts/g3/n3_functional_run.sh
+index 47789e8f..3d3aaedf 100755
+--- a/scripts/g3/n3_functional_run.sh
++++ b/scripts/g3/n3_functional_run.sh
+@@ -17,6 +17,8 @@ OUT="${PHASE2_RUN_OUT:-$WS/docs/status/evidence/occ_owner_b1/executor_root_cause
+ RUN_ID="n3func_$(date +%H%M%S)"
+ DEADLINE=$(( $(date +%s) + 5400 ))
+ DIAG_ROUTE_BUDGET_S=180
++SKIP_SLOT_ENVELOPE="${PHASE2_SKIP_SLOT_ENVELOPE_CHECK:-0}"
++export PHASE2_SKIP_SLOT_ENVELOPE_CHECK="$SKIP_SLOT_ENVELOPE"
+ mkdir -p "$OUT"
+ export ROS_DOMAIN_ID=7
+ 
+@@ -121,6 +123,14 @@ for relative in paths:
+     hashes[relative] = hashlib.sha256(source.read_bytes()).hexdigest()
+     if source.read_bytes() != installed.read_bytes():
+         raise SystemExit("stale installed driver: " + str(installed))
++envelope_source = ws / "src/luggage_planning/config/payload_envelope.yaml"
++envelope_installed = ws / "install/luggage_planning/share/luggage_planning/config/payload_envelope.yaml"
++if envelope_source.read_bytes() != envelope_installed.read_bytes():
++    raise SystemExit("stale installed envelope config")
++(out / "payload_envelope.yaml").write_bytes(envelope_source.read_bytes())
++skip_slot = os.environ.get("PHASE2_SKIP_SLOT_ENVELOPE_CHECK", "0")
++if skip_slot not in ("0", "1"):
++    raise SystemExit("PHASE2_SKIP_SLOT_ENVELOPE_CHECK must be 0 or 1")
+ import luggage_gazebo.driver_executor as lifecycle
+ manifest = dict(
+     start=datetime.datetime.now().astimezone().isoformat(),
+@@ -130,6 +140,8 @@ manifest = dict(
+     selector_budget_s=180, attachment_max_age_s=60,
+     prior_adopted=False, seed=0, catalog="inch20", driver_hashes=hashes,
+     lifecycle_module=lifecycle.__file__,
++    diagnostic_skip_slot_envelope_check=skip_slot == "1",
++    envelope_config_sha256=hashlib.sha256(envelope_source.read_bytes()).hexdigest(),
+     acceptance="all three boxes verified, committed and map-confirmed; MAX_BOXES; exit 0; no executor runtime failure",
+     aggregation="AND over three boxes in one suite; no success-rate estimate from one suite",
+     diagnostic_selection_only=os.environ.get("PHASE2_SELECTION_ONLY", "0") == "1",
+@@ -159,6 +171,8 @@ setsid ros2 launch luggage_gazebo sim_world.launch.py \
+     start_placement_prior:=false \
+     robot_poses_config:="$POSES_OUT" \
+     diagnostic_route_budget_s:=$DIAG_ROUTE_BUDGET_S \
++    payload_envelope_config:="$OUT/payload_envelope.yaml" \
++    diagnostic_skip_slot_envelope_check:="$SKIP_SLOT_ENVELOPE" \
+     joint_capture_mode:=window joint_capture_run_dir:="$OUT/joint_capture" \
+     > "$OUT/launch.log" 2>&1 &
+ LPID=$!
+diff --git a/src/luggage_gazebo/launch/sim_world.launch.py b/src/luggage_gazebo/launch/sim_world.launch.py
+index f73a9c82..244e12ad 100644
+--- a/src/luggage_gazebo/launch/sim_world.launch.py
++++ b/src/luggage_gazebo/launch/sim_world.launch.py
+@@ -112,6 +112,7 @@ def _default_launch_values():
+         # reaches the searcher; 0.0 keeps the frozen n*60s contract.
+         "diagnostic_route_budget_s": "0.0",
+         "payload_envelope_config": "",
++        "diagnostic_skip_slot_envelope_check": "false",
+         "named_pose_duration": "4.0",
+         "named_pose_max_vel": "1.0",
+         "velocity_scaling": "0.3",
+@@ -1132,6 +1133,7 @@ def _launch_setup(context):
+                 "corridor_planner": str(cfg["corridor_planner"]),
+                 "box_count": int(cfg["box_count"]),
+                 "payload_envelope_config": str(cfg["payload_envelope_config"]),
++                "diagnostic_skip_slot_envelope_check": _as_bool(cfg["diagnostic_skip_slot_envelope_check"]),
+                 "diagnostic_route_budget_s": float(
+                     cfg["diagnostic_route_budget_s"]),
+                 **frame_params,
+@@ -1456,6 +1458,8 @@ def generate_launch_description():
+                 "Route budget scale: 60 s times this box count "
+                 "(1 box 60 s, 3 boxes 180 s).",
+             ),
++            profile_arg("diagnostic_skip_slot_envelope_check",
++                        "Skip slot envelope hull filter for diagnostic placement; retain trajectory checks."),
+             profile_arg("payload_envelope_config",
+                         "Diagnostic payload envelope YAML; empty uses planning package config."),
+             profile_arg(
+diff --git a/src/luggage_gazebo/scripts/place_smoke_driver.py b/src/luggage_gazebo/scripts/place_smoke_driver.py
+index b6aa1a6a..2bd0fc56 100755
+--- a/src/luggage_gazebo/scripts/place_smoke_driver.py
++++ b/src/luggage_gazebo/scripts/place_smoke_driver.py
+@@ -1518,6 +1518,15 @@ class PlaceSmokeDriver(PickRetreatEvalDriver):
+             box_id=str(grasp.get("box_id") or ""),
+             generation=int(grasp.get("generation") or 0),
+             mono=time.monotonic(), sim=float(self.ros_now_sec()))
++        if capture_root:
++            from rosidl_runtime_py.convert import message_to_ordereddict
++            selection_boundary.update(
++                slots=[message_to_ordereddict(slot) for slot in slot_messages],
++                slot_scores=list(scores),
++                surface=message_to_ordereddict(surface_msg),
++                inner_size=list(container_usable_dimensions(self._scene_config)),
++                container_transform=container_transform_fields(self._scene_config),
++                excluded_ids=[])
+         capture_selection(capture_root, selection_boundary)
+         try:
+             selection = self._typed.select_place_path(
+diff --git a/src/luggage_planning/config/payload_envelope.yaml b/src/luggage_planning/config/payload_envelope.yaml
+index 642c3b42..62c2b77f 100644
+--- a/src/luggage_planning/config/payload_envelope.yaml
++++ b/src/luggage_planning/config/payload_envelope.yaml
+@@ -6,4 +6,4 @@ yaw_half_range_deg: 5.0
+ # Box-axis outward margin on EACH face (full dimension grows by twice this).
+ size_margin_per_face_m: [0.050, 0.050, 0.050]
+ # Tool-axis +/- translation uncertainty, applied AFTER yaw rotation.
+-position_half_range_tool_m: [0.100, 0.100, 0.100]
++position_half_range_tool_m: [0.100, 0.100, 0.005]
+diff --git a/src/luggage_planning/luggage_planning/route_producer.py b/src/luggage_planning/luggage_planning/route_producer.py
+index 8ca0ec23..73b545ff 100644
+--- a/src/luggage_planning/luggage_planning/route_producer.py
++++ b/src/luggage_planning/luggage_planning/route_producer.py
+@@ -651,9 +651,11 @@ class RouteProducer(object):
+                  atlas_prior=None, vacuum_state_fn=None,
+                  site_poses_fn=None, scene_config=None,
+                  scene_revision_binding="", corridor_planner="graph",
+-                 lattice_checker_factory=None):
++                 lattice_checker_factory=None,
++                 diagnostic_skip_slot_envelope_check=False):
+         from luggage_planning.trajectory_certifier import CertificationPolicy
+ 
++        self.diagnostic_skip_slot_envelope_check = bool(diagnostic_skip_slot_envelope_check)
+         self.graph = graph
+         self.edge_builder = edge_builder
+         self.certifier = certifier
+@@ -1314,7 +1316,8 @@ class RouteProducer(object):
+                     index, len(request["slots"]),
+                     (self._clock_ns() - started_ns) / 1e9, last_reason))
+             base_candidate = candidate_from_slot(slot, index)
+-            if getattr(attachment, "collision_envelope", None) is not None:
++            if (getattr(attachment, "collision_envelope", None) is not None
++                    and not self.diagnostic_skip_slot_envelope_check):
+                 from luggage_description.container_geometry import descriptor_from_scene_config
+                 from luggage_planning.payload_envelope_geometry import slot_envelope_check
+                 if not self.scene_config:
+@@ -1355,6 +1358,7 @@ class RouteProducer(object):
+             row = {
+                 "slot_index": index,
+                 "candidate_id": base_candidate.candidate_id,
++                "diagnostic_skip_slot_envelope_check": self.diagnostic_skip_slot_envelope_check,
+                 "depth_m": float(opening_depth),
+                 "reachability": str(verdict),
+                 "seed_count": len(atlas_seeds),
+diff --git a/src/luggage_planning/luggage_planning/route_producer_factory.py b/src/luggage_planning/luggage_planning/route_producer_factory.py
+index 0b34609f..ffb788e6 100644
+--- a/src/luggage_planning/luggage_planning/route_producer_factory.py
++++ b/src/luggage_planning/luggage_planning/route_producer_factory.py
+@@ -225,7 +225,10 @@ def build_production_route_producer(node, scene_tf_path, surface_provider,
+                                      "config", "payload_envelope.yaml")
+     envelope_limits = load_envelope_limits(envelope_path)
+     logger("payload envelope diagnostic limits: %s" % envelope_limits)
++    skip_slot_envelope = bool(node.get_parameter("diagnostic_skip_slot_envelope_check").value)
++    logger("diagnostic_skip_slot_envelope_check=%s; trajectory collision checks retained" % skip_slot_envelope)
+     producer = RouteProducer(
++        diagnostic_skip_slot_envelope_check=skip_slot_envelope,
+         graph=RouteGraph(static_identity=static_identity or (
+             "st09-i-route:%s" % scene_tf_hash)),
+         edge_builder=MoveItEdgeAdapter(node, scene_client=scene_client),
+diff --git a/src/luggage_planning/scripts/trajectory_selector_node.py b/src/luggage_planning/scripts/trajectory_selector_node.py
+index b5e3ab47..75872929 100755
+--- a/src/luggage_planning/scripts/trajectory_selector_node.py
++++ b/src/luggage_planning/scripts/trajectory_selector_node.py
+@@ -159,6 +159,7 @@ class TrajectorySelectorNode(Node):
+         # gate stay frozen.
+         self.declare_parameter("diagnostic_route_budget_s", 0.0)
+         self.declare_parameter("payload_envelope_config", "")
++        self.declare_parameter("diagnostic_skip_slot_envelope_check", False)
+         self.declare_parameter("frame_scene_revision", "")
+         # [ST09-I S5.7-6] site-pose file for GoToRobotPoseV2 (empty =
+         # the service refuses POSE_FILE_MISSING — never a default).
+diff --git a/tests/st09_parallel/I/test_route_producer.py b/tests/st09_parallel/I/test_route_producer.py
+index 9d7efbb1..34cb7ae2 100644
+--- a/tests/st09_parallel/I/test_route_producer.py
++++ b/tests/st09_parallel/I/test_route_producer.py
+@@ -2166,3 +2166,31 @@ def test_envelope_identity_reaches_certification_with_nominal_targets():
+     assert all(p.dimensions_wdh == attachment.collision_envelope.dimensions_wdh for p in payloads)
+     assert all(p.t_tcp_box_translation == attachment.collision_envelope.t_tcp_box_translation for p in payloads)
+     assert tuple(request['box_wdh']) == attachment.dimensions_wdh
++
++
++@pytest.mark.parametrize('collision', [False, True])
++def test_diagnostic_slot_bypass_preserves_trajectory_collision_gate(collision):
++    from st09_contracts.payload_envelope import EnvelopeLimits
++    producer, _clock = build_producer()
++    producer.diagnostic_skip_slot_envelope_check = True
++    producer.attachment_provider.envelope_limits = EnvelopeLimits(5, (.05,)*3, (.1,.1,.005))
++    producer.scene_config = {'container': {'inner': {
++        'length': 4, 'width': 4, 'floor_z': 0, 'ceiling_z': 3}}}
++    request = make_request(slots=[{'position':[0,0,.1],
++        'quaternion_xyzw':[0,0,0,1], 'request_id':'floor-slot'}])
++    register_attach_from_request(producer.attachment_provider, request, box_wdh=request['box_wdh'])
++    if collision:
++        def factory(*, scene_states, edges):
++            return StaticMoveItValidityAdapter({
++                (str(edge.edge_id), index): ValiditySample(
++                    edge_id=str(edge.edge_id), sample_index=index,
++                    valid=False, min_clearance_m=0.0, contacts=())
++                for edge in edges for index in range(len(sample_states(edge.trajectory)))})
++        producer.validity_adapter_factory = factory
++    result = producer.plan_place_route(request)
++    assert result['success'] is (not collision), result['rows']
++    assert producer._builder.calls
++    assert any(row.get('diagnostic_skip_slot_envelope_check') for row in result['rows'])
++    assert result['reason_code'] != 'PAYLOAD_ENVELOPE_OUTSIDE_SLOT_HULL'
++    if collision:
++        assert any(row.get('reason') == 'CERT_COLLISION' for row in result['rows'])

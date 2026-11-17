@@ -1,0 +1,16 @@
+{
+  "schema": "freeze-v3",
+  "manifest": {
+    "g_install": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/install"
+  },
+  "install_manifest": {
+    "G": {
+      "module.py": {
+        "sha256": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f"
+      },
+      "executable": {
+        "sha256": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f"
+      }
+    }
+  }
+}

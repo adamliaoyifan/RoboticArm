@@ -1,0 +1,1722 @@
+[
+  {
+    "commit": "341f0cc3c388598af86132607ec998030bc8a0ab",
+    "committed_at": "2026-11-16T20:19:59+08:00",
+    "subject": "fix(mapping): share O content identity across independent readers"
+  },
+  {
+    "commit": "a2fdf8ce513db61b35af9ddeaa4bc6e8f8e3e76a",
+    "committed_at": "2026-11-16T18:21:46+08:00",
+    "subject": "fix: bind placement admission to actual grasp enclosure and map source"
+  },
+  {
+    "commit": "8cf7abf7aa92b74a7ed4a8dfdd05e6cdb840d0d8",
+    "committed_at": "2026-11-15T06:36:19+08:00",
+    "subject": "perf(observer): encode dense retry fingerprints without per-point streams"
+  },
+  {
+    "commit": "daf5126eba683dd162e083db1150c314a44c3530",
+    "committed_at": "2026-11-15T05:45:14+08:00",
+    "subject": "fix(planning): account for frozen scene boxes in placement fallback hints"
+  },
+  {
+    "commit": "c7ac42d5f9cf0772a0869bec09add17b636b482e",
+    "committed_at": "2026-11-15T05:38:13+08:00",
+    "subject": "fix(planning): project the actual payload enclosure pose in clearance hints"
+  },
+  {
+    "commit": "dc781a7236315d56d6122d397392679ddca378d7",
+    "committed_at": "2026-11-15T05:21:27+08:00",
+    "subject": "fix(packing): retain clear floor alternatives before central stack fallback"
+  },
+  {
+    "commit": "316d2c250f2cfca1e52a0fd2f4d7841f5f3db83c",
+    "committed_at": "2026-11-15T04:59:08+08:00",
+    "subject": "fix(planning): share bounded contact search across retained placement alternatives"
+  },
+  {
+    "commit": "2ad10333f0c28793f97484860d6fc8a92bb20d2a",
+    "committed_at": "2026-11-15T04:24:38+08:00",
+    "subject": "fix(packing): preserve floor and depth priority through route proposals"
+  },
+  {
+    "commit": "5dcf60bc6e8815ab3162ee96f99c7d29cc7c83e5",
+    "committed_at": "2026-11-14T23:59:18+08:00",
+    "subject": "fix(perception): await exact acquisition TF in bounded sensor queues"
+  },
+  {
+    "commit": "4c6dd4dc13d533ff63a08e4ceafc5c44a09c17c9",
+    "committed_at": "2026-11-14T23:25:31+08:00",
+    "subject": "fix(sim): capture self-mask and lidar refusal diagnostics"
+  },
+  {
+    "commit": "429a49a564c9b465b17c42c93bea45cae8939ca3",
+    "committed_at": "2026-11-14T22:29:10+08:00",
+    "subject": "fix(mapping): retain physical depth coverage diagnostics on refusal"
+  },
+  {
+    "commit": "07b2faf0d5e42613e3a5b46ddd701b94d28275a0",
+    "committed_at": "2026-11-14T21:26:47+08:00",
+    "subject": "fix(sim): pin selected suction inputs before map admission"
+  },
+  {
+    "commit": "493a454c6539d066b055aeb3033b9dc7f663c43b",
+    "committed_at": "2026-11-14T21:02:06+08:00",
+    "subject": "fix(planning): reuse native proof across equal or weaker map constraints"
+  },
+  {
+    "commit": "f0629629893f3d4a67121f190e696daec13b208b",
+    "committed_at": "2026-11-14T20:28:13+08:00",
+    "subject": "fix(mapping): retain G generations pinned by live query tokens"
+  },
+  {
+    "commit": "0cb162490bff651b2d68572f33522f1336e9f84c",
+    "committed_at": "2026-11-14T19:56:32+08:00",
+    "subject": "fix(mapping): bind G query and lifecycle source atomically"
+  },
+  {
+    "commit": "2a11274142ac4d55e1c1ef492a8cc7f50b3cb06b",
+    "committed_at": "2026-11-14T19:37:36+08:00",
+    "subject": "fix(mapping): preserve declaration-only G lifecycle admission"
+  },
+  {
+    "commit": "32c071fa490fa15786e4073b5c0db7e6b036500c",
+    "committed_at": "2026-11-14T18:38:27+08:00",
+    "subject": "fix(mapping): retain measured near-wall hits in G physical ingress"
+  },
+  {
+    "commit": "7106e0d13a741af578bbe4fdf3bd5c010a58c5f0",
+    "committed_at": "2026-11-14T17:04:53+08:00",
+    "subject": "fix(planning): bound pickup departure by initial support geometry"
+  },
+  {
+    "commit": "f8de1f7cab7bc5cb83c965afdab5e573e62f70e7",
+    "committed_at": "2026-11-14T16:06:34+08:00",
+    "subject": "fix(planning): include pickup platform and constrain supported departure"
+  },
+  {
+    "commit": "ac45f3b73a858d2ca534e21bda43edba3dd03275",
+    "committed_at": "2026-11-14T14:33:21+08:00",
+    "subject": "feat(planning): repair incomplete pre-pick carrying connections in full scene"
+  },
+  {
+    "commit": "56d2188b1545a75d79cf3e370575cf27297baee1",
+    "committed_at": "2026-11-14T09:37:21+08:00",
+    "subject": "fix(mapping): bind G source provenance and reuse the surface query token"
+  },
+  {
+    "commit": "88dc04c453c81c8e74735154c9842e6d2ad20264",
+    "committed_at": "2026-11-14T08:39:24+08:00",
+    "subject": "fix(upper): follow motion package imports after master rebase"
+  },
+  {
+    "commit": "63dba44c691759a5295d53acf3ec3b822380d13f",
+    "committed_at": "2026-11-14T08:00:17+08:00",
+    "subject": "fix(mapping): enforce backend epoch encoding bounds"
+  },
+  {
+    "commit": "0d85ec8e9ecc772ab1cfb570f38028b3f3355dd4",
+    "committed_at": "2026-11-14T07:31:18+08:00",
+    "subject": "fix(diagnostics): preserve named view inputs before association refusal"
+  },
+  {
+    "commit": "2d25e2026c7dea23bbf3738af889470bab3fd974",
+    "committed_at": "2026-11-14T07:11:55+08:00",
+    "subject": "fix(diagnostics): capture adopted pickup observations instead of detection reads"
+  },
+  {
+    "commit": "6c151354617e9dabe2eb588db0378e293c8c2b9b",
+    "committed_at": "2026-11-14T06:46:01+08:00",
+    "subject": "fix(planning): retain selected camera inputs with frozen observation"
+  },
+  {
+    "commit": "31b9e37baae0853970ffe5e5c75bf5cdabff66d3",
+    "committed_at": "2026-11-14T06:22:40+08:00",
+    "subject": "fix(gazebo): bind pickup acceptance to selected scene platform"
+  },
+  {
+    "commit": "d795292f67bc91e006968db906a07efe0373948b",
+    "committed_at": "2026-11-14T06:03:48+08:00",
+    "subject": "fix(sim): preserve preselection failure inputs and correct capture inventory"
+  },
+  {
+    "commit": "539d415a86462ba6569c8c56dc34ddf4d939d2ed",
+    "committed_at": "2026-11-14T05:40:37+08:00",
+    "subject": "fix(sim): finalize pending depth evidence after ROS shutdown"
+  },
+  {
+    "commit": "2b32db763c11de7d760867abe41ccc8bbd691c02",
+    "committed_at": "2026-11-14T02:08:02+08:00",
+    "subject": "Retry unexecuted invalid observation candidates within original budget"
+  },
+  {
+    "commit": "ccfebbd232ca9f6725ba6e39f9993e6883caf6a9",
+    "committed_at": "2026-11-13T23:06:17+08:00",
+    "subject": "fix(upper): follow motion package imports after master rebase"
+  },
+  {
+    "commit": "b3856c0d1dca64767fbb898e3fbe4c66bbc46de7",
+    "committed_at": "2026-11-13T20:23:55+08:00",
+    "subject": "fix: retain late native connection completion evidence"
+  },
+  {
+    "commit": "de9a34870c2c21cc9c7c2cb92ba8daf5e0d3f75f",
+    "committed_at": "2026-11-13T17:36:43+08:00",
+    "subject": "fix: certify controller interpolation velocity and acceleration between knots"
+  },
+  {
+    "commit": "de33db5e9b0611b5c1c363a991e98c9ac720c83b",
+    "committed_at": "2026-11-13T15:04:21+08:00",
+    "subject": "fix: require a real controller-manager response before startup readiness"
+  },
+  {
+    "commit": "ebd2bb97a0134999e145e9aa0d79a7b99e18e808",
+    "committed_at": "2026-11-13T14:31:32+08:00",
+    "subject": "fix: distinguish missing acquisition and joint state during preparation"
+  },
+  {
+    "commit": "e23288b0a601e473c18aff00f8d32a35522eb4d3",
+    "committed_at": "2026-11-13T13:43:28+08:00",
+    "subject": "fix: start physics evidence capture after world readiness"
+  },
+  {
+    "commit": "131112823a6dc04ebc9b209b2f128b57ad130c67",
+    "committed_at": "2026-11-13T13:43:28+08:00",
+    "subject": "fix: bind preparation to the selected published suction acquisition"
+  },
+  {
+    "commit": "6e91741a0a731f08aeecaf9304ec69e34ee8a48d",
+    "committed_at": "2026-11-13T07:54:04+08:00",
+    "subject": "Confirm fixed-joint state with the installed Fortress protocol"
+  },
+  {
+    "commit": "11efe2da1a29303c3684a3da47d74aafdaeb5b1d",
+    "committed_at": "2026-11-13T07:51:42+08:00",
+    "subject": "Use native fixed attachment for complete-operation simulation"
+  },
+  {
+    "commit": "20717e33699c01c4985b753fbbcd16c0f8df8fd4",
+    "committed_at": "2026-11-13T04:36:03+08:00",
+    "subject": "Allow measured new-view O convergence within existing retry bounds"
+  },
+  {
+    "commit": "844f77941a526024f468b29b3d3723f148ee2624",
+    "committed_at": "2026-11-13T02:50:59+08:00",
+    "subject": "Allow bounded fresh complete-plan retry before a confirmed grasp"
+  },
+  {
+    "commit": "a0a80f51d8ef90331c15caf9af0b55581f4328a4",
+    "committed_at": "2026-11-13T00:15:54+08:00",
+    "subject": "test(planning): bind vertical policy in preparation refresh fixture"
+  },
+  {
+    "commit": "f3415f4bb05331737a07063bd0f2ce122460134a",
+    "committed_at": "2026-11-13T00:15:06+08:00",
+    "subject": "fix(planning): align observed voxel padding and payload-aware slot ranking"
+  },
+  {
+    "commit": "e9453eb067a49b55de51fa6de707061a7fa0ab3a",
+    "committed_at": "2026-11-12T23:55:18+08:00",
+    "subject": "fix(planning): skip geometrically impossible contact centers before bounded search"
+  },
+  {
+    "commit": "0d6de2ca80b0b5c6a4ce7b5a294c652327a4cf78",
+    "committed_at": "2026-11-12T23:50:42+08:00",
+    "subject": "fix(planning): preserve initial-empty provenance in typed placement conversion"
+  },
+  {
+    "commit": "976b3c37bce6d43eafeaf23b3032eaf65c614c9e",
+    "committed_at": "2026-11-12T23:47:46+08:00",
+    "subject": "fix(sim): separate pickup observation from ULD coverage admission"
+  },
+  {
+    "commit": "e95180db4f46a6704ff06e9e27fae5b48fc7ab01",
+    "committed_at": "2026-11-12T23:43:19+08:00",
+    "subject": "fix(sim): use 2cm observed occupancy and collision expansion for loading"
+  },
+  {
+    "commit": "a4e6fd0755a18f3ffc83681ce80c1be56e79acb7",
+    "committed_at": "2026-11-12T19:15:51+08:00",
+    "subject": "fix(gazebo): require static world before operation observation motions"
+  },
+  {
+    "commit": "a55937725d08086cb896897a8ec8b319c0685665",
+    "committed_at": "2026-11-12T19:05:58+08:00",
+    "subject": "fix(mapping): retain certification across unchanged O observations"
+  },
+  {
+    "commit": "06e558357e7d3becd75257db82f8eb81129c272b",
+    "committed_at": "2026-11-12T19:01:59+08:00",
+    "subject": "Fix monitored planning clock transitions and native physics-step publication"
+  },
+  {
+    "commit": "b3efab55e8d78b17675297b00cd86e6bd9571b9b",
+    "committed_at": "2026-11-12T18:01:30+08:00",
+    "subject": "Repair undeclared simulation defaults and preserve startup replay inputs"
+  },
+  {
+    "commit": "f8576c16f01927eb1bfbed558e880ea393f72783",
+    "committed_at": "2026-11-12T16:13:16+08:00",
+    "subject": "fix(upper-layer): unify configured scene geometry and validate attached execution start"
+  },
+  {
+    "commit": "7db985cb1f7c1ffcc011db2e1f9415f86e4e539b",
+    "committed_at": "2026-11-12T15:02:37+08:00",
+    "subject": "build(planning): pin production prefix and verify installed runtime parity"
+  },
+  {
+    "commit": "73952083163ba19717c14e1a2e68a31e20dc27bf",
+    "committed_at": "2026-11-12T08:11:26+08:00",
+    "subject": "Fix named motion phase recording before release withdrawal"
+  },
+  {
+    "commit": "f861d858ae5449214b8d33ab37e44aaeb9c9a2b0",
+    "committed_at": "2026-11-12T06:50:53+08:00",
+    "subject": "research: prepare source-tool release carriage and repair physical CLI"
+  },
+  {
+    "commit": "8934405e7220b268e50baf3405fbeaab2e1ef964",
+    "committed_at": "2026-11-12T03:32:32+08:00",
+    "subject": "Expose fixture material profile for controlled friction-basis experiments"
+  },
+  {
+    "commit": "ed5fa351f6e931a30fe2e7169bb6ede2ae312e7d",
+    "committed_at": "2026-11-12T01:30:50+08:00",
+    "subject": "Use native detachable fixed constraint for ideal vacuum attachment"
+  },
+  {
+    "commit": "f0b46209230fb71589194b3f4ddd4d0ef8b73f14",
+    "committed_at": "2026-11-11T17:25:30+08:00",
+    "subject": "fix: validate dense fixture against ULD ribs and preserve stable contacts"
+  },
+  {
+    "commit": "69861a48922965255dc0414ef166811814800cd7",
+    "committed_at": "2026-11-11T17:09:52+08:00",
+    "subject": "feat: add dense aligned upper-layer simulation fixture"
+  },
+  {
+    "commit": "9c93c8ffbe3cd4241d7d55b47d24164e75d95fed",
+    "committed_at": "2026-11-11T16:55:28+08:00",
+    "subject": "feat(planning): revalidate bound operation suffix with actual payload"
+  },
+  {
+    "commit": "2d20d388dfea89118877a6e553a4a047d3ba01a4",
+    "committed_at": "2026-11-10T16:48:24+08:00",
+    "subject": "fix(sim, user ruling 2026-11-10): explicit volume-evidence wiring in the Gazebo entry"
+  },
+  {
+    "commit": "60e1d7cb218ad95b3b4c6f9456fbcc0a6fa05f32",
+    "committed_at": "2026-11-10T16:05:24+08:00",
+    "subject": "fix(judge): gates carry pure A0-A5 verdicts; the a0 detail moves to gates_detail"
+  },
+  {
+    "commit": "27bea1230645cbaaedc6c7e2eb59eb362a47157c",
+    "committed_at": "2026-11-10T15:58:10+08:00",
+    "subject": "fix(occ_compat tools): the all-pass verdict and exit code stop lying"
+  },
+  {
+    "commit": "d3924225ac6f595a327a691ad7770594d332cd38",
+    "committed_at": "2026-11-10T14:57:12+08:00",
+    "subject": "fix(planner): the foreign-hull gate counts GEOMETRY rejections, not all rejections"
+  },
+  {
+    "commit": "7a542ebfb4b9796a1b1bad499a7b4ec1cfd99a28",
+    "committed_at": "2026-11-10T14:33:58+08:00",
+    "subject": "test(swf): one install prefix + the reader subprocess dies on every failure path"
+  },
+  {
+    "commit": "b2755861f7d535deefda74ce52c61b28f4d4d8a7",
+    "committed_at": "2026-11-09T22:45:03+08:00",
+    "subject": "fix(oracle-pair hull): inner_size[2] is the oracle's ABSOLUTE ceiling"
+  },
+  {
+    "commit": "07723de7093c93a2fe426acf20d9fd0689f6db03",
+    "committed_at": "2026-11-09T22:41:08+08:00",
+    "subject": "fix(datum, user ruling): the frozen scene config IS the default hull source"
+  },
+  {
+    "commit": "6e938eda283089aa06ed5671e728be54a910e8d9",
+    "committed_at": "2026-11-09T21:19:37+08:00",
+    "subject": "fix(oracle): same_layer_clearance_m mirror 0.02 -> 0.05 (solver deployed default)"
+  },
+  {
+    "commit": "53838b51b9b398960a7e2ec6aa5321ee8dc49559",
+    "committed_at": "2026-11-09T15:10:00+08:00",
+    "subject": "fix(planner): the v1 admission gate stays PRE-solve (GEO-8 branch splice order repair)"
+  },
+  {
+    "commit": "99401e3b9d5570b97fa1c85f67a8a09e58d58494",
+    "committed_at": "2026-11-09T13:49:55+08:00",
+    "subject": "fix(R12 facts, G3H evidence): the old-stream refusal cannot fire — require the controlled confirmation"
+  },
+  {
+    "commit": "3142dabab485798bdbcea9dd35f701cb8e79b67b",
+    "committed_at": "2026-11-09T00:36:12+08:00",
+    "subject": "fix(e2e): latency samples count only successful computes"
+  },
+  {
+    "commit": "55f5a50a39f7b5af14fc2b3b16f2704086e60cc3",
+    "committed_at": "2026-11-09T00:32:47+08:00",
+    "subject": "fix(e4): align the in-process planner's robot window with the chain (2.0 s)"
+  },
+  {
+    "commit": "e016f74d592f0d7a231cab73b4aa7a191006f2d8",
+    "committed_at": "2026-11-09T00:30:38+08:00",
+    "subject": "fix(chains): widen the chain robot-freshness window to 2000 ms for E4"
+  },
+  {
+    "commit": "56b66fb13c5ffeca507c52eb1533c3e5a52c72e5",
+    "committed_at": "2026-11-09T00:21:46+08:00",
+    "subject": "fix(planner): resolve the auto wall margin once per compute, not per candidate"
+  },
+  {
+    "commit": "3ad8cb2f26d0e741ded8a8d8d8f7d02b6eee6531",
+    "committed_at": "2026-11-09T00:04:55+08:00",
+    "subject": "feat(e2e P0 + two product fixes it exposed, CLOSE_PLAN_G3F)"
+  },
+  {
+    "commit": "fdb9b32126e195da23856470d68e95066771bb5c",
+    "committed_at": "2026-11-08T13:51:56+08:00",
+    "subject": "feat(rehearsal, reviews follow-up): O-side live rehearsal of the multi-view fixture"
+  },
+  {
+    "commit": "bc911f9370d147160f4306283a8a2265731fc874",
+    "committed_at": "2026-11-08T13:35:26+08:00",
+    "subject": "fix(oracle+solver, reviews penetration control): contact tolerance is gap-side only"
+  },
+  {
+    "commit": "9c53136418d859468735179d2370e0a1f53051e8",
+    "committed_at": "2026-11-08T12:20:36+08:00",
+    "subject": "feat(fixture, adjudication 2026-11-08 item 3): multi-view coverage + pre-freeze proof"
+  },
+  {
+    "commit": "5b2db984de43b21bae8bc5fdb89573a59b4f1a28",
+    "committed_at": "2026-11-08T12:00:42+08:00",
+    "subject": "fix(oracle, D1 final ruling): occupied cells are never clipped"
+  },
+  {
+    "commit": "f646df8ae725cebbe65ac0b11e1cf6071c478f6d",
+    "committed_at": "2026-11-08T11:46:35+08:00",
+    "subject": "fix(oracle, reviews D1 disposition): wall clipping is evidence-gated"
+  },
+  {
+    "commit": "e824255f5ea81ec8d1c46bf2097e7497ff7f7527",
+    "committed_at": "2026-11-08T11:23:53+08:00",
+    "subject": "fix(merge): judge per-ID verdict dominates the ledger recomputation"
+  },
+  {
+    "commit": "c734edbdf22de1475184ace971ec94fe18d5fd65",
+    "committed_at": "2026-11-08T11:18:05+08:00",
+    "subject": "fix(judge, A1 refresh): coverage-based selftest corpus + no-op mutation guard"
+  },
+  {
+    "commit": "a0a000df15fc24eb1aad2d88948ea98cf37a487a",
+    "committed_at": "2026-11-08T10:55:12+08:00",
+    "subject": "fix(oracle, reviews 2026-11-08 D1): occupied boundary cells clip to the container interior; clearance policy removed from alternative lists"
+  },
+  {
+    "commit": "729dd891947e422c9153a4f0b3bbbe096d7187ad",
+    "committed_at": "2026-11-08T09:36:03+08:00",
+    "subject": "fix(R12): healthy probe carries the respawned-instance link — the recovery proves THAT instance"
+  },
+  {
+    "commit": "6972fe77ce5e1181e72749b56028953b32eec66c",
+    "committed_at": "2026-11-08T09:25:16+08:00",
+    "subject": "fix(R12): restart-status rows share the respawned-instance identity"
+  },
+  {
+    "commit": "02328efb2da15f1790fcf8e9ff69aaa92dc5f611",
+    "committed_at": "2026-11-08T00:55:05+08:00",
+    "subject": "fix(reviews 2026-11-08 final): verdict-gates-inventory consistency + full per-ID detail"
+  },
+  {
+    "commit": "60934ed00eae0df2de1e407db38816fafb2d0588",
+    "committed_at": "2026-11-08T00:49:55+08:00",
+    "subject": "fix(C7): f03/f05 predicates accept the actually-fired rule; all six formal controls green through the CLI"
+  },
+  {
+    "commit": "c02dc3682293c3c3776a7633226a12a81cc28d96",
+    "committed_at": "2026-11-08T00:47:54+08:00",
+    "subject": "fix(reviews 2026-11-08): consistency between formal verdicts, inventory, and gates"
+  },
+  {
+    "commit": "c8e0a08e3b3e6ada50db6d4a565dc60f6d5fc0f9",
+    "committed_at": "2026-11-07T18:30:52+08:00",
+    "subject": "fix(C4): K07 vocabulary covers the O-side OPTICAL_FRAME_MISMATCH class"
+  },
+  {
+    "commit": "b55e99ffc3de1882eb75deac70ae54d20d3ee358",
+    "committed_at": "2026-11-07T18:27:42+08:00",
+    "subject": "fix(C5+C6, reviews 1622 B4/B5): request-linked chain identity, transition semantics, deadline triple"
+  },
+  {
+    "commit": "26a98d18b8c913f5d7cc9a3d834d96dbc9714297",
+    "committed_at": "2026-11-07T18:24:34+08:00",
+    "subject": "fix(C2 cont.): yaw representation tolerance; claim cross-check per solver convention; volume-level finding recorded"
+  },
+  {
+    "commit": "0d092ce3cfc73399af8490adad2b773a0360a8bf",
+    "committed_at": "2026-11-07T18:21:16+08:00",
+    "subject": "fix(C2, reviews 1622 B1): canonical geometry oracle — five corrections"
+  },
+  {
+    "commit": "ab7207d02f779257bba5ae5ca62a373a0f3606ec",
+    "committed_at": "2026-11-07T17:48:41+08:00",
+    "subject": "fix(merger): ledger-case-named supersessions recorded in the excuse list"
+  },
+  {
+    "commit": "deeaa04261743a0b3d8fe17d7151c70a8ff44fd2",
+    "committed_at": "2026-11-07T17:47:38+08:00",
+    "subject": "fix(merger): ledger evaluated per-issue; unnamed NE gaps bind"
+  },
+  {
+    "commit": "a96fddafc99dceae4f6b6735f4d760c94a3ed5d4",
+    "committed_at": "2026-11-07T17:46:30+08:00",
+    "subject": "fix(A5): ledger issues carry group/case structure; named ledger gaps supersede"
+  },
+  {
+    "commit": "bd0c81ed1c8dc7e03f22cb723f20b0632c7523d8",
+    "committed_at": "2026-11-07T17:34:32+08:00",
+    "subject": "fix(group_main): pass the freeze manifest into the probe writer"
+  },
+  {
+    "commit": "8422c8af6c162c49d0fa2f7fc6078737442c73bb",
+    "committed_at": "2026-11-07T17:23:07+08:00",
+    "subject": "fix(probes): T1-side runtime inputs (prep inputs + per-hull TF) probed by the driver itself; per-group input coverage pending, combined union gate enforces"
+  },
+  {
+    "commit": "4383270115d6d484d67d65a29c7d3797c95643af",
+    "committed_at": "2026-11-07T17:01:03+08:00",
+    "subject": "fix(R03 O): acquire leg carries handle identity; lifecycle rows filter to probe rows; reset receipt identity"
+  },
+  {
+    "commit": "e0e637788c6ea0311ad2df59b029e12d3b2f5f6a",
+    "committed_at": "2026-11-07T16:49:12+08:00",
+    "subject": "fix(R03): duplicate epoch kwarg in the healthy leg"
+  },
+  {
+    "commit": "391cf72ed2e88df054497e0d1138263c38fc4a0a",
+    "committed_at": "2026-11-07T16:39:24+08:00",
+    "subject": "fix(R03+order): capture token/handle_epoch before the leg; reset-receipt and producer-restart epoch transitions"
+  },
+  {
+    "commit": "7d050598eb5b9099203c1d3a0e27b197a04b1ce2",
+    "committed_at": "2026-11-07T16:26:53+08:00",
+    "subject": "fix(drivers+judge): token scoping, kill-row epoch, reset-receipt epoch transition, K01 ref fields"
+  },
+  {
+    "commit": "9333e9889dc6671f918f8096106fd4e1295d0bca",
+    "committed_at": "2026-11-07T16:13:17+08:00",
+    "subject": "fix(verifiers+drivers, reviews 1620): NE blocks the ledger gate; full chain association; K01 external binding"
+  },
+  {
+    "commit": "45e3ddd2e892f43614e7882a5dcc4f8e063823b3",
+    "committed_at": "2026-11-07T14:17:53+08:00",
+    "subject": "fix(judge): order identity NE preserved in the ledger detail bucket"
+  },
+  {
+    "commit": "7d0f607b9f616ecedff539aab0d641434f6caef3",
+    "committed_at": "2026-11-07T14:16:52+08:00",
+    "subject": "fix(judge): w23 wiring control inserted; order identity NE routed to the A5 ledger bucket only"
+  },
+  {
+    "commit": "268f67a90db188ea4f634cedb7bd3fb6d420ad9b",
+    "committed_at": "2026-11-07T14:15:12+08:00",
+    "subject": "fix(verifiers, reviews 1355): input-probe coverage gate, identity-joined order, geometry-authoritative oracle"
+  },
+  {
+    "commit": "9bdabbb8f769fc000cf41749c2fd7e7af09b60a7",
+    "committed_at": "2026-11-07T13:05:47+08:00",
+    "subject": "fix(judge): R03 old-revision refusal vocabulary accepts the stale-revision class"
+  },
+  {
+    "commit": "83413c20f1e9c249289b5567325ed64762fbcfd0",
+    "committed_at": "2026-11-07T12:57:36+08:00",
+    "subject": "fix(a0_verify): bind runtime input probes to freeze-v3 input declarations"
+  },
+  {
+    "commit": "6dd7b661d3e9e9d0c745fa53a0743595abf548af",
+    "committed_at": "2026-11-07T12:54:09+08:00",
+    "subject": "fix(v2_races): R04 start capture for the deadline budget fields"
+  },
+  {
+    "commit": "57f8a5e722f41a202f5a1ebdf6477d62fde31250",
+    "committed_at": "2026-11-07T12:22:41+08:00",
+    "subject": "fix(freeze): cover every hull variant of the four input classes"
+  },
+  {
+    "commit": "2bd8705e8d328336cafe48d55d907627d5c91b98",
+    "committed_at": "2026-11-07T12:21:56+08:00",
+    "subject": "fix(judge): order assertions scoped to present cases; exact reset-token and restart-row matching"
+  },
+  {
+    "commit": "c65cf6b12f7c0199bc6f322ce7f7718dbfd1ed19",
+    "committed_at": "2026-11-07T09:35:17+08:00",
+    "subject": "fix(judge): deadline check LAST in recompute; rule hits accumulate across corpora"
+  },
+  {
+    "commit": "e961fe5275ff9c8b9fc814c0c3728dc0d46066f2",
+    "committed_at": "2026-11-07T09:32:56+08:00",
+    "subject": "fix(judge): deadline discipline applies to every placement-backed PASS; deadline_not_recorded routes A5-ledger to NOT_EVALUATED"
+  },
+  {
+    "commit": "18e101d38150853829191c77ac15176aab0ef065",
+    "committed_at": "2026-11-07T09:28:17+08:00",
+    "subject": "fix(judge+drivers): 0915 readiness — typed leg facts, K01 sanity, strict deadline recording, strict A5 supersession"
+  },
+  {
+    "commit": "820921ce384d631dfc0d8645b5f337d94bfb0e68",
+    "committed_at": "2026-11-07T00:58:58+08:00",
+    "subject": "fix(verify): w09 healthy control carries the F05 binding; supersession requires A1/A5 PASS + non-REJECTED A0 (state recorded in the excuse)"
+  },
+  {
+    "commit": "2e43f38bc1909ba01ae437c9baba920a08c2231c",
+    "committed_at": "2026-11-07T00:58:12+08:00",
+    "subject": "fix(judge): F07 fact-rule calibrated to real driver evidence shapes"
+  },
+  {
+    "commit": "ff488294d083c0d9a704ea11a93a816e1ebb2038",
+    "committed_at": "2026-11-07T00:55:46+08:00",
+    "subject": "fix(verify chain): 0031 closure round — F01 unknown headline, F02 O identity, F04 deep input closure + TF/config gaps, F05 full report binding, F06 empty manifest, F07 fact-scoped assertions, F08 independent frozen digests, F09 strict replay + NE, F10 strict loads"
+  },
+  {
+    "commit": "113c03aee0b97dc174ba97bdb4de9366a4b51485",
+    "committed_at": "2026-11-07T00:24:19+08:00",
+    "subject": "fix(verify): product digest binding + A5 detail ordering in re-judge cycle"
+  },
+  {
+    "commit": "6b6e6b6dd6617c49d4486dac4aba3b86ab3ed87b",
+    "committed_at": "2026-11-07T00:22:42+08:00",
+    "subject": "fix(a0_verify): K07's foreign observation is the frozen unit-lie probe"
+  },
+  {
+    "commit": "4cd7193a14267fc0c0c041f21f9d0e2c088882a0",
+    "committed_at": "2026-11-07T00:21:36+08:00",
+    "subject": "fix(verify chain): unified F01-F10 hardening per reviews 2026-11-06_2350"
+  },
+  {
+    "commit": "8949398c8d43a41b64813b6a80fe861d7efe4e52",
+    "committed_at": "2026-11-06T23:39:50+08:00",
+    "subject": "fix(judge): A1 binds the judge side only"
+  },
+  {
+    "commit": "259bdd049912eff1fa8f65e08e08baf81dbd6c5f",
+    "committed_at": "2026-11-06T23:39:05+08:00",
+    "subject": "fix(judge+merge): complete structured A5 sub-checks per reviews 2026-11-06_2332"
+  },
+  {
+    "commit": "6f7df195dc69586b181c3c8fee5212fc369936ff",
+    "committed_at": "2026-11-06T23:11:38+08:00",
+    "subject": "fix(merge_verdict): A5 fail-closed per reviews 2026-11-06_2307"
+  },
+  {
+    "commit": "bb20d4385a6eca943f81ec0bca2e7836c0f3c16a",
+    "committed_at": "2026-11-06T22:42:34+08:00",
+    "subject": "fix(merge_verdict): A5 supersession rule — a run's evidence gap for IDs it no longer authoritatively supplies cannot fail the generation verdict (the superseding run's A5 carries them); any defect naming an still- authoritative ID still fails. Final: run02+run03 merged A0-A5 ALL PASS with the excuse recorded (run02 A5 confined to K03/E4 + R03x2, all re-collected PASS in run03 under FREEZE_G2C)."
+  },
+  {
+    "commit": "46140193f059ab4bb4fd2d8089293f37cd2057a9",
+    "committed_at": "2026-11-06T21:55:47+08:00",
+    "subject": "fix(g2): two run02 driver timing defects + targeted re-collection support"
+  },
+  {
+    "commit": "b4693d37a4a7c6a832744101051401a168190668",
+    "committed_at": "2026-11-06T21:24:59+08:00",
+    "subject": "fix(merge_verdict): states recomputed from source ledgers, never map self-reports"
+  },
+  {
+    "commit": "738da231f9064fe151915d8cc46e42619910ecfc",
+    "committed_at": "2026-11-06T18:05:17+08:00",
+    "subject": "fix(a0_verify): bind T1's own scripts tree against the source map"
+  },
+  {
+    "commit": "4d004f2835e1013df636c5aaa23ec48db2b1e80d",
+    "committed_at": "2026-11-06T17:58:52+08:00",
+    "subject": "fix(judge): A1 control family + judge-tree binding for split generations"
+  },
+  {
+    "commit": "da59195805c7ed583fdd697f35a059ad5c4d7dce",
+    "committed_at": "2026-11-06T17:56:59+08:00",
+    "subject": "fix(g2): R05 releases every parked hook — root cause of the run02 no-response"
+  },
+  {
+    "commit": "5646624f99bc037ed11508afe54bab2eab505fef",
+    "committed_at": "2026-11-06T17:10:36+08:00",
+    "subject": "tooling(g2): freeze-v2 — package-prefixed install keys, executable coverage, content-addressed store"
+  },
+  {
+    "commit": "26f59db3897d384b4dce9f1ad6e9cad40c7c46b2",
+    "committed_at": "2026-11-06T16:29:28+08:00",
+    "subject": "fix(judge): three V9 misverdicts per reviews 2026-11-06_1620"
+  },
+  {
+    "commit": "0c356082e93369b4072c71353163b114d593ebcc",
+    "committed_at": "2026-11-06T16:06:48+08:00",
+    "subject": "fix(judge): resolve required-suite junit paths against the selection file"
+  },
+  {
+    "commit": "93612957f72c2b1872b08623f0e8cc958a7fa974",
+    "committed_at": "2026-11-06T11:51:32+08:00",
+    "subject": "fix(t1): composite-case evidence join + judge alignment — control PASS with 12/12 (G1)"
+  },
+  {
+    "commit": "ab01205505af8feab8d18697a496375f6e67762c",
+    "committed_at": "2026-11-05T22:00:12+08:00",
+    "subject": "feat(t1): planner behavior-test park hooks + constructor-splice repair (G1)"
+  },
+  {
+    "commit": "3b614c270ae4b727562c499360911c0b8564622e",
+    "committed_at": "2026-11-05T18:06:21+08:00",
+    "subject": "fix(occ): _on_reset_v2 wrote a nonexistent response field (G1)"
+  },
+  {
+    "commit": "f451ea81faec49e701c3e3f5f6a8e6f52024cab9",
+    "committed_at": "2026-11-05T16:24:09+08:00",
+    "subject": "fix(occ): whitelist validity_generation on the surface record boundary"
+  },
+  {
+    "commit": "ceadfa413bf276b7c11da27719b50570196e6676",
+    "committed_at": "2026-11-05T10:08:43+08:00",
+    "subject": "fix(occ-compare): B3 window reuse checks the event ledger"
+  },
+  {
+    "commit": "756a25c57a0e4464b45536b175c1c215fd1396b9",
+    "committed_at": "2026-11-05T08:21:38+08:00",
+    "subject": "fix(occ-compare): closing quote on the O B3 error-path request_id"
+  },
+  {
+    "commit": "9169f58c61bee4a3e5c975ab172add27d6b02fcb",
+    "committed_at": "2026-11-05T03:17:54+08:00",
+    "subject": "fix(occ-compare): module-scope clock import for the B3 window worker"
+  },
+  {
+    "commit": "3ca4d940f3af9f30ae06b1692f5b3f6a457e61d4",
+    "committed_at": "2026-11-05T02:50:21+08:00",
+    "subject": "fix(occ-compare): O B3 window event JSON line endings"
+  },
+  {
+    "commit": "2d7db4eb3ea2beebc8bffbb0b61df69d4c7cbaea",
+    "committed_at": "2026-11-04T14:07:57+08:00",
+    "subject": "reset validity gen4 fix batch: arm1 verdict + QoS/sidecar/hardening repairs"
+  },
+  {
+    "commit": "bd53d0659eccd174e0baa097cb0bb1e07f551cca",
+    "committed_at": "2026-11-04T11:00:03+08:00",
+    "subject": "reset validity gen3: repair L/R judges, offline fixture suites, driver v2"
+  },
+  {
+    "commit": "6f3008c9280c2a5c725275e8a171756e9c185d7b",
+    "committed_at": "2026-11-03T07:58:15+08:00",
+    "subject": "s3: bounded pre-scoring integration fixes (formal O8/O5/O6 raw judges, run-bound report, unified 8h budget/lock orchestrator)"
+  },
+  {
+    "commit": "273dea9d7de695fe139eeff922d3ee256f7e6ef4",
+    "committed_at": "2026-11-03T07:21:25+08:00",
+    "subject": "docs: consolidate complete S3 execution and fixed acceptance checklist"
+  },
+  {
+    "commit": "14eda04ae24aff1697a91fc505f7cc44fa865ec4",
+    "committed_at": "2026-11-03T07:14:13+08:00",
+    "subject": "reviews: accept gen4 fixes and open bounded S3 integration and scoring"
+  },
+  {
+    "commit": "75ec78fae792910be1de24ef4c1809dbf17d6199",
+    "committed_at": "2026-11-02T23:23:16+08:00",
+    "subject": "evidence: OCC-FREESPACE-IMPLEMENT gen4 qualification set (7-case red baseline closed, owner-class reconciliation, fixed verdict)"
+  },
+  {
+    "commit": "3bb26935f091055d77b9defa87511489cbfb32e6",
+    "committed_at": "2026-11-02T22:45:19+08:00",
+    "subject": "freespace gen4: unified per-record contract, owner-class byte split, real 1000-lease lifecycle, fixed acceptance verdict"
+  },
+  {
+    "commit": "a350c84f1ef4872690996540e22c7ee2b93722c0",
+    "committed_at": "2026-11-02T19:39:45+08:00",
+    "subject": "reviews: reject gen3 qualification gaps and dispatch bounded gen4 repairs"
+  },
+  {
+    "commit": "745740ae81cb8b15f4dde56423f37adff685de98",
+    "committed_at": "2026-11-02T16:24:10+08:00",
+    "subject": "Review freespace gen2 qualification and dispatch remaining contract repairs"
+  },
+  {
+    "commit": "ec146d0460f2efcfdb3a246b86f4749c4d6b8a3a",
+    "committed_at": "2026-11-02T14:29:59+08:00",
+    "subject": "freespace gen2: repair the review's five tool groups"
+  },
+  {
+    "commit": "fd84b8b50a4969a08a2d79512c1d9855d22c5f75",
+    "committed_at": "2026-11-02T11:13:43+08:00",
+    "subject": "Review unified freespace qualification and dispatch bounded contract repairs"
+  },
+  {
+    "commit": "040c294d45e4255804a7b291992f72d1580388cc",
+    "committed_at": "2026-11-02T06:56:37+08:00",
+    "subject": "review: accept S2 gen10 bounded repairs and close repair loop"
+  },
+  {
+    "commit": "2ec2393122481d4ad8467c85e9971e13bc0f820c",
+    "committed_at": "2026-11-01T22:26:24+08:00",
+    "subject": "gen10: pin the regression suite copy and COMMANDS.sh references"
+  },
+  {
+    "commit": "1d52bb2414ac431283fda590ea8f93291acd5683",
+    "committed_at": "2026-11-01T21:59:34+08:00",
+    "subject": "judge: the region alone fixes the required oracle cell count"
+  },
+  {
+    "commit": "11e20c000a54cacc0ea5b25283cb59d1901e16b7",
+    "committed_at": "2026-11-01T21:12:14+08:00",
+    "subject": "dispatch: Claude S2 gen10 ownership and oracle completeness repairs"
+  },
+  {
+    "commit": "702ed36ebddcc11a87ccf179a15549bac17440ec",
+    "committed_at": "2026-11-01T18:32:40+08:00",
+    "subject": "fix: gen6/gen7 test expectations for required peaks and content evidence"
+  },
+  {
+    "commit": "8db402906e76bb73356e7a117ad7b63f4b87894d",
+    "committed_at": "2026-11-01T17:51:45+08:00",
+    "subject": "dispatch: Claude S2 gen9 resource peak and probability evidence repairs"
+  },
+  {
+    "commit": "03334c0b31480b30f91572d2ca6611b7efb923a1",
+    "committed_at": "2026-11-01T16:59:42+08:00",
+    "subject": "fix: nearest-rank lower median for O8 RSS windows, matching the judge's recompute"
+  },
+  {
+    "commit": "396df43092103ca416fce94fb04f60ba291a4c59",
+    "committed_at": "2026-11-01T16:40:56+08:00",
+    "subject": "fix: region-filtered surface summary stays unchanged under a correct occluder"
+  },
+  {
+    "commit": "c9dddb5886b2910f7b4bc7b91c34b226d4ba556c",
+    "committed_at": "2026-11-01T15:06:05+08:00",
+    "subject": "dispatch: Claude S2 gen8 qualification repairs; S3 remains closed"
+  },
+  {
+    "commit": "5643039bca744de2abb5ac5837921170bfe93c0a",
+    "committed_at": "2026-11-01T14:02:15+08:00",
+    "subject": "fix: tear down the lingering O7 window before the O8 run opens"
+  },
+  {
+    "commit": "3a6fd2fca5527b360c73f0ee8410a49e27303475",
+    "committed_at": "2026-11-01T13:07:21+08:00",
+    "subject": "runner+judge: fix the three audit counterexamples and the gen7 supplement"
+  },
+  {
+    "commit": "fc9ae220fcb1482c881be0a6822f8a07309daa61",
+    "committed_at": "2026-11-01T12:07:22+08:00",
+    "subject": "dispatch: Claude S2 gen7 repairs; keep S3 closed"
+  },
+  {
+    "commit": "4fcd35c6da0901e416a1ca4e4cff5e3238459116",
+    "committed_at": "2026-11-01T11:20:52+08:00",
+    "subject": "fix: let hold probes read the deliberately aged snapshot"
+  },
+  {
+    "commit": "a09c7a9a28f662bc38956432c9a4eb41dabcfc87",
+    "committed_at": "2026-11-01T11:04:47+08:00",
+    "subject": "fix: occlude the hold with a rejected replay and surface probe errors"
+  },
+  {
+    "commit": "f1bc94ceb6fda03a62401bf979887e6ceb365644",
+    "committed_at": "2026-11-01T10:48:25+08:00",
+    "subject": "fix: hold a quiescent map and keep the O8 rays fixed"
+  },
+  {
+    "commit": "e4d4bd6a9a9a6e039fe783f6647ecf4ed7718fe2",
+    "committed_at": "2026-11-01T10:06:46+08:00",
+    "subject": "fix: pace the stability window and keep health times inside it"
+  },
+  {
+    "commit": "4e31a6ec05c028cb58190a6393d11901ebfe52c4",
+    "committed_at": "2026-11-01T09:55:58+08:00",
+    "subject": "fix: rehearse every stage and version the ledger with its own fields"
+  },
+  {
+    "commit": "a31158ffda33cf654d296e1dd9adc8c977351534",
+    "committed_at": "2026-11-01T08:50:50+08:00",
+    "subject": "fix: judge the wiring samples itself and record real boundaries"
+  },
+  {
+    "commit": "a70929be5f4b18c79564e1d84f7a8507e6484ea8",
+    "committed_at": "2026-11-01T07:42:35+08:00",
+    "subject": "fix: run the non-scored live wiring instead of a stage label"
+  },
+  {
+    "commit": "dc1ccf76dabc83736e37f7ed46e57248849db63e",
+    "committed_at": "2026-11-01T07:14:18+08:00",
+    "subject": "docs: review S2 g8 completeness and bounded wait repairs"
+  },
+  {
+    "commit": "abc41dd542f0a2f980fc357b456da900b7f28fd8",
+    "committed_at": "2026-11-01T00:51:00+08:00",
+    "subject": "fix: reject a short ROI page and a wait that outlives its deadline"
+  },
+  {
+    "commit": "154a9d5da8c9f20cf922664a1fbc7133ad166d33",
+    "committed_at": "2026-11-01T00:09:48+08:00",
+    "subject": "fix(packing): keep heading lookup stub-tolerant on v1/v2"
+  },
+  {
+    "commit": "be844542791240a24357a92cbd028f9db7b5e8e4",
+    "committed_at": "2026-10-31T23:55:03+08:00",
+    "subject": "fix: return the WaitSnapshot lease and reject mismatched identities"
+  },
+  {
+    "commit": "3c8b1e9b033554453dabe48265334764ec8e21cc",
+    "committed_at": "2026-10-31T23:32:30+08:00",
+    "subject": "fix: read COMPLETED terminals and close one snapshot chain"
+  },
+  {
+    "commit": "89b42b75d64ec80998cdada990d334cd9a4ea7b6",
+    "committed_at": "2026-10-31T20:59:04+08:00",
+    "subject": "docs: register boundary-fix ledger"
+  },
+  {
+    "commit": "32a4395f0291c8575104a297a3e9b590dc2cb8bf",
+    "committed_at": "2026-10-31T20:51:06+08:00",
+    "subject": "docs: register regions fixes ledger"
+  },
+  {
+    "commit": "f57e952dbbe0c4174e2dafc8fb0ced50e94609b0",
+    "committed_at": "2026-10-31T20:51:06+08:00",
+    "subject": "docs: regions review fixes Result posted (Q-20261031-19)"
+  },
+  {
+    "commit": "b51d0bd1e4088a78546f5c62f79eaee9424184c7",
+    "committed_at": "2026-10-31T20:49:59+08:00",
+    "subject": "fix(packing): regions review fixes -- bridge merge, floor-prior, metrics"
+  },
+  {
+    "commit": "d5a309e1071ae54047fc91c6e587d36e33f73ba9",
+    "committed_at": "2026-10-31T20:33:42+08:00",
+    "subject": "fix: pass measured observations through the O5-O8 scheduler"
+  },
+  {
+    "commit": "7537b033daf20561c247bb7e09b6ee8805358a93",
+    "committed_at": "2026-10-31T19:39:45+08:00",
+    "subject": "fix: execute the O5-O8 schedule and reject incomplete captures"
+  },
+  {
+    "commit": "feb18ba2b0664cacf1a810fa822c17fcbb2b87ea",
+    "committed_at": "2026-10-31T18:44:12+08:00",
+    "subject": "diag(g8/W23): probe stop-race fix; four-arm matrix executed"
+  },
+  {
+    "commit": "818d92c580e223a81f9a0fe94e471b2ea2476f09",
+    "committed_at": "2026-10-31T18:11:04+08:00",
+    "subject": "docs: dispatch S2 gen4 executable campaign and capture gate rework"
+  },
+  {
+    "commit": "967d01a63eb6862b838d370659d859958b1d868a",
+    "committed_at": "2026-10-31T17:24:10+08:00",
+    "subject": "docs: record S2 gen3 replay repair and 2cm O9 qualification"
+  },
+  {
+    "commit": "d653c9c84f2c47dc0daa0046ac57f26b30a9bb3b",
+    "committed_at": "2026-10-31T17:19:57+08:00",
+    "subject": "fix: replay failures by executing them and freeze the O5-O8 entry"
+  },
+  {
+    "commit": "5c4cab161a2da5d34b05c3d3e330a92177f2d465",
+    "committed_at": "2026-10-31T16:51:28+08:00",
+    "subject": "docs: dispatch S2 gen3 actual replay and campaign freeze rework"
+  },
+  {
+    "commit": "16dda82286b345b0a6f4208ac9c3f43621b8d8fd",
+    "committed_at": "2026-10-31T16:37:42+08:00",
+    "subject": "fix: keep eight snapshot waits in flight while they are checked"
+  },
+  {
+    "commit": "be5887ab758e715c7c3659e7bc3bb4b4f2dd8e3c",
+    "committed_at": "2026-10-31T16:10:30+08:00",
+    "subject": "docs: verify S1 gen3 fixes and bind S2 rehearsal with explicit preflight checks"
+  },
+  {
+    "commit": "a6da7814da2d06b68a37b70ae818e7bbcf50eb2e",
+    "committed_at": "2026-10-31T13:24:55+08:00",
+    "subject": "docs: g8 rev3 fixes and refrozen retest posted (Q-20261031-7)"
+  },
+  {
+    "commit": "bfece5c32a0b4595827dd10993b88d4638c4f106",
+    "committed_at": "2026-10-31T13:06:32+08:00",
+    "subject": "fix: attribute shared OctoMap caches once and close terminals together"
+  },
+  {
+    "commit": "a7edc457891b9b836ba034017b4e826d0beee71b",
+    "committed_at": "2026-10-31T13:01:59+08:00",
+    "subject": "fix(g8/W14): pass the caller's deadline through unchanged"
+  },
+  {
+    "commit": "e7ada187b790c576f98c09c9de5959a12edef2cb",
+    "committed_at": "2026-10-31T11:14:20+08:00",
+    "subject": "docs: g8 rev2 fixes and refrozen retest posted (Q-20261031-7)"
+  },
+  {
+    "commit": "3e9c10396e8ac4f3ca1515454e56351926b422ed",
+    "committed_at": "2026-10-31T10:57:15+08:00",
+    "subject": "fix(g8/W10): absolute-deadline budget + true-minimum pre-expiry bound"
+  },
+  {
+    "commit": "17b76d6c15246e0f68be0a61976166ff82b26bc8",
+    "committed_at": "2026-10-31T10:10:48+08:00",
+    "subject": "docs: dispatch S1 gen3 rework and retain S2 gate"
+  },
+  {
+    "commit": "0ee2da84331aa3da0c50afb00a79a307b8234a68",
+    "committed_at": "2026-10-31T10:10:21+08:00",
+    "subject": "docs: preserve S1 ownership failures and specify bounded integration rework"
+  },
+  {
+    "commit": "32a3267e633cc79d0e912531fabd4684212b53e0",
+    "committed_at": "2026-10-31T09:59:44+08:00",
+    "subject": "fix: let snapshot reads finish while OctoMap integrate holds its lock"
+  },
+  {
+    "commit": "19a740e66c49be1e258801bd79a481209e54bd98",
+    "committed_at": "2026-10-31T09:56:15+08:00",
+    "subject": "docs: g8 fix results and closure retest posted for review (Q-20261031-7)"
+  },
+  {
+    "commit": "310e2fd7d25a059097d4a2a6ecef8a1354f9954f",
+    "committed_at": "2026-10-31T09:13:41+08:00",
+    "subject": "fix(g8/W4): enforce the clock budget half inside the JIT kernel"
+  },
+  {
+    "commit": "ac0650ba5309393681b6bd66348d08e243021938",
+    "committed_at": "2026-10-31T08:56:21+08:00",
+    "subject": "docs: g8 review findings acknowledged, fix WBS posted (Q-20261031-7)"
+  },
+  {
+    "commit": "2be9286af6a8c6a56af536ff820518bbbc4f18b1",
+    "committed_at": "2026-10-31T08:44:55+08:00",
+    "subject": "docs: record OctoMap S0 gen3 numeric and missing-sample rework"
+  },
+  {
+    "commit": "9fd9138e1a692716ad163545982b5c9c960f9483",
+    "committed_at": "2026-10-31T08:29:05+08:00",
+    "subject": "docs: dispatch S0 gen3 numeric validation rework; keep S1 gated"
+  },
+  {
+    "commit": "6ee62f9c5c73f442e72e31115bc7be4b5c65e50b",
+    "committed_at": "2026-10-31T08:15:40+08:00",
+    "subject": "docs: record OctoMap S0 gen2 judge rework"
+  },
+  {
+    "commit": "a72ef3cdcb5c1aafc79b8d9f273ea0a658117a49",
+    "committed_at": "2026-10-31T07:48:22+08:00",
+    "subject": "docs: dispatch S0 judge rework and keep S1 gated"
+  },
+  {
+    "commit": "05739a10c9c7c3854ad7dab0a4842fce7ffea32a",
+    "committed_at": "2026-10-31T07:47:53+08:00",
+    "subject": "docs: audit S0 false passes and freeze offline rework acceptance"
+  },
+  {
+    "commit": "f7702a14d7e639e5d6de6d83c2feb54b451906c4",
+    "committed_at": "2026-10-31T00:46:08+08:00",
+    "subject": "fix(g8/W3): delta-only fast-fail; retries arm with fresh geometry"
+  },
+  {
+    "commit": "398eb23c9bd2460b2768bd0cde6ad39e0b1959ab",
+    "committed_at": "2026-10-31T00:41:51+08:00",
+    "subject": "fix(g8/W3): A5 fallback target fast-fail + per-attempt arming seed"
+  },
+  {
+    "commit": "fdc7c2d30303021796ca84c6a754ed51a9debed1",
+    "committed_at": "2026-10-31T00:40:31+08:00",
+    "subject": "docs: dispatch OctoMap 2cm repair stages to Cursor Grok 4.7"
+  },
+  {
+    "commit": "c02c1cfbd9ba16a1c4a6c6169695f1daf8eb6a76",
+    "committed_at": "2026-10-31T00:37:45+08:00",
+    "subject": "docs: freeze approved OctoMap 2cm repair and acceptance plan"
+  },
+  {
+    "commit": "6f5dd8ecc09752ade257339fab917b765db9f181",
+    "committed_at": "2026-10-30T20:06:46+08:00",
+    "subject": "fix(g7): keep the pytest class scope in rerun node ids"
+  },
+  {
+    "commit": "cf2e8b2b20c5ec1c1b680ea153995dfeb24d1c54",
+    "committed_at": "2026-10-30T17:20:16+08:00",
+    "subject": "feat(g6): classify the 316 regression nodes for frozen-install deployment"
+  },
+  {
+    "commit": "6f75902202081ee59077faac62289400adfb627d",
+    "committed_at": "2026-10-29T20:09:12+08:00",
+    "subject": "fix(query): reuse an unchanged publish pointer and identical payload digests"
+  },
+  {
+    "commit": "0a1f42abcb5142d83fe0e605d0090eb5bb1e884f",
+    "committed_at": "2026-10-29T14:59:40+08:00",
+    "subject": "fix(G4-B g3): propagation relabeled observation interval (not a bound)"
+  },
+  {
+    "commit": "220ed9c74d88f6f082eed753a2bdcefa6abf7d7e",
+    "committed_at": "2026-10-29T11:55:46+08:00",
+    "subject": "fix(G4-B g3): poll only on head advance (full poll stalled query scheduling)"
+  },
+  {
+    "commit": "267871e1f65e702feaaf9fd22607760a42349407",
+    "committed_at": "2026-10-29T11:45:03+08:00",
+    "subject": "fix(G4-B g3): effective CURRENT plan for short windows + pause-window missed exclusion"
+  },
+  {
+    "commit": "728cc3d4c1e92d45cf2aa86b2438d9154cc51257",
+    "committed_at": "2026-10-29T11:26:42+08:00",
+    "subject": "fix(G4-B g3): shared window termination + reached-dues minimums"
+  },
+  {
+    "commit": "8f8dc5115be08c63a45bfaf7a8b5748aa0a15715",
+    "committed_at": "2026-10-29T10:55:50+08:00",
+    "subject": "feat(G4-B g3): wiring rework per Stage-2 rejection + offline judge + resync exercise"
+  },
+  {
+    "commit": "6afd770021a6316a1a8d85513742085cae734a48",
+    "committed_at": "2026-10-29T10:30:19+08:00",
+    "subject": "Merge branch 'agent/eng/occ-summary-wire-fix-g1' into agent/eng/occ-g4b-gen3"
+  },
+  {
+    "commit": "5a048e8da143f7633c9ce9b57fdf7370c148c6b6",
+    "committed_at": "2026-10-28T20:55:00+08:00",
+    "subject": "fix(Q-20261028-1): strict leg typing, isolated misses, real typed service, rejection-first recovery"
+  },
+  {
+    "commit": "82955d6fdfb8ad22c39bc0e8035bd45b250cc4fe",
+    "committed_at": "2026-10-28T20:37:19+08:00",
+    "subject": "fix(Q-20261028-1): summary legs on the wire, schema v2"
+  },
+  {
+    "commit": "7c9dab8c6623067441b0b2bf1edafb202309b845",
+    "committed_at": "2026-10-28T20:26:37+08:00",
+    "subject": "docs: dispatch summary wire repair and hold B scoring"
+  },
+  {
+    "commit": "50169110e40dedceffc52d8624f31655a4ead743",
+    "committed_at": "2026-10-28T20:25:33+08:00",
+    "subject": "docs: authorize bounded replica summary wire repair"
+  },
+  {
+    "commit": "d3ff6f345c33e98f9cab3d9fccc4721c690daae0",
+    "committed_at": "2026-10-28T19:46:47+08:00",
+    "subject": "docs: review G4-B real harness failures and prioritize preparation fixes"
+  },
+  {
+    "commit": "bef80d81b373bb0fe057fd6170006c68530fd9fe",
+    "committed_at": "2026-10-28T18:29:16+08:00",
+    "subject": "fix: drop per-key occupancy timers and record domain init separately"
+  },
+  {
+    "commit": "fa97d9cf503b368f0af7afedcaa09f85d9787d89",
+    "committed_at": "2026-10-28T18:28:10+08:00",
+    "subject": "docs: accept fixed-plan repairs and clarify timing guard scope"
+  },
+  {
+    "commit": "93ef25e791fd20303f0a37baed8d42ce66f7f02a",
+    "committed_at": "2026-10-28T18:25:37+08:00",
+    "subject": "fix(G4-B g3): validate CURRENT schedule and reject C2 plan dedup"
+  },
+  {
+    "commit": "40e698e2b377f4b86c54a67c5eff2cfa39dea65a",
+    "committed_at": "2026-10-28T18:20:43+08:00",
+    "subject": "docs: close prior Stage1 probes and record fixed-plan validation gaps"
+  },
+  {
+    "commit": "bd9dc3eac2643db310fe3484d6c3eab6f30e5352",
+    "committed_at": "2026-10-28T18:16:55+08:00",
+    "subject": "fix(G4-B g3): close three round-2 judge gaps in C1/C2 core"
+  },
+  {
+    "commit": "798f9a099cbbd91172c71b20a6fa1b9b510e07e9",
+    "committed_at": "2026-10-28T18:05:56+08:00",
+    "subject": "fix(G4-B g3): close five Stage-1 review gaps in C1/C2 core"
+  },
+  {
+    "commit": "927d64a9768c716c3dfff24783111bfcf5dadffa",
+    "committed_at": "2026-10-28T17:28:49+08:00",
+    "subject": "fix: build surface columns from stored blocks"
+  },
+  {
+    "commit": "0da4086bce23be49ec8eeb934a15fb6829803abe",
+    "committed_at": "2026-10-28T16:19:08+08:00",
+    "subject": "fix(G4-A g3): retain full A9 record set for independent join re-verify"
+  },
+  {
+    "commit": "3fb3146db9f9fddf7975fa3dec1db40d0f5f06b1",
+    "committed_at": "2026-10-28T16:16:30+08:00",
+    "subject": "fix(G4-A g3): A9 v4.1 real identity join + fully-off identical control"
+  },
+  {
+    "commit": "f6fca3e5bccf4abf8678dc1fc605cbfa2480b8ae",
+    "committed_at": "2026-10-28T15:31:45+08:00",
+    "subject": "fix: keep occupancy scan ownership with the caller"
+  },
+  {
+    "commit": "ed44accbf4731537f99f0ad66da7cf4cc5311185",
+    "committed_at": "2026-10-28T15:29:55+08:00",
+    "subject": "fix(G4-A g3): review_64f0bdf0 measurement binding"
+  },
+  {
+    "commit": "d9af1ec19dd23ad9337108e748a01a60e020771d",
+    "committed_at": "2026-10-28T14:39:43+08:00",
+    "subject": "fix(G4-A g3): review_d9a28e4e measurement repairs"
+  },
+  {
+    "commit": "d9a28e4e3ee709a3a415848c2d81b87ee2a4e799",
+    "committed_at": "2026-10-28T12:22:07+08:00",
+    "subject": "fix(G4-A g3 A5): content-equality proof for object-sabotage encounter"
+  },
+  {
+    "commit": "628bf7ad9fea737446a3dce9b2774418b4607fb8",
+    "committed_at": "2026-10-28T12:19:35+08:00",
+    "subject": "fix(G4-A g3 A5): consume leftover resync requests before arming a case"
+  },
+  {
+    "commit": "51602bcb71c88b567052bff81e040e9eee880470",
+    "committed_at": "2026-10-28T12:16:44+08:00",
+    "subject": "fix(G4-A g3): capture cost inside the timed window; encounter = apply attempt"
+  },
+  {
+    "commit": "33a70c3c61ec26645623edee8fa87acaca156f36",
+    "committed_at": "2026-10-28T12:12:36+08:00",
+    "subject": "fix(G4-A g3): A5 trigger-encounter retry + a9v2 sampling depth"
+  },
+  {
+    "commit": "7651916cb559119ad98fb86df1c1e8ddd4fd4640",
+    "committed_at": "2026-10-28T11:56:14+08:00",
+    "subject": "fix(G4-A g3): span collector takes the list; hostile detection accepts named non-READY state"
+  },
+  {
+    "commit": "7d0b13377a8c1f4da851cfa7fdacb4f6e20f3591",
+    "committed_at": "2026-10-27T23:19:23+08:00",
+    "subject": "fix(G4-A g3 A9): wire transports the surface CONTRACT columns"
+  },
+  {
+    "commit": "815a301a68cbc949ee7698cfab4181988b1cfd27",
+    "committed_at": "2026-10-27T23:14:51+08:00",
+    "subject": "fix(G4-A g3 A9): wire grid transports the hull descriptor"
+  },
+  {
+    "commit": "24c779b1270e0ceacbacf8d2bd28427270a4d618",
+    "committed_at": "2026-10-27T23:02:27+08:00",
+    "subject": "fix(G4-A g3 I3): batch miss kernel honors the geometry lock"
+  },
+  {
+    "commit": "bac01fc838188af715be27c7ab0ecb82cab600c5",
+    "committed_at": "2026-10-27T18:57:24+08:00",
+    "subject": "fix(G4-A g3 M4): judge semantics -- named rejects reported, cold-start covering, per-path P95 on failure"
+  },
+  {
+    "commit": "80b226eafad4f2eebc1e32d10a894e1eda7189ab",
+    "committed_at": "2026-10-27T18:47:27+08:00",
+    "subject": "fix(G4-A g3 M3): gate-script boolean verdict + embedded-string % escapes"
+  },
+  {
+    "commit": "2b49513a1e052ee981b7111b0c322473d0bd373d",
+    "committed_at": "2026-10-27T18:35:09+08:00",
+    "subject": "fix(G4-A g3 M3): stale derived objects after DELTA + fault gates v3 hardening"
+  },
+  {
+    "commit": "7b4dabd6242a7c57ff4daee4768dbe11d058c6be",
+    "committed_at": "2026-10-27T15:19:31+08:00",
+    "subject": "fix(G4-A g3): A8 pairing uses the FROZEN outside/crossing workload"
+  },
+  {
+    "commit": "c763906cf59e7f12ab3e61a5245105764f553892",
+    "committed_at": "2026-10-27T14:52:06+08:00",
+    "subject": "fix(G4-A g3 M2): export lifecycle state machine, coalesce-first, ledger"
+  },
+  {
+    "commit": "32b900a768a0771eabc69096800cd8dbb9fc60f9",
+    "committed_at": "2026-10-27T14:40:43+08:00",
+    "subject": "fix(G4-A g3 M1): pinned sessions, close contract, strict health gate"
+  },
+  {
+    "commit": "d87c57310743421c0981c59e12e1a0c21d94849b",
+    "committed_at": "2026-10-27T14:16:26+08:00",
+    "subject": "docs(occ): freeze approved G4-A generation 3 boundary repair contract"
+  },
+  {
+    "commit": "2ef8e50e15111c1db42bbd5944bc9ce09b7aa72f",
+    "committed_at": "2026-10-27T13:30:28+08:00",
+    "subject": "fix(G4-A): forged-manifest wedge guard, precise object healing, head heartbeat under load"
+  },
+  {
+    "commit": "fe89af259caa8555d76e97fdea19aacc9eda7ddb",
+    "committed_at": "2026-10-27T12:57:57+08:00",
+    "subject": "feat(G4-A): fault gates v2 (real kills + 60 injections) + two transport-fault hardening fixes"
+  },
+  {
+    "commit": "263771744c7c983f917ad3dc10db7b647e6e5eb0",
+    "committed_at": "2026-10-27T12:28:10+08:00",
+    "subject": "feat(G4-A): concurrent representative -- independent query process + P95 fix"
+  },
+  {
+    "commit": "a5ef9f5bfae2df319ddf811b70c65cc98213e536",
+    "committed_at": "2026-10-27T12:25:49+08:00",
+    "subject": "fix(G4-A): vectorized fusion must feed the delta builder BEFORE mutation"
+  },
+  {
+    "commit": "acfcbca68e86489ec40e2de12e285ebf6ff3fade",
+    "committed_at": "2026-10-27T12:11:55+08:00",
+    "subject": "fix(G4-A): box-scaling harness -- per-refresh timers, raw samples, real counter names"
+  },
+  {
+    "commit": "9b440b2a5405952b76462411e5e430493a18d238",
+    "committed_at": "2026-10-27T12:09:27+08:00",
+    "subject": "fix(G4-A): accumulate transaction dirty set across index refreshes"
+  },
+  {
+    "commit": "d127cf922bbd594f9e5491170c4722c9f54bf34e",
+    "committed_at": "2026-10-26T22:53:41+08:00",
+    "subject": "fix(G4-A g2): surface-dict alias bug + write-capacity accounting vs 2Hz"
+  },
+  {
+    "commit": "04ac023dcc4def6b2a4333cca2e32fbc0fb8ed7e",
+    "committed_at": "2026-10-26T19:13:29+08:00",
+    "subject": "feat(G4-A g2): fault gates A4/A5/A6 PASS (kill x9, transfer faults x60, writer restart x3) + two protocol gaps fixed"
+  },
+  {
+    "commit": "f128a89eb36822ddac8848d0cef475f7f72a6f69",
+    "committed_at": "2026-10-26T18:56:08+08:00",
+    "subject": "fix(G4-A g2): axis-B clock starts at the COMMIT moment -- representative rev4 PASSES"
+  },
+  {
+    "commit": "e8c21c7f7ae95b009ac02f8cdb032a7a1ae56fa1",
+    "committed_at": "2026-10-26T18:49:20+08:00",
+    "subject": "fix(G4-A g2): measurement-first representative harness rev2/rev3 -- audit findings applied, real defects found"
+  },
+  {
+    "commit": "7863a840fada102af5b42e5c2f71eccb6c5a0f09",
+    "committed_at": "2026-10-26T12:17:32+08:00",
+    "subject": "docs: fix G4 rev2 table structure (rev2 block moved out of the invariants table)"
+  },
+  {
+    "commit": "fa7eba2ae85cc7064cd674c6e6ad67adff708de6",
+    "committed_at": "2026-10-26T12:17:07+08:00",
+    "subject": "docs: G4 plan rev2 -- five review must-fixes frozen"
+  },
+  {
+    "commit": "26339903cbb267b8b3b57de7093279ce3966397e",
+    "committed_at": "2026-10-25T23:05:23+08:00",
+    "subject": "docs: hand off OCC query concurrency repair G3 to Claude with bounded gates"
+  },
+  {
+    "commit": "dbf45e08927177b80159142fe399960efc10e103",
+    "committed_at": "2026-10-25T21:05:45+08:00",
+    "subject": "fix(eval): decode placement responses in isolated candidate environment"
+  },
+  {
+    "commit": "d324208f9156ede242454769b848f20eca869c75",
+    "committed_at": "2026-10-25T20:31:06+08:00",
+    "subject": "docs(occ): record exact sourced digest regression test duration"
+  },
+  {
+    "commit": "28ec6acf140c6a08881438d54625d3c7c8fe7681",
+    "committed_at": "2026-10-25T19:37:05+08:00",
+    "subject": "docs(occ): record repaired resources and latest query verification freeze"
+  },
+  {
+    "commit": "28926705a5268642d2f3e3e5f436a35acc9457cb",
+    "committed_at": "2026-10-25T19:32:26+08:00",
+    "subject": "fix(occ): charge shared immutable distance layouts once per registry"
+  },
+  {
+    "commit": "51363c98fcee8529a2e537eaccfbb60902e5b086",
+    "committed_at": "2026-10-25T15:41:55+08:00",
+    "subject": "docs(occ): record full placement comparison, final regressions and capture health fix"
+  },
+  {
+    "commit": "0d90170e589817adbee571c481465dd3b08b7960",
+    "committed_at": "2026-10-25T15:11:45+08:00",
+    "subject": "test(occ): add fixed-load concurrency campaign with original runtime heartbeats"
+  },
+  {
+    "commit": "75a7b44b03089179c01f532c25a11e083f4715d3",
+    "committed_at": "2026-10-25T15:02:40+08:00",
+    "subject": "test(occ): add genuine OCC placement fixtures and isolated service matrix"
+  },
+  {
+    "commit": "c3c4fbc37c20777a74468fcc4ff5ad36cabdccd8",
+    "committed_at": "2026-10-25T14:21:41+08:00",
+    "subject": "docs(occ): record preserved runtime failures and query regression coverage"
+  },
+  {
+    "commit": "7ab6490aa001eb17cf033dca2de1df6c2c2b767e",
+    "committed_at": "2026-10-25T14:21:04+08:00",
+    "subject": "test(occ): add alternating whole-write regression matrix and workload audit"
+  },
+  {
+    "commit": "5c9b62790e743b2491e5ad1acb18185d1482d732",
+    "committed_at": "2026-10-25T14:18:20+08:00",
+    "subject": "fix(occ): keep distance work counters compatible with typed ROS fields"
+  },
+  {
+    "commit": "3f605dbbb957a770b929fbcd31f68cd7a175a527",
+    "committed_at": "2026-10-25T13:48:19+08:00",
+    "subject": "fix(occ): declare typed distance default radius explicitly"
+  },
+  {
+    "commit": "ae9281f0f6b731085d4cd765eeeb204e55a342d8",
+    "committed_at": "2026-10-25T12:42:52+08:00",
+    "subject": "fix(occ): isolate query metadata from legacy mutable ratio rows"
+  },
+  {
+    "commit": "b33dda919521ef043fa9e30b07dcc79c87f76fce",
+    "committed_at": "2026-10-25T11:59:22+08:00",
+    "subject": "fix: vectorize frontier count -- the readiness/lease admission blockage root cause"
+  },
+  {
+    "commit": "352191b3e73f400e17c2682f0ff296c47a1757d3",
+    "committed_at": "2026-10-25T10:39:09+08:00",
+    "subject": "feat: structural search launch wiring + sim-harness map-status fixes (G3 integration)"
+  },
+  {
+    "commit": "4b51f9da72aae59ba80126b997c192aa025d0530",
+    "committed_at": "2026-10-25T00:27:32+08:00",
+    "subject": "fix: final-placement hull containment, convex rect order, descriptor fail-closed"
+  },
+  {
+    "commit": "5135ba7f2e9aeb4581674a89d52357de0d140553",
+    "committed_at": "2026-10-24T19:13:49+08:00",
+    "subject": "fix: make timing buckets mutually exclusive (repaint double count)"
+  },
+  {
+    "commit": "fbe8e3a689d6fff269bc8c16ad371c00d14aee75",
+    "committed_at": "2026-10-23T18:49:40+08:00",
+    "subject": "feat: freeze placement layout DTO contracts and synthetic fixtures"
+  },
+  {
+    "commit": "ddc35211122d175dc20e48ab24cf9425882291a2",
+    "committed_at": "2026-10-23T13:38:30+08:00",
+    "subject": "fix: retry bounded URDF capture requests during startup preflight"
+  },
+  {
+    "commit": "71143f9fca2fc160f177872bec59435285a3d7ba",
+    "committed_at": "2026-10-23T13:29:11+08:00",
+    "subject": "fix: admit verified occupancy commits without placement readiness"
+  },
+  {
+    "commit": "20d5206ed9501839a1a22d4f0d6740ccb73927ab",
+    "committed_at": "2026-10-23T13:18:37+08:00",
+    "subject": "fix: commit verified occupancy before return and confirm post-command release pose"
+  },
+  {
+    "commit": "57ac160641fa7e9ad0f06c6d0e84938b1c609cb0",
+    "committed_at": "2026-10-23T12:51:32+08:00",
+    "subject": "fix: bound reference evidence geometry work and capture return readiness"
+  },
+  {
+    "commit": "4c359ed44bc2e96ffc92259ba690ccee4ec99a5a",
+    "committed_at": "2026-10-23T12:30:34+08:00",
+    "subject": "fix: scope certified unloaded motion readiness independently of placement"
+  },
+  {
+    "commit": "8afbec19d1f0f60a89f519320826d30bfb12c23f",
+    "committed_at": "2026-10-23T11:08:19+08:00",
+    "subject": "fix(gazebo): gate kinematic release position on XY only"
+  },
+  {
+    "commit": "dacc207d50d6a811cd5366849d2f7ae410e90b83",
+    "committed_at": "2026-10-23T10:47:12+08:00",
+    "subject": "docs: record pose decoder repair and one closed-loop suite"
+  },
+  {
+    "commit": "857292cbb61b4a6908319c0421cbaff77c754b57",
+    "committed_at": "2026-10-23T10:29:08+08:00",
+    "subject": "fix(gazebo): decode release pose text with protobuf field semantics"
+  },
+  {
+    "commit": "015a5b900728fdfc1c8297294b006485f9206a93",
+    "committed_at": "2026-10-23T10:23:59+08:00",
+    "subject": "docs: scope release pose format repair and one suite"
+  },
+  {
+    "commit": "6ebaac7c87949dd750a01a56c592eef3e2286a29",
+    "committed_at": "2026-10-22T21:00:34+08:00",
+    "subject": "fix(attachment): validate bound capacity and preserve failed selection scenes"
+  },
+  {
+    "commit": "d9050946e67e3567a78798a15cd7fdc991d0738c",
+    "committed_at": "2026-10-22T20:50:13+08:00",
+    "subject": "fix(attachment): enforce driver geometry admission and capture startup readiness"
+  },
+  {
+    "commit": "999892720fc9876bd872e28bf8618e7dc14c6da8",
+    "committed_at": "2026-10-22T19:45:24+08:00",
+    "subject": "fix(planning): use percent payload envelope with downward height growth"
+  },
+  {
+    "commit": "752e183511ed209ccbfea8ec0a09a9f49c110a1d",
+    "committed_at": "2026-10-22T19:09:19+08:00",
+    "subject": "fix(eval): preserve pre-pick placement contract failure evidence"
+  },
+  {
+    "commit": "01900d921835549758ea981c0b503d1ef278a688",
+    "committed_at": "2026-10-22T19:04:16+08:00",
+    "subject": "fix(planning): reduce Z envelope bound and expose diagnostic slot bypass"
+  },
+  {
+    "commit": "9fd5829ed867a39e7bfb3b029d922c5f4c880a3a",
+    "committed_at": "2026-10-22T16:36:46+08:00",
+    "subject": "fix(planning): bind conservative suction-pivot yaw payload envelope"
+  },
+  {
+    "commit": "1ce5684321def34bcd14f34665d56a578450855d",
+    "committed_at": "2026-10-22T16:16:48+08:00",
+    "subject": "docs: freeze diagnostic payload envelope repair acceptance"
+  },
+  {
+    "commit": "75b83a8d0e6b211d85279a1899e626bae781d464",
+    "committed_at": "2026-10-22T14:38:37+08:00",
+    "subject": "fix(g3): reject orphan ROS peers before diagnostic startup"
+  },
+  {
+    "commit": "2ed39f606373011a548b8744f6a56bb7267dff57",
+    "committed_at": "2026-10-22T14:36:54+08:00",
+    "subject": "fix(g3): order driver executor teardown and correct phase-two failure chronology"
+  },
+  {
+    "commit": "ac2a92d3147ee9f228ef16afe7dcc89fbe2dd36f",
+    "committed_at": "2026-10-22T13:01:27+08:00",
+    "subject": "fix: settle-fault root cause chain — driver scene fallback, L3L4 join index, plugin param delivery"
+  },
+  {
+    "commit": "0b670dc8ee633174df39bcad9c508740fbb4b624",
+    "committed_at": "2026-10-22T10:31:18+08:00",
+    "subject": "fix: packed bin header/footer pinned by static_assert; prior-sidecar launch guard; precheck harness probe fixes"
+  },
+  {
+    "commit": "acba68939c44df7346a782e34447c9ef9b6285ea",
+    "committed_at": "2026-10-20T10:11:34+08:00",
+    "subject": "fix(pack): chain the prior hook through PackEvalDriver.on_detected_luggage"
+  },
+  {
+    "commit": "6ad0efca2ffad60d5104bcc51f44164b39cad5ef",
+    "committed_at": "2026-10-19T22:44:23+08:00",
+    "subject": "fix(launch): declare start_placement_prior (profile_arg) — CLI passthrough requires a declared argument"
+  },
+  {
+    "commit": "4a4f652e5a007162d2a5b78f4f39a3aade67db4b",
+    "committed_at": "2026-10-19T20:49:31+08:00",
+    "subject": "fix(merge): cross-branch regression hardening — zero merge regressions"
+  },
+  {
+    "commit": "5f659abda042e4a75983d46aed7eee8a33f126ad",
+    "committed_at": "2026-10-19T20:11:02+08:00",
+    "subject": "fix(merge): restore prior release-capture methods lost in a HEAD-resolved hunk"
+  },
+  {
+    "commit": "8b80b3876d0fc70dddbedbcb2b6ba90c71a20847",
+    "committed_at": "2026-10-19T20:03:07+08:00",
+    "subject": "docs(planning): atlas cache key comment (preserved uncommitted fix note)"
+  },
+  {
+    "commit": "265095d6c1f5229f6f9d4fb935698636d584f5dd",
+    "committed_at": "2026-10-19T19:07:00+08:00",
+    "subject": "fix(collision): contact-recess approximation — remove only the cup-footprint crown volume (user-frozen scope)"
+  },
+  {
+    "commit": "aa58d00eee03c729f8e7bf254a964b188565d178",
+    "committed_at": "2026-10-19T18:23:12+08:00",
+    "subject": "analysis(gate3-aprime): unified box geometry — correspondence measured, fix side = collision asset"
+  },
+  {
+    "commit": "39892f1fc419b44ecb4f49a269e326cf822df253",
+    "committed_at": "2026-10-19T17:51:01+08:00",
+    "subject": "docs(gate3-aprime): register the release-dwell fix + r6 re-verification"
+  },
+  {
+    "commit": "e70ea6feb6b32f50d141221142eea959d48ebf00",
+    "committed_at": "2026-10-19T17:51:01+08:00",
+    "subject": "fix(driver): release dwell — let the box fall clear before the retreat stroke"
+  },
+  {
+    "commit": "f753f1939888fc201b07c2900f144769b115aad6",
+    "committed_at": "2026-10-19T17:05:59+08:00",
+    "subject": "fix(g3): re-bind per-pose scene_revision_at_capture too (r3 POSE_NOT_VALID)"
+  },
+  {
+    "commit": "78e3ca4bb78be92a36f0be3a04b3796ea9f4bf40",
+    "committed_at": "2026-10-19T17:00:30+08:00",
+    "subject": "fix(g3): re-bind pose identity.scene_revision when container model is overridden"
+  },
+  {
+    "commit": "d46bfa6fbc73a2d76d026a22e71ec0941cebf72c",
+    "committed_at": "2026-10-19T16:54:20+08:00",
+    "subject": "fix(g3): contact capture must not add a parameter_bridge — driver graph audit allows only 3"
+  },
+  {
+    "commit": "9caf5741087d57211cc345a037fa02b8b0bc29fc",
+    "committed_at": "2026-10-19T16:28:32+08:00",
+    "subject": "fix(ab): contact-bridge preflight PASS — msg-shape fix, orphan+SHM sweep, content-gated verdict"
+  },
+  {
+    "commit": "444c04d713dca314391ebacc893965bd8daa878b",
+    "committed_at": "2026-10-19T15:55:35+08:00",
+    "subject": "fix(ab): verdict corrections — contact recorder argv, landing-anchored stop, splice guard, boot sweep"
+  },
+  {
+    "commit": "f694c32b8a4c11e44df185df72c5660f05bda9c4",
+    "committed_at": "2026-10-19T14:15:55+08:00",
+    "subject": "fix(ab-control): guarded delivery-reorder normalization in metrics (gz echo artifact, uniform for all arms)"
+  },
+  {
+    "commit": "05141778ca3dd06a73115567d8858fcf75bdba74",
+    "committed_at": "2026-10-19T12:43:11+08:00",
+    "subject": "fix(ab-control): JointTolerance lives in control_msgs.msg"
+  },
+  {
+    "commit": "e0b3a7e1e47d6a355e6305da5c2128aac43df9bf",
+    "committed_at": "2026-10-19T12:37:36+08:00",
+    "subject": "fix(ab-control): tolerances belong on the GOAL (path/goal_tolerance), not the point"
+  },
+  {
+    "commit": "7630c533dc8b80bbdc87a913d05da0cf9dfb493a",
+    "committed_at": "2026-10-19T12:31:43+08:00",
+    "subject": "fix(ab-control): drop non-monotonic/duplicate stamps and set explicit loose tolerances on replay goals"
+  },
+  {
+    "commit": "ab36cf0abcdbfdf407458b9657aa807da08b3c61",
+    "committed_at": "2026-10-19T12:23:12+08:00",
+    "subject": "fix(ab-control): tmpfs pose stream materialized BEFORE the metric step (ordering bug: metrics ran while the file still lived in /dev/shm)"
+  },
+  {
+    "commit": "d9c5f3a387982c8a804696dbf3d1f824ac643380",
+    "committed_at": "2026-10-19T12:12:59+08:00",
+    "subject": "fix(ab-control): capture v2 — tmpfs pose echo, in-process box-filtered contacts bridge"
+  },
+  {
+    "commit": "1fb72ac8b63fff5f0732eb9414c3b2a7a570fe4c",
+    "committed_at": "2026-10-19T11:53:08+08:00",
+    "subject": "fix(ab-control): two-stage replay — approach along the RECORDED arm path to the release-boundary joints, then the window"
+  },
+  {
+    "commit": "7203d6451792a72ae5249c729a377f9b3b7c1d24",
+    "committed_at": "2026-10-19T11:46:09+08:00",
+    "subject": "fix(ab-control): action endpoint is /elfin_arm_controller/follow_joint_trajectory (live action-list verified; follow_trajectory never existed)"
+  },
+  {
+    "commit": "3e03088d01ff04fbc9c8990f85056d06c997e8fc",
+    "committed_at": "2026-10-19T11:28:56+08:00",
+    "subject": "fix(ab-control): start the spin thread — wait_for_service needs a spinning node; its absence made every healthy-boot replay report 'services unavailable'"
+  },
+  {
+    "commit": "c52a52cb5b90168140b717352ae33c7c41397178",
+    "committed_at": "2026-10-19T11:08:25+08:00",
+    "subject": "fix(ab-control): cleanup uses the proven stop_sim reaper — launch INT alone left bridges/ign orphaned, tripping the next run's gate"
+  },
+  {
+    "commit": "f872c08b3497723a9f8100cb8171fd34c27a5a59",
+    "committed_at": "2026-10-19T11:00:16+08:00",
+    "subject": "fix(ab-control): clean room runs before the exclusivity gate (order bug: gate fired on own orphans)"
+  },
+  {
+    "commit": "917772c3583b907f569efa301614f27a3fb6bcde",
+    "committed_at": "2026-10-19T10:59:34+08:00",
+    "subject": "fix(ab-control): clean room before launch — ghost parameter bridges were the boot-killer"
+  },
+  {
+    "commit": "c37a661789039ae0bf659c40b3932bdb2b757200",
+    "committed_at": "2026-10-19T10:50:55+08:00",
+    "subject": "fix(ab-control): frame_runtime:=true added — arg set now byte-identical to the proven observation launch except scene_tf_config"
+  },
+  {
+    "commit": "bc6b2a4263d9cbe9df865adad4c9a620cc5e500c",
+    "committed_at": "2026-10-19T10:35:55+08:00",
+    "subject": "fix(ab-control): proven launch arg set (light set raced broadcaster past gz_ros2_control twice)"
+  },
+  {
+    "commit": "45e158f29ace539a8180a8046be3dbaec42cbd7a",
+    "committed_at": "2026-10-19T10:15:54+08:00",
+    "subject": "fix(ab-control): replay_spec written once (stdout redirect); the double write interleaved two JSON docs"
+  },
+  {
+    "commit": "b5296b9101d3465dea3c0668056680b55eec38dd",
+    "committed_at": "2026-10-19T10:08:15+08:00",
+    "subject": "fix(ab-control): FollowJointTrajectory.Goal (the import crashed run 01's replay before any box spawn)"
+  },
+  {
+    "commit": "f90a3f61175a91bdc19bf4e3e4173bf091d166ca",
+    "committed_at": "2026-10-19T10:02:56+08:00",
+    "subject": "fix(ab-control): exclusivity gate matches real sim binaries, not pattern-bearing shells"
+  },
+  {
+    "commit": "3ad24970d2d0eb3791cb4183d819cf9d8fa5ecf4",
+    "committed_at": "2026-10-17T06:25:32+08:00",
+    "subject": "Use generated collision operation constant in scene digest regression"
+  },
+  {
+    "commit": "de36ddc4152d0c5bedc549b1f93377ef7eeff293",
+    "committed_at": "2026-10-17T04:55:37+08:00",
+    "subject": "fix(sim): confirm entity replacement before accepting carry-mask readiness"
+  },
+  {
+    "commit": "a41c5a2db82dcb2e56c0cf7bfe50f187a6120001",
+    "committed_at": "2026-10-17T04:46:28+08:00",
+    "subject": "fix(eval): refuse stale boundaries before a typed trial submits motion"
+  },
+  {
+    "commit": "0137b6ec7cc42c4c5111c4eb1a30c21556acae50",
+    "committed_at": "2026-10-17T04:46:04+08:00",
+    "subject": "fix(eval): use current typed submission in failed motion replay bundles"
+  },
+  {
+    "commit": "e6e1affac363b57f3549bb8ca2a263ec699bf8f1",
+    "committed_at": "2026-10-17T04:21:51+08:00",
+    "subject": "fix(eval): preserve raw placement verification inputs on failure"
+  },
+  {
+    "commit": "2f16b6ddf6698f2fc3cfa380f10b8fb4be31af96",
+    "committed_at": "2026-10-17T04:07:18+08:00",
+    "subject": "fix(planning): retain stage timings on inter-candidate budget exhaustion"
+  },
+  {
+    "commit": "6d75b9f5b71cc7ba89c12df2fac367c1e94a5c20",
+    "committed_at": "2026-10-17T04:04:48+08:00",
+    "subject": "fix(prior): compare baseline ROS arrays as normalized field values"
+  },
+  {
+    "commit": "9cd6f8072c4c557ba78993a2606e927bef82545a",
+    "committed_at": "2026-10-17T03:26:30+08:00",
+    "subject": "fix(prior): wait for a stable confirmed snapshot before background work"
+  },
+  {
+    "commit": "cd7f93dbd61b9c42a99da99f457a053f88d022a2",
+    "committed_at": "2026-10-17T03:09:48+08:00",
+    "subject": "fix(eval): use typed prior checks for explicit functional rehearsals"
+  },
+  {
+    "commit": "6ebe88b933390ad71aabe9326d9b238fb00848dc",
+    "committed_at": "2026-10-17T02:59:06+08:00",
+    "subject": "fix(replay): match isolated MoveIt localhost discovery scope"
+  },
+  {
+    "commit": "85003ec2b96a69e35e9d1a336df3d474758ddb70",
+    "committed_at": "2026-10-17T02:48:25+08:00",
+    "subject": "fix(prior): retain proposal ordering across scalar joint motion"
+  },
+  {
+    "commit": "0aa2be97e6ae2e5d1648bc4e9dacd69bdcbd2b8a",
+    "committed_at": "2026-10-17T02:22:57+08:00",
+    "subject": "fix(sim): validate projection fields through native SDF parser"
+  },
+  {
+    "commit": "4e10529cfc7c74c7b13f30f48530355bb6cb1b73",
+    "committed_at": "2026-10-17T02:18:25+08:00",
+    "subject": "fix(sim): align depth intrinsics with native Ogre2 projection"
+  },
+  {
+    "commit": "cd1e891db4c19bddaf6abec46f7bb30d550b0494",
+    "committed_at": "2026-10-17T01:26:47+08:00",
+    "subject": "Restore baked inch20 geometry for measured prior regression"
+  },
+  {
+    "commit": "269c726be57886c675732e077d8d5fb71a96976d",
+    "committed_at": "2026-10-17T01:10:30+08:00",
+    "subject": "Verify hardware prior retry guard and directed grasp frame propagation"
+  }
+]

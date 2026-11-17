@@ -1,0 +1,25 @@
+{
+ "schema": "a0-verify-v1",
+ "freeze": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/wrong_digest.json",
+ "freeze_sha256": "2b793fa8e40602969c9d34380c80e282e1ff54a167e566fdae44f9e886fe9314",
+ "freeze_schema": "freeze-v3",
+ "probes_sources": [
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json"
+ ],
+ "problems": [
+  "1 declared payload(s) missing from store (first: G/module.py)",
+  "1 probe(s) hash-mismatch the manifest (first: G/module.py) \u2014 cross-wired or post-freeze drift"
+ ],
+ "checks": {
+  "store_shards": 1,
+  "store_corrupt": 0,
+  "declared_missing": 1,
+  "store_unreferenced": 0,
+  "probes": 2,
+  "probes_unmatched": 0,
+  "probes_hash_mismatch": 1
+ },
+ "coverage_pending": [],
+ "closure_gaps": [],
+ "verdict": "REJECTED"
+}

@@ -1,0 +1,566 @@
+commit d795292f67bc91e006968db906a07efe0373948b
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Sat Nov 14 06:03:48 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Sat Nov 14 06:03:48 2026 +0800
+
+    fix(sim): preserve preselection failure inputs and correct capture inventory
+
+diff --git a/scripts/production/README.md b/scripts/production/README.md
+index 9ac64a64..a33248e2 100644
+--- a/scripts/production/README.md
++++ b/scripts/production/README.md
+@@ -65,3 +65,14 @@ it does not rewrite operation results. With the flag absent the normal callback
+ has no fixture TF subscription, timer or queue. This capture is not a latency
+ benchmark. The diagnostic caller includes any explicitly enabled recovery time
+ budget once per box; producer planning and recovery deadlines remain unchanged.
++
++The explicit depth-fault mode also enables the detector's existing same-stamp
++ambiguity capture under `detector_inputs/` and records semantic masks, detections
++and cargo clouds in the bounded sensor bag. Its anomaly receipts pin exact
++original/output depth without selecting a grasp. Up to four unselected tail
++frames survive teardown; they are marked as such and cannot stand in for an
++actual selected acquisition. All saved frame roles share sixteen payload slots
++of at most2MiB;trace is limited to31MiB,leaving metadata within64MiB retained.
++Missing exact anomaly inputs are explicit;no nearest image is substituted.
++Failure/invalid domain diagnostics are excluded from selected-pick inventories.
++These additions affect only explicitly enabled diagnostic capture.
+diff --git a/scripts/production/check_install.py b/scripts/production/check_install.py
+index d0ca5f56..04662352 100644
+--- a/scripts/production/check_install.py
++++ b/scripts/production/check_install.py
+@@ -69,6 +69,7 @@ MODULES = (
+     'luggage_gazebo.depth_dropout_fixture',
+     'luggage_gazebo.depth_dropout_port',
+     'luggage_gazebo.depth_dropout_evidence',
++    'luggage_gazebo.detector_anomaly_events',
+     'luggage_planning.planning_contract',
+     'luggage_msgs.srv._prepare_joint_operation_v2',
+     'luggage_msgs.srv._get_pickup_view_evidence_v2',
+diff --git a/scripts/production/depth_dropout_diagnostic.py b/scripts/production/depth_dropout_diagnostic.py
+index 96ab31a5..ab49a6e2 100644
+--- a/scripts/production/depth_dropout_diagnostic.py
++++ b/scripts/production/depth_dropout_diagnostic.py
+@@ -25,6 +25,7 @@ def configure_fixture(env, folder, source):
+         stream.write(raw)
+     env['ELFIN_SIM_DEPTH_DROPOUT_CONFIG'] = str(frozen)
+     env['ELFIN_SIM_DEPTH_DROPOUT_EVIDENCE'] = str(Path(folder)/'depth_dropout')
++    env['ELFIN_AMBIGUITY_CAPTURE'] = str(Path(folder)/'detector_inputs')
+     return dict(file=frozen.name, sha256=hashlib.sha256(raw).hexdigest(),
+                 model_hash=config.model_hash, scene_revision=config.scene_revision)
+ 
+@@ -41,9 +42,7 @@ def audit_fixture(folder):
+     missing = list(summary['missing'])
+     if summary['trace_truncated']:
+         missing.append('FIXTURE_TRACE_TRUNCATED')
+-    if not summary['selected']:
+-        missing.append('NO_EXACT_SELECTED_FIXTURE_INPUT')
+-    for row in summary['selected']:
++    for row in summary['selected']+summary.get('diagnostics', []):
+         raw = (root/row['file']).read_bytes()
+         if hashlib.sha256(raw).hexdigest() != row['file_sha256']:
+             missing.append('FIXTURE_SELECTED_FILE_HASH')
+@@ -51,11 +50,23 @@ def audit_fixture(folder):
+             for name, field in (('before_mm','input_sha256'), ('after_mm','output_sha256')):
+                 if hashlib.sha256(arrays[name].tobytes()).hexdigest() != row[field]:
+                     missing.append('FIXTURE_SELECTED_ARRAY_HASH:'+name)
+-        suction = json.loads((Path(folder)/'suction_inputs'/row['suction_case']/'record.json').read_text())
+-        if row['identity'] != suction['identity'] or row['stamp_ns'] != suction['stamp_ns']:
+-            missing.append('FIXTURE_SUCTION_SELECTION_MISMATCH')
+-    return dict(complete=summary['complete'] and not missing, missing=missing,
++        if 'suction_case' in row:
++            suction = json.loads((Path(folder)/'suction_inputs'/row['suction_case']/'record.json').read_text())
++            if row['identity'] != suction['identity'] or row['stamp_ns'] != suction['stamp_ns']:
++                missing.append('FIXTURE_SUCTION_SELECTION_MISMATCH')
++        if row.get('kind') == 'detector_anomaly':
++            record = Path(folder)/'detector_inputs'/row['detector_case']
++            if hashlib.sha256(record.read_bytes()).hexdigest() != row['detector_record_sha256']:
++                missing.append('FIXTURE_DETECTOR_MANIFEST_HASH')
++            if json.loads(record.read_text())['stamp_ns'] != row['stamp_ns']:
++                missing.append('FIXTURE_DETECTOR_STAMP_MISMATCH')
++    integrity_complete = summary['complete'] and not missing
++    if not summary['selected']:
++        missing.append('NO_EXACT_SELECTED_FIXTURE_INPUT')
++    return dict(complete=integrity_complete and bool(summary['selected']), missing=missing,
+                 selected_count=len(summary['selected']), counts=summary['counts'],
++                diagnostic_count=len(summary.get('diagnostics', [])),
++                diagnostic_complete=integrity_complete and bool(summary.get('diagnostics')),
+                 changed_selected_count=sum(row['active'] and row['changed_pixels'] > 0
+                                            for row in summary['selected']))
+ 
+diff --git a/scripts/production/simulation.py b/scripts/production/simulation.py
+index 8ec3ca58..03d2b160 100644
+--- a/scripts/production/simulation.py
++++ b/scripts/production/simulation.py
+@@ -92,6 +92,19 @@ def final_result(manifest, client_result, *, start, three_box):
+     return (success if result==0 else 'INCOMPLETE'),result
+ 
+ 
++def sensor_capture_topics(*, detector_inputs=False):
++    topics=['/camera/color/image_raw','/camera/depth/image_raw','/camera/depth/camera_info',
++        '/luggage/preprocessed/camera/color/image','/luggage/preprocessed/camera/depth/image',
++        '/luggage/preprocessed/camera/depth/camera_info','/tf','/tf_static','/joint_states',
++        '/uld_occ_observer/receipts','/uld_occ_observer/validity','/luggage/suction_top_domain_v2',
++        '/luggage/observation/status','/clock']
++    if detector_inputs:
++        topics.extend(['/luggage/perception/detection_frame','/luggage/semantic/mask',
++            '/luggage/semantic/instance_mask','/luggage/semantic/yolo_detections',
++            '/luggage/semantic/cargo_points_untracked'])
++    return topics
++
++
+ def finish_owned_launch(launch, pidfile, folder, manifest):
+     """Finalize sensor evidence only after its launch owner has terminated."""
+     try:
+@@ -266,11 +279,7 @@ def main():
+             if not config_ready:raise RuntimeError('LAUNCH_CONFIGURATION_NOT_READY')
+             if manifest['depth_dropout_fixture'] is not None:
+                 validate_fixture_binding(manifest['depth_dropout_fixture'], resolved)
+-            topics=['/camera/color/image_raw','/camera/depth/image_raw','/camera/depth/camera_info',
+-                '/luggage/preprocessed/camera/color/image','/luggage/preprocessed/camera/depth/image',
+-                '/luggage/preprocessed/camera/depth/camera_info','/tf','/tf_static','/joint_states',
+-                '/uld_occ_observer/receipts','/uld_occ_observer/validity','/luggage/suction_top_domain_v2',
+-                '/luggage/observation/status','/clock']
++            topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None)
+             bag_command=['ros2','bag','record','--snapshot-mode','--max-cache-size',str(512*1024*1024),
+                 '--use-sim-time','--output',str(folder/'sensor_window'),*topics]
+             manifest['bag_command']=bag_command;write()
+diff --git a/scripts/production/suction_input_evidence.py b/scripts/production/suction_input_evidence.py
+index 4a8db411..6afa9fef 100644
+--- a/scripts/production/suction_input_evidence.py
++++ b/scripts/production/suction_input_evidence.py
+@@ -8,6 +8,7 @@ import gzip
+ import hashlib
+ import importlib
+ import json
++import re
+ from pathlib import Path
+ 
+ 
+@@ -112,9 +113,13 @@ def audit_selected_inputs(folder):
+         try:
+             rows = json.loads(driver_manifest.read_text())['records']
+             for row in rows:
+-                if not row['file'].endswith('_top_domain.cdr'):
++                # Only observe() writes this exact record name after selecting
++                # a valid matched acquisition. failure_top_domain is diagnostic.
++                if not re.fullmatch(r'\d+_top_domain\.cdr', row['file']):
+                     continue
+                 domain = _read_message(driver_manifest.parent, row)
++                if not domain.valid:
++                    continue
+                 stamp = int(domain.header.stamp.sec)*10**9+int(domain.header.stamp.nanosec)
+                 key = (domain.instance_id, int(domain.generation), stamp)
+                 if key in expected:
+diff --git a/scripts/production/test_depth_dropout_diagnostic.py b/scripts/production/test_depth_dropout_diagnostic.py
+index 20260e31..b8ea7513 100644
+--- a/scripts/production/test_depth_dropout_diagnostic.py
++++ b/scripts/production/test_depth_dropout_diagnostic.py
+@@ -25,11 +25,14 @@ def test_fixture_exact_frozen_bytes_bound_to_actual_launch_model(case_archive):
+     assert (root/receipt['file']).read_bytes()==raw
+     assert receipt['sha256']==hashlib.sha256(raw).hexdigest()
+     assert env['ELFIN_SIM_DEPTH_DROPOUT_CONFIG']==str(root/receipt['file'])
++    assert env['ELFIN_AMBIGUITY_CAPTURE']==str(root/'detector_inputs')
+     resolved=dict(model_sha256=receipt['model_hash'],scene_revision=receipt['scene_revision'])
+     validate_fixture_binding(receipt,resolved)
+     for key in ('model_sha256','scene_revision'):
+         with pytest.raises(ValueError):validate_fixture_binding(receipt,{**resolved,key:'different'})
+-    assert configure_fixture(env,root,None) is None and env=={'UNRELATED':'kept'}
++    assert configure_fixture(env,root,None) is None
++    # Disabling the fault doesn't clear a generic diagnostic variable.
++    assert env=={'UNRELATED':'kept','ELFIN_AMBIGUITY_CAPTURE':str(root/'detector_inputs')}
+ 
+ 
+ @pytest.mark.parametrize('start,capture',[(False,False),(False,True),(True,False)])
+@@ -88,3 +91,25 @@ def test_audit_failure_cannot_skip_owned_teardown(case_archive,monkeypatch):
+     case_archive.save('manifest',manifest);case_archive.save('call_order',calls)
+     assert calls==['owned_stop','launch_terminal','audit']
+     assert not manifest['capture_complete'] and manifest['teardown_exit_code']==0
++
++
++def test_preselection_tail_is_audited_without_claiming_a_selected_pick(case_archive):
++    import numpy as np
++    root=case_archive.directory;capture=DepthDropoutEvidence(root/'depth_dropout',root/'events.jsonl')
++    depth=np.ones((2,2),dtype='<u2')
++    capture.record(17,'camera_depth_optical_frame',depth,depth,
++        dict(active=True,reason='ACTIVE_CONE',changed_pixels=0,published=True))
++    capture.close();result=audit_fixture(root);case_archive.save('audit',result)
++    assert result['diagnostic_complete'] and result['diagnostic_count']==1
++    assert not result['complete'] and result['selected_count']==0
++
++
++def test_extra_bag_inputs_only_enabled_for_explicit_fixture():
++    runner=module('simulation')
++    ordinary=runner.sensor_capture_topics()
++    diagnostic=runner.sensor_capture_topics(detector_inputs=True)
++    extra={'/luggage/perception/detection_frame','/luggage/semantic/mask',
++        '/luggage/semantic/instance_mask','/luggage/semantic/yolo_detections',
++        '/luggage/semantic/cargo_points_untracked'}
++    assert set(diagnostic)-set(ordinary)==extra
++    assert len(diagnostic)==len(set(diagnostic)) and set(ordinary).issubset(diagnostic)
+diff --git a/scripts/production/test_suction_input_evidence.py b/scripts/production/test_suction_input_evidence.py
+index 212f726e..93d74cfc 100644
+--- a/scripts/production/test_suction_input_evidence.py
++++ b/scripts/production/test_suction_input_evidence.py
+@@ -68,7 +68,8 @@ def capture_fixture(tmp_path):
+                             sha256=hashlib.sha256(raw).hexdigest(),acquisition_stamp_ns=stamp))
+     (directory/'manifest.json').write_text(json.dumps(dict(records=records,
+         acquisition_stamp_ns=stamp,selected_acquisition_complete=True)))
+-    domain = SuctionTopDomainV2(header=frame.header, instance_id=frame.instance_id,generation=frame.generation)
++    domain = SuctionTopDomainV2(header=frame.header, instance_id=frame.instance_id,
++        generation=frame.generation,valid=True)
+     raw = bytes(serialize_message(domain))
+     (directory.parent/'0000_top_domain.cdr').write_bytes(raw)
+     (directory.parent/'manifest.json').write_text(json.dumps(dict(records=[dict(file='0000_top_domain.cdr',
+@@ -127,6 +128,19 @@ def test_no_selected_acquisition_never_claims_a_measured_capture(tmp_path):
+     assert result['selected_count'] == 0
+ 
+ 
++@pytest.mark.parametrize('name,valid',[('0000_failure_top_domain.cdr',True),
++    ('0000_failure_top_domain.cdr',False),('0000_top_domain.cdr',False)])
++def test_failure_or_invalid_domains_are_not_selected_acquisitions(tmp_path,name,valid):
++    folder=tmp_path/'driver';folder.mkdir()
++    domain=SuctionTopDomainV2(instance_id='not-selected',generation=2,valid=valid)
++    domain.header.stamp.sec=40
++    raw=bytes(serialize_message(domain));(folder/name).write_bytes(raw)
++    (folder/'manifest.json').write_text(json.dumps(dict(records=[dict(file=name,
++        ros_type=type(domain).__module__+'.'+type(domain).__name__,sha256=hashlib.sha256(raw).hexdigest())])))
++    result=audit_selected_inputs(tmp_path)
++    assert result['status']=='NOT_EVALUATED' and result['selected_count']==0
++
++
+ @pytest.mark.parametrize('change',['missing_window','different_stamp','different_instance','duplicate'])
+ def test_actual_domain_receipts_expose_missing_windows_and_deduplicate(tmp_path, change):
+     import shutil
+diff --git a/src/luggage_gazebo/luggage_gazebo/depth_dropout_evidence.py b/src/luggage_gazebo/luggage_gazebo/depth_dropout_evidence.py
+index 2f5a47d2..7b1e14b5 100644
+--- a/src/luggage_gazebo/luggage_gazebo/depth_dropout_evidence.py
++++ b/src/luggage_gazebo/luggage_gazebo/depth_dropout_evidence.py
+@@ -14,15 +14,18 @@ def digest(raw):
+ 
+ class DepthDropoutEvidence:
+     def __init__(self, root, selection_file, *, ring_frames=128, ring_bytes=128*1024*1024,
+-                 trace_bytes=32*1024*1024, selected_frames=16, case_bytes=2*1024*1024):
++                 trace_bytes=31*1024*1024, selected_frames=16, case_bytes=2*1024*1024):
+         self.root = Path(root)
+         self.root.mkdir(parents=True, exist_ok=False)
+         self.selection_file = Path(selection_file)
+         self.ring_frames, self.ring_bytes = ring_frames, ring_bytes
+-        self.trace_bytes, self.selected_frames, self.case_bytes = trace_bytes, selected_frames, case_bytes
++        self.trace_bytes, self.max_saved_frames, self.case_bytes = trace_bytes, selected_frames, case_bytes
++        # The legacy selected_frames argument now caps all saved frame roles.
+         self._ring = OrderedDict()
+         self._bytes = self._trace_size = self._event_offset = self._events = 0
+         self._selected = set()
++        self._payloads = {}
++        self.diagnostics = []
+         self.rows, self.missing, self.counts = [], [], {}
+         self.trace_truncated = False
+ 
+@@ -81,32 +84,62 @@ class DepthDropoutEvidence:
+         if key in self._selected:
+             return
+         self._selected.add(key)
+-        if len(self.rows) >= self.selected_frames:
+-            self.missing.append('SELECTED_FRAME_LIMIT')
+-            return
+-        matches = [value for (_, stamp), value in self._ring.items() if stamp == key[-1]]
++        payload = self._persist_frame(key[-1])
++        if payload is not None:
++            self.rows.append(dict(identity=identity, suction_case=event['case'], **payload))
++
++    def _persist_frame(self, stamp_ns):
++        if stamp_ns in self._payloads:
++            return self._payloads[stamp_ns]
++        if len(self._payloads) >= self.max_saved_frames:
++            self.missing.append('FRAME_PAYLOAD_LIMIT')
++            return None
++        matches = [value for (_, stamp), value in self._ring.items() if stamp == stamp_ns]
+         if len(matches) != 1:
+-            self.missing.append('EXACT_SELECTED_FRAME_MISSING:'+str(key))
+-            return
++            self.missing.append('EXACT_FRAME_MISSING:'+str(stamp_ns))
++            return None
+         before, after, trace = matches[0]
++        if trace.get('published') is False:
++            self.missing.append('REQUESTED_FRAME_NOT_PUBLISHED:'+str(stamp_ns))
++            return None
+         buffer = io.BytesIO()
+         np.savez_compressed(buffer, before_mm=before, after_mm=after)
+         raw = buffer.getvalue()
+         if len(raw) > self.case_bytes:
+-            self.missing.append('SELECTED_CASE_BYTE_LIMIT:'+str(key))
+-            return
+-        name = 'selected-%03d.npz' % len(self.rows)
++            self.missing.append('FRAME_BYTE_LIMIT:'+str(stamp_ns))
++            return None
++        name = 'frame-%03d.npz' % len(self._payloads)
+         with (self.root/name).open('xb') as stream:
+             stream.write(raw)
+-        self.rows.append(dict(identity=identity, suction_case=event['case'], **trace,
+-                              file=name, file_sha256=digest(raw)))
++        payload = dict(**trace, file=name, file_sha256=digest(raw))
++        self._payloads[stamp_ns] = payload
++        return payload
++
++    def pin_diagnostic(self, event):
++        """A detector anomaly references a frame; it does not select a grasp."""
++        payload = self._persist_frame(event['stamp_ns'])
++        if payload is not None:
++            self.diagnostics.append(dict(event, **payload))
+ 
+     def close(self):
+         self.poll_selections()
+         if self.selection_file.exists() and self.selection_file.stat().st_size != self._event_offset:
+             self.missing.append('SELECTION_TRUNCATED_OR_OVER_BUDGET')
++        # Keep a small actual tail even if observation never admitted a pickup.
++        # Its role explicitly makes no exact-consumption or selection claim.
++        tails = 0
++        for (_, stamp), (_, _, row) in reversed(self._ring.items()):
++            if tails >= 4 or len(self._payloads) >= self.max_saved_frames:
++                break
++            if stamp in self._payloads or row.get('published') is False:
++                continue
++            payload = self._persist_frame(stamp)
++            if payload is not None:
++                self.diagnostics.append(dict(kind='unselected_tail', **payload))
++                tails += 1
+         summary = dict(schema='simulation_depth_dropout_evidence_v1', counts=self.counts,
+-                       selected=self.rows, missing=self.missing, trace_truncated=self.trace_truncated,
++                       selected=self.rows, diagnostics=self.diagnostics, missing=self.missing,
++                       trace_truncated=self.trace_truncated,
+                        complete=not self.missing and not self.trace_truncated)
+         (self.root/'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
+         return summary
+diff --git a/src/luggage_gazebo/luggage_gazebo/depth_dropout_port.py b/src/luggage_gazebo/luggage_gazebo/depth_dropout_port.py
+index bed23663..2168b0f3 100644
+--- a/src/luggage_gazebo/luggage_gazebo/depth_dropout_port.py
++++ b/src/luggage_gazebo/luggage_gazebo/depth_dropout_port.py
+@@ -1,6 +1,7 @@
+ """ROS adapter for an explicit simulation fixture, outside perception owners."""
+ from collections import deque
+ import json
++import os
+ import time
+ 
+ import numpy as np
+@@ -18,6 +19,11 @@ class DepthDropoutPort:
+         with open(config_path) as stream:
+             self.config = DepthDropoutConfig.from_record(json.load(stream))
+         self.evidence = DepthDropoutEvidence(evidence_root, selection_file)
++        self.detector_events = None
++        detector_root = os.environ.get('ELFIN_AMBIGUITY_CAPTURE')
++        if detector_root:
++            from luggage_gazebo.detector_anomaly_events import DetectorAnomalyEvents
++            self.detector_events = DetectorAnomalyEvents(detector_root, self.evidence)
+         self.publish = publish
+         self.buffer = Buffer(node=node)
+         self.listener = TransformListener(self.buffer, node)
+@@ -64,6 +70,8 @@ class DepthDropoutPort:
+             self._emit(message, transform, None)
+         try:
+             self.evidence.poll_selections()
++            if self.detector_events is not None:
++                self.detector_events.poll()
+         except Exception as error:
+             self._capture_error(error)
+ 
+@@ -102,4 +110,6 @@ class DepthDropoutPort:
+             self._emit(self.pending.popleft()[0], None, 'TEARDOWN_PENDING_TF', publish=False)
+         if self.errors:
+             self.evidence.missing.extend(self.errors[:16])
++        if self.detector_events is not None:
++            self.detector_events.close()
+         self.evidence.close()
+diff --git a/src/luggage_gazebo/luggage_gazebo/detector_anomaly_events.py b/src/luggage_gazebo/luggage_gazebo/detector_anomaly_events.py
+new file mode 100644
+index 00000000..3ca8fba7
+--- /dev/null
++++ b/src/luggage_gazebo/luggage_gazebo/detector_anomaly_events.py
+@@ -0,0 +1,52 @@
++"""Read existing bounded detector diagnostic receipts, without sensor authority."""
++from itertools import islice
++import json
++from pathlib import Path
++
++from luggage_gazebo.depth_dropout_evidence import digest
++
++
++class DetectorAnomalyEvents:
++    def __init__(self, root, evidence):
++        self.root = Path(root)
++        self.evidence = evidence
++        self.seen, self.pending = set(), set()
++        self.epoch_limit_reported = False
++
++    def poll(self):
++        if not self.root.exists():
++            return
++        epochs = list(islice((p for p in self.root.iterdir() if p.is_dir()), 5))
++        if len(epochs) > 4 and not self.epoch_limit_reported:
++            self.evidence.missing.append('DETECTOR_CAPTURE_EPOCH_LIMIT')
++            self.epoch_limit_reported = True
++        for epoch in epochs[:4]:
++            # FrameCapture owns one pinned anomaly per epoch, not a frame stream.
++            path = next(epoch.glob('anomaly_*/frame.json'), None)
++            if path is None or path in self.seen:
++                continue
++            with path.open('rb') as stream:
++                raw = stream.read(64*1024+1)
++            if len(raw) > 64*1024:
++                self.evidence.missing.append('DETECTOR_CAPTURE_MANIFEST_BYTE_LIMIT')
++                self.seen.add(path)
++                continue
++            try:
++                record = json.loads(raw)
++            except json.JSONDecodeError:
++                self.pending.add(path)  # Writer may still be completing the JSON.
++                continue
++            self.pending.discard(path)
++            self.seen.add(path)
++            if (record.get('role') != 'anomaly' or type(record.get('stamp_ns')) is not int
++                    or record['stamp_ns'] <= 0 or not isinstance(record.get('epoch'), dict)):
++                self.evidence.missing.append('DETECTOR_CAPTURE_MANIFEST_INVALID')
++                continue
++            self.evidence.pin_diagnostic(dict(kind='detector_anomaly',stamp_ns=record['stamp_ns'],
++                detector_case=str(path.relative_to(self.root)),
++                detector_record_sha256=digest(raw), epoch=record['epoch']))
++
++    def close(self):
++        self.poll()
++        if self.pending:
++            self.evidence.missing.append('DETECTOR_CAPTURE_MANIFEST_TRUNCATED')
+diff --git a/src/luggage_gazebo/test/test_depth_dropout_fixture.py b/src/luggage_gazebo/test/test_depth_dropout_fixture.py
+index 7537197e..da53cac5 100644
+--- a/src/luggage_gazebo/test/test_depth_dropout_fixture.py
++++ b/src/luggage_gazebo/test/test_depth_dropout_fixture.py
+@@ -93,4 +93,86 @@ def test_capture_loss_is_explicit_and_never_uses_nearest(case_archive,damage):
+     summary=capture.close();case_archive.save('summary',summary)
+     assert not summary['complete']
+     if damage=='ring_miss':
+-        assert not summary['selected'] and any('EXACT_SELECTED_FRAME_MISSING' in s for s in summary['missing'])
++        assert not summary['selected'] and any('EXACT_FRAME_MISSING' in s for s in summary['missing'])
++
++
++def test_unselected_teardown_tail_uses_shared_finite_payload_limit(case_archive):
++    root=case_archive.directory
++    capture=DepthDropoutEvidence(root/'fixture',root/'events.jsonl',selected_frames=2)
++    for stamp in range(10):
++        depth=np.full((2,2),stamp,dtype='<u2')
++        capture.record(stamp,'camera_depth_optical_frame',depth,depth,
++            dict(active=True,reason='ACTIVE_CONE',changed_pixels=0,published=True))
++    summary=capture.close();case_archive.save('summary',summary)
++    assert not summary['selected'] and summary['complete']
++    assert [row['stamp_ns'] for row in summary['diagnostics']]==[9,8]
++    assert len(list((root/'fixture').glob('*.npz')))==2
++
++
++@pytest.mark.parametrize('damage',['none','evicted','partial','truncated','repeat','oversized'])
++def test_existing_detector_anomaly_pins_only_its_exact_stamp(case_archive,damage):
++    from luggage_gazebo.detector_anomaly_events import DetectorAnomalyEvents
++    from luggage_perception.ambiguity_capture import FrameCapture
++    root=case_archive.directory
++    capture=DepthDropoutEvidence(root/'fixture',root/'events.jsonl',ring_frames=1)
++    depth=np.full((2,2),1000,dtype='<u2');after=depth.copy();after[0,0]=0
++    capture.record(17,'camera_depth_optical_frame',depth,after,
++        dict(active=True,reason='ACTIVE_CONE',changed_pixels=1,published=True))
++    detector=FrameCapture(root/'detector_inputs')
++    detector.consume(17,dict(instance_id='observed-box',generation=2),'anomaly',
++        dict(detections=[],depth=after),{},now=0.)
++    detector.flush()
++    path=next((root/'detector_inputs').glob('*/anomaly_*/frame.json'))
++    watcher=DetectorAnomalyEvents(root/'detector_inputs',capture)
++    if damage=='evicted':capture.record(18,'camera_depth_optical_frame',depth,after,
++        dict(active=True,reason='ACTIVE_CONE',changed_pixels=1,published=True))
++    if damage in ('partial','truncated'):
++        original=path.read_bytes();path.write_bytes(original[:20]);watcher.poll()
++        assert not capture.diagnostics
++        if damage=='partial':path.write_bytes(original)
++    if damage=='oversized':path.write_bytes(b' '*65537)
++    watcher.poll()
++    if damage=='repeat':watcher.poll()
++    watcher.close();summary=capture.close();case_archive.save('summary',summary)
++    anomalies=[row for row in summary['diagnostics'] if row['kind']=='detector_anomaly']
++    if damage in ('evicted','truncated','oversized'):
++        assert not summary['complete'] and not anomalies
++    else:
++        assert summary['complete'] and len(anomalies)==1 and anomalies[0]['stamp_ns']==17
++        arrays=np.load(root/'fixture'/anomalies[0]['file'])
++        assert np.array_equal(arrays['before_mm'],depth) and np.array_equal(arrays['after_mm'],after)
++
++
++def test_selected_and_anomaly_references_share_one_exact_payload(case_archive):
++    root=case_archive.directory;selection=root/'events.jsonl'
++    capture=DepthDropoutEvidence(root/'fixture',selection,selected_frames=1)
++    depth=np.ones((2,2),dtype='<u2')
++    capture.record(17,'camera_depth_optical_frame',depth,depth,
++        dict(active=False,reason='OUTSIDE_CONE',changed_pixels=0))
++    capture.pin_diagnostic(dict(kind='detector_anomaly',stamp_ns=17))
++    selection.write_text(json.dumps(event(17))+'\n');summary=capture.close()
++    assert summary['complete'] and len(summary['selected'])==1
++    assert summary['diagnostics'][0]['file']==summary['selected'][0]['file']
++    assert len(list((root/'fixture').glob('*.npz')))==1
++
++
++@pytest.mark.parametrize('limit',['epoch','payload'])
++def test_detector_capture_resource_limits_are_observable(case_archive,limit):
++    from luggage_gazebo.detector_anomaly_events import DetectorAnomalyEvents
++    from luggage_perception.ambiguity_capture import FrameCapture
++    root=case_archive.directory
++    capture=DepthDropoutEvidence(root/'fixture',root/'events.jsonl',
++        selected_frames=1 if limit=='payload' else 16)
++    detector=FrameCapture(root/'detector_inputs')
++    depth=np.ones((2,2),dtype='<u2')
++    for stamp in range(1,6 if limit=='epoch' else 3):
++        capture.record(stamp,'camera_depth_optical_frame',depth,depth,
++            dict(active=True,reason='ACTIVE_CONE',changed_pixels=0))
++        detector.consume(stamp,dict(instance_id='observed-'+str(stamp),generation=stamp),
++            'anomaly',dict(depth=depth),{},now=0.)
++    detector.flush();watcher=DetectorAnomalyEvents(root/'detector_inputs',capture)
++    watcher.close();summary=capture.close();case_archive.save('summary',summary)
++    assert not summary['complete']
++    reason='DETECTOR_CAPTURE_EPOCH_LIMIT' if limit=='epoch' else 'FRAME_PAYLOAD_LIMIT'
++    assert reason in summary['missing']
++    assert len(list((root/'fixture').glob('*.npz'))) <= (16 if limit=='epoch' else 1)
+diff --git a/src/luggage_gazebo/test/test_depth_dropout_port.py b/src/luggage_gazebo/test/test_depth_dropout_port.py
+index fc4fbc6c..9ef70a1b 100644
+--- a/src/luggage_gazebo/test/test_depth_dropout_port.py
++++ b/src/luggage_gazebo/test/test_depth_dropout_port.py
+@@ -35,12 +35,14 @@ def actual_node(case_archive,monkeypatch):
+     def create(enabled=True):
+         root=case_archive.directory
+         config=root/'config.json';config.write_text(json.dumps(config_record()))
+-        for key in ('ELFIN_SIM_DEPTH_DROPOUT_CONFIG','ELFIN_SIM_DEPTH_DROPOUT_EVIDENCE','ELFIN_SUCTION_INPUT_CAPTURE'):
++        for key in ('ELFIN_SIM_DEPTH_DROPOUT_CONFIG','ELFIN_SIM_DEPTH_DROPOUT_EVIDENCE',
++                    'ELFIN_SUCTION_INPUT_CAPTURE','ELFIN_AMBIGUITY_CAPTURE'):
+             monkeypatch.delenv(key,raising=False)
+         if enabled:
+             monkeypatch.setenv('ELFIN_SIM_DEPTH_DROPOUT_CONFIG',str(config))
+             monkeypatch.setenv('ELFIN_SIM_DEPTH_DROPOUT_EVIDENCE',str(root/'fixture'))
+             monkeypatch.setenv('ELFIN_SUCTION_INPUT_CAPTURE',str(root/'suction_inputs'))
++            monkeypatch.setenv('ELFIN_AMBIGUITY_CAPTURE',str(root/'detector_inputs'))
+         node=module.DepthImageRepublisher();nodes.append(node)
+         published=[];publish=node._pub.publish
+         def observe(message):
+@@ -139,3 +141,21 @@ def test_pending_teardown_after_context_shutdown_writes_summary_without_publishi
+     trace=[json.loads(line) for line in (case_archive.directory/'fixture/trace.jsonl').read_text().splitlines()]
+     assert not published and summary['counts']['TEARDOWN_PENDING_TF']==1
+     assert len(trace)==1 and not trace[0]['published']
++
++
++def test_actual_adapter_pins_existing_detector_anomaly_without_selecting_a_pick(actual_node,case_archive):
++    from luggage_perception.ambiguity_capture import FrameCapture
++    node,callback,published,_=actual_node();port=node._fixture
++    port.buffer.set_transform(transform(1),'test');callback(image(1))
++    capture=FrameCapture(case_archive.directory/'detector_inputs')
++    capture.consume(10**9,dict(instance_id='observed-box',generation=2),'anomaly',
++        dict(detections=[],depth=np.full((16,24),1000,dtype='<u2')),{},now=0.)
++    capture.flush()
++    port.flush();port.close()
++    summary=json.loads((case_archive.directory/'fixture/summary.json').read_text())
++    assert not summary['selected'] and len(published)==1
++    row=next(row for row in summary['diagnostics'] if row['kind']=='detector_anomaly')
++    assert row['stamp_ns']==10**9 and row['published']
++    arrays=np.load(case_archive.directory/'fixture'/row['file'])
++    assert np.all(arrays['before_mm']==1000)
++    assert arrays['after_mm'].tobytes()==bytes(published[0].data)

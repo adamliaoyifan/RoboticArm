@@ -1,0 +1,135 @@
+[
+  {
+    "case": "M04",
+    "path": "docs/agents/eng/2026-10-22_1440_phase2-executor-root-cause.md",
+    "snapshot": "records/docs/agents/eng/2026-10-22_1440_phase2-executor-root-cause.md",
+    "sha256": "e1b191c74baf5e441b05aaa0a4f315cb49296a3f068c2194accab3c79aa49a65",
+    "bytes": 18336
+  },
+  {
+    "case": "M07",
+    "path": "docs/agents/eng/2026-10-25_1200_occ-query-only-g2.md",
+    "snapshot": "records/docs/agents/eng/2026-10-25_1200_occ-query-only-g2.md",
+    "sha256": "a09025170115f3b9865d1e44aad03e23ab8f1e8bb162709e4b87d5deb7a16a25",
+    "bytes": 36266
+  },
+  {
+    "case": "M12",
+    "path": "docs/agents/reviews/2026-10-28_1827_occ-g4b-fixed-plan-closure.md",
+    "snapshot": "records/docs/agents/reviews/2026-10-28_1827_occ-g4b-fixed-plan-closure.md",
+    "sha256": "bb54d7252b25cdac4a08660e6c9b78b14075d2283d6b7cb9dde379919bc9ee4b",
+    "bytes": 1475
+  },
+  {
+    "case": "M14",
+    "path": "docs/agents/reviews/2026-10-31_1957_octomap-s2-g4-executor-review.md",
+    "snapshot": "records/docs/agents/reviews/2026-10-31_1957_octomap-s2-g4-executor-review.md",
+    "sha256": "0b9f8908adc6adead0da22c43a6594b99bf1e8ffcc48b5eecef864d834ab9ec1",
+    "bytes": 6567
+  },
+  {
+    "case": "M14",
+    "path": "docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_g4_review/RESULTS.json",
+    "snapshot": "records/docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_g4_review/RESULTS.json",
+    "sha256": "6866dc62ee7cc5fbb42128739881b3641ac4de244c427bc85d54b0db70740744",
+    "bytes": 2319
+  },
+  {
+    "case": "M15",
+    "path": "docs/agents/reviews/2026-11-01_1205_octomap-s2-gen6-review.md",
+    "snapshot": "records/docs/agents/reviews/2026-11-01_1205_octomap-s2-gen6-review.md",
+    "sha256": "a7fae3ab636bf26a64b1008986bf827537b92f6ed9028f7f7077363ed731078c",
+    "bytes": 6079
+  },
+  {
+    "case": "M16",
+    "path": "docs/agents/reviews/2026-11-01_2110_octomap-s2-gen9-review.md",
+    "snapshot": "records/docs/agents/reviews/2026-11-01_2110_octomap-s2-gen9-review.md",
+    "sha256": "de6219c7ead0e2c92a9dd08e6c05898437b2a53e30e18566facbcd2b0f6f2538",
+    "bytes": 5073
+  },
+  {
+    "case": "M16",
+    "path": "docs/agents/discuss/2026-11-01_2111_octomap-s2-gen10-claude.md",
+    "snapshot": "records/docs/agents/discuss/2026-11-01_2111_octomap-s2-gen10-claude.md",
+    "sha256": "dec16f0a6142c0f6956057fa94923d0a1541c5f52fac59a8385728f789b9fa48",
+    "bytes": 3671
+  },
+  {
+    "case": "M16",
+    "path": "docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_gen9_review/RESULTS.json",
+    "snapshot": "records/docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_gen9_review/RESULTS.json",
+    "sha256": "12d9d9b66189f762d82cb0bc8e74ee0191559feadd8791fb6b0ed704617db1b8",
+    "bytes": 255
+  },
+  {
+    "case": "M17",
+    "path": "docs/agents/reviews/2026-11-06_2350_occ-g2-complete-judge-audit.md",
+    "snapshot": "records/docs/agents/reviews/2026-11-06_2350_occ-g2-complete-judge-audit.md",
+    "sha256": "268f2f14300f3433d2296b03852d6e87231e35df4931c0f66866b0de00cd7d93",
+    "bytes": 13621
+  },
+  {
+    "case": "M18",
+    "path": "docs/agents/reviews/2026-11-07_0031_occ-g2-f01-f10-closure-review.md",
+    "snapshot": "records/docs/agents/reviews/2026-11-07_0031_occ-g2-f01-f10-closure-review.md",
+    "sha256": "fe68c9fc81966464490bd2799c18b9e5e2de5eac963297254ef6d8d8fdc07277",
+    "bytes": 6051
+  },
+  {
+    "case": "M18",
+    "path": "docs/status/evidence/occ_grid_consumer_compat_20261105/review_113c03ae/RESULTS.json",
+    "snapshot": "records/docs/status/evidence/occ_grid_consumer_compat_20261105/review_113c03ae/RESULTS.json",
+    "sha256": "a5c2bf02c8b4e4d760ef7ef4d9875eaebdea708a3f69e56f9428a97c1c5d2ff1",
+    "bytes": 1427
+  },
+  {
+    "case": "M22",
+    "path": "docs/agents/eng/2026-11-12_2345_three-box-observed-g2.md",
+    "snapshot": "records/docs/agents/eng/2026-11-12_2345_three-box-observed-g2.md",
+    "sha256": "54fa5da0c506c1928af3c88e34044660c82b272bc00362b2f427d067e269e464",
+    "bytes": 95879
+  },
+  {
+    "case": "M25",
+    "path": "docs/agents/eng/2026-11-14_0555_loading-s2-preselection-capture.md",
+    "snapshot": "records/docs/agents/eng/2026-11-14_0555_loading-s2-preselection-capture.md",
+    "sha256": "23e7f71d9112b5b984a6dfb0545668997116577eac2dc82ac501a2928ab9eaa1",
+    "bytes": 1901
+  },
+  {
+    "case": "M25",
+    "path": "docs/agents/eng/2026-11-14_0859_loading-s2-view-raw-acquisition-g2.md",
+    "snapshot": "records/docs/agents/eng/2026-11-14_0859_loading-s2-view-raw-acquisition-g2.md",
+    "sha256": "1550630d332548ad7280cc7db6c06ab3bf9d422364e986be72f8c43afee3cf4e",
+    "bytes": 1642
+  },
+  {
+    "case": "M27",
+    "path": "docs/agents/eng/2026-11-14_0618_loading-s2-sim-workspace-wiring.md",
+    "snapshot": "records/docs/agents/eng/2026-11-14_0618_loading-s2-sim-workspace-wiring.md",
+    "sha256": "6a1a981af2a5db666d4d440a0608af055ffb2200f7241658cc65e404d0258595",
+    "bytes": 1611
+  },
+  {
+    "case": "M28",
+    "path": "docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md",
+    "snapshot": "records/docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md",
+    "sha256": "16355cad9dff76339ef594f888092b875967b26f7cdf8de0e38411d4414d78a3",
+    "bytes": 19763
+  },
+  {
+    "case": "M30",
+    "path": "docs/status/evidence/o_packing_diagnosis/20261117/contract_findings.json",
+    "snapshot": "records/docs/status/evidence/o_packing_diagnosis/20261117/contract_findings.json",
+    "sha256": "5906d34d0399cbcd31cde6d8b3cce50454cb7ecb2170f46c2629f30e7515b7eb",
+    "bytes": 27925
+  },
+  {
+    "case": "M30",
+    "path": "docs/agents/reviews/2026-11-17_1959_contract-findings-impact.md",
+    "snapshot": "records/docs/agents/reviews/2026-11-17_1959_contract-findings-impact.md",
+    "sha256": "f49746eb78606ad412944ae9c49354c9f215fedc7f1e8a9d29100760f6402fc6",
+    "bytes": 2726
+  }
+]

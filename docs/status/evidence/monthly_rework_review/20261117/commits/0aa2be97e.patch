@@ -1,0 +1,142 @@
+commit 0aa2be97e6ae2e5d1648bc4e9dacd69bdcbd2b8a
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Sat Oct 17 02:22:57 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Sat Oct 17 02:22:57 2026 +0800
+
+    fix(sim): validate projection fields through native SDF parser
+
+diff --git a/docs/architecture/sensor_data_pipeline.md b/docs/architecture/sensor_data_pipeline.md
+index 70c7dca4..b82fe3af 100644
+--- a/docs/architecture/sensor_data_pipeline.md
++++ b/docs/architecture/sensor_data_pipeline.md
+@@ -57,6 +57,9 @@ all nine pixels on a native rendered tilted plane must agree with the expanded
+ camera configuration within 0.1 mm, and the previous hardware-K negative control
+ must fail. This isolated renderer gate does not replace live CameraInfo and
+ whole-scene acquisition verification.
++The gate also loads the expanded camera through native sdformat's Camera DOM:
++projection uses `p_fx/p_fy/p_cx/p_cy`, whereas intrinsics uses `fx/fy/cx/cy`.
++Checking XML text alone misses ignored fields and silently selected defaults.
+ 
+ Backend bindings are configuration, never algorithm constants:
+ 
+diff --git a/scripts/placement_prior/check_depth_projection.py b/scripts/placement_prior/check_depth_projection.py
+index 91f0e251..c75c6795 100644
+--- a/scripts/placement_prior/check_depth_projection.py
++++ b/scripts/placement_prior/check_depth_projection.py
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env python3
+ """Check expanded simulator K against native Ogre2 depth, including negative control.
+ 
+-Requires g++, pkg-config, ROS xacro, ignition-rendering6 and ignition-utils1.
++Requires g++, pkg-config, ROS xacro, ignition-rendering6, ignition-utils1,
++and sdformat12.
+ Runs an isolated in-process renderer only. Preserves all inputs and logs.
+ """
+ import argparse
+@@ -31,28 +32,32 @@ def main():
+     intrinsics = camera.find('lens/intrinsics')
+     values = [float(intrinsics.findtext(k)) for k in ('fx', 'fy', 'cx', 'cy')]
+     hfov = float(camera.findtext('horizontal_fov'))
+-    projection = camera.find('lens/projection')
+-    projection_matches = projection is not None and all(
+-        abs(float(projection.findtext(k))-v)<1e-10
+-        for k,v in zip(('fx','fy','cx','cy'),values))
++    sensor = ET.fromstring(expanded).find('.//sensor')
++    sensor_file = args.output / 'sensor.sdf'
++    sensor_file.write_text('<sdf version="1.9"><model name="projection_probe">'
++                          '<static>true</static><link name="camera">' +
++                          ET.tostring(sensor, encoding='unicode') +
++                          '</link></model></sdf>')
+     hardware_reference = (323.1775,322.8994,317.7526,178.0294)
+     within_profile = all(abs(v/r-1)<=.02 for v,r in zip(values,hardware_reference))
+     binary = args.output / 'probe'
+     source = Path(__file__).with_name('depth_projection_probe.cc')
+     flags = shlex.split(subprocess.check_output(
+-        ['pkg-config','--cflags','--libs','ignition-rendering6','ignition-utils1'],text=True))
++        ['pkg-config','--cflags','--libs','ignition-rendering6','ignition-utils1','sdformat12'],text=True))
+     with (args.output / 'build.log').open('w') as log:
+         subprocess.run(['g++',str(source),'-o',str(binary),*flags],stdout=log,
+                        stderr=subprocess.STDOUT,timeout=60,check=True)
+     runs=[]
+     for name,k in [('configured',values),('old_hardware_K',hardware_reference)]:
+         command=[str(binary.resolve()),*map(str,k),str(hfov)]
++        if name == 'configured':
++            command.append(str(sensor_file.resolve()))
+         with (args.output / (name+'.log')).open('w') as log:
+             result=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,timeout=30)
+         runs.append({'name':name,'command':command,'returncode':result.returncode})
+-    passed=projection_matches and within_profile and runs[0]['returncode']==0 and runs[1]['returncode']==4
++    passed=within_profile and runs[0]['returncode']==0 and runs[1]['returncode']==4
+     report={'pass':passed,'scope':'nine pixels on tilted analytic plane; native renderer, no robot/full-world validation',
+-            'K':values,'hfov':hfov,'K_equals_P':projection_matches,'within_hardware_profile_2pct':within_profile,
++            'K':values,'hfov':hfov,'native_K_P_and_geometry_pass':runs[0]['returncode']==0,'within_hardware_profile_2pct':within_profile,
+             'runs':runs,'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+             'dirty_state':subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True)}
+     (args.output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
+diff --git a/scripts/placement_prior/depth_projection_probe.cc b/scripts/placement_prior/depth_projection_probe.cc
+index ef66325f..ce89b36d 100644
+--- a/scripts/placement_prior/depth_projection_probe.cc
++++ b/scripts/placement_prior/depth_projection_probe.cc
+@@ -6,14 +6,41 @@
+ #include <gz/rendering/Visual.hh>
+ #include <gz/rendering/Geometry.hh>
+ #include <gz/math/Matrix4.hh>
++#include <sdf/Root.hh>
++#include <sdf/Model.hh>
++#include <sdf/Link.hh>
++#include <sdf/Sensor.hh>
++#include <sdf/Camera.hh>
+ #include <cmath>
+ #include <iostream>
+ #include <iomanip>
+ #include <vector>
+ int main(int argc, char **argv) {
+-  if (argc != 6) return 2;
++  if (argc != 6 && argc != 7) return 2;
+   const double fx=std::stod(argv[1]), fy=std::stod(argv[2]);
+   const double cx=std::stod(argv[3]), cy=std::stod(argv[4]), hfov=std::stod(argv[5]);
++  if (argc == 7) {
++    // Parse the expanded sensor through the same DOM as RgbdCameraSensor.
++    // Merely finding XML tags would miss ignored fields and SDF defaults.
++    sdf::Root root;
++    const auto errors = root.Load(argv[6]);
++    if (!errors.empty() || !root.Model()) return 6;
++    const auto link = root.Model()->LinkByIndex(0);
++    if (!link || !link->SensorByIndex(0)) return 6;
++    const auto parsed = link->SensorByIndex(0)->CameraSensor();
++    if (!parsed) return 6;
++    std::cout << "PARSED_P " << parsed->LensProjectionFx() << " "
++              << parsed->LensProjectionFy() << " " << parsed->LensProjectionCx()
++              << " " << parsed->LensProjectionCy() << "\n";
++    const std::vector<double> expected{fx,fy,cx,cy,fx,fy,cx,cy};
++    const std::vector<double> actual{
++      parsed->LensIntrinsicsFx(),parsed->LensIntrinsicsFy(),
++      parsed->LensIntrinsicsCx(),parsed->LensIntrinsicsCy(),
++      parsed->LensProjectionFx(),parsed->LensProjectionFy(),
++      parsed->LensProjectionCx(),parsed->LensProjectionCy()};
++    for (size_t i=0;i<expected.size();++i)
++      if (std::abs(expected[i]-actual[i])>1e-9) return 6;
++  }
+   auto engine=ignition::rendering::engine("ogre2", {{"headless", "1"}});
+   if (!engine) return 2;
+   auto scene=engine->CreateScene("placement_prior_depth_plane_audit");
+diff --git a/src/luggage_description/urdf/realsense_d435.urdf.xacro b/src/luggage_description/urdf/realsense_d435.urdf.xacro
+index 394daa47..f03f1e37 100644
+--- a/src/luggage_description/urdf/realsense_d435.urdf.xacro
++++ b/src/luggage_description/urdf/realsense_d435.urdf.xacro
+@@ -140,10 +140,10 @@
+               <s>0</s>
+             </intrinsics>
+             <projection>
+-              <fx>${sim_camera_focal}</fx>
+-              <fy>${sim_camera_focal}</fy>
+-              <cx>319.5</cx>
+-              <cy>179.5</cy>
++              <p_fx>${sim_camera_focal}</p_fx>
++              <p_fy>${sim_camera_focal}</p_fy>
++              <p_cx>319.5</p_cx>
++              <p_cy>179.5</p_cy>
+               <tx>0</tx>
+               <ty>0</ty>
+             </projection>

@@ -1,0 +1,154 @@
+commit dc781a7236315d56d6122d397392679ddca378d7
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Sun Nov 15 05:21:27 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Sun Nov 15 05:21:27 2026 +0800
+
+    fix(packing): retain clear floor alternatives before central stack fallback
+
+diff --git a/docs/architecture/placement.md b/docs/architecture/placement.md
+index eb95992f..f3eff308 100644
+--- a/docs/architecture/placement.md
++++ b/docs/architecture/placement.md
+@@ -531,6 +531,12 @@ within an equal layer/depth, not a reason to move an entire shallow group first.
+ Directed-heading/interior/shallow diversity chooses retained membership; retained
+ rows are restored to packing order before execution. Historical direct ranking
+ callers may still explicitly use the old clearance-first order.
++Interior membership compares support height before distance from the XY origin;
++a central box top must not displace an available interior floor alternative.
++For that interior reservation only, the existing same-snapshot payload/hull
++clearance hint precedes XY centrality within a support layer. This retains a
++useful clear alternative beside preferred deep boundary candidates; hints never
++reject a target or replace the actual directed attachment and native checks.
+ 
+ Within equal layer/depth, production prefers smaller added XY bounding area of
+ already observed occupied columns above the floor. This layout-expansion hint
+diff --git a/src/luggage_packing/luggage_packing/placement_solver.py b/src/luggage_packing/luggage_packing/placement_solver.py
+index a8fa17f0..80abf758 100755
+--- a/src/luggage_packing/luggage_packing/placement_solver.py
++++ b/src/luggage_packing/luggage_packing/placement_solver.py
+@@ -803,7 +803,7 @@ def _headings_for_footprint(allowed_yaws, rotated, expand_half_turn):
+     return [quadrant * math.pi / 2 for quadrant in result]
+ 
+ 
+-def retain_directed_candidates(candidates, limit):
++def retain_directed_candidates(candidates, limit, *, clearance_hints=None):
+     """Reserve preferred, interior and shallow proposals per admitted heading.
+ 
+     Then retain the remaining packing order. A limit smaller than the number
+@@ -811,6 +811,7 @@ def retain_directed_candidates(candidates, limit):
+     No new target or heading is invented here.
+     """
+     limit = max(0, int(limit))
++    clearance_hints = clearance_hints or {}
+     # A full finite query must preserve packing order for downstream geometric
+     # ranking. Diversification is relevant only when this call truncates it.
+     if limit >= len(candidates):
+@@ -839,6 +840,8 @@ def retain_directed_candidates(candidates, limit):
+         positioned = [row for row in group if 'center_container' in row]
+         if positioned:
+             retain(min(positioned, key=lambda row: (
++                float(row.get('support_layer_z', 0.)),
++                *clearance_hints.get(row['candidate_id'],(False,False)),
+                 sum(float(v)**2 for v in row['center_container'][:2]),
+                 row['candidate_id'])))
+     for group in groups.values():
+diff --git a/src/luggage_packing/test/test_directed_retention.py b/src/luggage_packing/test/test_directed_retention.py
+index fce6203b..0bd789e6 100644
+--- a/src/luggage_packing/test/test_directed_retention.py
++++ b/src/luggage_packing/test/test_directed_retention.py
+@@ -37,3 +37,29 @@ def test_diversity_membership_never_promotes_shallow_fallback_before_deeper_reta
+     priorities = [(r['support_layer_z'], -r['depth_m']) for r in kept]
+     assert priorities == sorted(priorities)
+     assert {r['heading_theta'] for r in kept} == {0., math.pi/2, math.pi}
++
++
++def test_central_stack_cannot_displace_interior_floor_fallback():
++    rows=[]
++    for heading in range(4):
++        for name,x,y,layer in [('deep',.45,.3,0.),('floor-interior',.01,.3,0.),
++                                ('stack-central',.01,.01,.25)]:
++            rows.append(dict(candidate_id=f'{heading}-{name}',heading_theta=heading*math.pi/2,
++                center_container=[x,y,.65+layer],support_layer_z=layer,depth_m=x+.745))
++    selected=retain_directed_candidates(rows,8)
++    assert [row['candidate_id'] for row in selected]==[
++        f'{heading}-{name}' for name in ('deep','floor-interior') for heading in range(4)]
++    assert all(row['support_layer_z']==0. for row in selected)
++
++
++def test_clearance_hint_selects_fallback_membership_without_reordering_deep_priority():
++    rows=[];hints={}
++    for heading in range(4):
++        for name,x,blocked in [('deep',.45,True),('near-obstacle',.01,True),('clear',.15,False)]:
++            row=dict(candidate_id=f'{heading}-{name}',heading_theta=heading*math.pi/2,
++                center_container=[x,.01,.65],support_layer_z=0.,depth_m=x+.745)
++            rows.append(row);hints[row['candidate_id']]=(False,blocked)
++    selected=retain_directed_candidates(rows,8,clearance_hints=hints)
++    assert [row['candidate_id'] for row in selected]==[
++        f'{heading}-{name}' for name in ('deep','clear') for heading in range(4)]
++    assert all(any(row is source for source in rows) for row in selected)
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/ranking.py b/src/luggage_planning/luggage_planning/placement_prior/ranking.py
+index db7f06bc..fa1f12c8 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/ranking.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/ranking.py
+@@ -5,7 +5,7 @@ import numpy as np
+ 
+ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
+                            geometry=None, release_gap_m=0., vertical_margin=None,
+-                           approach_clearance_m=0., preserve_packing_order=False):
++                           approach_clearance_m=0., preserve_packing_order=False, on_hint=None):
+     """Prioritize clear payload AABBs, retaining solver order within each group.
+ 
+     Input volume has already passed snapshot admission. This does not authorize
+@@ -52,6 +52,7 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
+         x0, y0, z0 = lower; x1, y1, z1 = upper
+         count = (prefix[z1,y1,x1]-prefix[z0,y1,x1]-prefix[z1,y0,x1]-prefix[z1,y1,x0]
+                  +prefix[z0,y0,x1]+prefix[z0,y1,x0]+prefix[z1,y0,x0]-prefix[z0,y0,x0])
++        if on_hint is not None:on_hint(candidate['candidate_id'],outside_hull,bool(count))
+         ranked.append((outside_hull, bool(count), index, candidate))
+     def key(row):
+         if preserve_packing_order:
+diff --git a/src/luggage_planning/luggage_planning/placement_prior/requests.py b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+index 0808b05c..91160e0f 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior/requests.py
++++ b/src/luggage_planning/luggage_planning/placement_prior/requests.py
+@@ -97,14 +97,18 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
+     result = placement_query(surface, box_wdh,
+         volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
+     candidates = [candidate for candidate in result['candidates'] if candidate['feasible']]
++    clearance_hints = {}
++    def remember_clearance(identity,outside_hull,blocked):
++        clearance_hints[identity] = (outside_hull,blocked)
+     if volume is not None:
+         from luggage_planning.placement_prior.ranking import rank_payload_clearance
+         from luggage_description.container_geometry import normalize_descriptor
+         candidates = rank_payload_clearance(candidates, box_wdh, volume, margin,
+             hull=normalize_descriptor(descriptor) if ranking_geometry is not None else None,
+             geometry=ranking_geometry,release_gap_m=release_gap_m,vertical_margin=vertical_margin,
+-            approach_clearance_m=approach_clearance_m, preserve_packing_order=True)
+-    candidates = retain_directed_candidates(candidates, max_slots)
++            approach_clearance_m=approach_clearance_m, preserve_packing_order=True,
++            on_hint=remember_clearance)
++    candidates = retain_directed_candidates(candidates, max_slots,clearance_hints=clearance_hints)
+     result = []
+     for candidate in candidates:
+         if not candidate['feasible']:
+diff --git a/src/luggage_planning/test/test_placement_prior_ranking.py b/src/luggage_planning/test/test_placement_prior_ranking.py
+index 5afc437a..4cf551c8 100644
+--- a/src/luggage_planning/test/test_placement_prior_ranking.py
++++ b/src/luggage_planning/test/test_placement_prior_ranking.py
+@@ -14,10 +14,13 @@ def test_production_clearance_hint_cannot_promote_shallow_or_stack_over_deep_flo
+                  support_layer_z=0., depth_m=.3),
+             dict(center_container=[.7,.2,.1], heading_theta=0., candidate_id='deep',
+                  support_layer_z=0., depth_m=.7)]
++    hints={}
++    def record(identity,outside,blocked):hints[identity]=(outside,blocked)
+     result = rank_payload_clearance(rows, [.1,.1,.1], volume, .05,
+-                                    preserve_packing_order=True)
++                                    preserve_packing_order=True,on_hint=record)
+     assert [row['candidate_id'] for row in result] == ['deep', 'shallow', 'stack']
+     assert {id(row) for row in result} == {id(row) for row in rows}
++    assert hints['deep']==(False,True) and hints['shallow']==(False,False)
+ 
+ 
+ def test_clear_payload_precedes_deep_unknown_without_dropping_candidates():

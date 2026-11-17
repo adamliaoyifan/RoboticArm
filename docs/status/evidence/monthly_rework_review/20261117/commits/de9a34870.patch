@@ -1,0 +1,276 @@
+commit de9a34870c2c21cc9c7c2cb92ba8daf5e0d3f75f
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Fri Nov 13 17:36:43 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Fri Nov 13 17:36:43 2026 +0800
+
+    fix: certify controller interpolation velocity and acceleration between knots
+
+diff --git a/docs/architecture/production_orchestration.md b/docs/architecture/production_orchestration.md
+index 2e12958f..35b63c0a 100644
+--- a/docs/architecture/production_orchestration.md
++++ b/docs/architecture/production_orchestration.md
+@@ -253,7 +253,11 @@ prove that its O/ULD contents are complete or current.
+ 
+ A view path requires exact-target native IK, private-scene connection, timing
+ that retains checked polyline corners, and independent native certification of
+-the controller-interpolated path. Explicit search/time/sample/velocity limits
++the controller-interpolated path. Native certification checks velocity and
++acceleration extrema inside each controller interpolation interval, as well as
++knots; rest at knots does not prove an interval is within limits. Linear, cubic
++and quintic selection follows the installed controller's lowest-common endpoint
++derivative fields. Positive request limits apply unchanged. Explicit search/time/sample/velocity limits
+ apply. Refused, partial, cancelled or source-revoked work returns no plan. Its
+ certificate binds the original source, derived scene, measured acquisition,
+ camera/tool target and starting joints. This is plan-only evidence: dispatch
+diff --git a/src/luggage_planning/CMakeLists.txt b/src/luggage_planning/CMakeLists.txt
+index bdaa3037..3cc2c199 100644
+--- a/src/luggage_planning/CMakeLists.txt
++++ b/src/luggage_planning/CMakeLists.txt
+@@ -16,6 +16,7 @@ find_package(srdfdom REQUIRED)
+ find_package(OpenSSL REQUIRED)
+ find_package(luggage_msgs REQUIRED)
+ add_executable(validate_route_node src/validate_route_node.cpp)
++target_include_directories(validate_route_node PRIVATE include)
+ ament_target_dependencies(validate_route_node
+   rclcpp moveit_core moveit_msgs geometry_msgs urdf srdfdom luggage_msgs)
+ target_link_libraries(validate_route_node OpenSSL::Crypto)
+diff --git a/src/luggage_planning/include/luggage_planning/trajectory_derivative_bounds.hpp b/src/luggage_planning/include/luggage_planning/trajectory_derivative_bounds.hpp
+new file mode 100644
+index 00000000..78446c85
+--- /dev/null
++++ b/src/luggage_planning/include/luggage_planning/trajectory_derivative_bounds.hpp
+@@ -0,0 +1,71 @@
++#pragma once
++// Controller derivative extrema in normalized time [0,1]; no task margin.
++#include <algorithm>
++#include <cmath>
++#include <stdexcept>
++#include <utility>
++#include <vector>
++
++namespace luggage_planning {
++namespace trajectory_bounds {
++using Polynomial = std::vector<double>;  // ascending powers
++inline double value(const Polynomial &p, double u) {
++  double out = 0.;
++  for (auto i=p.rbegin(); i!=p.rend(); ++i) out=out*u+*i;
++  return out;
++}
++inline Polynomial derivative(const Polynomial &p) {
++  Polynomial out;
++  for (size_t i=1; i<p.size(); ++i) out.push_back(i*p[i]);
++  return out;
++}
++// Derivative roots partition a polynomial into monotonic intervals. Isolate
++// sign changes with binary64 bisection, retaining exact stationary roots too.
++inline std::vector<double> roots(Polynomial p) {
++  while (!p.empty() && p.back()==0.) p.pop_back();
++  if (p.size()<2) return {};
++  std::vector<double> boundary{0.};
++  auto stationary=roots(derivative(p));
++  boundary.insert(boundary.end(),stationary.begin(),stationary.end());
++  boundary.push_back(1.);std::sort(boundary.begin(),boundary.end());
++  std::vector<double> out;
++  for (double u:boundary) if (value(p,u)==0.) out.push_back(u);
++  for (size_t i=1; i<boundary.size(); ++i) {
++    double lo=boundary[i-1],hi=boundary[i];
++    double flo=value(p,lo),fhi=value(p,hi);
++    if (flo==0. || fhi==0. || std::signbit(flo)==std::signbit(fhi)) continue;
++    for (int step=0; step<64; ++step) {  // binary64 root isolation, not physical tolerance
++      double mid=(lo+hi)/2.,fm=value(p,mid);
++      if (fm==0.) {lo=hi=mid;break;}
++      if (std::signbit(fm)==std::signbit(flo)) {lo=mid;flo=fm;} else hi=mid;
++    }
++    out.push_back((lo+hi)/2.);
++  }
++  std::sort(out.begin(),out.end());return out;
++}
++inline double maximum_absolute(const Polynomial &p) {
++  double out=std::max(std::abs(value(p,0.)),std::abs(value(p,1.)));
++  for (double u:roots(derivative(p))) out=std::max(out,std::abs(value(p,u)));
++  if (!std::isfinite(out)) throw std::invalid_argument("nonfinite interpolation bound");
++  return out;
++}
++inline std::pair<double,double> interval(double dt,double q0,double q1,
++    double v0,double v1,double a0,double a1,int order) {
++  if (!std::isfinite(dt) || dt<=0.) throw std::invalid_argument("positive interval required");
++  for (double v:{q0,q1,v0,v1,a0,a1})
++    if (!std::isfinite(v)) throw std::invalid_argument("finite interpolation values required");
++  double delta=q1-q0;Polynomial position{q0,delta};
++  if (order==3) {
++    double vl=v0*dt,vr=v1*dt;
++    position={q0,vl,3.*delta-2.*vl-vr,-2.*delta+vl+vr};
++  } else if (order==5) {
++    double vl=v0*dt,vr=v1*dt,al=a0*dt*dt,ar=a1*dt*dt;
++    position={q0,vl,al/2.,10.*delta-6.*vl-4.*vr-1.5*al+.5*ar,
++        -15.*delta+8.*vl+7.*vr+1.5*al-ar,6.*delta-3.*vl-3.*vr-.5*al+.5*ar};
++  } else if (order!=1) throw std::invalid_argument("linear/cubic/quintic required");
++  auto velocity=derivative(position);for (double &v:velocity) v/=dt;
++  auto acceleration=derivative(velocity);for (double &v:acceleration) v/=dt;
++  return {maximum_absolute(velocity),maximum_absolute(acceleration)};
++}
++}  // namespace trajectory_bounds
++}  // namespace luggage_planning
+diff --git a/src/luggage_planning/src/validate_route_node.cpp b/src/luggage_planning/src/validate_route_node.cpp
+index cf734455..bc8e7b6a 100644
+--- a/src/luggage_planning/src/validate_route_node.cpp
++++ b/src/luggage_planning/src/validate_route_node.cpp
+@@ -7,7 +7,7 @@
+ //
+ // Per leg it verifies the frozen sampling discipline (knots included,
+ // temporal and spatial spacing bounds), per-sample joint limits, the
+-// original knots' velocity/acceleration bounds and time monotonicity,
++// continuous controller velocity/acceleration bounds and time monotonicity,
+ // then checks every sample for collision (contacts reported, designated
+ // support-pair contacts reported separately for certifier legality
+ // judgement) and measures the per-sample minimum distance with the
+@@ -39,6 +39,7 @@
+ #include "luggage_msgs/msg/route_leg_result_v2.hpp"
+ #include "luggage_msgs/msg/route_leg_v2.hpp"
+ #include "luggage_msgs/srv/validate_route_v2.hpp"
++#include "luggage_planning/trajectory_derivative_bounds.hpp"
+ 
+ namespace {
+ 
+@@ -421,6 +422,46 @@ private:
+       }
+     }
+ 
++    // ---- continuous controller derivative bounds -----------------
++    for (size_t k=1; k<leg.knots.points.size(); ++k) {
++      if (elapsed_s(start)>budget_s) {
++        budget_exceeded=true;result.reason="BUDGET_EXCEEDED";
++        result.detail="continuous derivative checks";return finish_leg();
++      }
++      const auto &left=leg.knots.points[k-1];
++      const auto &right=leg.knots.points[k];
++      const auto shape_ok=[n_joints](const std::vector<double> &v) {
++        return v.empty() || v.size()==n_joints;
++      };
++      if (left.positions.size()!=n_joints || right.positions.size()!=n_joints ||
++          !shape_ok(left.velocities) || !shape_ok(right.velocities) ||
++          !shape_ok(left.accelerations) || !shape_ok(right.accelerations)) {
++        result.reason="SAMPLING_DISCIPLINE";result.detail="invalid interpolation knot arrays";
++        return finish_leg();
++      }
++      const bool has_v=left.velocities.size()==n_joints && right.velocities.size()==n_joints;
++      const bool has_a=has_v && left.accelerations.size()==n_joints && right.accelerations.size()==n_joints;
++      const int order=has_a ? 5 : has_v ? 3 : 1;
++      const double dt=(duration_ns(right.time_from_start)-duration_ns(left.time_from_start))*1e-9;
++      for (size_t j=0; j<n_joints; ++j) {
++        try {
++          const auto bounds=luggage_planning::trajectory_bounds::interval(dt,left.positions[j],right.positions[j],
++              has_v ? left.velocities[j] : 0.,has_v ? right.velocities[j] : 0.,
++              has_a ? left.accelerations[j] : 0.,has_a ? right.accelerations[j] : 0.,order);
++          if ((velocity_limits[j]>0. && bounds.first>velocity_limits[j]*(1.+1e-9)) ||
++              (acceleration_limits[j]>0. && bounds.second>acceleration_limits[j]*(1.+1e-9))) {
++            result.reason=velocity_limits[j]>0. && bounds.first>velocity_limits[j]*(1.+1e-9) ?
++                "VELOCITY_LIMIT" : "ACCELERATION_LIMIT";
++            result.detail=names[j]+" continuous interval "+std::to_string(k-1)+
++                " max_v="+std::to_string(bounds.first)+" max_a="+std::to_string(bounds.second);
++            return finish_leg();
++          }
++        } catch (const std::invalid_argument &error) {
++          result.reason="SAMPLING_DISCIPLINE";result.detail=error.what();return finish_leg();
++        }
++      }
++    }
++
+     // ---- per-sample state checks --------------------------------
+     moveit::core::RobotState &state = scene->getCurrentStateNonConst();
+     state.setToDefaultValues();
+diff --git a/src/luggage_planning/test/test_native_spline_bounds.py b/src/luggage_planning/test/test_native_spline_bounds.py
+new file mode 100644
+index 00000000..28c97d92
+--- /dev/null
++++ b/src/luggage_planning/test/test_native_spline_bounds.py
+@@ -0,0 +1,56 @@
++"""Independent C++ polynomial-root isolation vs NumPy extrema and closed forms."""
++import json
++import math
++import os
++from pathlib import Path
++import subprocess
++
++import numpy as np
++import pytest
++from luggage_planning.motion.spline_timing_bounds import derivative_bounds
++
++
++def test_cpp_continuous_bounds_match_closed_forms_and_independent_numpy_roots(tmp_path):
++    root=Path(__file__).resolve().parents[3]
++    evidence=os.environ.get('PICKUP_VIEW_MOTION_EVIDENCE')
++    directory=Path(evidence)/'cpp_spline_bounds' if evidence else tmp_path
++    directory.mkdir(parents=True,exist_ok=not bool(evidence))
++    harness=directory/'bounds.cpp'
++    harness.write_text('''#include <iostream>
++#include <iomanip>
++#include "luggage_planning/trajectory_derivative_bounds.hpp"
++int main() {
++  double dt,q0,q1,v0,v1,a0,a1;int order;
++  while (std::cin>>dt>>q0>>q1>>v0>>v1>>a0>>a1>>order) {
++    auto b=luggage_planning::trajectory_bounds::interval(dt,q0,q1,v0,v1,a0,a1,order);
++    std::cout<<std::setprecision(17)<<b.first<<" "<<b.second<<"\\n";
++  }
++}
++''')
++    executable=directory/'bounds'
++    command=['/usr/bin/c++','-std=c++17','-Wall','-Wextra','-I',str(root/'src/luggage_planning/include'),str(harness),'-o',str(executable)]
++    compiled=subprocess.run(command,capture_output=True,text=True)
++    (directory/'compile.json').write_text(json.dumps(dict(command=command,returncode=compiled.returncode,stdout=compiled.stdout,stderr=compiled.stderr)))
++    assert compiled.returncode==0,compiled.stderr
++    rows=[];expected=[]
++    for order in (1,3,5):
++        dt=.4;delta=.07
++        rows.append((dt,0.,delta,0.,0.,0.,0.,order))
++        expected.append((delta/dt,0.) if order==1 else
++            (1.5*delta/dt,6*delta/dt**2) if order==3 else
++            (15*delta/(8*dt),10*delta/(math.sqrt(3)*dt**2)))
++    rng=np.random.default_rng(20261113)
++    for _ in range(128):
++        dt=10**rng.uniform(-2.,1.);q0,q1=rng.uniform(-3.,3.,2)
++        v0,v1=rng.uniform(-.8,.8,2);a0,a1=rng.uniform(-2.,2.,2)
++        rows.append((dt,q0,q1,v0,v1,a0,a1,5))
++        expected.append(derivative_bounds([[q0],[q1]],[0.,dt],[[v0],[v1]],[[a0],[a1]]))
++    raw=''.join(' '.join(str(v) for v in row)+'\n' for row in rows)
++    (directory/'inputs.txt').write_text(raw)
++    (directory/'expected.json').write_text(json.dumps(expected))
++    run=subprocess.run([str(executable)],input=raw,text=True,capture_output=True)
++    (directory/'actual.txt').write_text(run.stdout);(directory/'stderr.txt').write_text(run.stderr)
++    assert run.returncode==0,run.stderr
++    actual=np.loadtxt(run.stdout.splitlines())
++    assert actual.shape==(131,2)
++    assert actual==pytest.approx(np.asarray(expected),rel=2e-10,abs=2e-10)
+diff --git a/src/luggage_planning/test/test_pickup_view_motion_native.py b/src/luggage_planning/test/test_pickup_view_motion_native.py
+index 631b9d27..254773ce 100644
+--- a/src/luggage_planning/test/test_pickup_view_motion_native.py
++++ b/src/luggage_planning/test/test_pickup_view_motion_native.py
+@@ -121,3 +121,27 @@ def test_source_changed_after_native_certificate_discards_the_complete_view_path
+     assert result.plan is None and result.reason=='VIEW_SOURCE_CHANGED',result
+     assert any(row[0]=='certification' and row[-1]=='NATIVE_VIEW_PATH_CHECKED' for row in result.trace)
+     assert len(reads)==2
++
++
++@pytest.mark.parametrize('derivative',['velocity','acceleration'])
++def test_native_derivative_limit_refusal_cannot_issue_a_view_plan(view_stack,derivative):
++    stack,owner=view_stack;f,directory=scenario(stack,derivative+'_refused')
++    original=owner.certifier
++    # A deliberately incompatible certification policy tests the real native
++    # timing gate; it is a fixture fault, not a proposed robot limit/default.
++    port=NativeViewCertificationPort(stack.node,stack.model,
++        velocity_limits=(.0001 if derivative=='velocity' else .314,)*6,
++        acceleration_limits=(.0001 if derivative=='acceleration' else .314,)*6,max_samples=50000,
++        recorder=lambda kind,raw:stack.record('view_limits',kind,raw))
++    assert port.client.wait_for_service(timeout_sec=5.)
++    owner.certifier=port
++    try:
++        result=run_case(stack,owner,f,directory)
++        assert result.plan is None and result.reason=='VIEW_SEARCH_INCOMPLETE',result
++        assert any(row[0]=='certification' and row[-1].startswith('NATIVE_CERTIFICATION_REFUSED:')
++            for row in result.trace),result.trace
++        from luggage_msgs.srv import ValidateRouteV2
++        responses=[r for r in stack.records if r['port']=='view_limits' and r['kind'].endswith('response')]
++        response=deserialize_message((stack.directory/responses[-1]['file']).read_bytes(),ValidateRouteV2.Response)
++        assert any(leg.reason==derivative.upper()+'_LIMIT' for leg in response.leg_results)
++    finally:owner.certifier=original

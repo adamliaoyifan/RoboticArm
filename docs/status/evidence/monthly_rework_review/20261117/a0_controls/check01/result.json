@@ -1,0 +1,114 @@
+{
+  "schema": "gate-controls-result-v1",
+  "scope": "declared offline judge controls only",
+  "command": [
+    "/usr/bin/python3.10",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+    "--freeze",
+    "{input}",
+    "--probes",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json",
+    "--out",
+    "{output}"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls",
+  "files_before": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/controls.json": "88ada1cc24374688793db701feb8fa54bb265f6ac748a0409914f5b089c0ae8a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/healthy.json": "eaf038480970f7bf06fcbe9ae7d01944972bfd0cb83b10eb71942bb15ee9dd3c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/missing_input.json": "3aed2933cabbe39ac4354c2bcc613d29d8e6591c910caf958ae03c9acf16eb2e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json": "d39dc1819db67142a799428548559ca49bbcaf2f9702e145d31d6c9f12800957",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/store/ca/ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/wrong_digest.json": "2b793fa8e40602969c9d34380c80e282e1ff54a167e566fdae44f9e886fe9314",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py": "dd2c031ccbd06d48bae6b42423a470cec535d8b7699f90ea390f80d7a2956632",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/inventory.py": "95ee6f51e590424ce783282883d7f095d82885b2ccb423b1d5afb8a7198de667",
+    "/usr/bin/python3.10": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  },
+  "cases": [
+    {
+      "id": "healthy",
+      "kind": "healthy",
+      "argv": [
+        "/usr/bin/python3.10",
+        "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+        "--freeze",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/healthy.json",
+        "--probes",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json",
+        "--out",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/check01/healthy/judge.json"
+      ],
+      "expected": {
+        "verdict": "PASS",
+        "exit_code": 0
+      },
+      "problems": [],
+      "exit_code": 0,
+      "timed_out": false,
+      "verdict": "PASS",
+      "elapsed_wall_s": 0.03435430396348238,
+      "passed": true
+    },
+    {
+      "id": "wrong_digest",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3.10",
+        "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+        "--freeze",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/wrong_digest.json",
+        "--probes",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json",
+        "--out",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/check01/wrong_digest/judge.json"
+      ],
+      "expected": {
+        "verdict": "REJECTED",
+        "exit_code": 1,
+        "reason_contains": "declared payload(s) missing from store"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "REJECTED",
+      "elapsed_wall_s": 0.03437236789613962,
+      "passed": true
+    },
+    {
+      "id": "missing_input",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3.10",
+        "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py",
+        "--freeze",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/missing_input.json",
+        "--probes",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json",
+        "--out",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/check01/missing_input/judge.json"
+      ],
+      "expected": {
+        "verdict": "REJECTED",
+        "exit_code": 1,
+        "reason_contains": "declared payload(s) missing from store"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "REJECTED",
+      "elapsed_wall_s": 0.03430392872542143,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "files_after": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/controls.json": "88ada1cc24374688793db701feb8fa54bb265f6ac748a0409914f5b089c0ae8a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/healthy.json": "eaf038480970f7bf06fcbe9ae7d01944972bfd0cb83b10eb71942bb15ee9dd3c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/missing_input.json": "3aed2933cabbe39ac4354c2bcc613d29d8e6591c910caf958ae03c9acf16eb2e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/probes.json": "d39dc1819db67142a799428548559ca49bbcaf2f9702e145d31d6c9f12800957",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/store/ca/ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f": "ca08757eca896b4ce70aceade69be1fb1120b47695168b21150fa4374932b86f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/monthly_rework_review/20261117/a0_controls/wrong_digest.json": "2b793fa8e40602969c9d34380c80e282e1ff54a167e566fdae44f9e886fe9314",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/a0_verify.py": "dd2c031ccbd06d48bae6b42423a470cec535d8b7699f90ea390f80d7a2956632",
+    "/home/adamliao/work/elfin_humble_ws/scripts/occ_compat/inventory.py": "95ee6f51e590424ce783282883d7f095d82885b2ccb423b1d5afb8a7198de667",
+    "/usr/bin/python3.10": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  }
+}

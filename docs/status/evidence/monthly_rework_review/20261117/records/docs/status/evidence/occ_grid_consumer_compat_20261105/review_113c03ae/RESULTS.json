@@ -1,0 +1,27 @@
+{
+  "r03_all_leg_labels_without_reset_resume": [
+    "R03/handle-acquired: evidence_missing",
+    "R03/old-handle-refused: evidence_missing",
+    "R03/old-identity-refused: evidence_missing",
+    "R03/old-payload-unauthorized: evidence_missing",
+    "R03/old-revision-request-refused: evidence_missing",
+    "R03/new-epoch-healthy: evidence_missing"
+  ],
+  "k01_null_geometry_with_leg_labels": [
+    "K01/main: payload_stripped"
+  ],
+  "r05_refused_state_bypasses_reason": [
+    "R05/main: terminal_event_disagreement"
+  ],
+  "real_a5": "PASS",
+  "unknown_a5_headline_with_clean_detail": "FAIL: [\"g2/run03 A5 headline 'FAIL: unexpected corruption' fails but detail is clean\"]",
+  "a0_missing_frame_invalid_digest_known_id": {
+    "verdict": "REJECTED",
+    "problems": [
+      "1 integrated input(s) fail byte verification (first: MISSING (frame file missing))"
+    ]
+  },
+  "a0_report_no_run_probe_binding": "FAIL: a0 report cannot be bound to this archive (no archive binding available)",
+  "regression_all_tests_replaced_and_digest_updated": "FAIL: ['G-CORE: selection digest != independently frozen digest', 'G-CORE: junit bytes != independently frozen digest', 'C1-PACKING: selection digest != independently frozen digest', 'C1-PACKING: junit bytes != independently frozen digest']",
+  "replay_failed_unrelated_case_without_input_bytes": "FAIL: replay ledger lacks a case-joined PASS terminal+outcome+refusal payload"
+}
