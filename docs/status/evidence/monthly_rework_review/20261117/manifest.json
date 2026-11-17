@@ -1,6 +1,6 @@
 {
   "schema": "monthly-rework-review-v1",
-  "collected_through": "2026-11-17T20:33:05.027980+08:00",
+  "collected_through": "2026-11-17T20:35:32.037578+08:00",
   "base_revision": "4aab4e739dd77794b7be42cef4aa99953e5656a6",
   "plan_revision": "d4d4617f",
   "capture_scope": "declared monthly inventory, reviewed primary-record snapshots and offline prevention controls",
@@ -29,8 +29,8 @@
   "artifacts": [
     {
       "path": ".gitattributes",
-      "bytes": 115,
-      "sha256": "d9afb59aaa23a97758d5108fe7e7fe8b76d37d65ab9df3a3c846a053a10eff39"
+      "bytes": 127,
+      "sha256": "2121dbf96741dd5cded21137d9b0ea4c7962860df31a1da9625f84a1e68fad19"
     },
     {
       "path": "a0_controls/check01/config.json",
@@ -223,6 +223,11 @@
       "sha256": "6bab930189ec2bb54e5b4e29d32c25f26425a51685a6a092f8fe4cd4a17db661"
     },
     {
+      "path": "agent_contract_final.log",
+      "bytes": 19763,
+      "sha256": "6bab930189ec2bb54e5b4e29d32c25f26425a51685a6a092f8fe4cd4a17db661"
+    },
+    {
       "path": "build_case_ledger.py",
       "bytes": 16775,
       "sha256": "ad0d20ec751f899e099fca45de395ddd18a324bae157e426f2fe46fac9c39bcd"
@@ -236,6 +241,11 @@
       "path": "cases.json",
       "bytes": 30098,
       "sha256": "06966d699f62be81eebe607fcb82edbfda6359265aaada061ad81067f2aac10f"
+    },
+    {
+      "path": "change_diff_check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "path": "commit_leads.json",
@@ -444,8 +454,8 @@
     },
     {
       "path": "development_probes.json",
-      "bytes": 394,
-      "sha256": "8bbb4edeaabdd00d0487fd2b7cad4fb7a3f41d0313ac25b097d7c3a6080cfec7"
+      "bytes": 807,
+      "sha256": "7bac5890abc8519d2a7064ddcb85754c6e1721971202b569514762c52d018c78"
     },
     {
       "path": "document_leads.json",
@@ -456,6 +466,11 @@
       "path": "documents.json",
       "bytes": 73958,
       "sha256": "2ca0c996b1419238b4cdcf115469881781fc3ee0f9d832dcbbfa95e93d9adffc"
+    },
+    {
+      "path": "final_diff_check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "path": "initial_worktree.txt",
@@ -573,7 +588,7 @@
       "sha256": "a969efbc849ab19d532d898b48c99414bcb04e8a106068277228728f401ab4ee"
     },
     {
-      "path": "staged_diff_check_final.log",
+      "path": "staged_diff_check_before_log_staging.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },

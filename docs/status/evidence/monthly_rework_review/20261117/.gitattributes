@@ -1,3 +1,4 @@
 # Byte-exact historical inputs: do not lint or rewrite archived whitespace.
 commits/*.patch -diff
 records/** -diff
+*.log -diff

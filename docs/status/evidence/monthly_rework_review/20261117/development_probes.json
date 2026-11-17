@@ -1,7 +1,16 @@
 {
-  "probe": "initial staged whitespace validation",
-  "outcome": "failed on byte-exact historical patch whitespace and helper-created thread EOF",
-  "correction": "Preserved original evidence bytes using directory-local -diff attributes; normalized only the new task thread EOF. Final staged diff check passed.",
   "product_failure": false,
-  "original_log": "staged_diff_check_initial.log"
+  "probes": [
+    {
+      "phase": "initial archive staging",
+      "outcome": "byte-exact patches and original record whitespace plus helper-created thread EOF failed whitespace check",
+      "correction": "Preserved historical input bytes with directory-local -diff attributes and normalized only the new thread EOF.",
+      "log": "staged_diff_check_initial.log"
+    },
+    {
+      "phase": "staging the retained whitespace diagnostic itself",
+      "outcome": "raw whitespace diagnostic contains quoted trailing whitespace; commit command did not stop after the check failed",
+      "correction": "Apply -diff to byte-exact audit logs as well; verify full task range rather than an empty post-commit diff. No product code or historical evidence was rewritten."
+    }
+  ]
 }
