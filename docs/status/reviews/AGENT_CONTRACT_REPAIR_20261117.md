@@ -92,10 +92,13 @@ future agent invokes the gate, or repair unknown historical facts.
 - `git diff --check`: required for the task's staged/final change before close.
 
 Every offline case is finite coverage, not a measured success-rate improvement.
+Implementation commit: `8507ccaea9e427acd6772ced12e611601f7f091e`.
 One initial global run exposed a routing kind error in this task's own thread;
 it was corrected with a schema-correction event. A strengthened test initially
 asserted the wrong public reason text although the dependency was correctly
 refused. Both development observations are retained in development_probes.json.
+Staged whitespace also exposed four old blank EOFs, normalized only in live
+backlink documents; exact negative-control input bytes were preserved.
 No scored product run was consumed.
 
 Evidence bundle: `docs/status/evidence/agent_contract_repair/20261117/`.

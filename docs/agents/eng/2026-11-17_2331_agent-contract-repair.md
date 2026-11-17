@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: AGENT-CONTRACT-20261117
 - subtask: REPAIR-198
 - base_revision: 08e1d6aa7c9976b91f6f6b34775fb686e8dd395d
 - started_at: 2026-11-17T23:15:00+08:00
-- completed_at: n/a
+- completed_at: 2026-11-17T23:35:26+08:00
 
 ## Summary
 
@@ -33,7 +33,7 @@ verification are required before task closure; see verification.json.
 
 ## Result
 
-Open pending commit identity, final whitespace check and lifecycle closure.
+pass at `8507ccaea9e427acd6772ced12e611601f7f091e`; final staged whitespace passed and authoritative thread closed with agent_complete.sh.
 No ROS, simulation or product-acceptance run.
 
 ## Pointers

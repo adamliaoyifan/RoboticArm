@@ -9,6 +9,11 @@
       "sha256": "a15c4c2477730153f85a0f1a39d3277c789ddb854830be8180377376edbf67b4"
     },
     {
+      "path": "after_closure.log",
+      "bytes": 28,
+      "sha256": "1b29a2efa9ac1c8d67d25071a571edfd0c0a1713fca41eb1dd41bd6aae337dde"
+    },
+    {
       "path": "after_migration.log",
       "bytes": 129,
       "sha256": "22f266df43d61f435a785932ec7a57ae059501f9862da1d7250f5bf703f6fb85"
@@ -32,6 +37,11 @@
       "path": "capture_notes.json",
       "bytes": 389,
       "sha256": "dfb53f30f3a1792144618e4ab64ec7d5885f3c8b98018a3e4b39a0c211b50d72"
+    },
+    {
+      "path": "closure.json",
+      "bytes": 1156,
+      "sha256": "d88956cf132280601c3123a8db7796e1d4bb45b4c22954d4fb5c69a202d433e7"
     },
     {
       "path": "commit_scope.json",
@@ -1579,5 +1589,5 @@
       "sha256": "4ed36039740c5a7ab29287b1ed745b1ee2c90e24bba9d9b9bcc461704d185021"
     }
   ],
-  "bytes": 2219019
+  "bytes": 2220203
 }

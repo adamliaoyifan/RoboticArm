@@ -1,6 +1,6 @@
 # 2026-11-17 -- Repair 198 agent-document contract findings
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -33,3 +33,12 @@ Correct owner-created routing kind from subtask to regression: this user-assigne
 contract regression repair was not dispatched by reviews. Scope, generation,
 owner, plan revision and acceptance remain those claimed above. Initial global
 check failure is retained in the evidence after_migration.log.
+## Result -- eng/codex -- 2026-11-17 23:35 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-17T23:35:26+08:00
+- revision: 8507ccaea9e427acd6772ced12e611601f7f091e
+- tests: global contract 0 findings; 6 unittest methods; 11 judge controls; 3 lifecycle/freshness smoke gates pass; staged whitespace passes
+- summary: Closed all 198 baseline findings; 54 explicitly unknown historical fields retained, no product acceptance claim.
+- evidence: docs/status/reviews/AGENT_CONTRACT_REPAIR_20261117.md
+- evidence: docs/status/evidence/agent_contract_repair/20261117/ledger.json
