@@ -103,6 +103,22 @@
     "sha256": "b1fe93069028861a47aa392a25de76f82c369358f83125740fe8b0c00be73230",
     "bytes": 22925
   },
+  "closure_contract.json": {
+    "sha256": "0009dfe6d300a32b4adb133c496b4503fa738353b8a2105626459fdc11b2aa73",
+    "bytes": 431
+  },
+  "closure_contract.log": {
+    "sha256": "1b29a2efa9ac1c8d67d25071a571edfd0c0a1713fca41eb1dd41bd6aae337dde",
+    "bytes": 28
+  },
+  "closure_diff.json": {
+    "sha256": "ceb22b832467420f616085fea251c321d2a4b8603b53f72c1c0ba16907848796",
+    "bytes": 434
+  },
+  "closure_diff.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
   "cmake_records/build/CMakeCache.txt.gz": {
     "sha256": "9eac1ad764a71f6b235f82f38b45dd5d46927c278994c063f3a71634728a93de",
     "bytes": 6802
@@ -412,8 +428,8 @@
     "bytes": 5059
   },
   "summary.json": {
-    "sha256": "aa736e12c7321751e6346eb99f852379237e4feedc26d00c93f5459978caf3f0",
-    "bytes": 70889
+    "sha256": "8f95e6221e265198bf0f43e8bec1c31ea9f3dd343241f66795940fbacccc16c4",
+    "bytes": 71060
   },
   "test_matrix.json": {
     "sha256": "6c7e169d96a81491aa0e38e61420576c0c0c530f268a5723c7f9856b87734c74",

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:37:36.099305+00:00",
+  "elapsed_seconds": 0.0017901090905070305,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/closure_diff.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

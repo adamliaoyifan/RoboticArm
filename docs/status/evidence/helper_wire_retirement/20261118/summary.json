@@ -1833,5 +1833,7 @@
   "frame_offline_cases_passed": 50,
   "frame_missing_sources_preexisting": true,
   "frame_inventory_unchanged": true,
-  "preserved_dirty_source_inputs": 10
+  "preserved_dirty_source_inputs": 10,
+  "implementation_revision": "42d3dc984f36e1fa1f407260f348f8d71c9a39ed",
+  "scope_result": "pass; whole-chain not_evaluated; global frame inventory pre-existing failure"
 }
