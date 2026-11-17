@@ -1,0 +1,24 @@
+usage: place_only_eval_driver.py [-h] --out OUT [--streak-index STREAK_INDEX]
+                                 [--cases CASES] [--seed SEED] [--dry-run]
+                                 [--tool-tol TOOL_TOL]
+
+Place-only perfect-geometry eval driver (POS-1). Drives the production
+place/map chain from a deterministic carry start: no perception, no
+DetectLuggage, no pick segments. The eval harness spawns the catalog cargo at
+the pickup fixture, positions the suction frame on the box top centre (<=5
+mm/axis), enables vacuum, then hands an exact ``DetectedLuggage``
+(``input_source=eval_perfect_geometry``) to the ordinary ``ComputePlacement``
+and ``BuildMotionSequence`` service contracts and executes the production
+place sequence through ``PlanMotion``. Eval-only: nothing in this file is
+imported by production nodes. Fixtures and independent cross-checks live in
+``luggage_gazebo.place_only_fixture``. Case matrix, acceptance and dump
+contract: ``docs/plans/place_only_perfect_geometry_sim.md``.
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT
+  --streak-index STREAK_INDEX
+  --cases CASES
+  --seed SEED
+  --dry-run
+  --tool-tol TOOL_TOL

@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "python3",
+    "docs/status/evidence/helper_wire_retirement/20261118/summarize.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:28:45.699153+00:00",
+  "elapsed_seconds": 0.8257695594802499,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/evidence_summary.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

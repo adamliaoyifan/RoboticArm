@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "python3",
+    "docs/status/evidence/helper_wire_retirement/20261118/frame_pointer_audit.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:30:31.717286+00:00",
+  "elapsed_seconds": 0.02104990091174841,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/frame_pointer_audit.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

@@ -1,0 +1,34 @@
+["env", "-u", "PYTHONPATH", "-u", "AMENT_PREFIX_PATH", "-u", "COLCON_PREFIX_PATH", "-u", "CMAKE_PREFIX_PATH", "-u", "LD_LIBRARY_PATH", "-u", "VIRTUAL_ENV", "-u", "CONDA_PREFIX", "PATH=/usr/bin:/bin:/opt/ros/humble/bin", "bash", "--noprofile", "--norc", "-c", "source /opt/ros/humble/setup.bash; source \"$1/local_setup.bash\"; shift; exec \"$@\"", "private-verification", "/tmp/elfin-helper-retirement-20261118-r_xo_f0v/install", "env", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1", "python3", "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/helper_wire_retirement/20261118/installed_behavior.py"]
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.0.3, pluggy-1.6.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests
+collecting ... collected 24 items
+
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_offset_box_region_and_exact_plane_for_four_headings[0] PASSED [  4%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_offset_box_region_and_exact_plane_for_four_headings[1] PASSED [  8%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_offset_box_region_and_exact_plane_for_four_headings[2] PASSED [ 12%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_offset_box_region_and_exact_plane_for_four_headings[3] PASSED [ 16%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_upright_formula_and_tool_projection_are_grasp_bound PASSED [ 20%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_tilt_and_rotated_opening_frame_are_not_flattened PASSED [ 25%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_invalid_aperture_never_generates_waypoints[corners0-normal0] PASSED [ 29%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_invalid_aperture_never_generates_waypoints[corners1-normal1] PASSED [ 33%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_invalid_aperture_never_generates_waypoints[corners2-normal2] PASSED [ 37%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_ordered_plane_witness_joins_and_constraints_preserve_joint6_winding PASSED [ 41%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_candidate_failure_expands_instead_of_direct_carry_fallback PASSED [ 45%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_deadline_and_cancel_do_not_start_native_work[kwargs0] PASSED [ 50%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_deadline_and_cancel_do_not_start_native_work[kwargs1] PASSED [ 54%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_inside_start_does_not_force_exit_and_reentry PASSED [ 58%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_normal_halfspace_above_roof_is_not_treated_as_inside PASSED [ 62%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_independent_plane_fk_witness_rejects_missing_or_wrong_region PASSED [ 66%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_atlas_cannot_starve_two_endpoint_seed_fallbacks_at_bounded_cap PASSED [ 70%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_aperture_routing.py::test_payload_plane_candidates_above_whole_head_projection_use_full_scene_ports PASSED [ 75%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_pick_build_typed_output PASSED [ 79%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_place_build_refuses_named PASSED [ 83%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_apply_selected_path_to_v2_rewrites_pose_target PASSED [ 87%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_adopt_v2_identity_keeps_selected_path PASSED [ 91%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[12.5] PASSED [ 95%]
+../../../../tmp/elfin-helper-retirement-20261118-r_xo_f0v/installed_tests/test_st09_typed_build.py::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[90.0] PASSED [100%]
+
+- generated xml file: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/helper_wire_retirement/20261118/installed_behavior.junit.xml -
+============================== 24 passed in 0.21s ==============================

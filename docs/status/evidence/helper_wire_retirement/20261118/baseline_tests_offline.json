@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "bash",
+    "scripts/production/run.sh",
+    "env",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "python3",
+    "-m",
+    "pytest",
+    "-v",
+    "src/luggage_planning/test/test_st09_typed_build.py",
+    "src/luggage_planning/test/test_frame_migration_selector.py",
+    "src/luggage_planning/test/test_typed_candidate_pick.py",
+    "src/luggage_planning/test/test_suction_candidate_planning.py",
+    "src/luggage_planning/test/test_isolated_pick_phases.py",
+    "src/luggage_planning/test/test_aperture_routing.py",
+    "src/luggage_planning/test/test_module_layout_paths.py",
+    "src/luggage_planning/test/test_hardware_packing_launch.py",
+    "src/luggage_planning/test/test_hardware_pick_launch.py",
+    "src/luggage_planning/test/test_hardware_plan_only_launch.py",
+    "src/luggage_planning/test/test_motion_planner_occupancy_scope.py",
+    "src/luggage_gazebo/test/test_goto_robot_pose_v2_driver.py",
+    "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+    "src/luggage_gazebo/test/test_kinematic_release.py",
+    "--junitxml=docs/status/evidence/helper_wire_retirement/20261118/baseline_tests_offline.junit.xml"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:21:12.343024+00:00",
+  "elapsed_seconds": 1.7797853080555797,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/baseline_tests_offline.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

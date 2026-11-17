@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "bash",
+    "scripts/production/run.sh",
+    "python3",
+    "scripts/check_frame_contracts.py",
+    "--mode",
+    "baseline",
+    "--output",
+    "docs/status/evidence/helper_wire_retirement/20261118/frame_baseline_result"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:29:35.238296+00:00",
+  "elapsed_seconds": 0.14583036676049232,
+  "exit_code": 1,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/frame_baseline.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

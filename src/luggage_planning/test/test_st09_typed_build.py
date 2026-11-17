@@ -4,7 +4,7 @@ import pytest
 from rclpy.serialization import serialize_message, deserialize_message
 from luggage_msgs.srv import BuildMotionSequenceV2
 from luggage_msgs.msg import MotionSegmentV2
-from luggage_planning.place.place_service import handle_build_v2, _build_motion_messages, pose_message
+from luggage_planning.place.place_service import handle_build_v2, pose_message
 from luggage_planning.geometry.pose import MotionSegment, Pose, Point, Quaternion
 from luggage_planning.adapters.ros_message_adapters import pick_from_detected
 

@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "python3",
+    "docs/status/evidence/helper_wire_retirement/20261118/private_verify.py",
+    "install"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:26:32.622333+00:00",
+  "elapsed_seconds": 0.5677968831732869,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/private_install.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

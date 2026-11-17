@@ -34,6 +34,15 @@ luggage_planning/
 | Frozen compatibility | explicit legacy registration only | [routing/factory.py](luggage_planning/routing/factory.py) | frozen G/fixtures; excluded from O production |
 | Atlas | builder tools and planning consumers; no independent execution service | [atlas/proposals.py](luggage_planning/atlas/proposals.py), [atlas/runtime.py](luggage_planning/atlas/runtime.py) | `model`, `wavefront`, `graph`, `seed_chain`, `frame_contracts` |
 
+The standalone `scripts/todo3_pick_driver.py` and
+`scripts/select_place_path_probe.py` implementations were retired on 2026-11-18.
+Their original paths now refuse with exit 2 before loading ROS, including the
+probe's old `--v2` mode. Use the independent pickup/planning entries above.
+Original bytes and reasons:
+[retirement archive](../../docs/archive/code/v1_wire_tools_20261118/README.md).
+The installed Gazebo compatibility drivers remain required by existing
+evaluators and replay tests; this retirement does not remove their wires.
+
 ## Whole-operation route
 
 ```text

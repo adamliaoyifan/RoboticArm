@@ -1,0 +1,51 @@
+[
+  {
+    "original": "cmake_records/build/CMakeCache.txt",
+    "compressed": "cmake_records/build/CMakeCache.txt.gz",
+    "original_sha256": "ae143f70e499f06feb223e009530c010f37b5371b70fbf77535465dcfc96677b",
+    "original_bytes": 45916,
+    "compressed_sha256": "9eac1ad764a71f6b235f82f38b45dd5d46927c278994c063f3a71634728a93de"
+  },
+  {
+    "original": "cmake_records/build/CMakeFiles/CMakeOutput.log",
+    "compressed": "cmake_records/build/CMakeFiles/CMakeOutput.log.gz",
+    "original_sha256": "6ec5afd0274eb54bfa1b35a831e05a0db863e8ba5e4231f1563d564597fdf8c8",
+    "original_bytes": 49804,
+    "compressed_sha256": "a63d3757336a5be2a26978443647d2ea0e5706de575f36e405a1fd43a6b35422"
+  },
+  {
+    "original": "cmake_records/build_v2/CMakeCache.txt",
+    "compressed": "cmake_records/build_v2/CMakeCache.txt.gz",
+    "original_sha256": "dfccc46edf452bdcc8cd97702e99b9e7433c7e8af2b88759a1cccb6f72f194ea",
+    "original_bytes": 46543,
+    "compressed_sha256": "f4c7a2c7997b8511a64c581a3d7137209a8dda89e963954fe9a30dedc9357534"
+  },
+  {
+    "original": "cmake_records/build_v2/CMakeFiles/CMakeOutput.log",
+    "compressed": "cmake_records/build_v2/CMakeFiles/CMakeOutput.log.gz",
+    "original_sha256": "53a4aec301a7785dc149c0388f1dc2206afedd016bbc0263020f9d6f04e1a97f",
+    "original_bytes": 49864,
+    "compressed_sha256": "52394d7ea1358a82b1b330ff57caff625d18c8ae5b27fc53fb81780ed33fa99a"
+  },
+  {
+    "original": "private_build.log",
+    "compressed": "private_build.log.gz",
+    "original_sha256": "f94c54045b0c1bc32b65f6b35a91533f0a07869eb329e0306b0abe59396caa9c",
+    "original_bytes": 4978,
+    "compressed_sha256": "8a4de958fae600c124262ce477e3e0d4cc3596eb3659988fdc254c2d25d2e2ef"
+  },
+  {
+    "original": "private_build_v2.log",
+    "compressed": "private_build_v2.log.gz",
+    "original_sha256": "b5ff3533612b08be5fddf1b00ac17a65ebb3bd8197dcc33a47ba2e929c11caa5",
+    "original_bytes": 73207,
+    "compressed_sha256": "59a8c6c68ad80261ad62d95f463f286660f8b12add6c17406b3525a8fd5347ec"
+  },
+  {
+    "original": "staged_diff_before_compression.log",
+    "compressed": "staged_diff_before_compression.log.gz",
+    "original_sha256": "99f92e5c7f004847d3cb485c7697187fa4bd7333c6a396bbe4a7732769ea2994",
+    "original_bytes": 7757,
+    "compressed_sha256": "7654dc3c4adc40c43c2d47871ba678d16591b588cae7ad69ed7f3d3fd4bb7ab8"
+  }
+]

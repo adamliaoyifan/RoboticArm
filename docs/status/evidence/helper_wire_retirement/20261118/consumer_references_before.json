@@ -1,0 +1,622 @@
+{
+  "pick_retreat_eval_driver": [
+    {
+      "path": "src/luggage_gazebo/CMakeLists.txt",
+      "line": 20,
+      "text": "scripts/pick_retreat_eval_driver.py"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+      "line": 115,
+      "text": "from pick_retreat_eval_driver import PickRetreatEvalDriver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+      "line": 150,
+      "text": "from pick_retreat_eval_driver import PickRetreatEvalDriver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_goto_robot_pose_v2_driver.py",
+      "line": 25,
+      "text": "from pick_retreat_eval_driver import PickRetreatEvalDriver  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 30,
+      "text": "from pick_retreat_eval_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 36,
+      "text": "import pick_retreat_eval_driver as mod"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 80,
+      "text": "from pick_retreat_eval_driver import PickRetreatEvalDriver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 96,
+      "text": "import pick_retreat_eval_driver as mod"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 119,
+      "text": "import pick_retreat_eval_driver as mod"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_eval_graph_domain_scope.py",
+      "line": 18,
+      "text": "_DRIVER = os.path.join(_HERE, \"..\", \"scripts\", \"pick_retreat_eval_driver.py\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_eval_graph_domain_scope.py",
+      "line": 23,
+      "text": "\"pick_retreat_eval_driver\", os.path.normpath(_DRIVER))"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 442,
+      "text": "\"pick_retreat_eval_driver\","
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 63,
+      "text": "from pick_retreat_eval_driver import _git_meta  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+      "line": 104,
+      "text": "from pick_retreat_eval_driver import _git_meta  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+      "line": 872,
+      "text": "from pick_retreat_eval_driver import _decode_dump_image"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+      "line": 1004,
+      "text": "from pick_retreat_eval_driver import _decode_dump_image"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 5,
+      "text": "Does not modify pick_retreat_eval_driver.py. Reuses its graph / pick helpers"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 98,
+      "text": "from pick_retreat_eval_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pack_eval_driver.py",
+      "line": 13,
+      "text": "pick_retreat_eval_driver.py beyond write_trial_dump(exact_dir=)."
+    },
+    {
+      "path": "src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py",
+      "line": 36,
+      "text": "\"src/luggage_gazebo/scripts/pick_retreat_eval_driver.py\","
+    },
+    {
+      "path": "src/luggage_planning/config/planning_contract/v2_field_audit.json",
+      "line": 34,
+      "text": "\"source\": \"perception-measured DetectedLuggage riding the current-box topic; drivers convert via detection_record_from_box and pass it as F18 measured_box (src/luggage_gazebo/scripts/pick_retreat_eval_driver.py:663-681)\","
+    },
+    {
+      "path": "src/luggage_planning/config/planning_contract/restore_disposition.json",
+      "line": 259,
+      "text": "\"src/luggage_gazebo/scripts/pick_retreat_eval_driver.py\": {"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 545,
+      "text": "\"src/luggage_gazebo/scripts/pick_retreat_eval_driver.py\","
+    },
+    {
+      "path": "docs/plans/packing_eval_metrics.md",
+      "line": 381,
+      "text": "| F1/F5 | \u9a71\u52a8\u8d77\u6b62\u94a9\u5b50\uff08pick_retreat_eval_driver \u5df2\u6709 RTF \u91c7\u6837\u5148\u4f8b\uff09 |"
+    }
+  ],
+  "place_smoke_driver": [
+    {
+      "path": "src/luggage_gazebo/CMakeLists.txt",
+      "line": 21,
+      "text": "scripts/place_smoke_driver.py"
+    },
+    {
+      "path": "src/luggage_gazebo/luggage_gazebo/rehearsal_evidence.py",
+      "line": 24,
+      "text": "# Post-release camera sample in place_smoke_driver._capture_success_debug."
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_payload_attachment_gate.py",
+      "line": 22,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 24,
+      "text": "import place_smoke_driver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 26,
+      "text": "place_smoke_driver = None"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 29,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 35,
+      "text": "self._original_time = place_smoke_driver.time"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 36,
+      "text": "place_smoke_driver.time = types.SimpleNamespace("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 40,
+      "text": "place_smoke_driver.time = self._original_time"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_dwell.py",
+      "line": 59,
+      "text": "return place_smoke_driver.PlaceSmokeDriver._release_dwell("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_kinematic_release.py",
+      "line": 29,
+      "text": "import place_smoke_driver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_kinematic_release.py",
+      "line": 31,
+      "text": "place_smoke_driver = None"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_kinematic_release.py",
+      "line": 71,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_kinematic_release.py",
+      "line": 75,
+      "text": "return place_smoke_driver.PlaceSmokeDriver._release_kinematic("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_kinematic_release.py",
+      "line": 147,
+      "text": "text = open(os.path.join(_SCRIPTS, \"place_smoke_driver.py\"),"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 24,
+      "text": "from place_smoke_driver import PlaceSmokeDriver  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_retreat_start_contract.py",
+      "line": 18,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_failure_contract_driver.py",
+      "line": 45,
+      "text": "_SCRIPTS, \"place_smoke_driver.py\"))"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_joint_ring_horizon.py",
+      "line": 20,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_home_arm_containment.py",
+      "line": 28,
+      "text": "from place_smoke_driver import PlaceSmokeDriver  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_home_arm_containment.py",
+      "line": 193,
+      "text": "from place_smoke_driver import ("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_leg_admission_none.py",
+      "line": 22,
+      "text": "from place_smoke_driver import CANONICAL_ARM_JOINTS, PlaceSmokeDriver  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+      "line": 164,
+      "text": "import place_smoke_driver as module"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+      "line": 177,
+      "text": "import place_smoke_driver as module"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+      "line": 188,
+      "text": "import place_smoke_driver as module"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_b3_route_admission.py",
+      "line": 38,
+      "text": "os.path.join(_SCRIPTS, \"place_smoke_driver.py\"))"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_transit_capture_exit.py",
+      "line": 9,
+      "text": "import place_smoke_driver as production"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_goto_robot_pose_v2_driver.py",
+      "line": 26,
+      "text": "from place_smoke_driver import PlaceSmokeDriver  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 25,
+      "text": "import place_smoke_driver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 27,
+      "text": "place_smoke_driver = None"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 29,
+      "text": "if place_smoke_driver is not None:"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+      "line": 76,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+      "line": 27,
+      "text": "import place_smoke_driver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+      "line": 29,
+      "text": "place_smoke_driver = None"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+      "line": 153,
+      "text": "place = place_smoke_driver.PlaceSmokeDriver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+      "line": 175,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_handoff_driver_gate.py",
+      "line": 28,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 25,
+      "text": "import place_smoke_driver"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 27,
+      "text": "place_smoke_driver = None"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 41,
+      "text": "stream = place_smoke_driver.ReleasePoseStream(ign_bin=\"/bin/true\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 46,
+      "text": "- int(place_smoke_driver.ReleasePoseStream.EPOCH_TOL_S * 1e9)"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 63,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 89,
+      "text": "rpy6 = place_smoke_driver._quat7_to_rpy6(pose)"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 174,
+      "text": "out = place_smoke_driver.parse_pose_stream_sample("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 185,
+      "text": "stream = place_smoke_driver.ReleasePoseStream(ign_bin=\"/bin/true\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 190,
+      "text": "place_smoke_driver.parse_pose_stream_sample("
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 198,
+      "text": "stream = place_smoke_driver.ReleasePoseStream(ign_bin=\"/bin/true\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 209,
+      "text": "stream = place_smoke_driver.ReleasePoseStream(ign_bin=\"/bin/true\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 222,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 272,
+      "text": "ok, msg, pose = place_smoke_driver.PlaceSmokeDriver \\"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 297,
+      "text": "ok, msg, pose = place_smoke_driver.PlaceSmokeDriver \\"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 322,
+      "text": "ok, msg, _pose = place_smoke_driver.PlaceSmokeDriver \\"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_release_pose_stream.py",
+      "line": 374,
+      "text": "@unittest.skipIf(place_smoke_driver is None, \"driver peers unavailable\")"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 39,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/m3_three_box_driver.py",
+      "line": 57,
+      "text": "from place_smoke_driver import _ign_model_bin, _xyz3  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+      "line": 93,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 1559,
+      "text": "\"F13\", \"typed_driver_adapter\", \"place_smoke_driver\", request_id,"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 1880,
+      "text": "request.source = \"place_smoke_driver\""
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pack_eval_driver.py",
+      "line": 30,
+      "text": "from place_smoke_driver import (  # noqa: E402"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pack_eval_driver.py",
+      "line": 310,
+      "text": "# winner (place_smoke_driver._typed_place_slot); this pre-select"
+    },
+    {
+      "path": "src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py",
+      "line": 35,
+      "text": "\"src/luggage_gazebo/scripts/place_smoke_driver.py\","
+    },
+    {
+      "path": "src/luggage_perception/test/test_release_failure_contract.py",
+      "line": 242,
+      "text": "source=\"place_smoke_driver\")"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/motion/motion_executor.py",
+      "line": 65,
+      "text": "# Timed-path start gate. place_smoke_driver.QP_START_TOLERANCE_RAD must"
+    },
+    {
+      "path": "src/luggage_planning/config/planning_contract/restore_disposition.json",
+      "line": 264,
+      "text": "\"src/luggage_gazebo/scripts/place_smoke_driver.py\": {"
+    },
+    {
+      "path": "src/luggage_planning/test/test_motion_planner_occupancy_scope.py",
+      "line": 31,
+      "text": "import place_smoke_driver as smoke_mod  # noqa: E402"
+    },
+    {
+      "path": "scripts/g3/n3_functional_run.sh",
+      "line": 136,
+      "text": "paths = [\"scripts/pack_eval_driver.py\", \"scripts/place_smoke_driver.py\"]"
+    },
+    {
+      "path": "scripts/g3/n3_structural_run.sh",
+      "line": 136,
+      "text": "paths = [\"scripts/pack_eval_driver.py\", \"scripts/place_smoke_driver.py\"]"
+    },
+    {
+      "path": "scripts/g3/n3_structural_legacy.sh",
+      "line": 136,
+      "text": "paths = [\"scripts/pack_eval_driver.py\", \"scripts/place_smoke_driver.py\"]"
+    },
+    {
+      "path": "research/step-bpp-topk/_artifacts/elfin_ref_56b2a41/src/luggage_planning/luggage_planning/motion_executor.py",
+      "line": 65,
+      "text": "# Timed-path start gate. place_smoke_driver.QP_START_TOLERANCE_RAD must"
+    },
+    {
+      "path": "research/step-bpp-topk/_artifacts/elfin_ref_56b2a41/src/luggage_planning/test/test_motion_planner_occupancy_scope.py",
+      "line": 31,
+      "text": "import place_smoke_driver as smoke_mod  # noqa: E402"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 544,
+      "text": "\"src/luggage_gazebo/scripts/place_smoke_driver.py\","
+    },
+    {
+      "path": "docs/architecture/real_scenario.md",
+      "line": 159,
+      "text": "`src/luggage_gazebo/scripts/place_smoke_driver.py`."
+    },
+    {
+      "path": "docs/plans/PLACEMENT_GRID_LAYOUT_COST_20261023.md",
+      "line": 170,
+      "text": "| luggage_gazebo/scripts/place_smoke_driver.py\u3001pack_eval_driver.py | \u5b8c\u6574\u524d/\u540e\u9644\u7740\u8bf7\u6c42\u5173\u8054\uff1b\u6d88\u8d39\u5177\u540d\u51e0\u4f55\u8bed\u4e49\uff1b\u72ec\u7acb\u8bb0\u5f55attempt_started\u4ee5\u4fee\u6b63\u7ec8\u6b62\u7bb1\u5c11\u8ba1\uff0c\u7981\u6b62\u6539\u53d8stop-on-first-failure |"
+    },
+    {
+      "path": "docs/plans/packing_eval_metrics.md",
+      "line": 178,
+      "text": "| `place_smoke_driver` N=3\uff0c\u56fa\u5b9a\u69fd `[1.5,0,0.655]` | \u7a7a\u7bb1\u80fd\u8fdb\u3001\u80fd\u653e 1 \u53ea carryon | \u591a\u7bb1\u3001\u4e0b\u4e00\u69fd\u3001\u5bb9\u91cf |"
+    },
+    {
+      "path": "docs/plans/packing_eval_metrics.md",
+      "line": 378,
+      "text": "| D2\u2013D6 | \u9a71\u52a8 gz pose \u91c7\u6837\uff08place_smoke_driver \u5df2\u6709 box_gz_before/after \u6a21\u5f0f\uff09 |"
+    }
+  ],
+  "place_only_eval_driver": [
+    {
+      "path": "src/luggage_gazebo/CMakeLists.txt",
+      "line": 24,
+      "text": "scripts/place_only_eval_driver.py"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 9,
+      "text": "- place_only_eval_driver has no import edge anywhere in the package."
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 105,
+      "text": "def test_no_module_imports_place_only_eval_driver(self):"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 108,
+      "text": "r\"(from|import)\\s+place_only_eval_driver\")"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 115,
+      "text": "if name == \"place_only_eval_driver.py\":"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 560,
+      "text": "(\"driver\", \"place_only_eval_driver.py\"),"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 1208,
+      "text": "\"F07\", \"typed_driver_adapter\", \"place_only_eval_driver\","
+    },
+    {
+      "path": "scripts/sim_startup_rehearsal.sh",
+      "line": 27,
+      "text": "pgrep -f 'place_only_eval_driver.py' >/dev/null && return 0"
+    },
+    {
+      "path": "scripts/place_only_run.sh",
+      "line": 121,
+      "text": "setsid ros2 run luggage_gazebo place_only_eval_driver.py \\"
+    },
+    {
+      "path": "scripts/pf_r7_generation3_live.sh",
+      "line": 45,
+      "text": "pgrep -f 'place_only_eval_driver.py' >/dev/null && return 0"
+    },
+    {
+      "path": "scripts/pf_r7_generation5_live.sh",
+      "line": 82,
+      "text": "pgrep -f 'place_only_eval_driver.py' >/dev/null && return 0"
+    },
+    {
+      "path": "scripts/pf_r7_generation4_live.sh",
+      "line": 75,
+      "text": "pgrep -f 'place_only_eval_driver.py' >/dev/null && return 0"
+    },
+    {
+      "path": "scripts/place_only_static_scan.sh",
+      "line": 24,
+      "text": "-e 'place_only_fixture' -e 'place_only_eval_driver' \\"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 541,
+      "text": "\"src/luggage_gazebo/scripts/place_only_eval_driver.py\","
+    },
+    {
+      "path": "docs/architecture/motion_generation_convergence.md",
+      "line": 24,
+      "text": "| place_only_eval_driver | \u65e0 import \u8fb9\uff0cdomain/\u611f\u77e5\u81ea\u9694\u79bb | \u00a77 \u6d4b\u8bd5\u9501\u6b7b |"
+    },
+    {
+      "path": "docs/architecture/motion_generation_convergence.md",
+      "line": 241,
+      "text": "- place_only_eval_driver\uff1a\u65ad\u8a00\u65e0 import \u8fb9\uff08\u6d4b\u8bd5\u9501\uff09\u3002"
+    },
+    {
+      "path": "docs/architecture/real_scenario.md",
+      "line": 119,
+      "text": "measured settled box. `src/luggage_gazebo/scripts/place_only_eval_driver.py`,"
+    }
+  ],
+  "todo3_pick_driver": [
+    {
+      "path": "scripts/todo3_pick_driver.py",
+      "line": 30,
+      "text": "super().__init__(\"todo3_pick_driver\")"
+    }
+  ],
+  "select_place_path_probe": [
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 28,
+      "text": "super().__init__(\"select_place_path_probe\")"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 118,
+      "text": "node = Node(\"select_place_path_probe_v2\")"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 300,
+      "text": "\"scripts/select_place_path_probe.py\","
+    },
+    {
+      "path": "docs/plans/frame_migration_st01_sources.json",
+      "line": 95,
+      "text": "\"path\": \"scripts/select_place_path_probe.py\","
+    },
+    {
+      "path": "docs/plans/frame_migration_st07_g2.md",
+      "line": 235,
+      "text": "`place_selection_client` and `scripts/select_place_path_probe.py --v2`"
+    }
+  ]
+}

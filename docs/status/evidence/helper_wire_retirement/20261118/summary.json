@@ -1,0 +1,1837 @@
+{
+  "scope": "offline cleanup; not a whole-chain execution acceptance",
+  "base_revision": "8ee7de47191c48ba25a67fced7f1d8ca2e9018df",
+  "implementation_head_before_commit": "30a4695a0222a9597a5f874e2dc4954cb7fe5f76",
+  "environment": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "os_release": "PRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"22.04\"\nVERSION=\"22.04.5 LTS (Jammy Jellyfish)\"\nVERSION_CODENAME=jammy\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=jammy\n",
+    "ros": "humble",
+    "pytest_plugins": "autoload disabled for pure offline unit tests after preserving launch_testing collection errors"
+  },
+  "unchanged_existing_test_ids": true,
+  "before_tests": [
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_pick_build_typed_output",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_place_build_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_apply_selected_path_to_v2_rewrites_pose_target",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_adopt_v2_identity_keeps_selected_path",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[12.5]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[90.0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_deleted_entry_points_are_gone",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_deleted_modules_are_gone",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_route_fill_is_the_select_handler",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.BuildBoundaries::test_pick_build_without_pick_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.BuildBoundaries::test_place_build_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.PureTransforms::test_lift_world_point_lifts_along_container_z",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.PureTransforms::test_world_tcp_record_composes_grasp",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_contact_reaches_actual_encoder_and_certification",
+      "state": "passed",
+      "seconds": 0.019
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_missing_selection_never_falls_back_to_center[]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_missing_selection_never_falls_back_to_center[missing]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_altering_box_pose_changes_no_pick_waypoint",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_approach_attach_forbid_ompl_and_require_fraction_one",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_attach_orientation_opposes_candidate_normal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_attach_pose_equals_contact_pose_within_1mm_half_degree",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_flat_top_reduces_to_legacy_tool_down_quaternion",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_motion_directions_parallel_to_candidate_normal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_quaternion_helper_agrees_with_perception",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_retry_reverse_reaches_recorded_approach_at_least_80mm",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_retry_reverse_rejects_too_short_retreat",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_top_surface_valid_zero_candidates_cannot_build",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_default_caps_match_plan",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_five_ranked_outcomes_select_fourth",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_fraction_0p999_is_rejected_against_exact_one",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_frame_mismatch_is_tf_rejection",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_probe_rejections_do_not_consume_attempt_cap",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_rank_order_and_deterministic_tiebreak",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_agreement_with_perception_authority",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_consistent_observation_passes",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_each_mismatch_returns_identity_reason",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_identity_gate_blocks_before_any_waypoint_or_motion",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_stale_stamp_is_rejected",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestContactModelGate::test_contact_model_matches",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestContactModelGate::test_session_refuses_model_mismatch",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_candidate_bounds",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_defaults_are_plan_values",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_fraction_bounds",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_hold_must_fit_inside_deadline",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_non_positive_budgets_fail_closed",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_reverse_floor",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_vacuumless_pick_is_refused",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionSelection::test_session_selects_fourth_of_five",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_candidate_view_roundtrips_back_to_msg",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_pick_build_v2_preserves_measured_candidate_selection",
+      "state": "passed",
+      "seconds": 0.003
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_segment_fraction_roundtrip",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_suction_candidates_roundtrip",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_build_refuses_retired_place_phase",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_driver_wires_session_ports_and_cli",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_executor_refuses_generation_segments",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_motion_planner_serves_probe_service",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestArchitectureIsolation::test_no_ros_imports_no_io_no_time",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_loaded_phase_requires_exact_attached_envelope_and_preserves_other_obstacles",
+      "state": "passed",
+      "seconds": 0.004
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_unloaded_incoming_preserves_physical_resting_dimensions",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[incoming]",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[retry]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[loaded]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_refused_cartesian_never_produces_partial_plan",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_confirmed_attachment_install_does_not_use_inert_legacy_attach_arguments",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_driver_generates_retry_and_loaded_exit_before_joint_execution[False]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_driver_generates_retry_and_loaded_exit_before_joint_execution[True]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_service_pick_keeps_selected_contact_and_omits_unloaded_departure",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_loaded_certificate_binds_single_scene_index_and_existing_support_policy",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[0]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[1]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[2]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[3]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_upright_formula_and_tool_projection_are_grasp_bound",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_tilt_and_rotated_opening_frame_are_not_flattened",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners0-normal0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners1-normal1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners2-normal2]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_ordered_plane_witness_joins_and_constraints_preserve_joint6_winding",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_candidate_failure_expands_instead_of_direct_carry_fallback",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_inside_start_does_not_force_exit_and_reentry",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_normal_halfspace_above_roof_is_not_treated_as_inside",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_independent_plane_fk_witness_rejects_missing_or_wrong_region",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_atlas_cannot_starve_two_endpoint_seed_fallbacks_at_bounded_cap",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_payload_plane_candidates_above_whole_head_projection_use_full_scene_ports",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_source_atlas_resources_resolve_without_ament_fallback",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_source_container_mesh_resolves_without_ament_fallback",
+      "state": "passed",
+      "seconds": 0.004
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_explicit_flat_layout_resource_anchor_is_preserved",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[frame_runtime-true]",
+      "state": "passed",
+      "seconds": 0.015
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[occupancy_backend-grid_g]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_placement-true]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_placement_prior-true]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_planning-false]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[collision_margin_m-nan]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_hardware_packing_composes_one_owner_full_model_and_no_independent_packing_strategy",
+      "state": "passed",
+      "seconds": 0.075
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_diagnostics_launch_has_no_vacuum_map_or_execution_owner",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_driver_polls_readiness_and_defaults_observe_current",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_execution_backend_stays_waypoint_and_forwards_servo_j",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_low_level_owners_remain_independent_switches",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_profile_b_is_site_yaml_not_replay",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_role_switches_gate_perception_and_planning_nodes",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_site_launch_enables_semantic_overlay",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_site_launch_uses_site_poses_and_current_observe",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.MotionExecutorIkFallbackTest::test_cartesian_and_joint_goals_use_rest_to_rest_not_totg",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.MotionExecutorIkFallbackTest::test_pose_target_fails_closed_when_ik_misses",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_plan_only_gates_actual_node_parameters_and_executor_include[true-False-stub-False]",
+      "state": "passed",
+      "seconds": 0.017
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_plan_only_gates_actual_node_parameters_and_executor_include[false-True-hardware-True]",
+      "state": "passed",
+      "seconds": 0.008
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_moveit_configuration_matches_installed_distro[humble-planning_plugin]",
+      "state": "passed",
+      "seconds": 0.008
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_moveit_configuration_matches_installed_distro[jazzy-planning_plugins]",
+      "state": "passed",
+      "seconds": 0.009
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_explicit_manifest_is_passed_to_strict_profile_gate",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-0.01]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-0.05]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-0.01]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-0.05]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[frame_runtime]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[start_planning]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[start_scene]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[use_moveit]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_certifier_receives_exact_planning_model",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_empty_scope_disables_injection",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_list_scope_narrows_back_to_carry_only",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_wildcard_covers_every_segment",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.ReplayCaptureCopyTest::test_capture_artifacts_copied_into_replay",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.ReplayCaptureCopyTest::test_capture_missing_surfaces_in_extras_not_missing",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_current_name_skips_motion_caller_side",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_here_name_is_also_current",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_missing_typed_surface_is_named_refusal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_named_pose_rides_the_v2_helper",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_already_there_inherits_the_still_valid_original_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_already_there_never_mints_a_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_empty_cert_route_freezes_no_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_failure_preserves_flags_and_proofs_nothing",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_success_freezes_the_structured_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_map_stale_exhausts_retries_and_returns_the_reason",
+      "state": "passed",
+      "seconds": 0.201
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_map_stale_retries_after_quiescence",
+      "state": "passed",
+      "seconds": 0.201
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_other_refusals_are_not_retried",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_canonical_order_passes_through_unchanged",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_nameless_message_keeps_raw_order",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_permuted_publisher_order_is_normalized_by_name",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_adoption_does_not_bypass_select",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_off_mode_makes_zero_prior_calls",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_on_mode_adopts_and_narrows_before_grasp",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_post_grasp_attachment_not_overridden",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_timeout_falls_back_by_name",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_wrong_identity_refuses_by_name_without_narrowing",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_diagonal_xy_over_5mm_rejected_even_with_large_z",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_happy_path_declared_state_confirmed",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_large_positive_and_negative_z_are_observation_only",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_no_delete_no_dynamic_spawn_anywhere_in_mode",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_presence_refusal_keeps_entity",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_release_mode_default_is_kinematic",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_set_pose_refusal_is_named_stop",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_world_mismatch_above_5mm_refused",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_single_blip_does_not_publish_loss",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_success_clears_a_previously_published_follow_reason",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_three_consecutive_failures_publish",
+      "state": "passed",
+      "seconds": 0.0
+    }
+  ],
+  "after_tests": [
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_pick_build_typed_output",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_place_build_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_apply_selected_path_to_v2_rewrites_pose_target",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_adopt_v2_identity_keeps_selected_path",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[12.5]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[90.0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_deleted_entry_points_are_gone",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_deleted_modules_are_gone",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.SelectionSurfaceRemoved::test_route_fill_is_the_select_handler",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.BuildBoundaries::test_pick_build_without_pick_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.BuildBoundaries::test_place_build_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.PureTransforms::test_lift_world_point_lifts_along_container_z",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_frame_migration_selector.PureTransforms::test_world_tcp_record_composes_grasp",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_contact_reaches_actual_encoder_and_certification",
+      "state": "passed",
+      "seconds": 0.018
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_missing_selection_never_falls_back_to_center[]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_typed_candidate_pick::test_missing_selection_never_falls_back_to_center[missing]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_altering_box_pose_changes_no_pick_waypoint",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_approach_attach_forbid_ompl_and_require_fraction_one",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_attach_orientation_opposes_candidate_normal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_attach_pose_equals_contact_pose_within_1mm_half_degree",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_flat_top_reduces_to_legacy_tool_down_quaternion",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_motion_directions_parallel_to_candidate_normal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_quaternion_helper_agrees_with_perception",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_retry_reverse_reaches_recorded_approach_at_least_80mm",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_retry_reverse_rejects_too_short_retreat",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateWaypoints::test_top_surface_valid_zero_candidates_cannot_build",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_default_caps_match_plan",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_five_ranked_outcomes_select_fourth",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_fraction_0p999_is_rejected_against_exact_one",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_frame_mismatch_is_tf_rejection",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_probe_rejections_do_not_consume_attempt_cap",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestCandidateSelection::test_rank_order_and_deterministic_tiebreak",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_agreement_with_perception_authority",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_consistent_observation_passes",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_each_mismatch_returns_identity_reason",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_identity_gate_blocks_before_any_waypoint_or_motion",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestIdentityGate::test_stale_stamp_is_rejected",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestContactModelGate::test_contact_model_matches",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestContactModelGate::test_session_refuses_model_mismatch",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_candidate_bounds",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_defaults_are_plan_values",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_fraction_bounds",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_hold_must_fit_inside_deadline",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_non_positive_budgets_fail_closed",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_reverse_floor",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionConfigValidation::test_vacuumless_pick_is_refused",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestSessionSelection::test_session_selects_fourth_of_five",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_candidate_view_roundtrips_back_to_msg",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_pick_build_v2_preserves_measured_candidate_selection",
+      "state": "passed",
+      "seconds": 0.003
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_segment_fraction_roundtrip",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestMessageAdapters::test_suction_candidates_roundtrip",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_build_refuses_retired_place_phase",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_driver_wires_session_ports_and_cli",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_executor_refuses_generation_segments",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestWiring::test_motion_planner_serves_probe_service",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_suction_candidate_planning.TestArchitectureIsolation::test_no_ros_imports_no_io_no_time",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_loaded_phase_requires_exact_attached_envelope_and_preserves_other_obstacles",
+      "state": "passed",
+      "seconds": 0.004
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_unloaded_incoming_preserves_physical_resting_dimensions",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[incoming]",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[retry]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_cartesian_phase_is_timed_checked_and_never_sent_as_pose[loaded]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_refused_cartesian_never_produces_partial_plan",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_confirmed_attachment_install_does_not_use_inert_legacy_attach_arguments",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_driver_generates_retry_and_loaded_exit_before_joint_execution[False]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_driver_generates_retry_and_loaded_exit_before_joint_execution[True]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_service_pick_keeps_selected_contact_and_omits_unloaded_departure",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_isolated_pick_phases::test_loaded_certificate_binds_single_scene_index_and_existing_support_policy",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[0]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[1]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[2]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[3]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_upright_formula_and_tool_projection_are_grasp_bound",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_tilt_and_rotated_opening_frame_are_not_flattened",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners0-normal0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners1-normal1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners2-normal2]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_ordered_plane_witness_joins_and_constraints_preserve_joint6_winding",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_candidate_failure_expands_instead_of_direct_carry_fallback",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_inside_start_does_not_force_exit_and_reentry",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_normal_halfspace_above_roof_is_not_treated_as_inside",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_independent_plane_fk_witness_rejects_missing_or_wrong_region",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_atlas_cannot_starve_two_endpoint_seed_fallbacks_at_bounded_cap",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_aperture_routing::test_payload_plane_candidates_above_whole_head_projection_use_full_scene_ports",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_source_atlas_resources_resolve_without_ament_fallback",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_source_container_mesh_resolves_without_ament_fallback",
+      "state": "passed",
+      "seconds": 0.004
+    },
+    {
+      "id": "src.luggage_planning.test.test_module_layout_paths::test_explicit_flat_layout_resource_anchor_is_preserved",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[frame_runtime-true]",
+      "state": "passed",
+      "seconds": 0.014
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[occupancy_backend-grid_g]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_placement-true]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_placement_prior-true]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[start_planning-false]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_mixed_profile_refuses_before_producing_any_node[collision_margin_m-nan]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_hardware_packing_composes_one_owner_full_model_and_no_independent_packing_strategy",
+      "state": "passed",
+      "seconds": 0.075
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_packing_launch::test_diagnostics_launch_has_no_vacuum_map_or_execution_owner",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_driver_polls_readiness_and_defaults_observe_current",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_execution_backend_stays_waypoint_and_forwards_servo_j",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_low_level_owners_remain_independent_switches",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_profile_b_is_site_yaml_not_replay",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_role_switches_gate_perception_and_planning_nodes",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_site_launch_enables_semantic_overlay",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.HardwarePickLaunchTest::test_site_launch_uses_site_poses_and_current_observe",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.MotionExecutorIkFallbackTest::test_cartesian_and_joint_goals_use_rest_to_rest_not_totg",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_pick_launch.MotionExecutorIkFallbackTest::test_pose_target_fails_closed_when_ik_misses",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_plan_only_gates_actual_node_parameters_and_executor_include[true-False-stub-False]",
+      "state": "passed",
+      "seconds": 0.016
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_plan_only_gates_actual_node_parameters_and_executor_include[false-True-hardware-True]",
+      "state": "passed",
+      "seconds": 0.009
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_moveit_configuration_matches_installed_distro[humble-planning_plugin]",
+      "state": "passed",
+      "seconds": 0.008
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_moveit_configuration_matches_installed_distro[jazzy-planning_plugins]",
+      "state": "passed",
+      "seconds": 0.044
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_explicit_manifest_is_passed_to_strict_profile_gate",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-0.01]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement-0.05]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-0.01]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_placement_launch_starts_required_providers_with_shared_identity[start_placement_prior-0.05]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[frame_runtime]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[start_planning]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[start_scene]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_incomplete_placement_graph_is_rejected_before_identity_build[use_moveit]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_hardware_plan_only_launch::test_certifier_receives_exact_planning_model",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_empty_scope_disables_injection",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_list_scope_narrows_back_to_carry_only",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.OccupancyScopeTest::test_wildcard_covers_every_segment",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.ReplayCaptureCopyTest::test_capture_artifacts_copied_into_replay",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_motion_planner_occupancy_scope.ReplayCaptureCopyTest::test_capture_missing_surfaces_in_extras_not_missing",
+      "state": "passed",
+      "seconds": 0.006
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_current_name_skips_motion_caller_side",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_here_name_is_also_current",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_missing_typed_surface_is_named_refusal",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoObserve::test_named_pose_rides_the_v2_helper",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_already_there_inherits_the_still_valid_original_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_already_there_never_mints_a_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_empty_cert_route_freezes_no_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_failure_preserves_flags_and_proofs_nothing",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestExitToPortalProof::test_success_freezes_the_structured_proof",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_map_stale_exhausts_retries_and_returns_the_reason",
+      "state": "passed",
+      "seconds": 0.201
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_map_stale_retries_after_quiescence",
+      "state": "passed",
+      "seconds": 0.201
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestGotoMapStaleRetry::test_other_refusals_are_not_retried",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_canonical_order_passes_through_unchanged",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_nameless_message_keeps_raw_order",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_goto_robot_pose_v2_driver.TestJointStateIngestionNormalizesOrder::test_permuted_publisher_order_is_normalized_by_name",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_adoption_does_not_bypass_select",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_off_mode_makes_zero_prior_calls",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_on_mode_adopts_and_narrows_before_grasp",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_post_grasp_attachment_not_overridden",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_timeout_falls_back_by_name",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_pack_prior_wiring.PackPriorWiringTest::test_wrong_identity_refuses_by_name_without_narrowing",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_diagonal_xy_over_5mm_rejected_even_with_large_z",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_happy_path_declared_state_confirmed",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_large_positive_and_negative_z_are_observation_only",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_no_delete_no_dynamic_spawn_anywhere_in_mode",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_presence_refusal_keeps_entity",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_release_mode_default_is_kinematic",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_set_pose_refusal_is_named_stop",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.KinematicReleaseTest::test_world_mismatch_above_5mm_refused",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_single_blip_does_not_publish_loss",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_success_clears_a_previously_published_follow_reason",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "src.luggage_gazebo.test.test_kinematic_release.FollowGraceTest::test_three_consecutive_failures_publish",
+      "state": "passed",
+      "seconds": 0.0
+    }
+  ],
+  "after_deployment_cli": [
+    {
+      "id": "scripts.production.test_module_layout::test_cleanup_removes_only_relocated_files_and_is_repeatable",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "scripts.production.test_module_layout::test_incomplete_migration_preserves_previous_install[source_missing]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "scripts.production.test_module_layout::test_incomplete_migration_preserves_previous_install[install_missing]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "scripts.production.test_module_layout::test_incomplete_migration_preserves_previous_install[old_source_restored]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "scripts.production.test_module_layout::test_invalid_module_path_refuses_before_filesystem_mutation",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_production_install::test_import_matching_source",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_production_install::test_actual_import_outside_selected_prefix",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_production_install::test_stale_installed_module",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_production_install::test_missing_module",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "src.luggage_planning.test.test_production_install::test_executable_missing_not_executable_stale_and_matching",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "scripts.test_retired_wire_tools::test_retired_cli_refuses_without_loading_ros[no_args-todo3_pick_driver.py]",
+      "state": "passed",
+      "seconds": 0.009
+    },
+    {
+      "id": "scripts.test_retired_wire_tools::test_retired_cli_refuses_without_loading_ros[no_args-select_place_path_probe.py]",
+      "state": "passed",
+      "seconds": 0.01
+    },
+    {
+      "id": "scripts.test_retired_wire_tools::test_retired_cli_refuses_without_loading_ros[v2-todo3_pick_driver.py]",
+      "state": "passed",
+      "seconds": 0.009
+    },
+    {
+      "id": "scripts.test_retired_wire_tools::test_retired_cli_refuses_without_loading_ros[v2-select_place_path_probe.py]",
+      "state": "passed",
+      "seconds": 0.009
+    }
+  ],
+  "installed_behavior": [
+    {
+      "id": "test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[0]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[1]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[2]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "test_aperture_routing::test_offset_box_region_and_exact_plane_for_four_headings[3]",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "test_aperture_routing::test_upright_formula_and_tool_projection_are_grasp_bound",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_tilt_and_rotated_opening_frame_are_not_flattened",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners0-normal0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners1-normal1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_invalid_aperture_never_generates_waypoints[corners2-normal2]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_ordered_plane_witness_joins_and_constraints_preserve_joint6_winding",
+      "state": "passed",
+      "seconds": 0.04
+    },
+    {
+      "id": "test_aperture_routing::test_candidate_failure_expands_instead_of_direct_carry_fallback",
+      "state": "passed",
+      "seconds": 0.003
+    },
+    {
+      "id": "test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs0]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_deadline_and_cancel_do_not_start_native_work[kwargs1]",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_inside_start_does_not_force_exit_and_reentry",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_normal_halfspace_above_roof_is_not_treated_as_inside",
+      "state": "passed",
+      "seconds": 0.002
+    },
+    {
+      "id": "test_aperture_routing::test_independent_plane_fk_witness_rejects_missing_or_wrong_region",
+      "state": "passed",
+      "seconds": 0.014
+    },
+    {
+      "id": "test_aperture_routing::test_atlas_cannot_starve_two_endpoint_seed_fallbacks_at_bounded_cap",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_aperture_routing::test_payload_plane_candidates_above_whole_head_projection_use_full_scene_ports",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "test_st09_typed_build::test_pick_build_typed_output",
+      "state": "passed",
+      "seconds": 0.015
+    },
+    {
+      "id": "test_st09_typed_build::test_place_build_refuses_named",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_st09_typed_build::test_apply_selected_path_to_v2_rewrites_pose_target",
+      "state": "passed",
+      "seconds": 0.001
+    },
+    {
+      "id": "test_st09_typed_build::test_adopt_v2_identity_keeps_selected_path",
+      "state": "passed",
+      "seconds": 0.0
+    },
+    {
+      "id": "test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[12.5]",
+      "state": "passed",
+      "seconds": 0.005
+    },
+    {
+      "id": "test_st09_typed_build::test_handle_plan_v2_forwards_live_joints_and_execution_timeout[90.0]",
+      "state": "passed",
+      "seconds": 0.0
+    }
+  ],
+  "archive_hashes_match": true,
+  "remaining_place_service_ast_identical": true,
+  "source_inputs": 667,
+  "source_drift": [
+    {
+      "path": "src/luggage_planning/luggage_planning/joint_operation/aperture_tool_geometry.py",
+      "before": "1301df9c1101ec940b93b262fad021de42c6a1cd1c6f58c6a4d2325a4ac3cff8",
+      "after": "9fa326d228d1d956f9b65e6aac6df5af06e5b4b4770aec0ad3b2adf3775de8b5"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "before": "bdb2d52451e3bfddecabadbfd2aa3b087c2b91652793d4b41f6eb123aa10072a",
+      "after": "31442f3f0168c806947291b76273c54953a56d1a00be8fee0b892a74f3fa5b10"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "before": "04e8d03936023965eb975d2c389ba450c0cb96d512eaf82efb9c5eed78817db4",
+      "after": "3a2bf0208bfd3ae43e7ae9a4dc6536cb8fbefbe5f0940aa4441158013d1c52bc"
+    }
+  ],
+  "shared_install_files": 9313,
+  "shared_install_drift": [],
+  "private_install_checks": 261,
+  "private_install_passed": true,
+  "private_paths": {
+    "work": "/tmp/elfin-helper-retirement-20261118-r_xo_f0v",
+    "prefix": "/tmp/elfin-helper-retirement-20261118-r_xo_f0v/install",
+    "build": "/tmp/elfin-helper-retirement-20261118-r_xo_f0v/build"
+  },
+  "build_scope": "fresh luggage_planning C++/ament install; unchanged dependencies copied with hashes",
+  "capture_complete": true,
+  "replay_possible": true,
+  "nodes_started": 0,
+  "teardown": "not_needed",
+  "not_evaluated": [
+    "whole-chain runtime/simulation/hardware execution",
+    "new frame geometric/runtime recertification",
+    "full native dependency rebuild",
+    "unknown external users outside this repository"
+  ],
+  "frame_baseline_pass": false,
+  "frame_baseline_exit": 1,
+  "frame_offline_cases_passed": 50,
+  "frame_missing_sources_preexisting": true,
+  "frame_inventory_unchanged": true,
+  "preserved_dirty_source_inputs": 10
+}

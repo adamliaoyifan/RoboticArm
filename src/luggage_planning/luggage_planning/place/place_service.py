@@ -357,58 +357,6 @@ def fill_select_response_route(message, response, producer,
     return response
 
 
-def _copy_segments(segments):
-    copied = []
-    for seg in segments:
-        ros = MotionSegment()
-        ros.name = str(seg.name)
-        ros.type = str(seg.type)
-        ros.keep_tool_down = bool(seg.keep_tool_down)
-        ros.keep_camera_down = bool(seg.keep_camera_down)
-        ros.allow_ompl_fallback = bool(seg.allow_ompl_fallback)
-        ros.lock_wrist = bool(seg.lock_wrist)
-        pose = seg.target_pose
-        ros.target_pose.position.x = float(pose.position.x)
-        ros.target_pose.position.y = float(pose.position.y)
-        ros.target_pose.position.z = float(pose.position.z)
-        ros.target_pose.orientation.x = float(pose.orientation.x)
-        ros.target_pose.orientation.y = float(pose.orientation.y)
-        ros.target_pose.orientation.z = float(pose.orientation.z)
-        ros.target_pose.orientation.w = float(pose.orientation.w)
-        copied.append(ros)
-    return copied
-
-
-def _build_motion_messages(segments, identity):
-    """Encode each generated leg, preserving its target, waypoints and policy."""
-    from luggage_planning.motion.motion_frame_adapters import message_from_admitted
-    from luggage_planning.motion.motion_frame_contracts import TARGET_LINK, ExecutionContext
-    boundary = BoundaryContext(
-        interface_id="F15", producer="waypoint_generator", consumer="motion_executor",
-        request_id=identity["request_id"], scene_revision=identity["scene_revision"],
-        frame_id="world", reference="suction_contact_frame", time_basis=identity["time_basis"])
-    context = ExecutionContext(boundary, TARGET_LINK, "world")
-
-    def pose_record(pose):
-        return dict(contract_version=2, kind="pose", frame_id="world", length_unit="m",
-                    request_id=identity["request_id"], scene_revision=identity["scene_revision"],
-                    stamp_ns=identity["stamp_ns"], time_basis=identity["time_basis"],
-                    reference="suction_contact_frame", orientation_semantics="tool_quaternion",
-                    position=[pose.position.x, pose.position.y, pose.position.z],
-                    quaternion_xyzw=[pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
-
-    return [message_from_admitted(dict(
-        contract_version=2, request_id=identity["request_id"], scene_revision=identity["scene_revision"],
-        stamp_ns=identity["stamp_ns"], time_basis=identity["time_basis"], name=segment.name,
-        segment_type=segment.type, target_link=TARGET_LINK, policy_valid=True,
-        keep_tool_down=segment.keep_tool_down, keep_camera_down=segment.keep_camera_down,
-        lock_wrist=segment.lock_wrist, allow_ompl_fallback=segment.allow_ompl_fallback,
-        required_cartesian_fraction=segment.required_cartesian_fraction,
-        target_pose=pose_record(segment.target_pose),
-        waypoints=[pose_record(pose) for pose in segment.waypoints], joint_trajectory=None), context)
-        for segment in segments]
-
-
 def handle_build_v2(request, response, pick=None, pick_encoder=None):
     phase = str(request.phase or "")
     try:

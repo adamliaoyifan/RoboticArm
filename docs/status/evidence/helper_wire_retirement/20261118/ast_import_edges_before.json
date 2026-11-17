@@ -1,0 +1,187 @@
+[
+  {
+    "consumer": "src/luggage_gazebo/test/test_payload_attachment_gate.py",
+    "line": 22,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_release_dwell.py",
+    "line": 24,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_kinematic_release.py",
+    "line": 29,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_legacy_locks.py",
+    "line": 24,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_retreat_start_contract.py",
+    "line": 18,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_joint_ring_horizon.py",
+    "line": 20,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_home_arm_containment.py",
+    "line": 28,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_home_arm_containment.py",
+    "line": 193,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_leg_admission_none.py",
+    "line": 22,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+    "line": 115,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+    "line": 150,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+    "line": 164,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+    "line": 177,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_prior_cycle_binding.py",
+    "line": 188,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_transit_capture_exit.py",
+    "line": 9,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_goto_robot_pose_v2_driver.py",
+    "line": 25,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_goto_robot_pose_v2_driver.py",
+    "line": 26,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 25,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 30,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 36,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 80,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 96,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_graph_diagnostics.py",
+    "line": 119,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_pack_prior_wiring.py",
+    "line": 27,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_handoff_driver_gate.py",
+    "line": 28,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/test/test_release_pose_stream.py",
+    "line": 25,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+    "line": 39,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/m3_three_box_driver.py",
+    "line": 57,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+    "line": 63,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+    "line": 93,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+    "line": 104,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+    "line": 1004,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/cargo_map_integrate_eval_driver.py",
+    "line": 872,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+    "line": 98,
+    "module": "pick_retreat_eval_driver"
+  },
+  {
+    "consumer": "src/luggage_gazebo/scripts/pack_eval_driver.py",
+    "line": 30,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "src/luggage_planning/test/test_motion_planner_occupancy_scope.py",
+    "line": 31,
+    "module": "place_smoke_driver"
+  },
+  {
+    "consumer": "research/step-bpp-topk/_artifacts/elfin_ref_56b2a41/src/luggage_planning/test/test_motion_planner_occupancy_scope.py",
+    "line": 31,
+    "module": "place_smoke_driver"
+  }
+]

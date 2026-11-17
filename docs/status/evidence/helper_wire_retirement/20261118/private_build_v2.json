@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "python3",
+    "docs/status/evidence/helper_wire_retirement/20261118/private_build_v2.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-17T16:24:51.769357+00:00",
+  "elapsed_seconds": 14.864405336789787,
+  "exit_code": 0,
+  "stdout": "docs/status/evidence/helper_wire_retirement/20261118/private_build_v2.log",
+  "thread_limits": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}
