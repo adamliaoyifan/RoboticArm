@@ -1,0 +1,1620 @@
+commit b6b6336fc8c4655babc382d346f21cc58b171fbe
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Wed Sep 30 21:56:44 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Wed Sep 30 21:56:44 2026 +0800
+
+    fix(st09): harden runtime identity and typed motion release boundaries
+
+diff --git a/docs/architecture/frame_contracts.md b/docs/architecture/frame_contracts.md
+index 6cd9ff17..acc4f9a1 100644
+--- a/docs/architecture/frame_contracts.md
++++ b/docs/architecture/frame_contracts.md
+@@ -265,11 +265,24 @@ identity records. Sim and hardware launch profiles share that resolver.
+ `runtime_readiness.ReadinessGate` is a ROS-free consumer admission primitive:
+ missing peers/endpoint graphs disable admission; restart, changed identity,
+ expired lease, duplicate provider or mixed type revoke readiness. A v1 request
+-cannot pass this primitive. It does not itself collect process reports, wrap
++cannot pass this primitive. Heartbeat metadata and readiness are excluded from
++immutable fingerprints. A heartbeat arriving after a lease gap revokes admission
++even if no request was made during the gap. Explicit `readmit` increments the
++admission generation and requires fresh reports; old request tokens remain
++invalid. This operation does not authorize a cycle or release carried payload.
++
++`runtime_manifest` defines `luggage.runtime_manifest/2`: exact registered types,
++provider/client ownership, process configuration and artifact pins. Application
++artifacts must resolve under the isolated install; explicitly labelled and pinned
++system artifacts resolve under the configured ROS root. Standard interfaces retain
++their exact standard types. `RuntimeIdentityV2` reports local loaded provenance;
++its steady-clock publisher runs at 4 Hz regardless of readiness or simulation
++clock progress. It does not itself collect process reports, wrap
+ production entrypoints, or prove runtime adoption. F21 remains pending until
+ those integrations have real graph evidence.
+ 
+-`luggage_gazebo.frame_dump` defines `luggage.frame_dump/2`. It joins pose/surface
++`luggage_description.frame_dump` (with a compatibility import at
++`luggage_gazebo.frame_dump`) defines `luggage.frame_dump/2`. It joins pose/surface
+ identities to independently supplied consumer expectations, stores body X/Y/Z
+ sizes and a world transform snapshot, preserves exact acquisition nanoseconds
+ and unknown cells, and distinguishes `measured` from `gt_reference`. Writes are
+diff --git a/docs/architecture/frame_interfaces.json b/docs/architecture/frame_interfaces.json
+index ea49fcf9..2785e574 100644
+--- a/docs/architecture/frame_interfaces.json
++++ b/docs/architecture/frame_interfaces.json
+@@ -13,7 +13,9 @@
+       "target": "shared full pose transforms; scene identity; explicit horizontal-container gate",
+       "sources": [
+         "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+-        "src/luggage_description/scripts/container_tf_publisher"
++        "src/luggage_description/scripts/container_tf_publisher",
++        "src/luggage_description/luggage_description/scene_tf_publisher.py",
++        "src/luggage_planning/luggage_planning/scene_box_v2.py"
+       ],
+       "checks": [
+         "translate_rotate90",
+@@ -187,7 +189,7 @@
+         "translate_rotate180"
+       ],
+       "migration_state": "verified",
+-      "runtime_evidence": "docs/status/evidence/frame_migration/ST07-repair-20260930/runtime_F08.json"
++      "runtime_evidence": "docs/status/evidence/frame_migration/ST09-continuation-dev/runtime_F08.json"
+     },
+     {
+       "id": "F09",
+@@ -245,7 +247,8 @@
+         "src/luggage_planning/luggage_planning/waypoint_generator.py",
+         "src/luggage_planning/scripts/waypoint_generator_node.py",
+         "src/luggage_msgs/srv/BuildMotionSequenceV2.srv",
+-        "src/luggage_planning/luggage_planning/place_tcp.py"
++        "src/luggage_planning/luggage_planning/place_tcp.py",
++        "src/luggage_planning/luggage_planning/place_service.py"
+       ],
+       "checks": [
+         "offcenter_grasp",
+@@ -254,7 +257,7 @@
+         "normal_not_translated"
+       ],
+       "migration_state": "verified",
+-      "runtime_evidence": "docs/status/evidence/frame_migration/ST07-repair-20260930/runtime_F11.json"
++      "runtime_evidence": "docs/status/evidence/frame_migration/ST09-continuation-dev/runtime_F11.json"
+     },
+     {
+       "id": "F12",
+@@ -307,7 +310,7 @@
+         "tool_pi_distinct"
+       ],
+       "migration_state": "verified",
+-      "runtime_evidence": "docs/status/evidence/frame_migration/ST07-repair-20260930/runtime_F13.json"
++      "runtime_evidence": "docs/status/evidence/frame_migration/ST09-continuation-dev/runtime_F13.json"
+     },
+     {
+       "id": "F14",
+@@ -379,7 +382,7 @@
+         "zero_quaternion"
+       ],
+       "migration_state": "verified",
+-      "runtime_evidence": "docs/status/evidence/frame_migration/ST08-20260930/runtime_F15.json"
++      "runtime_evidence": "docs/status/evidence/frame_migration/ST09-continuation-dev/runtime_F15.json"
+     },
+     {
+       "id": "F16",
+@@ -452,7 +455,7 @@
+         "tool_sign_equivalent"
+       ],
+       "migration_state": "verified",
+-      "runtime_evidence": "docs/status/evidence/frame_migration/ST08-20260930/runtime_F18.json"
++      "runtime_evidence": "docs/status/evidence/frame_migration/ST09-continuation-dev/runtime_F18.json"
+     },
+     {
+       "id": "F19",
+@@ -509,7 +512,15 @@
+       "sources": [
+         "src/luggage_planning/launch/hardware_pick.launch.py",
+         "src/luggage_gazebo/launch/sim_world.launch.py",
+-        "src/luggage_planning/scripts/hardware_pick_driver.py"
++        "src/luggage_planning/scripts/hardware_pick_driver.py",
++        "src/luggage_description/luggage_description/runtime_manifest.py",
++        "src/luggage_description/luggage_description/runtime_profile.py",
++        "src/luggage_description/luggage_description/runtime_readiness.py",
++        "src/luggage_description/luggage_description/ros_frame_bindings/runtime.py",
++        "src/luggage_msgs/msg/RuntimeIdentityV2.msg",
++        "src/luggage_msgs/msg/RuntimeEndpointV2.msg",
++        "src/luggage_msgs/msg/RuntimeArtifactV2.msg",
++        "src/luggage_msgs/msg/RuntimePackageV2.msg"
+       ],
+       "checks": [
+         "old_version",
+@@ -555,7 +566,9 @@
+       "sources": [
+         "src/luggage_gazebo/luggage_gazebo/place_gt_dump.py",
+         "src/luggage_gazebo/scripts/scene_viz_node.py",
+-        "src/luggage_packing/luggage_packing/free_space_model.py"
++        "src/luggage_packing/luggage_packing/free_space_model.py",
++        "src/luggage_description/luggage_description/frame_dump.py",
++        "src/luggage_gazebo/luggage_gazebo/frame_dump.py"
+       ],
+       "checks": [
+         "surface_relative_datum",
+diff --git a/scripts/frame_migration_st09_verify.py b/scripts/frame_migration_st09_verify.py
+index fbbc522c..579f15ad 100755
+--- a/scripts/frame_migration_st09_verify.py
++++ b/scripts/frame_migration_st09_verify.py
+@@ -11,6 +11,21 @@ import subprocess
+ import time
+ 
+ 
++def verification_outcome(commands, missing):
++    """Execution/assertion failures take precedence over incomplete coverage.
++
++    Only the migration checker's documented exit 2 means incomplete migration;
++    pytest exit 2, timeout and every other nonzero command remain failures.
++    """
++    incomplete = [entry["name"] for entry in commands
++                  if entry["name"] == "checker-migration" and entry.get("exit_code") == 2]
++    failed = [entry["name"] for entry in commands
++              if entry.get("exit_code") != 0 and entry["name"] not in incomplete]
++    if failed:
++        return "fail", failed
++    return ("not_evaluated" if missing or incomplete else "pass"), failed
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("mode", choices=("offline", "graph", "rehearsal", "all"))
+@@ -74,9 +89,13 @@ def main():
+             manifest["missing"].append("production consumer identity enforcement and sim/deploy graph harness: three healthy startups and all fault cases")
+         if args.mode in ("rehearsal", "all"):
+             manifest["missing"].append("immutable wired candidate and executable frozen capture configuration required before Gazebo rehearsal")
+-        failed = [entry["name"] for entry in manifest["commands"] if entry.get("exit_code") != 0]
+-        manifest["failed_commands"] = failed
+-        manifest["status"] = "not_evaluated" if manifest["missing"] else "fail" if failed else "pass"
++        manifest["status"], manifest["failed_commands"] = verification_outcome(
++            manifest["commands"], manifest["missing"])
++    except Exception as error:
++        import traceback
++        manifest["status"] = "fail"
++        manifest["execution_error"] = str(error)
++        (out / "execution-error.log").write_text(traceback.format_exc())
+     finally:
+         manifest["elapsed_seconds"] = time.monotonic() - started
+         manifest["completed_at"] = datetime.now(timezone.utc).isoformat()
+@@ -85,7 +104,7 @@ def main():
+                                  for path in sorted(out.rglob("*")) if path.is_file() and path.name != "manifest.json"]
+         save()
+     print(json.dumps(dict(status=manifest["status"], missing=manifest["missing"], output=str(out))))
+-    return 0 if manifest["status"] == "pass" else 2
++    return {"pass": 0, "fail": 1, "not_evaluated": 2}[manifest["status"]]
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/src/luggage_description/luggage_description/frame_dump.py b/src/luggage_description/luggage_description/frame_dump.py
+new file mode 100644
+index 00000000..2994ecc7
+--- /dev/null
++++ b/src/luggage_description/luggage_description/frame_dump.py
+@@ -0,0 +1,112 @@
++"""Explicit, lossless frame dump v2. Measured input and GT never share a record.
++
++Legacy surface adapter ``surface_floor_relative_v1`` only accepts an explicitly
++labelled container_link grid whose heights are relative to the supplied floor.
++It does not infer a datum from numeric magnitudes or recognize arbitrary dumps.
++"""
++from copy import deepcopy
++import json
++
++from luggage_description.frame_contracts import (
++    ContractError, finite_number, validate_pose, validate_surface, vector,
++)
++from luggage_description.frame_transforms import transform_pose
++
++SCHEMA = "luggage.frame_dump/2"
++
++
++def fail(code, field, expected, actual):
++    raise ContractError(code, field, expected, actual)
++
++
++def validate_dump(dump, *, scene_revision, geometry_hash, request_id, map_revision):
++    if not isinstance(dump, dict) or dump.get("schema") != SCHEMA:
++        fail("UNKNOWN_DUMP_SCHEMA", "schema", SCHEMA, dump.get("schema") if isinstance(dump, dict) else None)
++    required = {"schema", "contract_version", "record_kind", "request_id", "scene_revision",
++                "geometry_hash", "map_revision", "pose_profile", "pose", "body_dimensions_m",
++                "surface", "transform_snapshot", "provenance"}
++    if set(dump) != required:
++        fail("DUMP_FIELD_MISMATCH", "fields", sorted(required), sorted(dump))
++    expected = dict(contract_version=2, scene_revision=scene_revision,
++                    geometry_hash=geometry_hash, request_id=request_id, map_revision=map_revision)
++    for key, value in expected.items():
++        if value is None or value == "":
++            fail("MISSING_IDENTITY", key, "consumer identity", value)
++        if type(dump[key]) is not type(value) or dump[key] != value:
++            fail("DUMP_IDENTITY_MISMATCH", key, value, dump[key])
++    if dump["record_kind"] not in ("measured", "gt_reference"):
++        fail("DUMP_RECORD_KIND", "record_kind", "measured/gt_reference", dump["record_kind"])
++    pose = dump["pose"]
++    validate_pose(pose, dump["pose_profile"], scene_revision)
++    if pose["request_id"] != request_id:
++        fail("DUMP_IDENTITY_MISMATCH", "pose.request_id", request_id, pose["request_id"])
++    size = vector(dump["body_dimensions_m"], 3, "body_dimensions_m")
++    if any(d <= 0 for d in size):
++        fail("INVALID_DIMENSIONS", "body_dimensions_m", "positive body X/Y/Z", size)
++    if dump["surface"] is not None:
++        validate_surface(dump["surface"], scene_revision, geometry_hash, map_revision)
++        if dump["surface"]["request_id"] != request_id:
++            fail("DUMP_IDENTITY_MISMATCH", "surface.request_id", request_id, dump["surface"]["request_id"])
++    transform = dump["transform_snapshot"]
++    transformed = transform_pose(pose, transform)
++    if transformed["frame_id"] != "world":
++        fail("FRAME_CONTRACT_MISMATCH", "transform.target_frame", "world", transformed["frame_id"])
++    if not isinstance(dump["provenance"], dict) or not dump["provenance"]:
++        fail("MISSING_PROVENANCE", "provenance", "nonempty mapping", dump["provenance"])
++    return deepcopy(dump)
++
++
++def read_dump(path, **expected):
++    with open(path, encoding="utf-8") as stream:
++        return validate_dump(json.load(stream), **expected)
++
++
++def write_dump(path, dump, **expected):
++    validated = validate_dump(dump, **expected)
++    # Exclusive create: preserved failure input must never be overwritten.
++    with open(path, "x", encoding="utf-8") as stream:
++        json.dump(validated, stream, sort_keys=True, allow_nan=False)
++        stream.write("\n")
++
++
++def world_marker_payload(dump, **expected):
++    dump = validate_dump(dump, **expected)
++    world = transform_pose(dump["pose"], dump["transform_snapshot"])
++    if world["reference"] != "box_center":
++        fail("POSE_REFERENCE_MISMATCH", "reference", "box_center", world["reference"])
++    return {"frame_id": "world", "stamp_ns": world["stamp_ns"],
++            "request_id": world["request_id"], "position": world["position"],
++            "quaternion_xyzw": world["quaternion_xyzw"],
++            "scale_xyz": dump["body_dimensions_m"], "record_kind": dump["record_kind"]}
++
++
++def adapt_legacy_surface(record, *, source_format, frame_id, height_datum,
++                         floor_z_container, ceiling_z_container, identity):
++    if source_format != "surface_floor_relative_v1":
++        fail("UNKNOWN_LEGACY_FORMAT", "source_format", "surface_floor_relative_v1", source_format)
++    if frame_id != "container_link" or height_datum != "floor_relative":
++        fail("LEGACY_DATUM_CONFLICT", "frame/datum", "container_link/floor_relative", [frame_id, height_datum])
++    for key, expected in (("frame_id", frame_id), ("height_datum", height_datum)):
++        if key in record and record[key] != expected:
++            fail("LEGACY_DATUM_CONFLICT", key, expected, record[key])
++    floor = finite_number(floor_z_container, "floor_z_container")
++    heights = record["height"]
++    states = record["state"]
++    confidence = record["confidence"]
++    tops = []
++    for row, state_row in zip(heights, states):
++        if len(row) != len(state_row):
++            fail("INVALID_GRID", "height/state", "same shape", [row, state_row])
++        tops.append([None if state == "unknown" and height is None else
++                     finite_number(height, "legacy.height") + floor
++                     for height, state in zip(row, state_row)])
++    if len(heights) != len(states):
++        fail("INVALID_GRID", "height/state", "same shape", [len(heights), len(states)])
++    surface = dict(identity, contract_version=2, kind="surface", frame_id="container_link",
++                   length_unit="m", height_datum="container_origin",
++                   floor_z_container=floor, ceiling_z_container=ceiling_z_container,
++                   origin_xy_container=deepcopy(record["origin_xy_container"]),
++                   resolution_m=record["resolution_m"], surface_z_container=tops,
++                   state=deepcopy(states), confidence=deepcopy(confidence))
++    validate_surface(surface, identity["scene_revision"], identity["geometry_hash"], identity["map_revision"])
++    return surface
+diff --git a/src/luggage_description/luggage_description/ros_frame_bindings/runtime.py b/src/luggage_description/luggage_description/ros_frame_bindings/runtime.py
+new file mode 100644
+index 00000000..f584948f
+--- /dev/null
++++ b/src/luggage_description/luggage_description/ros_frame_bindings/runtime.py
+@@ -0,0 +1,107 @@
++"""RuntimeIdentityV2 wire binding and non-authorizing heartbeat publisher."""
++import json
++from copy import deepcopy
++
++from luggage_msgs.msg import RuntimeArtifactV2, RuntimeEndpointV2, RuntimeIdentityV2, RuntimePackageV2
++from luggage_description.runtime_profile import canonical_hash, reject, validate_identity
++from luggage_description.runtime_manifest import HEARTBEAT_PERIOD_SECONDS
++from .identity import require_message
++
++TOPIC = "/frame_contracts/v2/runtime_identity"
++SCALAR_IDENTITY_FIELDS = (
++    "scene_revision", "calibration_revision", "urdf_sha256", "srdf_sha256",
++    "tool_link", "geometry_hash", "atlas_sha256", "atlas_certification_sha256",
++)
++
++
++def report_to_message(report, endpoint_registry, *, sequence=0, readiness_code="MISSING_PEER"):
++    identity = validate_identity(report["identity"])
++    if report.get("contract_digest") != canonical_hash(identity):
++        reject("PEER_IDENTITY_MISMATCH", "contract_digest", canonical_hash(identity), report.get("contract_digest"))
++    message = RuntimeIdentityV2()
++    message.contract_version = 2
++    message.peer = report["peer"]
++    message.incarnation = report["incarnation"]
++    message.contract_digest = report["contract_digest"]
++    for field in SCALAR_IDENTITY_FIELDS:
++        setattr(message, field, identity[field])
++    message.joint_names = identity["joint_names"]
++    for name, type_name in identity["endpoints"].items():
++        endpoint = endpoint_registry[name]
++        if endpoint["type"] != type_name:
++            reject("ENDPOINT_TYPE_MISMATCH", name, type_name, endpoint["type"])
++        message.endpoints.append(RuntimeEndpointV2(
++            name=name, type_name=type_name, providers=([endpoint["provider"]] if isinstance(endpoint["provider"], str) else endpoint["provider"]), clients=endpoint["clients"]))
++    message.resolved_config_json = json.dumps(report["resolved_config"], sort_keys=True, allow_nan=False)
++    message.artifacts = [RuntimeArtifactV2(kind=item["kind"], origin=item["origin"],
++                                         path=item["path"], sha256=item["sha256"])
++                         for item in report["artifacts"]]
++    for name, entry in report["package_prefixes"].items():
++        if isinstance(entry, str):
++            entry = {"path": entry, "origin": "application"}
++        message.package_prefixes.append(RuntimePackageV2(name=name, origin=entry["origin"], prefix=entry["path"]))
++    message.heartbeat_sequence = sequence
++    message.ready = readiness_code == "READY"
++    message.readiness_code = readiness_code
++    return message
++
++
++def report_from_message(message, endpoint_registry):
++    require_message(message, RuntimeIdentityV2)
++    identity = {field: getattr(message, field) for field in SCALAR_IDENTITY_FIELDS}
++    endpoints = {}
++    for item in message.endpoints:
++        if item.name in endpoints:
++            reject("DUPLICATE_PROVIDER", "endpoint", "unique endpoint", item.name)
++        endpoints[item.name] = dict(type=item.type_name, provider=list(item.providers), clients=list(item.clients))
++    normalized_registry = {
++        name: dict(entry, provider=([entry["provider"]] if isinstance(entry["provider"], str)
++                                   else list(entry["provider"])))
++        for name, entry in endpoint_registry.items()}
++    if endpoints != normalized_registry:
++        reject("ENDPOINT_PROVIDER_MISMATCH", "registry", endpoint_registry, endpoints)
++    identity.update(contract_version=int(message.contract_version), joint_names=list(message.joint_names),
++                    endpoints={name: entry["type"] for name, entry in endpoints.items()})
++    validate_identity(identity)
++    prefixes = {}
++    for item in message.package_prefixes:
++        if item.name in prefixes:
++            reject("INVALID_PROCESS_REPORT", "package_prefixes", "unique package", item.name)
++        prefixes[item.name] = dict(origin=item.origin, path=item.prefix)
++    try:
++        config = json.loads(message.resolved_config_json)
++    except (ValueError, TypeError):
++        reject("INVALID_PROCESS_REPORT", "resolved_config", "JSON mapping", message.resolved_config_json)
++    if not isinstance(config, dict) or not config:
++        reject("INVALID_PROCESS_REPORT", "resolved_config", "nonempty mapping", config)
++    return dict(peer=message.peer, incarnation=message.incarnation, identity=identity,
++                contract_digest=message.contract_digest, resolved_config=config,
++                artifacts=[dict(kind=item.kind, origin=item.origin, path=item.path, sha256=item.sha256)
++                           for item in message.artifacts], package_prefixes=prefixes,
++                heartbeat_sequence=int(message.heartbeat_sequence),
++                readiness={"ready": message.ready, "code": message.readiness_code})
++
++
++class RuntimeHeartbeat:
++    """Advertise measured identity before readiness; never grant operator start.
++
++    The caller supplies collect_report's locally measured result. Use a steady
++    timer so paused simulation time cannot conceal a dead process lease.
++    """
++    def __init__(self, node, report, endpoint_registry, readiness):
++        from rclpy.clock import Clock, ClockType
++        from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
++        self.report = deepcopy(report)
++        self.registry = deepcopy(endpoint_registry)
++        self.readiness = readiness
++        self.sequence = 0
++        self.publisher = node.create_publisher(RuntimeIdentityV2, TOPIC, QoSProfile(
++            depth=100, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE))
++        self.timer = node.create_timer(HEARTBEAT_PERIOD_SECONDS, self.publish,
++                                       clock=Clock(clock_type=ClockType.STEADY_TIME))
++        self.publish()
++
++    def publish(self):
++        self.publisher.publish(report_to_message(self.report, self.registry,
++            sequence=self.sequence, readiness_code=self.readiness()))
++        self.sequence += 1
+diff --git a/src/luggage_description/luggage_description/runtime_manifest.py b/src/luggage_description/luggage_description/runtime_manifest.py
+new file mode 100644
+index 00000000..261f70c0
+--- /dev/null
++++ b/src/luggage_description/luggage_description/runtime_manifest.py
+@@ -0,0 +1,163 @@
++"""Versioned runtime intent and measured local provenance, without ROS imports.
++
++Manifest expectations are build inputs. Reports must be collected from loaded
++modules and resolved configuration, never manufactured from those expectations.
++"""
++from copy import deepcopy
++from pathlib import Path
++import uuid
++
++from .runtime_profile import canonical_hash, reject, sha256_file, validate_identity
++
++SCHEMA = "luggage.runtime_manifest/2"
++HEARTBEAT_PERIOD_SECONDS = 0.25
++REPORT_IDENTITY_FIELDS = (
++    "peer", "incarnation", "identity", "contract_digest", "resolved_config",
++    "artifacts", "package_prefixes",
++)
++
++# Standard interfaces retain their standard types. Application boundaries are
++# explicitly enumerated; a V2 suffix alone is not evidence of migration.
++APPLICATION_TYPES = frozenset(
++    "luggage_msgs/" + kind + "/" + name
++    for kind, names in (
++        ("srv", ("ComputePlacementV2", "SelectPlacePathV2", "BuildMotionSequenceV2",
++                 "ProbeMotionSegmentV2", "AddSceneBoxV2", "RemoveSceneBoxV2",
++                 "VacuumCommandV2", "AddPlacedBoxV2", "RemovePlacedBoxV2",
++                 "SyncStaticSceneV2", "SetPlaceSupportTouchV2", "ResetCargoMapV2",
++                 "IntegrateCargoViewV2", "ValidatePoseV2")),
++        ("action", ("PlanMotionV2", "GoToRobotPoseV2")),
++        ("msg", ("SurfaceContractV2", "RuntimeIdentityV2")),
++    ) for name in names
++)
++STANDARD_TYPES = frozenset((
++    "tf2_msgs/msg/TFMessage", "sensor_msgs/msg/JointState",
++    "sensor_msgs/msg/Image", "sensor_msgs/msg/CameraInfo",
++    "sensor_msgs/msg/PointCloud2", "rosgraph_msgs/msg/Clock",
++    "moveit_msgs/srv/GetPositionFK", "moveit_msgs/srv/GetPositionIK",
++    "moveit_msgs/srv/GetPlanningScene", "moveit_msgs/srv/ApplyPlanningScene",
++    "moveit_msgs/action/MoveGroup", "moveit_msgs/action/ExecuteTrajectory",
++    "control_msgs/action/FollowJointTrajectory",
++    "controller_manager_msgs/srv/ListControllers",
++))
++
++
++def validate_endpoint_type(name, type_name):
++    if (not isinstance(name, str) or not name.startswith("/")
++            or not isinstance(type_name, str)
++            or type_name not in APPLICATION_TYPES | STANDARD_TYPES):
++        reject("ENDPOINT_TYPE_MISMATCH", str(name), "registered exact interface type", type_name)
++
++
++def identity_fingerprint(report):
++    """Readiness and heartbeat clocks are mutable, not process identity."""
++    return canonical_hash({key: report.get(key) for key in REPORT_IDENTITY_FIELDS})
++
++
++def validate_manifest(manifest):
++    if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA:
++        reject("UNKNOWN_RUNTIME_SCHEMA", "schema", SCHEMA,
++               manifest.get("schema") if isinstance(manifest, dict) else None)
++    required = {"schema", "identity", "endpoints", "processes", "install_root", "system_root"}
++    if set(manifest) != required:
++        reject("RUNTIME_FIELD_MISMATCH", "fields", sorted(required), sorted(manifest))
++    identity = validate_identity(manifest["identity"])
++    for root in ("install_root", "system_root"):
++        if not isinstance(manifest[root], str) or not Path(manifest[root]).is_absolute():
++            reject("WRONG_OVERLAY", root, "absolute root", manifest[root])
++    processes = manifest["processes"]
++    if not isinstance(processes, dict) or not processes:
++        reject("MISSING_PROCESS_PROVENANCE", "processes", "nonempty mapping", processes)
++    endpoints = manifest["endpoints"]
++    if not isinstance(endpoints, dict) or set(endpoints) != set(identity["endpoints"]):
++        reject("ENDPOINT_TYPE_MISMATCH", "endpoints", identity["endpoints"], endpoints)
++    for name, endpoint in endpoints.items():
++        if not isinstance(endpoint, dict) or set(endpoint) != {"type", "provider", "clients"}:
++            reject("INVALID_ENDPOINT_REGISTRY", name, "type/provider/clients", endpoint)
++        if endpoint["type"] != identity["endpoints"][name]:
++            reject("ENDPOINT_TYPE_MISMATCH", name, identity["endpoints"][name], endpoint["type"])
++        clients = endpoint["clients"]
++        providers = endpoint["provider"]
++        providers = [providers] if isinstance(providers, str) else providers
++        if (not isinstance(providers, list) or not providers
++                or any(not isinstance(provider, str) or provider not in processes for provider in providers)
++                or len(set(providers)) != len(providers) or not isinstance(clients, list)
++                or not clients or any(not isinstance(client, str) or client not in processes for client in clients)
++                or len(set(clients)) != len(clients)):
++            reject("INVALID_ENDPOINT_OWNERSHIP", name, "known provider and unique clients", endpoint)
++    for peer, expected in processes.items():
++        if (not isinstance(peer, str) or not peer.strip() or not isinstance(expected, dict)
++                or set(expected) != {"resolved_config", "artifacts", "package_prefixes"}
++                or not all(expected.values())
++                or not isinstance(expected["resolved_config"], dict)):
++            reject("MISSING_PROCESS_PROVENANCE", peer, "config/artifacts/prefixes", expected)
++        validate_artifact_locations(expected, manifest["install_root"], manifest["system_root"])
++    result = deepcopy(manifest)
++    for expected in result["processes"].values():
++        expected["package_prefixes"] = canonical_prefixes(expected["package_prefixes"])
++    return result
++
++
++def canonical_prefixes(prefixes):
++    return {name: (dict(origin="application", path=entry) if isinstance(entry, str)
++                   else deepcopy(entry)) for name, entry in prefixes.items()}
++
++
++def validate_artifact_locations(report, install_root, system_root=None):
++    """System paths are allowed only for explicitly labelled pinned dependencies."""
++    roots = {"application": Path(install_root).resolve()}
++    if system_root:
++        roots["system"] = Path(system_root).resolve()
++    kinds = set()
++    artifacts = report.get("artifacts")
++    if not isinstance(artifacts, list) or not artifacts:
++        reject("MISSING_PROCESS_PROVENANCE", "artifacts", "nonempty list", artifacts)
++    paths = set()
++    for artifact in artifacts:
++        if not isinstance(artifact, dict) or not isinstance(artifact.get("path"), str):
++            reject("INVALID_PROCESS_REPORT", "artifact", "mapping with path", artifact)
++        path = Path(artifact["path"])
++        root = roots.get(artifact.get("origin", "application"))
++        if not path.is_absolute() or root is None or not path.resolve().is_relative_to(root):
++            reject("WRONG_OVERLAY", "path", str(root), str(path))
++        if str(path.resolve()) in paths:
++            reject("INVALID_PROCESS_REPORT", "artifacts", "unique paths", str(path))
++        paths.add(str(path.resolve()))
++        digest = artifact.get("sha256")
++        if (not isinstance(digest, str) or len(digest) != 64
++                or any(c not in "0123456789abcdef" for c in digest)):
++            reject("MISSING_PROCESS_PROVENANCE", "sha256", "SHA256", digest)
++        kinds.add(artifact.get("kind"))
++    if not {"module", "generated_message", "type_support"}.issubset(kinds):
++        reject("MISSING_PROCESS_PROVENANCE", "artifact kinds", "module/message/type_support", sorted(str(kind) for kind in kinds))
++    prefixes = report.get("package_prefixes")
++    if not isinstance(prefixes, dict) or not prefixes:
++        reject("MISSING_PROCESS_PROVENANCE", "package_prefixes", "nonempty mapping", prefixes)
++    for package, entry in prefixes.items():
++        # String prefixes are application-only for the existing primitive API.
++        origin, prefix = (entry.get("origin"), entry.get("path")) if isinstance(entry, dict) else ("application", entry)
++        root = roots.get(origin)
++        if (not isinstance(prefix, str) or not Path(prefix).is_absolute()
++                or root is None or not Path(prefix).resolve().is_relative_to(root)):
++            reject("WRONG_OVERLAY", package, str(root), prefix)
++
++
++def collect_report(peer, identity, resolved_config, modules, package_prefixes, *, incarnation=None):
++    """Hash actual imported module files (module, kind, origin triples).
++
++    The node supplies its own resolved settings and ament-resolved prefixes.
++    No manifest artifact path or expected digest is accepted by this function.
++    Reuse the returned report for heartbeats, keeping the incarnation stable.
++    """
++    artifacts = []
++    for module, kind, origin in modules:
++        path = getattr(module, "__file__", None)
++        if not path:
++            reject("MISSING_PROCESS_PROVENANCE", "module.__file__", "loaded file", path)
++        path = str(Path(path).resolve(strict=True))
++        artifacts.append(dict(kind=kind, origin=origin, path=path, sha256=sha256_file(path)))
++    local_identity = validate_identity(identity)
++    return dict(peer=peer, incarnation=incarnation or str(uuid.uuid4()),
++                identity=local_identity, contract_digest=canonical_hash(local_identity),
++                resolved_config=deepcopy(resolved_config), artifacts=artifacts,
++                package_prefixes=canonical_prefixes(package_prefixes))
+diff --git a/src/luggage_description/luggage_description/runtime_profile.py b/src/luggage_description/luggage_description/runtime_profile.py
+index f4abddb0..831bb5a8 100644
+--- a/src/luggage_description/luggage_description/runtime_profile.py
++++ b/src/luggage_description/luggage_description/runtime_profile.py
+@@ -102,9 +102,7 @@ def validate_identity(identity):
+     endpoints = identity["endpoints"]
+     if not isinstance(endpoints, dict):
+         reject("ENDPOINT_TYPE_MISMATCH", "endpoints", "endpoint/type mapping", endpoints)
++    from .runtime_manifest import validate_endpoint_type
+     for name, message_type in endpoints.items():
+-        if (not isinstance(name, str) or not name.startswith("/")
+-                or not isinstance(message_type, str) or "/" not in message_type
+-                or not message_type.endswith("V2")):
+-            reject("ENDPOINT_TYPE_MISMATCH", str(name), "absolute endpoint with v2 type", message_type)
++        validate_endpoint_type(name, message_type)
+     return deepcopy(identity)
+diff --git a/src/luggage_description/luggage_description/runtime_readiness.py b/src/luggage_description/luggage_description/runtime_readiness.py
+index a0cf3fe2..2472bc6e 100644
+--- a/src/luggage_description/luggage_description/runtime_readiness.py
++++ b/src/luggage_description/luggage_description/runtime_readiness.py
+@@ -10,12 +10,17 @@ import math
+ from pathlib import Path
+ 
+ from .runtime_profile import IDENTITY_FIELDS, canonical_hash, reject, validate_identity
++from .runtime_manifest import identity_fingerprint, validate_artifact_locations, validate_manifest
+ 
+ 
+ class ReadinessGate:
+     def __init__(self, expected_identity, peers, install_root, lease_seconds=2.0,
+-                 clock=time.monotonic):
++                 clock=time.monotonic, manifest=None):
+         self.identity = validate_identity(expected_identity)
++        self.manifest = validate_manifest(manifest) if manifest is not None else None
++        if self.manifest and self.manifest["identity"] != self.identity:
++            reject("PEER_IDENTITY_MISMATCH", "manifest.identity", self.identity, self.manifest["identity"])
++        self.generation = 1
+         if (not isinstance(peers, (list, tuple)) or not peers
+                 or any(not isinstance(peer, str) or not peer.strip() for peer in peers)
+                 or len(peers) != len(set(peers))):
+@@ -25,6 +30,10 @@ class ReadinessGate:
+             reject("INVALID_LEASE", "lease_seconds", "positive", lease_seconds)
+         self.peers = tuple(peers)
+         self.install_root = Path(install_root).resolve()
++        if self.manifest and Path(self.manifest["install_root"]).resolve() != self.install_root:
++            reject("WRONG_OVERLAY", "install_root", self.manifest["install_root"], str(self.install_root))
++        if self.manifest and not set(peers).issubset(self.manifest["processes"]):
++            reject("INVALID_PEER_SET", "peers", sorted(self.manifest["processes"]), peers)
+         self.lease_seconds = lease_seconds
+         self.clock = clock
+         self.reports = {}
+@@ -58,24 +67,23 @@ class ReadinessGate:
+                                        ("artifacts", list), ("package_prefixes", dict)):
+                 if not isinstance(report[key], expected_type):
+                     reject("INVALID_PROCESS_REPORT", key, expected_type.__name__, type(report[key]).__name__)
+-            kinds = set()
+-            for artifact in report["artifacts"]:
+-                if not isinstance(artifact, dict) or not isinstance(artifact.get("path"), str):
+-                    reject("INVALID_PROCESS_REPORT", "artifact", "mapping with path", artifact)
+-                path = Path(artifact["path"]).resolve()
+-                if not path.is_relative_to(self.install_root):
+-                    reject("WRONG_OVERLAY", "path", str(self.install_root), str(path))
+-                digest = artifact.get("sha256", "")
+-                if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+-                    reject("MISSING_PROCESS_PROVENANCE", "sha256", "SHA256", digest)
+-                kinds.add(artifact.get("kind"))
+-            if not {"module", "generated_message", "type_support"}.issubset(kinds):
+-                reject("MISSING_PROCESS_PROVENANCE", "artifact kinds", "module/message/type_support", sorted(kinds))
+-            for prefix in report["package_prefixes"].values():
+-                if not Path(prefix).resolve().is_relative_to(self.install_root):
+-                    reject("WRONG_OVERLAY", "package_prefix", str(self.install_root), prefix)
++            validate_artifact_locations(
++                report, self.install_root,
++                self.manifest["system_root"] if self.manifest else None)
++            if self.manifest:
++                if report.get("contract_digest") != canonical_hash(self.identity):
++                    reject("PEER_IDENTITY_MISMATCH", "contract_digest", canonical_hash(self.identity), report.get("contract_digest"))
++                expected = self.manifest["processes"][peer]
++                for field in ("resolved_config", "artifacts", "package_prefixes"):
++                    if report[field] != expected[field]:
++                        reject("STALE_PROCESS_ARTIFACT" if field == "artifacts" else "PEER_IDENTITY_MISMATCH",
++                               field, expected[field], report[field])
+             prior = self.reports.get(peer)
+-            fingerprint = canonical_hash(report)
++            # Detect expiration before updating received: a late heartbeat must
++            # not conceal a lease gap between request acceptance and effects.
++            if prior and self.clock() - prior["received"] > self.lease_seconds:
++                reject("PEER_LEASE_EXPIRED", peer, "unbroken lease", self.clock() - prior["received"])
++            fingerprint = identity_fingerprint(report)
+             if prior and prior["fingerprint"] != fingerprint:
+                 code = ("PEER_RESTART" if prior["report"]["incarnation"] != report["incarnation"]
+                         else "PEER_IDENTITY_CHANGED")
+@@ -102,14 +110,33 @@ class ReadinessGate:
+             return self._transition("MISSING_ENDPOINT_GRAPH")
+         for endpoint, expected_type in self.identity["endpoints"].items():
+             actual = providers.get(endpoint, [])
+-            if len(actual) > 1:
+-                self.revoked = "DUPLICATE_PROVIDER"
+-                return self._transition(self.revoked)
+-            if not actual:
+-                return self._transition("MISSING_ENDPOINT")
+-            if actual[0] != expected_type:
+-                self.revoked = "ENDPOINT_TYPE_MISMATCH"
+-                return self._transition(self.revoked)
++            if self.manifest:
++                registered = self.manifest["endpoints"][endpoint]
++                owners = registered["provider"]
++                owners = [owners] if isinstance(owners, str) else owners
++                seen = []
++                for provider in actual:
++                    if not isinstance(provider, dict) or provider.get("peer") not in owners:
++                        self.revoked = "ENDPOINT_PROVIDER_MISMATCH"
++                        return self._transition(self.revoked)
++                    if provider["peer"] in seen:
++                        self.revoked = "DUPLICATE_PROVIDER"
++                        return self._transition(self.revoked)
++                    seen.append(provider["peer"])
++                    if provider.get("type") != expected_type:
++                        self.revoked = "ENDPOINT_TYPE_MISMATCH"
++                        return self._transition(self.revoked)
++                if set(seen) != set(owners):
++                    return self._transition("MISSING_ENDPOINT")
++            else:
++                if len(actual) > 1:
++                    self.revoked = "DUPLICATE_PROVIDER"
++                    return self._transition(self.revoked)
++                if not actual:
++                    return self._transition("MISSING_ENDPOINT")
++                if actual[0] != expected_type:
++                    self.revoked = "ENDPOINT_TYPE_MISMATCH"
++                    return self._transition(self.revoked)
+         return self._transition("READY")
+ 
+     def require_ready(self, providers, wire_version=2):
+@@ -118,3 +145,40 @@ class ReadinessGate:
+         reason = self.reason(providers)
+         if reason != "READY":
+             reject(reason, "readiness", "READY", reason)
++
++    def readmit(self):
++        """Explicit recovery invalidates every token and requires fresh reports.
++
++        This resets only readiness. Operator authorization and carry recovery
++        belong to the caller and are never granted by this operation.
++        """
++        self.generation += 1
++        self.reports.clear()
++        self.revoked = None
++        self._transition("MISSING_PEER")
++        return self.generation
++
++    def admit(self, providers, request_id, *, endpoint=None, client=None):
++        if not isinstance(request_id, str) or not request_id.strip():
++            reject("MISSING_IDENTITY", "request_id", "nonempty request", request_id)
++        self.require_ready(providers)
++        if self.manifest:
++            registered = self.manifest["endpoints"].get(endpoint)
++            if not registered or client not in registered["clients"]:
++                reject("ENDPOINT_CLIENT_MISMATCH", "client", endpoint, client)
++        return {"generation": self.generation, "request_id": request_id,
++                "endpoint": endpoint, "client": client,
++                "peers": {peer: value["fingerprint"] for peer, value in self.reports.items()}}
++
++    def require_admission(self, admission, providers, request_id):
++        """Recheck at the effect boundary, after any asynchronous work."""
++        self.require_ready(providers)
++        if (not isinstance(admission, dict)
++                or admission.get("generation") != self.generation
++                or admission.get("request_id") != request_id
++                or admission.get("peers") != {peer: value["fingerprint"] for peer, value in self.reports.items()}):
++            reject("ADMISSION_REVOKED", "admission", "current request and generation", admission)
++        if self.manifest:
++            registered = self.manifest["endpoints"].get(admission.get("endpoint"))
++            if not registered or admission.get("client") not in registered["clients"]:
++                reject("ENDPOINT_CLIENT_MISMATCH", "client", "permitted client", admission.get("client"))
+diff --git a/src/luggage_description/test/test_runtime_identity_wire.py b/src/luggage_description/test/test_runtime_identity_wire.py
+new file mode 100644
+index 00000000..77be2700
+--- /dev/null
++++ b/src/luggage_description/test/test_runtime_identity_wire.py
+@@ -0,0 +1,73 @@
++"""Runtime reports roundtrip actual generated ROS messages."""
++from types import SimpleNamespace
++from rclpy.serialization import serialize_message, deserialize_message
++from luggage_msgs.msg import RuntimeIdentityV2
++from luggage_description.runtime_manifest import collect_report, identity_fingerprint
++from luggage_description.ros_frame_bindings.runtime import report_to_message, report_from_message
++
++
++def test_wire_preserves_local_identity(tmp_path):
++    identity = dict(contract_version=2, scene_revision="scene", calibration_revision="cal",
++                    urdf_sha256="a"*64, srdf_sha256="b"*64, tool_link="tool", joint_names=["j2", "j1"],
++                    geometry_hash="hull", atlas_sha256="c"*64, atlas_certification_sha256="d"*64,
++                    endpoints={"/tf": "tf2_msgs/msg/TFMessage"})
++    registry = {"/tf": {"type": "tf2_msgs/msg/TFMessage", "provider": "scene", "clients": ["motion"]}}
++    modules = []
++    for kind in ("module", "generated_message", "type_support"):
++        path = tmp_path/kind
++        path.write_text(kind)
++        modules.append((SimpleNamespace(__file__=str(path)), kind, "application"))
++    report = collect_report("scene", identity, {"use_sim_time": True}, modules, {"scene": str(tmp_path)})
++    first = report_to_message(report, registry)
++    decoded = report_from_message(deserialize_message(serialize_message(first), RuntimeIdentityV2), registry)
++    assert identity_fingerprint(decoded) == identity_fingerprint(report)
++    next_message = report_to_message(report, registry, sequence=9007199254740993, readiness_code="READY")
++    decoded_next = report_from_message(deserialize_message(serialize_message(next_message), RuntimeIdentityV2), registry)
++    assert identity_fingerprint(decoded_next) == identity_fingerprint(decoded)
++    assert decoded_next["heartbeat_sequence"] == 9007199254740993
++    assert decoded_next["readiness"]["ready"]
++
++
++def test_heartbeat_runs_with_paused_sim_clock(tmp_path):
++    import time
++    import rclpy
++    from rclpy.node import Node
++    from rclpy.parameter import Parameter
++    from rclpy.executors import SingleThreadedExecutor
++    from luggage_description.ros_frame_bindings.runtime import RuntimeHeartbeat, TOPIC
++    identity = dict(contract_version=2, scene_revision="scene", calibration_revision="cal",
++                    urdf_sha256="a"*64, srdf_sha256="b"*64, tool_link="tool", joint_names=["j1"],
++                    geometry_hash="hull", atlas_sha256="c"*64, atlas_certification_sha256="d"*64,
++                    endpoints={"/tf": "tf2_msgs/msg/TFMessage"})
++    registry = {"/tf": {"type": "tf2_msgs/msg/TFMessage", "provider": "scene", "clients": ["motion"]}}
++    modules = []
++    for kind in ("module", "generated_message", "type_support"):
++        path = tmp_path/kind
++        path.write_text(kind)
++        modules.append((SimpleNamespace(__file__=str(path)), kind, "application"))
++    report = collect_report("scene", identity, {"use_sim_time": True}, modules, {"scene": str(tmp_path)})
++    rclpy.init()
++    node = Node("st09_heartbeat_test", parameter_overrides=[Parameter("use_sim_time", value=True)])
++    executor = SingleThreadedExecutor()
++    executor.add_node(node)
++    received = []
++    subscription = node.create_subscription(RuntimeIdentityV2, TOPIC, received.append, 100)
++    heartbeat = RuntimeHeartbeat(node, report, registry, lambda: "MISSING_PEER")
++    try:
++        assert heartbeat.timer.timer_period_ns == 250_000_000
++        deadline = time.monotonic()+3.0
++        while len(received) < 5 and time.monotonic() < deadline:
++            executor.spin_once(timeout_sec=0.05)
++        assert len(received) >= 5
++        assert node.get_clock().now().nanoseconds == 0
++        assert all(not msg.ready for msg in received)
++        assert len({msg.incarnation for msg in received}) == 1
++        assert len({msg.heartbeat_sequence for msg in received}) == len(received)
++        assert len({identity_fingerprint(report_from_message(msg, registry)) for msg in received}) == 1
++    finally:
++        node.destroy_timer(heartbeat.timer)
++        node.destroy_subscription(subscription)
++        executor.remove_node(node)
++        executor.shutdown()
++        node.destroy_node()
++        rclpy.shutdown()
+diff --git a/src/luggage_description/test/test_runtime_readiness.py b/src/luggage_description/test/test_runtime_readiness.py
+new file mode 100644
+index 00000000..1f024488
+--- /dev/null
++++ b/src/luggage_description/test/test_runtime_readiness.py
+@@ -0,0 +1,129 @@
++"""Behavioral lease/admission/provenance regressions; no ROS or Gazebo needed."""
++from copy import deepcopy
++from types import SimpleNamespace
++
++import pytest
++
++from luggage_description.frame_contracts import ContractError
++from luggage_description.runtime_profile import validate_identity, canonical_hash
++from luggage_description.runtime_manifest import collect_report, validate_manifest, SCHEMA
++from luggage_description.runtime_readiness import ReadinessGate
++
++
++def identity():
++    return dict(contract_version=2, scene_revision="scene", calibration_revision="cal",
++                urdf_sha256="a"*64, srdf_sha256="b"*64, tool_link="tool",
++                joint_names=["j1"], geometry_hash="hull", atlas_sha256="c"*64,
++                atlas_certification_sha256="d"*64,
++                endpoints={"/motion": "luggage_msgs/action/PlanMotionV2"})
++
++
++@pytest.fixture
++def runtime(tmp_path):
++    root = tmp_path / "install"
++    system = tmp_path / "ros"
++    root.mkdir(); system.mkdir()
++    modules = []
++    for kind, origin, directory in (("module", "application", root),
++                                    ("generated_message", "application", root),
++                                    ("type_support", "system", system)):
++        path = directory / kind
++        path.write_text(kind)
++        modules.append((SimpleNamespace(__file__=str(path)), kind, origin))
++    report = collect_report("motion", identity(), {"speed": 1}, modules,
++                            {"app": str(root), "ros": {"origin": "system", "path": str(system)}})
++    expected = {key: deepcopy(report[key]) for key in ("resolved_config", "artifacts", "package_prefixes")}
++    manifest = dict(schema=SCHEMA, identity=identity(), install_root=str(root), system_root=str(system),
++                    processes={"motion": expected}, endpoints={"/motion": {
++                        "type": identity()["endpoints"]["/motion"], "provider": "motion", "clients": ["motion"]}})
++    now = [0.0]
++    gate = ReadinessGate(identity(), ["motion"], root, clock=lambda: now[0], manifest=manifest)
++    providers = {"/motion": [{"peer": "motion", "type": identity()["endpoints"]["/motion"]}]}
++    return gate, report, providers, now, manifest
++
++
++def test_standard_interface_registry():
++    record = identity()
++    record["endpoints"]["/tf"] = "tf2_msgs/msg/TFMessage"
++    assert validate_identity(record) == record
++    record["endpoints"]["/tf"] = "anything/msg/UnregisteredV2"
++    with pytest.raises(ContractError, match="ENDPOINT_TYPE_MISMATCH"):
++        validate_identity(record)
++
++
++def test_mutable_heartbeats_and_explicit_readmission(runtime):
++    gate, report, providers, now, _ = runtime
++    gate.observe(report)
++    token = gate.admit(providers, "request", endpoint="/motion", client="motion")
++    now[0] = 1
++    report.update(heartbeat_stamp_ns=1234, readiness={"state": "READY"})
++    gate.observe(report)
++    gate.require_admission(token, providers, "request")
++    now[0] = 4
++    with pytest.raises(ContractError, match="PEER_LEASE_EXPIRED"):
++        gate.observe(report)
++    effects = []
++    with pytest.raises(ContractError):
++        gate.require_admission(token, providers, "request")
++        effects.append("motion")
++    gate.readmit()
++    gate.observe(report)
++    with pytest.raises(ContractError, match="ADMISSION_REVOKED"):
++        gate.require_admission(token, providers, "request")
++        effects.append("motion")
++    assert effects == []
++    fresh = gate.admit(providers, "new", endpoint="/motion", client="motion")
++    gate.require_admission(fresh, providers, "new")
++
++
++@pytest.mark.parametrize("fault,code", [
++    ("artifact", "STALE_PROCESS_ARTIFACT"), ("overlay", "WRONG_OVERLAY"),
++    ("digest", "PEER_IDENTITY_MISMATCH"), ("restart", "PEER_RESTART"),
++    ("provider", "ENDPOINT_PROVIDER_MISMATCH"), ("client", "ENDPOINT_CLIENT_MISMATCH"),
++    ("duplicate", "DUPLICATE_PROVIDER"), ("type", "ENDPOINT_TYPE_MISMATCH")])
++def test_faults_have_zero_effects(runtime, fault, code):
++    gate, report, providers, now, _ = runtime
++    gate.observe(report)
++    token = gate.admit(providers, "r", endpoint="/motion", client="motion")
++    effects = []
++    with pytest.raises(ContractError, match=code):
++        if fault == "artifact": report["artifacts"][0]["sha256"] = "f"*64
++        if fault == "overlay": report["artifacts"][0]["path"] = "/wrong/module"
++        if fault == "digest": report["contract_digest"] = "f"*64
++        if fault == "restart": report["incarnation"] = "new"
++        gate.observe(report)
++        if fault == "provider": providers["/motion"][0]["peer"] = "impostor"
++        if fault == "duplicate": providers["/motion"] *= 2
++        if fault == "type": providers["/motion"][0]["type"] = "luggage_msgs/action/PlanMotion"
++        if fault == "client": gate.admit(providers, "r", endpoint="/motion", client="impostor")
++        gate.require_admission(token, providers, "r")
++        effects.append("motion")
++    assert effects == []
++
++
++def test_manifest_unknown_and_local_hash(runtime):
++    gate, report, _, _, manifest = runtime
++    report["artifacts"][0]["sha256"] = canonical_hash("expected value")
++    with pytest.raises(ContractError, match="STALE_PROCESS_ARTIFACT"):
++        gate.observe(report)
++    manifest["unknown"] = 1
++    with pytest.raises(ContractError, match="RUNTIME_FIELD_MISMATCH"):
++        validate_manifest(manifest)
++
++
++def test_explicit_shared_tf_providers(runtime):
++    gate, report, _, _, manifest = runtime
++    manifest["processes"]["robot_state"] = deepcopy(manifest["processes"]["motion"])
++    manifest["identity"]["endpoints"] = {"/tf": "tf2_msgs/msg/TFMessage"}
++    manifest["endpoints"] = {"/tf": dict(type="tf2_msgs/msg/TFMessage", provider=["motion", "robot_state"], clients=["motion"])}
++    gate = ReadinessGate(manifest["identity"], ["motion", "robot_state"], manifest["install_root"], manifest=manifest)
++    report["identity"] = manifest["identity"]
++    report["contract_digest"] = canonical_hash(manifest["identity"])
++    gate.observe(report)
++    report["peer"] = "robot_state"
++    gate.observe(report)
++    providers = {"/tf": [dict(peer=peer, type="tf2_msgs/msg/TFMessage") for peer in ["motion", "robot_state"]]}
++    gate.require_ready(providers)
++    providers["/tf"].append(providers["/tf"][0])
++    with pytest.raises(ContractError, match="DUPLICATE_PROVIDER"):
++        gate.require_ready(providers)
+diff --git a/src/luggage_gazebo/luggage_gazebo/frame_dump.py b/src/luggage_gazebo/luggage_gazebo/frame_dump.py
+index 2994ecc7..891b847e 100644
+--- a/src/luggage_gazebo/luggage_gazebo/frame_dump.py
++++ b/src/luggage_gazebo/luggage_gazebo/frame_dump.py
+@@ -1,112 +1,8 @@
+-"""Explicit, lossless frame dump v2. Measured input and GT never share a record.
+-
+-Legacy surface adapter ``surface_floor_relative_v1`` only accepts an explicitly
+-labelled container_link grid whose heights are relative to the supplied floor.
+-It does not infer a datum from numeric magnitudes or recognize arbitrary dumps.
+-"""
+-from copy import deepcopy
+-import json
+-
+-from luggage_description.frame_contracts import (
+-    ContractError, finite_number, validate_pose, validate_surface, vector,
++"""Compatibility import; the ROS-free dump contract belongs to description."""
++from luggage_description.frame_dump import (
++    SCHEMA, adapt_legacy_surface, fail, read_dump, validate_dump,
++    world_marker_payload, write_dump,
+ )
+-from luggage_description.frame_transforms import transform_pose
+-
+-SCHEMA = "luggage.frame_dump/2"
+-
+-
+-def fail(code, field, expected, actual):
+-    raise ContractError(code, field, expected, actual)
+-
+-
+-def validate_dump(dump, *, scene_revision, geometry_hash, request_id, map_revision):
+-    if not isinstance(dump, dict) or dump.get("schema") != SCHEMA:
+-        fail("UNKNOWN_DUMP_SCHEMA", "schema", SCHEMA, dump.get("schema") if isinstance(dump, dict) else None)
+-    required = {"schema", "contract_version", "record_kind", "request_id", "scene_revision",
+-                "geometry_hash", "map_revision", "pose_profile", "pose", "body_dimensions_m",
+-                "surface", "transform_snapshot", "provenance"}
+-    if set(dump) != required:
+-        fail("DUMP_FIELD_MISMATCH", "fields", sorted(required), sorted(dump))
+-    expected = dict(contract_version=2, scene_revision=scene_revision,
+-                    geometry_hash=geometry_hash, request_id=request_id, map_revision=map_revision)
+-    for key, value in expected.items():
+-        if value is None or value == "":
+-            fail("MISSING_IDENTITY", key, "consumer identity", value)
+-        if type(dump[key]) is not type(value) or dump[key] != value:
+-            fail("DUMP_IDENTITY_MISMATCH", key, value, dump[key])
+-    if dump["record_kind"] not in ("measured", "gt_reference"):
+-        fail("DUMP_RECORD_KIND", "record_kind", "measured/gt_reference", dump["record_kind"])
+-    pose = dump["pose"]
+-    validate_pose(pose, dump["pose_profile"], scene_revision)
+-    if pose["request_id"] != request_id:
+-        fail("DUMP_IDENTITY_MISMATCH", "pose.request_id", request_id, pose["request_id"])
+-    size = vector(dump["body_dimensions_m"], 3, "body_dimensions_m")
+-    if any(d <= 0 for d in size):
+-        fail("INVALID_DIMENSIONS", "body_dimensions_m", "positive body X/Y/Z", size)
+-    if dump["surface"] is not None:
+-        validate_surface(dump["surface"], scene_revision, geometry_hash, map_revision)
+-        if dump["surface"]["request_id"] != request_id:
+-            fail("DUMP_IDENTITY_MISMATCH", "surface.request_id", request_id, dump["surface"]["request_id"])
+-    transform = dump["transform_snapshot"]
+-    transformed = transform_pose(pose, transform)
+-    if transformed["frame_id"] != "world":
+-        fail("FRAME_CONTRACT_MISMATCH", "transform.target_frame", "world", transformed["frame_id"])
+-    if not isinstance(dump["provenance"], dict) or not dump["provenance"]:
+-        fail("MISSING_PROVENANCE", "provenance", "nonempty mapping", dump["provenance"])
+-    return deepcopy(dump)
+-
+-
+-def read_dump(path, **expected):
+-    with open(path, encoding="utf-8") as stream:
+-        return validate_dump(json.load(stream), **expected)
+-
+-
+-def write_dump(path, dump, **expected):
+-    validated = validate_dump(dump, **expected)
+-    # Exclusive create: preserved failure input must never be overwritten.
+-    with open(path, "x", encoding="utf-8") as stream:
+-        json.dump(validated, stream, sort_keys=True, allow_nan=False)
+-        stream.write("\n")
+-
+-
+-def world_marker_payload(dump, **expected):
+-    dump = validate_dump(dump, **expected)
+-    world = transform_pose(dump["pose"], dump["transform_snapshot"])
+-    if world["reference"] != "box_center":
+-        fail("POSE_REFERENCE_MISMATCH", "reference", "box_center", world["reference"])
+-    return {"frame_id": "world", "stamp_ns": world["stamp_ns"],
+-            "request_id": world["request_id"], "position": world["position"],
+-            "quaternion_xyzw": world["quaternion_xyzw"],
+-            "scale_xyz": dump["body_dimensions_m"], "record_kind": dump["record_kind"]}
+-
+ 
+-def adapt_legacy_surface(record, *, source_format, frame_id, height_datum,
+-                         floor_z_container, ceiling_z_container, identity):
+-    if source_format != "surface_floor_relative_v1":
+-        fail("UNKNOWN_LEGACY_FORMAT", "source_format", "surface_floor_relative_v1", source_format)
+-    if frame_id != "container_link" or height_datum != "floor_relative":
+-        fail("LEGACY_DATUM_CONFLICT", "frame/datum", "container_link/floor_relative", [frame_id, height_datum])
+-    for key, expected in (("frame_id", frame_id), ("height_datum", height_datum)):
+-        if key in record and record[key] != expected:
+-            fail("LEGACY_DATUM_CONFLICT", key, expected, record[key])
+-    floor = finite_number(floor_z_container, "floor_z_container")
+-    heights = record["height"]
+-    states = record["state"]
+-    confidence = record["confidence"]
+-    tops = []
+-    for row, state_row in zip(heights, states):
+-        if len(row) != len(state_row):
+-            fail("INVALID_GRID", "height/state", "same shape", [row, state_row])
+-        tops.append([None if state == "unknown" and height is None else
+-                     finite_number(height, "legacy.height") + floor
+-                     for height, state in zip(row, state_row)])
+-    if len(heights) != len(states):
+-        fail("INVALID_GRID", "height/state", "same shape", [len(heights), len(states)])
+-    surface = dict(identity, contract_version=2, kind="surface", frame_id="container_link",
+-                   length_unit="m", height_datum="container_origin",
+-                   floor_z_container=floor, ceiling_z_container=ceiling_z_container,
+-                   origin_xy_container=deepcopy(record["origin_xy_container"]),
+-                   resolution_m=record["resolution_m"], surface_z_container=tops,
+-                   state=deepcopy(states), confidence=deepcopy(confidence))
+-    validate_surface(surface, identity["scene_revision"], identity["geometry_hash"], identity["map_revision"])
+-    return surface
++__all__ = ["SCHEMA", "adapt_legacy_surface", "fail", "read_dump", "validate_dump",
++           "world_marker_payload", "write_dump"]
+diff --git a/src/luggage_gazebo/test/test_st09_verification_outcome.py b/src/luggage_gazebo/test/test_st09_verification_outcome.py
+new file mode 100644
+index 00000000..48e213c0
+--- /dev/null
++++ b/src/luggage_gazebo/test/test_st09_verification_outcome.py
+@@ -0,0 +1,20 @@
++"""Failures cannot be hidden by still-missing ST09 coverage."""
++import importlib.util
++from pathlib import Path
++
++script = Path(__file__).resolve().parents[3] / "scripts/frame_migration_st09_verify.py"
++spec = importlib.util.spec_from_file_location("st09_verification", script)
++runner = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(runner)
++
++
++def test_incomplete_does_not_mask_assertion_failure():
++    assert runner.verification_outcome([dict(name="tools", exit_code=1)], ["graph"]) == ("fail", ["tools"])
++    assert runner.verification_outcome([dict(name="tools", exit_code=2)], ["graph"]) == ("fail", ["tools"])
++    assert runner.verification_outcome([dict(name="tools", exit_code=124)], ["graph"]) == ("fail", ["tools"])
++
++
++def test_checker_incomplete_is_not_an_execution_failure():
++    assert runner.verification_outcome([dict(name="checker-migration", exit_code=2)], []) == ("not_evaluated", [])
++    assert runner.verification_outcome([dict(name="tools", exit_code=0)], ["graph"]) == ("not_evaluated", [])
++    assert runner.verification_outcome([dict(name="tools", exit_code=0)], []) == ("pass", [])
+diff --git a/src/luggage_msgs/CMakeLists.txt b/src/luggage_msgs/CMakeLists.txt
+index 1113007e..13043288 100644
+--- a/src/luggage_msgs/CMakeLists.txt
++++ b/src/luggage_msgs/CMakeLists.txt
+@@ -10,6 +10,10 @@ find_package(trajectory_msgs REQUIRED)
+ 
+ rosidl_generate_interfaces(${PROJECT_NAME}
+   "msg/FrameIdentityV2.msg"
++  "msg/RuntimeArtifactV2.msg"
++  "msg/RuntimeEndpointV2.msg"
++  "msg/RuntimePackageV2.msg"
++  "msg/RuntimeIdentityV2.msg"
+   "msg/PoseContractV2.msg"
+   "msg/WaypointArrayV2.msg"
+   "msg/SurfaceContractV2.msg"
+diff --git a/src/luggage_msgs/msg/RuntimeArtifactV2.msg b/src/luggage_msgs/msg/RuntimeArtifactV2.msg
+new file mode 100644
+index 00000000..41b078ea
+--- /dev/null
++++ b/src/luggage_msgs/msg/RuntimeArtifactV2.msg
+@@ -0,0 +1,5 @@
++# Observed loaded file, not an expected launch-manifest path.
++string kind
++string origin
++string path
++string sha256
+diff --git a/src/luggage_msgs/msg/RuntimeEndpointV2.msg b/src/luggage_msgs/msg/RuntimeEndpointV2.msg
+new file mode 100644
+index 00000000..a466c388
+--- /dev/null
++++ b/src/luggage_msgs/msg/RuntimeEndpointV2.msg
+@@ -0,0 +1,4 @@
++string name
++string type_name
++string[] providers
++string[] clients
+diff --git a/src/luggage_msgs/msg/RuntimeIdentityV2.msg b/src/luggage_msgs/msg/RuntimeIdentityV2.msg
+new file mode 100644
+index 00000000..a6bebb0a
+--- /dev/null
++++ b/src/luggage_msgs/msg/RuntimeIdentityV2.msg
+@@ -0,0 +1,24 @@
++# Heartbeat at 4 Hz on /frame_contracts/v2/runtime_identity.
++# Receiver uses its own monotonic clock for the two-second lease.
++uint32 contract_version
++string peer
++string incarnation
++string contract_digest
++string scene_revision
++string calibration_revision
++string urdf_sha256
++string srdf_sha256
++string tool_link
++string[] joint_names
++string geometry_hash
++string atlas_sha256
++string atlas_certification_sha256
++luggage_msgs/RuntimeEndpointV2[] endpoints
++# Canonical JSON of locally resolved settings, independently compared to intent.
++string resolved_config_json
++luggage_msgs/RuntimeArtifactV2[] artifacts
++luggage_msgs/RuntimePackageV2[] package_prefixes
++# Mutable heartbeat/diagnostics are excluded from the identity fingerprint.
++uint64 heartbeat_sequence
++bool ready
++string readiness_code
+diff --git a/src/luggage_msgs/msg/RuntimePackageV2.msg b/src/luggage_msgs/msg/RuntimePackageV2.msg
+new file mode 100644
+index 00000000..5f842ecb
+--- /dev/null
++++ b/src/luggage_msgs/msg/RuntimePackageV2.msg
+@@ -0,0 +1,3 @@
++string name
++string origin
++string prefix
+diff --git a/src/luggage_planning/luggage_planning/attachment_frame_adapters.py b/src/luggage_planning/luggage_planning/attachment_frame_adapters.py
+index f4cc7310..dfba29a9 100644
+--- a/src/luggage_planning/luggage_planning/attachment_frame_adapters.py
++++ b/src/luggage_planning/luggage_planning/attachment_frame_adapters.py
+@@ -9,6 +9,7 @@ from luggage_description.frame_contracts import unit_quaternion
+ from luggage_description.ros_frame_bindings.poses import pose_from_message
+ from luggage_planning.attachment_frame_contracts import (
+     admit_attachment,
++    admit_release,
+     compose_box_world,
+ )
+ from luggage_planning.pick_authorization import HEIGHT_SOURCE_MEASURED_SUPPORT
+@@ -56,27 +57,37 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
+                              resolve_tool, backend, physical_relation=None):
+     """Admit a measured snapshot, then attach or detach. GT is not read here."""
+     require_message(request, VacuumCommandV2.Request)
+-    context = _context(request, scene_revision)
++    try:
++        context = _context(request, scene_revision)
++    except ContractError as error:
++        from luggage_msgs.msg import BoundaryDiagnosticV2
++        response.success = False
++        response.message = error.code
++        response.diagnostic = BoundaryDiagnosticV2(
++            contract_version=2, interface_id="F18", request_id=str(request.request_id),
++            producer="vacuum_command_v2", consumer="vacuum_backend", accepted=False,
++            code=error.code, field="request_id", expected="nonempty request identity",
++            received=str(request.request_id))
++        return response
+     record = {}
+     try:
+         if not request.enable:
+             final = resolve_tool(None) if resolve_tool else None
+-            detach = {
+-                "accepted": final is not None,
+-                "code": "OK" if final is not None else "MISSING_IDENTITY",
+-            }
+-            if final is not None and getattr(backend, "last_attach_record", None):
+-                pose = compose_box_world(
+-                    backend.last_attach_record, final["position"], final["quaternion_xyzw"])
+-                detach["box_position"] = pose[0]
+-                detach["box_quaternion_xyzw"] = pose[1]
+-            backend.last_detach_record = detach
++            detach = admit_release(
++                getattr(backend, "last_attach_record", None), final,
++                request_id=str(request.request_id), scene_revision=scene_revision,
++                box_id=str(request.box_id), generation=int(request.generation),
++                expected_generation=int(generation))
++            if str(request.scene_revision) != scene_revision:
++                raise ContractError("CALIBRATION_REVISION_MISMATCH", "scene_revision",
++                                    scene_revision, str(request.scene_revision))
+             ok, message = backend.detach({"detach_record": detach})
++            backend.last_detach_record = detach
+             response.success = bool(ok)
+-            response.message = message if final is not None else "MISSING_IDENTITY"
+-            missing = None if final is not None else ContractError(
+-                "MISSING_IDENTITY", "final_tool_pose", "measured tool pose", None)
+-            response.diagnostic = diagnostic_to_message({}, context, missing)
++            response.message = message
++            error = None if ok else ContractError(
++                "RELEASE_BACKEND_FAILED", "detach", "successful release", message)
++            response.diagnostic = diagnostic_to_message({}, context, error)
+             return response
+         box_pose = pose_from_message(request.box_pose, "detection", context)
+         record = box_pose
+diff --git a/src/luggage_planning/luggage_planning/attachment_frame_contracts.py b/src/luggage_planning/luggage_planning/attachment_frame_contracts.py
+index 49fd26fe..d150fcc2 100644
+--- a/src/luggage_planning/luggage_planning/attachment_frame_contracts.py
++++ b/src/luggage_planning/luggage_planning/attachment_frame_contracts.py
+@@ -9,6 +9,8 @@ from luggage_description.frame_contracts import (
+     finite_number,
+     require_equal,
+     validate_pose,
++    vector,
++    unit_quaternion,
+ )
+ from luggage_description.frame_diagnostics import at_boundary, validate_context
+ from luggage_description.frame_transforms import box_to_tool_target
+@@ -48,7 +50,7 @@ def _size(box):
+     return [width, depth, height]
+ 
+ 
+-def _agree_pose(box_pose, measured):
++def require_measured_pose_agreement(box_pose, measured):
+     require_equal(box_pose, "frame_id", measured.get("header_frame", "world"),
+                   "FRAME_CONTRACT_MISMATCH")
+     if int(box_pose["stamp_ns"]) != int(measured["stamp_ns"]):
+@@ -78,7 +80,7 @@ def _freeze(tool_pose, box_pose, measured, grasp, generation, expected_generatio
+     if int(generation) != int(expected_generation):
+         raise ContractError(
+             "GRASP_BINDING_MISMATCH", "generation", expected_generation, generation)
+-    _agree_pose(box_pose, measured)
++    require_measured_pose_agreement(box_pose, measured)
+     size = _size(measured)
+     def _unit(quaternion):
+         norm = math.sqrt(sum(float(v) * float(v) for v in quaternion))
+@@ -146,3 +148,34 @@ def compose_box_world(attachment, tool_position, tool_quaternion):
+ 
+ def planning_pose_unchanged(before, after):
+     return before == after
++
++
++def admit_release(attachment, final_tool, *, request_id, scene_revision,
++                  box_id, generation, expected_generation):
++    """Validate all measured release evidence before invoking a detach backend."""
++    if not isinstance(request_id, str) or not request_id.strip():
++        raise ContractError("MISSING_IDENTITY", "request_id", "nonempty", request_id)
++    if not scene_revision or not box_id:
++        raise ContractError("MISSING_IDENTITY", "release", "scene and box identity", box_id)
++    if not attachment or not final_tool:
++        raise ContractError("MISSING_IDENTITY", "release", "attachment and measured tool pose", None)
++    for field, expected in (("scene_revision", scene_revision), ("box_id", box_id),
++                            ("generation", int(generation))):
++        require_equal(attachment, field, expected, "GRASP_BINDING_MISMATCH")
++    if int(generation) != int(expected_generation):
++        raise ContractError("GRASP_BINDING_MISMATCH", "generation", expected_generation, generation)
++    validate_pose(final_tool, "motion", scene_revision)
++    require_equal(final_tool, "request_id", request_id, "REQUEST_IDENTITY_MISMATCH")
++    require_equal(final_tool, "time_basis", "acquisition", "INVALID_STAMP")
++    vector(attachment.get("t_tool_box_translation"), 3, "t_tool_box_translation")
++    unit_quaternion(attachment.get("t_tool_box_quaternion"), "t_tool_box_quaternion")
++    if type(attachment.get("tool_stamp_ns")) is not int or attachment["tool_stamp_ns"] < 0:
++        raise ContractError("INVALID_STAMP", "tool_stamp_ns", "attachment acquisition stamp", attachment.get("tool_stamp_ns"))
++    if final_tool["stamp_ns"] < attachment["tool_stamp_ns"]:
++        raise ContractError("INVALID_STAMP", "stamp_ns", "at or after attachment", final_tool["stamp_ns"])
++    position, quaternion = compose_box_world(
++        attachment, final_tool["position"], final_tool["quaternion_xyzw"])
++    return dict(accepted=True, code="OK", request_id=request_id,
++                scene_revision=scene_revision, box_id=box_id, generation=int(generation),
++                stamp_ns=final_tool["stamp_ns"], box_position=position,
++                box_quaternion_xyzw=quaternion)
+diff --git a/src/luggage_planning/luggage_planning/place_service.py b/src/luggage_planning/luggage_planning/place_service.py
+index 6b200389..4a7f911e 100644
+--- a/src/luggage_planning/luggage_planning/place_service.py
++++ b/src/luggage_planning/luggage_planning/place_service.py
+@@ -348,6 +348,36 @@ def _copy_segments(segments):
+     return copied
+ 
+ 
++def _build_motion_messages(segments, identity):
++    """Encode each generated leg, preserving its target, waypoints and policy."""
++    from luggage_planning.motion_frame_adapters import message_from_admitted
++    from luggage_planning.motion_frame_contracts import TARGET_LINK, ExecutionContext
++    boundary = BoundaryContext(
++        interface_id="F15", producer="waypoint_generator", consumer="motion_executor",
++        request_id=identity["request_id"], scene_revision=identity["scene_revision"],
++        frame_id="world", reference="suction_contact_frame", time_basis=identity["time_basis"])
++    context = ExecutionContext(boundary, TARGET_LINK, "world")
++
++    def pose_record(pose):
++        return dict(contract_version=2, kind="pose", frame_id="world", length_unit="m",
++                    request_id=identity["request_id"], scene_revision=identity["scene_revision"],
++                    stamp_ns=identity["stamp_ns"], time_basis=identity["time_basis"],
++                    reference="suction_contact_frame", orientation_semantics="tool_quaternion",
++                    position=[pose.position.x, pose.position.y, pose.position.z],
++                    quaternion_xyzw=[pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
++
++    return [message_from_admitted(dict(
++        contract_version=2, request_id=identity["request_id"], scene_revision=identity["scene_revision"],
++        stamp_ns=identity["stamp_ns"], time_basis=identity["time_basis"], name=segment.name,
++        segment_type=segment.type, target_link=TARGET_LINK, policy_valid=True,
++        keep_tool_down=segment.keep_tool_down, keep_camera_down=segment.keep_camera_down,
++        lock_wrist=segment.lock_wrist, allow_ompl_fallback=segment.allow_ompl_fallback,
++        required_cartesian_fraction=segment.required_cartesian_fraction,
++        target_pose=pose_record(segment.target_pose),
++        waypoints=[pose_record(pose) for pose in segment.waypoints], joint_trajectory=None), context)
++        for segment in segments]
++
++
+ def handle_build_v2(request, response, pick=None):
+     phase = str(request.phase or "")
+     try:
+@@ -362,7 +392,16 @@ def handle_build_v2(request, response, pick=None):
+             if int(request.pick_pose.identity.contract_version) == 0:
+                 raise ContractError(
+                     "MISSING_IDENTITY", "pick_pose", "detection pose", None)
++            context = BoundaryContext(
++                interface_id="F11", producer="driver", consumer="waypoint_generator",
++                request_id=str(request.request_id), scene_revision=str(request.scene_revision),
++                frame_id="world", reference="box_center", time_basis="acquisition")
++            pick_record = pose_from_message(request.pick_pose, "detection", context)
++            from luggage_planning.attachment_frame_adapters import measured_dict
++            from luggage_planning.attachment_frame_contracts import require_measured_pose_agreement
++            require_measured_pose_agreement(pick_record, measured_dict(request.pick, request.pick.id))
+             segments = build_sequence(pick, None, "pick")
++            response.motion_segments = _build_motion_messages(segments, pick_record)
+             response.segments = _copy_segments(segments)
+             response.success = bool(segments)
+             response.message = "pick delegated"
+@@ -387,6 +426,7 @@ def handle_build_v2(request, response, pick=None):
+             stamp, scene)
+         segments, contact = build_place_legs_v2(
+             slot, grasp, transform, _require_box_wdh(request.box_wdh))
++        response.motion_segments = _build_motion_messages(segments, slot)
+         response.segments = _copy_segments(segments)
+         response.success = bool(segments)
+         response.message = "%d place legs" % len(segments)
+@@ -399,6 +439,8 @@ def handle_build_v2(request, response, pick=None):
+         contact_record["quaternion_xyzw"] = contact["quaternion_xyzw"]
+         response.contact_pose = pose_message(contact_record)
+     except ContractError as exc:
++        response.motion_segments = []
++        response.segments = []
+         response.success = False
+         response.reason_code = exc.code
+         response.message = exc.code
+diff --git a/src/luggage_planning/scripts/vacuum_controller_node.py b/src/luggage_planning/scripts/vacuum_controller_node.py
+index 050b2b76..f12fa037 100755
+--- a/src/luggage_planning/scripts/vacuum_controller_node.py
++++ b/src/luggage_planning/scripts/vacuum_controller_node.py
+@@ -354,26 +354,8 @@ class VacuumControllerNode(Node):
+         def resolve_tool(stamp_ns):
+             # Enable uses the acquisition stamp. Disable may use the current
+             # measured tool pose. Neither path reads the physics ground truth.
+-            if stamp_ns is None:
+-                pose = self._panel_pose()
+-                if pose is None:
+-                    return None
+-                return {
+-                    "contract_version": 2,
+-                    "kind": "pose",
+-                    "frame_id": "world",
+-                    "length_unit": "m",
+-                    "time_basis": "acquisition",
+-                    "scene_revision": revision,
+-                    "request_id": str(request.request_id),
+-                    "stamp_ns": 0,
+-                    "reference": "suction_contact_frame",
+-                    "orientation_semantics": "tool_quaternion",
+-                    "position": list(pose[0]),
+-                    "quaternion_xyzw": list(pose[1]),
+-                }
+             try:
+-                stamp = rclpy.time.Time(nanoseconds=int(stamp_ns))
++                stamp = rclpy.time.Time() if stamp_ns is None else rclpy.time.Time(nanoseconds=int(stamp_ns))
+                 transform = self._tf_buffer.lookup_transform(
+                     WORLD, self._panel_frame, stamp)
+             except (tf2_ros.LookupException, tf2_ros.ConnectivityException,
+@@ -389,7 +371,8 @@ class VacuumControllerNode(Node):
+                 "time_basis": "acquisition",
+                 "scene_revision": revision,
+                 "request_id": str(request.request_id),
+-                "stamp_ns": int(stamp_ns),
++                "stamp_ns": (int(transform.header.stamp.sec) * 10**9
++                             + int(transform.header.stamp.nanosec)),
+                 "reference": "suction_contact_frame",
+                 "orientation_semantics": "tool_quaternion",
+                 "position": [translation.x, translation.y, translation.z],
+diff --git a/src/luggage_planning/test/test_st09_release.py b/src/luggage_planning/test/test_st09_release.py
+new file mode 100644
+index 00000000..877b1054
+--- /dev/null
++++ b/src/luggage_planning/test/test_st09_release.py
+@@ -0,0 +1,62 @@
++"""Release rejection must occur before any detach effect."""
++from copy import deepcopy
++from types import SimpleNamespace
++
++import pytest
++from luggage_msgs.srv import VacuumCommandV2
++from luggage_planning.attachment_frame_adapters import handle_vacuum_command_v2
++
++
++def fixture():
++    attachment = dict(box_id="box", generation=3, scene_revision="scene", tool_stamp_ns=9,
++                      t_tool_box_translation=[0.0, 0.0, 0.2], t_tool_box_quaternion=[0.0, 0.0, 0.0, 1.0])
++    tool = dict(contract_version=2, kind="pose", frame_id="world", length_unit="m",
++                scene_revision="scene", request_id="release", stamp_ns=10, time_basis="acquisition",
++                reference="suction_contact_frame", orientation_semantics="tool_quaternion",
++                position=[1.0, 2.0, 3.0], quaternion_xyzw=[0.0, 0.0, 0.0, 1.0])
++    request = VacuumCommandV2.Request()
++    request.enable = False
++    request.request_id = "release"
++    request.scene_revision = "scene"
++    request.box_id = "box"
++    request.generation = 3
++    return request, attachment, tool
++
++
++@pytest.mark.parametrize("fault", ["tool", "attachment", "box", "generation", "scene", "request", "stamp", "quaternion", "relation", "attach_stamp"])
++def test_release_refusal_preserves_attachment(fault):
++    request, attachment, tool = fixture()
++    if fault == "relation": attachment.pop("t_tool_box_translation")
++    if fault == "attach_stamp": attachment.pop("tool_stamp_ns")
++    if fault == "tool": tool = None
++    if fault == "attachment": attachment = None
++    if fault == "box": request.box_id = "wrong"
++    if fault == "generation": request.generation = 4
++    if fault == "scene": request.scene_revision = "wrong"
++    if fault == "request": request.request_id = ""
++    if fault == "stamp": tool["stamp_ns"] = 8
++    if fault == "quaternion": tool["quaternion_xyzw"] = [0.0]*4
++    effects = []
++    backend = SimpleNamespace(last_attach_record=attachment, last_detach_record=None,
++                              detach=lambda payload: (effects.append(payload) or True, "ok"))
++    before = deepcopy(attachment)
++    result = handle_vacuum_command_v2(request, VacuumCommandV2.Response(), scene_revision="scene",
++                                     generation=3, resolve_tool=lambda _: tool, backend=backend)
++    assert not result.success
++    assert not result.diagnostic.accepted
++    assert effects == []
++    assert backend.last_attach_record == before
++    assert backend.last_detach_record is None
++
++
++def test_release_measured_transform_retains_stamp():
++    request, attachment, tool = fixture()
++    effects = []
++    backend = SimpleNamespace(last_attach_record=attachment,
++                              detach=lambda payload: (effects.append(payload) or True, "ok"))
++    result = handle_vacuum_command_v2(request, VacuumCommandV2.Response(), scene_revision="scene",
++                                     generation=3, resolve_tool=lambda _: tool, backend=backend)
++    assert result.success
++    assert len(effects) == 1
++    assert backend.last_detach_record["stamp_ns"] == 10
++    assert backend.last_detach_record["box_position"] == [1.0, 2.0, 3.2]
+diff --git a/src/luggage_planning/test/test_st09_typed_build.py b/src/luggage_planning/test/test_st09_typed_build.py
+new file mode 100644
+index 00000000..2592f66c
+--- /dev/null
++++ b/src/luggage_planning/test/test_st09_typed_build.py
+@@ -0,0 +1,97 @@
++"""Typed build output is executable without legacy fallback or field loss."""
++import math
++import pytest
++from rclpy.serialization import serialize_message, deserialize_message
++from luggage_msgs.srv import BuildMotionSequenceV2
++from luggage_msgs.msg import MotionSegmentV2
++from luggage_planning.place_service import handle_build_v2, _build_motion_messages, pose_message
++from luggage_planning.pose import MotionSegment, Pose, Point, Quaternion
++from luggage_planning.ros_message_adapters import pick_from_detected
++
++
++def identity():
++    return dict(contract_version=2, kind="pose", frame_id="world", length_unit="m",
++                stamp_ns=9007199254740993, time_basis="acquisition", scene_revision="scene",
++                request_id="request", reference="box_center", orientation_semantics="box_axis_pi",
++                position=[0.5, 0.1, 0.4], quaternion_xyzw=[0.0, 0.0, 0.0, 1.0])
++
++
++def test_pick_build_typed_output():
++    request = BuildMotionSequenceV2.Request()
++    request.phase = "pick"
++    request.request_id = "request"
++    request.scene_revision = "scene"
++    record = identity()
++    request.pick_pose = pose_message(record)
++    box = request.pick
++    box.id = "box"
++    box.header.frame_id = "world"
++    box.header.stamp.sec, box.header.stamp.nanosec = divmod(record["stamp_ns"], 10**9)
++    box.pose = request.pick_pose.pose
++    box.width, box.depth, box.height = 0.8, 0.5, 0.32
++    box.height_valid = True
++    from luggage_planning.pick_authorization import HEIGHT_SOURCE_MEASURED_SUPPORT
++    box.height_source = HEIGHT_SOURCE_MEASURED_SUPPORT
++    result = handle_build_v2(request, BuildMotionSequenceV2.Response(), pick=pick_from_detected(box))
++    assert result.success, result.message
++    assert [segment.name for segment in result.motion_segments] == ["pre_grasp", "approach", "attach", "pick_retreat"]
++    for segment in result.motion_segments:
++        assert segment.request_id == "request"
++        assert segment.scene_revision == "scene"
++        assert segment.stamp_ns == record["stamp_ns"]
++        assert segment.target_pose.pose.position.x == 0.5
++        assert segment.target_pose.pose.position.y == 0.1
++        assert segment.target_pose.reference == "suction_contact_frame"
++        assert segment.target_pose.pose.position.z >= 0.56
++
++
++@pytest.mark.parametrize("yaw", [0, math.pi/2, math.pi, math.atan2(4, 3)])
++@pytest.mark.parametrize("origin", [(0, 0, 0), (1.5, -0.4, 0.2)])
++@pytest.mark.parametrize("floor", [0.53, 0.71])
++@pytest.mark.parametrize("support", [0, 0.3])
++@pytest.mark.parametrize("offset", [0, 0.1])
++def test_generated_leg_cdr_preserves_pose_and_policy(yaw, origin, floor, support, offset):
++    # Independent direct rigid transform oracle, including all eight corners.
++    c, s = math.cos(yaw), math.sin(yaw)
++    target = Pose(Point(origin[0]+c*0.2+s*0.1, origin[1]+s*0.2-c*0.1, origin[2]+floor+support),
++                  Quaternion(math.cos(yaw/2), math.sin(yaw/2), 0.0, 0.0))
++    waypoint = Pose(Point(target.position.x+offset, target.position.y, target.position.z+0.1), target.orientation)
++    leg = MotionSegment(name="attach", type="cartesian", target_pose=target, waypoints=[waypoint],
++                        keep_tool_down=False, keep_camera_down=True, lock_wrist=True,
++                        allow_ompl_fallback=False, required_cartesian_fraction=1.0)
++    typed = _build_motion_messages([leg], identity())[0]
++    restored = deserialize_message(serialize_message(typed), MotionSegmentV2)
++    assert restored == typed
++    assert restored.stamp_ns == 9007199254740993
++    assert restored.required_cartesian_fraction == 1.0
++    assert restored.lock_wrist and restored.keep_camera_down
++    assert not restored.allow_ompl_fallback
++    assert restored.waypoints[0].pose.position.x == target.position.x+offset
++    from luggage_description.frame_transforms import rotate_vector
++    q = restored.target_pose.pose.orientation
++    p = restored.target_pose.pose.position
++    for x in [-0.4, 0.4]:
++        for y in [-0.25, 0.25]:
++            for z in [-0.16, 0.16]:
++                rotated = rotate_vector([q.x,q.y,q.z,q.w], [x,y,z])
++                assert [p.x+rotated[0],p.y+rotated[1],p.z+rotated[2]] == pytest.approx(
++                    [origin[0]+c*(0.2+x)-s*(-0.1-y), origin[1]+s*(0.2+x)+c*(-0.1-y),
++                     origin[2]+floor+support-z], abs=1e-6)
++
++
++def test_place_build_typed_output():
++    from test_frame_migration_selector import (
++        _build_message, _request, _service_surface, _surface, PORTAL, TARGET,
++    )
++    surface = _service_surface(_surface("open"), "svc")
++    request = _build_message(_request(surface, PORTAL, TARGET, (0, 0, 0.16)))
++    response = handle_build_v2(request, BuildMotionSequenceV2.Response())
++    assert response.success, response.message
++    assert response.motion_segments
++    assert len(response.motion_segments) == len(response.segments)
++    for typed, legacy in zip(response.motion_segments, response.segments):
++        assert typed.name == legacy.name
++        assert typed.target_pose.pose == legacy.target_pose
++        assert typed.request_id == "svc"
++        assert typed.scene_revision == request.slot.identity.scene_revision
++        assert typed.stamp_ns == request.slot.identity.stamp_ns

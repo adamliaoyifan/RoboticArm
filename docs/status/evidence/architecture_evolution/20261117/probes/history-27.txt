@@ -1,0 +1,12 @@
+eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50 2026-11-16T19:57:41+08:00 Unify O diagnostic planning and isolate packing launch profiles
+cffc2c23f5d8f86526ca550382cd34f46e4b33bc 2026-11-16T18:15:14+08:00 refactor: share canonical attachment geometry below packing and planning
+daf5126eba683dd162e083db1150c314a44c3530 2026-11-15T05:45:14+08:00 fix(planning): account for frozen scene boxes in placement fallback hints
+c7ac42d5f9cf0772a0869bec09add17b636b482e 2026-11-15T05:38:13+08:00 fix(planning): project the actual payload enclosure pose in clearance hints
+dc781a7236315d56d6122d397392679ddca378d7 2026-11-15T05:21:27+08:00 fix(packing): retain clear floor alternatives before central stack fallback
+316d2c250f2cfca1e52a0fd2f4d7841f5f3db83c 2026-11-15T04:59:08+08:00 fix(planning): share bounded contact search across retained placement alternatives
+c6f8c3281afce67ceaaf4aa1041ebae1ef8644c1 2026-11-15T04:48:10+08:00 feat(eval): freeze mixed capacity workloads for the observed operation loop
+1bf49e8b8bcca1d5179877d5026b841aa55179a5 2026-11-15T04:44:06+08:00 feat(atlas): retain branch quality and verify native paired-seed consumption
+2ad10333f0c28793f97484860d6fc8a92bb20d2a 2026-11-15T04:24:38+08:00 fix(packing): preserve floor and depth priority through route proposals
+4948368c1b88b6f81e4644bacaa933d84b19152a 2026-11-14T11:12:48+08:00 refactor(packing): consume shared native O/G snapshots
+06758a57efda28444067d142a4db1e8b50936aba 2026-11-14T08:58:15+08:00 test(planning): audit O recovery and quarter-turn stack admission
+a07631484813ed2ee401b745025eadcebfa5f231 2026-11-14T03:43:50+08:00 Share native contact support across production placement admission

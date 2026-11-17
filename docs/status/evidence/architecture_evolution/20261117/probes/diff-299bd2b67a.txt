@@ -1,0 +1,2279 @@
+commit 299bd2b67a2c90e8a99b7ed857432a31540f4149
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Mon Nov 16 19:02:03 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Mon Nov 16 19:02:03 2026 +0800
+
+    refactor: isolate phased pickup planning and gate legacy motion explicitly
+
+diff --git a/docs/architecture/production_orchestration.md b/docs/architecture/production_orchestration.md
+index a0322257..af2d376e 100644
+--- a/docs/architecture/production_orchestration.md
++++ b/docs/architecture/production_orchestration.md
+@@ -789,3 +789,39 @@ before the existing dynamic release handover. The initial physical relation is
+ preserved; no cargo reference geometry enters perception or planning. Legacy
+ profiles keep SetPose following. One built-in plugin per cargo remains for the
+ world lifetime; this campaign has three, with no unlimited-run cleanup claim.
++
++## Isolated pickup and compatibility endpoints
++
++Packing production uses `PrepareJointOperationV2` then
++`ExecuteJointOperationV2`. The production simulation profile is also the bare
++simulation launch's default profile; a fresh explicit evidence directory is
++required. Historical segmented fixtures select a legacy profile explicitly.
++
++`hardware_pick_driver.py` is an isolated pickup/debug tool. Its default is the
++typed runtime, with explicit `--compatibility-v1` only for migration. It never
++computes a post-pick packing operation. `--plan-place-after-pick` is refused
++before ROS actions. Holding preserves vacuum at process exit. Release must be
++explicit and successful before removing the attachment representation.
++
++Independent `BuildMotionSequenceV2` pickup is phased. `pick` certifies the three
++unloaded incoming joint legs for the explicitly selected measured candidate.
++After confirmed suction, `attached_exit` captures current O/full static scene,
++requires the exact actual conservative attachment body, and certifies departure.
++`retry_reverse` requires an unloaded scene and certifies the recorded Cartesian
++reverse as joint motion. Configured named poses remain isolated unloaded debug
++motion. All phases reuse the whole-operation O snapshot, exact native model,
++connection/timing, static admission and sampled collision certification ports.
++They confer no packing authority. Cartesian proposals are never sent directly
++to the execution-only motion endpoint.
++
++The existing scoped pickup-support departure rule applies to attached exit.
++Native IK uses its stateless support predicate; final timed certification uses
++its ordered predicate and requires complete final clearance. It does not exempt
++ULD, other cargo, arm links or unidentified supports. No uncertainty magnitudes
++or release height change during interface migration.
++
++Legacy behavioural endpoints register only with explicit
++`enable_legacy_interfaces=true`; it cannot coexist with whole-operation motion
++ownership. Frozen G compatibility remains separately listed and is not migrated
++or certified by this O-only work. Old IDL retained for frozen imports is not
++proof that a production endpoint is registered.
+diff --git a/src/luggage_gazebo/launch/sim_world.launch.py b/src/luggage_gazebo/launch/sim_world.launch.py
+index 76a587dc..b2646061 100644
+--- a/src/luggage_gazebo/launch/sim_world.launch.py
++++ b/src/luggage_gazebo/launch/sim_world.launch.py
+@@ -1145,6 +1145,7 @@ def _launch_setup(context):
+                 "scene_tf_config": scene_tf_config,
+                 "world_frame": "world",
+                 "place_slot_frame": "elfin_base_link",
++                "enable_legacy_interfaces": True,
+                 **frame_params,
+             }],
+             condition=IfCondition(_bool_text(cfg["use_motion"])),
+@@ -1164,6 +1165,7 @@ def _launch_setup(context):
+                 "named_pose_max_vel": float(cfg["named_pose_max_vel"]),
+                 "velocity_scaling": float(cfg["velocity_scaling"]),
+                 "acceleration_scaling": float(cfg["acceleration_scaling"]),
++                "enable_legacy_interfaces": not complete_operation,
+                 **frame_params,
+             }, atlas_params, operation_runtime],
+             condition=IfCondition(_bool_text(cfg["use_motion"])),
+@@ -1187,6 +1189,7 @@ def _launch_setup(context):
+                 "robot_poses_config": poses_path,
+                 "corridor_planner": str(cfg["corridor_planner"]),
+                 "box_count": int(cfg["box_count"]),
++                "enable_legacy_interfaces": True,
+                 "diagnostic_route_budget_s": float(
+                     cfg["diagnostic_route_budget_s"]),
+                 **frame_params,
+@@ -1296,6 +1299,7 @@ def _launch_setup(context):
+                 # 0 keeps the historical flush-wall hull gate; the
+                 # place-only profile configures 0.01 (>=10 mm clearance).
+                 "floor_prior_resolution": resolve_resolution(cfg["cargo_map_resolution_m"]),
++                "allow_unbound_geometry": str(cfg.get('volume_evidence_source',''))=='grid_g',
+                 "hull_margin": float(cfg["hull_margin"]),
+                 "min_support_ratio": float(cfg["min_support_ratio"]),
+                 "last_result_max_candidates": int(
+@@ -1347,7 +1351,8 @@ def _launch_setup(context):
+             parameters=[{"use_sim_time": True, "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
+                          "physical_release_on_detach": complete_operation,
+                          "rigid_physics_attachment": complete_operation,
+-                         "observer_payload_mask_barrier": complete_operation, **frame_params}],
++                         "observer_payload_mask_barrier": complete_operation,
++                         "enable_legacy_interfaces": not complete_operation, **frame_params}],
+             condition=IfCondition(_bool_text(cfg["use_vacuum"])),
+         ),
+         *_robot_state_publisher_actions(
+@@ -1379,7 +1384,8 @@ def generate_launch_description():
+         [
+             DeclareLaunchArgument(
+                 "profile_config",
+-                default_value="",
++                default_value=os.path.join(get_package_share_directory('luggage_gazebo'),
++                                           'config', 'joint_operation.profile.yaml'),
+                 description="Optional grouped YAML profile. CLI launch args override profile values.",
+             ),
+             profile_arg('planning_pipeline', 'legacy_segments or joint_operation; select the complete observed operation explicitly.'),
+diff --git a/src/luggage_gazebo/test/test_operation_launch.py b/src/luggage_gazebo/test/test_operation_launch.py
+index 35386c29..51824a24 100644
+--- a/src/luggage_gazebo/test/test_operation_launch.py
++++ b/src/luggage_gazebo/test/test_operation_launch.py
+@@ -64,7 +64,7 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
+         if isinstance(action,DeclareLaunchArgument):action.execute(context)
+     resolved=module._resolved_launch_config(context)
+     assert set(resolved)==set(module._default_launch_values())
+-    assert resolved['planning_pipeline']==('legacy_segments' if backend is None else 'joint_operation')
++    assert resolved['planning_pipeline']=='joint_operation'
+     assert resolved['occupancy_backend']==(backend or 'observer')
+ 
+ 
+diff --git a/src/luggage_msgs/srv/BuildMotionSequenceV2.srv b/src/luggage_msgs/srv/BuildMotionSequenceV2.srv
+index 96d56191..f8c304a1 100644
+--- a/src/luggage_msgs/srv/BuildMotionSequenceV2.srv
++++ b/src/luggage_msgs/srv/BuildMotionSequenceV2.srv
+@@ -1,6 +1,6 @@
+ # F11/F13 place legs from a slot profile, grasp, and container transform.
+-# phase "pick" delegates to the existing pick builder. v1 BuildMotionSequence
+-# is unchanged.
++# Isolated phases: pick (unloaded incoming), attached_exit (actual payload),
++# retry_reverse (unloaded after confirmed vacuum off). No packing execution.
+ string phase
+ luggage_msgs/DetectedLuggage pick
+ string suction_candidate_id
+@@ -16,6 +16,13 @@ bool container_stamp_is_null
+ string request_id
+ string scene_revision
+ luggage_msgs/PoseContractV2 pick_pose
++# Only attached_exit consumes geometry; other phases require an empty arm.
++luggage_msgs/AttachmentGeometryV2 geometry
++# Proposal is generated by the existing candidate/retry builder; never executed directly.
++luggage_msgs/MotionSegmentV2 segment_proposal
++# Isolated unloaded debug motion to a configured named joint pose.
++string debug_pose_name
++float64 budget_s
+ ---
+ luggage_msgs/MotionSegment[] segments
+ luggage_msgs/MotionSegmentV2[] motion_segments
+@@ -26,3 +33,7 @@ luggage_msgs/PoseContractV2 contact_pose
+ # [ST09-I S5.7-6] frozen-budget attribution for the pick build: edge
+ # generation vs in-build certification (JSON object of floats in ms).
+ string stage_timings_json
++# Evidence binding for independent pickup; grants no packing execution authority.
++luggage_msgs/OperationMapSourceV2 map_source
++string geometry_digest
++string[] certificate_ids
+diff --git a/src/luggage_msgs/srv/RefineSnapshotToolTargetV2.srv b/src/luggage_msgs/srv/RefineSnapshotToolTargetV2.srv
+index de43741a..493b2f0b 100644
+--- a/src/luggage_msgs/srv/RefineSnapshotToolTargetV2.srv
++++ b/src/luggage_msgs/srv/RefineSnapshotToolTargetV2.srv
+@@ -7,6 +7,10 @@ uint8[] scene_cdr
+ geometry_msgs/Pose world_from_tool
+ # Proposal only, canonical six joints, winding retained. No clamping/repair.
+ float64[6] seed_joints
++# Optional same initial-support rule used by whole-operation local/certification.
++# This permits proposals only; the complete ordered departure is certified later.
++luggage_msgs/PickupDepartureV2 pickup_departure
++string support_payload_id
+ float64 budget_s
+ ---
+ string request_id
+diff --git a/src/luggage_packing/scripts/placement_planner_node.py b/src/luggage_packing/scripts/placement_planner_node.py
+index e7dc097e..8da94470 100755
+--- a/src/luggage_packing/scripts/placement_planner_node.py
++++ b/src/luggage_packing/scripts/placement_planner_node.py
+@@ -419,9 +419,10 @@ class PlacementPlannerNode(Node):
+             0.5, self._drive_pending_confirmation,
+             callback_group=group)
+ 
+-        self.create_service(
+-            ComputePlacement, "/placement_planner/compute_placement",
+-            self._handle, callback_group=group)
++        if self.declare_parameter('enable_legacy_interfaces',False).value:
++            self.create_service(
++                ComputePlacement, "/placement_planner/compute_placement",
++                self._handle, callback_group=group)
+ 
+         # ST09 F21: when frame_runtime is on, this node publishes its
+         # measured identity, observes peers, and admits placement requests
+diff --git a/src/luggage_planning/README.md b/src/luggage_planning/README.md
+index ad45f311..d637b4ef 100644
+--- a/src/luggage_planning/README.md
++++ b/src/luggage_planning/README.md
+@@ -220,3 +220,18 @@ No cached certificate, contact permission or map evidence is reused. Failure
+ returns to local/connection search. Current execution checks and event barriers
+ still apply. The first implementation requires exact spatial keys; it does not
+ claim approximate endpoint repair or measured latency improvement.
++
++### Phased isolated pickup
++
++The independent hardware pickup tool defaults to typed V2 and cannot continue
++into segmented packing. Packing uses Prepare/ExecuteJointOperationV2 only.
++`isolated_pick/` owns its BuildMotionSequenceV2 adapter, not packing strategy:
++`pick` returns unloaded incoming joint paths; `attached_exit` uses confirmed
++AttachmentGeometry and the current O/full scene; `retry_reverse` certifies
++unloaded recovery. A named pose is an isolated debug action. Planning shares
++`joint_operation/` native/map/static/timing/certification ports. Cartesian
++proposals remain plan inputs; the executor receives joint paths only.
++
++`enable_legacy_interfaces` defaults false on service/action providers. A legacy
++fixture must select compatibility explicitly; packing motion ownership and
++legacy behavioural endpoints cannot be combined. G remains frozen.
+diff --git a/src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp b/src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp
+index 69476e05..714b4f8d 100644
+--- a/src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp
++++ b/src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp
+@@ -1,6 +1,9 @@
+ // Exact-target IK on one caller-owned full scene. No live-scene mutation.
+ #pragma once
+ #include "luggage_msgs/srv/refine_snapshot_tool_target_v2.hpp"
++#include "luggage_planning/pickup_departure.hpp"
++#include <geometric_shapes/shapes.h>
++#include <memory>
+ #include <moveit/planning_scene/planning_scene.h>
+ #include <openssl/sha.h>
+ #include <rclcpp/rclcpp.hpp>
+@@ -92,11 +95,32 @@ class SnapshotToolIK {
+       if (!orientation.coeffs().allFinite() || std::abs(orientation.squaredNorm()-1)>1e-6
+           || !target.matrix().allFinite()) throw std::invalid_argument("invalid target pose");
+       target.linear()=orientation.toRotationMatrix();
++      std::unique_ptr<PickupDeparture> departure;
++      if (!req.pickup_departure.support_object_id.empty()) {
++        const auto* body=scene.getCurrentState().getAttachedBody(req.support_payload_id);
++        if (!body || body->getAttachedLinkName()!="suction_contact_frame" ||
++            body->getShapes().size()!=1 || body->getShapes()[0]->type!=shapes::BOX ||
++            body->getShapePoses().size()!=1)
++          throw std::invalid_argument("PICKUP_SUPPORT_ATTACHED_BOX_REQUIRED");
++        const auto* shape=static_cast<const shapes::Box*>(body->getShapes()[0].get());
++        std::array<double,3> dimensions{shape->size[0],shape->size[1],shape->size[2]};
++        departure=std::make_unique<PickupDeparture>(req.pickup_departure,snapshot,dimensions,
++            body->getPose()*body->getShapePoses()[0]);
++      } else if (!req.support_payload_id.empty()) {
++        throw std::invalid_argument("PICKUP_SUPPORT_DESCRIPTOR_REQUIRED");
++      }
+       auto valid=[&](moveit::core::RobotState& sample) {
+         if (elapsed()>=req.budget_s || ++res.checked_states>1000 || !sample.satisfiesBounds(group)) return false;
+         sample.update();
+         collision_detection::CollisionRequest query;query.contacts=true;query.max_contacts=1;
+-        collision_detection::CollisionResult result;scene.checkCollision(query,result,sample);
++        auto acm=scene.getAllowedCollisionMatrix();
++        if (departure) {
++          const auto& tool=sample.getGlobalLinkTransform(tcp);
++          if (!departure->permits(tool)) return false;
++          if (departure->overlap(tool))
++            acm.setEntry(req.support_payload_id,departure->support_id(),true);
++        }
++        collision_detection::CollisionResult result;scene.checkCollision(query,result,sample,acm);
+         if (!result.contacts.empty()) contact=result.contacts.begin()->first.first+" / "+result.contacts.begin()->first.second;
+         return !result.collision;
+       };
+diff --git a/src/luggage_planning/launch/hardware_pick.launch.py b/src/luggage_planning/launch/hardware_pick.launch.py
+index 01307eb5..3dd58393 100644
+--- a/src/luggage_planning/launch/hardware_pick.launch.py
++++ b/src/luggage_planning/launch/hardware_pick.launch.py
+@@ -162,7 +162,16 @@ def _frame_runtime_params(context):
+ def _frame_nodes(context, *args, **kwargs):
+     """Planning-chain nodes with the frame runtime parameters attached."""
+     frame = _frame_runtime_params(context)
+-    return [
++    legacy = not bool(frame.get('frame_runtime', False))
++    standalone = {}
++    map_nodes = []
++    if not legacy:
++        owner = _observer_owner(context)
++        standalone = dict(observer_geometry_file=owner.geometry_file,
++            observer_config_file=owner.observer_config_file)
++        if not _placement_enabled(context):
++            map_nodes = [_observer_node(context, owner)]
++    return [*map_nodes,
+         Node(
+             package="luggage_planning",
+             executable="scene_manager_node.py",
+@@ -189,8 +198,11 @@ def _frame_nodes(context, *args, **kwargs):
+                 "world_frame": "world",
+                 "place_slot_frame": "elfin_base_link",
+                 "use_perception_approach": False,
++                "robot_poses_config": LaunchConfiguration("robot_poses_config"),
++                "enable_legacy_interfaces": legacy,
++                **standalone,
+                 **frame,
+-            }],
++            }, _robot_description(LaunchConfiguration("scene_tf_config")), _semantic_srdf()],
+             condition=start_planning_of(context),
+         ),
+         Node(
+@@ -210,6 +222,7 @@ def _frame_nodes(context, *args, **kwargs):
+                 "velocity_scaling": 0.6,
+                 "acceleration_scaling": 0.6,
+                 "fjt_action": "/elfin_arm_controller/follow_joint_trajectory",
++                "enable_legacy_interfaces": legacy,
+                 **frame,
+             }],
+             condition=start_planning_of(context),
+@@ -223,6 +236,7 @@ def _frame_nodes(context, *args, **kwargs):
+                 "use_sim_time": False,
+                 "backend": "stub" if _plan_only(context) else "hardware",
+                 "seal_timeout_sec": 8.0,
++                "enable_legacy_interfaces": legacy,
+                 "follow_rate_hz": 10.0,
+                 **frame,
+             }],
+@@ -248,6 +262,26 @@ def _placement_prior_nodes(context, *args, **kwargs):
+         }.items())]
+ 
+ 
++def _observer_owner(context):
++    from luggage_mapping.configuration import owner_configuration
++    return owner_configuration(backend='observer',
++        scene=LaunchConfiguration('scene_tf_config').perform(context),
++        resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
++        observer_config=(LaunchConfiguration('observer_config_file', default='').perform(context)
++            or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')))
++
++
++def _observer_node(context, owner):
++    mode = LaunchConfiguration('observer_input_mode', default='service').perform(context)
++    topic = LaunchConfiguration('observer_cloud_topic', default='').perform(context)
++    optical = LaunchConfiguration('observer_optical_frame', default='').perform(context)
++    if mode=='subscription' and not (topic and optical):
++        raise ValueError('O subscription requires optical cloud topic and frame')
++    return Node(package='uld_occ_observer',executable='observer_node',name='uld_occ_observer',
++        output='screen',parameters=[dict(use_sim_time=False,geometry_file=owner.geometry_file,
++            config_file=owner.observer_config_file,input_mode=mode,cloud_topic=topic,optical_frame=optical)])
++
++
+ def _placement_service_nodes(context, *args, **kwargs):
+     if not _placement_enabled(context):
+         return []
+@@ -274,10 +308,18 @@ def _placement_service_nodes(context, *args, **kwargs):
+ def _certification_nodes(context, *args, **kwargs):
+     if not _bool_text(LaunchConfiguration("start_planning").perform(context)):
+         return []
+-    return [Node(package="luggage_planning", executable="validate_route_node",
+-                 name="validate_route_v2", output="screen", parameters=[
+-                     _robot_description(LaunchConfiguration("scene_tf_config")),
+-                     _semantic_srdf(), {"use_sim_time": False}])]
++    model = [_robot_description(LaunchConfiguration('scene_tf_config')),
++        _semantic_srdf(), {'use_sim_time': False}]
++    from ament_index_python.packages import get_package_share_directory
++    import yaml
++    with open(os.path.join(get_package_share_directory('elfin_moveit_config'),
++                           'config', 'kinematics.yaml'), encoding='utf-8') as stream:
++        kinematics = {'robot_description_kinematics': yaml.safe_load(stream)}
++    return [Node(package='luggage_planning', executable=executable,name=name,
++                 output='screen',parameters=[*model,kinematics])
++        for executable,name in [('validate_route_node','validate_route_v2'),
++            ('grasp_local_check_node','isolated_pick_ik'),
++            ('snapshot_joint_path_node','isolated_pick_connections')]]
+ 
+ 
+ def start_planning_of(context):
+@@ -741,7 +783,7 @@ def _launch_description():
+             ),
+             DeclareLaunchArgument(
+                 "frame_runtime",
+-                default_value="false",
++                default_value="true",
+                 description=(
+                     "ST09: typed v2 runtime chain on the plan/scene nodes "
+                     "(identity heartbeats + readiness gating)."
+diff --git a/src/luggage_planning/luggage_planning/deploy/hardware_placement_launch.py b/src/luggage_planning/luggage_planning/deploy/hardware_placement_launch.py
+index e0f69b10..4f11a47b 100644
+--- a/src/luggage_planning/luggage_planning/deploy/hardware_placement_launch.py
++++ b/src/luggage_planning/luggage_planning/deploy/hardware_placement_launch.py
+@@ -42,7 +42,8 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
+              }])
+         consumer = dict(volume_evidence_source='grid_g', validity_backend='grid_g',
+             validity_topic='/cargo_map/validity',
+-            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True)
++            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True,
++            allow_unbound_geometry=True)  # Explicit frozen-G compatibility only.
+     else:
+         raise ValueError('Unknown map owner backend')
+     return [producer,
+diff --git a/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py b/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
+index 5e7ff644..87e4c38a 100644
+--- a/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
++++ b/src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py
+@@ -688,6 +688,7 @@ class TypedDriverAdapter:
+         from luggage_msgs.srv import BuildMotionSequenceV2
+         request = BuildMotionSequenceV2.Request()
+         request.phase = "pick"
++        request.budget_s = float(timeout_sec)
+         request.pick = pick_message
+         candidates = list(getattr(pick_message, "suction_candidates", ()) or ())
+         selected = [item for item in candidates if item.candidate_id==suction_candidate_id]
+@@ -700,6 +701,29 @@ class TypedDriverAdapter:
+             pick_message, request_id, scene_revision))
+         return self._call(self._build, request, timeout_sec)
+ 
++    def build_pick_debug_pose(self, *, pose_name, request_id, scene_revision, timeout_sec=60.):
++        from luggage_msgs.srv import BuildMotionSequenceV2
++        request = BuildMotionSequenceV2.Request(phase='named_pose',debug_pose_name=pose_name,
++            request_id=request_id,scene_revision=scene_revision,budget_s=float(timeout_sec))
++        return self._call(self._build,request,timeout_sec)
++
++    def build_pick_phase(self, *, phase, proposal, request_id, scene_revision,
++                         pick_message, suction_candidate_id, geometry=None, timeout_sec=60.):
++        """Post-attachment departure or confirmed-unloaded retry; plan only."""
++        from luggage_msgs.srv import BuildMotionSequenceV2
++        from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message
++        if phase not in ('attached_exit', 'retry_reverse'):
++            raise ValueError('EXPLICIT_ISOLATED_PICK_PHASE_REQUIRED')
++        if phase == 'attached_exit' and geometry is None:
++            raise ValueError('CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED')
++        request = BuildMotionSequenceV2.Request(phase=phase, request_id=request_id,
++            scene_revision=scene_revision, pick=pick_message,
++            suction_candidate_id=suction_candidate_id, segment_proposal=proposal,
++            budget_s=float(timeout_sec))
++        if geometry is not None:
++            request.geometry = geometry_to_message(geometry)
++        return self._call(self._build, request, timeout_sec)
++
+     def build_place(self, *, slot, grasp, box_wdh, container_transform):
+         """BuildMotionSequenceV2 place phase from the admitted slot record."""
+         from luggage_msgs.srv import BuildMotionSequenceV2
+diff --git a/src/luggage_planning/luggage_planning/isolated_pick/__init__.py b/src/luggage_planning/luggage_planning/isolated_pick/__init__.py
+new file mode 100644
+index 00000000..7bbc61e9
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/isolated_pick/__init__.py
+@@ -0,0 +1 @@
++"""Isolated pickup planning; never orchestrates packing or releases cargo."""
+diff --git a/src/luggage_planning/luggage_planning/isolated_pick/attachment_scene.py b/src/luggage_planning/luggage_planning/isolated_pick/attachment_scene.py
+new file mode 100644
+index 00000000..e0a0a040
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/isolated_pick/attachment_scene.py
+@@ -0,0 +1,34 @@
++"""Install the confirmed conservative body using the shared owned-body diff."""
++from copy import deepcopy
++
++from luggage_planning.placement_prior.contracts import Transform
++from luggage_planning.joint_operation.scenes import (
++    _box, _reset_payload_contacts, owned_payload_diff, same_payload_object, SUCTION_TOUCH_LINKS,
++)
++from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
++
++
++def apply_confirmed_attachment(scene_client, geometry):
++    from moveit_msgs.msg import AttachedCollisionObject, PlanningSceneComponents
++    components = (PlanningSceneComponents.WORLD_OBJECT_GEOMETRY|
++        PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS|PlanningSceneComponents.ALLOWED_COLLISION_MATRIX)
++    live = scene_client.get_scene(components)
++    if live is None:return False,'ACTUAL_ATTACHMENT_SCENE_UNAVAILABLE'
++    if any(obj.object.id!=BOX_OBJECT_ID for obj in live.robot_state.attached_collision_objects):
++        return False,'UNRELATED_ATTACHMENT_PRESENT'
++    desired = deepcopy(live)
++    desired.world.collision_objects = [obj for obj in desired.world.collision_objects if obj.id!=BOX_OBJECT_ID]
++    envelope = geometry.conservative
++    body = _box(BOX_OBJECT_ID,envelope.dimensions_wdh,
++        Transform(envelope.t_tcp_box_translation,envelope.t_tcp_box_quaternion_xyzw),'suction_contact_frame')
++    desired.robot_state.attached_collision_objects = [AttachedCollisionObject(
++        link_name='suction_contact_frame',touch_links=list(SUCTION_TOUCH_LINKS),object=body)]
++    _reset_payload_contacts(desired,BOX_OBJECT_ID)
++    ok,message = scene_client.apply_diff(owned_payload_diff(live,desired,BOX_OBJECT_ID))
++    if not ok:return False,message
++    fresh = scene_client.get_scene(components)
++    attached = fresh.robot_state.attached_collision_objects if fresh else []
++    if (len(attached)!=1 or attached[0].link_name!='suction_contact_frame'
++            or not same_payload_object(attached[0].object,body)):
++        return False,'ACTUAL_ATTACHMENT_SCENE_CONFIRMATION_FAILED'
++    return True,'CONFIRMED_CONSERVATIVE_ATTACHMENT_INSTALLED'
+diff --git a/src/luggage_planning/luggage_planning/isolated_pick/evidence.py b/src/luggage_planning/luggage_planning/isolated_pick/evidence.py
+new file mode 100644
+index 00000000..3c44ca2c
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/isolated_pick/evidence.py
+@@ -0,0 +1,31 @@
++"""Bounded, lossless standalone pickup service/native boundary records."""
++import gzip
++import hashlib
++import json
++from pathlib import Path
++import threading
++import time
++
++
++class PickBoundaryEvidence:
++    def __init__(self,directory,*,max_bytes=256*1024*1024):
++        self.root = Path(directory) if directory else None
++        self.limit,self.written,self.sequence = max_bytes,0,0
++        self.lock = threading.Lock()
++        if self.root:self.root.mkdir(parents=True,exist_ok=False)
++
++    def __call__(self,boundary,message):
++        if self.root is None:return
++        from rclpy.serialization import serialize_message
++        raw = message if isinstance(message,bytes) else serialize_message(message)
++        stored = gzip.compress(raw,compresslevel=1,mtime=0)
++        with self.lock:
++            if self.written+len(stored)>self.limit:
++                raise RuntimeError('ISOLATED_PICK_EVIDENCE_BUDGET_EXHAUSTED')
++            self.sequence+=1;self.written+=len(stored)
++            name='%05d.cdr.gz'%self.sequence
++            (self.root/name).write_bytes(stored)
++            with (self.root/'boundaries.jsonl').open('a') as stream:
++                stream.write(json.dumps(dict(file=name,boundary=boundary,bytes=len(raw),
++                    sha256=hashlib.sha256(raw).hexdigest(),monotonic_ns=time.monotonic_ns(),
++                    type=type(message).__module__+'.'+type(message).__name__))+'\n')
+diff --git a/src/luggage_planning/luggage_planning/isolated_pick/planner.py b/src/luggage_planning/luggage_planning/isolated_pick/planner.py
+new file mode 100644
+index 00000000..3b4d11c7
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/isolated_pick/planner.py
+@@ -0,0 +1,128 @@
++"""Plan pickup phases against an injected full scene using shared native ports.
++
++Cartesian proposals retain their straight tool-space path. OMPL connections are
++used only for pose targets. Returned paths require independent timed validation;
++this module never executes, attaches, changes a map, or grants packing authority.
++"""
++from dataclasses import dataclass
++import hashlib
++import math
++
++from scipy.spatial.transform import Rotation, Slerp
++
++from luggage_planning.joint_operation.contracts import JointKnot, OperationLeg, OPERATION_JOINTS
++from luggage_planning.joint_operation.polyline_timing import time_parameterize_joint_polyline
++from luggage_planning.placement_prior.contracts import Transform, finite_tuple
++
++
++@dataclass(frozen=True)
++class PickPhasePlan:
++    legs: tuple
++    certificate_ids: tuple
++    geometry_digest: str
++
++
++class PickPhasePlanner:
++    def __init__(self, model, ik, connections, checker, certifier, *,
++                 velocity_scale, acceleration_scale, cartesian_step_m=.01):
++        if not math.isfinite(cartesian_step_m) or not 0 < cartesian_step_m <= .01:
++            raise ValueError('BOUNDED_CARTESIAN_STEP_REQUIRED')
++        self.model, self.ik, self.connections = model, ik, connections
++        self.checker, self.certifier = checker, certifier
++        self.velocity_scale, self.acceleration_scale = velocity_scale, acceleration_scale
++        self.cartesian_step_m = cartesian_step_m
++
++    def _cartesian(self, snapshot, start, target, *, request_id, deadline, departure=None):
++        initial = Transform.from_matrix(self.model.urdf.tcp(list(start), self.model.path))
++        distance = math.dist(initial.translation, target.translation)
++        rotation = Rotation.from_quat([initial.quaternion_xyzw, target.quaternion_xyzw])
++        angle = (rotation[0].inv()*rotation[1]).magnitude()
++        count = max(1, math.ceil(distance/self.cartesian_step_m), math.ceil(angle/.02))
++        if count > 4096:
++            raise ValueError('CARTESIAN_WORK_LIMIT')
++        slerp = Slerp([0., 1.], rotation)
++        rows = [tuple(start)]
++        for index in range(1, count+1):
++            fraction = index/count
++            xyz = tuple((1-fraction)*a+fraction*b for a,b in zip(initial.translation,target.translation))
++            pose = Transform(xyz, tuple(slerp(fraction).as_quat()))
++            extra = {}
++            if departure is not None:
++                from luggage_planning.joint_operation.pickup_departure import pickup_departure
++                from moveit_msgs.msg import PlanningScene
++                from rclpy.serialization import deserialize_message
++                geometry,start_tool,finish_tool,payload_id = departure
++                descriptor = pickup_departure(deserialize_message(snapshot.scene_cdr,PlanningScene),
++                    geometry,start_tool,finish_tool)
++                if descriptor.support_object_id:
++                    extra = dict(pickup_departure=descriptor,support_payload_id=payload_id)
++            result = self.ik.refine(snapshot,pose,rows[-1],request_id=request_id+':'+str(index),
++                deadline=deadline,cancelled=lambda:False,**extra)
++            if not result.complete or not result.success:
++                raise ValueError('CARTESIAN_IK:'+result.reason)
++            goal = finite_tuple(result.joints,6,'Cartesian IK')
++            # Subdivide the actual joint interpolation, never wrap its winding.
++            steps = max(1,math.ceil(max(abs(a-b) for a,b in zip(rows[-1],goal))/.01))
++            if steps > 1000:
++                raise ValueError('CARTESIAN_BRANCH_JUMP')
++            previous = rows[-1]
++            for step in range(1,steps+1):
++                q = tuple(a+(b-a)*step/steps for a,b in zip(previous,goal))
++                expected = Transform(tuple(a+(b-a)*step/steps for a,b in zip(
++                    self._fk(previous).translation,pose.translation)),
++                    tuple(Slerp([0.,1.],Rotation.from_quat([
++                        self._fk(previous).quaternion_xyzw,pose.quaternion_xyzw]))(step/steps).as_quat()))
++                if not self.model.matches(q,expected):
++                    raise ValueError('CARTESIAN_INTERPOLATION_DEVIATION')
++                rows.append(q)
++        if departure is None:
++            verdict = self.checker.check(snapshot,tuple(rows),request_id=request_id+':geometry',
++                deadline=deadline,cancelled=lambda:False)
++            if not verdict.complete or not verdict.valid:
++                raise ValueError('CARTESIAN_CHECK:'+verdict.reason)
++        # Loaded initial support is checked by the same ordered departure
++        # policy in final timed certification, not an unscoped path probe.
++        return tuple(rows)
++
++    def _fk(self,q):
++        return Transform.from_matrix(self.model.urdf.tcp(list(q),self.model.path))
++
++    def plan(self,snapshot,segments,start,*,request_id,stamp_ns,geometry_digest,
++             loaded,deadline,departure=None):
++        current = finite_tuple(start,6,'phase start')
++        legs,certificates = [],[]
++        for index,segment in enumerate(segments):
++            p,q = segment.target_pose.position,segment.target_pose.orientation
++            target = Transform((p.x,p.y,p.z),(q.x,q.y,q.z,q.w))
++            child_id = request_id+':'+str(index)
++            if segment.type == 'cartesian':
++                rows = self._cartesian(snapshot,current,target,request_id=child_id,deadline=deadline,departure=departure)
++            elif segment.type == 'pose_target':
++                goal = self.ik.refine(snapshot,target,current,request_id=child_id+':ik',
++                    deadline=deadline,cancelled=lambda:False)
++                if not goal.complete or not goal.success:
++                    raise ValueError('POSE_IK:'+goal.reason)
++                connection = self.connections.connect(snapshot,current,goal.joints,
++                    request_id=child_id+':connection',deadline=deadline,cancelled=lambda:False)
++                if not connection.complete or not connection.success:
++                    raise ValueError('POSE_CONNECTION:'+connection.reason)
++                rows = connection.positions
++            else:
++                raise ValueError('PICK_POSE_PROPOSAL_REQUIRED')
++            if len(rows)<2 or max(abs(a-b) for a,b in zip(rows[0],current))>1e-8:
++                raise ValueError('PHASE_START_MISMATCH')
++            vertices,timing = time_parameterize_joint_polyline(rows,self.velocity_scale,self.acceleration_scale)
++            knots = tuple(JointKnot(tuple(q),tuple(v),tuple(a),(),round(t*1e9))
++                for q,v,a,t in zip(vertices,timing.velocities_rad,timing.accelerations_rad,timing.times_s))
++            leg = OperationLeg(segment.name,'carry' if loaded else 'pick',request_id,
++                snapshot.scene_revision,stamp_ns,OPERATION_JOINTS,knots)
++            digest = hashlib.sha256(repr((snapshot.identity,geometry_digest,leg)).encode()).hexdigest()
++            extra = dict(departure=departure) if departure is not None else {}
++            certificate = self.certifier.certify(snapshot,leg,digest,deadline=deadline,cancelled=lambda:False,**extra)
++            if not certificate.accepted or not certificate.certificate_id:
++                raise ValueError('TIMED_CERTIFICATION:'+certificate.reason)
++            legs.append(leg);certificates.append(certificate.certificate_id)
++            current = tuple(rows[-1])
++        if not legs:
++            raise ValueError('EMPTY_PICK_PHASE')
++        return PickPhasePlan(tuple(legs),tuple(certificates),geometry_digest)
+diff --git a/src/luggage_planning/luggage_planning/isolated_pick/service.py b/src/luggage_planning/luggage_planning/isolated_pick/service.py
+new file mode 100644
+index 00000000..62943cf2
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/isolated_pick/service.py
+@@ -0,0 +1,253 @@
++"""BuildMotionSequenceV2 adapter for phased independent pickup on current O.
++
++Owns no execution or packing state. Every call captures the same native O lease
++format and complete static scene used by whole-operation planning. Attachment
++is explicit, verified against the scene, and never inferred from a phase name.
++"""
++from dataclasses import replace
++import hashlib
++import math
++import threading
++import time
++
++from scipy.spatial.transform import Rotation
++
++from luggage_description.scene_tf_config_utils import world_transform
++from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
++from luggage_planning.attachment.attachment_geometry_transport import geometry_from_message
++from luggage_planning.joint_operation.certification import EndpointModel, _trajectory
++from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
++from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
++from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
++from luggage_planning.joint_operation.map_inputs import operation_map_port
++from luggage_planning.joint_operation.rpc import OperationRpc
++from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
++from luggage_planning.joint_operation.scenes import _box, _reset_payload_contacts, same_payload_object
++from luggage_planning.joint_operation.single_path_certification import NativeSinglePathCertificationPort
++from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
++from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
++from luggage_planning.placement_prior.contracts import Transform
++from luggage_planning.placement_prior.pick import transform_from_pose, candidates_for_prior
++from luggage_planning.placement_prior.requests import measured_detection_view
++from luggage_planning.placement_prior.snapshot import build_private_snapshot, proposal_scene_hash
++from luggage_planning.pick.suction_candidate_waypoints import build_candidate_pick_segments
++from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
++from luggage_planning.isolated_pick.planner import PickPhasePlanner
++
++
++def phase_scene(snapshot, *, geometry, world_box, loaded, object_id=BOX_OBJECT_ID):
++    """Only replace the explicitly owned body; preserve all other obstacles."""
++    from moveit_msgs.msg import AttachedCollisionObject, PlanningScene
++    from rclpy.serialization import deserialize_message, serialize_message
++    from luggage_planning.joint_operation.scenes import SUCTION_TOUCH_LINKS
++    scene = deserialize_message(snapshot.scene_cdr,PlanningScene)
++    attached = list(scene.robot_state.attached_collision_objects)
++    envelope = geometry.conservative
++    expected = _box(object_id,envelope.dimensions_wdh,
++        Transform(envelope.t_tcp_box_translation,envelope.t_tcp_box_quaternion_xyzw),
++        'suction_contact_frame')
++    if loaded:
++        if (len(attached)!=1 or attached[0].object.id!=object_id
++                or attached[0].link_name!='suction_contact_frame'
++                or not same_payload_object(attached[0].object,expected)):
++            raise ValueError('ACTUAL_ATTACHMENT_SCENE_MISMATCH')
++        attached[0].touch_links = list(SUCTION_TOUCH_LINKS)
++    elif attached:
++        raise ValueError('UNLOADED_PHASE_HAS_ATTACHMENT')
++    scene.world.collision_objects = [obj for obj in scene.world.collision_objects if obj.id!=object_id]
++    if not loaded:
++        # The physical resting box, not its downward-grown transport enclosure.
++        scene.world.collision_objects.append(_box(object_id,geometry.measured_dimensions_wdh,world_box,'world'))
++    _reset_payload_contacts(scene,object_id)
++    raw = serialize_message(scene)
++    return replace(snapshot,scene_cdr=raw,scene_content_hash=hashlib.sha256(raw).hexdigest(),proposal_scene_hash='')
++
++
++class IsolatedPickBuildService:
++    def __init__(self,node,scene_config,*,clearances,record):
++        from moveit_msgs.srv import GetPlanningScene
++        from uld_occ_observer.srv import GetValidity
++        self.node,self.clearances,self.record = node,clearances,record
++        def param(name,default):
++            return node.get_parameter(name).value if node.has_parameter(name) else node.declare_parameter(name,default).value
++        xml,semantic = param('robot_description',''),param('robot_description_semantic','')
++        if not xml or not semantic:
++            raise ValueError('EXPLICIT_FULL_MODEL_REQUIRED_FOR_ISOLATED_PICK')
++        self.model = EndpointModel(xml,semantic,position_tolerance_m=.002,orientation_tolerance_rad=.02)
++        xyz,rpy = world_transform(scene_config,'container_link')
++        self.container = Transform(xyz,tuple(Rotation.from_euler('xyz',rpy).as_quat()))
++        self.static = StaticWorldAdmission(scene_config,self.container)
++        self.rpc = OperationRpc(record)
++        self.map = operation_map_port(node,backend='observer',scene_config=scene_config,param=param,
++            call=self.rpc.call,recorder=record)
++        self.scene_client = node.create_client(GetPlanningScene,'/get_planning_scene')
++        self.validity = node.create_client(GetValidity,param('observer_prefix','/uld_occ_observer')+'/get_validity')
++        self.limits = load_attachment_geometry_policy(param('attachment_geometry_config',''))
++        self.margin = float(param('collision_margin_m',.05))
++        self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
++        velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
++        vmax,amax = cartesian_joint_limits(velocity,acceleration)
++        recorder = lambda port:lambda kind,value:record(port+'_'+kind,value)
++        self.planner = PickPhasePlanner(self.model,
++            NativeSnapshotIKPort(node,self.model,recorder=recorder('isolated_ik')),
++            NativeSnapshotConnectionPort(node,recorder=recorder('isolated_connection')),
++            NativeGeometricPathCheck(node,recorder=recorder('isolated_geometry')),
++            NativeSinglePathCertificationPort(node,self.model,velocity_limits=(vmax,)*6,
++                acceleration_limits=(amax,)*6,max_samples=50000,recorder=record),
++            velocity_scale=velocity,acceleration_scale=acceleration)
++        self.lock = threading.Lock()
++
++    def _capture(self,request,deadline):
++        from moveit_msgs.msg import PlanningSceneComponents
++        from moveit_msgs.srv import GetPlanningScene
++        from uld_occ_observer.srv import GetValidity
++        validity = self.rpc.call(self.validity,GetValidity.Request(),deadline,'isolated_validity')
++        captured = self.map.capture(scene_revision=request.scene_revision,request_id=request.request_id,
++            expected_epoch=str(validity.epoch),expected_revision=None,deadline=deadline,require_latest=False)
++        query = GetPlanningScene.Request()
++        query.components.components = (PlanningSceneComponents.SCENE_SETTINGS|PlanningSceneComponents.ROBOT_STATE|
++            PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS|PlanningSceneComponents.WORLD_OBJECT_NAMES|
++            PlanningSceneComponents.WORLD_OBJECT_GEOMETRY|PlanningSceneComponents.OCTOMAP|
++            PlanningSceneComponents.TRANSFORMS|PlanningSceneComponents.ALLOWED_COLLISION_MATRIX|
++            PlanningSceneComponents.LINK_PADDING_AND_SCALING)
++        baseline = self.static.admit(self.rpc.call(self.scene_client,query,deadline,'isolated_scene').scene)
++        snapshot = build_private_snapshot(captured.surface,baseline,self.model.model_sha256,self.container,
++            collision_margin_m=self.margin,vertical_collision_margin_m=self.vertical_margin,volume=captured.volume)
++        return captured,baseline,snapshot,query
++
++    def handle(self,request,response):
++        if not self.lock.acquire(blocking=False):
++            response.reason_code='ISOLATED_PICK_BUSY';return response
++        try:
++            self.record('isolated_build_request',request)
++            if request.phase not in ('pick','attached_exit','retry_reverse','named_pose'):
++                raise ValueError('ISOLATED_PICK_PHASE_REQUIRED')
++            if not request.request_id.strip() or not request.scene_revision.strip():
++                raise ValueError('REQUEST_AND_SCENE_IDENTITY_REQUIRED')
++            configured = str(self.node.get_parameter('frame_scene_revision').value) if self.node.has_parameter('frame_scene_revision') else ''
++            if configured and request.scene_revision!=configured:
++                raise ValueError('SCENE_REVISION_MISMATCH')
++            if not math.isfinite(request.budget_s) or not 0<request.budget_s<=300:
++                raise ValueError('BOUNDED_PICK_PHASE_BUDGET_REQUIRED')
++            deadline = time.monotonic()+request.budget_s
++            if request.phase == 'named_pose':
++                return self._named(request,response,deadline)
++            detection = measured_detection_view(request.pick)
++            candidates_for_prior(detection)  # Validate observation/contact identities.
++            selected = [c for c in detection.candidates if c.candidate_id==request.suction_candidate_id]
++            if len(selected)!=1:
++                raise ValueError('EXPLICIT_MEASURED_CANDIDATE_REQUIRED')
++            segments = build_candidate_pick_segments(selected[0],pick_clearances=self.clearances(),
++                detection_yaw=detection.detection_yaw,yaw_valid=detection.yaw_valid)
++            world_box = Transform(detection.box_xyz,detection.box_quat)
++            tool_box = transform_from_pose(next(s for s in segments if s.name=='attach').target_pose).inverse().compose(world_box)
++            loaded = request.phase=='attached_exit'
++            geometry = geometry_from_message(request.geometry) if loaded else freeze_geometry(
++                detection.box_size,tool_box.translation,tool_box.quaternion_xyzw,self.limits)
++            if tuple(geometry.measured_dimensions_wdh)!=tuple(detection.box_size):
++                raise ValueError('ATTACHMENT_MEASUREMENT_MISMATCH')
++            if request.phase=='pick':
++                segments = segments[:3]
++            else:
++                from luggage_planning.motion.motion_frame_adapters import record_from_message, segment_namespace
++                from luggage_planning.motion.motion_frame_contracts import admit_motion_segment, ExecutionContext, TARGET_LINK
++                from luggage_description.frame_diagnostics import BoundaryContext
++                context = ExecutionContext(BoundaryContext('F15','driver','isolated_pick',request.request_id,
++                    request.scene_revision,'world','suction_contact_frame','scene'),TARGET_LINK,'world')
++                segment = segment_namespace(admit_motion_segment(record_from_message(request.segment_proposal),context))
++                required = 'pick_retreat' if loaded else 'retry_reverse'
++                if segment.name!=required or segment.type!='cartesian' or segment.waypoints:
++                    raise ValueError('EXACT_PICK_PHASE_PROPOSAL_REQUIRED')
++                # Loaded exit must be the measured candidate's existing lift;
++                # retry target is recorded by the pickup session, not invented here.
++                if loaded and transform_from_pose(segment.target_pose)!=transform_from_pose(segments[-1].target_pose):
++                    raise ValueError('PICK_RETREAT_TARGET_MISMATCH')
++                segments = [segment]
++            captured,baseline,snapshot,scene_query = self._capture(request,deadline)
++            joints = baseline.robot_state.joint_state
++            names = dict(zip(joints.name,joints.position))
++            from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
++            start = tuple(float(names[name]) for name in OPERATION_JOINTS)
++            stamp = int(joints.header.stamp.sec)*10**9+int(joints.header.stamp.nanosec)
++            snapshot = phase_scene(snapshot,geometry=geometry,world_box=world_box,loaded=loaded)
++            departure = None
++            if loaded:
++                # Anchor the departure to actual post-seal TCP, retaining its
++                # orientation. Project only within the existing FK tolerance;
++                # never shift the fixed tool/box relation after attachment.
++                from copy import deepcopy
++                import numpy as np
++                start_tool = Transform.from_matrix(self.model.urdf.tcp(list(start),self.model.path))
++                proposed = transform_from_pose(segments[-1].target_pose)
++                outward = -Rotation.from_quat(start_tool.quaternion_xyzw).as_matrix()[:,2]
++                distance = float((np.asarray(proposed.translation)-start_tool.translation)@outward)
++                finish = Transform(tuple(np.asarray(start_tool.translation)+distance*outward),start_tool.quaternion_xyzw)
++                angle = (Rotation.from_quat(proposed.quaternion_xyzw).inv()*Rotation.from_quat(finish.quaternion_xyzw)).magnitude()
++                if (distance<=0 or math.dist(finish.translation,proposed.translation)>self.model.position_tolerance_m
++                        or angle>self.model.orientation_tolerance_rad):
++                    raise ValueError('ACTUAL_DEPARTURE_REFERENCE_MISMATCH')
++                segment = deepcopy(segments[-1])
++                from luggage_planning.joint_operation.scenes import _pose
++                segment.target_pose = _pose(finish)
++                segments = [segment]
++                departure = (geometry,start_tool,finish,BOX_OBJECT_ID)
++            result = self.planner.plan(snapshot,segments,start,request_id=request.request_id,stamp_ns=stamp,
++                geometry_digest=geometry.digest(),loaded=loaded,deadline=deadline,
++                departure=departure)
++            self._finish(request,response,result,captured,baseline,scene_query,stamp,deadline)
++        except Exception as error:
++            response.success=False;response.motion_segments=[];response.segments=[]
++            response.reason_code='ISOLATED_PICK_REFUSED';response.message=str(error)
++        finally:
++            try:self.record('isolated_build_response',response)
++            finally:self.lock.release()
++        return response
++
++    def _finish(self,request,response,result,captured,baseline,scene_query,stamp,deadline):
++        if not self.map.current(captured.source,deadline=deadline):
++            raise ValueError('PICK_PHASE_MAP_CHANGED')
++        latest = self.static.admit(self.rpc.call(self.scene_client,scene_query,deadline,'isolated_scene_recheck').scene)
++        if proposal_scene_hash(latest)!=proposal_scene_hash(baseline):
++            raise ValueError('PICK_PHASE_WORLD_CHANGED')
++        from luggage_planning.routing.producer import _leg_record
++        from luggage_planning.place.place_service import _route_motion_messages
++        records = [_leg_record(leg.name,_trajectory(leg),request.request_id,request.scene_revision,stamp) for leg in result.legs]
++        response.motion_segments = _route_motion_messages(records,dict(request_id=request.request_id,scene_revision=request.scene_revision))
++        from luggage_mapping.source import map_source_to_message
++        response.map_source = map_source_to_message(captured.source)
++        response.geometry_digest = result.geometry_digest
++        response.certificate_ids = list(result.certificate_ids)
++        response.success = True;response.reason_code='ISOLATED_PICK_PHASE_CERTIFIED'
++
++    def _named(self,request,response,deadline):
++        from luggage_planning.deploy.named_robot_poses import load_poses_config,named_pose_joints
++        from luggage_planning.joint_operation.contracts import JointKnot,OperationLeg,OPERATION_JOINTS
++        from luggage_planning.joint_operation.polyline_timing import time_parameterize_joint_polyline
++        from luggage_planning.isolated_pick.planner import PickPhasePlan
++        captured,baseline,snapshot,query = self._capture(request,deadline)
++        if baseline.robot_state.attached_collision_objects:
++            raise ValueError('DEBUG_NAMED_POSE_REQUIRES_EMPTY_ARM')
++        config = load_poses_config(str(self.node.get_parameter('robot_poses_config').value))
++        goal = named_pose_joints(config,request.debug_pose_name)
++        joints = baseline.robot_state.joint_state
++        values = dict(zip(joints.name,joints.position))
++        start = tuple(float(values[name]) for name in OPERATION_JOINTS)
++        stamp = int(joints.header.stamp.sec)*10**9+int(joints.header.stamp.nanosec)
++        if goal is None:goal=start
++        connection = self.planner.connections.connect(snapshot,start,goal,
++            request_id=request.request_id+':named',deadline=deadline,cancelled=lambda:False)
++        if not connection.complete or not connection.success:
++            raise ValueError('NAMED_POSE_CONNECTION:'+connection.reason)
++        rows,timing = time_parameterize_joint_polyline(connection.positions,
++            self.planner.velocity_scale,self.planner.acceleration_scale)
++        leg = OperationLeg('named_pose','pick',request.request_id,request.scene_revision,stamp,
++            OPERATION_JOINTS,tuple(JointKnot(tuple(q),tuple(v),tuple(a),(),round(t*1e9))
++                for q,v,a,t in zip(rows,timing.velocities_rad,timing.accelerations_rad,timing.times_s)))
++        digest = hashlib.sha256(repr((snapshot.identity,leg)).encode()).hexdigest()
++        cert = self.planner.certifier.certify(snapshot,leg,digest,deadline=deadline,cancelled=lambda:False)
++        if not cert.accepted or not cert.certificate_id:
++            raise ValueError('NAMED_POSE_CERTIFICATION:'+cert.reason)
++        from luggage_planning.planning_contract.attachment import UNLOADED_ATTACHMENT_DIGEST
++        result = PickPhasePlan((leg,),(cert.certificate_id,),UNLOADED_ATTACHMENT_DIGEST)
++        self._finish(request,response,result,captured,baseline,query,stamp,deadline)
++        return response
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/ik.py b/src/luggage_planning/luggage_planning/joint_operation/ik.py
+index 5f9abca2..9de77a7d 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/ik.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/ik.py
+@@ -48,7 +48,8 @@ class NativeSnapshotIKPort:
+         self.model,self.recorder,self.max_query_s=model,recorder,max_query_s
+         self.inflight=None
+ 
+-    def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled):
++    def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled,
++               pickup_departure=None,support_payload_id=""):
+         from luggage_planning.joint_operation.scenes import _pose
+         seed=finite_tuple(seed,6,'IK proposal seed')
+         def stopped():return cancelled() or time.monotonic()>=deadline
+@@ -63,6 +64,9 @@ class NativeSnapshotIKPort:
+             model_sha256=snapshot.model_hash,scene_sha256=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
+             scene_cdr=list(snapshot.scene_cdr),world_from_tool=_pose(target),seed_joints=list(seed),
+             budget_s=min(self.max_query_s,deadline-time.monotonic()))
++        if pickup_departure is not None:
++            request.pickup_departure=pickup_departure
++            request.support_payload_id=str(support_payload_id)
+         if request.budget_s<=0:return refused('CANCELLED_OR_DEADLINE')
+         if self.recorder:self.recorder('request',request)
+         event=threading.Event();self.inflight=self.client.call_async(request)
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/single_path_certification.py b/src/luggage_planning/luggage_planning/joint_operation/single_path_certification.py
+new file mode 100644
+index 00000000..36843855
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/joint_operation/single_path_certification.py
+@@ -0,0 +1,76 @@
++"""Independently certify a timed path in its full unloaded or attached scene."""
++from dataclasses import dataclass
++import hashlib
++import math
++import time
++
++from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
++from luggage_planning.joint_operation.rpc import OperationRpc
++from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
++
++
++@dataclass(frozen=True)
++class ViewMotionCertificate:
++    accepted: bool
++    reason: str
++    certificate_id: str = ''
++
++
++class NativeSinglePathCertificationPort:
++    def __init__(self,node,model,*,velocity_limits,acceleration_limits,max_samples,recorder,rpc=None):
++        from luggage_msgs.srv import ValidateRouteV2
++        for limits in (velocity_limits,acceleration_limits):
++            if len(limits)!=6 or any(not math.isfinite(v) or v<=0 for v in limits):
++                raise ValueError('SIX_POSITIVE_VIEW_CERTIFICATION_LIMITS_REQUIRED')
++        if type(max_samples) is not int or not 2<=max_samples<=50000:
++            raise ValueError('BOUNDED_VIEW_CERTIFICATION_SAMPLES_REQUIRED')
++        self.model,self.max_samples = model,max_samples
++        self.velocity_limits,self.acceleration_limits = tuple(velocity_limits),tuple(acceleration_limits)
++        self.service = ValidateRouteV2
++        self.client = node.create_client(self.service,'/validate_route_v2')
++        self.recorder = recorder
++        self.rpc = rpc if rpc is not None else OperationRpc(self._record_message)
++
++    def _record_message(self,name,message):
++        from rclpy.serialization import serialize_message
++        if self.recorder:self.recorder(name,message if isinstance(message,bytes) else serialize_message(message))
++
++    def certify(self,snapshot,leg,route_digest,*,deadline,cancelled,departure=None):
++        from rclpy.serialization import serialize_message
++        try:
++            request,response=self.validate(snapshot,leg,route_digest,deadline=deadline,cancelled=cancelled,departure=departure)
++        except (ValueError,RuntimeError,TimeoutError) as error:
++            return ViewMotionCertificate(False,str(error))
++        return ViewMotionCertificate(True,'NATIVE_VIEW_PATH_CHECKED',
++            hashlib.sha256(serialize_message(request)+serialize_message(response)).hexdigest())
++
++    def validate(self,snapshot,leg,route_digest,*,deadline,cancelled,departure=None):
++        """Return the exact independent request/response for the dispatch gate."""
++        from moveit_msgs.msg import PlanningScene
++        from rclpy.serialization import deserialize_message
++        if cancelled() or time.monotonic()>=deadline:raise ValueError('CANCELLED_OR_DEADLINE')
++        if snapshot.model_hash!=self.model.model_sha256:raise ValueError('VIEW_FK_MODEL_MISMATCH')
++        # Bound interpolation work before allocating wire samples.
++        count=sum(max(1,(b.time_from_start_ns-a.time_from_start_ns+MAX_CERT_SAMPLE_DT_NS-1)
++            //MAX_CERT_SAMPLE_DT_NS)+1 for a,b in zip(leg.knots,leg.knots[1:]))
++        if count>self.max_samples:raise ValueError('VIEW_CERTIFICATION_SAMPLE_CAP')
++        request=self.service.Request(request_id=leg.trajectory_request_id,
++            scene_revision=snapshot.scene_revision,route_digest=route_digest,
++            scene_digest=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
++            load_state_scenes=[deserialize_message(snapshot.scene_cdr,PlanningScene)],
++            max_sample_dt_ns=float(MAX_CERT_SAMPLE_DT_NS),max_sample_step_m=.01,
++            joint_velocity_limits=list(self.velocity_limits),joint_acceleration_limits=list(self.acceleration_limits),
++            distance_stride=2**30,budget_s=max(0.,deadline-time.monotonic()),legs=[_wire_leg(leg)])
++        # This request contains exactly one scene, including for a loaded leg.
++        request.legs[0].load_state_index = 0
++        if departure is not None:
++            from luggage_planning.joint_operation.pickup_departure import bind_departure_leg
++            geometry,start,finish,payload_id = departure
++            if leg.phase!='carry':raise ValueError('DEPARTURE_REQUIRES_LOADED_PATH')
++            request.legs[0].edge_id = 'pick_lift'
++            bind_departure_leg(request.legs[0],request.load_state_scenes[0],geometry,start,finish,payload_id)
++        self.rpc.cancelled=cancelled
++        response=self.rpc.call(self.client,request,deadline,'view_certification')
++        error=_valid_response(response,request,self.model.model_sha256)
++        if error:raise ValueError(error)
++        return request,response
+diff --git a/src/luggage_planning/luggage_planning/joint_operation/view_certification.py b/src/luggage_planning/luggage_planning/joint_operation/view_certification.py
+index 31308c8e..71a03c07 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation/view_certification.py
++++ b/src/luggage_planning/luggage_planning/joint_operation/view_certification.py
+@@ -1,68 +1,5 @@
+-"""Independently certify one timed empty-arm view path in a full private scene."""
+-from dataclasses import dataclass
+-import hashlib
+-import math
+-import time
+-
+-from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
+-from luggage_planning.joint_operation.rpc import OperationRpc
+-from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
+-
+-
+-@dataclass(frozen=True)
+-class ViewMotionCertificate:
+-    accepted: bool
+-    reason: str
+-    certificate_id: str = ''
+-
+-
+-class NativeViewCertificationPort:
+-    def __init__(self,node,model,*,velocity_limits,acceleration_limits,max_samples,recorder,rpc=None):
+-        from luggage_msgs.srv import ValidateRouteV2
+-        for limits in (velocity_limits,acceleration_limits):
+-            if len(limits)!=6 or any(not math.isfinite(v) or v<=0 for v in limits):
+-                raise ValueError('SIX_POSITIVE_VIEW_CERTIFICATION_LIMITS_REQUIRED')
+-        if type(max_samples) is not int or not 2<=max_samples<=50000:
+-            raise ValueError('BOUNDED_VIEW_CERTIFICATION_SAMPLES_REQUIRED')
+-        self.model,self.max_samples = model,max_samples
+-        self.velocity_limits,self.acceleration_limits = tuple(velocity_limits),tuple(acceleration_limits)
+-        self.service = ValidateRouteV2
+-        self.client = node.create_client(self.service,'/validate_route_v2')
+-        self.recorder = recorder
+-        self.rpc = rpc if rpc is not None else OperationRpc(self._record_message)
+-
+-    def _record_message(self,name,message):
+-        from rclpy.serialization import serialize_message
+-        if self.recorder:self.recorder(name,message if isinstance(message,bytes) else serialize_message(message))
+-
+-    def certify(self,snapshot,leg,route_digest,*,deadline,cancelled):
+-        from rclpy.serialization import serialize_message
+-        try:
+-            request,response=self.validate(snapshot,leg,route_digest,deadline=deadline,cancelled=cancelled)
+-        except (ValueError,RuntimeError,TimeoutError) as error:
+-            return ViewMotionCertificate(False,str(error))
+-        return ViewMotionCertificate(True,'NATIVE_VIEW_PATH_CHECKED',
+-            hashlib.sha256(serialize_message(request)+serialize_message(response)).hexdigest())
+-
+-    def validate(self,snapshot,leg,route_digest,*,deadline,cancelled):
+-        """Return the exact independent request/response for the dispatch gate."""
+-        from moveit_msgs.msg import PlanningScene
+-        from rclpy.serialization import deserialize_message
+-        if cancelled() or time.monotonic()>=deadline:raise ValueError('CANCELLED_OR_DEADLINE')
+-        if snapshot.model_hash!=self.model.model_sha256:raise ValueError('VIEW_FK_MODEL_MISMATCH')
+-        # Bound interpolation work before allocating wire samples.
+-        count=sum(max(1,(b.time_from_start_ns-a.time_from_start_ns+MAX_CERT_SAMPLE_DT_NS-1)
+-            //MAX_CERT_SAMPLE_DT_NS)+1 for a,b in zip(leg.knots,leg.knots[1:]))
+-        if count>self.max_samples:raise ValueError('VIEW_CERTIFICATION_SAMPLE_CAP')
+-        request=self.service.Request(request_id=leg.trajectory_request_id,
+-            scene_revision=snapshot.scene_revision,route_digest=route_digest,
+-            scene_digest=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
+-            load_state_scenes=[deserialize_message(snapshot.scene_cdr,PlanningScene)],
+-            max_sample_dt_ns=float(MAX_CERT_SAMPLE_DT_NS),max_sample_step_m=.01,
+-            joint_velocity_limits=list(self.velocity_limits),joint_acceleration_limits=list(self.acceleration_limits),
+-            distance_stride=2**30,budget_s=max(0.,deadline-time.monotonic()),legs=[_wire_leg(leg)])
+-        self.rpc.cancelled=cancelled
+-        response=self.rpc.call(self.client,request,deadline,'view_certification')
+-        error=_valid_response(response,request,self.model.model_sha256)
+-        if error:raise ValueError(error)
+-        return request,response
++"""Compatibility imports for existing empty-arm view consumers."""
++from luggage_planning.joint_operation.single_path_certification import (
++    ViewMotionCertificate, NativeSinglePathCertificationPort,
++)
++NativeViewCertificationPort = NativeSinglePathCertificationPort
+diff --git a/src/luggage_planning/luggage_planning/pick/suction_pick_session.py b/src/luggage_planning/luggage_planning/pick/suction_pick_session.py
+index e01a31dc..0a32f9dc 100644
+--- a/src/luggage_planning/luggage_planning/pick/suction_pick_session.py
++++ b/src/luggage_planning/luggage_planning/pick/suction_pick_session.py
+@@ -442,6 +442,18 @@ class PickSession:
+                 candidate,
+                 detection_yaw=self._detection_yaw,
+                 yaw_valid=self._detection_yaw_valid)
++            # ROS-free sessions retain geometric proposals. The production
++            # tool port binds this exact candidate to certified incoming legs.
++            prepare = getattr(self._ports,'prepare_candidate',None)
++            if prepare is not None:
++                ok,reason = prepare(candidate_id,segments)
++                if not ok:
++                    self._selection=record_rejection(self._selection,candidate_id,'PICK_BUILD_REFUSED',reason)
++                    self._emit('io','candidate_rejected',candidate_id=candidate_id,
++                        reason='PICK_BUILD_REFUSED',detail=reason)
++                    self._feed(RetryEvent(RetryEventType.CANDIDATE_REJECTED,
++                        candidate_id=candidate_id,reason_code='PICK_BUILD_REFUSED',detail=reason))
++                    continue
+             self._emit("io", "plan", candidate_id=candidate_id,
+                        segments=[s.name for s in segments])
+             records = []
+diff --git a/src/luggage_planning/scripts/hardware_pick_driver.py b/src/luggage_planning/scripts/hardware_pick_driver.py
+index 8ef71f76..f4b08a3d 100755
+--- a/src/luggage_planning/scripts/hardware_pick_driver.py
++++ b/src/luggage_planning/scripts/hardware_pick_driver.py
+@@ -56,7 +56,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+ 
+ from luggage_msgs.action import GoToRobotPose, PlanMotion
+ from luggage_msgs.msg import VacuumState
+-from luggage_msgs.srv import (BuildMotionSequence, DetectLuggage,
++from luggage_msgs.srv import (DetectLuggage,
+                               ProbeMotionSegment, VacuumCommand)
+ from std_msgs.msg import Bool, String
+ 
+@@ -129,6 +129,10 @@ class RosPickSessionPorts:
+         time.sleep(max(0.0, dt))
+ 
+     def probe(self, segment, candidate_id):
++        incoming=getattr(self,'_incoming',{})
++        if (candidate_id,segment.name) in incoming:
++            # BuildMotionSequenceV2 already certified this exact incoming leg.
++            return {'ik_ok':True,'fraction':1.,'moveit_error_code':1}
+         if getattr(self._driver, "_typed", None) is not None:
+             from luggage_planning.deploy.typed_driver_adapter import (
+                 segment_message_to_v2)
+@@ -166,10 +170,32 @@ class RosPickSessionPorts:
+                 segment_message_to_v2)
+             from luggage_description.frame_contracts import ContractError
+             try:
+-                motion_segment = segment_message_to_v2(
+-                    adapters.segment_to_msg(segment),
+-                    self._driver._frame_request_id("exec"),
+-                    self._driver._frame_scene_revision)
++                motion_segment=getattr(self,'_incoming',{}).get((candidate_id,segment.name))
++                if motion_segment is None:
++                    if segment.name=='pick_retreat' and self._driver._measured_attachment is None:
++                        return SegmentOutcome(ok=False,message='CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED')
++                    if segment.name not in ('pick_retreat', 'retry_reverse'):
++                        return SegmentOutcome(ok=False, message='CERTIFIED_PICK_LEG_REQUIRED')
++                    if segment.name == 'retry_reverse' and self._driver._vacuum_state.get('attached', False):
++                        return SegmentOutcome(ok=False, message='RETRY_REQUIRES_CONFIRMED_UNLOADED_STATE')
++                    request_id = self._driver._frame_request_id('build-'+segment.name)
++                    proposal = segment_message_to_v2(adapters.segment_to_msg(segment),
++                        request_id, self._driver._frame_scene_revision)
++                    attachment = self._driver._measured_attachment
++                    built = self._driver._typed.build_pick_phase(
++                        phase='attached_exit' if segment.name=='pick_retreat' else 'retry_reverse',
++                        proposal=proposal, request_id=request_id,
++                        scene_revision=self._driver._frame_scene_revision,
++                        pick_message=self._driver._frame_pick_msg, suction_candidate_id=candidate_id,
++                        geometry=attachment.geometry if segment.name=='pick_retreat' else None,
++                        timeout_sec=self._driver._args.plan_timeout)
++                    if (built is None or not built.success or len(built.motion_segments)!=1
++                            or built.motion_segments[0].segment_type!='joint_path'
++                            or built.motion_segments[0].name!=segment.name
++                            or not built.certificate_ids):
++                        return SegmentOutcome(ok=False,message='PICK_PHASE_BUILD_REFUSED:'+str(
++                            getattr(built,'message','unavailable')))
++                    motion_segment = built.motion_segments[0]
+                 ok, message, result = self._driver._typed.plan_motion(
+                     motion_segment, self._driver._args.plan_timeout,
+                     name="PlanMotionV2:%s" % segment.name)
+@@ -225,14 +251,35 @@ class RosPickSessionPorts:
+     def identity_latest(self):
+         return self._current_box
+ 
++    def prepare_candidate(self,candidate_id,segments):
++        self._incoming={}
++        typed=getattr(self._driver,'_typed',None)
++        if typed is None:return True,'EXPLICIT_V1_COMPATIBILITY'
++        response=typed.build_pick(request_id=self._driver._frame_request_id('build-pick'),
++            scene_revision=self._driver._frame_scene_revision,
++            pick_message=self._driver._frame_pick_msg,suction_candidate_id=candidate_id,
++            timeout_sec=self._driver._args.plan_timeout)
++        if response is None or not response.success:
++            return False,getattr(response,'reason_code','PICK_BUILD_UNAVAILABLE')
++        required={'pre_grasp','approach','attach'}
++        legs={leg.name:leg for leg in response.motion_segments}
++        if set(legs)!=required or any(leg.segment_type!='joint_path' for leg in legs.values()):
++            return False,'CERTIFIED_INCOMING_PICK_LEGS_REQUIRED'
++        self._incoming={(candidate_id,name):leg for name,leg in legs.items()}
++        return True,'CERTIFIED_INCOMING_PICK'
++
+     def graph_health(self):
++        typed=getattr(self._driver,'_typed',None)
++        if typed is not None:
++            checks=((typed._plan.server_is_ready(),'PlanMotionV2 missing'),
++                (typed._build.service_is_ready(),'BuildMotionSequenceV2 missing'),
++                (typed._vacuum.service_is_ready(),'VacuumCommandV2 missing'))
++            return next(((False,reason) for ok,reason in checks if not ok),(True,'typed pick-only'))
+         checks = (
+             (self._driver._plan.server_is_ready(),
+              "PlanMotion action missing"),
+             (self._driver._probe.service_is_ready(),
+              "ProbeMotionSegment missing"),
+-            (self._driver._build.service_is_ready(),
+-             "BuildMotionSequence missing"),
+         )
+         for ok, reason in checks:
+             if not ok:
+@@ -276,20 +323,19 @@ class HardwarePickDriver(Node):
+         self._detect = self.create_client(
+             DetectLuggage, "/luggage_detector/detect_luggage",
+             callback_group=self._group)
+-        self._build = self.create_client(
+-            BuildMotionSequence, "/waypoint_generator/build_motion_sequence",
+-            callback_group=self._group)
+-        self._probe = self.create_client(
+-            ProbeMotionSegment, "/motion_planner/probe_motion_segment",
+-            callback_group=self._group)
+-        self._vacuum = self.create_client(
+-            VacuumCommand, "/vacuum/command", callback_group=self._group)
+-        self._goto = ActionClient(
+-            self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
+-            callback_group=self._group)
+-        self._plan = ActionClient(
+-            self, PlanMotion, "/motion_planner/plan_motion",
+-            callback_group=self._group)
++        self._probe=self._vacuum=self._goto=self._plan=None
++        if not getattr(args,'frame_runtime',True):
++            self._probe = self.create_client(
++                ProbeMotionSegment, "/motion_planner/probe_motion_segment",
++                callback_group=self._group)
++            self._vacuum = self.create_client(
++                VacuumCommand, "/vacuum/command", callback_group=self._group)
++            self._goto = ActionClient(
++                self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
++                callback_group=self._group)
++            self._plan = ActionClient(
++                self, PlanMotion, "/motion_planner/plan_motion",
++                callback_group=self._group)
+         self._scene = None
+         self._release_on_exit = False
+         # ST09 F21/F22: typed v2 chain. --frame-runtime adopts the stack's
+@@ -300,7 +346,7 @@ class HardwarePickDriver(Node):
+         self._frame_scene_revision = ""
+         self._frame_pick_msg = None
+         self._frame_request_seq = 0
+-        if getattr(args, "frame_runtime", False):
++        if getattr(args, "frame_runtime", True):
+             from luggage_planning.deploy.typed_driver_adapter import (
+                 TypedDriverAdapter, adopt_runtime_identity)
+             peer = str(getattr(args, "frame_peer", "")
+@@ -331,10 +377,7 @@ class HardwarePickDriver(Node):
+                 "frame runtime adopted (peer=%s, scene=%s)"
+                 % (peer, self._frame_scene_revision[:10]))
+         if bool(getattr(args, 'plan_place_after_pick', False)):
+-            if self._typed is None or not args.use_vacuum or args.release:
+-                raise ValueError('place planning requires frame-runtime, vacuum, and retained payload')
+-            from luggage_planning.deploy.hardware_place_planning import HardwarePlacePlanner
+-            self._place_planner = HardwarePlacePlanner(self, self._typed, group=self._group)
++            raise ValueError('SEGMENTED_PACKING_RETIRED_USE_PREPARE_EXECUTE_JOINT_OPERATION_V2')
+ 
+     def _on_current_box(self, msg):
+         try:
+@@ -447,6 +490,19 @@ class HardwarePickDriver(Node):
+         return "", 0
+ 
+     def goto_observe(self):
++        if self._args.observe_pose in ('current','here'):
++            return True,'explicit current-pose observation; no motion',None
++        if self._typed is not None:
++            response = self._typed.build_pick_debug_pose(pose_name=self._args.observe_pose,
++                request_id=self._frame_request_id('observe'),scene_revision=self._frame_scene_revision,
++                timeout_sec=self._args.goto_timeout)
++            if response is None or not response.success or not response.certificate_ids:
++                return False,'NAMED_OBSERVE_BUILD_REFUSED:'+str(getattr(response,'message','unavailable')),None
++            for leg in response.motion_segments:
++                if leg.segment_type!='joint_path':return False,'CERTIFIED_JOINT_PATH_REQUIRED',None
++                ok,message,result = self._typed.plan_motion(leg,self._args.goto_timeout,name='independent_observe')
++                if not ok:return ok,message,result
++            return True,'CERTIFIED_NAMED_OBSERVE_EXECUTED',None
+         goal = GoToRobotPose.Goal()
+         goal.pose_name = self._args.observe_pose
+         return self._send_action(
+@@ -494,27 +550,29 @@ class HardwarePickDriver(Node):
+         deadline = time.monotonic() + timeout
+         needed = [
+             (self._detect, "DetectLuggage", "service"),
+-            (self._build, "BuildMotionSequence", "service"),
+         ]
++        if self._typed is not None:
++            needed.extend([(self._typed._build,'BuildMotionSequenceV2','service'),
++                (self._typed._vacuum,'VacuumCommandV2','service')])
+         if (self._args.use_vacuum
+                 and not self._args.detect_only
+                 and not self._args.plan_only
+                 and not self._args.dry_run):
+-            needed.append((self._vacuum, "VacuumCommand", "service"))
++            if self._typed is None:needed.append((self._vacuum, "VacuumCommand", "service"))
+         for client, name, kind in needed:
+             if not self._wait_ready(client, name, kind, deadline, timeout):
+                 return False, "%s missing after %.0fs" % (name, timeout)
+-        if not self._args.skip_observe:
++        if not self._args.skip_observe and self._args.observe_pose not in ('current','here'):
+             if not self._wait_ready(
+                     self._goto, "GoToRobotPose", "action", deadline, timeout):
+                 return False, "GoToRobotPose missing after %.0fs" % timeout
+         if self._args.detect_only or self._args.plan_only or self._args.dry_run:
+             return True, "observe/detect graph ready"
+         if not self._wait_ready(
+-                self._plan, "PlanMotion", "action", deadline, timeout):
++                self._typed._plan if self._typed else self._plan, "PlanMotionV2" if self._typed else "PlanMotion", "action", deadline, timeout):
+             return False, "PlanMotion missing after %.0fs" % timeout
+         if not self._wait_ready(
+-                self._probe, "ProbeMotionSegment", "service", deadline, timeout):
++                self._typed._probe if self._typed else self._probe, "ProbeMotionSegmentV2" if self._typed else "ProbeMotionSegment", "service", deadline, timeout):
+             return False, "ProbeMotionSegment missing"
+         return True, "pick graph ready"
+ 
+@@ -580,9 +638,14 @@ class HardwarePickDriver(Node):
+     def attach_scene_box(self):
+         if self._scene_box is None:
+             return False, "no scene box"
++        if self._typed is not None:
++            attachment = self._measured_attachment
++            if attachment is None or attachment.geometry is None:
++                return False, 'CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED'
++            from luggage_planning.isolated_pick.attachment_scene import apply_confirmed_attachment
++            return apply_confirmed_attachment(self._scene_client(), attachment.geometry)
+         xyz, quat, size = self._scene_box
+-        return self._scene_client().attach_pickup_box(
+-            "pickup_box", xyz, quat, size)
++        return self._scene_client().attach_pickup_box('pickup_box', xyz, quat, size)
+ 
+     def remove_scene_box(self):
+         if self._scene_box is None:
+@@ -790,36 +853,21 @@ class HardwarePickDriver(Node):
+                 "pick session: exit=%d reason=%s detail=%s candidate=%s"
+                 % (result.exit_code, result.reason_code, result.detail,
+                    result.selected_candidate_id))
+-            if result.completed and self._place_planner is not None:
+-                try:
+-                    if self._measured_attachment is None:
+-                        raise ValueError('controller-confirmed attachment missing')
+-                    if self._frame_box_identity() != (self._measured_attachment.box_id,
+-                                                      self._measured_attachment.generation):
+-                        raise ValueError('attached box identity changed')
+-                    selected = self._placement_prior_choice
+-                    if selected is not None and selected.candidate_id != result.selected_candidate_id:
+-                        raise ValueError('pickup retry changed the prior binding')
+-                    selection = self._place_planner.plan(self._measured_attachment,
+-                        request_id=self._frame_request_id('place'),
+-                        prior=self._placement_prior_result, selected_choice=selected)
+-                    if selection is None or not selection.success:
+-                        raise ValueError(getattr(selection, 'reason_code', 'place planning timeout'))
+-                    self.get_logger().info('place route planned: %s; execution remains separate' %
+-                                           selection.selection_id)
+-                except Exception as exc:
+-                    self.get_logger().error('CARRY FAULT: place planning failed; vacuum retained: %s' % exc)
+-                    return 10
+             if result.completed and self._args.use_vacuum and self._args.release:
+                 vac_ok, vac_msg = self.vacuum(False)
+                 self.get_logger().info(
+                     "vacuum release: %s (%s)" % (vac_ok, vac_msg))
+-                self.remove_scene_box()
++                if not vac_ok:
++                    return 10  # Keep the actual attachment and scene for recovery.
++                scene_ok, scene_message = self.remove_scene_box()
++                if not scene_ok:
++                    self.get_logger().error('release scene update failed: '+scene_message)
++                    return 10
+             elif (result.completed and self._args.use_vacuum):
+-                self._release_on_exit = True
++                self._release_on_exit = False
+                 self.get_logger().warn(
+-                    "holding suction (DI0). rerun with --release or Ctrl-C "
+-                    "to drop")
++                    "holding suction (DI0); process exit preserves vacuum. "
++                    "Use an explicit release command to detach.")
+             elif result.exit_code == 10:
+                 self.get_logger().error(
+                     "CARRY FAULT: vacuum preserved; explicit recovery "
+@@ -878,7 +926,7 @@ def main(argv=None):
+     parser.add_argument("--planning-evidence-dir", default="",
+         help="New directory for exact typed request/response CDR and runtime identity; requires --frame-runtime.")
+     parser.add_argument("--plan-place-after-pick", action="store_true",
+-                        help="After successful pickup, plan a complete place route from measured attachment; do not execute it.")
++                        help="Retired: use PrepareJointOperationV2 then ExecuteJointOperationV2 for packing.")
+     parser.add_argument("--max-candidates", type=int, default=3)
+     parser.add_argument("--release-low-hold-sec", type=float, default=0.5)
+     parser.add_argument("--release-deadline-sec", type=float, default=2.0)
+@@ -904,8 +952,12 @@ def main(argv=None):
+     parser.add_argument(
+         "--frame-peer", default="hardware_pick_driver",
+         help="Driver node name registered in the v2 graph.")
+-    parser.set_defaults(use_vacuum=True)
++    parser.add_argument("--compatibility-v1",dest="frame_runtime",action="store_false",
++        help="Explicit deprecated pickup compatibility; requires matching legacy-enabled launch.")
++    parser.set_defaults(use_vacuum=True,frame_runtime=True)
+     args = parser.parse_args(args=argv)
++    if args.plan_place_after_pick:
++        parser.error('segmented packing retired; use PrepareJointOperationV2 / ExecuteJointOperationV2')
+     if args.planning_evidence_dir and not args.frame_runtime:
+         parser.error('--planning-evidence-dir requires --frame-runtime')
+ 
+diff --git a/src/luggage_planning/scripts/motion_planner_node.py b/src/luggage_planning/scripts/motion_planner_node.py
+index 9158dceb..f99a2f4e 100755
+--- a/src/luggage_planning/scripts/motion_planner_node.py
++++ b/src/luggage_planning/scripts/motion_planner_node.py
+@@ -301,23 +301,27 @@ class MotionPlannerNode(Node):
+         self._fjt = OwnedActionClient(self._fjt, self._motion_owner,
+             str(self.get_parameter("fjt_action").value))
+ 
+-        self._plan_action = ActionServer(
+-            self, PlanMotion, "/motion_planner/plan_motion",
+-            execute_callback=self._execute_plan_motion,
+-            goal_callback=self._accept_goal,
+-            cancel_callback=self._accept_cancel,
+-            callback_group=self._group)
+-        self._pose_action = ActionServer(
+-            self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
+-            execute_callback=self._execute_goto_pose,
+-            goal_callback=self._accept_goal,
+-            cancel_callback=self._accept_cancel,
+-            callback_group=self._group)
+-        # Plan-only reachability probe (candidate selection, gate C1):
+-        # IK + raw Cartesian fraction; never moves the arm.
+-        self._probe_service = self.create_service(
+-            ProbeMotionSegment, "/motion_planner/probe_motion_segment",
+-            self._handle_probe_segment, callback_group=self._group)
++        legacy_enabled=bool(self.declare_parameter('enable_legacy_interfaces',False).value)
++        if legacy_enabled and self.get_parameter('enable_joint_operation').value:
++            raise ValueError('JOINT_OPERATION_CANNOT_ENABLE_LEGACY_INTERFACES')
++        if legacy_enabled:
++            self._plan_action = ActionServer(
++                self, PlanMotion, "/motion_planner/plan_motion",
++                execute_callback=self._execute_plan_motion,
++                goal_callback=self._accept_goal,
++                cancel_callback=self._accept_cancel,
++                callback_group=self._group)
++            self._pose_action = ActionServer(
++                self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
++                execute_callback=self._execute_goto_pose,
++                goal_callback=self._accept_goal,
++                cancel_callback=self._accept_cancel,
++                callback_group=self._group)
++            # Plan-only reachability probe (candidate selection, gate C1):
++            # IK + raw Cartesian fraction; never moves the arm.
++            self._probe_service = self.create_service(
++                ProbeMotionSegment, "/motion_planner/probe_motion_segment",
++                self._handle_probe_segment, callback_group=self._group)
+         self._probe_v2_service = self.create_service(
+             ProbeMotionSegmentV2, "/motion_planner/probe_motion_segment_v2",
+             self._handle_probe_segment_v2, callback_group=self._group)
+diff --git a/src/luggage_planning/scripts/trajectory_selector_node.py b/src/luggage_planning/scripts/trajectory_selector_node.py
+index ed153cc1..de35710b 100755
+--- a/src/luggage_planning/scripts/trajectory_selector_node.py
++++ b/src/luggage_planning/scripts/trajectory_selector_node.py
+@@ -86,9 +86,7 @@ class TrajectorySelectorNode(Node):
+         from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+ 
+         self._service_group = MutuallyExclusiveCallbackGroup()
+-        self.create_service(
+-            SelectPlacePath, "/trajectory_selector/select_place_path",
+-            self._select, callback_group=self._service_group)
++        self.declare_parameter('enable_legacy_interfaces', False)
+         self.create_service(
+             SelectPlacePathV2, "/trajectory_selector/select_place_path_v2",
+             self._select_v2, callback_group=self._service_group)
+@@ -267,27 +265,6 @@ class TrajectorySelectorNode(Node):
+             origin[2] + z,
+         ]
+ 
+-    def _select(self, request, response):
+-        """v1 surface preserved as a named refusal (ST09-I).
+-
+-        The unified route produces complete typed legs on the v2
+-        endpoint; the legacy in-process selection was a geometric bypass.
+-        """
+-        if getattr(self, "_frame_runtime", None) is not None:
+-            from luggage_description.frame_contracts import ContractError
+-            try:
+-                self._frame_runtime.authorize_legacy_effect()
+-            except ContractError as error:
+-                response.success = False
+-                response.reason_code = error.code
+-                response.rows_json = json.dumps({"error": error.code})
+-                return response
+-        response.success = False
+-        response.reason_code = "PLANNING_ROUTE_REQUIRED"
+-        response.rows_json = json.dumps(
+-            {"error": "v1 selection removed; use select_place_path_v2"})
+-        return response
+-
+     def _fetch_cargo_map_stats(self):
+         """Cargo-map stats for admission, or None when the service fails.
+ 
+diff --git a/src/luggage_planning/scripts/vacuum_controller_node.py b/src/luggage_planning/scripts/vacuum_controller_node.py
+index ccbb5660..afbc5f15 100755
+--- a/src/luggage_planning/scripts/vacuum_controller_node.py
++++ b/src/luggage_planning/scripts/vacuum_controller_node.py
+@@ -301,9 +301,10 @@ class VacuumControllerNode(Node):
+         self._last_fail_reason = ""
+         self._last_gate = None
+ 
+-        self.create_service(
+-            VacuumCommand, "/vacuum/command", self._handle_command,
+-            callback_group=group)
++        if self.declare_parameter('enable_legacy_interfaces',False).value:
++            self.create_service(
++                VacuumCommand, "/vacuum/command", self._handle_command,
++                callback_group=group)
+         self.create_service(
+             VacuumCommandV2, "/vacuum/command_v2", self._handle_command_v2,
+             callback_group=group)
+diff --git a/src/luggage_planning/scripts/waypoint_generator_node.py b/src/luggage_planning/scripts/waypoint_generator_node.py
+index 0e3b3674..c525b845 100755
+--- a/src/luggage_planning/scripts/waypoint_generator_node.py
++++ b/src/luggage_planning/scripts/waypoint_generator_node.py
+@@ -44,7 +44,7 @@ from luggage_perception.corridor_audit import (
+     corridor_surface_max,
+ )
+ from luggage_msgs.msg import DetectionFrame
+-from luggage_msgs.srv import BuildMotionSequence, BuildMotionSequenceV2
++from luggage_msgs.srv import BuildMotionSequenceV2
+ 
+ from luggage_perception.locked_stamp_window import LockedStampWindow
+ from luggage_planning.adapters import ros_message_adapters as adapters
+@@ -176,9 +176,7 @@ class WaypointGeneratorNode(Node):
+         self._joints_live = None
+         self.create_subscription(
+             JointState, "/joint_states", self._on_joint_states, 10)
+-        self.create_service(
+-            BuildMotionSequence, "/waypoint_generator/build_motion_sequence",
+-            self._handle, callback_group=group)
++        self.declare_parameter('enable_legacy_interfaces', False)
+         self.create_service(
+             BuildMotionSequenceV2, "/waypoint_generator/build_motion_sequence_v2",
+             self._handle_v2, callback_group=group)
+@@ -333,310 +331,6 @@ class WaypointGeneratorNode(Node):
+             self._joints_live = [
+                 float(msg.position[names.index(name)]) for name in wanted]
+ 
+-    def _pick_builder(self):
+-        """Lazy MoveIt edge builder stack for timed pick legs (ST09-I)."""
+-        if getattr(self, "_pick_stack", None) is not None:
+-            return self._pick_stack
+-        from luggage_planning.routing.moveit_edge_adapter import MoveItEdgeAdapter
+-        from luggage_planning.motion.offline_ik import load_urdf, refine_to_pose
+-        from luggage_planning.atlas.graph import (
+-            RouteGraph,
+-            make_offline_fk,
+-        )
+-        urdf = load_urdf(scene_tf_config=str(
+-            self.get_parameter("scene_tf_config").value or ""))
+-        # path_to returns the JOINT sequence to the TCP link (tcp() FK
+-        # walks joints; the link name itself is not a joint).
+-        tcp_path = urdf.path_to("suction_contact_frame")
+-        fk = make_offline_fk(urdf, tcp_path)
+-
+-        def refine(position, quaternion, seed):
+-            return refine_to_pose(urdf, tcp_path, position, quaternion,
+-                                  seed, pos_tol=2e-3, rot_tol=2e-2)
+-
+-        self._pick_stack = {
+-            "graph": RouteGraph(static_identity="st09-i-pick"),
+-            "edge_builder": MoveItEdgeAdapter(self),
+-            "fk": fk, "refine": refine,
+-        }
+-        # [ST09-I S5.7-4] pick-ladder certification stack: the same
+-        # frozen policy + ValidateRouteV2-backed validity adapter the
+-        # route selector certifies place routes with.
+-        import json as _json
+-        import os as _os
+-
+-        from luggage_planning.motion.moveit_state_validity import (
+-            MoveItStateValidityAdapter,
+-        )
+-        from luggage_planning.motion.planning_scene_client import (
+-            PlanningSceneClient,
+-        )
+-        from luggage_planning.routing.producer import (
+-            certification_policy_from_contract,
+-        )
+-        from luggage_planning.motion.trajectory_certifier import TrajectoryCertifier
+-
+-        try:
+-            from luggage_planning.planning_contract.location import (
+-                resolved_planning_contract_path,
+-            )
+-
+-            contract_path = resolved_planning_contract_path()
+-            with open(contract_path, encoding="utf-8") as handle:
+-                contract_document = _json.load(handle)
+-            cert_policy = certification_policy_from_contract(
+-                contract_document)
+-        except Exception:  # noqa: BLE001 - fail closed, same as selector
+-            self.get_logger().error(
+-                "pick: resolved contract unavailable; refusing to build")
+-            self._pick_stack = None
+-            return None
+-        self._pick_stack.update({
+-            "scene_client": PlanningSceneClient(self),
+-            "certifier": TrajectoryCertifier(),
+-            "cert_policy": cert_policy,
+-        })
+-        return self._pick_stack
+-
+-    def _pick_cert_snapshot(self, scene_revision):
+-        """Fresh mapper state for pick certification — fail-closed.
+-
+-        No stale fallback: an unavailable surface or stats service
+-        refuses the pick ([ST09-I S5.7] map admission lock).
+-        """
+-        import threading
+-
+-        from luggage_msgs.srv import GetCargoMapStats
+-        from luggage_perception.cargo_view_integration import (
+-            planning_snapshot_from_surface,
+-        )
+-
+-        surface = dict(self._cargo_surface or {})
+-        if not surface:
+-            return None
+-        if not hasattr(self, "_map_stats_client"):
+-            self._map_stats_client = self.create_client(
+-                GetCargoMapStats, "/cargo_map/get_stats")
+-        if not self._map_stats_client.wait_for_service(timeout_sec=1.0):
+-            return None
+-        event = threading.Event()
+-        future = self._map_stats_client.call_async(
+-            GetCargoMapStats.Request())
+-        future.add_done_callback(lambda _f: event.set())
+-        if not event.wait(timeout=2.0) or not future.done():
+-            return None
+-        stats = future.result()
+-        if not stats.success:
+-            return None
+-        surface.update({
+-            "acquisition_stamp_ns": int(
+-                stats.last_acquisition_stamp_ns),
+-            "map_source": str(getattr(stats, "map_source", "") or ""),
+-            "placed_count": int(getattr(stats, "placed_count", 0) or 0),
+-            "cargo_observed": bool(getattr(stats, "cargo_observed", False)),
+-            "map_revision": int(stats.map_revision),
+-            "commit_revision": int(stats.map_revision),
+-            "geometry_hash": str(stats.geometry_hash),
+-        })
+-        return planning_snapshot_from_surface(
+-            surface, scene_revision=str(scene_revision or ""),
+-            request_id="pick-cert-snapshot")
+-
+-    def _certify_pick_legs(self, stack, edges, *, request_id,
+-                           scene_revision, stamp_ns):
+-        """Certify the unloaded pick ladder ([ST09-I S5.7-4], §4').
+-
+-        A failed certification is a NAMED refusal — never a degraded
+-        execution of uncertified legs.
+-        """
+-        from luggage_description.scene_tf_config_utils import (
+-            container_inner_floor_z,
+-            origin_in_world,
+-        )
+-        from luggage_description.scene_tf_publisher import rpy_to_quaternion
+-        from luggage_planning.routing.grid_search import RoutePlanningError
+-        from luggage_planning.routing.moveit_edge_adapter import (
+-            OccupancyColumnError,
+-            SceneState,
+-            occupancy_boxes_from_surface,
+-        )
+-        from luggage_planning.motion.moveit_state_validity import (
+-            MoveItStateValidityAdapter,
+-        )
+-        from luggage_planning.routing.producer import certify_unloaded_legs
+-
+-        snapshot = self._pick_cert_snapshot(scene_revision)
+-        if snapshot is None:
+-            raise RoutePlanningError(
+-                "PICK_CERT_SNAPSHOT_UNAVAILABLE",
+-                {"leg": "pick", "reason": "latest map unavailable"})
+-        surface = dict(self._cargo_surface or {})
+-        origin, rpy = origin_in_world(self._scene_config)
+-        try:
+-            placed = occupancy_boxes_from_surface(
+-                {
+-                    "state": surface.get("state") or [],
+-                    "origin_xy_container": (
+-                        surface.get("origin_xy_container")
+-                        or surface.get("origin_local")),
+-                    "resolution_m": (
+-                        surface.get("resolution_m")
+-                        or surface.get("resolution")),
+-                    "floor_z_container": container_inner_floor_z(
+-                        self._scene_config),
+-                    "height_above_floor": (
+-                        surface.get("height_above_floor")
+-                        or surface.get("height")),
+-                },
+-                {
+-                    "translation": [float(v) for v in origin],
+-                    "quaternion_xyzw": [
+-                        float(v) for v in rpy_to_quaternion(rpy)],
+-                })
+-        except OccupancyColumnError as exc:
+-            raise RoutePlanningError(
+-                "PICK_CERT_SNAPSHOT_UNAVAILABLE",
+-                {"leg": "pick", "reason": str(exc)})
+-        adapter = MoveItStateValidityAdapter(
+-            self, fk=stack["fk"], scene_client=stack["scene_client"],
+-            log=lambda message: self.get_logger().info(message))
+-        scene_states = {
+-            str(edge.edge_id): SceneState(
+-                load_state="unloaded", payload=None, released_box=None,
+-                placed_boxes=placed)
+-            for edge in edges
+-        }
+-        adapter.load_edges(edges, scene_states=scene_states)
+-        result, _route = certify_unloaded_legs(
+-            edges=edges, snapshot=snapshot,
+-            request_id=str(request_id),
+-            route_id="pick-%s" % str(request_id)[:24], purpose="pick",
+-            certifier=stack["certifier"],
+-            validity_adapter=adapter, policy=stack["cert_policy"],
+-            now_ns=int(stamp_ns) or self.get_clock().now().nanoseconds)
+-        if not result.passed:
+-            raise RoutePlanningError(
+-                result.reason.value,
+-                {"certification_id": result.certification_id,
+-                 "purpose": "pick"})
+-        return result
+-
+-    def _pick_leg_encoder(self):
+-        """Encode the frozen pick waypoint ladder as timed joint legs."""
+-        def encode(pick, *, request_id, scene_revision, stamp_ns,
+-                   suction_candidate=None):
+-            from luggage_planning.routing.grid_search import RoutePlanningError
+-            from luggage_planning.routing.producer import pick_leg_records
+-
+-            start_q = getattr(self, "_joints_live", None)
+-            if not start_q:
+-                raise RoutePlanningError(
+-                    "EDGE_BUILD_FAILED",
+-                    {"leg": "pick", "reason": "start joints unknown"})
+-            # A wrapped equivalent (live j6 = -4.44 after a full cycle)
+-            # is the same pose, but the offline refine explores from the
+-            # seed's branch and landed on an elbow family whose goal
+-            # fouled the box (live: pre_grasp GOAL_STATE_INVALID on the
+-            # second pick). Seed from the canonical [-pi, pi] range...
+-            import math as _math
+-
+-            raw_q = [float(v) for v in start_q]
+-            start_q = [
+-                (value + _math.pi) % (2.0 * _math.pi) - _math.pi
+-                for value in raw_q]
+-
+-            def _rewrap_legs(legs):
+-                # ...then shift the built legs back next to the LIVE
+-                # (possibly wrapped) joints: a constant 2*pi turn per
+-                # joint changes nothing geometrically, keeps the
+-                # executor's start-state gate happy, and stops the
+-                # controller from spinning a full turn to bookkeeping.
+-                if not legs:
+-                    return legs
+-                points = legs[0]["joint_trajectory"]["points"]
+-                if not points:
+-                    return legs
+-                shifts = []
+-                for ref, value in zip(
+-                        raw_q, points[0]["positions"]):
+-                    turns = round((float(value) - ref)
+-                                  / (2.0 * _math.pi))
+-                    shifts.append(turns * 2.0 * _math.pi)
+-                if not any(shifts):
+-                    return legs
+-                for leg in legs:
+-                    for point in leg["joint_trajectory"]["points"]:
+-                        point["positions"] = [
+-                            float(v) - s for v, s in
+-                            zip(point["positions"], shifts)]
+-                return legs
+-            stack = self._pick_builder()
+-            if stack is None:
+-                raise RoutePlanningError(
+-                    "PICK_CONTRACT_UNAVAILABLE", {"leg": "pick"})
+-            waypoints = []
+-            if suction_candidate is not None:
+-                from luggage_planning.pick.suction_candidate_waypoints import build_candidate_pick_segments
+-                segments = build_candidate_pick_segments(
+-                    suction_candidate, pick_clearances=self._clearances(),
+-                    detection_yaw=pick.yaw, yaw_valid=pick.yaw_valid)
+-            else:
+-                segments = build_sequence(pick, None, "pick",
+-                                          pick_clearances=self._clearances())
+-            for segment in segments:
+-                pose = segment.target_pose
+-                waypoints.append((
+-                    str(segment.name),
+-                    (float(pose.position.x), float(pose.position.y),
+-                     float(pose.position.z)),
+-                    (float(pose.orientation.x), float(pose.orientation.y),
+-                     float(pose.orientation.z), float(pose.orientation.w))))
+-            import time as _timing
+-
+-            _t0 = _timing.monotonic_ns()
+-            legs, edges = pick_leg_records(
+-                waypoints,
+-                graph=stack["graph"], edge_builder=stack["edge_builder"],
+-                refine=stack["refine"], fk=stack["fk"], start_q=start_q,
+-                request_id=request_id, scene_revision=scene_revision,
+-                stamp_ns=stamp_ns)
+-            _t1 = _timing.monotonic_ns()
+-            self._certify_pick_legs(
+-                stack, edges, request_id=request_id,
+-                scene_revision=scene_revision, stamp_ns=stamp_ns)
+-            _t2 = _timing.monotonic_ns()
+-            # [ST09-I S5.7-6] frozen-budget attribution for the pick
+-            # build; stamped into the v2 response by the service handler.
+-            self._last_pick_stage_ms = {
+-                "edge_build_ms": round((_t1 - _t0) / 1e6, 1),
+-                "certification_ms": round((_t2 - _t1) / 1e6, 1),
+-            }
+-            return _rewrap_legs(legs)
+-        return encode
+-
+-    def _handle(self, request, response):
+-        """v1 surface preserved as a named refusal (ST09-I).
+-
+-        Pick waypoints are candidate geometry; timed legs come from the
+-        v2 build through the MoveIt edge builder, and place motion comes
+-        from the certified route.
+-        """
+-        if getattr(self, "_runtime", None) is not None:
+-            from luggage_description.frame_contracts import ContractError
+-            try:
+-                self._runtime.authorize_legacy_effect()
+-            except ContractError as error:
+-                response.segments = []
+-                response.success = False
+-                response.message = "%s: %s" % (error.code, error.field)
+-                return response
+-        response.segments = []
+-        response.success = False
+-        response.message = "PLANNING_ROUTE_REQUIRED: v1 build removed; " \
+-            "use build_motion_sequence_v2 (pick) / select_place_path_v2 " \
+-            "(place)"
+-        return response
+-
+     def _handle_v2(self, request, response):
+         if getattr(self, "_runtime", None) is not None:
+             from luggage_description.frame_contracts import ContractError
+@@ -653,9 +347,29 @@ class WaypointGeneratorNode(Node):
+         pick = None
+         if str(request.phase or "") == "pick":
+             pick = adapters.pick_from_detected(request.pick)
+-        response = handle_build_v2(
+-            request, response, pick=pick,
+-            pick_encoder=self._pick_leg_encoder())
++        if request.phase in ('pick', 'attached_exit', 'retry_reverse', 'named_pose'):
++            # O-first isolated pickup owns no packing orchestration. Never fall
++            # back to the historical G-only/unloaded certification path.
++            try:
++                if not hasattr(self, '_isolated_pick_service'):
++                    from luggage_planning.isolated_pick.service import IsolatedPickBuildService
++                    from luggage_planning.isolated_pick.evidence import PickBoundaryEvidence
++                    directory = (self.get_parameter('isolated_pick_evidence_dir').value
++                        if self.has_parameter('isolated_pick_evidence_dir') else
++                        self.declare_parameter('isolated_pick_evidence_dir', '').value)
++                    recorder = PickBoundaryEvidence(directory)
++                    self._isolated_pick_service = IsolatedPickBuildService(
++                        self, self._scene_config, clearances=self._clearances, record=recorder)
++                response = self._isolated_pick_service.handle(request, response)
++            except Exception as error:
++                response.success = False
++                response.motion_segments = []
++                response.reason_code = 'ISOLATED_PICK_CONFIGURATION_REFUSED'
++                response.message = str(error)
++        else:
++            response = handle_build_v2(
++                request, response, pick=pick,
++                pick_encoder=None)
+         import json as _json
+ 
+         response.stage_timings_json = _json.dumps(
+@@ -673,15 +387,6 @@ class WaypointGeneratorNode(Node):
+                 response.message = "%s: %s" % (error.code, error.field)
+         return response
+ 
+-    def _handle_candidate(self, request, response, candidate_id):
+-        """v1 candidate pick build is refused with the v1 surface (ST09-I)."""
+-        del candidate_id
+-        response.segments = []
+-        response.success = False
+-        response.message = "PLANNING_ROUTE_REQUIRED: v1 candidate build " \
+-            "removed; candidate waypoints feed the v2 pick encoder"
+-        return response
+-
+     def _publish_pick_markers(self, segments, phase):
+         del phase  # place and pick both live in world after D-1
+         stamp = self.get_clock().now().to_msg()
+diff --git a/src/luggage_planning/test/test_hardware_pick_launch.py b/src/luggage_planning/test/test_hardware_pick_launch.py
+index 9e4b2ca6..a7a8bd51 100644
+--- a/src/luggage_planning/test/test_hardware_pick_launch.py
++++ b/src/luggage_planning/test/test_hardware_pick_launch.py
+@@ -137,7 +137,7 @@ class MotionExecutorIkFallbackTest(unittest.TestCase):
+     def test_pose_target_fails_closed_when_ik_misses(self):
+         src = (
+             Path(__file__).resolve().parents[1]
+-            / "luggage_planning" / "motion_executor.py"
++            / "luggage_planning" / "motion" / "motion_executor.py"
+         ).read_text(encoding="utf-8")
+         # [ST09-I] pose-target generation itself is the removed bypass.
+         self.assertIn("SEGMENT_GENERATION_REMOVED", src)
+@@ -146,7 +146,7 @@ class MotionExecutorIkFallbackTest(unittest.TestCase):
+     def test_cartesian_and_joint_goals_use_rest_to_rest_not_totg(self):
+         src = (
+             Path(__file__).resolve().parents[1]
+-            / "luggage_planning" / "motion_executor.py"
++            / "luggage_planning" / "motion" / "motion_executor.py"
+         ).read_text(encoding="utf-8")
+         self.assertIn("apply_rest_to_rest_to_joint_trajectory", src)
+         self.assertIn("time_parameterize_cartesian", src)
+diff --git a/src/luggage_planning/test/test_hardware_prior_retry_binding.py b/src/luggage_planning/test/test_hardware_prior_retry_binding.py
+index 03a83b40..7da57769 100644
+--- a/src/luggage_planning/test/test_hardware_prior_retry_binding.py
++++ b/src/luggage_planning/test/test_hardware_prior_retry_binding.py
+@@ -18,7 +18,7 @@ def load_driver():
+     return module
+ 
+ 
+-def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present=True):
++def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present=True, release=True):
+     calls, logs = [], []
+     logger = NS(**{name: lambda text: logs.append(text) for name in ('info','warn','warning','error')})
+     attachment = NS(box_id='measured-box', generation=2) if attachment_present else None
+@@ -27,7 +27,7 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
+     detection = NS(stamp_ns=100, candidates=())
+     fake = NS(_args=NS(skip_observe=True, observe_pose='unused', settle_sec=0.,
+                       detect_only=False, dry_run=False, plan_only=False, trace_out='',
+-                      use_vacuum=True, release=True, frame_scene_revision='scene'),
++                      use_vacuum=True, release=release, frame_scene_revision='scene'),
+         get_logger=lambda: logger, wait_graph=lambda: (True,'injected ready'),
+         detect_until_authorized=lambda: NS(authorized=True, box=object(),
+             decision=NS(action='authorize', reason='injected', attempts=1)),
+@@ -40,7 +40,7 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
+         _place_planner=NS(plan=lambda *args,**kw: (calls.append(('plan',kw)) or
+                                                 NS(success=True,selection_id='route'))),
+         vacuum=lambda enable: (calls.append(('vacuum',enable)) or (True,'injected')),
+-        remove_scene_box=lambda: calls.append(('remove',None)))
++        remove_scene_box=lambda: (calls.append(('remove',None)) or (True,'removed')))
+     if choice:
+         fake._placement_prior_client=NS(prepare=lambda *args: prior,
+             bind=lambda *args: (detection,choice))
+@@ -53,22 +53,15 @@ def run_boundary(module, monkeypatch, *, bound_id, picked_id, attachment_present
+     return result,calls,logs
+ 
+ 
+-def test_changed_candidate_stops_before_place_and_preserves_vacuum(monkeypatch):
+-    code,calls,logs=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='B')
+-    assert code == 10
+-    assert calls == [('close',None)]
+-    assert any('pickup retry changed the prior binding' in text for text in logs)
+-
+-
+-@pytest.mark.parametrize('bound_id', ['B', None])
+-def test_matching_rebound_candidate_or_ordinary_path_can_reach_place(monkeypatch,bound_id):
++@pytest.mark.parametrize('bound_id', ['A', 'B', None])
++def test_isolated_completed_pick_never_calls_segmented_packing(monkeypatch,bound_id):
+     code,calls,_=run_boundary(load_driver(),monkeypatch,bound_id=bound_id,picked_id='B')
+     assert code == 0
+-    assert [kind for kind,_ in calls] == ['plan','vacuum','remove','close']
+-    selected=calls[0][1]['selected_choice']
+-    assert (selected.candidate_id if selected else None) == bound_id
++    assert [kind for kind,_ in calls] == ['vacuum','remove','close']
++    assert calls[0] == ('vacuum',False)  # Explicit release flag only.
+ 
+ 
+-def test_missing_measured_attachment_never_reaches_place_or_release(monkeypatch):
+-    code,calls,_=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='A',attachment_present=False)
+-    assert code == 10 and calls == [('close',None)]
++def test_hold_does_not_release_or_start_packing_after_pick(monkeypatch):
++    code,calls,logs=run_boundary(load_driver(),monkeypatch,bound_id='A',picked_id='B',release=False)
++    assert code == 0 and calls == [('close',None)]
++    assert any('process exit preserves vacuum' in text for text in logs)
+diff --git a/src/luggage_planning/test/test_isolated_pick_phases.py b/src/luggage_planning/test/test_isolated_pick_phases.py
+new file mode 100644
+index 00000000..3af6bc26
+--- /dev/null
++++ b/src/luggage_planning/test/test_isolated_pick_phases.py
+@@ -0,0 +1,204 @@
++"""Behavioural phase/attachment tests; no controller or packing effects."""
++from copy import deepcopy
++from dataclasses import replace
++import importlib.util
++from pathlib import Path
++import time
++from types import SimpleNamespace as NS
++
++import numpy as np
++import pytest
++from moveit_msgs.msg import AttachedCollisionObject,PlanningScene
++from rclpy.serialization import deserialize_message,serialize_message
++
++from luggage_planning.placement_prior.contracts import Transform
++from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
++from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
++from luggage_planning.geometry.pose import MotionSegment,Pose,Point,Quaternion
++from luggage_planning.isolated_pick.planner import PickPhasePlanner
++from luggage_planning.isolated_pick.service import phase_scene
++from luggage_planning.isolated_pick.attachment_scene import apply_confirmed_attachment
++from luggage_planning.joint_operation.scenes import _box
++from test_joint_operation_scenes import baseline
++
++
++def geometry():
++    return freeze_geometry((.4,.3,.2),(.02,0.,.1),(1.,0.,0.,0.),
++        EnvelopeLimits(5.,(.1,.1,.1),(0.,0.),.005))
++
++
++def snapshot():
++    return baseline()
++
++
++def test_loaded_phase_requires_exact_attached_envelope_and_preserves_other_obstacles():
++    g=geometry();source=snapshot()
++    body=_box('pickup_box',g.conservative.dimensions_wdh,Transform(
++        g.conservative.t_tcp_box_translation,g.conservative.t_tcp_box_quaternion_xyzw),'suction_contact_frame')
++    scene=deserialize_message(source.scene_cdr,PlanningScene)
++    original=[o for o in scene.world.collision_objects if o.id!='pickup_box']
++    scene.robot_state.attached_collision_objects=[AttachedCollisionObject(
++        link_name='suction_contact_frame',object=body)]
++    bound=replace(source,scene_cdr=serialize_message(scene))
++    result=phase_scene(bound,geometry=g,world_box=Transform((.5,0,.4),(0,0,0,1)),loaded=True)
++    final=deserialize_message(result.scene_cdr,PlanningScene)
++    assert final.world.collision_objects==original
++    assert tuple(final.robot_state.attached_collision_objects[0].object.primitives[0].dimensions)==g.conservative.dimensions_wdh
++    scene.robot_state.attached_collision_objects[0].object.primitives[0].dimensions[0]+=.001
++    with pytest.raises(ValueError,match='ACTUAL_ATTACHMENT_SCENE_MISMATCH'):
++        phase_scene(replace(source,scene_cdr=serialize_message(scene)),geometry=g,
++            world_box=Transform((.5,0,.4),(0,0,0,1)),loaded=True)
++    with pytest.raises(ValueError,match='UNLOADED_PHASE_HAS_ATTACHMENT'):
++        phase_scene(bound,geometry=g,world_box=Transform((.5,0,.4),(0,0,0,1)),loaded=False)
++
++
++def test_unloaded_incoming_preserves_physical_resting_dimensions():
++    g=geometry()
++    result=phase_scene(snapshot(),geometry=g,world_box=Transform((.5,0,.4),(0,0,0,1)),loaded=False)
++    scene=deserialize_message(result.scene_cdr,PlanningScene)
++    body=next(o for o in scene.world.collision_objects if o.id=='pickup_box')
++    assert tuple(body.primitives[0].dimensions)==g.measured_dimensions_wdh
++    assert not scene.robot_state.attached_collision_objects
++
++
++class FakeLinearModel:
++    path=()
++    urdf=None
++    def __init__(self):self.urdf=self
++    def tcp(self,q,path):
++        matrix=np.eye(4);matrix[:3,3]=q[:3];return matrix
++    def matches(self,q,target):
++        return np.linalg.norm(np.asarray(q[:3])-target.translation)<1e-8
++
++
++@pytest.mark.parametrize('phase',['incoming','retry','loaded'])
++def test_cartesian_phase_is_timed_checked_and_never_sent_as_pose(phase):
++    calls=[]
++    def refine(source,target,seed,**kwargs):
++        calls.append(('ik',kwargs))
++        return NS(complete=True,success=True,reason='exact',joints=(*target.translation,0.,0.,0.))
++    def check(source,rows,**kwargs):
++        calls.append(('check',rows));return NS(complete=True,valid=True,reason='valid')
++    def certify(source,leg,digest,**kwargs):
++        calls.append(('certify',leg,kwargs));return NS(accepted=True,certificate_id='certificate')
++    planner=PickPhasePlanner(FakeLinearModel(),NS(refine=refine),None,NS(check=check),
++        NS(certify=certify),velocity_scale=.2,acceleration_scale=.1)
++    segment=MotionSegment(name='retry_reverse' if phase=='retry' else 'approach',type='cartesian',
++        target_pose=Pose(position=Point(.03,0.,0.),orientation=Quaternion(w=1.)))
++    result=planner.plan(snapshot(),[segment],(0.,)*6,request_id='pick',stamp_ns=1,
++        geometry_digest=geometry().digest(),loaded=phase=='loaded',deadline=time.monotonic()+2.)
++    assert len(result.legs)==1 and result.certificate_ids==('certificate',)
++    leg=result.legs[0]
++    assert leg.phase==('carry' if phase=='loaded' else 'pick')
++    assert leg.knots[0].positions==(0.,)*6
++    assert leg.knots[-1].positions[:3]==pytest.approx((.03,0.,0.))
++    assert leg.knots[-1].time_from_start_ns>0
++    assert [c[0] for c in calls].count('check')==1
++    assert [c[0] for c in calls].count('certify')==1
++
++
++def test_refused_cartesian_never_produces_partial_plan():
++    planner=PickPhasePlanner(FakeLinearModel(),NS(refine=lambda *a,**k:NS(
++        complete=True,success=False,reason='collision')),None,None,None,
++        velocity_scale=.2,acceleration_scale=.1)
++    segment=MotionSegment(name='approach',type='cartesian',target_pose=Pose(
++        position=Point(.03,0.,0.),orientation=Quaternion(w=1.)))
++    with pytest.raises(ValueError,match='CARTESIAN_IK:collision'):
++        planner.plan(snapshot(),[segment],(0.,)*6,request_id='pick',stamp_ns=1,
++            geometry_digest='geometry',loaded=False,deadline=time.monotonic()+2.)
++
++
++def test_confirmed_attachment_install_does_not_use_inert_legacy_attach_arguments():
++    scene=deserialize_message(baseline().scene_cdr,PlanningScene)
++    class FakeScene:
++        def get_scene(self,*args):return deepcopy(scene)
++        def apply_diff(self,diff):
++            scene.world.collision_objects=[o for o in scene.world.collision_objects if o.id!='pickup_box']
++            scene.robot_state.attached_collision_objects=deepcopy(diff.robot_state.attached_collision_objects)
++            return True,'applied'
++    ok,reason=apply_confirmed_attachment(FakeScene(),geometry())
++    assert ok,reason
++    body=scene.robot_state.attached_collision_objects[0].object
++    assert tuple(body.primitives[0].dimensions)==geometry().conservative.dimensions_wdh
++    assert body.primitive_poses[0].position.z==geometry().conservative.t_tcp_box_translation[2]
++
++
++def hardware_ports():
++    path=Path(__file__).parents[1]/'scripts/hardware_pick_driver.py'
++    spec=importlib.util.spec_from_file_location('isolated_driver_under_test',path)
++    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
++    return module
++
++
++@pytest.mark.parametrize('loaded',[False,True])
++def test_driver_generates_retry_and_loaded_exit_before_joint_execution(loaded):
++    from luggage_msgs.msg import MotionSegmentV2
++    module=hardware_ports();calls=[]
++    leg=MotionSegmentV2(name='pick_retreat' if loaded else 'retry_reverse',segment_type='joint_path')
++    def build(**kwargs):
++        calls.append(('build',kwargs));return NS(success=True,motion_segments=[leg],certificate_ids=['cert'])
++    def execute(message,*args,**kwargs):
++        assert message.segment_type=='joint_path';calls.append(('execute',message));return True,'settled',None
++    driver=NS(_typed=NS(build_pick_phase=build,plan_motion=execute),
++        _measured_attachment=NS(geometry=geometry()) if loaded else None,_vacuum_state={'attached':loaded},
++        _args=NS(plan_timeout=10.),_frame_scene_revision='scene',_frame_pick_msg=object(),
++        _frame_request_id=lambda name:'request')
++    ports=object.__new__(module.RosPickSessionPorts);ports._driver=driver
++    segment=MotionSegment(name=leg.name,type='cartesian',target_pose=Pose(
++        position=Point(.03,0.,0.),orientation=Quaternion(w=1.)))
++    outcome=ports.execute_segment(segment,'candidate')
++    assert outcome.ok,outcome.message
++    assert [c[0] for c in calls]==['build','execute']
++    assert calls[0][1]['suction_candidate_id']=='candidate'
++    assert calls[0][1]['phase']==('attached_exit' if loaded else 'retry_reverse')
++    assert calls[0][1]['geometry']==(geometry() if loaded else None)
++
++
++def test_service_pick_keeps_selected_contact_and_omits_unloaded_departure():
++    from luggage_planning.isolated_pick.service import IsolatedPickBuildService
++    from luggage_msgs.srv import BuildMotionSequenceV2
++    from test_typed_candidate_pick import request
++    import threading
++    owner=object.__new__(IsolatedPickBuildService)
++    owner.lock=threading.Lock();owner.record=lambda *a:None
++    owner.node=NS(has_parameter=lambda name:False)
++    owner.clearances=lambda:None
++    owner.limits=EnvelopeLimits(5.,(.1,.1,.1),(0.,0.),.005)
++    captured=[]
++    def plan(source,segments,start,**kwargs):
++        captured.extend(segments)
++        assert kwargs['loaded'] is False and kwargs['departure'] is None
++        return 'plan'
++    owner.planner=NS(plan=plan)
++    scene=deserialize_message(snapshot().scene_cdr,PlanningScene)
++    scene.robot_state.joint_state.name=['elfin_joint%d'%i for i in range(1,7)]
++    scene.robot_state.joint_state.position=[0.]*6
++    owner._capture=lambda *a:(None,scene,snapshot(),None)
++    owner._finish=lambda req,resp,*a:setattr(resp,'success',True)
++    response=owner.handle(request(),BuildMotionSequenceV2.Response())
++    assert response.success,response.message
++    assert [s.name for s in captured]==['pre_grasp','approach','attach']
++    assert captured[-1].target_pose.position.x==pytest.approx(.532)
++
++
++def test_loaded_certificate_binds_single_scene_index_and_existing_support_policy():
++    from luggage_planning.joint_operation.single_path_certification import NativeSinglePathCertificationPort
++    from luggage_planning.joint_operation.contracts import OperationLeg,JointKnot,OPERATION_JOINTS
++    from luggage_msgs.srv import ValidateRouteV2
++    from unittest.mock import patch
++    source=snapshot();g=geometry();seen=[]
++    leg=OperationLeg('pick_retreat','carry','request','scene',1,OPERATION_JOINTS,(
++        JointKnot((0.,)*6,(0.,)*6,(0.,)*6,(),0),
++        JointKnot((.001,)*6,(0.,)*6,(0.,)*6,(),100_000_000)))
++    port=object.__new__(NativeSinglePathCertificationPort)
++    port.model=NS(model_sha256=source.model_hash);port.max_samples=50000
++    port.velocity_limits=port.acceleration_limits=(1.,)*6
++    port.service=ValidateRouteV2;port.client=None
++    port.rpc=NS(call=lambda client,request,*args:(seen.append(request) or object()))
++    start=Transform((0.,0.,.5),(1.,0.,0.,0.));finish=Transform((0.,0.,.7),(1.,0.,0.,0.))
++    with patch('luggage_planning.joint_operation.single_path_certification._valid_response',return_value=None):
++        port.validate(source,leg,'route',deadline=time.monotonic()+1,cancelled=lambda:False,
++            departure=(g,start,finish,'pickup_box'))
++    assert seen[0].legs[0].load_state_index==0
++    assert seen[0].legs[0].carrying
++    assert seen[0].legs[0].edge_id=='pick_lift'
+diff --git a/src/luggage_planning/test/test_suction_candidate_planning.py b/src/luggage_planning/test/test_suction_candidate_planning.py
+index e6b39301..338e17c7 100644
+--- a/src/luggage_planning/test/test_suction_candidate_planning.py
++++ b/src/luggage_planning/test/test_suction_candidate_planning.py
+@@ -602,15 +602,19 @@ class TestWiring(unittest.TestCase):
+         self.assertIn("probe_segment", source)
+ 
+     def test_waypoint_node_refuses_candidate_requests(self):
+-        source = self._source(os.path.join(
+-            "scripts", "waypoint_generator_node.py"))
+-        self.assertIn("PLANNING_ROUTE_REQUIRED", source)
++        from luggage_msgs.srv import BuildMotionSequenceV2
++        from luggage_planning.place.place_service import handle_build_v2
++        request = BuildMotionSequenceV2.Request(phase='place')
++        response = handle_build_v2(request, BuildMotionSequenceV2.Response())
++        self.assertFalse(response.success)
++        self.assertEqual(response.reason_code, 'PLANNING_ROUTE_REQUIRED')
++        self.assertFalse(response.motion_segments)
+     def test_executor_refuses_generation_segments(self):
+         # [ST09-I] fraction enforcement moved upstream with generation:
+         # the route adapter owns cartesian verdicts; the executor refuses
+         # generation-type segments by name with zero submissions.
+         source = self._source(os.path.join(
+-            "luggage_planning", "motion_executor.py"))
++            "luggage_planning", "motion", "motion_executor.py"))
+         self.assertIn("SEGMENT_GENERATION_REMOVED", source)
+         self.assertNotIn("def _plan_cartesian", source)
+ 
+@@ -627,7 +631,7 @@ class TestArchitectureIsolation(unittest.TestCase):
+ 
+     def test_no_ros_imports_no_io_no_time(self):
+         here = os.path.dirname(os.path.abspath(__file__))
+-        package = os.path.join(here, "..", "luggage_planning")
++        package = os.path.join(here, "..", "luggage_planning", "pick")
+         forbidden = (
+             "import rclpy", "import rospy", "tf2_ros", "luggage_msgs",
+             "moveit_msgs", "geometry_msgs", "import time", "time.sleep",
+diff --git a/src/luggage_planning/test/test_typed_candidate_pick.py b/src/luggage_planning/test/test_typed_candidate_pick.py
+index e82a8d2b..3a47d796 100644
+--- a/src/luggage_planning/test/test_typed_candidate_pick.py
++++ b/src/luggage_planning/test/test_typed_candidate_pick.py
+@@ -29,37 +29,15 @@ def request():
+     candidate.contact_pose.orientation.w = 1.
+     box.suction_candidates = [candidate]
+     fake = SimpleNamespace(_build=None, _call=lambda client, value, timeout: value)
+-    return TypedDriverAdapter.build_pick(fake, request_id='pick', scene_revision='scene', pick_message=box)
++    return TypedDriverAdapter.build_pick(fake, request_id='pick', scene_revision='scene',
++        pick_message=box,suction_candidate_id='offset')
+ 
+ 
+-def test_contact_reaches_actual_encoder_and_certification(monkeypatch):
+-    path = Path(__file__).parents[1] / 'scripts/waypoint_generator_node.py'
+-    spec = importlib.util.spec_from_file_location('candidate_waypoint_node', path)
+-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+-    import luggage_planning.routing.producer as producer
+-    from luggage_planning.planning_contract.fixtures import make_timed_trajectory
+-    captured = []; certified = []
+-    def records(waypoints, **kwargs):
+-        captured.extend(waypoints)
+-        return [producer._leg_record(name, make_timed_trajectory(),
+-                kwargs['request_id'], kwargs['scene_revision'], kwargs['stamp_ns'])
+-                for name, _, _ in waypoints], ('edges',)
+-    monkeypatch.setattr(producer, 'pick_leg_records', records)
+-    node = SimpleNamespace(_joints_live=[.1]*6,
+-        _pick_builder=lambda: dict(graph=None,edge_builder=None,refine=None,fk=None),
+-        _clearances=lambda: None,
+-        _certify_pick_legs=lambda *args, **kwargs: certified.append(args))
+-    wire = request()
+-    assert wire.suction_candidate_id == 'offset'
+-    response = handle_build_v2(wire, BuildMotionSequenceV2.Response(),
+-        pick=pick_from_detected(wire.pick),
+-        pick_encoder=module.WaypointGeneratorNode._pick_leg_encoder(node))
+-    assert response.success, response.message
+-    attach = next(p for name,p,q in captured if name=='attach')
+-    assert attach == pytest.approx((.532,.1,.56))
+-    assert attach[0] != wire.pick.pose.position.x
+-    assert certified
+-    assert all(segment.segment_type=='joint_path' for segment in response.motion_segments)
++def test_contact_reaches_actual_encoder_and_certification():
++    # The live Build owner is phased and O-backed; exercise that adapter rather
++    # than the retired G-only node encoder. The native planner is separately tested.
++    from test_isolated_pick_phases import test_service_pick_keeps_selected_contact_and_omits_unloaded_departure
++    test_service_pick_keeps_selected_contact_and_omits_unloaded_departure()
+ 
+ 
+ @pytest.mark.parametrize('candidate_id', ['', 'missing'])

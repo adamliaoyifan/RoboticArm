@@ -1,0 +1,36 @@
+src/luggage_perception/src/observer_self_mask_node.cpp:49:  SelfMask() : Node("observer_self_mask"), buffer_(get_clock()), listener_(buffer_) {
+src/luggage_perception/src/observer_self_mask_node.cpp:247:    RCLCPP_FATAL(rclcpp::get_logger("observer_self_mask"), "%s", error.what());
+src/luggage_perception/CMakeLists.txt:19:add_executable(observer_self_mask_node src/observer_self_mask_node.cpp)
+src/luggage_perception/CMakeLists.txt:20:ament_target_dependencies(observer_self_mask_node rclcpp moveit_core
+src/luggage_perception/CMakeLists.txt:22:target_link_libraries(observer_self_mask_node OpenSSL::Crypto)
+src/luggage_perception/CMakeLists.txt:23:target_compile_options(observer_self_mask_node PRIVATE -Wall -Wextra)
+src/luggage_perception/CMakeLists.txt:24:install(TARGETS observer_self_mask_node DESTINATION lib/${PROJECT_NAME})
+scripts/production/check_install.py:114:                           'observer_self_mask_node'),
+src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py:28:from robot_self_point_filter import RobotSelfPointFilter  # noqa: E402
+src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py:84:        self._self_filter = RobotSelfPointFilter.load_yaml(rospy.get_param(
+src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py:97:        self._self_filter.allow_latest_tf_fallback = bool(
+src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py:98:            rospy.get_param("~self_filter/allow_latest_tf_fallback", False))
+src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py:43:from robot_self_point_filter import RobotSelfPointFilter  # noqa: E402
+src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py:242:            filt = RobotSelfPointFilter.load_yaml(config_path)
+src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py:245:                rospy.get_param("~self_filter/allow_latest_tf_fallback", False)
+src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py:256:            return RobotSelfPointFilter(enabled=False)
+src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py:71:        self._allow_latest_tf_fallback = bool(
+src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py:72:            rospy.get_param("~allow_latest_tf_fallback", False)
+src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py:129:        if self._allow_latest_tf_fallback:
+src/luggage_perception/luggage_perception/robot_self_point_filter.py:93:class RobotSelfPointFilter:
+src/luggage_perception/luggage_perception/robot_self_point_filter.py:119:                section.get("allow_latest_tf_fallback", True)
+src/luggage_gazebo/luggage_gazebo/operation_launch.py:165:        Node(package='luggage_perception', executable='observer_self_mask_node', name='observer_self_mask',
+src/luggage_gazebo/luggage_gazebo/operation_launch.py:202:    manifest['observer_self_mask'] = dict(geometry='actual_urdf_collision_shapes',
+src/luggage_gazebo/luggage_gazebo/operation_launch.py:209:        transform_wait_parameters='observer_self_mask ROS parameters',
+src/luggage_perception/test/test_robot_self_point_filter.py:2:"""Unit tests for RobotSelfPointFilter geometric self-filter."""
+src/luggage_perception/test/test_robot_self_point_filter.py:9:from luggage_perception.robot_self_point_filter import RobotSelfPointFilter, _validate_body  # noqa: E402
+src/luggage_perception/test/test_robot_self_point_filter.py:58:class TestRobotSelfPointFilter(unittest.TestCase):
+src/luggage_perception/test/test_robot_self_point_filter.py:60:        filt = RobotSelfPointFilter(enabled=False)
+src/luggage_perception/test/test_robot_self_point_filter.py:67:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:90:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:109:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:128:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:148:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:163:        filt = RobotSelfPointFilter(
+src/luggage_perception/test/test_robot_self_point_filter.py:183:        filt = RobotSelfPointFilter.from_config_dict({
+src/luggage_planning/luggage_planning/deploy/hardware_packing_launch.py:56:        Node(package='luggage_perception',executable='observer_self_mask_node',name='observer_self_mask',

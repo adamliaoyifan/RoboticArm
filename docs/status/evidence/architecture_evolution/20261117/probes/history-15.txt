@@ -1,0 +1,12 @@
+eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50 2026-11-16T19:57:41+08:00 Unify O diagnostic planning and isolate packing launch profiles
+299bd2b67a2c90e8a99b7ed857432a31540f4149 2026-11-16T19:02:03+08:00 refactor: isolate phased pickup planning and gate legacy motion explicitly
+b96a0d230bc82bd00190d5390ef660737a0eff46 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
+20752df0a5d4aca226ab10d604b32ecab5fb9207 2026-11-13T01:42:22+08:00 Retain existing complete-operation action consumer and its host wiring
+e9e7cb9e6c7f48040bd79a25140d67f89c526edb 2026-11-12T21:00:12+08:00 refactor(planning): group whole-operation prior routing and atlas modules
+a9a334189ff9c3ddcab71d669843f454457885f7 2026-11-11T19:18:17+08:00 feat(planning): serialize motion ownership through terminal action results
+4c359ed44bc2e96ffc92259ba690ccee4ec99a5a 2026-10-23T12:30:34+08:00 fix: scope certified unloaded motion readiness independently of placement
+8b80b3876d0fc70dddbedbcb2b6ba90c71a20847 2026-10-19T20:03:07+08:00 docs(planning): atlas cache key comment (preserved uncommitted fix note)
+9b477d08e471f3daea23cbf9d027129c9e68c219 2026-10-16T18:51:19+08:00 Forward configured execution timeout through the V2 motion service
+4e3132cc670f8c895e73441f1cac14f863fac014 2026-10-04T16:45:19+08:00 st09-i G2: freeze the single-box candidate Run18 passed
+e15c726b5925131f220b73e78379c9219ed5eb27 2026-10-03T21:46:44+08:00 S5.7-6: per-leg admission load-state scope, named supersede, budget timings
+2cfc4c5a78f39ff0a33db2bdf8c58e128a21e2de 2026-10-03T20:57:04+08:00 S5.7-3b: close the verify->execute window with a live admission generation

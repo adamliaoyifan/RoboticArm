@@ -1,0 +1,12 @@
+8cf7abf7aa92b74a7ed4a8dfdd05e6cdb840d0d8 2026-11-15T06:36:19+08:00 perf(observer): encode dense retry fingerprints without per-point streams
+f88a9f3c09007cf9d84ad20200b9c6ce6447814c 2026-11-15T04:16:29+08:00 feat(mapping): add Livox-only inputs and explicit static map persistence
+429a49a564c9b465b17c42c93bea45cae8939ca3 2026-11-14T22:29:10+08:00 fix(mapping): retain physical depth coverage diagnostics on refusal
+f0629629893f3d4a67121f190e696daec13b208b 2026-11-14T20:28:13+08:00 fix(mapping): retain G generations pinned by live query tokens
+0cb162490bff651b2d68572f33522f1336e9f84c 2026-11-14T19:56:32+08:00 fix(mapping): bind G query and lifecycle source atomically
+2a11274142ac4d55e1c1ef492a8cc7f50b3cb06b 2026-11-14T19:37:36+08:00 fix(mapping): preserve declaration-only G lifecycle admission
+bb3dc441c207985bcb711d27c0b8a9d8829cef7c 2026-11-14T19:28:38+08:00 feat(mapping): wire selected G/O production sessions and ordered initialization
+b6be17ab83221c26e7de812fb5cf5cbc974e82d0 2026-11-14T19:01:00+08:00 feat(mapping): add explicit-empty G initialization with source provenance
+32c071fa490fa15786e4073b5c0db7e6b036500c 2026-11-14T18:38:27+08:00 fix(mapping): retain measured near-wall hits in G physical ingress
+65c9a31b3e45505345d0622670c91863c8931d3f 2026-11-14T18:11:05+08:00 feat(mapping): connect physical RGB-D and LiDAR inputs to G owner
+5c4dfcaabf8c27e308384d5fcfbac7d9682ba349 2026-11-14T17:49:49+08:00 feat(mapping): own full-depth G acquisitions in map transactions
+04ac2d93a4dc38da0f4e26c7228db74d164b9920 2026-11-14T13:11:01+08:00 refactor(planning): use selected O/G maps during execution admission

@@ -1,0 +1,12 @@
+{
+  "revision": "a068f91b708d31b329fe6110af6ae618242520af",
+  "path": "/tmp/elfin-architecture-head-b6c8_1h0",
+  "skipped_links": [
+    {
+      "path": "src/CMakeLists.txt",
+      "type": "b'2'",
+      "target": "/opt/ros/noetic/share/catkin/cmake/toplevel.cmake"
+    }
+  ],
+  "method": "git archive, regular files/directories only; no imports or execution of snapshot"
+}

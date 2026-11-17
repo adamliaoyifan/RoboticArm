@@ -1,0 +1,28 @@
+src/luggage_planning/luggage_planning/place/place_service.py:360:def _copy_segments(segments):
+src/luggage_planning/luggage_planning/place/place_service.py:382:def _build_motion_messages(segments, identity):
+src/luggage_packing/test/test_value_estimator.py:12:from luggage_packing.value_estimator import (
+src/luggage_packing/test/test_value_estimator.py:13:    sample_item, mean_item_volume, value_hat, greedy_inner, apply_place,
+src/luggage_packing/test/test_value_estimator.py:65:    def test_value_hat_in_range_and_deterministic(self):
+src/luggage_packing/test/test_value_estimator.py:72:        v1 = value_hat(cand, m, e, _entries(), K=3, M=6, seed=42)
+src/luggage_packing/test/test_value_estimator.py:73:        v2 = value_hat(cand, m, e, _entries(), K=3, M=6, seed=42)
+src/luggage_packing/test/test_value_estimator.py:78:    def test_value_hat_uses_rollout_budget(self):
+src/luggage_packing/test/test_value_estimator.py:83:        v0 = value_hat(cand, m, e, _entries(), K=0, M=4, seed=1)
+src/luggage_packing/test/test_value_estimator.py:85:        v3 = value_hat(cand, m, e, _entries(), K=3, M=4, seed=1)
+src/luggage_planning/luggage_planning/capture/ik_diagnostics.py:11:def format_event(payload):
+src/luggage_planning/test/test_st09_typed_build.py:7:from luggage_planning.place.place_service import handle_build_v2, _build_motion_messages, pose_message
+src/luggage_planning/luggage_planning/joint_operation/aperture_tool_geometry.py:28:def fixed_tool_vertices(model):
+src/luggage_planning/test/test_ik_diagnostics.py:10:from luggage_planning.capture.ik_diagnostics import EVENT_PREFIX, format_event
+src/luggage_planning/test/test_ik_diagnostics.py:13:def test_format_event_is_single_line_and_machine_readable():
+src/luggage_planning/test/test_ik_diagnostics.py:14:    line = format_event({"candidate_id": "interior_probe_00", "success": False})
+src/luggage_packing/luggage_packing/packing_replay.py:290:    """FreeSpaceModel placement + atlas gating + proxy/value_hat scoring.
+src/luggage_packing/luggage_packing/packing_replay.py:295:      - ``b3``: top-K reachable candidates ranked by §5.7 rollout value_hat.
+src/luggage_packing/luggage_packing/packing_replay.py:357:        from luggage_packing.value_estimator import value_hat
+src/luggage_packing/luggage_packing/packing_replay.py:407:                s = value_hat(c, model, ems, self.entries,
+src/luggage_planning/luggage_planning/routing/retreat_continuation.py:9:def refine_retreat(start, target, quaternion, seed, refine, expired):
+src/luggage_packing/luggage_packing/value_estimator.py:4:Pure Python + numpy, no ROS. ``value_hat`` estimates the future-space value
+src/luggage_packing/luggage_packing/value_estimator.py:106:def value_hat(cand, model, ems, entries, K=3, M=8, seed=0, size_range=None):
+src/luggage_planning/test/test_retreat_continuation.py:3:from luggage_planning.routing.retreat_continuation import refine_retreat
+src/luggage_planning/test/test_retreat_continuation.py:11:    q, evidence = refine_retreat((0, 0, 0), (1, 0, 0), (0, 0, 0, 1),
+src/luggage_planning/test/test_retreat_continuation.py:21:    q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,
+src/luggage_planning/test/test_retreat_continuation.py:32:        q, e = refine_retreat((0, 0, 0), target, (0, 0, 0, 1), (0,) * 6,
+src/luggage_planning/test/test_retreat_continuation.py:38:    q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,

@@ -1,0 +1,2663 @@
+diff --git a/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md b/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+index 23fccdc64..b11bb8887 100644
+--- a/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
++++ b/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+@@ -67,7 +67,7 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ 
+ |对象|本轮处置|仍保留的内容及原因|
+ |---|---|---|
+-|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍用于旧离线测试/历史仿真工具解码，尚未物理删除|
++|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍被历史仿真工具引用；当前测试已解除依赖，尚未物理删除|
+ |v1 PlanMotion/Probe/Vacuum/Compute/GoToRobotPose|生产禁用；仅显式 compatibility 注册|过渡期兼容实现；不声称IDL和实现已全删|
+ |旧 Select 验证/观测/转换辅助端点|仅显式 compatibility 注册|冻结G/旧fixture使用，不纳入新O默认路线|
+ |hardware_pick_driver 抓后分段装箱|分支移除，旧开关在 ROS 初始化前报错|保留独立抓取候选、重试、DI0、保持、显式释放|
+@@ -81,11 +81,21 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ - `src/luggage_gazebo/scripts/place_only_eval_driver.py`
+ - `scripts/todo3_pick_driver.py`
+ - `scripts/select_place_path_probe.py`
+-- 部分 `src/luggage_planning/test/` 历史消息测试与旧 orchestration fixture。
++
++旧 orchestration 原型及其专属 fixture 已按后续授权移除。六个无消费者 IDL 和
++ROS1 专属三个 IDL 已退出源码生成；ROS1 源码/专属 IDL 保留带哈希归档。
++三个仅原型名称引用的 IDL 经 2026-11-17 用户追加授权，也已删除定义和生成声明，
++累计 12 个退役 IDL。具体函数调用与保留代码的历史目的见
++[清理记录](LEGACY_CLEANUP_DESIGN_PURPOSE_20261116.md)。生产安装尚未覆盖重建，
++不能把源码退役说成现有 install-production 已清理。
+ 
+ 这些工具的 v1 Build/Select 路线不能对新默认栈工作，不应再作为本轮验收入口。
+-若要完全删除IDL，需要将上述历史工具归档/退役并迁移消息解码测试；本轮没有
+-伪称已经完成这一步。G保持冻结，旧离线fixture不用于证明G整链通过。
++若要完全删除IDL，需要将上述历史工具归档/退役。当前消息测试已经改用
++BuildMotionSequenceV2、SelectPlacePathV2 和 PlanMotionV2；候选观测及显式候选 ID
++的 wire 保留检查继续存在。146项相关回归通过；移除两个旧服务类型导出后，
++126项目标测试仍通过，均零跳过。证据见
++`docs/status/evidence/retired_service_test_migration/20261116/run02/`。
++G保持冻结，旧离线fixture不用于证明G整链通过。
+ 
+ ## 几何、地图与数值核对
+ 
+@@ -114,3 +124,8 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ 以上相对证据路径均在
+ `docs/status/evidence/call_route_consolidation/20261116/`。
+ 源码依赖、端点注册、真实RPC、实际执行分别列证据，不相互替代。
++
++2026-11-17 补充：已复核上述三箱的实际 prefix、build08 回执、安装检查和7份
++运行源码归档哈希。完整三箱使用当时已更新的 install-production；后续 IDL 清理
++只在独立构建目录验证。PF-A1 过时源码检查也已清理，详见
++[源码检查与验收来源复核](SOURCE_AUDIT_PROVENANCE_20261117.md)。
+diff --git a/src/luggage_description/config/robot_poses.sim_deploy.yaml b/src/luggage_description/config/robot_poses.sim_deploy.yaml
+deleted file mode 100644
+index 479fc209a..000000000
+--- a/src/luggage_description/config/robot_poses.sim_deploy.yaml
++++ /dev/null
+@@ -1,61 +0,0 @@
+-# Robot named poses for the MIRRORED DEPLOYMENT cell in SIMULATION
+-# (ST09-I S5). SIMULATION ONLY — the SIM site-pose schema
+-# (luggage.site_poses.sim/1) consumed by GoToRobotPoseV2; synthesized
+-# by scripts/st09_i/s5_synthesize_sim_poses.py (offline_ik refine of
+-# the sim pickup_observe onto the deploy-scene overhead camera target
+-# at world (+1.0, 0.0, 1.9), converted through the fixed camera-to-TCP
+-# URDF transform). This is NOT a measured site pose:
+-# robot_poses.deploy.yaml stays all-valid:false and nothing in this
+-# file may move the real cell.
+-#
+-# portal_observe_sim: the post-release observation camera position (the
+-# old _exit_to_portal geometry: 0.20 m outside the opening face, 0.35 m
+-# above the opening target), reached through the certified
+-# GoToRobotPoseV2 service — the ad-hoc driver-side cartesian escape is
+-# deleted (SEGMENT_GENERATION_REMOVED). Same synthesized/offline-IK
+-# provenance.
+-
+-schema: luggage.site_poses.sim/1
+-
+-identity:
+-  # md5(scene_tf_deploy.yaml) via scene_revision_from_path. Recomputed
+-  # after pickup_platform height changed 0.56 -> 0.66. Joint values were
+-  # not re-solved: robot base and the camera target (1, 0, 1.9) are unchanged.
+-  scene_revision: 35f15c4ceb0f2a938600da9b2c52df7a
+-  joint_names: [elfin_joint1, elfin_joint2, elfin_joint3,
+-                elfin_joint4, elfin_joint5, elfin_joint6]
+-  # Declared but deliberately EMPTY: the launch-time runtime identity's
+-  # urdf_sha256 embeds the spawn initial joints, so a pinned value here
+-  # would spuriously mismatch whenever spawn parameters change. Joint
+-  # order + scene revision + SRDF are the binding (named residual
+-  # "urdf_hash_separation" in the S6 freeze contract — never claimed as
+-  # a URDF full match).
+-  urdf_sha256: ""
+-  # sha256(config/S20_with_camera.srdf) — the SRDF is static, it never
+-  # changes with spawn parameters.
+-  srdf_sha256: 3cfac36d96bc9c815b0d2b9b9cdd321719198541e8a7f25343a439863506936d
+-
+-poses:
+-  pickup_observe_sim:
+-    valid: true
+-    calibration_status: synthetic
+-    values: [-1.2500, -1.7466, -0.9974, -1.9153, 1.7714, 1.8610]
+-    acquisition_stamp_ns: 1791040663401734400
+-    scene_revision_at_capture: 35f15c4ceb0f2a938600da9b2c52df7a
+-    provenance:
+-      source: synthetic_fixture
+-  portal_observe_sim:
+-    valid: true
+-    calibration_status: synthetic
+-    values: [0.7412, -1.8043, -1.0461, -1.8668, 1.5749, -2.4370]
+-    acquisition_stamp_ns: 1791040663401734400
+-    scene_revision_at_capture: 35f15c4ceb0f2a938600da9b2c52df7a
+-    provenance:
+-      source: synthetic_fixture
+-
+-defaults:
+-  observe_pose: pickup_observe_sim
+-
+-meta:
+-  name: robot_poses_sim_deploy_v2
+-  version: 0.3.0
+diff --git a/src/luggage_description/config/robot_poses.yaml.example b/src/luggage_description/config/robot_poses.yaml.example
+deleted file mode 100644
+index c708801d4..000000000
+--- a/src/luggage_description/config/robot_poses.yaml.example
++++ /dev/null
+@@ -1,45 +0,0 @@
+-# Robot named poses for luggage loading (joint targets in radians).
+-# Copy to robot_poses.yaml and tune for camera field of view.
+-
+-poses:
+-  observe:
+-    group: elfin_arm
+-    joints:
+-      - elfin_joint1
+-      - elfin_joint2
+-      - elfin_joint3
+-      - elfin_joint4
+-      - elfin_joint5
+-      - elfin_joint6
+-    # Tuned via pose_tune_moveit.launch — camera RGB facing ground/luggage.
+-    # J1 and J5 use the +2π equivalent branch that matches MoveIt/controller
+-    # desired values; see luggage_description/scripts/joint_angle_utils.py.
+-    # Equivalent legacy branch: [-2.7130, ..., ..., 3.9564, -4.6598, 0.4522].
+-    values: [3.5702, -1.3263, -1.0965, 3.9564, 1.6234, 0.4522]
+-    # Gazebo settles near equivalent wrapped angles; allow small controller/physics error.
+-    tolerance: 0.15
+-  pickup_observe:
+-    group: elfin_arm
+-    joints:
+-      - elfin_joint1
+-      - elfin_joint2
+-      - elfin_joint3
+-      - elfin_joint4
+-      - elfin_joint5
+-      - elfin_joint6
+-# Collision-aware IK for camera_depth_optical_frame at world
+-    # (-1.0, 0.0, 1.9), optical +Z down, centred on the pickup platform.
+-    # SIMULATION ONLY. hardware_pick uses robot_poses.site.yaml; do not
+-    # send these joints on the real cell.
+-    values: [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473]
+-    tolerance: 0.15
+-
+-defaults:
+-  observe_pose: observe
+-  planning_time: 30.0
+-  max_velocity_scaling: 0.3
+-  max_acceleration_scaling: 0.3
+-
+-meta:
+-  name: robot_poses_v1
+-  version: 0.2.1
+diff --git a/src/luggage_description/config/scene_tf.yaml b/src/luggage_description/config/scene_tf.yaml
+deleted file mode 100644
+index f3dbf0fc4..000000000
+--- a/src/luggage_description/config/scene_tf.yaml
++++ /dev/null
+@@ -1,112 +0,0 @@
+-# Scene static TF and Gazebo spawn poses. All world-frame entries are relative to world origin.
+-#
+-# TF publishing (container_tf_publisher):
+-#   Robot base: URDF world_base -> elfin_base_link (robot_state_publisher)
+-#   Pedestal enabled: world -> pedestal_link (visual reference only)
+-#   Container: world -> container_link -> container_opening_frame (static_transforms below)
+-#   Pickup platform enabled: world -> pickup_platform_link -> pickup_platform_top
+-#
+-# Pedestal enabled:
+-#   pedestal.size[2] = pedestal height = robot base offset above pedestal origin
+-#   URDF world_base carries the full composed base pose:
+-#     pedestal.translation + pedestal.rotation_rpy + robot.rotation_rpy
+-#   Gazebo robot model spawns at the same base pose using a Gazebo-specific URDF
+-#   whose world_base joint is identity; robot_description keeps the TF/MoveIt pose.
+-#
+-# Pedestal disabled:
+-#   URDF world_base joint carries robot.base_height; Gazebo spawn z = 0
+-#
+-# Container mesh rotation is baked in airport_container_real STL; container_link uses translation only.
+-# Container semantic bounds live here too; collision geometry comes from:
+-#   luggage_gazebo/models/<gazebo.container_model>/meshes/container_collision.stl
+-# inner.chamfer clips the usable AABB to the 7-face hull (two pentagonal
+-# end walls). Opening.aperture is a rectangle on the -X pentagon, not the
+-# full face.
+-#
+-# Opening geometry:
+-#   opening.aperture.corners — four [x,y,z] points in container_link (CCW viewed from outside).
+-#   container_opening_frame — TF anchor / look-at reference (typically aperture centroid).
+-#   opening.width/height — legacy symmetric fallback when aperture.corners is omitted.
+-
+-world_frame: world
+-
+-pedestal:
+-  enabled: true
+-  size: [1.05, 0.74, 0.86]
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 1.5708]  # 90 deg: long edge (1.05 m) along world Y
+-  gazebo_model: robot_pedestal
+-
+-robot:
+-  base_frame: elfin_base_link
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-container:
+-  # Semantic workspace bounds for perception, placement, packing, and view planning.
+-  # These dimensions do not generate collision geometry; MoveIt uses the real STL mesh.
+-  outer:
+-    length: 1.57
+-    width: 2.07
+-    height: 2.12
+-  inner:
+-    length: 1.49
+-    width: 1.97
+-    # Z coordinates are expressed in container_link. The STL origin is the
+-    # exterior base bottom; the usable cargo floor is the slab top, not Z=0.
+-    floor_z: 0.53
+-    ceiling_z: 2.01
+-    # Legacy upper-Z coordinate retained for callers not yet migrated to
+-    # floor_z/ceiling_z. It is NOT the usable vertical span.
+-    height: 2.01
+-    # Cuboid minus a triangular prism along +Y (ULD contour, from the STL).
+-    # End walls (±X) become pentagons; the -X pentagon holds the aperture.
+-    chamfer:
+-      side: positive_y
+-      floor_y: 0.55
+-      wall_z: 0.90
+-  opening:
+-    side: negative_x
+-    # Derived spans from aperture.corners (kept for legacy callers).
+-    width: 1.33
+-    height: 1.41
+-    aperture:
+-      corners:
+-        - [-0.745, -0.928, 0.597]
+-        - [-0.745,  0.398, 0.597]
+-        - [-0.745,  0.398, 2.009]
+-        - [-0.745, -0.928, 2.009]
+-  box_catalog_config: box_catalog.yaml.example
+-
+-static_transforms:
+-  - parent: world
+-    child: container_link
+-#    translation: [1.5, -0.8, 0.0]
+-    translation: [1.5, 0.0, 0.0]
+-    rotation_rpy: [0.0, 0.0, 0.0]
+-
+-  - parent: container_link
+-    child: container_opening_frame
+-    translation: [-0.745, -0.27, 1.30]
+-    rotation_rpy: [0.0, 0.0, 0.0]
+-
+-# Pickup platform: independent static platform where suitcases are spawned.
+-# Same height as robot pedestal so the robot arm can reach the suitcase.
+-# Model origin at bottom-center (same convention as robot_pedestal).
+-pickup_platform:
+-  enabled: true
+-  size: [1.0, 1.0, 0.86]
+-  translation: [-1.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-  gazebo_model: pickup_platform
+-
+-# Pickup source: where suitcases appear on the platform top surface.
+-# When pickup_platform is enabled, translation is LOCAL to the platform top frame
+-# (i.e. relative to the center of the platform top surface, z=0 means on top).
+-# When pickup_platform is disabled, translation is in world frame (legacy mode).
+-pickup_source:
+-  parent: pickup_platform_top
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-gazebo:
+-  container_model: airport_container_real
+diff --git a/src/luggage_description/config/scene_tf.yaml.example b/src/luggage_description/config/scene_tf.yaml.example
+deleted file mode 100644
+index 5bbbe74f8..000000000
+--- a/src/luggage_description/config/scene_tf.yaml.example
++++ /dev/null
+@@ -1,116 +0,0 @@
+-# Scene static TF and Gazebo spawn poses. All world-frame entries are relative to world origin.
+-#
+-# SIMULATION DEFAULTS. Gate 3 on the real cell must copy this file and replace
+-# pedestal / container / opening / pickup numbers with tape-measure values.
+-# Do not feed this file to scene_hardware.launch.py as if it were surveyed.
+-#
+-# TF publishing (container_tf_publisher):
+-#   Robot base: URDF world_base -> elfin_base_link (robot_state_publisher)
+-#   Pedestal enabled: world -> pedestal_link (visual reference only)
+-#   Container: world -> container_link -> container_opening_frame (static_transforms below)
+-#   Pickup platform enabled: world -> pickup_platform_link -> pickup_platform_top
+-#
+-# Pedestal enabled:
+-#   pedestal.size[2] = pedestal height = robot base offset above pedestal origin
+-#   URDF world_base carries the full composed base pose:
+-#     pedestal.translation + pedestal.rotation_rpy + robot.rotation_rpy
+-#   Gazebo and robot_state_publisher share that patched world_base. The gz
+-#   model is spawned at the world origin so the weld is not applied twice.
+-#
+-# Pedestal disabled:
+-#   URDF world_base joint carries robot.base_height; Gazebo spawn z = 0
+-#
+-# Container mesh rotation is baked in airport_container_real STL; container_link uses translation only.
+-# Container semantic bounds live here too; collision geometry comes from:
+-#   luggage_gazebo/models/<gazebo.container_model>/meshes/container_collision.stl
+-# inner.chamfer clips the usable AABB to the 7-face hull (two pentagonal
+-# end walls). Opening.aperture is a rectangle on the -X pentagon, not the
+-# full face.
+-#
+-# Opening geometry:
+-#   opening.aperture.corners — four [x,y,z] points in container_link (CCW viewed from outside).
+-#   container_opening_frame — TF anchor / look-at reference (typically aperture centroid).
+-#   opening.width/height — legacy symmetric fallback when aperture.corners is omitted.
+-
+-world_frame: world
+-
+-pedestal:
+-  enabled: true
+-  size: [1.05, 0.74, 0.86]
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 1.5708]  # 90 deg: long edge (1.05 m) along world Y
+-  gazebo_model: robot_pedestal
+-
+-robot:
+-  base_frame: elfin_base_link
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-container:
+-  # Semantic workspace bounds for perception, placement, packing, and view planning.
+-  # These dimensions do not generate collision geometry; MoveIt uses the real STL mesh.
+-  outer:
+-    length: 1.57
+-    width: 2.07
+-    height: 2.12
+-  inner:
+-    length: 1.49
+-    width: 1.97
+-    # Z coordinates are expressed in container_link. The STL origin is the
+-    # exterior base bottom; the usable cargo floor is the slab top, not Z=0.
+-    floor_z: 0.53
+-    ceiling_z: 2.01
+-    # Legacy upper-Z coordinate retained for callers not yet migrated to
+-    # floor_z/ceiling_z. It is NOT the usable vertical span.
+-    height: 2.01
+-    # Cuboid minus a triangular prism along +Y (ULD contour, from the STL).
+-    # End walls (±X) become pentagons; the -X pentagon holds the aperture.
+-    chamfer:
+-      side: positive_y
+-      floor_y: 0.55
+-      wall_z: 0.90
+-  opening:
+-    side: negative_x
+-    # Derived spans from aperture.corners (kept for legacy callers).
+-    width: 1.33
+-    height: 1.41
+-    aperture:
+-      corners:
+-        - [-0.745, -0.928, 0.597]
+-        - [-0.745,  0.398, 0.597]
+-        - [-0.745,  0.398, 2.009]
+-        - [-0.745, -0.928, 2.009]
+-  box_catalog_config: box_catalog.yaml.example
+-
+-static_transforms:
+-  - parent: world
+-    child: container_link
+-#    translation: [1.5, -0.8, 0.0]
+-    translation: [1.5, 0.0, 0.0]
+-    rotation_rpy: [0.0, 0.0, 0.0]
+-
+-  - parent: container_link
+-    child: container_opening_frame
+-    translation: [-0.745, -0.27, 1.30]
+-    rotation_rpy: [0.0, 0.0, 0.0]
+-
+-# Pickup platform: independent static platform where suitcases are spawned.
+-# Same height as robot pedestal so the robot arm can reach the suitcase.
+-# Model origin at bottom-center (same convention as robot_pedestal).
+-pickup_platform:
+-  enabled: true
+-  size: [1.0, 1.0, 0.86]
+-  translation: [-1.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-  gazebo_model: pickup_platform
+-
+-# Pickup source: where suitcases appear on the platform top surface.
+-# When pickup_platform is enabled, translation is LOCAL to the platform top frame
+-# (i.e. relative to the center of the platform top surface, z=0 means on top).
+-# When pickup_platform is disabled, translation is in world frame (legacy mode).
+-pickup_source:
+-  parent: pickup_platform_top
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-gazebo:
+-  container_model: airport_container_real
+diff --git a/src/luggage_description/config/scene_tf_deploy.yaml b/src/luggage_description/config/scene_tf_deploy.yaml
+deleted file mode 100644
+index 8b0f7fb62..000000000
+--- a/src/luggage_description/config/scene_tf_deploy.yaml
++++ /dev/null
+@@ -1,121 +0,0 @@
+-# Scene static TF and Gazebo spawn poses. All world-frame entries are relative to world origin.
+-#
+-# Deploy copy of the 2026-09-15 cell file (Humble worktree). Simulation stays
+-# in scene_tf.yaml. container_tf_tuner may rewrite the container_link
+-# translation and rotation_rpy in this file when you save a live alignment.
+-#
+-# TF publishing (container_tf_publisher):
+-#   Robot base: URDF world_base -> elfin_base_link (robot_state_publisher)
+-#   Pedestal enabled: world -> pedestal_link (visual reference only)
+-#   Container: world -> container_link -> container_opening_frame (static_transforms below)
+-#   Pickup platform disabled: no pickup_platform_link. Suitcases spawn on world z=0.
+-#
+-# Pedestal enabled:
+-#   pedestal.size[2] = pedestal height = robot base offset above pedestal origin
+-#   URDF world_base carries the full composed base pose:
+-#     pedestal.translation + pedestal.rotation_rpy + robot.rotation_rpy
+-#   Gazebo robot model spawns at the same base pose using a Gazebo-specific URDF
+-#   whose world_base joint is identity; robot_description keeps the TF/MoveIt pose.
+-#
+-# Pedestal disabled:
+-#   URDF world_base joint carries robot.base_height; Gazebo spawn z = 0
+-#
+-# Container mesh opening is baked in airport_container_real STL (door = -X).
+-# world→container_link rotation_rpy is the cell placement (radians, ROS RPY).
+-# Door-facing left/right flip about elfin_base_link XZ is not a mesh bake:
+-#   base (0, -1.5, -0.86) yaw -π/2  →  (0, +1.5, -0.86) yaw +π/2
+-#   which is world translation [-1.5, 0, 0], yaw π.
+-# Container semantic bounds live here too; collision geometry comes from:
+-#   luggage_gazebo/models/<gazebo.container_model>/meshes/container_collision.stl
+-# inner.chamfer clips the usable AABB to the 7-face hull (two pentagonal
+-# end walls). Opening.aperture is a rectangle on the -X pentagon, not the
+-# full face.
+-#
+-# Opening geometry:
+-#   opening.aperture.corners — four [x,y,z] points in container_link (CCW viewed from outside).
+-#   container_opening_frame — TF anchor / look-at reference (typically aperture centroid).
+-#   opening.width/height — legacy symmetric fallback when aperture.corners is omitted.
+-
+-world_frame: world
+-
+-pedestal:
+-  enabled: true
+-  size: [1.05, 0.74, 0.86]
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 1.5708]  # 90 deg: long edge (1.05 m) along world Y
+-  gazebo_model: robot_pedestal
+-
+-robot:
+-  base_frame: elfin_base_link
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-container:
+-  # Semantic workspace bounds for perception, placement, packing, and view planning.
+-  # These dimensions do not generate collision geometry; MoveIt uses the real STL mesh.
+-  outer:
+-    length: 1.57
+-    width: 2.07
+-    height: 2.12
+-  inner:
+-    length: 1.49
+-    width: 1.97
+-    # Z coordinates are expressed in container_link. The STL origin is the
+-    # exterior base bottom; the usable cargo floor is the slab top, not Z=0.
+-    floor_z: 0.53
+-    ceiling_z: 2.01
+-    # Legacy upper-Z coordinate retained for callers not yet migrated to
+-    # floor_z/ceiling_z. It is NOT the usable vertical span.
+-    height: 2.01
+-    # Cuboid minus a triangular prism along +Y (ULD contour, from the STL).
+-    # End walls (±X) become pentagons; the -X pentagon holds the aperture.
+-    chamfer:
+-      side: positive_y
+-      floor_y: 0.55
+-      wall_z: 0.90
+-  opening:
+-    side: negative_x
+-    # Derived spans from aperture.corners (kept for legacy callers).
+-    width: 1.33
+-    height: 1.41
+-    aperture:
+-      corners:
+-        - [-0.745, -0.928, 0.597]
+-        - [-0.745,  0.398, 0.597]
+-        - [-0.745,  0.398, 2.009]
+-        - [-0.745, -0.928, 2.009]
+-  box_catalog_config: box_catalog.yaml.example
+-
+-static_transforms:
+-  - parent: world
+-    child: container_link
+-    # Mirrored across elfin_base_link XZ (robot left/right). Parent stays world.
+-    # Prior sim pose was translation [1.5, 0, 0], rotation_rpy [0, 0, 0].
+-    translation: [-1.5000, 0.6000, 0.0000]
+-    rotation_rpy: [0.0000, 0.0000, 3.1416]  # 180 deg: opening -X still faces the arm
+-
+-  - parent: container_link
+-    child: container_opening_frame
+-    translation: [-0.745, -0.27, 1.30]
+-    rotation_rpy: [0.0, 0.0, 0.0]
+-
+-# Pickup platform stays. Top surface is size.z above the bottom-center
+-# origin, so [1, 1, 0.66] at translation z=0 puts the suitcase support
+-# at world z=0.66. The robot pedestal stays 0.86 m; it is the arm base.
+-# Gazebo collision/visual in models/pickup_platform/model.sdf must use
+-# the same height (box center at z=0.33). The observe camera stays at
+-# world z=1.9.
+-pickup_platform:
+-  enabled: true
+-  size: [1.0, 1.0, 0.66]
+-  translation: [1.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-  gazebo_model: pickup_platform
+-
+-# Local to pickup_platform_top. z=0 means the box bottom sits on the top.
+-pickup_source:
+-  parent: pickup_platform_top
+-  translation: [0.0, 0.0, 0.0]
+-  rotation_rpy: [0.0, 0.0, 0.0]
+-
+-gazebo:
+-  container_model: airport_container_real
+diff --git a/src/luggage_description/launch/scene.launch.py b/src/luggage_description/launch/scene.launch.py
+index c2546aee6..dc00bbf50 100644
+--- a/src/luggage_description/launch/scene.launch.py
++++ b/src/luggage_description/launch/scene.launch.py
+@@ -17,7 +17,7 @@ def generate_launch_description():
+         [
+             FindPackageShare("luggage_description"),
+             "config",
+-            "scene_tf.yaml.example",
++            "scene_tf_deploy_update.yaml",
+         ]
+     )
+     scene_tf_config = LaunchConfiguration("scene_tf_config")
+diff --git a/src/luggage_description/launch/scene_hardware.launch.py b/src/luggage_description/launch/scene_hardware.launch.py
+index 5e490ee40..e5b9e0ba4 100644
+--- a/src/luggage_description/launch/scene_hardware.launch.py
++++ b/src/luggage_description/launch/scene_hardware.launch.py
+@@ -23,7 +23,7 @@ def generate_launch_description():
+         [
+             FindPackageShare("luggage_description"),
+             "config",
+-            "scene_tf.yaml.example",
++            "scene_tf_deploy_update.yaml",
+         ]
+     )
+     scene_tf_config = LaunchConfiguration("scene_tf_config")
+diff --git a/src/luggage_description/launch/scene_tf.launch.py b/src/luggage_description/launch/scene_tf.launch.py
+index 481430c09..136df34c3 100644
+--- a/src/luggage_description/launch/scene_tf.launch.py
++++ b/src/luggage_description/launch/scene_tf.launch.py
+@@ -12,7 +12,7 @@ def generate_launch_description():
+         [
+             FindPackageShare("luggage_description"),
+             "config",
+-            "scene_tf.yaml.example",
++            "scene_tf_deploy_update.yaml",
+         ]
+     )
+     scene_tf_config = LaunchConfiguration("scene_tf_config")
+diff --git a/src/luggage_description/luggage_description/frame_contracts.py b/src/luggage_description/luggage_description/frame_contracts.py
+index 4c0a90d1f..a90b75de5 100644
+--- a/src/luggage_description/luggage_description/frame_contracts.py
++++ b/src/luggage_description/luggage_description/frame_contracts.py
+@@ -151,7 +151,7 @@ def validate_surface(record, scene_revision, geometry_hash, map_revision):
+                     raise ContractError("UNKNOWN_SURFACE_HAS_VALUE", field, "null/unknown", [top, source])
+             else:
+                 z = finite_number(top, field)
+-                if source not in ("sensor", "verified_geometry"):
++                if source not in ("sensor", "verified_geometry", "initial_empty") or (source == "initial_empty" and state != "free"):
+                     raise ContractError("UNVERIFIED_SURFACE", field, "sensor/verified_geometry", source)
+                 if z < floor or z > ceiling or (state == "free" and abs(z - floor) > 1e-9):
+                     raise ContractError("SURFACE_HEIGHT_OUT_OF_RANGE", field, [floor, ceiling], z)
+diff --git a/src/luggage_description/luggage_description/scene_tf_config_utils.py b/src/luggage_description/luggage_description/scene_tf_config_utils.py
+index 093346a24..08b888704 100644
+--- a/src/luggage_description/luggage_description/scene_tf_config_utils.py
++++ b/src/luggage_description/luggage_description/scene_tf_config_utils.py
+@@ -18,7 +18,7 @@ from luggage_description.container_geometry import (
+ 
+ 
+ def default_scene_tf_config_path():
+-    return description_config_path("scene_tf.yaml.example")
++    return description_config_path("scene_tf_deploy_update.yaml")
+ 
+ 
+ def load_scene_tf_config(path=None):
+diff --git a/src/luggage_description/test/test_container_geometry.py b/src/luggage_description/test/test_container_geometry.py
+index c5d46b4c0..0dad2aa90 100644
+--- a/src/luggage_description/test/test_container_geometry.py
++++ b/src/luggage_description/test/test_container_geometry.py
+@@ -36,7 +36,7 @@ PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ 
+ 
+ def _example_scene():
+-    path = os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
++    path = os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
+     with open(path, "r", encoding="utf-8") as handle:
+         return yaml.safe_load(handle)
+ 
+diff --git a/src/luggage_description/test/test_scene_assets.py b/src/luggage_description/test/test_scene_assets.py
+index 24b3ee663..498288fbb 100644
+--- a/src/luggage_description/test/test_scene_assets.py
++++ b/src/luggage_description/test/test_scene_assets.py
+@@ -12,7 +12,7 @@ from luggage_description.scene_assets import (
+ from luggage_description.scene_tf_config_utils import load_scene_tf_config
+ 
+ CONFIG = os.path.abspath(
+-    os.path.join(os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example")
++    os.path.join(os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml")
+ )
+ 
+ 
+diff --git a/src/luggage_description/test/test_scene_mesh_utils.py b/src/luggage_description/test/test_scene_mesh_utils.py
+index 853786ae9..6ec3fb2be 100644
+--- a/src/luggage_description/test/test_scene_mesh_utils.py
++++ b/src/luggage_description/test/test_scene_mesh_utils.py
+@@ -16,7 +16,7 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config  # no
+ 
+ 
+ def _example_scene_path():
+-    return os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
++    return os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
+ 
+ 
+ class TestSceneMeshUtils(unittest.TestCase):
+diff --git a/src/luggage_description/test/test_scene_tf_config_utils.py b/src/luggage_description/test/test_scene_tf_config_utils.py
+index ec4f4f6c6..dd6b7b775 100644
+--- a/src/luggage_description/test/test_scene_tf_config_utils.py
++++ b/src/luggage_description/test/test_scene_tf_config_utils.py
+@@ -46,7 +46,7 @@ from luggage_description.scene_tf_config_utils import (  # noqa: E402
+ 
+ 
+ def _example_scene_path():
+-    return os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
++    return os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
+ 
+ 
+ def _child_frames(transforms):
+@@ -114,7 +114,7 @@ class TestSceneTfConfigUtils(unittest.TestCase):
+   def test_container_in_base_link_regression(self):
+     xyz, rpy = container_in_base_link(self.example_scene)
+     self.assertAlmostEqual(xyz[0], 0.0, places=4)
+-    self.assertAlmostEqual(xyz[1], -1.5, places=4)
++    self.assertAlmostEqual(xyz[1], -1.059, places=4)  # update cell
+     self.assertAlmostEqual(xyz[2], -0.86, places=6)
+     self.assertAlmostEqual(rpy[0], 0.0, places=6)
+     self.assertAlmostEqual(rpy[1], 0.0, places=6)
+@@ -152,7 +152,7 @@ class TestSceneTfConfigUtils(unittest.TestCase):
+   def test_container_opening_target_point_uses_scene_tf(self):
+     xyz = container_opening_target_point(self.example_scene)
+     self.assertAlmostEqual(xyz[0], -0.27, places=4)
+-    self.assertAlmostEqual(xyz[1], -0.755, places=4)
++    self.assertAlmostEqual(xyz[1], -0.314, places=4)  # update cell
+     self.assertAlmostEqual(xyz[2], 0.44, places=4)
+ 
+   def test_opening_axes_are_orthonormal(self):
+@@ -215,15 +215,26 @@ class TestSceneTfConfigUtils(unittest.TestCase):
+ 
+   def test_opening_in_world_uses_container_link_pose(self):
+     world = container_opening_target_point_in_world(self.example_scene)
+-    origin, _ = origin_in_world(self.example_scene)
++    origin, rpy = origin_in_world(self.example_scene)
+     local, _ = container_opening_in_container(self.example_scene)
+-    self.assertAlmostEqual(world[0], origin[0] + local[0], places=6)
+-    self.assertAlmostEqual(world[1], origin[1] + local[1], places=6)
+-    self.assertAlmostEqual(world[2], origin[2] + local[2], places=6)
++    # The update cell places the container at yaw pi, so the world point
++    # is origin + R(rpy) * local (not the yaw-0 direct sum).
++    import math as _math
++    yaw = float(rpy[2])
++    rotated = [
++        _math.cos(yaw) * local[0] - _math.sin(yaw) * local[1],
++        _math.sin(yaw) * local[0] + _math.cos(yaw) * local[1],
++        local[2],
++    ]
++    self.assertAlmostEqual(world[0], origin[0] + rotated[0], places=6)
++    self.assertAlmostEqual(world[1], origin[1] + rotated[1], places=6)
++    self.assertAlmostEqual(world[2], origin[2] + rotated[2], places=6)
+     normal = container_opening_normal_in_world(self.example_scene)
+-    self.assertAlmostEqual(normal[0], -1.0, places=5)
+-    self.assertAlmostEqual(normal[1], 0.0, places=5)
+-    self.assertAlmostEqual(normal[2], 0.0, places=5)
++    # The scene stores yaw 3.1416 (rounded pi): quaternion-pipeline
++    # normals carry ~7e-6 residue, so pin at four places.
++    self.assertAlmostEqual(normal[0], 1.0, places=4)  # yaw-pi container
++    self.assertAlmostEqual(normal[1], 0.0, places=4)
++    self.assertAlmostEqual(normal[2], 0.0, places=4)
+ 
+   def test_world_base_link_point_roundtrip(self):
+     world = [1.5, 0.0, 0.655]
+diff --git a/src/luggage_description/test/test_scene_tf_live.py b/src/luggage_description/test/test_scene_tf_live.py
+index 204cc8614..b52f62ba5 100644
+--- a/src/luggage_description/test/test_scene_tf_live.py
++++ b/src/luggage_description/test/test_scene_tf_live.py
+@@ -21,7 +21,7 @@ from luggage_description.scene_tf_publisher import (
+ )
+ 
+ CONFIG = os.path.abspath(os.path.join(
+-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
++    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
+ 
+ 
+ def _spin_until(executor, predicate, timeout_sec=5.0):
+@@ -93,8 +93,9 @@ class TestLiveStaticTf(unittest.TestCase):
+ 
+     def test_world_to_container_matches_yaml(self):
+         tf_msg = self._lookup("world", "container_link")
+-        self.assertAlmostEqual(tf_msg.transform.translation.x, 1.5, places=6)
+-        self.assertAlmostEqual(tf_msg.transform.translation.y, 0.0, places=6)
++        # Update-cell pins (2026-11-11): container [-1.5, 0.6, 0] yaw pi.
++        self.assertAlmostEqual(tf_msg.transform.translation.x, -1.5, places=6)
++        self.assertAlmostEqual(tf_msg.transform.translation.y, 0.6, places=6)
+         self.assertAlmostEqual(tf_msg.transform.translation.z, 0.0, places=6)
+ 
+     def test_static_edges_are_present(self):
+@@ -129,12 +130,12 @@ class TestLibraryOpeningInBase(unittest.TestCase):
+         config = load_scene_tf_config(CONFIG)
+         xyz, rpy = robot_base_in_world(config)
+         self.assertAlmostEqual(xyz[2], 0.86, places=4)
+-        self.assertAlmostEqual(rpy[2], 1.5708, places=4)
++        self.assertAlmostEqual(rpy[2], -1.5708, places=4)  # pi/2 + pi wraps
+         qx, qy, qz, qw = rpy_to_quaternion(rpy)
+         self.assertAlmostEqual(_quat_to_yaw((qx, qy, qz, qw)), rpy[2], places=4)
+         opening = container_opening_target_point(config)
+         self.assertAlmostEqual(opening[0], -0.27, places=4)
+-        self.assertAlmostEqual(opening[1], -0.755, places=4)
++        self.assertAlmostEqual(opening[1], -0.314, places=4)
+         self.assertAlmostEqual(opening[2], 0.44, places=4)
+ 
+ 
+@@ -217,7 +218,7 @@ def _probe_scene_launch():
+         ))
+         assert abs(yaw - base_rpy[2]) < 5e-3, (yaw, base_rpy[2])
+         container = buffer.lookup_transform("world", "container_link", Time())
+-        assert abs(container.transform.translation.x - 1.5) < 1e-6
++        assert abs(container.transform.translation.x - (-1.5)) < 1e-6
+         opening = container_opening_target_point(config)
+         opening_tf = buffer.lookup_transform(
+             "elfin_base_link", "container_opening_frame", Time())
+diff --git a/src/luggage_description/test/test_scene_tf_publisher.py b/src/luggage_description/test/test_scene_tf_publisher.py
+index db1b75a54..9923788fc 100644
+--- a/src/luggage_description/test/test_scene_tf_publisher.py
++++ b/src/luggage_description/test/test_scene_tf_publisher.py
+@@ -24,7 +24,7 @@ from luggage_description.xacro_robot_with_scene_base import (
+ )
+ 
+ CONFIG = os.path.abspath(os.path.join(
+-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
++    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
+ 
+ 
+ def _ros1_make_quat(rpy):
+@@ -72,11 +72,11 @@ class TestRpyToQuaternion(unittest.TestCase):
+             },
+         )
+         container = [p for p in payloads if p["child"] == "container_link"][0]
+-        self.assertEqual(container["translation"], [1.5, 0.0, 0.0])
+-        self.assertEqual(
+-            [round(v, 9) for v in container["rotation_xyzw"]],
+-            [0.0, 0.0, 0.0, 1.0],
+-        )
++        self.assertEqual(container["translation"], [-1.5, 0.6, 0.0])
++        # update cell: container yaw 3.1416 (rounded pi) -> qw ~ -3.7e-6
++        for actual, expected in zip(
++                container["rotation_xyzw"], [-0.0, 0.0, 1.0, -3.673e-06]):
++            self.assertAlmostEqual(actual, expected, places=8)
+ 
+ 
+ class TestTaskRoiFromScene(unittest.TestCase):
+@@ -129,8 +129,10 @@ class TestPatchWorldBase(unittest.TestCase):
+         got_rpy = [float(v) for v in origin.get("rpy").split()]
+         for a, b in zip(got_xyz, xyz):
+             self.assertAlmostEqual(a, b, places=6)
++        # rpy strings carry five decimals; the wrapped update-cell yaw
++        # (-pi/2) is an exact float, so compare at format precision.
+         for a, b in zip(got_rpy, rpy):
+-            self.assertAlmostEqual(a, b, places=6)
++            self.assertAlmostEqual(a, b, places=4)
+         self.assertEqual(origin.get("xyz"), format_xyz(xyz))
+ 
+     def test_returns_false_without_world_base(self):
+diff --git a/src/luggage_description/test/test_suitcase_visual.py b/src/luggage_description/test/test_suitcase_visual.py
+index 4bfbb7d1c..07e9bd038 100644
+--- a/src/luggage_description/test/test_suitcase_visual.py
++++ b/src/luggage_description/test/test_suitcase_visual.py
+@@ -141,7 +141,7 @@ class TestLyingSpawnPose(unittest.TestCase):
+ 
+     def test_scene_tf_platform_is_flat_identity(self):
+         scene = load_scene_tf_config(
+-            os.path.join(PKG_ROOT, "config", "scene_tf.yaml"))
++            os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml"))
+         src_xyz, src_rpy = pickup_source_in_world(scene)
+         top_xyz, _ = pickup_platform_top_in_world(scene)
+         self.assertAlmostEqual(src_xyz[2], top_xyz[2], places=6)
+diff --git a/src/luggage_description/test/test_task_roi_params.py b/src/luggage_description/test/test_task_roi_params.py
+index 9b4031bee..955701c7a 100644
+--- a/src/luggage_description/test/test_task_roi_params.py
++++ b/src/luggage_description/test/test_task_roi_params.py
+@@ -16,7 +16,7 @@ from luggage_description.scene_tf_config_utils import (
+ )
+ 
+ CONFIG = os.path.abspath(os.path.join(
+-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
++    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
+ 
+ 
+ def _derive(scene_config):
+diff --git a/src/luggage_msgs/CMakeLists.txt b/src/luggage_msgs/CMakeLists.txt
+index 94f359617..fa83e6ab0 100644
+--- a/src/luggage_msgs/CMakeLists.txt
++++ b/src/luggage_msgs/CMakeLists.txt
+@@ -103,19 +103,14 @@ rosidl_generate_interfaces(${PROJECT_NAME}
+   "msg/DetectionFrame.msg"
+   "msg/SlotSpec.msg"
+   "msg/MotionSegment.msg"
+-  "msg/LoadTaskStatus.msg"
+   "msg/ContainerOpeningEstimate.msg"
+   "msg/VacuumState.msg"
+-  "msg/OperatorPrompt.msg"
+-  "msg/PickupReady.msg"
+   "srv/DetectLuggage.srv"
+   "srv/GetCurrentBox.srv"
+   "srv/SpawnNextBox.srv"
+   "srv/ClearCurrentBox.srv"
+   "srv/FinalizeCurrentBox.srv"
+   "srv/ReleaseSimBox.srv"
+-  "srv/VerifyPlacedBox.srv"
+-  "srv/GetNextSlot.srv"
+   "srv/ComputePlacement.srv"
+   "srv/SelectPlacePath.srv"
+   "srv/VacuumCommand.srv"
+@@ -125,21 +120,14 @@ rosidl_generate_interfaces(${PROJECT_NAME}
+   "srv/AddPlacedBox.srv"
+   "srv/RemovePlacedBox.srv"
+   "srv/BuildMotionSequence.srv"
+-  "srv/InspectContainer.srv"
+   "srv/ResetCargoMap.srv"
+   "srv/IntegrateCargoView.srv"
+   "srv/GetCargoMapStats.srv"
+   "srv/GetCargoVolumeV2.srv"
+-  "srv/EvaluateCargoViews.srv"
+-  "srv/OrchestratorStep.srv"
+   "action/PlanMotion.action"
+   "action/PlanMotionV2.action"
+   "action/ExecuteJointOperationV2.action"
+   "action/GoToRobotPose.action"
+-  "action/GoToJointValues.action"
+-  "action/AimCameraAtContainer.action"
+-  "action/ValidateMotionSequence.action"
+-  "action/PlanNextCargoView.action"
+   DEPENDENCIES builtin_interfaces geometry_msgs std_msgs sensor_msgs trajectory_msgs moveit_msgs
+ )
+ 
+diff --git a/src/luggage_msgs/action/AimCameraAtContainer.action b/src/luggage_msgs/action/AimCameraAtContainer.action
+deleted file mode 100644
+index 69b845229..000000000
+--- a/src/luggage_msgs/action/AimCameraAtContainer.action
++++ /dev/null
+@@ -1,14 +0,0 @@
+-# Aim camera_depth_optical_frame at container opening with constrained planning.
+-string container_frame
+-float64 link6_xy_tolerance
+-float64 link6_z_tolerance
+-# false = IK only; true = plan and execute.
+-bool execute
+----
+-bool success
+-bool already_there
+-float64[] joint_values
+-string message
+----
+-# ik | planning | executing
+-string stage
+diff --git a/src/luggage_msgs/action/GoToJointValues.action b/src/luggage_msgs/action/GoToJointValues.action
+deleted file mode 100644
+index 2dbb8863d..000000000
+--- a/src/luggage_msgs/action/GoToJointValues.action
++++ /dev/null
+@@ -1,9 +0,0 @@
+-float64[] values
+-string[] joint_names
+----
+-bool success
+-bool already_there
+-string message
+----
+-string stage
+-float64 remaining_error
+diff --git a/src/luggage_msgs/action/PlanNextCargoView.action b/src/luggage_msgs/action/PlanNextCargoView.action
+deleted file mode 100644
+index f72792094..000000000
+--- a/src/luggage_msgs/action/PlanNextCargoView.action
++++ /dev/null
+@@ -1,48 +0,0 @@
+-# Plan next cargo exploration view.
+-uint32 SCHEMA_VERSION=1
+-uint32 schema_version
+-string mode
+-string session_id
+-string geometry_hash
+-int64 map_revision
+-builtin_interfaces/Time snapshot_stamp_start
+-builtin_interfaces/Time snapshot_stamp_end
+-float64[] current_joint_values
+-string[] joint_names
+-int32 views_used
+-# Start a fresh candidate-selection session. Retries for the same view count
+-# keep this false so rejected candidates are not selected again.
+-bool reset_session
+-# Return a candidate for visualization without mutating session state.
+-bool preview_only
+----
+-uint32 schema_version
+-bool success
+-bool done
+-string message
+-string reason_code
+-string policy_id
+-string proposal_schema_id
+-string view_request_id
+-float64[] joint_values
+-string[] joint_names
+-int32 view_index
+-geometry_msgs/Pose camera_pose
+-geometry_msgs/Pose[] waypoints
+-string plan_type
+-string stage
+-string diagnostics
+-string candidate_id
+-string lane_id
+-float64 insertion_depth
+-int64 expected_map_revision
+-int64 map_revision
+-string geometry_hash
+-builtin_interfaces/Time source_acquisition_stamp
+----
+-uint32 schema_version
+-string stage
+-string candidate_id
+-string policy_id
+-string reason_code
+-int64 map_revision
+diff --git a/src/luggage_msgs/action/ValidateMotionSequence.action b/src/luggage_msgs/action/ValidateMotionSequence.action
+deleted file mode 100644
+index 89853b6a6..000000000
+--- a/src/luggage_msgs/action/ValidateMotionSequence.action
++++ /dev/null
+@@ -1,14 +0,0 @@
+-# Plan, but do not execute, a complete constrained motion sequence.
+-MotionSegment[] segments
+----
+-bool success
+-string message
+-string rejection_reason
+-float64 minimum_cartesian_fraction
+-float64 minimum_joint_margin
+-float64 manipulability
+-bool retreat_feasible
+----
+-int32 segment_index
+-string segment_name
+-string stage
+diff --git a/src/luggage_msgs/msg/LoadTaskStatus.msg b/src/luggage_msgs/msg/LoadTaskStatus.msg
+deleted file mode 100644
+index 67efb5ec6..000000000
+--- a/src/luggage_msgs/msg/LoadTaskStatus.msg
++++ /dev/null
+@@ -1,4 +0,0 @@
+-# Orchestrator status broadcast.
+-string state
+-string message
+-int32 placed_count
+diff --git a/src/luggage_msgs/msg/OperatorPrompt.msg b/src/luggage_msgs/msg/OperatorPrompt.msg
+deleted file mode 100644
+index a880babc8..000000000
+--- a/src/luggage_msgs/msg/OperatorPrompt.msg
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Versioned operator prompt published by the production orchestrator.
+-#
+-# QoS contract: RELIABLE + TRANSIENT_LOCAL. The prompt is the only online
+-# source of request_id values accepted by PickupReady.
+-uint32 SCHEMA_VERSION=1
+-uint32 schema_version
+-std_msgs/Header header
+-string request_id
+-string kind
+-string state
+-string display_text
+diff --git a/src/luggage_msgs/msg/PickupReady.msg b/src/luggage_msgs/msg/PickupReady.msg
+deleted file mode 100644
+index 34cef7a24..000000000
+--- a/src/luggage_msgs/msg/PickupReady.msg
++++ /dev/null
+@@ -1,9 +0,0 @@
+-# Versioned operator confirmation for the current pickup prompt.
+-#
+-# QoS contract: RELIABLE + VOLATILE. This message intentionally carries no
+-# box geometry, pose, identity, dimensions, or simulation truth.
+-uint32 SCHEMA_VERSION=1
+-uint32 schema_version
+-std_msgs/Header header
+-string request_id
+-string operator_id
+diff --git a/src/luggage_msgs/srv/EvaluateCargoViews.srv b/src/luggage_msgs/srv/EvaluateCargoViews.srv
+deleted file mode 100644
+index 84f869d25..000000000
+--- a/src/luggage_msgs/srv/EvaluateCargoViews.srv
++++ /dev/null
+@@ -1,24 +0,0 @@
+-# Batch sensor-model evaluation of candidate camera poses.
+-geometry_msgs/Pose[] camera_poses
+-float64[] insertion_depths
+-geometry_msgs/Pose opening_pose
+-float64 corridor_radius
+-float64 max_range
+-# Also evaluate FOV coverage of the fixed container inner floor. Observation
+-# only: these metrics are recorded and visualized, never used as a gate.
+-bool evaluate_floor_coverage
+-# Render the first candidate's floor coverage on /luggage/debug/floor_coverage.
+-# Requires evaluate_floor_coverage; used for one-pose follow-up calls that
+-# visualize the view the planner actually selected.
+-bool publish_floor_coverage_debug
+----
+-bool success
+-string message
+-float64[] expected_information_gain
+-int32[] visible_unknown_count
+-float64[] occlusion_ratio
+-float64[] corridor_free_confidence
+-# Empty unless evaluate_floor_coverage was requested.
+-float64[] floor_xy_coverage
+-float64[] floor_unknown_gain
+-float64[] inside_container_fov_ratio
+diff --git a/src/luggage_msgs/srv/GetNextSlot.srv b/src/luggage_msgs/srv/GetNextSlot.srv
+deleted file mode 100644
+index 1a7807401..000000000
+--- a/src/luggage_msgs/srv/GetNextSlot.srv
++++ /dev/null
+@@ -1,5 +0,0 @@
+-SlotSpec[] placed
+----
+-SlotSpec slot
+-bool success
+-string message
+diff --git a/src/luggage_msgs/srv/InspectContainer.srv b/src/luggage_msgs/srv/InspectContainer.srv
+deleted file mode 100644
+index 174ef8d0e..000000000
+--- a/src/luggage_msgs/srv/InspectContainer.srv
++++ /dev/null
+@@ -1,8 +0,0 @@
+-# Inspect container interior for free placement space.
+-string mode
+----
+-bool success
+-string message
+-float64 free_volume
+-float64 occupancy_ratio
+-SlotSpec[] free_slots
+diff --git a/src/luggage_msgs/srv/OrchestratorStep.srv b/src/luggage_msgs/srv/OrchestratorStep.srv
+deleted file mode 100644
+index 59ef615af..000000000
+--- a/src/luggage_msgs/srv/OrchestratorStep.srv
++++ /dev/null
+@@ -1,36 +0,0 @@
+-# Manual step control for the active-loading state machine.
+-#
+-# The orchestrator owns the pipeline; a front-end (manual_loading_gui) drives it
+-# one state at a time instead of re-implementing the states itself. In auto mode
+-# the step gate is a no-op, so an automated acceptance run is unaffected.
+-#
+-# command:
+-#   start  - explicit visible operator consent; the only command that leaves
+-#            WAIT_START
+-#   step   - run exactly one state, then pause again
+-#   run    - run freely until a breakpoint, the next pause, or Idle
+-#   run_to - run until target_state is about to execute, then pause
+-#   pause  - pause before the next state
+-#   abort  - end the run cleanly at the next state boundary (no half commit)
+-#   taint  - mark the session as touched by out-of-band service calls, so its
+-#            events file can never be presented as acceptance evidence
+-#   status - query only, no state change
+-string command
+-# Only read for run_to.
+-string target_state
+-# States to pause before. Empty leaves the current set unchanged; use
+-# clear_breakpoints to remove them all.
+-string[] breakpoints
+-bool clear_breakpoints
+-# Free-text reason recorded with a taint command.
+-string reason
+----
+-bool success
+-string message
+-# State the orchestrator is paused before, or the state it is executing.
+-string paused_state
+-bool paused
+-int32 placed_count
+-string run_mode
+-bool probe_touched
+-string[] active_breakpoints
+diff --git a/src/luggage_msgs/srv/VacuumCommandV2.srv b/src/luggage_msgs/srv/VacuumCommandV2.srv
+index a76d5ec7d..0a742433e 100644
+--- a/src/luggage_msgs/srv/VacuumCommandV2.srv
++++ b/src/luggage_msgs/srv/VacuumCommandV2.srv
+@@ -14,8 +14,10 @@ luggage_msgs/PoseContractV2 grasp
+ bool success
+ string message
+ luggage_msgs/BoundaryDiagnosticV2 diagnostic
+-# Successful enable returns the exact admitted measured attachment. A planned
+-# prior grasp is not an attachment observation. Disable/failure leaves false.
++# Successful physical enable re-reads TCP after seal and returns its own stamp.
++# success=true with has_measured_attachment=false means a sealed load whose
++# postseal measurement failed: hold payload, refuse carry, never auto-detach.
++# A planned prior grasp is not an attachment observation. Disable leaves false.
+ bool has_measured_attachment
+ luggage_msgs/PoseContractV2 measured_grasp
+ float64[3] attached_box_wdh
+diff --git a/src/luggage_msgs/srv/VerifyPlacedBox.srv b/src/luggage_msgs/srv/VerifyPlacedBox.srv
+deleted file mode 100644
+index 143267eb6..000000000
+--- a/src/luggage_msgs/srv/VerifyPlacedBox.srv
++++ /dev/null
+@@ -1,18 +0,0 @@
+-SlotSpec planned
+----
+-bool success
+-string message
+-geometry_msgs/Pose actual_pose
+-float64 xy_error
+-float64 z_error
+-float64 yaw_error
+-float64 roll
+-float64 pitch
+-float64 drift
+-int32 point_count
+-# Extents measured from the placed box's top face. Closes the loop on the
+-# pickup-time size estimate: a disagreement means the committed footprint is
+-# wrong, which is what would let the next box be planned into this one.
+-float64 measured_width
+-float64 measured_depth
+-float64 measured_height
+diff --git a/src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py b/src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py
+index 9eed35dc6..f6dc11afd 100644
+--- a/src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py
++++ b/src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py
+@@ -1,24 +1,15 @@
+ #!/usr/bin/env python3
+ """PF-A1 static privileged-input audit. No ROS.
+ 
+-Scans Humble online geometry nodes for GetCurrentBox / spawned-geometry
+-clients, and classifies remaining current_box / scene_tf / vacuum uses.
+-Does not edit PF-R3/PF-R4 implementation files.
++Scans direct GetCurrentBox type imports/references in Humble geometry nodes.
++This is a source inventory, not a transitive data-flow or runtime isolation
++proof. Epoch-parser behavior is tested independently of helper names.
+ """
+ 
+ from __future__ import division
+ 
++import ast
+ import os
+-import re
+-
+-GETCURRENTBOX_RE = re.compile(r"\bGetCurrentBox\b")
+-GETCURRENTBOX_CODE_RE = re.compile(
+-    r"(import[^\n]*GetCurrentBox)|"
+-    r"(create_client\s*\(\s*GetCurrentBox)|"
+-    r"(ServiceProxy\s*\([^)]*GetCurrentBox)"
+-)
+-BOX_FROM_PAYLOAD_RE = re.compile(r"\bbox_from_current_box_payload\b")
+-PARSE_EPOCH_RE = re.compile(r"\bparse_current_box_payload\b")
+ 
+ # Online Humble nodes that estimate or consume pickup geometry.
+ ONLINE_GEOMETRY_NODES = (
+@@ -48,14 +39,6 @@ EVAL_PROVIDERS = (
+     "src/luggage_perception/luggage_perception/eval/detection_accuracy.py",
+ )
+ 
+-ROS1_NOT_HUMBLE_ONLINE = (
+-    "src/luggage_bringup/scripts/orchestrator_node.py",
+-    "src/luggage_perception/scripts/ros1_reference/luggage_detector_node.py",
+-    "src/luggage_planning/scripts/ros1_reference/scene_manager_node.py",
+-    "src/luggage_packing/scripts/bin_packer_node.py",
+-    "src/luggage_planning/scripts/vacuum_simulator_node.py",
+-)
+-
+ CLASS_SENSOR = "sensor_observation"
+ CLASS_CONFIG = "calibrated_deployment_config"
+ CLASS_TASK = "backend_neutral_task_lifecycle"
+@@ -70,46 +53,51 @@ def _read(root, rel):
+         return handle.read()
+ 
+ 
+-def _line_hits(text, pattern):
+-    hits = []
+-    for index, line in enumerate(text.splitlines(), 1):
+-        if pattern.search(line):
+-            hits.append(index)
+-    return hits
++def _online_getcurrentbox_lines(text):
++    """Find actual interface imports/accesses, including import aliases.
+ 
++    GetCurrentBox is an active wire type; no implementation helper name is
++    required or forbidden. Comments, docstrings and unrelated identifiers do
++    not establish a dependency. Dynamic imports/data flow are outside scope.
++    """
++    tree = ast.parse(text)
++    imports = {}
++    hits = set()
++    target = "luggage_msgs.srv.GetCurrentBox"
++    for node in ast.walk(tree):
++        if isinstance(node, ast.ImportFrom) and node.module:
++            for alias in node.names:
++                qualified = node.module + "." + alias.name
++                imports[alias.asname or alias.name] = qualified
++                if qualified == target:
++                    hits.add(alias.lineno)
++        elif isinstance(node, ast.Import):
++            for alias in node.names:
++                imports[alias.asname or alias.name.split(".")[0]] = (
++                    alias.name if alias.asname else alias.name.split(".")[0])
+ 
+-def _online_getcurrentbox_lines(text):
+-    """Imports and service clients, not docstring mentions."""
+-    hits = []
+-    in_srv_import = False
+-    for index, line in enumerate(text.splitlines(), 1):
+-        stripped = line.strip()
+-        if stripped.startswith("#"):
+-            continue
+-        if "luggage_msgs.srv" in line and "import" in line:
+-            in_srv_import = "(" in line and ")" not in line
+-            if "GetCurrentBox" in line:
+-                hits.append(index)
+-        elif in_srv_import:
+-            if "GetCurrentBox" in line:
+-                hits.append(index)
+-            if ")" in stripped:
+-                in_srv_import = False
+-        elif GETCURRENTBOX_CODE_RE.search(line):
+-            hits.append(index)
+-    return hits
++    def qualified_name(node):
++        if isinstance(node, ast.Name):
++            return imports.get(node.id, "")
++        if isinstance(node, ast.Attribute):
++            parent = qualified_name(node.value)
++            return parent + "." + node.attr if parent else ""
++        return ""
++
++    for node in ast.walk(tree):
++        if isinstance(node, (ast.Name, ast.Attribute)) and qualified_name(node) == target:
++            hits.add(node.lineno)
++    return sorted(hits)
+ 
+ 
+ def audit_tree(root):
+-    """Return inventory + pass/fail for the height/geometry online path."""
++    """Return direct-interface inventory and its limited source verdict."""
+     findings = []
+     blockers = []
+ 
+     for rel in ONLINE_GEOMETRY_NODES:
+         text = _read(root, rel)
+         gc_lines = _online_getcurrentbox_lines(text)
+-        box_geom = _line_hits(text, BOX_FROM_PAYLOAD_RE)
+-        epoch = _line_hits(text, PARSE_EPOCH_RE)
+         if gc_lines:
+             blockers.append({
+                 "id": "online_getcurrentbox",
+@@ -117,24 +105,14 @@ def audit_tree(root):
+                 "lines": gc_lines,
+                 "detail": "GetCurrentBox import or client in online geometry node",
+             })
+-        if box_geom:
+-            blockers.append({
+-                "id": "online_spawned_box_geometry",
+-                "file": rel,
+-                "lines": box_geom,
+-                "detail": "spawned pose/size parser in online geometry node",
+-            })
+         findings.append({
+             "file": rel,
+             "layer": "online_geometry",
+             "getcurrentbox_lines": gc_lines,
+-            "spawned_geometry_parser_lines": box_geom,
+-            "epoch_parser_lines": epoch,
+         })
+ 
+     vacuum_text = _read(root, SIM_BACKEND_NODES[0])
+-    vacuum_geom = _line_hits(vacuum_text, BOX_FROM_PAYLOAD_RE)
+-    vacuum_gc = _line_hits(vacuum_text, GETCURRENTBOX_RE)
++    vacuum_gc = _online_getcurrentbox_lines(vacuum_text)
+ 
+     eval_hits = []
+     for rel in EVAL_PROVIDERS:
+@@ -143,54 +121,31 @@ def audit_tree(root):
+         text = _read(root, rel)
+         eval_hits.append({
+             "file": rel,
+-            "getcurrentbox_lines": _line_hits(text, GETCURRENTBOX_RE),
++            "getcurrentbox_lines": _online_getcurrentbox_lines(text),
+         })
+ 
+-    ros1_hits = []
+-    for rel in ROS1_NOT_HUMBLE_ONLINE:
+-        if not os.path.isfile(os.path.join(root, rel)):
+-            continue
+-        text = _read(root, rel)
+-        ros1_hits.append({
+-            "file": rel,
+-            "getcurrentbox_lines": _line_hits(text, GETCURRENTBOX_RE),
+-        })
+-
+-    inventory = _inventory_table(vacuum_geom, vacuum_gc)
++    inventory = _inventory_table(vacuum_gc)
+ 
+     height_pass = not blockers
+     return {
++        "schema_version": 2,
++        "scope": "direct GetCurrentBox imports/references only; not runtime data-flow certification",
+         "height_geometry_pass": height_pass,
+         "blockers": blockers,
+         "online_geometry_nodes": findings,
+         "sim_backend": {
+             "file": SIM_BACKEND_NODES[0],
+-            "spawned_geometry_parser_lines": vacuum_geom,
+             "getcurrentbox_lines": vacuum_gc,
+             "class": CLASS_SIM_BACKEND,
+             "hardware_provider": (
+-                "none for pose/size/mass; hardware attach is future GPIO/"
+-                "pressure (stub backend). Does not feed detector/waypoint/"
+-                "placement geometry."),
++                "hardware DO0/DO1 + DI0; no simulated pose/size/mass provider"),
+         },
+         "eval_providers": eval_hits,
+-        "ros1_not_humble_online": ros1_hits,
+         "inventory": inventory,
+-        "task_state_hardware_provider": {
+-            "contract": (
+-                "std_msgs/String JSON on /luggage/current_box with id and "
+-                "generation only"),
+-            "perception_use": "epoch reset; pose/size/mass ignored",
+-            "hardware": (
+-                "topic may be omitted (generation stays 0, tracker still "
+-                "measures) or published by a task orchestrator without "
+-                "spawned geometry"),
+-            "credible": True,
+-        },
+     }
+ 
+ 
+-def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
++def _inventory_table(vacuum_gc_lines):
+     """Source-to-consumer table required by PF-A1."""
+     return [
+         {
+@@ -226,7 +181,7 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
+         {
+             "input": "scene_tf pickup_source XY / container dims",
+             "class": CLASS_CONFIG,
+-            "sim_provider": "scene_tf.yaml.example",
++            "sim_provider": "scene_tf_deploy_update.yaml",
+             "hardware_provider": "measured scene_tf.yaml via scene_hardware.launch",
+             "consumers": "detector workspace XY, placement/scene_manager container",
+             "feeds_online_geometry": False,
+@@ -253,17 +208,17 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
+             "privileged": False,
+         },
+         {
+-            "input": "/luggage/current_box pose/size/mass",
++            "input": "GetCurrentBox physical pose/size/mass",
+             "class": CLASS_PRIVILEGED,
+-            "sim_provider": "pickup_box_spawner_node JSON",
++            "sim_provider": "pickup_box_spawner_node service, simulation physics only",
+             "hardware_provider": "none (must not be required)",
+             "consumers": (
+                 "vacuum_controller VacuumGate/SimVacuumBackend only; "
+-                "perception parsers ignore these fields"),
++                "MoveIt attachment uses measured geometry"),
+             "feeds_online_geometry": False,
+             "privileged": True,
+             "severity": "hardware_attach_followup",
+-            "lines": vacuum_geom_lines,
++            "getcurrentbox_lines": vacuum_gc_lines,
+         },
+         {
+             "input": "GetCurrentBox / spawned model pose",
+@@ -289,7 +244,7 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
+             "input": "Gazebo /world/*/set_pose",
+             "class": CLASS_SIM_BACKEND,
+             "sim_provider": "ros_gz_interfaces SetEntityPose",
+-            "hardware_provider": "none; stub/hardware vacuum backend",
++            "hardware_provider": "none; hardware uses IO confirmation",
+             "consumers": "vacuum_controller SimVacuumBackend",
+             "feeds_online_geometry": False,
+             "privileged": True,
+diff --git a/src/luggage_perception/test/eval/test_pf_a1_static_audit.py b/src/luggage_perception/test/eval/test_pf_a1_static_audit.py
+index 2aa70f2b2..903b34bab 100644
+--- a/src/luggage_perception/test/eval/test_pf_a1_static_audit.py
++++ b/src/luggage_perception/test/eval/test_pf_a1_static_audit.py
+@@ -4,10 +4,13 @@
+ from __future__ import division
+ 
+ import os
++import tempfile
+ import unittest
+ 
+ from luggage_perception.eval.pf_a1_static_audit import (
+     ONLINE_GEOMETRY_NODES,
++    SIM_BACKEND_NODES,
++    _online_getcurrentbox_lines,
+     audit_tree,
+ )
+ 
+@@ -37,8 +40,6 @@ class TestPFA1StaticAudit(unittest.TestCase):
+         for row in self.report["online_geometry_nodes"]:
+             self.assertEqual(
+                 row["getcurrentbox_lines"], [], row["file"])
+-            self.assertEqual(
+-                row["spawned_geometry_parser_lines"], [], row["file"])
+ 
+     def test_online_node_list_is_the_pickup_path(self):
+         self.assertIn(
+@@ -48,37 +49,64 @@ class TestPFA1StaticAudit(unittest.TestCase):
+             "src/luggage_planning/scripts/waypoint_generator_node.py",
+             ONLINE_GEOMETRY_NODES)
+ 
+-    def test_perception_uses_epoch_parser_not_geometry_parser(self):
+-        by_file = {
+-            row["file"]: row for row in self.report["online_geometry_nodes"]}
+-        detector = by_file[
+-            "src/luggage_perception/scripts/luggage_detector_node.py"]
+-        self.assertTrue(detector["epoch_parser_lines"])
+-        self.assertFalse(detector["spawned_geometry_parser_lines"])
+-
+-    def test_eval_drivers_keep_getcurrentbox(self):
+-        eval_files = {
+-            row["file"]: row for row in self.report["eval_providers"]}
+-        gate4 = eval_files.get("scripts/platform_free_height_gate4_eval.py")
+-        self.assertIsNotNone(gate4)
+-        self.assertTrue(gate4["getcurrentbox_lines"])
+-
+-    def test_task_state_has_hardware_provider(self):
+-        provider = self.report["task_state_hardware_provider"]
+-        self.assertTrue(provider["credible"])
+-
+-    def test_vacuum_geometry_is_classified_sim_backend(self):
++    def test_vacuum_interface_is_classified_sim_backend(self):
+         backend = self.report["sim_backend"]
+         self.assertEqual(backend["class"], "sim_backend_only")
+-        self.assertTrue(backend["spawned_geometry_parser_lines"])
+-
+-    def test_inventory_covers_required_inputs(self):
+-        names = [row["input"] for row in self.report["inventory"]]
+-        joined = " | ".join(names)
+-        self.assertIn("GetCurrentBox", joined)
+-        self.assertIn("current_box id+generation", joined)
+-        self.assertIn("platform_z", joined)
+-        self.assertIn("set_pose", joined)
++        self.assertTrue(backend["getcurrentbox_lines"])
++
++
++class TestDirectInterfaceScan(unittest.TestCase):
++    def test_ignores_comments_docstrings_and_unrelated_names(self):
++        text = '''"""GetCurrentBox is mentioned in documentation."""
++# from luggage_msgs.srv import GetCurrentBox
++def unrelated():
++    GetCurrentBox = object()
++    return GetCurrentBox
++'''
++        self.assertEqual(_online_getcurrentbox_lines(text), [])
++
++    def test_finds_aliased_multiline_type_import(self):
++        text = ("from luggage_msgs.srv import (\n"
++                "    GetCurrentBox as PhysicalBox,\n)\n"
++                "client = node.create_client(PhysicalBox, '/physical_box')\n")
++        self.assertEqual(_online_getcurrentbox_lines(text), [2, 4])
++
++    def test_finds_namespace_imports(self):
++        cases = (
++            "import luggage_msgs.srv as services\nclient_type = services.GetCurrentBox\n",
++            "from luggage_msgs import srv as services\nclient_type = services.GetCurrentBox\n",
++            "import luggage_msgs.srv\nclient_type = luggage_msgs.srv.GetCurrentBox\n",
++        )
++        for text in cases:
++            with self.subTest(text=text):
++                self.assertEqual(_online_getcurrentbox_lines(text), [2])
++
++    def test_same_interface_is_allowed_in_sim_and_rejected_in_online_nodes(self):
++        with tempfile.TemporaryDirectory() as root:
++            for relative in ONLINE_GEOMETRY_NODES + SIM_BACKEND_NODES:
++                path = os.path.join(root, relative)
++                os.makedirs(os.path.dirname(path), exist_ok=True)
++                with open(path, "w") as handle:
++                    handle.write("# no direct privileged interface\n")
++            dependency = "from luggage_msgs.srv import GetCurrentBox as PhysicalBox\n"
++            with open(os.path.join(root, SIM_BACKEND_NODES[0]), "w") as handle:
++                handle.write(dependency)
++            allowed = audit_tree(root)
++            self.assertTrue(allowed["height_geometry_pass"])
++            self.assertEqual(allowed["sim_backend"]["getcurrentbox_lines"], [1])
++            for relative in ONLINE_GEOMETRY_NODES:
++                with self.subTest(online_node=relative):
++                    path = os.path.join(root, relative)
++                    with open(path, "w") as handle:
++                        handle.write(dependency)
++                    denied = audit_tree(root)
++                    self.assertFalse(denied["height_geometry_pass"])
++                    self.assertEqual(denied["blockers"], [{
++                        "id": "online_getcurrentbox", "file": relative, "lines": [1],
++                        "detail": "GetCurrentBox import or client in online geometry node",
++                    }])
++                    with open(path, "w") as handle:
++                        handle.write("# no direct privileged interface\n")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/src/luggage_planning/luggage_planning/contracts/__init__.py b/src/luggage_planning/luggage_planning/contracts/__init__.py
+deleted file mode 100644
+index 6c63f0001..000000000
+--- a/src/luggage_planning/luggage_planning/contracts/__init__.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-"""ROS-free orchestration and exploration records.
+-"""
+diff --git a/src/luggage_planning/luggage_planning/contracts/exploration_contracts.py b/src/luggage_planning/luggage_planning/contracts/exploration_contracts.py
+deleted file mode 100644
+index d8a3d3ac0..000000000
+--- a/src/luggage_planning/luggage_planning/contracts/exploration_contracts.py
++++ /dev/null
+@@ -1,297 +0,0 @@
+-"""ROS-free exploration policy contracts for production cargo loading."""
+-
+-from __future__ import annotations
+-
+-import math
+-from dataclasses import dataclass, field
+-from enum import Enum
+-from typing import Dict, Iterable, Mapping, Optional, Protocol, Tuple
+-
+-
+-SCHEMA_VERSION = 1
+-PlainValue = object
+-FrozenItems = Tuple[Tuple[str, PlainValue], ...]
+-
+-
+-class _FrozenMapping(tuple):
+-    pass
+-
+-
+-class ViewOutcomeStatus(str, Enum):
+-    ACCEPTED = "accepted"
+-    REJECTED = "rejected"
+-    EXECUTED = "executed"
+-    INTEGRATED = "integrated"
+-
+-
+-def _freeze_plain(value: PlainValue) -> PlainValue:
+-    if value is None or isinstance(value, (str, bool)):
+-        return value
+-    if isinstance(value, int) and not isinstance(value, bool):
+-        return value
+-    if isinstance(value, float):
+-        if not math.isfinite(value):
+-            raise ValueError("plain float values must be finite")
+-        return value
+-    if isinstance(value, Mapping):
+-        return _freeze_mapping(value)
+-    if isinstance(value, (list, tuple)):
+-        return tuple(_freeze_plain(item) for item in value)
+-    raise TypeError("unsupported plain value type: %s" % type(value).__name__)
+-
+-
+-def _plain_value(value: PlainValue) -> PlainValue:
+-    if isinstance(value, _FrozenMapping):
+-        return _plain_mapping(value)
+-    if isinstance(value, tuple):
+-        return [_plain_value(item) for item in value]
+-    return value
+-
+-
+-def _freeze_mapping(values: Optional[Mapping[str, PlainValue]]) -> FrozenItems:
+-    if not values:
+-        return ()
+-    frozen = []
+-    for key, value in values.items():
+-        if not isinstance(key, str):
+-            raise TypeError("plain mapping keys must be strings")
+-        frozen.append((key, _freeze_plain(value)))
+-    return _FrozenMapping(sorted(frozen))
+-
+-
+-def _plain_mapping(values: FrozenItems) -> Dict[str, PlainValue]:
+-    return {key: _plain_value(value) for key, value in values}
+-
+-
+-@dataclass(frozen=True, order=True)
+-class AcquisitionStamp:
+-    """Exact ROS Time-compatible acquisition stamp."""
+-
+-    sec: int
+-    nanosec: int
+-
+-    def __post_init__(self) -> None:
+-        if (
+-            not isinstance(self.sec, int)
+-            or isinstance(self.sec, bool)
+-            or not isinstance(self.nanosec, int)
+-            or isinstance(self.nanosec, bool)
+-        ):
+-            raise TypeError("acquisition stamp sec/nanosec must be integers")
+-        if self.sec < 0:
+-            raise ValueError("acquisition stamp sec must be non-negative")
+-        if self.nanosec < 0 or self.nanosec > 999_999_999:
+-            raise ValueError("acquisition stamp nanosec out of range")
+-
+-    @classmethod
+-    def coerce(cls, value: PlainValue) -> "AcquisitionStamp":
+-        if isinstance(value, cls):
+-            return value
+-        if isinstance(value, Mapping):
+-            return cls(sec=value["sec"], nanosec=value["nanosec"])
+-        if isinstance(value, tuple) and len(value) == 2:
+-            return cls(sec=value[0], nanosec=value[1])
+-        raise TypeError("acquisition stamp must be AcquisitionStamp, mapping, or tuple")
+-
+-    def to_dict(self) -> Dict[str, int]:
+-        return {"sec": self.sec, "nanosec": self.nanosec}
+-
+-
+-@dataclass(frozen=True)
+-class ExplorationContext:
+-    """Static per-session inputs owned by the exploration coordinator."""
+-
+-    frames: Mapping[str, PlainValue]
+-    geometry_descriptor: Mapping[str, PlainValue]
+-    geometry_hash: str
+-    camera_model: Mapping[str, PlainValue]
+-    policy_config: Mapping[str, PlainValue] = field(default_factory=dict)
+-    budgets: Mapping[str, PlainValue] = field(default_factory=dict)
+-    schema_version: int = SCHEMA_VERSION
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(self, "frames", _freeze_mapping(self.frames))
+-        object.__setattr__(
+-            self, "geometry_descriptor", _freeze_mapping(self.geometry_descriptor)
+-        )
+-        object.__setattr__(self, "camera_model", _freeze_mapping(self.camera_model))
+-        object.__setattr__(self, "policy_config", _freeze_mapping(self.policy_config))
+-        object.__setattr__(self, "budgets", _freeze_mapping(self.budgets))
+-
+-    def to_dict(self) -> Dict[str, PlainValue]:
+-        return {
+-            "schema_version": self.schema_version,
+-            "frames": _plain_mapping(self.frames),
+-            "geometry_descriptor": _plain_mapping(self.geometry_descriptor),
+-            "geometry_hash": self.geometry_hash,
+-            "camera_model": _plain_mapping(self.camera_model),
+-            "policy_config": _plain_mapping(self.policy_config),
+-            "budgets": _plain_mapping(self.budgets),
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class ExplorationSnapshot:
+-    """Immutable online map/view snapshot supplied to a policy."""
+-
+-    acquisition_stamp_start: AcquisitionStamp
+-    acquisition_stamp_end: AcquisitionStamp
+-    map_revision: int
+-    occupancy_summary: Mapping[str, PlainValue]
+-    visibility_summary: Mapping[str, PlainValue]
+-    robot_state: Mapping[str, PlainValue]
+-    visited_candidate_ids: Iterable[str] = ()
+-    diagnostics: Mapping[str, PlainValue] = field(default_factory=dict)
+-    schema_version: int = SCHEMA_VERSION
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(
+-            self,
+-            "acquisition_stamp_start",
+-            AcquisitionStamp.coerce(self.acquisition_stamp_start),
+-        )
+-        object.__setattr__(
+-            self,
+-            "acquisition_stamp_end",
+-            AcquisitionStamp.coerce(self.acquisition_stamp_end),
+-        )
+-        object.__setattr__(
+-            self, "occupancy_summary", _freeze_mapping(self.occupancy_summary)
+-        )
+-        object.__setattr__(
+-            self, "visibility_summary", _freeze_mapping(self.visibility_summary)
+-        )
+-        object.__setattr__(self, "robot_state", _freeze_mapping(self.robot_state))
+-        object.__setattr__(
+-            self,
+-            "visited_candidate_ids",
+-            tuple(str(candidate_id) for candidate_id in self.visited_candidate_ids),
+-        )
+-        object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+-
+-    def to_dict(self) -> Dict[str, PlainValue]:
+-        return {
+-            "schema_version": self.schema_version,
+-            "acquisition_stamp_start": self.acquisition_stamp_start.to_dict(),
+-            "acquisition_stamp_end": self.acquisition_stamp_end.to_dict(),
+-            "map_revision": self.map_revision,
+-            "occupancy_summary": _plain_mapping(self.occupancy_summary),
+-            "visibility_summary": _plain_mapping(self.visibility_summary),
+-            "robot_state": _plain_mapping(self.robot_state),
+-            "visited_candidate_ids": list(self.visited_candidate_ids),
+-            "diagnostics": _plain_mapping(self.diagnostics),
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class CandidateView:
+-    """Plain candidate sensor pose proposed by a policy."""
+-
+-    candidate_id: str
+-    frame_id: str
+-    position_xyz: Tuple[float, float, float]
+-    orientation_xyzw: Tuple[float, float, float, float]
+-    score: float = 0.0
+-    diagnostics: Mapping[str, PlainValue] = field(default_factory=dict)
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(self, "position_xyz", tuple(self.position_xyz))
+-        object.__setattr__(self, "orientation_xyzw", tuple(self.orientation_xyzw))
+-        if len(self.position_xyz) != 3 or len(self.orientation_xyzw) != 4:
+-            raise ValueError("candidate pose must have 3 position and 4 orientation values")
+-        for value in self.position_xyz + self.orientation_xyzw + (self.score,):
+-            if not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+-                raise ValueError("candidate numeric values must be finite")
+-        object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+-
+-    def to_dict(self) -> Dict[str, PlainValue]:
+-        return {
+-            "candidate_id": self.candidate_id,
+-            "frame_id": self.frame_id,
+-            "position_xyz": list(self.position_xyz),
+-            "orientation_xyzw": list(self.orientation_xyzw),
+-            "score": self.score,
+-            "diagnostics": _plain_mapping(self.diagnostics),
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class PolicyProposal:
+-    """Policy output before coordinator hard-gate validation."""
+-
+-    policy_id: str
+-    proposal_schema_id: str
+-    candidates: Iterable[CandidateView] = ()
+-    done_recommended: bool = False
+-    done_reason: str = ""
+-    diagnostics: Mapping[str, PlainValue] = field(default_factory=dict)
+-    schema_version: int = SCHEMA_VERSION
+-
+-    def __post_init__(self) -> None:
+-        candidates = tuple(self.candidates)
+-        if not all(isinstance(candidate, CandidateView) for candidate in candidates):
+-            raise TypeError("policy proposal candidates must be CandidateView values")
+-        object.__setattr__(self, "candidates", candidates)
+-        object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+-
+-    def to_dict(self) -> Dict[str, PlainValue]:
+-        return {
+-            "schema_version": self.schema_version,
+-            "policy_id": self.policy_id,
+-            "proposal_schema_id": self.proposal_schema_id,
+-            "candidates": [candidate.to_dict() for candidate in self.candidates],
+-            "done_recommended": self.done_recommended,
+-            "done_reason": self.done_reason,
+-            "diagnostics": _plain_mapping(self.diagnostics),
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class ViewOutcome:
+-    """Coordinator-owned result for a proposed or executed view."""
+-
+-    status: ViewOutcomeStatus
+-    reason_code: str
+-    candidate_id: str = ""
+-    acquisition_stamp: AcquisitionStamp = field(
+-        default_factory=lambda: AcquisitionStamp(0, 0)
+-    )
+-    prior_map_revision: int = -1
+-    resulting_map_revision: int = -1
+-    diagnostics: Mapping[str, PlainValue] = field(default_factory=dict)
+-    schema_version: int = SCHEMA_VERSION
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(
+-            self, "acquisition_stamp", AcquisitionStamp.coerce(self.acquisition_stamp)
+-        )
+-        object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+-
+-    def to_dict(self) -> Dict[str, PlainValue]:
+-        return {
+-            "schema_version": self.schema_version,
+-            "status": self.status.value,
+-            "reason_code": self.reason_code,
+-            "candidate_id": self.candidate_id,
+-            "acquisition_stamp": self.acquisition_stamp.to_dict(),
+-            "prior_map_revision": self.prior_map_revision,
+-            "resulting_map_revision": self.resulting_map_revision,
+-            "diagnostics": _plain_mapping(self.diagnostics),
+-        }
+-
+-
+-class ExplorationPolicy(Protocol):
+-    """Replaceable policy boundary; implementations must not call ROS."""
+-
+-    policy_id: str
+-
+-    def reset(self, context: ExplorationContext) -> None:
+-        ...
+-
+-    def propose(
+-        self, context: ExplorationContext, snapshot: ExplorationSnapshot
+-    ) -> PolicyProposal:
+-        ...
+-
+-    def observe(self, outcome: ViewOutcome) -> None:
+-        ...
+diff --git a/src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py b/src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py
+deleted file mode 100644
+index 15697b546..000000000
+--- a/src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py
++++ /dev/null
+@@ -1,816 +0,0 @@
+-"""Pure production orchestrator state/effect contracts.
+-
+-The reducer in this module models authorization boundaries only. It never calls
+-ROS, sleeps, reads configuration, looks up TF, or executes motion.
+-"""
+-
+-from __future__ import annotations
+-
+-import math
+-import uuid
+-from dataclasses import dataclass, replace
+-from enum import Enum
+-from typing import FrozenSet, Iterable, Mapping, Optional, Tuple
+-
+-
+-SCHEMA_VERSION = 1
+-
+-
+-class _FrozenMapping(tuple):
+-    pass
+-
+-
+-class OrchestratorState(str, Enum):
+-    WAIT_START = "WAIT_START"
+-    RESET_CARGO_MAP = "RESET_CARGO_MAP"
+-    EXPLORE_CONTAINER = "EXPLORE_CONTAINER"
+-    RETURN_PICK_OBSERVE = "RETURN_PICK_OBSERVE"
+-    WAIT_PICKUP_READY = "WAIT_PICKUP_READY"
+-    DETECT = "DETECT"
+-    COMPUTE_PLACEMENT = "COMPUTE_PLACEMENT"
+-    PLAN_PICK = "PLAN_PICK"
+-    EXEC_PICK = "EXEC_PICK"
+-    PLAN_PLACE = "PLAN_PLACE"
+-    EXEC_PLACE = "EXEC_PLACE"
+-    COMMIT_AND_VERIFY = "COMMIT_AND_VERIFY"
+-    CARRY_FAULT = "CARRY_FAULT"
+-    WAIT_RECOVERY = "WAIT_RECOVERY"
+-    ABORTED = "ABORTED"
+-
+-
+-class EventType(str, Enum):
+-    STARTUP = "STARTUP"
+-    SERVICE_READY = "SERVICE_READY"
+-    SENSOR_READY = "SENSOR_READY"
+-    TIMER = "TIMER"
+-    COMMAND = "COMMAND"
+-    PICKUP_READY = "PICKUP_READY"
+-    OPERATION_SUCCEEDED = "OPERATION_SUCCEEDED"
+-    OPERATION_FAILED = "OPERATION_FAILED"
+-    ABORT = "ABORT"
+-    RECOVERY_CONFIRMED = "RECOVERY_CONFIRMED"
+-
+-
+-class EffectType(str, Enum):
+-    CALL_ACTION = "CALL_ACTION"
+-    CALL_SERVICE = "CALL_SERVICE"
+-    PUBLISH_PROMPT = "PUBLISH_PROMPT"
+-    PUBLISH_STATUS = "PUBLISH_STATUS"
+-
+-
+-class FailureBoundary(str, Enum):
+-    PRE_PICK = "pre_pick"
+-    CARRYING = "carrying"
+-    RELEASE = "release"
+-    VERIFICATION = "verification"
+-    ABORT = "abort"
+-    RECOVERY = "recovery"
+-
+-
+-@dataclass(frozen=True)
+-class Effect:
+-    effect_type: EffectType
+-    name: str
+-    motion: bool = False
+-    vacuum: bool = False
+-    detect: bool = False
+-    payload: Mapping[str, object] = None
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(self, "payload", _freeze_mapping(self.payload or {}))
+-
+-    def payload_dict(self) -> dict[str, object]:
+-        return _plain_mapping(self.payload)
+-
+-    def to_dict(self) -> dict[str, object]:
+-        return {
+-            "effect_type": self.effect_type.value,
+-            "name": self.name,
+-            "motion": self.motion,
+-            "vacuum": self.vacuum,
+-            "detect": self.detect,
+-            "payload": self.payload_dict(),
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class OperatorEvent:
+-    event_type: EventType
+-    command: str = ""
+-    request_id: Optional[str] = None
+-    operator_id: str = ""
+-    reason_code: str = ""
+-    operation_id: Optional[str] = None
+-    box_id: Optional[str] = None
+-    session_id: Optional[str] = None
+-    schema_version: int = SCHEMA_VERSION
+-    payload_released: bool = False
+-
+-
+-@dataclass(frozen=True)
+-class PendingOperation:
+-    operation_id: str
+-    name: str
+-
+-
+-@dataclass(frozen=True)
+-class OrchestratorContractState:
+-    state: OrchestratorState = OrchestratorState.WAIT_START
+-    started: bool = False
+-    carrying: bool = False
+-    vacuum_enabled: bool = False
+-    session_id: Optional[str] = None
+-    current_request_id: Optional[str] = None
+-    consumed_request_ids: FrozenSet[str] = frozenset()
+-    prompt_sequence: int = 0
+-    operation_sequence: int = 0
+-    pending_operation: Optional[PendingOperation] = None
+-    active_box_id: Optional[str] = None
+-    committed_box_ids: FrozenSet[str] = frozenset()
+-
+-    @property
+-    def placed_count(self) -> int:
+-        return len(self.committed_box_ids)
+-
+-    @property
+-    def in_initial_exploration(self) -> bool:
+-        return self.state in {
+-            OrchestratorState.RESET_CARGO_MAP,
+-            OrchestratorState.EXPLORE_CONTAINER,
+-            OrchestratorState.RETURN_PICK_OBSERVE,
+-        }
+-
+-
+-@dataclass(frozen=True)
+-class Transition:
+-    state: OrchestratorContractState
+-    effects: Tuple[Effect, ...]
+-
+-
+-FAILURE_TRANSITIONS = {
+-    FailureBoundary.PRE_PICK: {
+-        "states": (
+-            OrchestratorState.WAIT_PICKUP_READY,
+-            OrchestratorState.DETECT,
+-            OrchestratorState.COMPUTE_PLACEMENT,
+-            OrchestratorState.PLAN_PICK,
+-            OrchestratorState.EXEC_PICK,
+-        ),
+-        "target": OrchestratorState.WAIT_PICKUP_READY,
+-        "vacuum_preserved": False,
+-    },
+-    FailureBoundary.CARRYING: {
+-        "states": (
+-            OrchestratorState.PLAN_PLACE,
+-            OrchestratorState.EXEC_PLACE,
+-        ),
+-        "target": OrchestratorState.CARRY_FAULT,
+-        "vacuum_preserved": True,
+-    },
+-    FailureBoundary.RELEASE: {
+-        "states": (OrchestratorState.EXEC_PLACE,),
+-        "target": OrchestratorState.CARRY_FAULT,
+-        "vacuum_preserved": True,
+-    },
+-    FailureBoundary.VERIFICATION: {
+-        "states": (OrchestratorState.COMMIT_AND_VERIFY,),
+-        "target": OrchestratorState.WAIT_RECOVERY,
+-        "vacuum_preserved": False,
+-    },
+-    FailureBoundary.ABORT: {
+-        "states": tuple(OrchestratorState),
+-        "target": OrchestratorState.ABORTED,
+-        "vacuum_preserved": "if_carrying",
+-    },
+-    FailureBoundary.RECOVERY: {
+-        "states": (
+-            OrchestratorState.CARRY_FAULT,
+-            OrchestratorState.WAIT_RECOVERY,
+-        ),
+-        "target": OrchestratorState.RETURN_PICK_OBSERVE,
+-        "vacuum_preserved": "until_explicit_release",
+-    },
+-}
+-
+-
+-def initial_state() -> OrchestratorContractState:
+-    return OrchestratorContractState()
+-
+-
+-def command(command_name: str, session_id: Optional[str] = None) -> OperatorEvent:
+-    if command_name.strip().lower() == "start" and session_id is None:
+-        session_id = "session-%s" % uuid.uuid4().hex
+-    return OperatorEvent(EventType.COMMAND, command=command_name, session_id=session_id)
+-
+-
+-def pickup_ready(
+-    request_id: Optional[str],
+-    operator_id: str = "",
+-    schema_version: int = SCHEMA_VERSION,
+-) -> OperatorEvent:
+-    return OperatorEvent(
+-        EventType.PICKUP_READY,
+-        request_id=request_id,
+-        operator_id=operator_id,
+-        schema_version=schema_version,
+-    )
+-
+-
+-def operation_succeeded(
+-    operation_id: Optional[str] = None, box_id: Optional[str] = None
+-) -> OperatorEvent:
+-    return OperatorEvent(
+-        EventType.OPERATION_SUCCEEDED, operation_id=operation_id, box_id=box_id
+-    )
+-
+-
+-def operation_failed(reason_code: str, operation_id: Optional[str] = None) -> OperatorEvent:
+-    return OperatorEvent(
+-        EventType.OPERATION_FAILED, reason_code=reason_code, operation_id=operation_id
+-    )
+-
+-
+-def has_motion(effects: Iterable[Effect]) -> bool:
+-    return any(effect.motion for effect in effects)
+-
+-
+-def has_vacuum(effects: Iterable[Effect]) -> bool:
+-    return any(effect.vacuum for effect in effects)
+-
+-
+-def has_detect(effects: Iterable[Effect]) -> bool:
+-    return any(effect.detect for effect in effects)
+-
+-
+-def reduce_event(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> Transition:
+-    if event.event_type == EventType.COMMAND:
+-        return _handle_command(model, event)
+-
+-    if event.event_type == EventType.PICKUP_READY:
+-        return _handle_pickup_ready(model, event)
+-
+-    if event.event_type == EventType.OPERATION_SUCCEEDED:
+-        return _handle_success(model, event)
+-
+-    if event.event_type == EventType.OPERATION_FAILED:
+-        return _handle_failure(model, event.reason_code or "operation_failed", event)
+-
+-    if event.event_type == EventType.ABORT:
+-        return _handle_abort(model, event.reason_code or "operator_abort")
+-
+-    if event.event_type == EventType.RECOVERY_CONFIRMED:
+-        return _handle_recovery(model, event)
+-
+-    return _status(model, "ignored_before_start")
+-
+-
+-def _handle_command(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> Transition:
+-    name = event.command.strip().lower()
+-    if model.state == OrchestratorState.WAIT_START and name == "start":
+-        session_id = _valid_session_id(event.session_id)
+-        if session_id is None:
+-            return _status(model, "start_session_id_required")
+-        base_state = replace(
+-            model,
+-            state=OrchestratorState.RESET_CARGO_MAP,
+-            started=True,
+-            session_id=session_id,
+-            pending_operation=None,
+-        )
+-        next_state, reset_effect = _begin_service(base_state, "ResetCargoMap")
+-        return Transition(
+-            next_state,
+-            (
+-                reset_effect,
+-                _publish_status("start_accepted", next_state),
+-            ),
+-        )
+-
+-    if name == "start":
+-        return _status(model, "duplicate_start_rejected")
+-
+-    if model.state == OrchestratorState.WAIT_START and name in {"run", "step"}:
+-        return _status(model, "%s_rejected_wait_start" % name)
+-
+-    if name in {"pause", "status"}:
+-        return _status(model, name)
+-
+-    if name == "abort":
+-        return _handle_abort(model, "operator_abort")
+-
+-    return _status(model, "command_rejected")
+-
+-
+-def _handle_pickup_ready(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> Transition:
+-    request_id = event.request_id or ""
+-    if event.schema_version != SCHEMA_VERSION or not request_id.strip():
+-        return _status(model, "pickup_ready_malformed")
+-
+-    if request_id in model.consumed_request_ids:
+-        return _status(model, "pickup_ready_duplicate")
+-
+-    if (
+-        model.state != OrchestratorState.WAIT_PICKUP_READY
+-        or request_id != model.current_request_id
+-    ):
+-        return _status(model, "pickup_ready_stale_or_wrong_id")
+-
+-    base_state = replace(
+-        model,
+-        state=OrchestratorState.DETECT,
+-        current_request_id=None,
+-        consumed_request_ids=model.consumed_request_ids | frozenset({request_id}),
+-        active_box_id=None,
+-    )
+-    next_state, detect_effect = _begin_service(
+-        base_state, "DetectLuggage", detect=True
+-    )
+-    return Transition(
+-        next_state,
+-        (
+-            detect_effect,
+-            _publish_status("pickup_ready_accepted", next_state),
+-        ),
+-    )
+-
+-
+-def _handle_success(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> Transition:
+-    if not _operation_matches(model, event):
+-        return _status(model, "operation_stale_or_wrong_id")
+-    completed = model.pending_operation
+-    model = replace(model, pending_operation=None)
+-    state = model.state
+-    operation_name = completed.name
+-
+-    if state == OrchestratorState.RESET_CARGO_MAP and operation_name == "ResetCargoMap":
+-        base_state = replace(model, state=OrchestratorState.EXPLORE_CONTAINER)
+-        next_state, view_effect = _begin_action(base_state, "PlanNextCargoView")
+-        return Transition(
+-            next_state,
+-            (
+-                view_effect,
+-                _publish_status("cargo_map_reset", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.EXPLORE_CONTAINER and operation_name == "PlanNextCargoView":
+-        return _return_pick_observe(model, "exploration_complete")
+-
+-    if (
+-        state == OrchestratorState.RETURN_PICK_OBSERVE
+-        and operation_name == "GoToRobotPose"
+-    ):
+-        return _enter_wait_pickup_ready(model, "pickup_prompt")
+-
+-    if state == OrchestratorState.DETECT and operation_name == "DetectLuggage":
+-        box_id = _valid_identity(event.box_id)
+-        if box_id is None:
+-            return _return_pick_observe(model, "box_identity_required")
+-        if box_id in model.committed_box_ids:
+-            return _return_pick_observe(model, "box_identity_already_committed")
+-        base_state = replace(
+-            model, state=OrchestratorState.COMPUTE_PLACEMENT, active_box_id=box_id
+-        )
+-        next_state, compute_effect = _begin_service(base_state, "ComputePlacement")
+-        return Transition(
+-            next_state,
+-            (
+-                compute_effect,
+-                _publish_status("detection_complete", next_state),
+-            ),
+-        )
+-
+-    if (
+-        state == OrchestratorState.COMPUTE_PLACEMENT
+-        and operation_name == "ComputePlacement"
+-    ):
+-        base_state = replace(model, state=OrchestratorState.PLAN_PICK)
+-        next_state, plan_effect = _begin_service(base_state, "BuildMotionSequence")
+-        return Transition(
+-            next_state,
+-            (
+-                plan_effect,
+-                _publish_status("placement_computed", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.PLAN_PICK and operation_name == "BuildMotionSequence":
+-        base_state = replace(model, state=OrchestratorState.EXEC_PICK)
+-        next_state, pick_effect = _begin_action(
+-            base_state, "PlanMotion", motion=True, segment="pick"
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                pick_effect,
+-                _publish_status("pick_plan_ready", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.EXEC_PICK and operation_name == "PlanMotion":
+-        next_state, vacuum_effect = _begin_service(
+-            model, "VacuumCommand", vacuum=True, enable=True
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                vacuum_effect,
+-                _publish_status("pick_motion_complete", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.EXEC_PICK and operation_name == "VacuumCommand":
+-        base_state = replace(
+-            model,
+-            state=OrchestratorState.PLAN_PLACE,
+-            carrying=True,
+-            vacuum_enabled=True,
+-        )
+-        next_state, plan_effect = _begin_service(base_state, "BuildMotionSequence")
+-        return Transition(
+-            next_state,
+-            (
+-                plan_effect,
+-                _publish_status("payload_attached", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.PLAN_PLACE and operation_name == "BuildMotionSequence":
+-        base_state = replace(model, state=OrchestratorState.EXEC_PLACE)
+-        next_state, place_effect = _begin_action(
+-            base_state, "PlanMotion", motion=True, segment="place"
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                place_effect,
+-                _publish_status("place_plan_ready", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.EXEC_PLACE and operation_name == "PlanMotion":
+-        next_state, release_effect = _begin_service(
+-            model, "VacuumCommand", vacuum=True, enable=False
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                release_effect,
+-                _publish_status("place_motion_complete", next_state),
+-            ),
+-        )
+-
+-    if state == OrchestratorState.EXEC_PLACE and operation_name == "VacuumCommand":
+-        base_state = replace(
+-            model,
+-            state=OrchestratorState.COMMIT_AND_VERIFY,
+-            carrying=False,
+-            vacuum_enabled=False,
+-        )
+-        next_state, verify_effect = _begin_service(base_state, "VerifyPlacedBox")
+-        return Transition(
+-            next_state,
+-            (
+-                verify_effect,
+-                _publish_status("payload_released", next_state),
+-            ),
+-        )
+-
+-    if (
+-        state == OrchestratorState.COMMIT_AND_VERIFY
+-        and operation_name == "VerifyPlacedBox"
+-    ):
+-        if not model.active_box_id:
+-            return _status(model, "box_identity_required")
+-        next_state, finalize_effect = _begin_service(
+-            model, "FinalizeCurrentBox", box_id=model.active_box_id
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                finalize_effect,
+-                _publish_status("placement_verified", next_state),
+-            ),
+-        )
+-
+-    if (
+-        state == OrchestratorState.COMMIT_AND_VERIFY
+-        and operation_name == "FinalizeCurrentBox"
+-    ):
+-        box_id = model.active_box_id
+-        if not box_id:
+-            return _status(model, "box_identity_required")
+-        committed = model.committed_box_ids | frozenset({box_id})
+-        base_state = replace(model, committed_box_ids=committed, active_box_id=None)
+-        return _return_pick_observe(base_state, "placement_committed")
+-
+-    if state == OrchestratorState.WAIT_RECOVERY and operation_name == "VacuumCommand":
+-        return _return_pick_observe(model, "recovery_release_complete")
+-
+-    return _status(model, "success_ignored")
+-
+-
+-def _handle_failure(
+-    model: OrchestratorContractState, reason_code: str, event: OperatorEvent
+-) -> Transition:
+-    if not _operation_matches(model, event):
+-        return _status(model, "operation_stale_or_wrong_id")
+-    model = replace(model, pending_operation=None)
+-
+-    if model.carrying or model.vacuum_enabled:
+-        next_state = replace(
+-            model,
+-            state=OrchestratorState.CARRY_FAULT,
+-            carrying=True,
+-            vacuum_enabled=True,
+-        )
+-        return Transition(
+-            next_state,
+-            (_publish_status(reason_code, next_state, boundary="carrying_fault"),),
+-        )
+-
+-    if model.state == OrchestratorState.COMMIT_AND_VERIFY:
+-        next_state = replace(model, state=OrchestratorState.WAIT_RECOVERY)
+-        return Transition(
+-            next_state,
+-            (_publish_status(reason_code, next_state, boundary="verification"),),
+-        )
+-
+-    if model.state == OrchestratorState.WAIT_PICKUP_READY:
+-        return _status(model, reason_code)
+-
+-    if model.state in FAILURE_TRANSITIONS[FailureBoundary.PRE_PICK]["states"]:
+-        return _return_pick_observe(model, reason_code)
+-
+-    return _status(model, reason_code)
+-
+-
+-def _handle_abort(
+-    model: OrchestratorContractState, reason_code: str
+-) -> Transition:
+-    if model.carrying or model.vacuum_enabled:
+-        next_state = replace(
+-            model,
+-            state=OrchestratorState.CARRY_FAULT,
+-            carrying=True,
+-            vacuum_enabled=True,
+-            pending_operation=None,
+-        )
+-        return Transition(
+-            next_state,
+-            (_publish_status(reason_code, next_state, boundary="abort_carrying"),),
+-        )
+-    next_state = replace(model, state=OrchestratorState.ABORTED, pending_operation=None)
+-    return Transition(
+-        next_state, (_publish_status(reason_code, next_state, boundary="abort"),)
+-    )
+-
+-
+-def _handle_recovery(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> Transition:
+-    if model.state not in {
+-        OrchestratorState.CARRY_FAULT,
+-        OrchestratorState.WAIT_RECOVERY,
+-    }:
+-        return _status(model, "recovery_rejected")
+-
+-    if model.state == OrchestratorState.CARRY_FAULT and not event.payload_released:
+-        return _status(model, "recovery_requires_explicit_release")
+-
+-    base_state = replace(
+-        model,
+-        state=OrchestratorState.WAIT_RECOVERY,
+-        carrying=False,
+-        vacuum_enabled=False,
+-        pending_operation=None,
+-    )
+-    if model.vacuum_enabled:
+-        next_state, vacuum_effect = _begin_service(
+-            base_state, "VacuumCommand", vacuum=True, enable=False
+-        )
+-        return Transition(
+-            next_state,
+-            (
+-                vacuum_effect,
+-                _publish_status("recovery_confirmed", next_state, boundary="recovery"),
+-            ),
+-        )
+-    return _return_pick_observe(base_state, "recovery_confirmed")
+-
+-
+-def _return_pick_observe(
+-    model: OrchestratorContractState, reason_code: str
+-) -> Transition:
+-    base_state = replace(
+-        model,
+-        state=OrchestratorState.RETURN_PICK_OBSERVE,
+-        current_request_id=None,
+-        active_box_id=(
+-            model.active_box_id if model.carrying or model.vacuum_enabled else None
+-        ),
+-    )
+-    next_state, observe_effect = _begin_action(
+-        base_state, "GoToRobotPose", motion=True, pose_name="pick_observe_pose"
+-    )
+-    return Transition(
+-        next_state,
+-        (
+-            observe_effect,
+-            _publish_status(reason_code, next_state),
+-        ),
+-    )
+-
+-
+-def _enter_wait_pickup_ready(
+-    model: OrchestratorContractState, reason_code: str
+-) -> Transition:
+-    sequence = model.prompt_sequence + 1
+-    request_id = "%s:pickup-%06d" % (model.session_id, sequence)
+-    next_state = replace(
+-        model,
+-        state=OrchestratorState.WAIT_PICKUP_READY,
+-        current_request_id=request_id,
+-        prompt_sequence=sequence,
+-        carrying=False,
+-    )
+-    return Transition(
+-        next_state,
+-        (
+-            Effect(
+-                EffectType.PUBLISH_PROMPT,
+-                "OperatorPrompt",
+-                payload={
+-                    "schema_version": SCHEMA_VERSION,
+-                    "request_id": request_id,
+-                    "kind": "pickup_ready",
+-                    "state": next_state.state.value,
+-                    "reason_code": reason_code,
+-                },
+-            ),
+-            _publish_status(reason_code, next_state),
+-        ),
+-    )
+-
+-
+-def _status(
+-    model: OrchestratorContractState, reason_code: str
+-) -> Transition:
+-    return Transition(model, (_publish_status(reason_code, model),))
+-
+-
+-def _call_action(name: str, motion: bool = False, **payload: object) -> Effect:
+-    return Effect(EffectType.CALL_ACTION, name, motion=motion, payload=payload)
+-
+-
+-def _call_service(
+-    name: str,
+-    vacuum: bool = False,
+-    detect: bool = False,
+-    **payload: object,
+-) -> Effect:
+-    return Effect(
+-        EffectType.CALL_SERVICE,
+-        name,
+-        vacuum=vacuum,
+-        detect=detect,
+-        payload=payload,
+-    )
+-
+-
+-def _publish_status(
+-    reason_code: str,
+-    model: OrchestratorContractState,
+-    **payload: object,
+-) -> Effect:
+-    status = {
+-        "state": model.state.value,
+-        "reason_code": reason_code,
+-        "carrying": model.carrying,
+-        "vacuum_enabled": model.vacuum_enabled,
+-        "placed_count": model.placed_count,
+-    }
+-    status.update(payload)
+-    return Effect(EffectType.PUBLISH_STATUS, "LoadTaskStatus", payload=status)
+-
+-
+-def _begin_action(
+-    model: OrchestratorContractState,
+-    name: str,
+-    motion: bool = False,
+-    **payload: object,
+-) -> tuple[OrchestratorContractState, Effect]:
+-    return _begin_operation(model, EffectType.CALL_ACTION, name, motion=motion, **payload)
+-
+-
+-def _begin_service(
+-    model: OrchestratorContractState,
+-    name: str,
+-    vacuum: bool = False,
+-    detect: bool = False,
+-    **payload: object,
+-) -> tuple[OrchestratorContractState, Effect]:
+-    return _begin_operation(
+-        model, EffectType.CALL_SERVICE, name, vacuum=vacuum, detect=detect, **payload
+-    )
+-
+-
+-def _begin_operation(
+-    model: OrchestratorContractState,
+-    effect_type: EffectType,
+-    name: str,
+-    motion: bool = False,
+-    vacuum: bool = False,
+-    detect: bool = False,
+-    **payload: object,
+-) -> tuple[OrchestratorContractState, Effect]:
+-    if not model.session_id:
+-        raise ValueError("operation requires a started session")
+-    sequence = model.operation_sequence + 1
+-    operation_id = "%s:%s-%06d" % (model.session_id, name, sequence)
+-    operation = PendingOperation(operation_id=operation_id, name=name)
+-    next_state = replace(
+-        model, operation_sequence=sequence, pending_operation=operation
+-    )
+-    payload = dict(payload)
+-    payload["operation_id"] = operation_id
+-    return next_state, Effect(
+-        effect_type,
+-        name,
+-        motion=motion,
+-        vacuum=vacuum,
+-        detect=detect,
+-        payload=payload,
+-    )
+-
+-
+-def _operation_matches(
+-    model: OrchestratorContractState, event: OperatorEvent
+-) -> bool:
+-    return (
+-        model.pending_operation is not None
+-        and event.operation_id == model.pending_operation.operation_id
+-    )
+-
+-
+-def _valid_session_id(value: Optional[str]) -> Optional[str]:
+-    if value is None:
+-        return None
+-    session_id = value.strip()
+-    if not session_id:
+-        return None
+-    return session_id
+-
+-
+-def _valid_identity(value: Optional[str]) -> Optional[str]:
+-    if value is None:
+-        return None
+-    identity = value.strip()
+-    if not identity:
+-        return None
+-    return identity
+-
+-
+-def _freeze_plain(value: object) -> object:
+-    if value is None or isinstance(value, (str, bool)):
+-        return value
+-    if isinstance(value, int) and not isinstance(value, bool):
+-        return value
+-    if isinstance(value, float):
+-        if not math.isfinite(value):
+-            raise ValueError("plain float values must be finite")
+-        return value
+-    if isinstance(value, Mapping):
+-        return _freeze_mapping(value)
+-    if isinstance(value, (list, tuple)):
+-        return tuple(_freeze_plain(item) for item in value)
+-    raise TypeError("unsupported plain value type: %s" % type(value).__name__)
+-
+-
+-def _plain_value(value: object) -> object:
+-    if isinstance(value, _FrozenMapping):
+-        return _plain_mapping(value)
+-    if isinstance(value, tuple):
+-        return [_plain_value(item) for item in value]
+-    return value
+-
+-
+-def _freeze_mapping(values: Mapping[str, object]) -> Tuple[Tuple[str, object], ...]:
+-    frozen = []
+-    for key, value in values.items():
+-        if not isinstance(key, str):
+-            raise TypeError("plain mapping keys must be strings")
+-        frozen.append((key, _freeze_plain(value)))
+-    return _FrozenMapping(sorted(frozen))
+-
+-
+-def _plain_mapping(values: Tuple[Tuple[str, object], ...]) -> dict[str, object]:
+-    return {key: _plain_value(value) for key, value in values}

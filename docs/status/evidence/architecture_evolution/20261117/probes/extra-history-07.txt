@@ -1,0 +1,8 @@
+317283f432b5eb643af136c7bfa14fd1b6bccd0d 2026-11-17T19:38:44+08:00 Diagnose archived O packing decisions and preserve timing boundaries
+eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50 2026-11-16T19:57:41+08:00 Unify O diagnostic planning and isolate packing launch profiles
+4c6dd4dc13d533ff63a08e4ceafc5c44a09c17c9 2026-11-14T23:25:31+08:00 fix(sim): capture self-mask and lidar refusal diagnostics
+b88ea606661d875431396a69c38ba46b7583f300 2026-11-14T22:36:44+08:00 feat(sim): select and capture mixed observation sources explicitly
+0d85ec8e9ecc772ab1cfb570f38028b3f3355dd4 2026-11-14T07:31:18+08:00 fix(diagnostics): preserve named view inputs before association refusal
+2d25e2026c7dea23bbf3738af889470bab3fd974 2026-11-14T07:11:55+08:00 fix(diagnostics): capture adopted pickup observations instead of detection reads
+6c151354617e9dabe2eb588db0378e293c8c2b9b 2026-11-14T06:46:01+08:00 fix(planning): retain selected camera inputs with frozen observation
+31b9e37baae0853970ffe5e5c75bf5cdabff66d3 2026-11-14T06:22:40+08:00 fix(gazebo): bind pickup acceptance to selected scene platform

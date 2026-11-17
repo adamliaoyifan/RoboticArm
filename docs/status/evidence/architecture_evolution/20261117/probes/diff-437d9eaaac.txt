@@ -1,0 +1,169 @@
+commit 437d9eaaac217de35a83d16ee300cef8e6ed5170
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Fri Oct 16 20:20:55 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Fri Oct 16 20:20:55 2026 +0800
+
+    Refine long retreat continuity with bounded local IK steps
+
+diff --git a/docs/architecture/placement_prior.md b/docs/architecture/placement_prior.md
+index cef4d892..2e23aac3 100644
+--- a/docs/architecture/placement_prior.md
++++ b/docs/architecture/placement_prior.md
+@@ -268,3 +268,15 @@ load and verdict in candidate diagnostics. The endpoint service budget is 2 s
+ and checks stop between calls at the candidate deadline. Every connection and
+ complete route still requires existing certification; endpoint validity alone
+ is insufficient. This does not write OCC or authorize physical movement.
++
++### Long retreat IK continuity
++
++A retreat endpoint whose total joint displacement exceeds the short-hop branch
++heuristic may be refined along the straight TCP segment, holding orientation.
++Use <=10 mm steps, at most 128 solves, the route's existing deadline and the
++existing 1 rad branch threshold per local step. Also reject a raw local joint
++jump above that threshold, including a wrapped full-turn equivalent. A missing
++IK solution, step limit or deadline returns no partial endpoint. INSERT and
++DESCEND keep their existing gate. This only proposes the retreat endpoint;
++Cartesian edge construction and full collision/timing certification remain
++mandatory. Preserve exact incremental seeds/results in bounded failure capture.
+diff --git a/src/luggage_planning/luggage_planning/reachable_graph.py b/src/luggage_planning/luggage_planning/reachable_graph.py
+index 08c6f873..229edf5f 100644
+--- a/src/luggage_planning/luggage_planning/reachable_graph.py
++++ b/src/luggage_planning/luggage_planning/reachable_graph.py
+@@ -641,7 +641,7 @@ class GraphRoutePlanner(object):
+                     break
+         return registered
+ 
+-    def _frontier_continuation(self):
++    def _frontier_continuation(self, expired=lambda: False):
+         """Short cartesian hops (INSERT, DESCEND, RETREAT) solved from
+         the frontier's own q. A region with no registered node falls back
+         to its anchor-plan pose (RETREAT holds the frontier orientation)."""
+@@ -682,7 +682,17 @@ class GraphRoutePlanner(object):
+             diagnostic["branch_rank"] = list(descend_pair_rank(frontier.q, q))
+             if diagnostic["branch_rank"][0] != 0:
+                 diagnostic["reason"] = "branch_change"
+-                return ()
++                if hop.edge_class != "RETREAT":
++                    return ()
++                from luggage_planning.retreat_continuation import refine_retreat
++                q, continuation = refine_retreat(
++                    frontier.tcp_position, position, quaternion, frontier.q,
++                    self._refine_one, expired)
++                diagnostic["incremental"] = continuation
++                if q is None:
++                    return ()
++                diagnostic["reason"] = "incremental_refined"
++                diagnostic["result_q"] = list(q)
+             node = self._register(
+                 q, position, quaternion, hop.to_region,
+                 load_state(hop.load_state), "frontier")
+@@ -766,7 +776,7 @@ class GraphRoutePlanner(object):
+         if self.urdf is not None and self.tcp_path is not None:
+             fk = make_offline_fk(self.urdf, self.tcp_path)
+         search = RouteSearch(self.graph, self.edge_builder, budget,
+-                             continuation=self._frontier_continuation(),
++                             continuation=self._frontier_continuation(budget.exhausted),
+                              scope=self.scope,
+                              trace=getattr(self, "trace", None),
+                              fk=fk)
+diff --git a/src/luggage_planning/luggage_planning/retreat_continuation.py b/src/luggage_planning/luggage_planning/retreat_continuation.py
+new file mode 100644
+index 00000000..b5873bef
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/retreat_continuation.py
+@@ -0,0 +1,48 @@
++"""Bounded same-orientation IK continuation; never certifies a trajectory."""
++
++import math
++
++STEP_M = 0.01
++MAX_STEPS = 128
++
++
++def refine_retreat(start, target, quaternion, seed, refine, expired):
++    """Follow local IK seeds so total travel is not mistaken for a branch jump.
++
++    The returned endpoint still requires the caller's Cartesian edge and full
++    collision/timing certification. Failure never returns a partial endpoint.
++    """
++    from luggage_planning.grid_path_search import (
++        DESCEND_BRANCH_TOL_RAD, descend_pair_rank)
++
++    distance = math.sqrt(sum((b - a) ** 2 for a, b in zip(start, target)))
++    count = max(1, math.ceil(distance / STEP_M))
++    evidence = {"distance_m": distance, "required_steps": count, "steps": []}
++    if count > MAX_STEPS:
++        evidence["reason"] = "step_limit"
++        return None, evidence
++    q = tuple(seed)
++    for index in range(1, count + 1):
++        if expired():
++            evidence["reason"] = "deadline"
++            return None, evidence
++        position = tuple(a + (b - a) * index / count
++                         for a, b in zip(start, target))
++        solved = refine(position, quaternion, q)
++        row = {"position": list(position), "seed_q": list(q),
++               "result_q": None if solved is None else list(solved)}
++        evidence["steps"].append(row)
++        if solved is None:
++            evidence["reason"] = "ik_failed"
++            return None, evidence
++        row["branch_rank"] = list(descend_pair_rank(q, solved))
++        raw_delta = max(abs(a - b) for a, b in zip(q, solved))
++        if row["branch_rank"][0] != 0 or raw_delta > DESCEND_BRANCH_TOL_RAD:
++            evidence["reason"] = "branch_change"
++            return None, evidence
++        q = tuple(solved)
++    if expired():
++        evidence["reason"] = "deadline"
++        return None, evidence
++    evidence["reason"] = "refined"
++    return q, evidence
+diff --git a/src/luggage_planning/test/test_retreat_continuation.py b/src/luggage_planning/test/test_retreat_continuation.py
+new file mode 100644
+index 00000000..16374e96
+--- /dev/null
++++ b/src/luggage_planning/test/test_retreat_continuation.py
+@@ -0,0 +1,40 @@
++import math
++import pytest
++from luggage_planning.retreat_continuation import refine_retreat
++
++
++def test_large_total_joint_travel_is_continuous_locally():
++    seeds = []
++    def refine(p, orientation, seed):
++        seeds.append(seed)
++        return (p[0] * 2, 0, 0, 0, 0, 0)
++    q, evidence = refine_retreat((0, 0, 0), (1, 0, 0), (0, 0, 0, 1),
++                                (0,) * 6, refine, lambda: False)
++    assert q == (2, 0, 0, 0, 0, 0)
++    assert len(seeds) == 100
++    assert seeds[-1][0] == pytest.approx(1.98)
++    assert evidence['reason'] == 'refined'
++
++
++@pytest.mark.parametrize('jump', [1.1, 2 * math.pi])
++def test_local_jump_rejects_even_wrapped_equivalent(jump):
++    q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,
++                         lambda *args: (jump, 0, 0, 0, 0, 0), lambda: False)
++    assert q is None and e['reason'] == 'branch_change'
++    assert len(e['steps']) == 1
++
++
++def test_budget_and_extent_prevent_solves():
++    def forbidden(*args):
++        raise AssertionError('must not solve')
++    for target, expired, reason in [((2, 0, 0), False, 'step_limit'),
++                                    ((.1, 0, 0), True, 'deadline')]:
++        q, e = refine_retreat((0, 0, 0), target, (0, 0, 0, 1), (0,) * 6,
++                             forbidden, lambda: expired)
++        assert q is None and e['reason'] == reason
++
++
++def test_ik_miss_returns_no_partial_endpoint():
++    q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,
++                         lambda *args: None, lambda: False)
++    assert q is None and e['reason'] == 'ik_failed'

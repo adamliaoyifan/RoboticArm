@@ -1,0 +1,12 @@
+bb3dc441c207985bcb711d27c0b8a9d8829cef7c 2026-11-14T19:28:38+08:00 feat(mapping): wire selected G/O production sessions and ordered initialization
+b6be17ab83221c26e7de812fb5cf5cbc974e82d0 2026-11-14T19:01:00+08:00 feat(mapping): add explicit-empty G initialization with source provenance
+65c9a31b3e45505345d0622670c91863c8931d3f 2026-11-14T18:11:05+08:00 feat(mapping): connect physical RGB-D and LiDAR inputs to G owner
+56d2188b1545a75d79cf3e370575cf27297baee1 2026-11-14T09:37:21+08:00 fix(mapping): bind G source provenance and reuse the surface query token
+b96a0d230bc82bd00190d5390ef660737a0eff46 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
+18d0e81e13dfde03ebff3b6e2dccc22757dbfd45 2026-11-09T13:15:37+08:00 feat(batch A, user rulings 2026-11-09): perception sync + A6 commit-time ledger recheck + o-control repoint
+3b614c270ae4b727562c499360911c0b8564622e 2026-11-05T18:06:21+08:00 fix(occ): _on_reset_v2 wrote a nonexistent response field (G1)
+d98986543cec40226f7accc4f40c05c9d3129daf 2026-11-05T15:56:51+08:00 feat(occ): reset-validity lifecycle for the grid map store (G1)
+e11e288349a71c66ecffd60e3ed49337dd4149e7 2026-10-25T13:15:20+08:00 feat(occ): expose typed immutable map query services
+3fc8351729f23e8377cc53db518042c549262a41 2026-10-25T12:11:15+08:00 feat(occ): maintain derived incremental status and frontier indexes
+b33dda919521ef043fa9e30b07dcc79c87f76fce 2026-10-25T11:59:22+08:00 fix: vectorize frontier count -- the readiness/lease admission blockage root cause
+9efed0027b2ff213af05fd2f69d87aa6fa5303b0 2026-10-23T17:34:28+08:00 feat: preprocess OCC hits within container hull and clip ray iteration bounds

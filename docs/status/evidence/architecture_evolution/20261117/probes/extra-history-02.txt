@@ -1,0 +1,8 @@
+5c8de469cbed68cffd83cf7c53cbdc46f29ca007 2026-09-29T18:41:43+08:00 feat: migrate perception/pick/retry frame boundaries to v2 contracts (ST03)
+7d6d59aaa543cf75951ed6da980fff1ccde2dbea 2026-09-16T14:47:40+08:00 PRE-1 G2: key depth CameraInfo to depth stamp and cap geometry_ok
+558731137bf3f39a7d69bdae0f0cb42e7f01a7a8 2026-09-16T13:15:17+08:00 PRE-1: honest RGB-D pairing and declared CameraInfo provenance
+ba13688ab9df654aa4f63580a9e711ae79e08a45 2026-09-14T14:54:21+08:00 feat(perception): integrate D555 canonical backend
+f7531ffdb56a07fe633960143767bf27bf52dae6 2026-09-09T23:41:45+08:00 Filter/preproc trim cadence 30s -> 10s
+c1554afafab41aee55057461ea9f441e709ddef4 2026-09-09T23:05:23+08:00 Trim only on the epoch path; 30s cadence for filter/preproc trims
+2459b82f646fe69ef1c459f880c8902a2a30a917 2026-09-09T22:58:40+08:00 Keep support window across top failures; malloc_trim on gc/low-rate timers
+1d195286007d01b8114e72599cd8bde718183b92 2026-09-09T18:07:30+08:00 Close PF-R9 g2 simulation acceptance: D3-D7 pass, D8 pending hardware

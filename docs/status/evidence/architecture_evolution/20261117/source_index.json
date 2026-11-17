@@ -1,0 +1,182 @@
+[
+  {
+    "path": "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+    "probe": "source-00",
+    "sha256": "ca999808f0506d171d002ff3f8e3226995c9b6d3c4cd69d2ca5d7246b616b254"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/contracts/exploration_contracts.py",
+    "probe": "source-01",
+    "sha256": "56d9119cd1190fae3e2259aef4c038d84bd4dc160551e53e0b1e7c1c5b2fdf52"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/routing/retreat_continuation.py",
+    "probe": "source-02",
+    "sha256": "532163649d8da643e70b72059e92993b281f8a8cb2a458b1b430f5815d9b90f0"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/routing/corridor_supergraph.py",
+    "probe": "source-03",
+    "sha256": "8cde7a153e9a943c99312236d4e8015803b1242f128ab9e780bdd028b5503bcd"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/routing/factory.py",
+    "probe": "source-04",
+    "sha256": "74f7b7bb6ccae796f3cc7adb61dcc8c220aadaec9c33de9a88f4c8372df4dc15"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+    "probe": "source-05",
+    "sha256": "bdb2d52451e3bfddecabadbfd2aa3b087c2b91652793d4b41f6eb123aa10072a"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/capture/ik_diagnostics.py",
+    "probe": "source-06",
+    "sha256": "76348941918561c88f6718ae7f244ac444afcc6a980909e8301993d6eb4f57c4"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/adapters/frame_message_adapters.py",
+    "probe": "source-07",
+    "sha256": "9ad25148b59d5cea9634f37d4dd50772ca37af61d811842426215bf090a947c4"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/aperture_tool_geometry.py",
+    "probe": "source-08",
+    "sha256": "1301df9c1101ec940b93b262fad021de42c6a1cd1c6f58c6a4d2325a4ac3cff8"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/aperture.py",
+    "probe": "source-09",
+    "sha256": "c7b57da805bcdcad484bfd7e9ab0008dcc138e6e48e14024aae4a4efba080034"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/atlas/layout.py",
+    "probe": "source-10",
+    "sha256": "64403ca54dc627c004c668ca5465a247ea0abe7a56a0e4024dd90da6891f9bb9"
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/attachment/payload_geometry.py",
+    "probe": "source-11",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/luggage_description/luggage_description/payload_geometry.py",
+    "probe": "source-12",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+    "probe": "source-13",
+    "sha256": "8b8b8042baf659fb7784dcebce4dd7797ebce3f94c0fe9f07eac714df5eaf581"
+  },
+  {
+    "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+    "probe": "source-14",
+    "sha256": "82aa0dab0fcf3eda1dbca47deded92b20f6be7d2403f72acf11fad2c08d8004a"
+  },
+  {
+    "path": "src/luggage_planning/scripts/motion_planner_node.py",
+    "probe": "source-15",
+    "sha256": "79082fb08b8d3ce166869a0901e25ef148ee3efb265b875b81b103dda11763f0"
+  },
+  {
+    "path": "src/luggage_planning/scripts/hardware_pick_driver.py",
+    "probe": "source-16",
+    "sha256": "b315584a9464b022185595ee7ec1d006f3e0ab3cb0359268fd715bd4fc3d4f79"
+  },
+  {
+    "path": "src/luggage_planning/CMakeLists.txt",
+    "probe": "source-17",
+    "sha256": "7cd75d52a76e4eddbf312b1794350acf5dcf9a7cc1aafa536790131fdb921f49"
+  },
+  {
+    "path": "src/luggage_msgs/CMakeLists.txt",
+    "probe": "source-18",
+    "sha256": "a234da6dcd00815ddfd13b688f30414a5fe505914b11acc1ad13224332134389"
+  },
+  {
+    "path": "src/luggage_perception/CMakeLists.txt",
+    "probe": "source-19",
+    "sha256": "cfaff7647b22a4fd0bfcb84bdac6e8b11a54ab3cf0e65e1508456275406eb6ae"
+  },
+  {
+    "path": "src/luggage_gazebo/CMakeLists.txt",
+    "probe": "source-20",
+    "sha256": "9c5fdec12fdf85a8623ab04f3bb7b5216825db1521973032fb3f29f954f7e08a"
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/packing_replay.py",
+    "probe": "source-21",
+    "sha256": "1b9dc89ee7be925448225b50c21b89d9c71602f5bde24e245b87db8871ed378e"
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/value_estimator.py",
+    "probe": "source-22",
+    "sha256": "9d73b15aa6ee17b8b2d956118615a227fe8674568287598d5be3cf9aabebd579"
+  },
+  {
+    "path": "src/luggage_perception/luggage_perception/robot_self_point_filter.py",
+    "probe": "source-23",
+    "sha256": "bbeb67efe044696885b02aa952d2b135e47b30f12da7b05b1e5f27154511d3c0"
+  },
+  {
+    "path": "src/luggage_perception/scripts/cargo_volume_mapper_node.py",
+    "probe": "source-24",
+    "sha256": "89145916ea0fdef81191bfae78f9e0e9c2c0357e5a7c1a2119e87e106eed1562"
+  },
+  {
+    "path": "src/luggage_perception/scripts/perception_preprocessor_node.py",
+    "probe": "source-25",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/architecture/production_orchestration.md",
+    "probe": "source-26",
+    "sha256": "d09dd830b5064be0b3a06c0b10242df0535df2d644ff2cbdf9c7c719e382d064"
+  },
+  {
+    "path": "docs/architecture/placement.md",
+    "probe": "source-27",
+    "sha256": "0b2e77ac2439a2ad24238d1ca6ac412a2f0d204622498275e76dc8ba261ddb67"
+  },
+  {
+    "path": "docs/architecture/placement_prior.md",
+    "probe": "source-28",
+    "sha256": "203f9214fca4ed427854834c94a9782e05534b7d863bbb6883e636254a3268e0"
+  },
+  {
+    "path": "docs/architecture/cargo_grid.md",
+    "probe": "source-29",
+    "sha256": "fb3f5e72e890bf08ba6e18df0936ffa8b70651216e4bb441e46c4834ec6a6829"
+  },
+  {
+    "path": "docs/architecture/sensor_data_pipeline.md",
+    "probe": "source-30",
+    "sha256": "1e2d0e7305be3eff3bfeefde08c6f67b7175603252e25af5c7b1f5d9a92d3d49"
+  },
+  {
+    "path": "docs/architecture/frame_contracts.md",
+    "probe": "source-31",
+    "sha256": "3c749f1c0c149d0cb32deaf41da73f694a6b139e3e48c5fc93e65808aef19840"
+  },
+  {
+    "path": "docs/architecture/motion_compensation.md",
+    "probe": "source-32",
+    "sha256": "00f5b5fe7b418c32f0d051e0aa976f8fa4b19212dd197b60eaaeacb4c16332c5"
+  },
+  {
+    "path": "docs/architecture/privilege_boundary.md",
+    "probe": "source-33",
+    "sha256": "8504644ceb6edcd7015b6062b2b13ebdbb85104fdedee945b7882f8533863372"
+  },
+  {
+    "path": "docs/architecture/README.md",
+    "probe": "source-34",
+    "sha256": "f59174dd22477beb67664d255bd1a5c6cb967d4692a0760f606a2df09b4f9bdd"
+  },
+  {
+    "path": "docs/CONTEXT.md",
+    "probe": "source-35",
+    "sha256": "e97b07e37b1a2a5f90cc198002074b504223d43fb1f266654f14e04fc7fd5f82"
+  }
+]

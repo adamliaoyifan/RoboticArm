@@ -1,0 +1,23 @@
+"""Real-cell production packing entry. Starts services, never a packing action.
+
+Use hardware_pick.launch.py for the explicitly isolated pick/debug tool. The
+complete-operation profile owns its O map, native planners and one executor.
+Actual movement still requires PrepareJointOperationV2 then ExecuteJointOperationV2.
+"""
+from pathlib import Path
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+
+
+def generate_launch_description():
+    path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
+    return LaunchDescription([
+        DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
+            'planning_pipeline':'joint_operation','frame_runtime':'false',
+            'operation_run_dir':LaunchConfiguration('operation_run_dir'),
+        }.items()),
+    ])

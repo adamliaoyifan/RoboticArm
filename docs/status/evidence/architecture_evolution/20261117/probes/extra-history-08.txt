@@ -1,0 +1,8 @@
+a32800a60eb4e3ae1b7332e22045c1e3e5170120 2026-11-10T11:09:03+08:00 refactor(naming, user ruling 2026-11-10): coordinates carry frame qualifiers, sizes never do
+e25cec70c3d1a877aaabfce7dc09ad503e482c08 2026-11-10T09:24:54+08:00 feat(frames+V2-record, user rulings): explicit ULD frame map; V2 placed trio on ledger rows
+07723de7093c93a2fe426acf20d9fd0689f6db03 2026-11-09T22:41:08+08:00 fix(datum, user ruling): the frozen scene config IS the default hull source
+39c86a7b2876883de5de7006c441472fb971421e 2026-11-09T21:49:24+08:00 refactor(oracle, user ruling): no dead constants, no hardcoded datums
+6e938eda283089aa06ed5671e728be54a910e8d9 2026-11-09T21:19:37+08:00 fix(oracle): same_layer_clearance_m mirror 0.02 -> 0.05 (solver deployed default)
+57cab002e14bd580920f9607d7688f902db9e92b 2026-11-09T20:53:34+08:00 feat(oracle, placed-leg data, user ruling): k01-oracle-payload-v3 records the three missing judgement inputs
+a4f98145981302c301c6b405a196c9e374cdaa86 2026-11-08T23:32:58+08:00 feat(policy, user ruling 2026-11-08 night): OCC occupied-overlap tolerance = one map cell
+2f65aedea4205020a5fbd09d0ef22071208e5e71 2026-11-08T22:31:57+08:00 feat(policy, user directive 2026-11-08): default wall margin = one map cell

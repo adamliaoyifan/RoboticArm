@@ -1,0 +1,12 @@
+4e9b9622367d33020fbcd0bef4661468418e53a8 2026-11-13T10:57:32+08:00 feat: validate continuous placements and reuse certified operation paths
+28e802cfcd5c327421bc83b825186133ad7630c9 2026-11-13T07:20:26+08:00 Filter confirmed carried-load returns before static O integration
+9ea2c4534bcd60ebffc8124cd406e34dcc65ffb1 2026-11-13T03:28:24+08:00 Filter exact-URDF robot returns before observed O integration
+f03b27366137b4ad875630b4bd708909a157d597 2026-11-12T23:08:15+08:00 feat(mapping): declare initial empty ULD and integrate independent Livox XYZ input
+0419636f7cc458bfed7c016fcfe05cace237c297 2026-11-12T17:54:21+08:00 Wire explicit observed O full-model Gazebo operation pipeline
+cf3192f6acfddd90f8e6716a3e9b3a38e34f8991 2026-11-12T11:14:19+08:00 feat(perception): bind exact RGBD observations to instance point partitions
+b479f13279aaffc76f57e4a6ad2b5c3abd111b5a 2026-09-18T11:54:08+08:00 perception(eval): site-pick TF interpolation, cargo scene wiring, pickup XY candidates
+a6b88b8aa829099afdd4f9acf49e290f9c9919cf 2026-09-17T21:17:49+08:00 feat(hardware): record_site execution_backend and site pick scripts
+81c0bb3b61d23475d184408a5d3200b4fe2d1858 2026-09-14T20:36:06+08:00 feat(perception): visualize locked EEF TF seating
+874b4bdb38c16b771975718fe424c431c080d178 2026-09-14T15:48:25+08:00 feat(perception): freeze Livox-D555 BR-corner table ICP
+3bf21ddfa317a4dbb36c86fba0e44030e585ddff 2026-09-14T15:47:06+08:00 feat(perception): decode Livox CustomMsg bags for offline D555 dumps
+ba13688ab9df654aa4f63580a9e711ae79e08a45 2026-09-14T14:54:21+08:00 feat(perception): integrate D555 canonical backend

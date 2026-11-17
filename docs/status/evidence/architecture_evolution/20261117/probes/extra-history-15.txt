@@ -1,0 +1,2 @@
+341f0cc3c388598af86132607ec998030bc8a0ab 2026-11-16T20:19:59+08:00 fix(mapping): share O content identity across independent readers
+eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50 2026-11-16T19:57:41+08:00 Unify O diagnostic planning and isolate packing launch profiles

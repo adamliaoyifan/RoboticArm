@@ -1,0 +1,155 @@
+{
+  "order": "narrative checkpoints; author date is not a topological or correctness proof",
+  "checkpoints": [
+    {
+      "commit": "abdf8811f7b781e078d46b107b67a28ec5e956a9",
+      "author_date": "2026-09-04T11:06:17+08:00",
+      "commit_date": "2026-09-04T11:06:17+08:00",
+      "subject": "Initial workspace baseline"
+    },
+    {
+      "commit": "e40df9801dcaae39ddd445bc7238a29673751a0b",
+      "author_date": "2026-09-04T19:41:57+08:00",
+      "commit_date": "2026-09-04T19:41:57+08:00",
+      "subject": "Add SIM-R1 orchestration contracts"
+    },
+    {
+      "commit": "7af40220c9e86feb7f56908d9fcde389aa48dd9d",
+      "author_date": "2026-09-04T17:23:58+08:00",
+      "commit_date": "2026-09-04T17:23:58+08:00",
+      "subject": "Add canonical container geometry kernel"
+    },
+    {
+      "commit": "7bd6ac8e50ccaa5926f198068f13e7b99d152073",
+      "author_date": "2026-09-09T12:24:24+08:00",
+      "commit_date": "2026-09-09T12:24:24+08:00",
+      "subject": "Implement PF-R9 g2 payload ownership and depth-primary preprocessor"
+    },
+    {
+      "commit": "4f8801bb076c5645eed1218f82635c231baa75f4",
+      "author_date": "2026-09-29T17:50:02+08:00",
+      "commit_date": "2026-09-29T17:50:02+08:00",
+      "subject": "feat: add strict v2 ROS frame bindings and boundary diagnostics"
+    },
+    {
+      "commit": "904a6de24b5ead98b963e005e885e23daadd053d",
+      "author_date": "2026-09-30T14:31:31+08:00",
+      "commit_date": "2026-09-30T14:31:31+08:00",
+      "subject": "feat: convert place paths and the selector to world TCP poses"
+    },
+    {
+      "commit": "9e45b00aaf887c8d37c79c6660118f44250132cf",
+      "author_date": "2026-10-02T17:50:34+08:00",
+      "commit_date": "2026-10-02T17:50:34+08:00",
+      "subject": "feat(st09-i): delete the production selection/generation bypasses"
+    },
+    {
+      "commit": "07beb458e3463c0f2c0f05b670a23118c405d8da",
+      "author_date": "2026-10-07T15:50:46+08:00",
+      "commit_date": "2026-10-07T15:50:46+08:00",
+      "subject": "Map confirmation: per-view evidence points, token-bound pending, opt-in gate"
+    },
+    {
+      "commit": "17859a7286185e567d37d78a849241ab3ab37e2d",
+      "author_date": "2026-10-16T10:39:45+08:00",
+      "commit_date": "2026-10-16T10:39:45+08:00",
+      "subject": "feat(B1): OccupancyMapStore — sole transactional owner of the cargo map"
+    },
+    {
+      "commit": "437d9eaaac217de35a83d16ee300cef8e6ed5170",
+      "author_date": "2026-10-16T20:20:55+08:00",
+      "commit_date": "2026-10-16T20:20:55+08:00",
+      "subject": "Refine long retreat continuity with bounded local IK steps"
+    },
+    {
+      "commit": "a7a475510d090ce29bfd2523c929a132bdcc8462",
+      "author_date": "2026-10-22T11:48:33+08:00",
+      "commit_date": "2026-10-22T11:48:33+08:00",
+      "subject": "feat(planning): phase-1 functional-diagnostic route budget (180s, searcher-side) + stage timings"
+    },
+    {
+      "commit": "999892720fc9876bd872e28bf8618e7dc14c6da8",
+      "author_date": "2026-10-22T19:45:24+08:00",
+      "commit_date": "2026-10-22T19:45:24+08:00",
+      "subject": "fix(planning): use percent payload envelope with downward height growth"
+    },
+    {
+      "commit": "6c0cd41d356cd80839cf133f044a95dca8da071a",
+      "author_date": "2026-11-11T11:12:40+08:00",
+      "commit_date": "2026-11-11T11:12:40+08:00",
+      "subject": "feat(planning): bind complete operation trajectories and event barriers"
+    },
+    {
+      "commit": "911e03d4f67103a823515f4de85418c4cffcb52e",
+      "author_date": "2026-11-11T11:19:17+08:00",
+      "commit_date": "2026-11-11T11:19:17+08:00",
+      "subject": "feat(planning): enforce complete-operation execution event barriers"
+    },
+    {
+      "commit": "ea19c48c6f9cd9e0fa049a6ed3b3f2b6ba02dfff",
+      "author_date": "2026-11-12T15:26:50+08:00",
+      "commit_date": "2026-11-12T15:26:50+08:00",
+      "subject": "feat(mapping): share owner-bound O snapshots and select one O or G producer"
+    },
+    {
+      "commit": "ba3a1cde79ca30e07aa6f4a8ee6f7bbeeefede05",
+      "author_date": "2026-11-12T20:29:38+08:00",
+      "commit_date": "2026-11-12T20:29:38+08:00",
+      "subject": "feat(planning): route whole-operation carry through grasp-bound aperture poses"
+    },
+    {
+      "commit": "27248965e972b6f478074893b4f2ddc696b5a506",
+      "author_date": "2026-11-13T08:18:44+08:00",
+      "commit_date": "2026-11-13T08:18:44+08:00",
+      "subject": "Bound opening proposals by payload and retain native full-model checks"
+    },
+    {
+      "commit": "a32800a60eb4e3ae1b7332e22045c1e3e5170120",
+      "author_date": "2026-11-10T11:09:03+08:00",
+      "commit_date": "2026-11-10T11:09:03+08:00",
+      "subject": "refactor(naming, user ruling 2026-11-10): coordinates carry frame qualifiers, sizes never do"
+    },
+    {
+      "commit": "9ea2c4534bcd60ebffc8124cd406e34dcc65ffb1",
+      "author_date": "2026-11-13T03:28:24+08:00",
+      "commit_date": "2026-11-13T03:28:24+08:00",
+      "subject": "Filter exact-URDF robot returns before observed O integration"
+    },
+    {
+      "commit": "b96a0d230bc82bd00190d5390ef660737a0eff46",
+      "author_date": "2026-11-13T12:30:45+08:00",
+      "commit_date": "2026-11-13T12:30:45+08:00",
+      "subject": "Move planning modules into functional packages."
+    },
+    {
+      "commit": "493a454c6539d066b055aeb3033b9dc7f663c43b",
+      "author_date": "2026-11-14T21:02:06+08:00",
+      "commit_date": "2026-11-14T21:02:06+08:00",
+      "subject": "fix(planning): reuse native proof across equal or weaker map constraints"
+    },
+    {
+      "commit": "cffc2c23f5d8f86526ca550382cd34f46e4b33bc",
+      "author_date": "2026-11-16T18:15:14+08:00",
+      "commit_date": "2026-11-16T18:15:23+08:00",
+      "subject": "refactor: share canonical attachment geometry below packing and planning"
+    },
+    {
+      "commit": "299bd2b67a2c90e8a99b7ed857432a31540f4149",
+      "author_date": "2026-11-16T19:02:03+08:00",
+      "commit_date": "2026-11-16T19:02:03+08:00",
+      "subject": "refactor: isolate phased pickup planning and gate legacy motion explicitly"
+    },
+    {
+      "commit": "eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50",
+      "author_date": "2026-11-16T19:57:41+08:00",
+      "commit_date": "2026-11-16T19:57:56+08:00",
+      "subject": "Unify O diagnostic planning and isolate packing launch profiles"
+    },
+    {
+      "commit": "341f0cc3c388598af86132607ec998030bc8a0ab",
+      "author_date": "2026-11-16T20:19:59+08:00",
+      "commit_date": "2026-11-16T20:19:59+08:00",
+      "subject": "fix(mapping): share O content identity across independent readers"
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+commit 341f0cc3c388598af86132607ec998030bc8a0ab
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Mon Nov 16 20:19:59 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Mon Nov 16 20:19:59 2026 +0800
+
+    fix(mapping): share O content identity across independent readers
+
+diff --git a/docs/architecture/production_orchestration.md b/docs/architecture/production_orchestration.md
+index 0f9e4e91..b9710428 100644
+--- a/docs/architecture/production_orchestration.md
++++ b/docs/architecture/production_orchestration.md
+@@ -822,6 +822,13 @@ Repeated observations of the same planning content may change observation ID
+ and acquisition time without invalidating a source binding. This comparison
+ does not refresh the original evidence age. Content, epoch, configuration,
+ validity generation and initialization identity remain part of admission.
++O's content digest hashes the canonical grid, support/confidence, native states
++and geometry/configuration; request IDs and acquisition stamps remain separate
++provenance. Two independent lease readers must obtain the same content digest
++for unchanged content. No comparison rewrites the original acquisition time.
++The O read-only Select adapter cannot authenticate instance/generation claims:
++legacy box_id/generation must be empty/zero; actual scene geometry is checked.
++Its returned path hash can be excluded by a subsequent diagnostic request.
+ 
+ Packing production uses `PrepareJointOperationV2` then
+ `ExecuteJointOperationV2`. The production simulation profile is also the bare
+diff --git a/scripts/production/check_install.py b/scripts/production/check_install.py
+index 09c85545..322e9be0 100644
+--- a/scripts/production/check_install.py
++++ b/scripts/production/check_install.py
+@@ -15,7 +15,10 @@ MODULES = (
+     'luggage_mapping.grid_g_snapshot',
+     'luggage_mapping.grid_g',
+     'luggage_mapping.configuration',
++    'luggage_mapping.composition',
+     'luggage_mapping.regions',
++    'luggage_planning.deploy.hardware_packing_launch',
++    'luggage_planning.joint_operation.place_targets',
+     'luggage_planning.standalone.context',
+     'luggage_planning.standalone.planner',
+     'luggage_planning.standalone.probe',
+diff --git a/src/luggage_mapping/luggage_mapping/observer.py b/src/luggage_mapping/luggage_mapping/observer.py
+index eda6f56f..03c35e2a 100644
+--- a/src/luggage_mapping/luggage_mapping/observer.py
++++ b/src/luggage_mapping/luggage_mapping/observer.py
+@@ -161,7 +161,16 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
+     # Record the actual acquisition, never a query/confirmation wall time.
+     record['stamp_ns'] = identity['last_integrated_stamp_ns'] or identity.get('initialization_stamp_ns', 0)
+     record['time_basis'] = 'scene' if declaration_only(identity) else 'acquisition'
+-    content = hashlib.sha256(freeze(dict(identity=identity, surface=record))+bytes(states)).hexdigest()
++    # A lease request/observation is provenance, not map content. Hashing the
++    # request ID (or acquisition stamp) prevents independent consumers from
++    # sharing the very same map and makes repeated observations look changed.
++    # Keep those fields losslessly in source/record for age and lifecycle checks.
++    content_fields = ('frame_id', 'height_datum', 'origin_xy_container',
++        'resolution_m', 'floor_z_container', 'ceiling_z_container',
++        'surface_z_container', 'state', 'confidence')
++    content = hashlib.sha256(freeze(dict(schema='observer_planning_content_v2',
++        descriptor=config.descriptor(), config_digest=config.config_digest,
++        surface={key:record[key] for key in content_fields}))+bytes(states)).hexdigest()
+     source = OperationMapSource(scene_revision=scene_revision, content_sha256=content, **identity)
+     record['content_digest'] = content
+     context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
+diff --git a/src/luggage_mapping/test/test_observer_content_identity.py b/src/luggage_mapping/test/test_observer_content_identity.py
+new file mode 100644
+index 00000000..70061166
+--- /dev/null
++++ b/src/luggage_mapping/test/test_observer_content_identity.py
+@@ -0,0 +1,42 @@
++"""Actual lease assembly separates map content from request/acquisition identity."""
++import json
++
++from luggage_description.container_geometry import cuboid_from_inner_size
++from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot
++from luggage_mapping.source import same_planning_content
++
++
++def snapshot(*, request_id='first', observed=2, stamp=10, occupied=False, unknown=False):
++    hull = cuboid_from_inner_size((.2,.2,.2), floor_z=.53).descriptor()
++    config = ObserverConfiguration(json.dumps(hull).encode(), .1, 'a'*64, (2,2,2))
++    identity = dict(epoch=1,map_revision=3,observed_revision=observed,
++        last_integrated_stamp_ns=stamp,geometry_hash=hull['geometry_hash'],
++        config_digest='a'*64,clock_domain='ros',initialization_id='',declared_by='',initialization_stamp_ns=0)
++    states = [1]*8
++    states[0] = 2 if occupied else 0 if unknown else 1
++    columns = [dict(x=x,y=y,active_count=2,known_count=1 if unknown and x==y==0 else 2,
++        has_occupied=occupied and x==y==0,top_z=.63 if occupied and x==y==0 else 0.)
++        for x in range(2) for y in range(2)]
++    return assemble_snapshot(config,identity,4,columns,states,scene_revision='scene',request_id=request_id)
++
++
++def test_independent_requests_share_content_but_keep_their_own_correlation():
++    first,second = snapshot(),snapshot(request_id='second')
++    assert first.source == second.source
++    assert first.surface.record()['request_id']=='first'
++    assert second.surface.record()['request_id']=='second'
++    assert first.surface.record_json != second.surface.record_json
++
++
++def test_repeated_observation_keeps_content_without_renewing_original_age():
++    first,later = snapshot(),snapshot(request_id='later',observed=20,stamp=100)
++    assert same_planning_content(first.source,later.source)
++    assert first.source.last_integrated_stamp_ns==10
++    assert later.source.last_integrated_stamp_ns==100
++    assert first.surface.record()['stamp_ns']==10
++
++
++def test_occupancy_and_known_space_changes_are_content_changes():
++    first = snapshot()
++    assert not same_planning_content(first.source,snapshot(occupied=True).source)
++    assert not same_planning_content(first.source,snapshot(unknown=True).source)
+diff --git a/src/luggage_mapping/test/test_operation_source.py b/src/luggage_mapping/test/test_operation_source.py
+index f2082cba..b592edd3 100644
+--- a/src/luggage_mapping/test/test_operation_source.py
++++ b/src/luggage_mapping/test/test_operation_source.py
+@@ -82,6 +82,7 @@ def test_observer_current_converts_only_qualified_epoch_to_native_uint64():
+     port = object.__new__(ObserverSnapshotPort)
+     port._capture_fault = None
+     port.max_age_ms = 1000
++    port.static_environment = False
+     port.services = {'get_snapshot': GetSnapshot}
+     port._get = lambda request, deadline: (requests.append(request) or lease)
+     port._release = lambda result: releases.append(result.handle)
+diff --git a/src/luggage_msgs/srv/SelectPlacePathV2.srv b/src/luggage_msgs/srv/SelectPlacePathV2.srv
+index 86c56ccf..16fa011e 100644
+--- a/src/luggage_msgs/srv/SelectPlacePathV2.srv
++++ b/src/luggage_msgs/srv/SelectPlacePathV2.srv
+@@ -20,9 +20,9 @@ float64[4] container_quaternion_xyzw
+ int64 container_stamp_ns
+ bool container_stamp_is_null
+ string[] excluded_ids
+-# Attach identity frozen with the grasp. Empty box_id and generation 0
+-# mean "not claimed"; a claim that disagrees with the frozen record is
+-# ATTACHMENT_REQUEST_MISMATCH.
++# Legacy compatibility attachment identity. The read-only O adapter requires
++# empty box_id / generation 0: it validates the attached geometry but has no
++# live instance owner and rejects unverifiable claims. No execution authority.
+ string box_id
+ uint64 generation
+ luggage_msgs/AttachmentGeometryV2 conservative_geometry
+diff --git a/src/luggage_planning/luggage_planning/standalone/select.py b/src/luggage_planning/luggage_planning/standalone/select.py
+index 7aa4d45a..0c8eef17 100644
+--- a/src/luggage_planning/luggage_planning/standalone/select.py
++++ b/src/luggage_planning/luggage_planning/standalone/select.py
+@@ -90,6 +90,11 @@ class IndependentSelectService:
+                 raise ValueError('BOUNDED_SELECT_BUDGET_REQUIRED')
+             deadline = began+message.budget_s
+             request = request_dict(message)
++            # The O diagnostic captures the attached body's exact geometry but
++            # has no live instance/generation owner. Do not silently authenticate
++            # a legacy identity claim using caller-supplied metadata.
++            if request['box_id'] or request['generation']:
++                raise ValueError('SELECT_ATTACHMENT_IDENTITY_UNAVAILABLE')
+             geometry = request['conservative_geometry']
+             expected = requested_source(message.map_source, required=True)
+             captured, baseline, snapshot, query = self.context.capture(request_id=message.request_id,
+@@ -138,6 +143,10 @@ class IndependentSelectService:
+                 response.carry_segments = _route_carry_segments(records,request)
+                 response.slot_index = index
+                 response.path_hash = hashlib.sha256(repr((captured.source,geometry.digest(),plan)).encode()).hexdigest()
++                if response.path_hash in request['excluded_ids']:
++                    trace.append(('route_excluded',index,response.path_hash))
++                    response.path_hash = ''
++                    continue
+                 response.selection_id = response.path_hash
+                 response.path_source = 'joint_operation_native_core'
+                 response.map_source = map_source_to_message(captured.source)
+diff --git a/src/luggage_planning/scripts/trajectory_selector_node.py b/src/luggage_planning/scripts/trajectory_selector_node.py
+index 6f8c1ece..3476f110 100755
+--- a/src/luggage_planning/scripts/trajectory_selector_node.py
++++ b/src/luggage_planning/scripts/trajectory_selector_node.py
+@@ -20,7 +20,7 @@ from std_msgs.msg import String
+ 
+ from geometry_msgs.msg import Pose
+ from luggage_msgs.msg import MotionSegment
+-from luggage_msgs.srv import SelectPlacePath, SelectPlacePathV2
++from luggage_msgs.srv import SelectPlacePathV2
+ from luggage_description.scene_tf_config_utils import (
+     load_scene_tf_config,
+     origin_in_world,
+diff --git a/src/luggage_planning/test/test_placement_entry_matrix.py b/src/luggage_planning/test/test_placement_entry_matrix.py
+new file mode 100644
+index 00000000..6ad2762b
+--- /dev/null
++++ b/src/luggage_planning/test/test_placement_entry_matrix.py
+@@ -0,0 +1,163 @@
++"""G2: actual proposal, refresh and runtime boundaries, not six predicate aliases.
++
++Synthetic measured geometry and maps only. Native collision and contact quality
++are covered separately; the refresh native certificate here is an explicit spy.
++Each of 16 transforms visits all six entries once, with safe and wall-edge
++controls. Floor/stack intent filters proposals; it never alters a bound body.
++"""
++from dataclasses import asdict, replace
++import hashlib
++import itertools
++import json
++import math
++from types import SimpleNamespace as NS
++
++import numpy as np
++import pytest
++from moveit_msgs.msg import PlanningScene
++from rclpy.serialization import deserialize_message
++
++from luggage_mapping.observer import ObserverVolume
++from luggage_mapping.source import OperationMapSource
++from luggage_mapping.surface import ConfirmedSurface, freeze
++from luggage_msgs.srv import PrepareJointOperationV2
++from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message, geometry_from_message
++from luggage_planning.joint_operation.contracts import seal_operation_plan
++from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
++from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
++from luggage_planning.joint_operation.preparation_refresh import LatestMapFinalizer, RefreshCapture
++from luggage_planning.joint_operation.runtime_ports import OperationRuntimePorts
++from luggage_planning.joint_operation.scenes import build_operation_scenes
++from luggage_planning.joint_operation.planner import OperationCandidate, OperationCertification
++from luggage_planning.joint_operation.place_targets import placement_waypoints
++from luggage_planning.placement_prior.contracts import Transform
++from luggage_planning.placement_prior.snapshot import build_private_snapshot, proposal_scene_hash
++from luggage_planning.place.place_service import pose_message
++from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
++from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
++from test_placement_prior_requests import confirmed_grid
++from test_joint_operation_scenes import baseline
++from test_joint_operation_contracts import example_plan
++
++I=Transform((0.,0.,0.),(0.,0.,0.,1.))
++LIMITS=EnvelopeLimits(5.,(.1,.1,.1),(0.,0.),.005)
++ENTRIES=('default','explicit','floor','stack','refresh','settled')
++
++
++def fixture(revision=3):
++    base=confirmed_grid();record=base.record();metadata=json.loads(base.confirmation_json)
++    record.update(scene_revision='scene',stamp_ns=10,map_revision=revision)
++    # Left/right halves contain floor / an observed .3m high support.
++    states=np.ones((10,10,10),dtype=np.uint8)
++    states[:3,:,5:]=2
++    for x in range(5,10):
++        record['state'][x]=['occupied']*10
++        record['surface_z_container'][x]=[.55]*10
++    source=OperationMapSource('scene',record['geometry_hash'],1,revision,revision,10,
++        'a'*64,'ros',4,hashlib.sha256(str(revision).encode()).hexdigest())
++    record['content_digest']=source.content_sha256
++    metadata.update(source='observer',observer_source=asdict(source))
++    surface=ConfirmedSurface(freeze(record),b'explicit-fixture-surface',freeze(metadata))
++    volume=ObserverVolume(source,.1,(-.5,-.5,.25),(10,10,10),states.tobytes(),(True,)*1000)
++    scene=deserialize_message(baseline().scene_cdr,PlanningScene)
++    snap=build_private_snapshot(surface,scene,'model',I,collision_margin_m=0.,volume=volume)
++    return RefreshCapture(surface,volume,source,scene,snap)
++
++
++def slot(target):
++    return pose_message(dict(contract_version=2,kind='pose',frame_id='container_link',length_unit='m',
++        stamp_ns=0,time_basis='scene',scene_revision='scene',request_id='matrix',reference='box_center',
++        orientation_semantics='box_axis_pi',position=target.translation,quaternion_xyzw=target.quaternion_xyzw))
++
++
++def refresh_verdict(old,fresh,g,target):
++    original=example_plan()
++    settled,released,tool,entry,retreat=placement_waypoints(I,target,
++        Transform(g.t_tool_box_translation,g.t_tool_box_quaternion_xyzw).inverse(),measured_height=.2)
++    plan=seal_operation_plan(replace(original,identity=replace(original.identity,
++        geometry_hash=old.source.geometry_hash,map_revision=old.source.map_revision,
++        snapshot_id=hashlib.sha256(repr(old.snapshot.identity).encode()).hexdigest()),
++        predicted_attachment=g,world_from_pick_box=original.world_from_pick_tool.compose(
++            Transform(g.t_tool_box_translation,g.t_tool_box_quaternion_xyzw)),
++        world_from_place_box=released,world_from_place_tool=tool,world_from_settled_box=settled,plan_digest=''))
++    scenes=build_operation_scenes(old.snapshot,pickup_object_id='pickup_box',geometry=g,
++        world_from_pick_box=plan.world_from_pick_box,world_from_settled_box=settled)
++    candidate=OperationCandidate('candidate',plan.world_from_pick_box,plan.world_from_pick_tool,released,tool,
++        settled,g,scenes,plan.world_from_pick_tool,plan.world_from_pick_tool,entry,retreat)
++    calls=[]
++    def certify(draft,updated,**kwargs):
++        calls.append(updated.predicted_attachment.digest())
++        return OperationCertification(draft.identity,draft.candidate_id,draft.plan_digest,
++            updated.scenes.digests,True,'explicit native spy','fixture-certificate')
++    finalizer=LatestMapFinalizer(original_surface=old.surface,original_source=old.source,
++        original_snapshot=old.snapshot,baseline_hash=proposal_scene_hash(old.baseline),capture=lambda deadline:fresh,
++        read_baseline=lambda deadline:fresh.baseline,source_current=lambda value,deadline:value==fresh.source,
++        observation_current=lambda deadline:True,certification=NS(certify=certify),clock=lambda:0.)
++    inputs=NS(snapshot=old.snapshot,placement_admission=BoundPlacementAdmission(old.surface,old.volume,I,
++        release_gap_m=.05))
++    result=finalizer.finalize(plan,candidate,inputs,30.)
++    return result.plan is not None,result.reason,calls
++
++
++@pytest.mark.parametrize('offset,tilt,heading',itertools.product((0.,.025),(0.,.02),range(4)))
++@pytest.mark.parametrize('entry',ENTRIES)
++def test_actual_entry_preserves_bound_geometry_and_phase_admission(offset,tilt,heading,entry,tmp_path):
++    old,fresh=fixture(),fixture(4)
++    g=freeze_geometry((.2,.1,.2),(offset,0.,.1),
++        (math.cos(tilt/2),0.,math.sin(tilt/2),0.),LIMITS)
++    assert geometry_from_message(geometry_to_message(g)).digest()==g.digest()
++    heading_q=(0.,0.,math.sin(heading*math.pi/4),math.cos(heading*math.pi/4))
++    # Same floor / upper targets across all entries. Wall edge has nominal
++    # contact inside the hull but the complete release body crosses it.
++    safe_targets=[Transform((x,0.,z),heading_q) for x,z in ((-.25,.35),(.25,.65))]
++    edge_targets=[Transform((x,.45 if heading%2==0 else .4,z),heading_q)
++        for x,z in ((-.25,.35),(.25,.65))]
++    admission=BoundPlacementAdmission(old.surface,old.volume,I,release_gap_m=.05)
++    outputs=[]
++    for layer,(safe,edge_target) in enumerate(zip(safe_targets,edge_targets)):
++        for control,target in (('safe',safe),('wall',edge_target)):
++            expected=admission.check(g,target)
++            assert expected['accepted'] is (control=='safe'),expected
++            record=dict(entry=entry,offset=offset,tilt=tilt,heading=heading,layer=layer,control=control,
++                geometry_digest=g.digest(),target=asdict(target),expected=expected)
++            if entry in ('default','explicit','floor','stack'):
++                req=PrepareJointOperationV2.Request(candidate_limit=8)
++                req.detection.width,req.detection.depth,req.detection.height=g.measured_dimensions_wdh
++                if entry=='explicit':req.slots=[slot(target)]
++                elif entry in ('floor','stack'):req.placement_task_mode=entry
++                records=[]
++                root=NS(revision='scene',limits=LIMITS,margin=0.,vertical_margin=0.,slot_limit=32,pickup_id='pickup_box',
++                    _record=lambda kind,data:records.append((kind,data)))
++                try:
++                    proposals=JointOperationPrepareNode._placements(root,req,old.surface,old.volume)
++                except ValueError as error:
++                    assert entry=='explicit' and str(error)=='REQUESTED_SLOT_NOT_GEOMETRICALLY_ADMITTED'
++                    assert not expected['accepted']
++                    record.update(accepted=False,reason=str(error),stage='nominal_proposal_admission')
++                    outputs.append(record)
++                    continue
++                assert proposals
++                if entry in ('floor','stack'):
++                    assert all((p.container_from_box.translation[2]-.1>.35)==(entry=='stack') for p in proposals)
++                # Proposal generators have no concrete grasp. Exercise their
++                # actual candidate-binding boundary with this frozen contact.
++                candidate=NS(predicted_attachment=g,world_from_settled_box=target)
++                actual=admission(candidate)
++                record.update(proposals=len(proposals),selected_layer_applicable=
++                    entry not in ('floor','stack') or (layer==1)==(entry=='stack'),actual=actual)
++                assert actual==expected
++            elif entry=='refresh':
++                accepted,reason,calls=refresh_verdict(old,fresh,g,target)
++                assert accepted==expected['accepted'],(reason,expected)
++                assert calls==([g.digest()] if accepted else [])
++                record.update(accepted=accepted,reason=reason,native_certificate_digests=calls)
++            else:
++                captured=[]
++                root=NS(released=False,last_map=old,container=I,margin=0.,vertical_margin=0.,
++                    record=lambda kind,data:captured.append(json.loads(data)))
++                accepted=OperationRuntimePorts.settled_admission(root,old.snapshot,g,target)
++                assert accepted==expected['accepted']
++                assert captured[0]['geometry_digest']==g.digest()
++                record.update(accepted=accepted,verdict=captured[0])
++            outputs.append(record)
++    (tmp_path/'entry.json').write_text(json.dumps(outputs,indent=2))
+diff --git a/src/luggage_planning/test/test_standalone_planning.py b/src/luggage_planning/test/test_standalone_planning.py
+index f5fe80b5..77053520 100644
+--- a/src/luggage_planning/test/test_standalone_planning.py
++++ b/src/luggage_planning/test/test_standalone_planning.py
+@@ -146,3 +146,18 @@ def test_carried_place_certifies_each_scene_and_never_returns_partial_success(re
+         assert len(plan.certificate_ids)==3
+     assert [snapshot for snapshot,leg in calls]==[
+         candidate.scenes.carry,candidate.scenes.carry,candidate.scenes.retreat]
++
++
++@pytest.mark.parametrize('box_id,generation',[('claimed-box',0),('',2)])
++def test_select_refuses_unverifiable_instance_claim_before_snapshot(monkeypatch,box_id,generation):
++    import luggage_planning.standalone.select as select_module
++    from luggage_msgs.srv import SelectPlacePathV2
++    service=object.__new__(select_module.IndependentSelectService)
++    service.lock=threading.Lock()
++    service.record=lambda *args:None
++    service.context=NS(capture=lambda **kwargs:pytest.fail('identity claim reached map/native work'))
++    monkeypatch.setattr(select_module,'request_dict',lambda message:
++        dict(box_id=box_id,generation=generation))
++    result=service.handle(SelectPlacePathV2.Request(budget_s=1.),SelectPlacePathV2.Response())
++    assert not result.success and result.reason_code=='SELECT_ATTACHMENT_IDENTITY_UNAVAILABLE'
++    assert not result.motion_segments and result.slot_index==-1

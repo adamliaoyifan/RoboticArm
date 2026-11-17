@@ -1,0 +1,1360 @@
+commit cffc2c23f5d8f86526ca550382cd34f46e4b33bc
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Mon Nov 16 18:15:14 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Mon Nov 16 18:15:23 2026 +0800
+
+    refactor: share canonical attachment geometry below packing and planning
+
+diff --git a/docs/architecture/frame_contracts.md b/docs/architecture/frame_contracts.md
+index 949fe4d6..98d03dff 100644
+--- a/docs/architecture/frame_contracts.md
++++ b/docs/architecture/frame_contracts.md
+@@ -468,10 +468,15 @@ and orientation, policy provenance and digests. Nominal fields never become
+ inflated fields. Missing or mismatched geometry is a named refusal at executable
+ selection admission. No online physics/reference size enters this construction.
+ 
++Canonical geometry, limits, digest helpers and rigid transforms now live in
++`luggage_description.payload_geometry`, below both planning and packing.
++Historical planning imports re-export the same objects, never copies.
++
+ The scene attach and route consumers use that frozen output. Selector/provider
+ must not load tolerance configuration or rebuild envelopes. Capacity generation
+-receives conservative dimensions; its conservative-centre targets are converted
+-back to nominal box targets by an Attachment adapter. Inputs and shared message
++uses measured dimensions for settled support and the frozen conservative full
++pose for release-volume admission. Outputs remain nominal box targets; an
++enclosure center is never returned as a nominal center. Inputs and shared message
+ objects must not be mutated; each converted target is a fresh output. Envelope
+ +Z is represented parallel to nominal box +Z (equivalent cuboid axis signs), so
+ an upright packing target cannot flip the nominal box. All geometry stays frozen
+diff --git a/docs/architecture/placement.md b/docs/architecture/placement.md
+index 9e2d496f..9633fae3 100644
+--- a/docs/architecture/placement.md
++++ b/docs/architecture/placement.md
+@@ -64,6 +64,29 @@ Hard rules:
+ 
+ ## Candidate generation (live Humble)
+ 
++### Bound attachment admission (call-route consolidation)
++
++The packing production owner is `PrepareJointOperationV2` followed by
++`ExecuteJointOperationV2`. Independent V2 placement and motion tools consume
++the same admission core and do not authorize another packing execution route.
++
++For a concrete grasp, `AttachmentGeometry` is the sole uncertainty owner.
++Packing consumes a read-only geometry view containing measured dimensions,
++the complete box-to-envelope transform, conservative dimensions and digest;
++it never applies growth again. Nominal centers are always container-absolute.
++At the settled pose, measured dimensions determine support and physical
++nonpenetration. At the release pose (the configured release gap above the
++settled pose), the complete conservative oriented box must fit the hull and
++known-free volume. This phase distinction was confirmed by the user on
++2026-11-16; downward uncertainty is not a physical support footprint.
++
++Nominal search results are proposals until the actual grasp geometry has
++passed this admission. An envelope bound to a provisional centered grasp
++cannot exclude an eccentric grasp. Proposal truncation cannot be presented
++as exhaustive geometry search. Full carried-arm motion, aperture transit and
++retreat still require the shared trajectory certification. The same geometry
++and snapshot binding applies during map refresh and before release.
++
+ `generate_candidates` slides an axis-aligned footprint over the
+ container-local 2.5D height map:
+ 
+diff --git a/scripts/joint_plan/audit_call_routes.py b/scripts/joint_plan/audit_call_routes.py
+new file mode 100644
+index 00000000..b1dc9900
+--- /dev/null
++++ b/scripts/joint_plan/audit_call_routes.py
+@@ -0,0 +1,63 @@
++#!/usr/bin/env python3
++"""Capture repository call evidence without promoting static edges to runtime.
++
++Each record retains its enclosing function and exact source identity. Client
++creation, readiness and RPC submission are deliberately separate evidence tiers.
++Runtime receipts must come from a captured run, never from this inventory.
++"""
++import argparse
++import ast
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++
++
++ROOT = Path(__file__).resolve().parents[2]
++METHOD_TIERS = {'create_service': 'registration', 'ActionServer': 'registration',
++    'create_client': 'definition', 'ActionClient': 'definition',
++    'wait_for_service': 'readiness', 'wait_for_server': 'readiness',
++    'service_is_ready': 'readiness', 'server_is_ready': 'readiness',
++    'call_async': 'call', 'send_goal_async': 'call'}
++
++
++def inventory(root=ROOT):
++    records, hashes = [], {}
++    for package in ('luggage_planning', 'luggage_packing', 'luggage_gazebo'):
++        for path in sorted((root/'src'/package).rglob('*.py')):
++            if any(p in path.parts for p in ('test', '__pycache__', 'ros1_reference')):
++                continue
++            relative, data = str(path.relative_to(root)), path.read_bytes()
++            hashes[relative] = hashlib.sha256(data).hexdigest()
++            tree = ast.parse(data, filename=relative)
++            parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
++            for node in ast.walk(tree):
++                if not isinstance(node, ast.Call): continue
++                method = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
++                tier = METHOD_TIERS.get(method)
++                if tier is None: continue
++                owner, cursor = [], node
++                while cursor in parents:
++                    cursor = parents[cursor]
++                    if isinstance(cursor, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
++                        owner.append(cursor.name)
++                records.append(dict(path=relative, line=node.lineno,
++                    function='.'.join(reversed(owner)), method=method, evidence=tier,
++                    expression=ast.unparse(node), runtime_verified=False))
++    return dict(schema='call_routes_v1', source_hashes=hashes, edges=records,
++        limitation='Static expressions preserve conditions in their source; runtime is not inferred.')
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--output', type=Path, required=True)
++    args = parser.parse_args()
++    result = inventory()
++    result['revision'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
++    result['dirty'] = subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).splitlines()
++    args.output.parent.mkdir(parents=True, exist_ok=True)
++    args.output.write_text(json.dumps(result,indent=2)+'\n')
++    print(json.dumps(dict(edges=len(result['edges']), files=len(result['source_hashes']), output=str(args.output))))
++
++
++if __name__ == '__main__': main()
+diff --git a/src/luggage_description/luggage_description/payload_geometry/__init__.py b/src/luggage_description/luggage_description/payload_geometry/__init__.py
+new file mode 100644
+index 00000000..ff56ebeb
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/__init__.py
+@@ -0,0 +1 @@
++"""Shared attachment geometry records, independent of planning and packing."""
+diff --git a/src/luggage_description/luggage_description/payload_geometry/_base.py b/src/luggage_description/luggage_description/payload_geometry/_base.py
+new file mode 100644
+index 00000000..738b28e3
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/_base.py
+@@ -0,0 +1,90 @@
++"""Shared construction-time validation helpers (ROS-free)."""
++
++from __future__ import annotations
++
++import math
++from typing import Any, Iterable, Mapping, Sequence
++
++
++class ContractViolation(ValueError):
++    """Raised when a frozen ST09 contract value object cannot be built."""
++
++
++def finite(value: Any, field: str) -> float:
++    """One finite float or :class:`ContractViolation`."""
++    try:
++        out = float(value)
++    except (TypeError, ValueError) as exc:
++        raise ContractViolation("%s: not a number (%r)" % (field, value)) from exc
++    if not math.isfinite(out):
++        raise ContractViolation("%s: non-finite (%r)" % (field, value))
++    return out
++
++
++def finite_tuple(values: Iterable[Any], size: int, field: str) -> tuple:
++    """Fixed-length tuple of finite floats."""
++    if values is None:
++        raise ContractViolation("%s: missing" % field)
++    row = tuple(values)
++    if len(row) != size:
++        raise ContractViolation(
++            "%s: expected %d values, got %d" % (field, size, len(row)))
++    return tuple(finite(v, "%s[%d]" % (field, i)) for i, v in enumerate(row))
++
++
++def positive_dimensions(values: Sequence[Any], field: str) -> tuple:
++    out = finite_tuple(values, 3, field)
++    for i, v in enumerate(out):
++        if v <= 0.0:
++            raise ContractViolation(
++                "%s[%d]: non-positive dimension (%r)" % (field, i, v))
++    return out
++
++
++def unit_quaternion(quat: Sequence[Any], field: str) -> tuple:
++    """Unit quaternion as xyzw tuple; sign is a representation choice."""
++    q = finite_tuple(quat, 4, field)
++    norm = math.sqrt(sum(v * v for v in q))
++    if not math.isfinite(norm) or norm == 0.0:
++        raise ContractViolation("%s: zero quaternion" % field)
++    if abs(norm - 1.0) > 1e-9:
++        raise ContractViolation("%s: not unit (norm=%.12f)" % (field, norm))
++    return q
++
++
++def nonempty_str(value: Any, field: str) -> str:
++    out = str(value)
++    if not out.strip():
++        raise ContractViolation("%s: empty string" % field)
++    return out
++
++
++def stamp_ns(value: Any, field: str) -> int:
++    """Non-negative integer nanosecond stamp."""
++    if isinstance(value, bool) or not isinstance(value, int):
++        raise ContractViolation("%s: integer nanoseconds required (%r)" % (field, value))
++    if value < 0:
++        raise ContractViolation("%s: negative stamp (%r)" % (field, value))
++    return value
++
++
++def digest_str(value: Any, field: str) -> str:
++    """Lowercase hex sha256 (64 chars) or a short stable symbolic id."""
++    out = nonempty_str(value, field)
++    return out
++
++
++def require_mapping(value: Any, field: str) -> Mapping:
++    if not isinstance(value, Mapping):
++        raise ContractViolation("%s: mapping required (%r)" % (field, value))
++    return value
++
++
++def digest_of(*parts: Any) -> str:
++    """Deterministic sha256 over the given scalar parts (repr-stable)."""
++    import hashlib
++    hasher = hashlib.sha256()
++    for part in parts:
++        hasher.update(repr(part).encode("utf-8"))
++        hasher.update(b"\x00")
++    return hasher.hexdigest()
+diff --git a/src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py b/src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py
+new file mode 100644
+index 00000000..abdcb854
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py
+@@ -0,0 +1,74 @@
++"""Attachment-owned immutable geometry shared by capacity and motion consumers.
++
++Only ``freeze_geometry`` applies uncertainty. Consumers transform the frozen
++geometry; they never pass conservative dimensions back into the constructor.
++All transforms map the named child frame into its parent frame.
++"""
++from dataclasses import dataclass
++
++from ._base import ContractViolation, digest_of, finite_tuple, positive_dimensions, unit_quaternion
++from .transforms import compose_transform, invert_transform
++from .payload_envelope import PayloadEnvelope, build_envelope
++
++
++@dataclass(frozen=True)
++class AttachmentGeometry:
++    measured_dimensions_wdh: tuple
++    t_tool_box_translation: tuple
++    t_tool_box_quaternion_xyzw: tuple
++    conservative: PayloadEnvelope
++
++    def __post_init__(self):
++        for name, value in (
++                ('measured_dimensions_wdh', positive_dimensions(self.measured_dimensions_wdh, 'measured_dimensions')),
++                ('t_tool_box_translation', finite_tuple(self.t_tool_box_translation, 3, 'tool_box_translation')),
++                ('t_tool_box_quaternion_xyzw', unit_quaternion(self.t_tool_box_quaternion_xyzw, 'tool_box_quaternion'))):
++            object.__setattr__(self, name, value)
++        expected = digest_of(self.measured_dimensions_wdh, self.t_tool_box_translation,
++                             self.t_tool_box_quaternion_xyzw)
++        if self.conservative.nominal_digest != expected:
++            raise ContractViolation('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
++
++    def to_dict(self):
++        return dict(measured_dimensions_wdh=self.measured_dimensions_wdh,
++                    t_tool_box_translation=self.t_tool_box_translation,
++                    t_tool_box_quaternion_xyzw=self.t_tool_box_quaternion_xyzw,
++                    conservative=self.conservative.to_dict(), digest=self.digest())
++
++    def digest(self):
++        return digest_of('attachment-geometry-v1', self.measured_dimensions_wdh,
++                         self.t_tool_box_translation,
++                         self.t_tool_box_quaternion_xyzw,
++                         self.conservative.digest())
++
++    def conservative_pose_at_box(self, position, quaternion):
++        """Return envelope pose in the frame containing the nominal box pose."""
++        box_tool = invert_transform(self.t_tool_box_translation,
++                                    self.t_tool_box_quaternion_xyzw)
++        frame_tool = compose_transform(position, quaternion, *box_tool)
++        return compose_transform(*frame_tool,
++                                 self.conservative.t_tcp_box_translation,
++                                 self.conservative.t_tcp_box_quaternion_xyzw)
++
++    def box_pose_at_conservative(self, position, quaternion):
++        """Convert a solver's conservative-box target to the measured-box target.
++
++        In particular, downward-only height growth shifts the envelope centre;
++        treating that centre as the nominal centre would move the contact face.
++        """
++        envelope_tool = invert_transform(
++            self.conservative.t_tcp_box_translation,
++            self.conservative.t_tcp_box_quaternion_xyzw)
++        frame_tool = compose_transform(position, quaternion, *envelope_tool)
++        return compose_transform(*frame_tool, self.t_tool_box_translation,
++                                 self.t_tool_box_quaternion_xyzw)
++
++
++def freeze_geometry(measured_dimensions, tool_box_translation,
++                    tool_box_quaternion, limits):
++    """Snapshot measured input once and construct its conservative geometry."""
++    dimensions = positive_dimensions(measured_dimensions, 'measured_dimensions')
++    translation = finite_tuple(tool_box_translation, 3, 'tool_box_translation')
++    quaternion = unit_quaternion(tool_box_quaternion, 'tool_box_quaternion')
++    conservative = build_envelope(dimensions, translation, quaternion, limits)
++    return AttachmentGeometry(dimensions, translation, quaternion, conservative)
+diff --git a/src/luggage_description/luggage_description/payload_geometry/payload_envelope.py b/src/luggage_description/luggage_description/payload_geometry/payload_envelope.py
+new file mode 100644
+index 00000000..43901717
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/payload_envelope.py
+@@ -0,0 +1,142 @@
++"""Continuous suction-pivot yaw envelope; no sensor, ROS or truth inputs.
++
++For a corner (x,y,z), rotating about tool Z gives
++x'=x*cos(a)-y*sin(a), y'=x*sin(a)+y*cos(a). Each component's
++extrema occur at interval endpoints or derivative zeros. A linear functional
++of a cuboid attains its extrema at a corner, so enumerating these critical
++angles for every expanded corner encloses the entire continuous family.
++Translation uncertainty is added afterwards in tool axes (Minkowski sum).
++For nonparallel box/contact axes, height and away-position allowances extend
++both ways: a fitted normal alone does not identify a one-sided contact plane.
++This enclosure does not certify contact quality or suction support.
++"""
++from dataclasses import dataclass, asdict
++from itertools import product
++import math
++
++from ._base import ContractViolation, digest_of, finite_tuple, positive_dimensions, unit_quaternion
++
++
++@dataclass(frozen=True)
++class EnvelopeLimits:
++    yaw_half_range_deg: float
++    size_growth_fraction_wdh: tuple
++    position_half_range_tool_xy_m: tuple
++    away_from_contact_position_error_m: float
++
++    def __post_init__(self):
++        yaw = self.yaw_half_range_deg
++        if isinstance(yaw, bool) or not isinstance(yaw, (int, float)) or not math.isfinite(yaw) or not 0 <= yaw <= 180:
++            raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: yaw must be in [0,180] degrees')
++        object.__setattr__(self, 'yaw_half_range_deg', float(yaw))
++        for name, length in (('size_growth_fraction_wdh', 3),
++                             ('position_half_range_tool_xy_m', 2)):
++            raw = getattr(self, name)
++            if not isinstance(raw, (list, tuple)) or len(raw) != length or any(
++                    isinstance(v, bool) or not isinstance(v, (int, float)) for v in raw):
++                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: %d numeric values required for %s' % (length, name))
++            values = finite_tuple(raw, length, name)
++            if any(v < 0 for v in values):
++                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: negative margin')
++            if name == 'size_growth_fraction_wdh' and any(v > 1 for v in values):
++                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: size growth fraction exceeds 1')
++            object.__setattr__(self, name, values)
++        error = self.away_from_contact_position_error_m
++        if isinstance(error, bool) or not isinstance(error, (int, float)) or not math.isfinite(error) or error < 0:
++            raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: invalid away-from-contact position error')
++        object.__setattr__(self, 'away_from_contact_position_error_m', float(error))
++
++
++@dataclass(frozen=True)
++class PayloadEnvelope:
++    dimensions_wdh: tuple
++    t_tcp_box_translation: tuple
++    t_tcp_box_quaternion_xyzw: tuple
++    limits: EnvelopeLimits
++    nominal_digest: str
++
++    def to_dict(self):
++        return asdict(self)
++
++    def digest(self):
++        return digest_of('tool-pivot-yaw-envelope-v1', self.to_dict())
++
++
++def sinusoid_bounds(a, b, lower, upper):
++    """Exact candidate extrema of a*cos(theta)+b*sin(theta)."""
++    angles = [lower, upper]
++    phase = math.atan2(b, a)
++    first = math.ceil((lower - phase) / math.pi)
++    last = math.floor((upper - phase) / math.pi)
++    angles.extend(phase + k * math.pi for k in range(first, last + 1))
++    values = [a * math.cos(t) + b * math.sin(t) for t in angles]
++    return min(values), max(values)
++
++
++def build_envelope(dimensions, translation, quaternion, limits):
++    from .transforms import rotate_vector, transform_point
++
++    dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
++    translation = finite_tuple(translation, 3, 't_tool_box.translation')
++    quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
++    axis = rotate_vector(quaternion, (0., 0., 1.))
++    # Retain the existing numerical parallelism tolerance, not a physical
++    # acceptance angle. Surface-quality gates own admissible contact normals.
++    parallel_axes = math.hypot(axis[0], axis[1]) <= 1e-9
++    radius = math.radians(limits.yaw_half_range_deg)
++    growth = limits.size_growth_fraction_wdh
++    half_xy = [dimensions[i] * (1 + growth[i]) / 2 for i in range(2)]
++    z_low, z_high = -dimensions[2] / 2, dimensions[2] / 2
++    away_tool_sign = None
++    if parallel_axes:
++        z_faces = [transform_point(translation, quaternion,
++                   (0., 0., sign * dimensions[2] / 2))[2] for sign in (-1, 1)]
++        # Existing parallel contact construction and archive identity remain
++        # unchanged, including its measured face-plane arithmetic tolerance.
++        z_faces = [0. if abs(value) <= 1e-6 else value for value in z_faces]
++        if (z_faces[0] * z_faces[1] < 0 or
++                abs(abs(z_faces[0]) - abs(z_faces[1])) <= 1e-9):
++            raise ContractViolation('PAYLOAD_ENVELOPE_CONTACT_FACE_AMBIGUOUS: cannot identify face away from suction origin')
++        away_face_index = 0 if abs(z_faces[0]) > abs(z_faces[1]) else 1
++        near_face_index = 1 - away_face_index
++        away_local_sign = -1 if away_face_index == 0 else 1
++        away_tool_sign = (-1 if z_faces[away_face_index] < z_faces[near_face_index] else 1)
++    else:
++        # A tilted top may cross tool Z=0. Face-centre distances in tool Z
++        # cannot identify the contact side for an eccentric grasp. Enclose
++        # either one-sided growth without inventing a face/angle prior.
++        away_local_sign = None
++    if away_local_sign is None or away_local_sign < 0:
++        z_low -= dimensions[2] * growth[2]
++    if away_local_sign is None or away_local_sign > 0:
++        z_high += dimensions[2] * growth[2]
++    low, high = [math.inf] * 3, [-math.inf] * 3
++    for sx, sy, z in product((-1, 1), (-1, 1), (z_low, z_high)):
++        corner = (sx * half_xy[0], sy * half_xy[1], z)
++        x, y, z = transform_point(translation, quaternion, corner)
++        bounds = (sinusoid_bounds(x, -y, -radius, radius),
++                  sinusoid_bounds(y, x, -radius, radius), (z, z))
++        for i, (lo, hi) in enumerate(bounds):
++            low[i] = min(low[i], lo)
++            high[i] = max(high[i], hi)
++    # Outward arithmetic allowance, not a physical uncertainty margin.
++    for i, margin in enumerate(limits.position_half_range_tool_xy_m):
++        low[i] -= margin + 1e-12
++        high[i] += margin + 1e-12
++    if away_tool_sign is None or away_tool_sign < 0:
++        low[2] -= limits.away_from_contact_position_error_m + 1e-12
++    if away_tool_sign is None or away_tool_sign > 0:
++        high[2] += limits.away_from_contact_position_error_m + 1e-12
++    return PayloadEnvelope(
++        tuple(hi - lo for lo, hi in zip(low, high)),
++        tuple((hi + lo) / 2 for lo, hi in zip(low, high)),
++        # Tool-aligned cuboid; +Z stays in the nominal box-Z hemisphere.
++        # With tilt this is not the nominal box orientation. Consumers must
++        # transform its full pose, including when converting solver targets.
++        ((0., 0., 0., 1.) if axis[2] > 0 else (1., 0., 0., 0.)), limits,
++        digest_of(dimensions, translation, quaternion))
++
++
++def collision_payload(attachment):
++    """Geometry view only. Never substitute this for nominal target synthesis."""
++    return getattr(attachment, 'collision_envelope', None) or attachment
+diff --git a/src/luggage_description/luggage_description/payload_geometry/phases.py b/src/luggage_description/luggage_description/payload_geometry/phases.py
+new file mode 100644
+index 00000000..36b429d7
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/phases.py
+@@ -0,0 +1,2 @@
++"""Existing release convention shared by packing and trajectory generation."""
++PLACE_RELEASE_GAP_M = 0.05
+diff --git a/src/luggage_description/luggage_description/payload_geometry/transforms.py b/src/luggage_description/luggage_description/payload_geometry/transforms.py
+new file mode 100644
+index 00000000..7896247c
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/transforms.py
+@@ -0,0 +1,61 @@
++"""Pure rigid transforms shared by attachment consumers (xyzw)."""
++import math
++from typing import Sequence, Tuple
++from ._base import ContractViolation
++
++def _q_mul(a: Sequence[float], b: Sequence[float]) -> Tuple[float, float, float, float]:
++    ax, ay, az, aw = a
++    bx, by, bz, bw = b
++    return (
++        aw * bx + ax * bw + ay * bz - az * by,
++        aw * by - ax * bz + ay * bw + az * bx,
++        aw * bz + ax * by - ay * bx + az * bw,
++        aw * bw - ax * bx - ay * by - az * bz,
++    )
++
++
++def _q_conj(q: Sequence[float]) -> Tuple[float, float, float, float]:
++    x, y, z, w = q
++    return (-x, -y, -z, w)
++
++
++def _q_normalize(q: Sequence[float]) -> Tuple[float, float, float, float]:
++    norm = math.sqrt(sum(v * v for v in q))
++    if norm == 0.0 or not math.isfinite(norm):
++        raise ContractViolation("quaternion: zero/non-finite norm")
++    return tuple(v / norm for v in q)  # type: ignore[return-value]
++
++
++def rotate_vector(q_xyzw: Sequence[float], v: Sequence[float]) -> Tuple[float, float, float]:
++    """Rotate ``v`` by unit quaternion ``q_xyzw``."""
++    qv = _q_mul(_q_mul(tuple(q_xyzw), (v[0], v[1], v[2], 0.0)), _q_conj(tuple(q_xyzw)))
++    return (qv[0], qv[1], qv[2])
++
++
++def compose_transform(
++    t1: Sequence[float], q1: Sequence[float], t2: Sequence[float], q2: Sequence[float]
++) -> Tuple[Tuple[float, float, float], Tuple[float, float, float, float]]:
++    """(t1, q1) then (t2, q2): world <- a <- b composition."""
++    q = _q_normalize(_q_mul(tuple(q1), tuple(q2)))
++    rotated = rotate_vector(q1, t2)
++    t = (t1[0] + rotated[0], t1[1] + rotated[1], t1[2] + rotated[2])
++    return t, q  # type: ignore[return-value]
++
++
++def invert_transform(
++    t: Sequence[float], q: Sequence[float]
++) -> Tuple[Tuple[float, float, float], Tuple[float, float, float, float]]:
++    """Inverse rigid transform: b <- a from a <- b."""
++    qi = _q_conj(_q_normalize(tuple(q)))
++    ti = rotate_vector(qi, (-t[0], -t[1], -t[2]))
++    return ti, qi
++
++
++def transform_point(
++    t: Sequence[float], q: Sequence[float], p: Sequence[float]
++) -> Tuple[float, float, float]:
++    """Map point ``p`` (b coords) into a coords through T_a_b = (t, q)."""
++    r = rotate_vector(q, p)
++    return (t[0] + r[0], t[1] + r[1], t[2] + r[2])
++
++
+diff --git a/src/luggage_description/luggage_description/payload_geometry/transport.py b/src/luggage_description/luggage_description/payload_geometry/transport.py
+new file mode 100644
+index 00000000..3d55128d
+--- /dev/null
++++ b/src/luggage_description/luggage_description/payload_geometry/transport.py
+@@ -0,0 +1,43 @@
++"""Lossless transport of Attachment output; no tolerance calculation here."""
++from luggage_description.payload_geometry._base import ContractViolation, finite_tuple, positive_dimensions, unit_quaternion
++from luggage_description.payload_geometry.attachment_geometry import AttachmentGeometry
++from luggage_description.payload_geometry.payload_envelope import EnvelopeLimits, PayloadEnvelope
++
++
++def geometry_to_message(geometry):
++    from luggage_msgs.msg import AttachmentGeometryV2
++    result = AttachmentGeometryV2()
++    envelope = geometry.conservative
++    result.measured_dimensions_wdh = list(geometry.measured_dimensions_wdh)
++    result.tool_box_translation = list(geometry.t_tool_box_translation)
++    result.tool_box_quaternion_xyzw = list(geometry.t_tool_box_quaternion_xyzw)
++    result.conservative_dimensions_wdh = list(envelope.dimensions_wdh)
++    result.tool_conservative_translation = list(envelope.t_tcp_box_translation)
++    result.tool_conservative_quaternion_xyzw = list(envelope.t_tcp_box_quaternion_xyzw)
++    limits = envelope.limits
++    result.yaw_half_range_deg = float(limits.yaw_half_range_deg)
++    result.size_growth_fraction_wdh = list(limits.size_growth_fraction_wdh)
++    result.position_half_range_tool_xy_m = list(limits.position_half_range_tool_xy_m)
++    result.away_from_contact_position_error_m = float(limits.away_from_contact_position_error_m)
++    result.nominal_digest = envelope.nominal_digest
++    result.geometry_digest = geometry.digest()
++    return result
++
++
++def geometry_from_message(message):
++    if not message.geometry_digest:
++        raise ContractViolation('ATTACHMENT_GEOMETRY_MISSING')
++    limits = EnvelopeLimits(float(message.yaw_half_range_deg),
++        tuple(message.size_growth_fraction_wdh),
++        tuple(message.position_half_range_tool_xy_m),
++        float(message.away_from_contact_position_error_m))
++    envelope = PayloadEnvelope(
++        positive_dimensions(message.conservative_dimensions_wdh, 'conservative_dimensions'),
++        finite_tuple(message.tool_conservative_translation, 3, 'tool_conservative_translation'),
++        unit_quaternion(message.tool_conservative_quaternion_xyzw, 'tool_conservative_quaternion'),
++        limits, str(message.nominal_digest))
++    result = AttachmentGeometry(tuple(message.measured_dimensions_wdh),
++        tuple(message.tool_box_translation), tuple(message.tool_box_quaternion_xyzw), envelope)
++    if result.digest() != message.geometry_digest:
++        raise ContractViolation('ATTACHMENT_GEOMETRY_DIGEST_MISMATCH')
++    return result
+diff --git a/src/luggage_packing/luggage_packing/attachment_geometry_adapter.py b/src/luggage_packing/luggage_packing/attachment_geometry_adapter.py
+new file mode 100644
+index 00000000..350f3f68
+--- /dev/null
++++ b/src/luggage_packing/luggage_packing/attachment_geometry_adapter.py
+@@ -0,0 +1,13 @@
++"""Adapt the frozen attachment once; packing never imports planning."""
++from luggage_packing.placement_geometry import PlacementGeometry, rotation
++from luggage_description.payload_geometry.attachment_geometry import AttachmentGeometry
++
++
++def placement_geometry(geometry):
++    if type(geometry) is not AttachmentGeometry:
++        raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
++    # Use the canonical owner transform, including off-center contact and tilt.
++    position, quaternion = geometry.conservative_pose_at_box((0.,0.,0.),(0.,0.,0.,1.))
++    return PlacementGeometry(geometry.measured_dimensions_wdh,
++        geometry.conservative.dimensions_wdh, position, tuple(map(tuple,rotation(quaternion))),
++        geometry.digest())
+diff --git a/src/luggage_packing/luggage_packing/placement_geometry.py b/src/luggage_packing/luggage_packing/placement_geometry.py
+new file mode 100644
+index 00000000..7a7a7b9b
+--- /dev/null
++++ b/src/luggage_packing/luggage_packing/placement_geometry.py
+@@ -0,0 +1,80 @@
++"""Read-only attachment geometry at packing boundaries; no uncertainty growth.
++
++Coordinates are container-absolute. The measured box rests on its observed
++support; the carried enclosure is tested at release. The digest identifies the
++attachment owner's complete geometry, including the selected contact relation.
++"""
++from dataclasses import dataclass
++import itertools
++import math
++
++import numpy as np
++
++
++def rotation(quaternion):
++    x, y, z, w = map(float, quaternion)
++    if not all(map(math.isfinite, (x,y,z,w))) or abs(x*x+y*y+z*z+w*w-1.) > 1e-6:
++        raise ValueError('UNIT_PLACEMENT_QUATERNION_REQUIRED')
++    return np.array(((1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)),
++        (2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)),
++        (2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y))))
++
++
++def box_corners(center, dimensions, axes):
++    local = np.asarray(tuple(itertools.product((-1.,1.), repeat=3)))*np.asarray(dimensions)/2
++    return local@np.asarray(axes).T+np.asarray(center)
++
++
++@dataclass(frozen=True)
++class PlacementGeometry:
++    measured_dimensions_wdh: tuple
++    conservative_dimensions_wdh: tuple
++    box_from_conservative_translation: tuple
++    box_from_conservative_rotation: tuple
++    geometry_digest: str
++
++    def __post_init__(self):
++        for name in ('measured_dimensions_wdh','conservative_dimensions_wdh'):
++            values = tuple(map(float, getattr(self,name)))
++            if len(values)!=3 or min(values)<=0 or not all(map(math.isfinite,values)):
++                raise ValueError('POSITIVE_PLACEMENT_GEOMETRY_REQUIRED')
++            object.__setattr__(self,name,values)
++        offset = tuple(map(float,self.box_from_conservative_translation))
++        axes = np.asarray(self.box_from_conservative_rotation,dtype=float)
++        if (len(offset)!=3 or not all(map(math.isfinite,offset)) or axes.shape!=(3,3)
++                or not np.allclose(axes.T@axes,np.eye(3),atol=1e-9,rtol=0)
++                or abs(np.linalg.det(axes)-1)>1e-9 or not self.geometry_digest):
++            raise ValueError('BOUND_PLACEMENT_GEOMETRY_REQUIRED')
++        object.__setattr__(self,'box_from_conservative_translation',offset)
++        object.__setattr__(self,'box_from_conservative_rotation',tuple(map(tuple,axes)))
++
++    def at_release(self, center_container, quaternion_xyzw_container, release_gap_m):
++        if not math.isfinite(release_gap_m) or release_gap_m<0:
++            raise ValueError('NONNEGATIVE_RELEASE_GAP_REQUIRED')
++        axes = rotation(quaternion_xyzw_container)
++        center = np.asarray(center_container)+axes@np.asarray(self.box_from_conservative_translation)
++        center = center+np.array((0.,0.,release_gap_m))
++        return center, axes@np.asarray(self.box_from_conservative_rotation)
++
++
++def boxes_overlap(centers, half_extents, center, dimensions, axes):
++    """Strict positive-volume OBB/AABB overlap via all 15 separating axes.
++
++    A face contact is not penetration. The 1e-12 allowance handles arithmetic
++    roundoff only; it is not a physical uncertainty or occupied-cell erosion.
++    """
++    centers = np.asarray(centers,dtype=float).reshape(-1,3)
++    half_extents = np.asarray(half_extents,dtype=float)
++    axes = np.asarray(axes,dtype=float)
++    half = np.asarray(dimensions)/2
++    delta = centers-np.asarray(center)
++    overlap = np.ones(len(centers),dtype=bool)
++    tests = [*np.eye(3), *axes.T]
++    tests.extend(np.cross(a,b) for a in np.eye(3) for b in axes.T)
++    for axis in tests:
++        norm = np.linalg.norm(axis)
++        if norm<1e-12: continue
++        axis = axis/norm
++        radius = np.abs(axis)@half_extents+np.abs(axes.T@axis)@half
++        overlap &= np.abs(delta@axis)<radius-1e-12
++    return overlap
+diff --git a/src/luggage_packing/luggage_packing/placement_query.py b/src/luggage_packing/luggage_packing/placement_query.py
+index bcd9fc5a..9129f7fa 100644
+--- a/src/luggage_packing/luggage_packing/placement_query.py
++++ b/src/luggage_packing/luggage_packing/placement_query.py
+@@ -39,7 +39,8 @@ def ranking_only_atlas(annotate):
+ 
+ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
+                     params=None, placed_aabbs=(), volume_verifier=None,
+-                    atlas_annotate=None):
++                    atlas_annotate=None, geometry=None, release_gap_m=0.,
++                    obstacle_margin_xyz=(0.,0.,0.)):
+     """Common hard gates and bounded directed pool for Compute and prepare.
+ 
+     ``placed_aabbs`` may contain only admitted measured/committed geometry, in
+@@ -63,7 +64,9 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
+ 
+     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
+     admission = SelectedPoseAdmission(surface, box_size, volume_verifier=verifier,
+-                                      params=cfg, placed_aabbs=placed_aabbs)
++                                      params=cfg, placed_aabbs=placed_aabbs,
++                                      geometry=geometry,release_gap_m=release_gap_m,
++                                      obstacle_margin_xyz=obstacle_margin_xyz)
+ 
+     def validate(candidate):
+         reason = admission(candidate)
+diff --git a/src/luggage_packing/luggage_packing/placement_volume_query.py b/src/luggage_packing/luggage_packing/placement_volume_query.py
+index 3e2aed16..80158f4e 100644
+--- a/src/luggage_packing/luggage_packing/placement_volume_query.py
++++ b/src/luggage_packing/luggage_packing/placement_volume_query.py
+@@ -40,6 +40,7 @@ class KnownFreeVolume:
+                 active = np.asarray(active, dtype=bool).reshape(states.shape)
+             self.unknown = self._prefix(~active | ((states != 1) & (states != 2)))
+             self.occupied = self._prefix(active & (states == 2))
++            self.states, self.active = states, active
+             self.error = None
+         except (KeyError, TypeError, ValueError, OverflowError):
+             return
+@@ -86,6 +87,39 @@ class KnownFreeVolume:
+             return REASON_VOLUME_OCCUPIED
+         return None
+ 
++    def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
++        """Check exactly overlapping source voxels, preserving unknown space.
++
++        The supplied obstacle margin is the same O representation margin used
++        by the scene builder. The attachment dimensions are already grown.
++        """
++        from luggage_packing.placement_geometry import boxes_overlap
++        if self.error: return self.error
++        center, half = np.asarray(center), np.asarray(dimensions)/2
++        axes, margin = np.asarray(axes), np.asarray(obstacle_margin_xyz)
++        if (margin.shape!=(3,) or np.any(margin<0) or not np.isfinite(margin).all()):
++            raise ValueError('NONNEGATIVE_OBSTACLE_MARGIN_REQUIRED')
++        projected = np.abs(axes)@half
++        grid_end = np.asarray(self.origin)+np.asarray(self.dimensions)*self.resolution
++        if np.any(center-projected<np.asarray(self.origin)-1e-9) or np.any(center+projected>grid_end+1e-9):
++            return REASON_VOLUME_UNVERIFIED
++        low = np.maximum(0,np.floor((center-projected-margin-self.origin)/self.resolution+1e-9).astype(int))
++        high = np.minimum(self.dimensions,np.ceil((center+projected+margin-self.origin)/self.resolution-1e-9).astype(int))
++        x0,y0,z0=low; x1,y1,z1=high
++        states = self.states[z0:z1,y0:y1,x0:x1]
++        active = self.active[z0:z1,y0:y1,x0:x1]
++        zz,yy,xx = np.nonzero(~active | (states!=1))
++        if not len(xx):return None
++        # Unknown space is not padded; only occupied obstacles use O margins.
++        occupied = active[zz,yy,xx] & (states[zz,yy,xx]==2)
++        centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
++        for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
++                (occupied,margin,REASON_VOLUME_OCCUPIED)):
++            if boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
++                    center,dimensions,axes).any():
++                return reason
++        return None
++
+ 
+ def evidence_from_volume(volume):
+     """Adapt an already admitted O/G volume without changing resolution/datum."""
+diff --git a/src/luggage_packing/luggage_packing/selected_pose_admission.py b/src/luggage_packing/luggage_packing/selected_pose_admission.py
+index 74afd84a..a2faa037 100644
+--- a/src/luggage_packing/luggage_packing/selected_pose_admission.py
++++ b/src/luggage_packing/luggage_packing/selected_pose_admission.py
+@@ -15,7 +15,8 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
+ 
+ 
+ class SelectedPoseAdmission:
+-    def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=()):
++    def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
++                 geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
+         self.surface, self.size = surface, tuple(map(float, box_size))
+         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
+             raise ValueError('positive finite box dimensions required')
+@@ -26,6 +27,10 @@ class SelectedPoseAdmission:
+         self.volume, self.placed = volume_verifier, tuple(placed_aabbs)
+         self.support = HorizontalContactSupport(surface)
+         self.origin_xy_container = self.support.origin_xy_container
++        self.geometry, self.release_gap_m = geometry, release_gap_m
++        self.obstacle_margin_xyz = tuple(obstacle_margin_xyz)
++        if geometry is not None and geometry.measured_dimensions_wdh != self.size:
++            raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+ 
+     def candidate(self, center, yaw):
+         center = tuple(map(float, center))
+@@ -85,6 +90,23 @@ class SelectedPoseAdmission:
+         try:
+             if detail is not None:
+                 detail['volume_checked'] = True
+-            return self.volume(candidate)
++            reason = self.volume(candidate)
++            if reason or self.geometry is None:return reason
++            from luggage_packing.placement_geometry import box_corners
++            from luggage_description.container_geometry import contains_point
++            yaw = candidate['heading_theta']
++            center, axes = self.geometry.at_release(center,
++                (0.,0.,math.sin(yaw/2),math.cos(yaw/2)),self.release_gap_m)
++            if detail is not None:
++                detail.update(geometry_digest=self.geometry.geometry_digest,
++                    release_conservative_center_container=center.tolist(),
++                    conservative_dimensions_wdh=list(self.geometry.conservative_dimensions_wdh),
++                    release_gap_m=self.release_gap_m)
++            if not all(contains_point(self.hull,p) for p in box_corners(center,
++                    self.geometry.conservative_dimensions_wdh,axes)):
++                return 'release_envelope_outside_hull'
++            reason = self.volume.oriented_box(center,self.geometry.conservative_dimensions_wdh,axes,
++                obstacle_margin_xyz=self.obstacle_margin_xyz)
++            return 'release_envelope_'+reason if reason else None
+         except Exception:
+             return 'volume_evidence_unavailable'
+diff --git a/src/luggage_planning/luggage_planning/attachment/attachment_geometry_transport.py b/src/luggage_planning/luggage_planning/attachment/attachment_geometry_transport.py
+index 5378eccc..1766d12c 100644
+--- a/src/luggage_planning/luggage_planning/attachment/attachment_geometry_transport.py
++++ b/src/luggage_planning/luggage_planning/attachment/attachment_geometry_transport.py
+@@ -1,43 +1,2 @@
+-"""Lossless transport of Attachment output; no tolerance calculation here."""
+-from luggage_planning.planning_contract._base import ContractViolation, finite_tuple, positive_dimensions, unit_quaternion
+-from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
+-from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits, PayloadEnvelope
+-
+-
+-def geometry_to_message(geometry):
+-    from luggage_msgs.msg import AttachmentGeometryV2
+-    result = AttachmentGeometryV2()
+-    envelope = geometry.conservative
+-    result.measured_dimensions_wdh = list(geometry.measured_dimensions_wdh)
+-    result.tool_box_translation = list(geometry.t_tool_box_translation)
+-    result.tool_box_quaternion_xyzw = list(geometry.t_tool_box_quaternion_xyzw)
+-    result.conservative_dimensions_wdh = list(envelope.dimensions_wdh)
+-    result.tool_conservative_translation = list(envelope.t_tcp_box_translation)
+-    result.tool_conservative_quaternion_xyzw = list(envelope.t_tcp_box_quaternion_xyzw)
+-    limits = envelope.limits
+-    result.yaw_half_range_deg = float(limits.yaw_half_range_deg)
+-    result.size_growth_fraction_wdh = list(limits.size_growth_fraction_wdh)
+-    result.position_half_range_tool_xy_m = list(limits.position_half_range_tool_xy_m)
+-    result.away_from_contact_position_error_m = float(limits.away_from_contact_position_error_m)
+-    result.nominal_digest = envelope.nominal_digest
+-    result.geometry_digest = geometry.digest()
+-    return result
+-
+-
+-def geometry_from_message(message):
+-    if not message.geometry_digest:
+-        raise ContractViolation('ATTACHMENT_GEOMETRY_MISSING')
+-    limits = EnvelopeLimits(float(message.yaw_half_range_deg),
+-        tuple(message.size_growth_fraction_wdh),
+-        tuple(message.position_half_range_tool_xy_m),
+-        float(message.away_from_contact_position_error_m))
+-    envelope = PayloadEnvelope(
+-        positive_dimensions(message.conservative_dimensions_wdh, 'conservative_dimensions'),
+-        finite_tuple(message.tool_conservative_translation, 3, 'tool_conservative_translation'),
+-        unit_quaternion(message.tool_conservative_quaternion_xyzw, 'tool_conservative_quaternion'),
+-        limits, str(message.nominal_digest))
+-    result = AttachmentGeometry(tuple(message.measured_dimensions_wdh),
+-        tuple(message.tool_box_translation), tuple(message.tool_box_quaternion_xyzw), envelope)
+-    if result.digest() != message.geometry_digest:
+-        raise ContractViolation('ATTACHMENT_GEOMETRY_DIGEST_MISMATCH')
+-    return result
++"""Compatibility import for shared lossless geometry transport."""
++from luggage_description.payload_geometry.transport import geometry_to_message, geometry_from_message
+diff --git a/src/luggage_planning/luggage_planning/attachment/placement_geometry.py b/src/luggage_planning/luggage_planning/attachment/placement_geometry.py
+new file mode 100644
+index 00000000..cf20e7c8
+--- /dev/null
++++ b/src/luggage_planning/luggage_planning/attachment/placement_geometry.py
+@@ -0,0 +1,2 @@
++"""Compatibility import for the shared packing geometry view."""
++from luggage_packing.attachment_geometry_adapter import placement_geometry
+diff --git a/src/luggage_planning/luggage_planning/planning_contract/_base.py b/src/luggage_planning/luggage_planning/planning_contract/_base.py
+index 738b28e3..e64d3f80 100644
+--- a/src/luggage_planning/luggage_planning/planning_contract/_base.py
++++ b/src/luggage_planning/luggage_planning/planning_contract/_base.py
+@@ -1,90 +1,4 @@
+-"""Shared construction-time validation helpers (ROS-free)."""
+-
+-from __future__ import annotations
+-
+-import math
+-from typing import Any, Iterable, Mapping, Sequence
+-
+-
+-class ContractViolation(ValueError):
+-    """Raised when a frozen ST09 contract value object cannot be built."""
+-
+-
+-def finite(value: Any, field: str) -> float:
+-    """One finite float or :class:`ContractViolation`."""
+-    try:
+-        out = float(value)
+-    except (TypeError, ValueError) as exc:
+-        raise ContractViolation("%s: not a number (%r)" % (field, value)) from exc
+-    if not math.isfinite(out):
+-        raise ContractViolation("%s: non-finite (%r)" % (field, value))
+-    return out
+-
+-
+-def finite_tuple(values: Iterable[Any], size: int, field: str) -> tuple:
+-    """Fixed-length tuple of finite floats."""
+-    if values is None:
+-        raise ContractViolation("%s: missing" % field)
+-    row = tuple(values)
+-    if len(row) != size:
+-        raise ContractViolation(
+-            "%s: expected %d values, got %d" % (field, size, len(row)))
+-    return tuple(finite(v, "%s[%d]" % (field, i)) for i, v in enumerate(row))
+-
+-
+-def positive_dimensions(values: Sequence[Any], field: str) -> tuple:
+-    out = finite_tuple(values, 3, field)
+-    for i, v in enumerate(out):
+-        if v <= 0.0:
+-            raise ContractViolation(
+-                "%s[%d]: non-positive dimension (%r)" % (field, i, v))
+-    return out
+-
+-
+-def unit_quaternion(quat: Sequence[Any], field: str) -> tuple:
+-    """Unit quaternion as xyzw tuple; sign is a representation choice."""
+-    q = finite_tuple(quat, 4, field)
+-    norm = math.sqrt(sum(v * v for v in q))
+-    if not math.isfinite(norm) or norm == 0.0:
+-        raise ContractViolation("%s: zero quaternion" % field)
+-    if abs(norm - 1.0) > 1e-9:
+-        raise ContractViolation("%s: not unit (norm=%.12f)" % (field, norm))
+-    return q
+-
+-
+-def nonempty_str(value: Any, field: str) -> str:
+-    out = str(value)
+-    if not out.strip():
+-        raise ContractViolation("%s: empty string" % field)
+-    return out
+-
+-
+-def stamp_ns(value: Any, field: str) -> int:
+-    """Non-negative integer nanosecond stamp."""
+-    if isinstance(value, bool) or not isinstance(value, int):
+-        raise ContractViolation("%s: integer nanoseconds required (%r)" % (field, value))
+-    if value < 0:
+-        raise ContractViolation("%s: negative stamp (%r)" % (field, value))
+-    return value
+-
+-
+-def digest_str(value: Any, field: str) -> str:
+-    """Lowercase hex sha256 (64 chars) or a short stable symbolic id."""
+-    out = nonempty_str(value, field)
+-    return out
+-
+-
+-def require_mapping(value: Any, field: str) -> Mapping:
+-    if not isinstance(value, Mapping):
+-        raise ContractViolation("%s: mapping required (%r)" % (field, value))
+-    return value
+-
+-
+-def digest_of(*parts: Any) -> str:
+-    """Deterministic sha256 over the given scalar parts (repr-stable)."""
+-    import hashlib
+-    hasher = hashlib.sha256()
+-    for part in parts:
+-        hasher.update(repr(part).encode("utf-8"))
+-        hasher.update(b"\x00")
+-    return hasher.hexdigest()
++"""Compatibility import; canonical geometry lives below both consumers."""
++from luggage_description.payload_geometry._base import (
++    ContractViolation, finite, finite_tuple, positive_dimensions, unit_quaternion, nonempty_str, stamp_ns, digest_str, require_mapping, digest_of,
++)
+diff --git a/src/luggage_planning/luggage_planning/planning_contract/attachment.py b/src/luggage_planning/luggage_planning/planning_contract/attachment.py
+index 9e024a32..bfd9af85 100644
+--- a/src/luggage_planning/luggage_planning/planning_contract/attachment.py
++++ b/src/luggage_planning/luggage_planning/planning_contract/attachment.py
+@@ -346,60 +346,9 @@ class TargetResolutionFailure:
+ 
+ # -- pure quaternion helpers (xyzw) -------------------------------------
+ 
+-def _q_mul(a: Sequence[float], b: Sequence[float]) -> Tuple[float, float, float, float]:
+-    ax, ay, az, aw = a
+-    bx, by, bz, bw = b
+-    return (
+-        aw * bx + ax * bw + ay * bz - az * by,
+-        aw * by - ax * bz + ay * bw + az * bx,
+-        aw * bz + ax * by - ay * bx + az * bw,
+-        aw * bw - ax * bx - ay * by - az * bz,
+-    )
+-
+-
+-def _q_conj(q: Sequence[float]) -> Tuple[float, float, float, float]:
+-    x, y, z, w = q
+-    return (-x, -y, -z, w)
+-
+-
+-def _q_normalize(q: Sequence[float]) -> Tuple[float, float, float, float]:
+-    norm = math.sqrt(sum(v * v for v in q))
+-    if norm == 0.0 or not math.isfinite(norm):
+-        raise ContractViolation("quaternion: zero/non-finite norm")
+-    return tuple(v / norm for v in q)  # type: ignore[return-value]
+-
+-
+-def rotate_vector(q_xyzw: Sequence[float], v: Sequence[float]) -> Tuple[float, float, float]:
+-    """Rotate ``v`` by unit quaternion ``q_xyzw``."""
+-    qv = _q_mul(_q_mul(tuple(q_xyzw), (v[0], v[1], v[2], 0.0)), _q_conj(tuple(q_xyzw)))
+-    return (qv[0], qv[1], qv[2])
+-
+-
+-def compose_transform(
+-    t1: Sequence[float], q1: Sequence[float], t2: Sequence[float], q2: Sequence[float]
+-) -> Tuple[Tuple[float, float, float], Tuple[float, float, float, float]]:
+-    """(t1, q1) then (t2, q2): world <- a <- b composition."""
+-    q = _q_normalize(_q_mul(tuple(q1), tuple(q2)))
+-    rotated = rotate_vector(q1, t2)
+-    t = (t1[0] + rotated[0], t1[1] + rotated[1], t1[2] + rotated[2])
+-    return t, q  # type: ignore[return-value]
+-
+-
+-def invert_transform(
+-    t: Sequence[float], q: Sequence[float]
+-) -> Tuple[Tuple[float, float, float], Tuple[float, float, float, float]]:
+-    """Inverse rigid transform: b <- a from a <- b."""
+-    qi = _q_conj(_q_normalize(tuple(q)))
+-    ti = rotate_vector(qi, (-t[0], -t[1], -t[2]))
+-    return ti, qi
+-
+-
+-def transform_point(
+-    t: Sequence[float], q: Sequence[float], p: Sequence[float]
+-) -> Tuple[float, float, float]:
+-    """Map point ``p`` (b coords) into a coords through T_a_b = (t, q)."""
+-    r = rotate_vector(q, p)
+-    return (t[0] + r[0], t[1] + r[1], t[2] + r[2])
++from luggage_description.payload_geometry.transforms import (
++    _q_mul, _q_conj, _q_normalize, rotate_vector, compose_transform, invert_transform, transform_point,
++)
+ 
+ 
+ def quaternion_angle_between(
+diff --git a/src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py b/src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py
+index 0597a8ae..106755cd 100644
+--- a/src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py
++++ b/src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py
+@@ -1,74 +1,4 @@
+-"""Attachment-owned immutable geometry shared by capacity and motion consumers.
+-
+-Only ``freeze_geometry`` applies uncertainty. Consumers transform the frozen
+-geometry; they never pass conservative dimensions back into the constructor.
+-All transforms map the named child frame into its parent frame.
+-"""
+-from dataclasses import dataclass
+-
+-from ._base import ContractViolation, digest_of, finite_tuple, positive_dimensions, unit_quaternion
+-from .attachment import compose_transform, invert_transform
+-from .payload_envelope import PayloadEnvelope, build_envelope
+-
+-
+-@dataclass(frozen=True)
+-class AttachmentGeometry:
+-    measured_dimensions_wdh: tuple
+-    t_tool_box_translation: tuple
+-    t_tool_box_quaternion_xyzw: tuple
+-    conservative: PayloadEnvelope
+-
+-    def __post_init__(self):
+-        for name, value in (
+-                ('measured_dimensions_wdh', positive_dimensions(self.measured_dimensions_wdh, 'measured_dimensions')),
+-                ('t_tool_box_translation', finite_tuple(self.t_tool_box_translation, 3, 'tool_box_translation')),
+-                ('t_tool_box_quaternion_xyzw', unit_quaternion(self.t_tool_box_quaternion_xyzw, 'tool_box_quaternion'))):
+-            object.__setattr__(self, name, value)
+-        expected = digest_of(self.measured_dimensions_wdh, self.t_tool_box_translation,
+-                             self.t_tool_box_quaternion_xyzw)
+-        if self.conservative.nominal_digest != expected:
+-            raise ContractViolation('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+-
+-    def to_dict(self):
+-        return dict(measured_dimensions_wdh=self.measured_dimensions_wdh,
+-                    t_tool_box_translation=self.t_tool_box_translation,
+-                    t_tool_box_quaternion_xyzw=self.t_tool_box_quaternion_xyzw,
+-                    conservative=self.conservative.to_dict(), digest=self.digest())
+-
+-    def digest(self):
+-        return digest_of('attachment-geometry-v1', self.measured_dimensions_wdh,
+-                         self.t_tool_box_translation,
+-                         self.t_tool_box_quaternion_xyzw,
+-                         self.conservative.digest())
+-
+-    def conservative_pose_at_box(self, position, quaternion):
+-        """Return envelope pose in the frame containing the nominal box pose."""
+-        box_tool = invert_transform(self.t_tool_box_translation,
+-                                    self.t_tool_box_quaternion_xyzw)
+-        frame_tool = compose_transform(position, quaternion, *box_tool)
+-        return compose_transform(*frame_tool,
+-                                 self.conservative.t_tcp_box_translation,
+-                                 self.conservative.t_tcp_box_quaternion_xyzw)
+-
+-    def box_pose_at_conservative(self, position, quaternion):
+-        """Convert a solver's conservative-box target to the measured-box target.
+-
+-        In particular, downward-only height growth shifts the envelope centre;
+-        treating that centre as the nominal centre would move the contact face.
+-        """
+-        envelope_tool = invert_transform(
+-            self.conservative.t_tcp_box_translation,
+-            self.conservative.t_tcp_box_quaternion_xyzw)
+-        frame_tool = compose_transform(position, quaternion, *envelope_tool)
+-        return compose_transform(*frame_tool, self.t_tool_box_translation,
+-                                 self.t_tool_box_quaternion_xyzw)
+-
+-
+-def freeze_geometry(measured_dimensions, tool_box_translation,
+-                    tool_box_quaternion, limits):
+-    """Snapshot measured input once and construct its conservative geometry."""
+-    dimensions = positive_dimensions(measured_dimensions, 'measured_dimensions')
+-    translation = finite_tuple(tool_box_translation, 3, 'tool_box_translation')
+-    quaternion = unit_quaternion(tool_box_quaternion, 'tool_box_quaternion')
+-    conservative = build_envelope(dimensions, translation, quaternion, limits)
+-    return AttachmentGeometry(dimensions, translation, quaternion, conservative)
++"""Compatibility import; canonical geometry lives below both consumers."""
++from luggage_description.payload_geometry.attachment_geometry import (
++    AttachmentGeometry, freeze_geometry,
++)
+diff --git a/src/luggage_planning/luggage_planning/planning_contract/payload_envelope.py b/src/luggage_planning/luggage_planning/planning_contract/payload_envelope.py
+index 76fd11ec..ea44663d 100644
+--- a/src/luggage_planning/luggage_planning/planning_contract/payload_envelope.py
++++ b/src/luggage_planning/luggage_planning/planning_contract/payload_envelope.py
+@@ -1,142 +1,4 @@
+-"""Continuous suction-pivot yaw envelope; no sensor, ROS or truth inputs.
+-
+-For a corner (x,y,z), rotating about tool Z gives
+-x'=x*cos(a)-y*sin(a), y'=x*sin(a)+y*cos(a). Each component's
+-extrema occur at interval endpoints or derivative zeros. A linear functional
+-of a cuboid attains its extrema at a corner, so enumerating these critical
+-angles for every expanded corner encloses the entire continuous family.
+-Translation uncertainty is added afterwards in tool axes (Minkowski sum).
+-For nonparallel box/contact axes, height and away-position allowances extend
+-both ways: a fitted normal alone does not identify a one-sided contact plane.
+-This enclosure does not certify contact quality or suction support.
+-"""
+-from dataclasses import dataclass, asdict
+-from itertools import product
+-import math
+-
+-from ._base import ContractViolation, digest_of, finite_tuple, positive_dimensions, unit_quaternion
+-
+-
+-@dataclass(frozen=True)
+-class EnvelopeLimits:
+-    yaw_half_range_deg: float
+-    size_growth_fraction_wdh: tuple
+-    position_half_range_tool_xy_m: tuple
+-    away_from_contact_position_error_m: float
+-
+-    def __post_init__(self):
+-        yaw = self.yaw_half_range_deg
+-        if isinstance(yaw, bool) or not isinstance(yaw, (int, float)) or not math.isfinite(yaw) or not 0 <= yaw <= 180:
+-            raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: yaw must be in [0,180] degrees')
+-        object.__setattr__(self, 'yaw_half_range_deg', float(yaw))
+-        for name, length in (('size_growth_fraction_wdh', 3),
+-                             ('position_half_range_tool_xy_m', 2)):
+-            raw = getattr(self, name)
+-            if not isinstance(raw, (list, tuple)) or len(raw) != length or any(
+-                    isinstance(v, bool) or not isinstance(v, (int, float)) for v in raw):
+-                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: %d numeric values required for %s' % (length, name))
+-            values = finite_tuple(raw, length, name)
+-            if any(v < 0 for v in values):
+-                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: negative margin')
+-            if name == 'size_growth_fraction_wdh' and any(v > 1 for v in values):
+-                raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: size growth fraction exceeds 1')
+-            object.__setattr__(self, name, values)
+-        error = self.away_from_contact_position_error_m
+-        if isinstance(error, bool) or not isinstance(error, (int, float)) or not math.isfinite(error) or error < 0:
+-            raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: invalid away-from-contact position error')
+-        object.__setattr__(self, 'away_from_contact_position_error_m', float(error))
+-
+-
+-@dataclass(frozen=True)
+-class PayloadEnvelope:
+-    dimensions_wdh: tuple
+-    t_tcp_box_translation: tuple
+-    t_tcp_box_quaternion_xyzw: tuple
+-    limits: EnvelopeLimits
+-    nominal_digest: str
+-
+-    def to_dict(self):
+-        return asdict(self)
+-
+-    def digest(self):
+-        return digest_of('tool-pivot-yaw-envelope-v1', self.to_dict())
+-
+-
+-def sinusoid_bounds(a, b, lower, upper):
+-    """Exact candidate extrema of a*cos(theta)+b*sin(theta)."""
+-    angles = [lower, upper]
+-    phase = math.atan2(b, a)
+-    first = math.ceil((lower - phase) / math.pi)
+-    last = math.floor((upper - phase) / math.pi)
+-    angles.extend(phase + k * math.pi for k in range(first, last + 1))
+-    values = [a * math.cos(t) + b * math.sin(t) for t in angles]
+-    return min(values), max(values)
+-
+-
+-def build_envelope(dimensions, translation, quaternion, limits):
+-    from .attachment import rotate_vector, transform_point
+-
+-    dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
+-    translation = finite_tuple(translation, 3, 't_tool_box.translation')
+-    quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+-    axis = rotate_vector(quaternion, (0., 0., 1.))
+-    # Retain the existing numerical parallelism tolerance, not a physical
+-    # acceptance angle. Surface-quality gates own admissible contact normals.
+-    parallel_axes = math.hypot(axis[0], axis[1]) <= 1e-9
+-    radius = math.radians(limits.yaw_half_range_deg)
+-    growth = limits.size_growth_fraction_wdh
+-    half_xy = [dimensions[i] * (1 + growth[i]) / 2 for i in range(2)]
+-    z_low, z_high = -dimensions[2] / 2, dimensions[2] / 2
+-    away_tool_sign = None
+-    if parallel_axes:
+-        z_faces = [transform_point(translation, quaternion,
+-                   (0., 0., sign * dimensions[2] / 2))[2] for sign in (-1, 1)]
+-        # Existing parallel contact construction and archive identity remain
+-        # unchanged, including its measured face-plane arithmetic tolerance.
+-        z_faces = [0. if abs(value) <= 1e-6 else value for value in z_faces]
+-        if (z_faces[0] * z_faces[1] < 0 or
+-                abs(abs(z_faces[0]) - abs(z_faces[1])) <= 1e-9):
+-            raise ContractViolation('PAYLOAD_ENVELOPE_CONTACT_FACE_AMBIGUOUS: cannot identify face away from suction origin')
+-        away_face_index = 0 if abs(z_faces[0]) > abs(z_faces[1]) else 1
+-        near_face_index = 1 - away_face_index
+-        away_local_sign = -1 if away_face_index == 0 else 1
+-        away_tool_sign = (-1 if z_faces[away_face_index] < z_faces[near_face_index] else 1)
+-    else:
+-        # A tilted top may cross tool Z=0. Face-centre distances in tool Z
+-        # cannot identify the contact side for an eccentric grasp. Enclose
+-        # either one-sided growth without inventing a face/angle prior.
+-        away_local_sign = None
+-    if away_local_sign is None or away_local_sign < 0:
+-        z_low -= dimensions[2] * growth[2]
+-    if away_local_sign is None or away_local_sign > 0:
+-        z_high += dimensions[2] * growth[2]
+-    low, high = [math.inf] * 3, [-math.inf] * 3
+-    for sx, sy, z in product((-1, 1), (-1, 1), (z_low, z_high)):
+-        corner = (sx * half_xy[0], sy * half_xy[1], z)
+-        x, y, z = transform_point(translation, quaternion, corner)
+-        bounds = (sinusoid_bounds(x, -y, -radius, radius),
+-                  sinusoid_bounds(y, x, -radius, radius), (z, z))
+-        for i, (lo, hi) in enumerate(bounds):
+-            low[i] = min(low[i], lo)
+-            high[i] = max(high[i], hi)
+-    # Outward arithmetic allowance, not a physical uncertainty margin.
+-    for i, margin in enumerate(limits.position_half_range_tool_xy_m):
+-        low[i] -= margin + 1e-12
+-        high[i] += margin + 1e-12
+-    if away_tool_sign is None or away_tool_sign < 0:
+-        low[2] -= limits.away_from_contact_position_error_m + 1e-12
+-    if away_tool_sign is None or away_tool_sign > 0:
+-        high[2] += limits.away_from_contact_position_error_m + 1e-12
+-    return PayloadEnvelope(
+-        tuple(hi - lo for lo, hi in zip(low, high)),
+-        tuple((hi + lo) / 2 for lo, hi in zip(low, high)),
+-        # Tool-aligned cuboid; +Z stays in the nominal box-Z hemisphere.
+-        # With tilt this is not the nominal box orientation. Consumers must
+-        # transform its full pose, including when converting solver targets.
+-        ((0., 0., 0., 1.) if axis[2] > 0 else (1., 0., 0., 0.)), limits,
+-        digest_of(dimensions, translation, quaternion))
+-
+-
+-def collision_payload(attachment):
+-    """Geometry view only. Never substitute this for nominal target synthesis."""
+-    return getattr(attachment, 'collision_envelope', None) or attachment
++"""Compatibility import; canonical geometry lives below both consumers."""
++from luggage_description.payload_geometry.payload_envelope import (
++    EnvelopeLimits, PayloadEnvelope, sinusoid_bounds, build_envelope, collision_payload,
++)
+diff --git a/src/luggage_planning/test/test_bound_placement_geometry.py b/src/luggage_planning/test/test_bound_placement_geometry.py
+new file mode 100644
+index 00000000..281eab2c
+--- /dev/null
++++ b/src/luggage_planning/test/test_bound_placement_geometry.py
+@@ -0,0 +1,75 @@
++"""Independent geometry expectations across full contact transforms and phases."""
++import itertools
++import math
++
++import numpy as np
++import pytest
++
++from luggage_planning.attachment.placement_geometry import placement_geometry
++from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
++from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
++from luggage_packing.placement_geometry import box_corners, rotation
++from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
++from luggage_packing.selected_pose_admission import SelectedPoseAdmission
++from luggage_planning.placement_prior.requests import _placement_surface
++from test_placement_prior_requests import confirmed_grid, confirmed_volume
++
++
++@pytest.mark.parametrize('offset,tilt,heading',itertools.product((0.,.025),(0.,.02),range(4)))
++def test_owner_and_packing_full_transform_vertices_agree(offset,tilt,heading):
++    geometry = freeze_geometry((.2,.1,.2),(offset,0.,.1),
++        (math.cos(tilt/2),0.,math.sin(tilt/2),0.),EnvelopeLimits(5.,(.1,.1,.1),(0.,0.),.005))
++    view = placement_geometry(geometry)
++    yaw = heading*math.pi/2
++    q=(0.,0.,math.sin(yaw/2),math.cos(yaw/2))
++    center=(.02,-.03,.35)
++    actual,axes=view.at_release(center,q,.05)
++    expected,quat=geometry.conservative_pose_at_box((.02,-.03,.40),q)
++    assert view.geometry_digest==geometry.digest()
++    assert np.max(np.abs(box_corners(actual,view.conservative_dimensions_wdh,axes)-
++        box_corners(expected,geometry.conservative.dimensions_wdh,rotation(quat))))<=1e-9
++
++
++def admission(*, growth=.1, occupied=False):
++    volume=confirmed_volume()
++    if occupied:
++        states=np.frombuffer(volume.states,dtype=np.uint8).copy().reshape(10,10,10)
++        states[1:4,4:6,6]=2
++        volume.states=states.tobytes()
++    geometry=freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),
++        EnvelopeLimits(0.,(growth,growth,growth),(0.,0.),.005))
++    surface,_=_placement_surface(confirmed_grid())
++    return SelectedPoseAdmission(surface,geometry.measured_dimensions_wdh,
++        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
++        geometry=placement_geometry(geometry),release_gap_m=.05,params={'hull_margin':0.}),geometry
++
++
++def test_release_enclosure_rejects_hull_without_enlarging_support():
++    check,geometry=admission()
++    # Nominal x reaches .5 exactly, whereas grown enclosure crosses the wall.
++    candidate=check.candidate((.4,0.,.35),0.)
++    assert check(candidate)=='release_envelope_outside_hull'
++    safe=check.candidate((0.,0.,.35),0.)
++    assert check(safe) is None
++    detail=check.explain(safe)
++    assert detail['geometry_digest']==geometry.digest()
++    assert detail['bottom_z_floor_relative_container_m']==pytest.approx(0.)
++
++
++def test_oriented_voxels_do_not_reject_only_aabb_corner_overlap():
++    volume=confirmed_volume()
++    states=np.frombuffer(volume.states,dtype=np.uint8).copy().reshape(10,10,10)
++    states[2,3,6]=2
++    volume.states=states.tobytes()
++    check=KnownFreeVolume(evidence_from_volume(volume))
++    axes=rotation((0.,0.,math.sin(math.pi/8),math.cos(math.pi/8)))
++    assert check.oriented_box((0.,0.,.5),(.5,.04,.08),axes) is None
++    assert check.oriented_box((.15,-.15,.5),(.5,.04,.08),axes)=='volume_occupied'
++
++
++def test_unknown_and_inactive_cells_remain_obstacles_for_release():
++    volume=confirmed_volume()
++    volume.states=bytes([0])*len(volume.states)
++    query=KnownFreeVolume(evidence_from_volume(volume))
++    assert query.oriented_box((0.,0.,.5),(.2,.1,.2),np.eye(3))=='volume_unknown'
++    assert query.oriented_box((.6,0.,.5),(.2,.1,.2),np.eye(3))=='volume_evidence_unavailable'

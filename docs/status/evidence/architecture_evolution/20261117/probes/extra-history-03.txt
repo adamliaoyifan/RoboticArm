@@ -1,0 +1,8 @@
+299bd2b67a2c90e8a99b7ed857432a31540f4149 2026-11-16T19:02:03+08:00 refactor: isolate phased pickup planning and gate legacy motion explicitly
+b96a0d230bc82bd00190d5390ef660737a0eff46 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
+e9e7cb9e6c7f48040bd79a25140d67f89c526edb 2026-11-12T21:00:12+08:00 refactor(planning): group whole-operation prior routing and atlas modules
+8ae8bd395298338f1bb776752848a481fcc98320 2026-10-16T19:51:52+08:00 Carry measured suction candidate through typed pick route generation
+42f80e39dbda3984a4a3018ee08497bce43cdd84 2026-10-07T09:21:58+08:00 Certify pick legs against world-frame occupancy columns.
+4e3132cc670f8c895e73441f1cac14f863fac014 2026-10-04T16:45:19+08:00 st09-i G2: freeze the single-box candidate Run18 passed
+e15c726b5925131f220b73e78379c9219ed5eb27 2026-10-03T21:46:44+08:00 S5.7-6: per-leg admission load-state scope, named supersede, budget timings
+13cf971587fb05040e8e9ebbbee222fdaa7df586 2026-10-03T20:40:19+08:00 S5.7-4: explicit UNLOADED admission, ObservationPolicy, PlanObservationRouteV2, pick certification

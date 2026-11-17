@@ -1,0 +1,25 @@
+scripts/production/check_install.py:37:    'luggage_planning.joint_operation.aperture_tool_geometry',
+scripts/production/module_layout.py:12:    path = Path(root)/'src/luggage_planning/config/python_module_layout.json'
+scripts/production/test_module_layout.py:18:    (config/'python_module_layout.json').write_text(json.dumps(record))
+scripts/production/test_module_layout.py:56:    (config/'python_module_layout.json').write_text(json.dumps({
+scripts/st09_i/gold656_cert_compare.py:41:    "ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1",
+scripts/st09_i/probe_opening_certify.py:36:    "ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1",
+scripts/st09_i/witness_select_replay.py:50:    "ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1",
+src/luggage_packing/test/test_frame_migration_placement.py:66:from luggage_planning.adapters.frame_message_adapters import (
+src/luggage_perception/scripts/cargo_volume_mapper_node.py:84:from luggage_perception.frame_message_adapters import measured_surface_to_message
+src/luggage_perception/scripts/luggage_detector_node.py:64:from luggage_perception.frame_message_adapters import (
+src/luggage_planning/test/test_frame_migration_messages.py:31:from luggage_planning.adapters.frame_message_adapters import (
+src/luggage_planning/test/test_frame_migration_messages.py:36:from luggage_perception.frame_message_adapters import (
+src/luggage_perception/test/test_frame_migration_perception.py:31:from luggage_perception.frame_message_adapters import (
+src/luggage_planning/test/test_ik_diagnostics.py:10:from luggage_planning.capture.ik_diagnostics import EVENT_PREFIX, format_event
+src/luggage_planning/test/test_layout_atlas.py:12:import luggage_planning.atlas.layout as la  # noqa: E402
+src/luggage_planning/test/test_frame_migration_pick.py:31:from luggage_perception.frame_message_adapters import (
+src/luggage_perception/test/occ_query_placement_runtime.py:107:    from luggage_perception.frame_message_adapters import measured_surface_to_message
+src/luggage_perception/test/test_frame_migration_map.py:28:from luggage_perception.frame_message_adapters import (
+src/luggage_planning/test/test_retreat_continuation.py:3:from luggage_planning.routing.retreat_continuation import refine_retreat
+src/luggage_perception/luggage_perception/frame_boundary_records.py:6:``frame_message_adapters``). They never publish, look up TF, invent stamps
+src/luggage_planning/config/python_module_layout.json:5:    "luggage_planning.aperture_tool_geometry": "luggage_planning.joint_operation.aperture_tool_geometry",
+src/luggage_planning/config/python_module_layout.json:40:    "luggage_planning.layout_atlas": "luggage_planning.atlas.layout",
+src/luggage_planning/config/python_module_layout.json:42:    "luggage_planning.placement_corridor_supergraph": "luggage_planning.routing.corridor_supergraph",
+src/luggage_planning/config/python_module_layout.json:69:    "luggage_planning.retreat_continuation": "luggage_planning.routing.retreat_continuation",
+src/luggage_planning/luggage_planning/routing/corridor_supergraph.py:1012:        "placement_corridor_supergraph_g1"

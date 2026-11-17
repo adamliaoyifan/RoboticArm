@@ -1,0 +1,4 @@
+c172052a1e58c0d1d67e14273d2cec7106c857ce 2026-10-04T10:44:47+08:00 st09-i G2: set the sim pickup platform to 0.66 m
+b269fc797dbceeaa1ec4e3fa0edbe5b0bd4654aa 2026-10-04T08:56:31+08:00 st09-i G2: spawn the pickup box on the ground plane
+4da9b68047b2fbc2175c11743bf5cd18f62b1fc8 2026-09-29T17:26:57+08:00 wip: snapshot scoped frame migration feature dependencies for ST01
+abdf8811f7b781e078d46b107b67a28ec5e956a9 2026-09-04T11:06:17+08:00 Initial workspace baseline

@@ -1,0 +1,21 @@
+src/luggage_msgs/CMakeLists.txt:106:  "msg/LoadTaskStatus.msg"
+src/luggage_msgs/CMakeLists.txt:109:  "msg/OperatorPrompt.msg"
+src/luggage_msgs/CMakeLists.txt:133:  "srv/EvaluateCargoViews.srv"
+src/luggage_msgs/CMakeLists.txt:134:  "srv/OrchestratorStep.srv"
+src/luggage_msgs/CMakeLists.txt:142:  "action/PlanNextCargoView.action"
+src/luggage_planning/test/test_sim_r1_contracts.py:8:from luggage_planning.contracts.exploration_contracts import (
+src/luggage_planning/test/test_sim_r1_contracts.py:17:from luggage_planning.contracts.orchestration_contracts import (
+src/luggage_planning/test/test_sim_r1_contracts.py:94:                    from luggage_planning.contracts.orchestration_contracts import OperatorEvent
+src/luggage_planning/test/test_sim_r1_contracts.py:127:        prompt = next(effect for effect in waiting.effects if effect.name == "OperatorPrompt")
+src/luggage_planning/test/test_sim_r1_contracts.py:226:            any(effect.name == "OperatorPrompt" for effect in returned.effects)
+src/luggage_planning/test/test_sim_r1_contracts.py:231:        self.assertFalse(any(effect.name == "OperatorPrompt" for effect in stale.effects))
+src/luggage_planning/test/test_sim_r1_contracts.py:235:        self.assertTrue(any(effect.name == "OperatorPrompt" for effect in waiting.effects))
+src/luggage_planning/test/test_sim_r1_contracts.py:255:        self.assertFalse(any(effect.name == "OperatorPrompt" for effect in observe.effects))
+src/luggage_planning/test/test_sim_r1_contracts.py:305:    def test_exploration_contracts_are_plain_and_immutable(self):
+src/luggage_planning/test/test_sim_r1_contracts.py:426:            "luggage_planning.contracts.exploration_contracts",
+src/luggage_planning/test/test_sim_r1_contracts.py:427:            "luggage_planning.contracts.orchestration_contracts",
+src/luggage_planning/luggage_planning/pick/suction_retry_contracts.py:716:# --- frozen mapping helpers (same contract as orchestration_contracts) ------
+src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py:355:        next_state, view_effect = _begin_action(base_state, "PlanNextCargoView")
+src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py:364:    if state == OrchestratorState.EXPLORE_CONTAINER and operation_name == "PlanNextCargoView":
+src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py:650:                "OperatorPrompt",
+src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py:702:    return Effect(EffectType.PUBLISH_STATUS, "LoadTaskStatus", payload=status)

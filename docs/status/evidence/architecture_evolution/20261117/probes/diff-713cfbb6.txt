@@ -1,0 +1,1213 @@
+commit 713cfbb6715073d81c2fc6cf22f7ec35ffc6a123
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Fri Sep 4 20:18:18 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Fri Sep 4 20:20:55 2026 +0800
+
+    Fix SIM-R1 contract rework findings
+
+diff --git a/src/luggage_planning/luggage_planning/exploration_contracts.py b/src/luggage_planning/luggage_planning/exploration_contracts.py
+index 9eab7fb5..d8a3d3ac 100644
+--- a/src/luggage_planning/luggage_planning/exploration_contracts.py
++++ b/src/luggage_planning/luggage_planning/exploration_contracts.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import math
+ from dataclasses import dataclass, field
+ from enum import Enum
+ from typing import Dict, Iterable, Mapping, Optional, Protocol, Tuple
+@@ -12,6 +13,10 @@ PlainValue = object
+ FrozenItems = Tuple[Tuple[str, PlainValue], ...]
+ 
+ 
++class _FrozenMapping(tuple):
++    pass
++
++
+ class ViewOutcomeStatus(str, Enum):
+     ACCEPTED = "accepted"
+     REJECTED = "rejected"
+@@ -19,14 +24,77 @@ class ViewOutcomeStatus(str, Enum):
+     INTEGRATED = "integrated"
+ 
+ 
++def _freeze_plain(value: PlainValue) -> PlainValue:
++    if value is None or isinstance(value, (str, bool)):
++        return value
++    if isinstance(value, int) and not isinstance(value, bool):
++        return value
++    if isinstance(value, float):
++        if not math.isfinite(value):
++            raise ValueError("plain float values must be finite")
++        return value
++    if isinstance(value, Mapping):
++        return _freeze_mapping(value)
++    if isinstance(value, (list, tuple)):
++        return tuple(_freeze_plain(item) for item in value)
++    raise TypeError("unsupported plain value type: %s" % type(value).__name__)
++
++
++def _plain_value(value: PlainValue) -> PlainValue:
++    if isinstance(value, _FrozenMapping):
++        return _plain_mapping(value)
++    if isinstance(value, tuple):
++        return [_plain_value(item) for item in value]
++    return value
++
++
+ def _freeze_mapping(values: Optional[Mapping[str, PlainValue]]) -> FrozenItems:
+     if not values:
+         return ()
+-    return tuple(sorted((str(key), value) for key, value in values.items()))
++    frozen = []
++    for key, value in values.items():
++        if not isinstance(key, str):
++            raise TypeError("plain mapping keys must be strings")
++        frozen.append((key, _freeze_plain(value)))
++    return _FrozenMapping(sorted(frozen))
+ 
+ 
+ def _plain_mapping(values: FrozenItems) -> Dict[str, PlainValue]:
+-    return {key: value for key, value in values}
++    return {key: _plain_value(value) for key, value in values}
++
++
++@dataclass(frozen=True, order=True)
++class AcquisitionStamp:
++    """Exact ROS Time-compatible acquisition stamp."""
++
++    sec: int
++    nanosec: int
++
++    def __post_init__(self) -> None:
++        if (
++            not isinstance(self.sec, int)
++            or isinstance(self.sec, bool)
++            or not isinstance(self.nanosec, int)
++            or isinstance(self.nanosec, bool)
++        ):
++            raise TypeError("acquisition stamp sec/nanosec must be integers")
++        if self.sec < 0:
++            raise ValueError("acquisition stamp sec must be non-negative")
++        if self.nanosec < 0 or self.nanosec > 999_999_999:
++            raise ValueError("acquisition stamp nanosec out of range")
++
++    @classmethod
++    def coerce(cls, value: PlainValue) -> "AcquisitionStamp":
++        if isinstance(value, cls):
++            return value
++        if isinstance(value, Mapping):
++            return cls(sec=value["sec"], nanosec=value["nanosec"])
++        if isinstance(value, tuple) and len(value) == 2:
++            return cls(sec=value[0], nanosec=value[1])
++        raise TypeError("acquisition stamp must be AcquisitionStamp, mapping, or tuple")
++
++    def to_dict(self) -> Dict[str, int]:
++        return {"sec": self.sec, "nanosec": self.nanosec}
+ 
+ 
+ @dataclass(frozen=True)
+@@ -66,8 +134,8 @@ class ExplorationContext:
+ class ExplorationSnapshot:
+     """Immutable online map/view snapshot supplied to a policy."""
+ 
+-    acquisition_stamp_start: float
+-    acquisition_stamp_end: float
++    acquisition_stamp_start: AcquisitionStamp
++    acquisition_stamp_end: AcquisitionStamp
+     map_revision: int
+     occupancy_summary: Mapping[str, PlainValue]
+     visibility_summary: Mapping[str, PlainValue]
+@@ -77,6 +145,16 @@ class ExplorationSnapshot:
+     schema_version: int = SCHEMA_VERSION
+ 
+     def __post_init__(self) -> None:
++        object.__setattr__(
++            self,
++            "acquisition_stamp_start",
++            AcquisitionStamp.coerce(self.acquisition_stamp_start),
++        )
++        object.__setattr__(
++            self,
++            "acquisition_stamp_end",
++            AcquisitionStamp.coerce(self.acquisition_stamp_end),
++        )
+         object.__setattr__(
+             self, "occupancy_summary", _freeze_mapping(self.occupancy_summary)
+         )
+@@ -94,8 +172,8 @@ class ExplorationSnapshot:
+     def to_dict(self) -> Dict[str, PlainValue]:
+         return {
+             "schema_version": self.schema_version,
+-            "acquisition_stamp_start": self.acquisition_stamp_start,
+-            "acquisition_stamp_end": self.acquisition_stamp_end,
++            "acquisition_stamp_start": self.acquisition_stamp_start.to_dict(),
++            "acquisition_stamp_end": self.acquisition_stamp_end.to_dict(),
+             "map_revision": self.map_revision,
+             "occupancy_summary": _plain_mapping(self.occupancy_summary),
+             "visibility_summary": _plain_mapping(self.visibility_summary),
+@@ -119,6 +197,11 @@ class CandidateView:
+     def __post_init__(self) -> None:
+         object.__setattr__(self, "position_xyz", tuple(self.position_xyz))
+         object.__setattr__(self, "orientation_xyzw", tuple(self.orientation_xyzw))
++        if len(self.position_xyz) != 3 or len(self.orientation_xyzw) != 4:
++            raise ValueError("candidate pose must have 3 position and 4 orientation values")
++        for value in self.position_xyz + self.orientation_xyzw + (self.score,):
++            if not isinstance(value, (int, float)) or not math.isfinite(float(value)):
++                raise ValueError("candidate numeric values must be finite")
+         object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+ 
+     def to_dict(self) -> Dict[str, PlainValue]:
+@@ -145,7 +228,10 @@ class PolicyProposal:
+     schema_version: int = SCHEMA_VERSION
+ 
+     def __post_init__(self) -> None:
+-        object.__setattr__(self, "candidates", tuple(self.candidates))
++        candidates = tuple(self.candidates)
++        if not all(isinstance(candidate, CandidateView) for candidate in candidates):
++            raise TypeError("policy proposal candidates must be CandidateView values")
++        object.__setattr__(self, "candidates", candidates)
+         object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+ 
+     def to_dict(self) -> Dict[str, PlainValue]:
+@@ -167,13 +253,18 @@ class ViewOutcome:
+     status: ViewOutcomeStatus
+     reason_code: str
+     candidate_id: str = ""
+-    acquisition_stamp: float = 0.0
++    acquisition_stamp: AcquisitionStamp = field(
++        default_factory=lambda: AcquisitionStamp(0, 0)
++    )
+     prior_map_revision: int = -1
+     resulting_map_revision: int = -1
+     diagnostics: Mapping[str, PlainValue] = field(default_factory=dict)
+     schema_version: int = SCHEMA_VERSION
+ 
+     def __post_init__(self) -> None:
++        object.__setattr__(
++            self, "acquisition_stamp", AcquisitionStamp.coerce(self.acquisition_stamp)
++        )
+         object.__setattr__(self, "diagnostics", _freeze_mapping(self.diagnostics))
+ 
+     def to_dict(self) -> Dict[str, PlainValue]:
+@@ -182,7 +273,7 @@ class ViewOutcome:
+             "status": self.status.value,
+             "reason_code": self.reason_code,
+             "candidate_id": self.candidate_id,
+-            "acquisition_stamp": self.acquisition_stamp,
++            "acquisition_stamp": self.acquisition_stamp.to_dict(),
+             "prior_map_revision": self.prior_map_revision,
+             "resulting_map_revision": self.resulting_map_revision,
+             "diagnostics": _plain_mapping(self.diagnostics),
+diff --git a/src/luggage_planning/luggage_planning/orchestration_contracts.py b/src/luggage_planning/luggage_planning/orchestration_contracts.py
+index 8491532a..15697b54 100644
+--- a/src/luggage_planning/luggage_planning/orchestration_contracts.py
++++ b/src/luggage_planning/luggage_planning/orchestration_contracts.py
+@@ -6,6 +6,8 @@ ROS, sleeps, reads configuration, looks up TF, or executes motion.
+ 
+ from __future__ import annotations
+ 
++import math
++import uuid
+ from dataclasses import dataclass, replace
+ from enum import Enum
+ from typing import FrozenSet, Iterable, Mapping, Optional, Tuple
+@@ -14,6 +16,10 @@ from typing import FrozenSet, Iterable, Mapping, Optional, Tuple
+ SCHEMA_VERSION = 1
+ 
+ 
++class _FrozenMapping(tuple):
++    pass
++
++
+ class OrchestratorState(str, Enum):
+     WAIT_START = "WAIT_START"
+     RESET_CARGO_MAP = "RESET_CARGO_MAP"
+@@ -71,14 +77,10 @@ class Effect:
+     payload: Mapping[str, object] = None
+ 
+     def __post_init__(self) -> None:
+-        object.__setattr__(
+-            self,
+-            "payload",
+-            tuple(sorted((str(key), value) for key, value in (self.payload or {}).items())),
+-        )
++        object.__setattr__(self, "payload", _freeze_mapping(self.payload or {}))
+ 
+     def payload_dict(self) -> dict[str, object]:
+-        return dict(self.payload)
++        return _plain_mapping(self.payload)
+ 
+     def to_dict(self) -> dict[str, object]:
+         return {
+@@ -98,19 +100,32 @@ class OperatorEvent:
+     request_id: Optional[str] = None
+     operator_id: str = ""
+     reason_code: str = ""
++    operation_id: Optional[str] = None
++    box_id: Optional[str] = None
++    session_id: Optional[str] = None
+     schema_version: int = SCHEMA_VERSION
+     payload_released: bool = False
+ 
+ 
++@dataclass(frozen=True)
++class PendingOperation:
++    operation_id: str
++    name: str
++
++
+ @dataclass(frozen=True)
+ class OrchestratorContractState:
+     state: OrchestratorState = OrchestratorState.WAIT_START
+     started: bool = False
+     carrying: bool = False
+     vacuum_enabled: bool = False
++    session_id: Optional[str] = None
+     current_request_id: Optional[str] = None
+     consumed_request_ids: FrozenSet[str] = frozenset()
+     prompt_sequence: int = 0
++    operation_sequence: int = 0
++    pending_operation: Optional[PendingOperation] = None
++    active_box_id: Optional[str] = None
+     committed_box_ids: FrozenSet[str] = frozenset()
+ 
+     @property
+@@ -182,8 +197,10 @@ def initial_state() -> OrchestratorContractState:
+     return OrchestratorContractState()
+ 
+ 
+-def command(command_name: str) -> OperatorEvent:
+-    return OperatorEvent(EventType.COMMAND, command=command_name)
++def command(command_name: str, session_id: Optional[str] = None) -> OperatorEvent:
++    if command_name.strip().lower() == "start" and session_id is None:
++        session_id = "session-%s" % uuid.uuid4().hex
++    return OperatorEvent(EventType.COMMAND, command=command_name, session_id=session_id)
+ 
+ 
+ def pickup_ready(
+@@ -199,12 +216,18 @@ def pickup_ready(
+     )
+ 
+ 
+-def operation_succeeded() -> OperatorEvent:
+-    return OperatorEvent(EventType.OPERATION_SUCCEEDED)
++def operation_succeeded(
++    operation_id: Optional[str] = None, box_id: Optional[str] = None
++) -> OperatorEvent:
++    return OperatorEvent(
++        EventType.OPERATION_SUCCEEDED, operation_id=operation_id, box_id=box_id
++    )
+ 
+ 
+-def operation_failed(reason_code: str) -> OperatorEvent:
+-    return OperatorEvent(EventType.OPERATION_FAILED, reason_code=reason_code)
++def operation_failed(reason_code: str, operation_id: Optional[str] = None) -> OperatorEvent:
++    return OperatorEvent(
++        EventType.OPERATION_FAILED, reason_code=reason_code, operation_id=operation_id
++    )
+ 
+ 
+ def has_motion(effects: Iterable[Effect]) -> bool:
+@@ -229,10 +252,10 @@ def reduce_event(
+         return _handle_pickup_ready(model, event)
+ 
+     if event.event_type == EventType.OPERATION_SUCCEEDED:
+-        return _handle_success(model)
++        return _handle_success(model, event)
+ 
+     if event.event_type == EventType.OPERATION_FAILED:
+-        return _handle_failure(model, event.reason_code or "operation_failed")
++        return _handle_failure(model, event.reason_code or "operation_failed", event)
+ 
+     if event.event_type == EventType.ABORT:
+         return _handle_abort(model, event.reason_code or "operator_abort")
+@@ -248,13 +271,21 @@ def _handle_command(
+ ) -> Transition:
+     name = event.command.strip().lower()
+     if model.state == OrchestratorState.WAIT_START and name == "start":
+-        next_state = replace(
+-            model, state=OrchestratorState.RESET_CARGO_MAP, started=True
++        session_id = _valid_session_id(event.session_id)
++        if session_id is None:
++            return _status(model, "start_session_id_required")
++        base_state = replace(
++            model,
++            state=OrchestratorState.RESET_CARGO_MAP,
++            started=True,
++            session_id=session_id,
++            pending_operation=None,
+         )
++        next_state, reset_effect = _begin_service(base_state, "ResetCargoMap")
+         return Transition(
+             next_state,
+             (
+-                _call_service("ResetCargoMap"),
++                reset_effect,
+                 _publish_status("start_accepted", next_state),
+             ),
+         )
+@@ -290,140 +321,210 @@ def _handle_pickup_ready(
+     ):
+         return _status(model, "pickup_ready_stale_or_wrong_id")
+ 
+-    next_state = replace(
++    base_state = replace(
+         model,
+         state=OrchestratorState.DETECT,
+         current_request_id=None,
+         consumed_request_ids=model.consumed_request_ids | frozenset({request_id}),
++        active_box_id=None,
++    )
++    next_state, detect_effect = _begin_service(
++        base_state, "DetectLuggage", detect=True
+     )
+     return Transition(
+         next_state,
+         (
+-            _call_service("DetectLuggage", detect=True),
++            detect_effect,
+             _publish_status("pickup_ready_accepted", next_state),
+         ),
+     )
+ 
+ 
+-def _handle_success(model: OrchestratorContractState) -> Transition:
++def _handle_success(
++    model: OrchestratorContractState, event: OperatorEvent
++) -> Transition:
++    if not _operation_matches(model, event):
++        return _status(model, "operation_stale_or_wrong_id")
++    completed = model.pending_operation
++    model = replace(model, pending_operation=None)
+     state = model.state
+-    if state == OrchestratorState.RESET_CARGO_MAP:
+-        next_state = replace(model, state=OrchestratorState.EXPLORE_CONTAINER)
++    operation_name = completed.name
++
++    if state == OrchestratorState.RESET_CARGO_MAP and operation_name == "ResetCargoMap":
++        base_state = replace(model, state=OrchestratorState.EXPLORE_CONTAINER)
++        next_state, view_effect = _begin_action(base_state, "PlanNextCargoView")
+         return Transition(
+             next_state,
+             (
+-                _call_action("PlanNextCargoView"),
++                view_effect,
+                 _publish_status("cargo_map_reset", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.EXPLORE_CONTAINER:
+-        next_state = replace(model, state=OrchestratorState.RETURN_PICK_OBSERVE)
+-        return Transition(
+-            next_state,
+-            (
+-                _call_action("GoToRobotPose", motion=True, pose_name="pick_observe_pose"),
+-                _publish_status("exploration_complete", next_state),
+-            ),
+-        )
++    if state == OrchestratorState.EXPLORE_CONTAINER and operation_name == "PlanNextCargoView":
++        return _return_pick_observe(model, "exploration_complete")
+ 
+-    if state == OrchestratorState.RETURN_PICK_OBSERVE:
++    if (
++        state == OrchestratorState.RETURN_PICK_OBSERVE
++        and operation_name == "GoToRobotPose"
++    ):
+         return _enter_wait_pickup_ready(model, "pickup_prompt")
+ 
+-    if state == OrchestratorState.DETECT:
+-        next_state = replace(model, state=OrchestratorState.COMPUTE_PLACEMENT)
++    if state == OrchestratorState.DETECT and operation_name == "DetectLuggage":
++        box_id = _valid_identity(event.box_id)
++        if box_id is None:
++            return _return_pick_observe(model, "box_identity_required")
++        if box_id in model.committed_box_ids:
++            return _return_pick_observe(model, "box_identity_already_committed")
++        base_state = replace(
++            model, state=OrchestratorState.COMPUTE_PLACEMENT, active_box_id=box_id
++        )
++        next_state, compute_effect = _begin_service(base_state, "ComputePlacement")
+         return Transition(
+             next_state,
+             (
+-                _call_service("ComputePlacement"),
++                compute_effect,
+                 _publish_status("detection_complete", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.COMPUTE_PLACEMENT:
+-        next_state = replace(model, state=OrchestratorState.PLAN_PICK)
++    if (
++        state == OrchestratorState.COMPUTE_PLACEMENT
++        and operation_name == "ComputePlacement"
++    ):
++        base_state = replace(model, state=OrchestratorState.PLAN_PICK)
++        next_state, plan_effect = _begin_service(base_state, "BuildMotionSequence")
+         return Transition(
+             next_state,
+             (
+-                _call_service("BuildMotionSequence"),
++                plan_effect,
+                 _publish_status("placement_computed", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.PLAN_PICK:
+-        next_state = replace(model, state=OrchestratorState.EXEC_PICK)
++    if state == OrchestratorState.PLAN_PICK and operation_name == "BuildMotionSequence":
++        base_state = replace(model, state=OrchestratorState.EXEC_PICK)
++        next_state, pick_effect = _begin_action(
++            base_state, "PlanMotion", motion=True, segment="pick"
++        )
+         return Transition(
+             next_state,
+             (
+-                _call_action("PlanMotion", motion=True, segment="pick"),
++                pick_effect,
+                 _publish_status("pick_plan_ready", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.EXEC_PICK:
+-        next_state = replace(
++    if state == OrchestratorState.EXEC_PICK and operation_name == "PlanMotion":
++        next_state, vacuum_effect = _begin_service(
++            model, "VacuumCommand", vacuum=True, enable=True
++        )
++        return Transition(
++            next_state,
++            (
++                vacuum_effect,
++                _publish_status("pick_motion_complete", next_state),
++            ),
++        )
++
++    if state == OrchestratorState.EXEC_PICK and operation_name == "VacuumCommand":
++        base_state = replace(
+             model,
+             state=OrchestratorState.PLAN_PLACE,
+             carrying=True,
+             vacuum_enabled=True,
+         )
++        next_state, plan_effect = _begin_service(base_state, "BuildMotionSequence")
+         return Transition(
+             next_state,
+             (
+-                _call_service("VacuumCommand", vacuum=True, enable=True),
+-                _call_service("BuildMotionSequence"),
++                plan_effect,
+                 _publish_status("payload_attached", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.PLAN_PLACE:
+-        next_state = replace(model, state=OrchestratorState.EXEC_PLACE)
++    if state == OrchestratorState.PLAN_PLACE and operation_name == "BuildMotionSequence":
++        base_state = replace(model, state=OrchestratorState.EXEC_PLACE)
++        next_state, place_effect = _begin_action(
++            base_state, "PlanMotion", motion=True, segment="place"
++        )
+         return Transition(
+             next_state,
+             (
+-                _call_action("PlanMotion", motion=True, segment="place"),
++                place_effect,
+                 _publish_status("place_plan_ready", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.EXEC_PLACE:
+-        next_state = replace(
++    if state == OrchestratorState.EXEC_PLACE and operation_name == "PlanMotion":
++        next_state, release_effect = _begin_service(
++            model, "VacuumCommand", vacuum=True, enable=False
++        )
++        return Transition(
++            next_state,
++            (
++                release_effect,
++                _publish_status("place_motion_complete", next_state),
++            ),
++        )
++
++    if state == OrchestratorState.EXEC_PLACE and operation_name == "VacuumCommand":
++        base_state = replace(
+             model,
+             state=OrchestratorState.COMMIT_AND_VERIFY,
+             carrying=False,
+             vacuum_enabled=False,
+         )
++        next_state, verify_effect = _begin_service(base_state, "VerifyPlacedBox")
+         return Transition(
+             next_state,
+             (
+-                _call_service("VacuumCommand", vacuum=True, enable=False),
+-                _call_service("VerifyPlacedBox"),
++                verify_effect,
+                 _publish_status("payload_released", next_state),
+             ),
+         )
+ 
+-    if state == OrchestratorState.COMMIT_AND_VERIFY:
+-        box_id = "box-%06d" % (model.placed_count + 1)
+-        next_state = replace(
+-            model,
+-            state=OrchestratorState.RETURN_PICK_OBSERVE,
+-            committed_box_ids=model.committed_box_ids | frozenset({box_id}),
++    if (
++        state == OrchestratorState.COMMIT_AND_VERIFY
++        and operation_name == "VerifyPlacedBox"
++    ):
++        if not model.active_box_id:
++            return _status(model, "box_identity_required")
++        next_state, finalize_effect = _begin_service(
++            model, "FinalizeCurrentBox", box_id=model.active_box_id
+         )
+         return Transition(
+             next_state,
+             (
+-                _call_service("FinalizeCurrentBox"),
+-                _call_action("GoToRobotPose", motion=True, pose_name="pick_observe_pose"),
+-                _publish_status("placement_committed", next_state),
++                finalize_effect,
++                _publish_status("placement_verified", next_state),
+             ),
+         )
+ 
++    if (
++        state == OrchestratorState.COMMIT_AND_VERIFY
++        and operation_name == "FinalizeCurrentBox"
++    ):
++        box_id = model.active_box_id
++        if not box_id:
++            return _status(model, "box_identity_required")
++        committed = model.committed_box_ids | frozenset({box_id})
++        base_state = replace(model, committed_box_ids=committed, active_box_id=None)
++        return _return_pick_observe(base_state, "placement_committed")
++
++    if state == OrchestratorState.WAIT_RECOVERY and operation_name == "VacuumCommand":
++        return _return_pick_observe(model, "recovery_release_complete")
++
+     return _status(model, "success_ignored")
+ 
+ 
+ def _handle_failure(
+-    model: OrchestratorContractState, reason_code: str
++    model: OrchestratorContractState, reason_code: str, event: OperatorEvent
+ ) -> Transition:
++    if not _operation_matches(model, event):
++        return _status(model, "operation_stale_or_wrong_id")
++    model = replace(model, pending_operation=None)
++
+     if model.carrying or model.vacuum_enabled:
+         next_state = replace(
+             model,
+@@ -443,8 +544,11 @@ def _handle_failure(
+             (_publish_status(reason_code, next_state, boundary="verification"),),
+         )
+ 
++    if model.state == OrchestratorState.WAIT_PICKUP_READY:
++        return _status(model, reason_code)
++
+     if model.state in FAILURE_TRANSITIONS[FailureBoundary.PRE_PICK]["states"]:
+-        return _enter_wait_pickup_ready(model, reason_code)
++        return _return_pick_observe(model, reason_code)
+ 
+     return _status(model, reason_code)
+ 
+@@ -458,12 +562,13 @@ def _handle_abort(
+             state=OrchestratorState.CARRY_FAULT,
+             carrying=True,
+             vacuum_enabled=True,
++            pending_operation=None,
+         )
+         return Transition(
+             next_state,
+             (_publish_status(reason_code, next_state, boundary="abort_carrying"),),
+         )
+-    next_state = replace(model, state=OrchestratorState.ABORTED)
++    next_state = replace(model, state=OrchestratorState.ABORTED, pending_operation=None)
+     return Transition(
+         next_state, (_publish_status(reason_code, next_state, boundary="abort"),)
+     )
+@@ -481,17 +586,46 @@ def _handle_recovery(
+     if model.state == OrchestratorState.CARRY_FAULT and not event.payload_released:
+         return _status(model, "recovery_requires_explicit_release")
+ 
+-    next_state = replace(
++    base_state = replace(
+         model,
+-        state=OrchestratorState.RETURN_PICK_OBSERVE,
++        state=OrchestratorState.WAIT_RECOVERY,
+         carrying=False,
+         vacuum_enabled=False,
++        pending_operation=None,
++    )
++    if model.vacuum_enabled:
++        next_state, vacuum_effect = _begin_service(
++            base_state, "VacuumCommand", vacuum=True, enable=False
++        )
++        return Transition(
++            next_state,
++            (
++                vacuum_effect,
++                _publish_status("recovery_confirmed", next_state, boundary="recovery"),
++            ),
++        )
++    return _return_pick_observe(base_state, "recovery_confirmed")
++
++
++def _return_pick_observe(
++    model: OrchestratorContractState, reason_code: str
++) -> Transition:
++    base_state = replace(
++        model,
++        state=OrchestratorState.RETURN_PICK_OBSERVE,
++        current_request_id=None,
++        active_box_id=(
++            model.active_box_id if model.carrying or model.vacuum_enabled else None
++        ),
++    )
++    next_state, observe_effect = _begin_action(
++        base_state, "GoToRobotPose", motion=True, pose_name="pick_observe_pose"
+     )
+     return Transition(
+         next_state,
+         (
+-            _call_service("VacuumCommand", vacuum=True, enable=False),
+-            _publish_status("recovery_confirmed", next_state, boundary="recovery"),
++            observe_effect,
++            _publish_status(reason_code, next_state),
+         ),
+     )
+ 
+@@ -500,7 +634,7 @@ def _enter_wait_pickup_ready(
+     model: OrchestratorContractState, reason_code: str
+ ) -> Transition:
+     sequence = model.prompt_sequence + 1
+-    request_id = "pickup-%06d" % sequence
++    request_id = "%s:pickup-%06d" % (model.session_id, sequence)
+     next_state = replace(
+         model,
+         state=OrchestratorState.WAIT_PICKUP_READY,
+@@ -566,3 +700,117 @@ def _publish_status(
+     }
+     status.update(payload)
+     return Effect(EffectType.PUBLISH_STATUS, "LoadTaskStatus", payload=status)
++
++
++def _begin_action(
++    model: OrchestratorContractState,
++    name: str,
++    motion: bool = False,
++    **payload: object,
++) -> tuple[OrchestratorContractState, Effect]:
++    return _begin_operation(model, EffectType.CALL_ACTION, name, motion=motion, **payload)
++
++
++def _begin_service(
++    model: OrchestratorContractState,
++    name: str,
++    vacuum: bool = False,
++    detect: bool = False,
++    **payload: object,
++) -> tuple[OrchestratorContractState, Effect]:
++    return _begin_operation(
++        model, EffectType.CALL_SERVICE, name, vacuum=vacuum, detect=detect, **payload
++    )
++
++
++def _begin_operation(
++    model: OrchestratorContractState,
++    effect_type: EffectType,
++    name: str,
++    motion: bool = False,
++    vacuum: bool = False,
++    detect: bool = False,
++    **payload: object,
++) -> tuple[OrchestratorContractState, Effect]:
++    if not model.session_id:
++        raise ValueError("operation requires a started session")
++    sequence = model.operation_sequence + 1
++    operation_id = "%s:%s-%06d" % (model.session_id, name, sequence)
++    operation = PendingOperation(operation_id=operation_id, name=name)
++    next_state = replace(
++        model, operation_sequence=sequence, pending_operation=operation
++    )
++    payload = dict(payload)
++    payload["operation_id"] = operation_id
++    return next_state, Effect(
++        effect_type,
++        name,
++        motion=motion,
++        vacuum=vacuum,
++        detect=detect,
++        payload=payload,
++    )
++
++
++def _operation_matches(
++    model: OrchestratorContractState, event: OperatorEvent
++) -> bool:
++    return (
++        model.pending_operation is not None
++        and event.operation_id == model.pending_operation.operation_id
++    )
++
++
++def _valid_session_id(value: Optional[str]) -> Optional[str]:
++    if value is None:
++        return None
++    session_id = value.strip()
++    if not session_id:
++        return None
++    return session_id
++
++
++def _valid_identity(value: Optional[str]) -> Optional[str]:
++    if value is None:
++        return None
++    identity = value.strip()
++    if not identity:
++        return None
++    return identity
++
++
++def _freeze_plain(value: object) -> object:
++    if value is None or isinstance(value, (str, bool)):
++        return value
++    if isinstance(value, int) and not isinstance(value, bool):
++        return value
++    if isinstance(value, float):
++        if not math.isfinite(value):
++            raise ValueError("plain float values must be finite")
++        return value
++    if isinstance(value, Mapping):
++        return _freeze_mapping(value)
++    if isinstance(value, (list, tuple)):
++        return tuple(_freeze_plain(item) for item in value)
++    raise TypeError("unsupported plain value type: %s" % type(value).__name__)
++
++
++def _plain_value(value: object) -> object:
++    if isinstance(value, _FrozenMapping):
++        return _plain_mapping(value)
++    if isinstance(value, tuple):
++        return [_plain_value(item) for item in value]
++    return value
++
++
++def _freeze_mapping(values: Mapping[str, object]) -> Tuple[Tuple[str, object], ...]:
++    frozen = []
++    for key, value in values.items():
++        if not isinstance(key, str):
++            raise TypeError("plain mapping keys must be strings")
++        frozen.append((key, _freeze_plain(value)))
++    return _FrozenMapping(sorted(frozen))
++
++
++def _plain_mapping(values: Tuple[Tuple[str, object], ...]) -> dict[str, object]:
++    return {key: _plain_value(value) for key, value in values}
+diff --git a/src/luggage_planning/test/test_sim_r1_contracts.py b/src/luggage_planning/test/test_sim_r1_contracts.py
+index 119d15f5..aa4cb2e7 100644
+--- a/src/luggage_planning/test/test_sim_r1_contracts.py
++++ b/src/luggage_planning/test/test_sim_r1_contracts.py
+@@ -6,6 +6,7 @@ import importlib
+ import unittest
+ 
+ from luggage_planning.exploration_contracts import (
++    AcquisitionStamp,
+     CandidateView,
+     ExplorationContext,
+     ExplorationSnapshot,
+@@ -16,6 +17,7 @@ from luggage_planning.exploration_contracts import (
+ from luggage_planning.orchestration_contracts import (
+     EventType,
+     FailureBoundary,
++    OperatorEvent,
+     OrchestratorState,
+     command,
+     has_detect,
+@@ -29,6 +31,52 @@ from luggage_planning.orchestration_contracts import (
+ )
+ 
+ 
++def _pending_id(model):
++    assert model.pending_operation is not None
++    return model.pending_operation.operation_id
++
++
++def _succeed(model, box_id=None):
++    return reduce_event(
++        model, operation_succeeded(_pending_id(model), box_id=box_id)
++    )
++
++
++def _fail(model, reason):
++    return reduce_event(model, operation_failed(reason, _pending_id(model)))
++
++
++def _advance_to_pickup_wait(session_id="session-a"):
++    return _transition_to_pickup_wait(session_id).state
++
++
++def _transition_to_pickup_wait(session_id="session-a"):
++    model = reduce_event(initial_state(), command("start", session_id=session_id)).state
++    transition = None
++    while model.state != OrchestratorState.WAIT_PICKUP_READY:
++        transition = _succeed(model)
++        model = transition.state
++    assert transition is not None
++    return transition
++
++
++def _advance_to_state(target_state, session_id="session-a", box_id="box-actual-1"):
++    model = _advance_to_pickup_wait(session_id)
++    model = reduce_event(model, pickup_ready(model.current_request_id)).state
++    while model.state != target_state:
++        model = _succeed(
++            model, box_id=box_id if model.state == OrchestratorState.DETECT else None
++        ).state
++    return model
++
++
++def _effect_payload(effect_name, effects):
++    for effect in effects:
++        if effect.name == effect_name:
++            return effect.payload_dict()
++    raise AssertionError("missing effect %s" % effect_name)
++
++
+ class TestSimR1OrchestrationContracts(unittest.TestCase):
+     def test_wait_start_events_emit_no_motion_vacuum_or_detect(self):
+         model = initial_state()
+@@ -59,10 +107,12 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+ 
+     def test_only_one_explicit_start_enters_initial_exploration(self):
+         model = initial_state()
+-        started = reduce_event(model, command("start"))
++        started = reduce_event(model, command("start", session_id="session-a"))
+         self.assertEqual(started.state.state, OrchestratorState.RESET_CARGO_MAP)
+         self.assertTrue(started.state.started)
+         self.assertTrue(started.state.in_initial_exploration)
++        self.assertEqual(started.state.session_id, "session-a")
++        self.assertIsNotNone(started.state.pending_operation)
+         self.assertFalse(has_motion(started.effects))
+         self.assertFalse(has_vacuum(started.effects))
+         duplicate = reduce_event(started.state, command("start"))
+@@ -70,15 +120,11 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+         self.assertFalse(has_motion(duplicate.effects))
+ 
+     def test_pickup_ready_exact_request_id_authorizes_one_detection(self):
+-        model = initial_state()
+-        model = reduce_event(model, command("start")).state
+-        model = reduce_event(model, operation_succeeded()).state
+-        model = reduce_event(model, operation_succeeded()).state
+-        waiting = reduce_event(model, operation_succeeded())
++        waiting = _transition_to_pickup_wait()
+         model = waiting.state
+         self.assertEqual(model.state, OrchestratorState.WAIT_PICKUP_READY)
+         request_id = model.current_request_id
+-        prompt = waiting.effects[0]
++        prompt = next(effect for effect in waiting.effects if effect.name == "OperatorPrompt")
+         prompt_payload = prompt.payload_dict()
+         self.assertEqual(prompt_payload["request_id"], request_id)
+         self.assertNotIn("geometry", prompt_payload)
+@@ -94,6 +140,7 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+         accepted = reduce_event(model, pickup_ready(request_id, operator_id="operator-a"))
+         self.assertEqual(accepted.state.state, OrchestratorState.DETECT)
+         self.assertTrue(has_detect(accepted.effects))
++        self.assertIsNotNone(accepted.state.pending_operation)
+         self.assertFalse(has_motion(accepted.effects))
+ 
+         duplicate = reduce_event(accepted.state, pickup_ready(request_id))
+@@ -101,6 +148,114 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+         self.assertFalse(has_detect(duplicate.effects))
+         self.assertFalse(has_motion(duplicate.effects))
+ 
++    def test_operation_completion_requires_exact_pending_id_and_commits_real_box_once(self):
++        started = reduce_event(
++            initial_state(), command("start", session_id="session-a")
++        )
++        reset_id = _pending_id(started.state)
++        blocked = reduce_event(started.state, operation_succeeded("wrong-op"))
++        self.assertEqual(blocked.state.state, OrchestratorState.RESET_CARGO_MAP)
++        self.assertEqual(blocked.state.pending_operation.operation_id, reset_id)
++
++        model = _succeed(started.state).state
++        duplicate = reduce_event(model, operation_succeeded(reset_id))
++        self.assertEqual(duplicate.state.state, OrchestratorState.EXPLORE_CONTAINER)
++        self.assertEqual(duplicate.state.placed_count, 0)
++
++        model = _advance_to_state(OrchestratorState.COMMIT_AND_VERIFY)
++        verify_id = _pending_id(model)
++        stale = reduce_event(model, operation_succeeded("session-a:FinalizeCurrentBox-999999"))
++        self.assertEqual(stale.state.state, OrchestratorState.COMMIT_AND_VERIFY)
++        self.assertEqual(stale.state.placed_count, 0)
++        self.assertEqual(stale.state.pending_operation.operation_id, verify_id)
++
++        verified = _succeed(model)
++        finalize_payload = _effect_payload("FinalizeCurrentBox", verified.effects)
++        self.assertEqual(finalize_payload["box_id"], "box-actual-1")
++        final_id = _pending_id(verified.state)
++
++        committed = _succeed(verified.state)
++        self.assertIn("box-actual-1", committed.state.committed_box_ids)
++        self.assertNotIn("box-000001", committed.state.committed_box_ids)
++        self.assertEqual(committed.state.placed_count, 1)
++        self.assertEqual(committed.state.active_box_id, None)
++
++        duplicate_commit = reduce_event(committed.state, operation_succeeded(final_id))
++        self.assertEqual(duplicate_commit.state.placed_count, 1)
++        self.assertFalse(
++            any(effect.name == "FinalizeCurrentBox" for effect in duplicate_commit.effects)
++        )
++
++    def test_out_of_order_completion_cannot_release_or_advance(self):
++        model = _advance_to_state(OrchestratorState.EXEC_PLACE)
++        place_motion_id = _pending_id(model)
++        stale = reduce_event(model, operation_succeeded("session-a:old-op-000001"))
++        self.assertEqual(stale.state.state, OrchestratorState.EXEC_PLACE)
++        self.assertEqual(stale.state.pending_operation.operation_id, place_motion_id)
++        self.assertFalse(has_vacuum(stale.effects))
++
++        release = _succeed(model)
++        self.assertEqual(release.state.state, OrchestratorState.EXEC_PLACE)
++        self.assertTrue(has_vacuum(release.effects))
++        self.assertEqual(
++            _effect_payload("VacuumCommand", release.effects)["enable"], False
++        )
++
++    def test_pickup_request_ids_are_session_unique_and_cross_session_events_fail(self):
++        session_a = _advance_to_pickup_wait("session-a")
++        session_b = _advance_to_pickup_wait("session-b")
++        self.assertEqual(session_a.current_request_id, "session-a:pickup-000001")
++        self.assertEqual(session_b.current_request_id, "session-b:pickup-000001")
++        self.assertNotEqual(session_a.current_request_id, session_b.current_request_id)
++
++        blocked = reduce_event(session_b, pickup_ready(session_a.current_request_id))
++        self.assertEqual(blocked.state.state, OrchestratorState.WAIT_PICKUP_READY)
++        self.assertFalse(has_detect(blocked.effects))
++        self.assertFalse(has_motion(blocked.effects))
++
++    def test_wait_pickup_ready_after_failures_requires_correlated_pick_observe(self):
++        detecting = _advance_to_state(OrchestratorState.DETECT)
++        returned = _fail(detecting, "detect_failed")
++        self.assertEqual(returned.state.state, OrchestratorState.RETURN_PICK_OBSERVE)
++        self.assertEqual(returned.state.pending_operation.name, "GoToRobotPose")
++        self.assertEqual(
++            _effect_payload("GoToRobotPose", returned.effects)["pose_name"],
++            "pick_observe_pose",
++        )
++        self.assertFalse(
++            any(effect.name == "OperatorPrompt" for effect in returned.effects)
++        )
++
++        stale = reduce_event(returned.state, operation_succeeded("wrong-observe"))
++        self.assertEqual(stale.state.state, OrchestratorState.RETURN_PICK_OBSERVE)
++        self.assertFalse(any(effect.name == "OperatorPrompt" for effect in stale.effects))
++
++        waiting = _succeed(returned.state)
++        self.assertEqual(waiting.state.state, OrchestratorState.WAIT_PICKUP_READY)
++        self.assertTrue(any(effect.name == "OperatorPrompt" for effect in waiting.effects))
++
++    def test_recovery_paths_return_to_observe_before_prompting(self):
++        carrying = _advance_to_state(OrchestratorState.PLAN_PLACE)
++        fault = _fail(carrying, "place_plan_failed")
++        self.assertEqual(fault.state.state, OrchestratorState.CARRY_FAULT)
++        self.assertTrue(fault.state.vacuum_enabled)
++
++        rejected = reduce_event(fault.state, OperatorEvent(EventType.RECOVERY_CONFIRMED))
++        self.assertEqual(rejected.state.state, OrchestratorState.CARRY_FAULT)
++
++        release = reduce_event(
++            fault.state,
++            OperatorEvent(EventType.RECOVERY_CONFIRMED, payload_released=True),
++        )
++        self.assertEqual(release.state.state, OrchestratorState.WAIT_RECOVERY)
++        self.assertEqual(release.state.pending_operation.name, "VacuumCommand")
++        observe = _succeed(release.state)
++        self.assertEqual(observe.state.state, OrchestratorState.RETURN_PICK_OBSERVE)
++        self.assertEqual(observe.state.pending_operation.name, "GoToRobotPose")
++        self.assertFalse(any(effect.name == "OperatorPrompt" for effect in observe.effects))
++        waiting = _succeed(observe.state)
++        self.assertEqual(waiting.state.state, OrchestratorState.WAIT_PICKUP_READY)
++
+     def test_failure_boundaries_cover_required_states_and_preserve_carrying_vacuum(self):
+         self.assertEqual(
+             set(FailureBoundary),
+@@ -113,17 +268,11 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+                 FailureBoundary.RECOVERY,
+             },
+         )
+-        model = initial_state()
+-        model = reduce_event(model, command("start")).state
+-        for _ in range(3):
+-            model = reduce_event(model, operation_succeeded()).state
+-        model = reduce_event(model, pickup_ready(model.current_request_id)).state
+-        for _ in range(4):
+-            model = reduce_event(model, operation_succeeded()).state
++        model = _advance_to_state(OrchestratorState.PLAN_PLACE)
+         self.assertEqual(model.state, OrchestratorState.PLAN_PLACE)
+         self.assertTrue(model.carrying)
+         self.assertTrue(model.vacuum_enabled)
+-        fault = reduce_event(model, operation_failed("place_plan_failed"))
++        fault = _fail(model, "place_plan_failed")
+         self.assertEqual(fault.state.state, OrchestratorState.CARRY_FAULT)
+         self.assertTrue(fault.state.carrying)
+         self.assertTrue(fault.state.vacuum_enabled)
+@@ -132,6 +281,19 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+     def test_effect_payload_is_immutable_and_serializable(self):
+         transition = reduce_event(initial_state(), command("start"))
+         effect = transition.effects[0]
++        nested = {"outer": {"items": [1, {"state": "original"}]}}
++        nested_effect = type(effect)(
++            effect.effect_type, effect.name, payload=nested
++        )
++        nested["outer"]["items"][1]["state"] = "mutated"
++        self.assertEqual(
++            nested_effect.payload_dict()["outer"]["items"][1]["state"], "original"
++        )
++        exported = nested_effect.to_dict()
++        exported["payload"]["outer"]["items"][1]["state"] = "changed"
++        self.assertEqual(
++            nested_effect.payload_dict()["outer"]["items"][1]["state"], "original"
++        )
+         with self.assertRaises(dataclasses.FrozenInstanceError):
+             effect.motion = True
+         with self.assertRaises(TypeError):
+@@ -141,22 +303,25 @@ class TestSimR1OrchestrationContracts(unittest.TestCase):
+ 
+ class TestSimR1ExplorationContracts(unittest.TestCase):
+     def test_exploration_contracts_are_plain_and_immutable(self):
++        nested_context = {"schema_version": 1, "bounds": {"xyz": [1, 2, 3]}}
+         context = ExplorationContext(
+-            frames={"world": "map"},
+-            geometry_descriptor={"schema_version": 1, "length": 1.0},
++            frames={"world": {"parent": "map", "chain": ["base"]}},
++            geometry_descriptor=nested_context,
+             geometry_hash="hash-a",
+             camera_model={"fx": 500.0},
+             policy_config={"policy": "heuristic"},
+             budgets={"max_views": 3},
+         )
++        nested_context["bounds"]["xyz"][0] = 99
+         snapshot = ExplorationSnapshot(
+-            acquisition_stamp_start=1.0,
+-            acquisition_stamp_end=2.0,
++            acquisition_stamp_start=AcquisitionStamp(1, 2),
++            acquisition_stamp_end={"sec": 1, "nanosec": 3},
+             map_revision=7,
+-            occupancy_summary={"unknown_ratio": 0.4},
+-            visibility_summary={"frontier_count": 10},
+-            robot_state={"pose": "pick_observe"},
++            occupancy_summary={"unknown_ratio": 0.4, "cells": [{"state": "unknown"}]},
++            visibility_summary={"frontier_count": 10, "frontiers": [1, 2]},
++            robot_state={"pose": {"name": "pick_observe"}},
+             visited_candidate_ids=["v1"],
++            diagnostics={"nested": {"ok": True}},
+         )
+         candidate = CandidateView(
+             candidate_id="v2",
+@@ -164,15 +329,22 @@ class TestSimR1ExplorationContracts(unittest.TestCase):
+             position_xyz=(0.1, 0.2, 0.3),
+             orientation_xyzw=(0.0, 0.0, 0.0, 1.0),
+             score=1.5,
++            diagnostics={"nested": {"score_terms": [1.0, 2.0]}},
++        )
++        proposal = PolicyProposal(
++            "heuristic",
++            "sim-r1-view-v1",
++            [candidate],
++            diagnostics={"nested": {"candidate_ids": ["v2"]}},
+         )
+-        proposal = PolicyProposal("heuristic", "sim-r1-view-v1", [candidate])
+         outcome = ViewOutcome(
+             ViewOutcomeStatus.INTEGRATED,
+             "integrated",
+             candidate_id="v2",
+-            acquisition_stamp=2.0,
++            acquisition_stamp=(1, 3),
+             prior_map_revision=7,
+             resulting_map_revision=8,
++            diagnostics={"nested": {"integrated": ["v2"]}},
+         )
+ 
+         for obj in (context, snapshot, candidate, proposal, outcome):
+@@ -182,9 +354,72 @@ class TestSimR1ExplorationContracts(unittest.TestCase):
+                     obj.schema_version = 99
+ 
+         self.assertEqual(context.to_dict()["geometry_hash"], "hash-a")
++        self.assertEqual(
++            context.to_dict()["geometry_descriptor"]["bounds"]["xyz"][0], 1
++        )
++        for obj, path in (
++            (context, ("frames", "world", "chain")),
++            (snapshot, ("occupancy_summary", "cells")),
++            (candidate, ("diagnostics", "nested", "score_terms")),
++            (proposal, ("diagnostics", "nested", "candidate_ids")),
++            (outcome, ("diagnostics", "nested", "integrated")),
++        ):
++            with self.subTest(defensive_copy=type(obj).__name__):
++                exported = obj.to_dict()
++                target = exported
++                for key in path:
++                    target = target[key]
++                target[0] = "mutated"
++                fresh = obj.to_dict()
++                target = fresh
++                for key in path:
++                    target = target[key]
++                self.assertNotEqual(target[0], "mutated")
+         self.assertEqual(snapshot.to_dict()["visited_candidate_ids"], ["v1"])
+         self.assertEqual(proposal.to_dict()["candidates"][0]["candidate_id"], "v2")
+         self.assertEqual(outcome.to_dict()["resulting_map_revision"], 8)
++        self.assertEqual(
++            outcome.to_dict()["acquisition_stamp"], {"sec": 1, "nanosec": 3}
++        )
++
++    def test_contracts_reject_non_plain_data_and_float_stamps(self):
++        with self.assertRaises(TypeError):
++            ExplorationContext(
++                frames={"bad": object()},
++                geometry_descriptor={"schema_version": 1},
++                geometry_hash="hash-a",
++                camera_model={"fx": 500.0},
++            )
++        with self.assertRaises(TypeError):
++            ExplorationSnapshot(
++                acquisition_stamp_start=1.0,
++                acquisition_stamp_end=AcquisitionStamp(1, 1),
++                map_revision=1,
++                occupancy_summary={},
++                visibility_summary={},
++                robot_state={},
++            )
++        with self.assertRaises(ValueError):
++            CandidateView("v", "world", (0.0, 0.0, float("nan")), (0.0, 0.0, 0.0, 1.0))
++
++    def test_acquisition_stamp_preserves_adjacent_nanoseconds(self):
++        first = AcquisitionStamp(10, 42)
++        second = AcquisitionStamp(10, 43)
++        self.assertNotEqual(first, second)
++        snapshot = ExplorationSnapshot(
++            acquisition_stamp_start=first,
++            acquisition_stamp_end=second,
++            map_revision=1,
++            occupancy_summary={},
++            visibility_summary={},
++            robot_state={},
++        )
++        self.assertEqual(
++            snapshot.to_dict()["acquisition_stamp_start"], {"sec": 10, "nanosec": 42}
++        )
++        self.assertEqual(
++            snapshot.to_dict()["acquisition_stamp_end"], {"sec": 10, "nanosec": 43}
++        )
+ 
+     def test_contract_modules_import_without_ros(self):
+         for name in (

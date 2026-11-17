@@ -1,0 +1,12 @@
+299bd2b67a2c90e8a99b7ed857432a31540f4149 2026-11-16T19:02:03+08:00 refactor: isolate phased pickup planning and gate legacy motion explicitly
+b96a0d230bc82bd00190d5390ef660737a0eff46 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
+e9e7cb9e6c7f48040bd79a25140d67f89c526edb 2026-11-12T21:00:12+08:00 refactor(planning): group whole-operation prior routing and atlas modules
+295ff4c620bc951067bc39311e877bd8e93f9928 2026-10-16T22:16:03+08:00 Add exact attachment replay through hardware place planning consumer
+f192fbcd5ecb723594c74f3dc1ea01177c7fa16f 2026-10-16T16:17:58+08:00 Plan hardware placement from controller-confirmed grasp
+87275beffcef0070e1472a4623c335c9d6f155fb 2026-10-16T16:08:05+08:00 Add read-only placement prior service and bounded template prefetch
+ac49b7ed6a87dab4138c6b4866dd6944404c6822 2026-10-04T12:03:00+08:00 st09-i G2: wait for fresh measured detection before pick authorization
+88fa743a3c956b711ab9f22e2274743ab03210fd 2026-10-01T10:00:07+08:00 feat: complete v2 caller migration for eval and hardware drivers
+20048a5a7004f5f06bb99c568b0d04cfe4bbd796 2026-09-29T20:56:35+08:00 fix: repair review round-2 defects P1-a/P1-b/P1-c/P2-d
+f1d4e92ca408ad6d216a5889129a2a2df910641b 2026-09-29T20:17:29+08:00 fix: repair ST03-ST05 review defects R1-R7 and wire v2 admissions
+870c1ff49044e97914bade3893c3df294e4c65cc 2026-09-20T11:55:29+08:00 perception: keep spawn epoch on stats and authorize pick on measured height
+a734dcb92bcd6eefcfc6d76d8c03b51ded413880 2026-09-17T21:17:45+08:00 fix(planning): poll pick-graph ready; default observe to current

@@ -1,0 +1,20 @@
+{
+  "verdict": "pass",
+  "scope": "audit identity, proof integrity and document consistency only",
+  "revision": "a068f91b708d31b329fe6110af6ae618242520af",
+  "cases": 24,
+  "reachable_commits": 1747,
+  "commands": 182,
+  "successful_source_blobs": 66,
+  "selected_diffs": 34,
+  "discovery_missing_paths": [
+    "source-11",
+    "source-12",
+    "source-25",
+    "extra-source-26",
+    "final-source-native-shared",
+    "boundary-source-gate-test"
+  ],
+  "removal_variants_executed": 0,
+  "runtime_verdict": "not_evaluated"
+}

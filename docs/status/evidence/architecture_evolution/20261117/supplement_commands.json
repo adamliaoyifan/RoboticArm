@@ -1,0 +1,1695 @@
+[
+  {
+    "id": "extra-source-00",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-00.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-00.stderr",
+    "sha256": "72e242b7124824cb7555c1854b94c050993a546d3d0e45703d72500220536ea2"
+  },
+  {
+    "id": "extra-history-00",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-00.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-00.stderr",
+    "sha256": "0c640042c2f34ed93f1455285b11684aaf4fc5be79936573bf26e9c9dcacfbc0"
+  },
+  {
+    "id": "extra-source-01",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-01.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-01.stderr",
+    "sha256": "6cda1bab6cd19104d5f61485ef31f4b2761af6b51427b3c9905a61d0d718b1ca"
+  },
+  {
+    "id": "extra-history-01",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-01.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-01.stderr",
+    "sha256": "0c640042c2f34ed93f1455285b11684aaf4fc5be79936573bf26e9c9dcacfbc0"
+  },
+  {
+    "id": "extra-source-02",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/scripts/sensor_preprocessor_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-02.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-02.stderr",
+    "sha256": "5b285678511a2a9a260e2b455419f3bfc33511ab134a741e55d794c7d4de79f8"
+  },
+  {
+    "id": "extra-history-02",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/scripts/sensor_preprocessor_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-02.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-02.stderr",
+    "sha256": "69e63c24aa9cd508e292e70199bb2d2d7fb0cc5251d579c4c136e1880eacf135"
+  },
+  {
+    "id": "extra-source-03",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/scripts/waypoint_generator_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-03.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-03.stderr",
+    "sha256": "d04e996cd68b88741ce6dabf2b4e6f26c70b46258f143de3bd31484c2bd3e6cd"
+  },
+  {
+    "id": "extra-history-03",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/scripts/waypoint_generator_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-03.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-03.stderr",
+    "sha256": "4c0971cc5359658ea822aaf04ce5dce32777683c5f79db0c257407ee80bb0960"
+  },
+  {
+    "id": "extra-source-04",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/config/python_module_layout.json"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-04.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-04.stderr",
+    "sha256": "ea54658cfc78c7d2eee3b4ffc4035e2b2d31677c160bde97d6ea12ae2051e45a"
+  },
+  {
+    "id": "extra-history-04",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/config/python_module_layout.json"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-04.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-04.stderr",
+    "sha256": "3730dce9600c13f941dc1234aed248f3b186a303d36d5e45281c179ea1e5ccc9"
+  },
+  {
+    "id": "extra-source-05",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:scripts/production/module_layout.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-05.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-05.stderr",
+    "sha256": "2b581825e899fd344663d1db1c887084b5b5f5c75ce3bd266e7d07edb0089668"
+  },
+  {
+    "id": "extra-history-05",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "scripts/production/module_layout.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-05.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-05.stderr",
+    "sha256": "3730dce9600c13f941dc1234aed248f3b186a303d36d5e45281c179ea1e5ccc9"
+  },
+  {
+    "id": "extra-source-06",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:scripts/production/check_install.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-06.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-06.stderr",
+    "sha256": "58564bc4a561da7cba0ee338dcb166664326e26986f236ff0ee19427c45a5bd0"
+  },
+  {
+    "id": "extra-history-06",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "scripts/production/check_install.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-06.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-06.stderr",
+    "sha256": "dbb833894270a368ff1f231c8df82c8c81498564daa4cdd060df9154c4aeadfe"
+  },
+  {
+    "id": "extra-source-07",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:scripts/production/README.md"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-07.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-07.stderr",
+    "sha256": "709992751deb3a7b23dd076ef0e41046020f3e70d72d908f1dcd0bed8ec2a86b"
+  },
+  {
+    "id": "extra-history-07",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "scripts/production/README.md"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-07.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-07.stderr",
+    "sha256": "f71413b1184f706b5a570cf70f63218426c6dec6bcbd7024baf8369ba465d648"
+  },
+  {
+    "id": "extra-source-08",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:scripts/occ_compat/oracle.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-08.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-08.stderr",
+    "sha256": "ba4595f115d7a040b15981cc1a3543d90bccfb578a3ec2112576cc885955f77c"
+  },
+  {
+    "id": "extra-history-08",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "scripts/occ_compat/oracle.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-08.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-08.stderr",
+    "sha256": "b81bfc462555b334cfd4f10df54b9c70f8f19fbf5b8ccdff43fc6e6403cc5f4f"
+  },
+  {
+    "id": "extra-source-09",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/scripts/observer_depth_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-09.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-09.stderr",
+    "sha256": "55632275278d5d854ce98789bb5fe4298ec1608769f9df1b6ef4ae377c0d9fda"
+  },
+  {
+    "id": "extra-history-09",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/scripts/observer_depth_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-09.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-09.stderr",
+    "sha256": "4443a86e9658b1f77cf3e713247434b4cbb117d2493897952ccafb93aa4a05a3"
+  },
+  {
+    "id": "extra-source-10",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/src/observer_self_mask_node.cpp"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-10.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-10.stderr",
+    "sha256": "1e54ccdb71044bc7a05ead54624317fb04a6b440b34d0b2cb5d6784085f51e5c"
+  },
+  {
+    "id": "extra-history-10",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/src/observer_self_mask_node.cpp"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-10.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-10.stderr",
+    "sha256": "c54e22d8dec2d55e5136d8af1a678c1863c1078d1c52a9b4c8cc867dc90a3cd4"
+  },
+  {
+    "id": "extra-source-11",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-11.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-11.stderr",
+    "sha256": "b22c0cbc5d5b195929fa85a06c1fb3ba0941d9c382ef776a4b0c842b87449a52"
+  },
+  {
+    "id": "extra-history-11",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-11.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-11.stderr",
+    "sha256": "692695ef4e2527780f6aa7054d1896f0aaee1c681bf49dad2ae1409b13520c10"
+  },
+  {
+    "id": "extra-source-12",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_description/config/scene_tf_deploy_update.yaml"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-12.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-12.stderr",
+    "sha256": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f"
+  },
+  {
+    "id": "extra-history-12",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_description/config/scene_tf_deploy_update.yaml"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-12.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-12.stderr",
+    "sha256": "93fec0fc6b58e330095f9bdb5bacda9d6d5fd111dbe2703c881ef029c703c31a"
+  },
+  {
+    "id": "extra-source-13",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_description/config/scene_tf.yaml.example"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-13.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-13.stderr",
+    "sha256": "5edbe7745b40944eb4cc879f26ef286cea64a9c9021e6fc77c30e39e9dad83fe"
+  },
+  {
+    "id": "extra-history-13",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_description/config/scene_tf.yaml.example"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-13.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-13.stderr",
+    "sha256": "692695ef4e2527780f6aa7054d1896f0aaee1c681bf49dad2ae1409b13520c10"
+  },
+  {
+    "id": "extra-source-14",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_description/config/scene_tf_deploy.yaml"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-14.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-14.stderr",
+    "sha256": "78c7f9f4982824ea89f969516bbc6cf42a74b2eb271bb5e90f490e0d493732d8"
+  },
+  {
+    "id": "extra-history-14",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_description/config/scene_tf_deploy.yaml"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-14.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-14.stderr",
+    "sha256": "c7071738364e9c1b4b2f89bfaffd78ce8a19bea507240af3942ef259c2a6fe9c"
+  },
+  {
+    "id": "extra-source-15",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/luggage_planning/standalone/select.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-15.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-15.stderr",
+    "sha256": "da95ab90257a9f7973aa8328768c0514a055426c984d2a2b58ccb801486e79b3"
+  },
+  {
+    "id": "extra-history-15",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/luggage_planning/standalone/select.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-15.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-15.stderr",
+    "sha256": "6215dcc2b9015bb0107f88134520a6e716b66a8c133e6d4844211832c9472616"
+  },
+  {
+    "id": "extra-source-16",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/luggage_planning/joint_operation/prepare_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-16.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-16.stderr",
+    "sha256": "8fd73aa41dc636230607fa81102bd65e305fa75c3f6f266cd6db3a9b82c04672"
+  },
+  {
+    "id": "extra-history-16",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/luggage_planning/joint_operation/prepare_node.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-16.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-16.stderr",
+    "sha256": "9930cf0ca75e9722624356c77aba40c0fad402bdcc34817e4f648fd2228b68de"
+  },
+  {
+    "id": "extra-source-17",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/launch/hardware_packing.launch.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-17.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-17.stderr",
+    "sha256": "6a91b5eb3f5ef2ff9179258ce9b62b57188755f5e6be771526a20e4e2280cf89"
+  },
+  {
+    "id": "extra-history-17",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/launch/hardware_packing.launch.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-17.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-17.stderr",
+    "sha256": "1980234cf728b797748453eb78698bbed00a2db951358067560aeab0a600b65b"
+  },
+  {
+    "id": "extra-source-18",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/launch/planning_diagnostics.launch.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-18.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-18.stderr",
+    "sha256": "ed58443038906de6006f6374a309986c666bbfd389e006cd1f85a86d73a8f3ad"
+  },
+  {
+    "id": "extra-history-18",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/launch/planning_diagnostics.launch.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-18.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-18.stderr",
+    "sha256": "1980234cf728b797748453eb78698bbed00a2db951358067560aeab0a600b65b"
+  },
+  {
+    "id": "extra-source-19",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_st09_typed_build.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-19.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-19.stderr",
+    "sha256": "04e8d03936023965eb975d2c389ba450c0cb96d512eaf82efb9c5eed78817db4"
+  },
+  {
+    "id": "extra-history-19",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_st09_typed_build.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-19.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-19.stderr",
+    "sha256": "6a7e94fa1ae1842629bafa2fa107b5ef7a864a8d62a8a8fe5e244abd71dec7da"
+  },
+  {
+    "id": "extra-source-20",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_retreat_continuation.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-20.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-20.stderr",
+    "sha256": "806c1e5f515a63dfd032bc3547da1da3f9939af5a8a6cbb3456fbc20da32391f"
+  },
+  {
+    "id": "extra-history-20",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_retreat_continuation.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-20.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-20.stderr",
+    "sha256": "0ce832279f41f1437258931baaed099795bc68a4df88a111988604c2b6fb1010"
+  },
+  {
+    "id": "extra-source-21",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_frame_migration_messages.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-21.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-21.stderr",
+    "sha256": "16dd13459ba51f8ce45c3cc332505b01d6d813f01d81f8e982866d5be5c4c067"
+  },
+  {
+    "id": "extra-history-21",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_frame_migration_messages.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-21.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-21.stderr",
+    "sha256": "e459faade3fbd6215bbaaf1c14f90f003120a207c2c7ca500c24e1696d6b868a"
+  },
+  {
+    "id": "extra-source-22",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_layout_atlas.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-22.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-22.stderr",
+    "sha256": "480fe2f3f1acbd8db1242f04af92e8e0d7f767f8374db5e2b5e10a95b75b60da"
+  },
+  {
+    "id": "extra-history-22",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_layout_atlas.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-22.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-22.stderr",
+    "sha256": "adfa1323b147ba79de90926e611006cc3aa8d74a0490516fbe074f21efaafb7d"
+  },
+  {
+    "id": "extra-source-23",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_ik_diagnostics.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-23.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-23.stderr",
+    "sha256": "87591440006cf2f1ad90c289016560214c9356aca2d267e980c39b691d64d588"
+  },
+  {
+    "id": "extra-history-23",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_ik_diagnostics.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-23.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-23.stderr",
+    "sha256": "d67b5ae9ad5d970ef4901e136c722c99e37bf19123f82c10621e254a21561632"
+  },
+  {
+    "id": "extra-source-24",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-24.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-24.stderr",
+    "sha256": "865171c53e280b02753b2a2c21a1e8d264c2b53a72d98699583261a5883cf19c"
+  },
+  {
+    "id": "extra-history-24",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-24.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-24.stderr",
+    "sha256": "75bb64966485780529bb857fe68beebac51ddb4309c5fdcbab492f0ca6ad2a04"
+  },
+  {
+    "id": "extra-source-25",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_perception/test/eval/test_pf_a1_static_audit.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-25.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-25.stderr",
+    "sha256": "52cadad0f52a66cb9ffc6964a6182a1e7595c1e26b55d33c70f3eb4017c8dc6a"
+  },
+  {
+    "id": "extra-history-25",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_perception/test/eval/test_pf_a1_static_audit.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-25.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-25.stderr",
+    "sha256": "a460ddae076856ee5bca9c350e258b149433f13d67b5f9f01941d2c01ded53a3"
+  },
+  {
+    "id": "extra-source-26",
+    "argv": [
+      "git",
+      "show",
+      "a068f91b708d31b329fe6110af6ae618242520af:src/luggage_planning/test/test_frame_migration_placement.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 128,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-26.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-source-26.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "extra-history-26",
+    "argv": [
+      "git",
+      "log",
+      "--follow",
+      "-8",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_planning/test/test_frame_migration_placement.py"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-26.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/extra-history-26.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "diff-e40df9801d",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "e40df9801d",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-e40df9801d.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-e40df9801d.stderr",
+    "sha256": "32874cfe7c58b4f14c4e87c29e141cd55a45e805eacf1a4df0abf8ca02e5db98"
+  },
+  {
+    "id": "diff-713cfbb6",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "713cfbb6",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-713cfbb6.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-713cfbb6.stderr",
+    "sha256": "03eed31f33701a75f611c3f4d94fabbf443c81dac5f022de843fc83612fae7e7"
+  },
+  {
+    "id": "diff-7af40220c9",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "7af40220c9",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7af40220c9.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7af40220c9.stderr",
+    "sha256": "7000be96d9c98fe5b3af6b8a63ee969f5eae3f395ea1458676b46a39d5e9c4fb"
+  },
+  {
+    "id": "diff-7bd6ac8e50",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "7bd6ac8e50",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7bd6ac8e50.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7bd6ac8e50.stderr",
+    "sha256": "3bb88d2a6d53765962c8e4a0fa05f7f97ee779e59b90a61c71ffd97e90017dbf"
+  },
+  {
+    "id": "diff-4f8801bb07",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "4f8801bb07",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-4f8801bb07.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-4f8801bb07.stderr",
+    "sha256": "a1de7755f551dbc02270784ce0c2d3427a29b69628f0fa80f8780cbc478680bd"
+  },
+  {
+    "id": "diff-904a6de24b",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "904a6de24b",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-904a6de24b.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-904a6de24b.stderr",
+    "sha256": "e707b1d56e997bf0e41af10abeb3b1f21fb8f6cfced2ffba72622e41d17eec19"
+  },
+  {
+    "id": "diff-9e45b00aaf",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "9e45b00aaf",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-9e45b00aaf.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-9e45b00aaf.stderr",
+    "sha256": "01e4d2f648298896875b93c6828c83030f9b50dff8a6d56664dd861097538193"
+  },
+  {
+    "id": "diff-07beb458e3",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "07beb458e3",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-07beb458e3.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-07beb458e3.stderr",
+    "sha256": "98a95efd40f87edb60d361db2d42316ff503dbc22422816f8698bc5cf3524391"
+  },
+  {
+    "id": "diff-17859a7286",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "17859a7286",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-17859a7286.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-17859a7286.stderr",
+    "sha256": "9bb340039333a170e8dba85bebbf0ea12c14dc76990ae8e5edbcee3b788bd4b7"
+  },
+  {
+    "id": "diff-437d9eaaac",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "437d9eaaac",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-437d9eaaac.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-437d9eaaac.stderr",
+    "sha256": "cb5873163c583e5abd52a75ce00e02dae877062c42de8ea99ede3d7cb738b8dd"
+  },
+  {
+    "id": "diff-a7a475510d",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "a7a475510d",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-a7a475510d.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-a7a475510d.stderr",
+    "sha256": "8ceac115e1b89c0ce0f428d2e2aab641e0ad6edb3502d02d070dfd7445c030b9"
+  },
+  {
+    "id": "diff-999892720f",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "999892720f",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-999892720f.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-999892720f.stderr",
+    "sha256": "7c68e4bb550e876897839ed3847bd30bed1f1bcaf40b8064a0aa26f668c94fc2"
+  },
+  {
+    "id": "diff-2df8ddce18",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "2df8ddce18",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-2df8ddce18.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-2df8ddce18.stderr",
+    "sha256": "00a3adceb05b97ab251cd5a29c96228948a2dfdc2f0314def20e61c856a3d0f5"
+  },
+  {
+    "id": "diff-7c1d2b2c7f",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "7c1d2b2c7f",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7c1d2b2c7f.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-7c1d2b2c7f.stderr",
+    "sha256": "3316164a6a0256a957a3b9fc1d7213b2331fcc38cac463de8569958cb220df6d"
+  },
+  {
+    "id": "diff-e314cca014",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "e314cca014",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-e314cca014.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-e314cca014.stderr",
+    "sha256": "e614e822d68b00c004af9fc2fc8c4f2f1d6b571b14b3692bd596ed35eb9b302a"
+  },
+  {
+    "id": "diff-6c0cd41d35",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "6c0cd41d35",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-6c0cd41d35.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-6c0cd41d35.stderr",
+    "sha256": "2d7990150b471278beb52998478c1c206f5c2ed9987ad40068fff0f05f72d015"
+  },
+  {
+    "id": "diff-911e03d4f6",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "911e03d4f6",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-911e03d4f6.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-911e03d4f6.stderr",
+    "sha256": "126708224859f45b770928e7ce8f46b5d98f8ddd48e25b9b1693eaba312e97b5"
+  },
+  {
+    "id": "diff-51c2a5e09a",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "51c2a5e09a",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-51c2a5e09a.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-51c2a5e09a.stderr",
+    "sha256": "a536db7fe0535b03e03dfc7556af7c729902b4cbef61e2ab0b16e0452029ddb3"
+  },
+  {
+    "id": "diff-ea19c48c6f",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "ea19c48c6f",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-ea19c48c6f.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-ea19c48c6f.stderr",
+    "sha256": "5675f26b38c84abe98fb8a8f7c6b62ae44d22e136248993a6cd890e3080b1650"
+  },
+  {
+    "id": "diff-ba3a1cde79",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "ba3a1cde79",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-ba3a1cde79.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-ba3a1cde79.stderr",
+    "sha256": "d9b76d4a82221f40b69f0897778e99f0957ab1c06f9a2a5cf647c43b78325736"
+  },
+  {
+    "id": "diff-27248965e9",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "27248965e9",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-27248965e9.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-27248965e9.stderr",
+    "sha256": "cb03e10332fbfe410fa479cb2879ba545a565d73b475194c4703bb2e6c4af5a1"
+  },
+  {
+    "id": "diff-b96a0d230b",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "b96a0d230b",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-b96a0d230b.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-b96a0d230b.stderr",
+    "sha256": "872d0bfd088906cc1b2c38d1d4360feb2883b12173d985bf2edc7c6289093491"
+  },
+  {
+    "id": "diff-299bd2b67a",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "299bd2b67a",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-299bd2b67a.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-299bd2b67a.stderr",
+    "sha256": "048c6cb0f65562a36c058b13d59436a386c8743ce7c6d37b47d48b03d0e6c81a"
+  },
+  {
+    "id": "diff-cffc2c23f5",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "cffc2c23f5",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-cffc2c23f5.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-cffc2c23f5.stderr",
+    "sha256": "9ac31d68106a13b0d4bfff4fbec679f61c9def955ca85238f3710263cba6d303"
+  },
+  {
+    "id": "diff-eab69ea0c4",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "eab69ea0c4",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-eab69ea0c4.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-eab69ea0c4.stderr",
+    "sha256": "5e4336e09a0b91d26edd300b798160b99ca9467dc8126906699e489401fc3644"
+  },
+  {
+    "id": "diff-493a454c65",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "493a454c65",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-493a454c65.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-493a454c65.stderr",
+    "sha256": "631766abc11838eacc4022cf84ad8f811871cd192639b3bf4b54a73424f5832e"
+  },
+  {
+    "id": "diff-341f0cc3c3",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "341f0cc3c3",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-341f0cc3c3.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-341f0cc3c3.stderr",
+    "sha256": "1b68966153805c0045a35db4eef8cb6535eef5b1d900e0cdaa7c2eaab77d637f"
+  },
+  {
+    "id": "diff-8507ccaea9",
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--find-renames",
+      "8507ccaea9",
+      "--",
+      "src",
+      "scripts",
+      "docs/architecture",
+      ".cursor/rules"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/diff-8507ccaea9.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/diff-8507ccaea9.stderr",
+    "sha256": "8d4aa63fc0cd955e686c47207ff0f229191e0b718a05a0ed5b99eace647d4581"
+  },
+  {
+    "id": "pickaxe-0",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "_copy_segments",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-0.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-0.stderr",
+    "sha256": "84f51cec19aec37f07719a3bebe4e6d73791c39f1cfd2cd8ac9fc1d878dc6b1c"
+  },
+  {
+    "id": "pickaxe-1",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "_build_motion_messages",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-1.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-1.stderr",
+    "sha256": "98d8bdf206bc018f831bdcf124e25443b24ad2fd031065a1e4110d9b7a9e7c83"
+  },
+  {
+    "id": "pickaxe-2",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "fixed_tool_vertices",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-2.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-2.stderr",
+    "sha256": "d24ea51f59bb5e6fbd6824cb0ea765b5b39e55dae9ffd49c9e7f464cdbb14c80"
+  },
+  {
+    "id": "pickaxe-3",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "allow_latest_tf_fallback",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-3.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-3.stderr",
+    "sha256": "ab19ba703661df87ca984f7e6c296f53224f15a4fff8f26f6992e99dab220922"
+  },
+  {
+    "id": "pickaxe-4",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "schema_version",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-4.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-4.stderr",
+    "sha256": "c39d22b19b5765e516303e1381a5eec22c3b6f985d2feca87d5bb061bd782033"
+  },
+  {
+    "id": "pickaxe-5",
+    "argv": [
+      "git",
+      "log",
+      "--format=%H %aI %s",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "-S",
+      "self_mask",
+      "--",
+      "src",
+      "scripts/occ_compat"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-5.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/pickaxe-5.stderr",
+    "sha256": "ad7e3a20565162b2e89ed9e20ad81974728f9f1ccf3e978ed49f5fc50a1f09f5"
+  },
+  {
+    "id": "refs-module-boundaries",
+    "argv": [
+      "rg",
+      "-n",
+      "aperture_tool_geometry|retreat_continuation|ik_diagnostics|atlas.layout|frame_message_adapters|corridor_supergraph|python_module_layout",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-module-boundaries.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-module-boundaries.stderr",
+    "sha256": "7f3527d2f865edddb93175dd9f794ee7b249d359eb6e4469f97b128245bd74d2"
+  },
+  {
+    "id": "refs-legacy-entry",
+    "argv": [
+      "rg",
+      "-n",
+      "enable_legacy_interfaces|compatibility.v1|handle_build_v2|BuildMotionSequence|SelectPlacePath",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-legacy-entry.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-legacy-entry.stderr",
+    "sha256": "42be3759ef068da77421ac6834278dd133800bc00fe0307a2085feabe5588801"
+  },
+  {
+    "id": "refs-old-self-filter",
+    "argv": [
+      "rg",
+      "-n",
+      "RobotSelfPointFilter|robot_self_point_filter|allow_latest_tf_fallback|observer_self_mask",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-old-self-filter.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-old-self-filter.stderr",
+    "sha256": "ce2b77f10743a74ef85ddafd036c5054d568d787f961d64b51926a83ae85fb51"
+  },
+  {
+    "id": "refs-prototypes",
+    "argv": [
+      "rg",
+      "-n",
+      "orchestration_contracts|exploration_contracts|PlanNextCargoView|OperatorPrompt|LoadTaskStatus|EvaluateCargoViews|OrchestratorStep",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-prototypes.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-prototypes.stderr",
+    "sha256": "b69441a04f63736cb9bbe809348af16cd84c9ae28cb2e0b6fc3ff34947df9b65"
+  },
+  {
+    "id": "refs-height-boundaries",
+    "argv": [
+      "rg",
+      "-n",
+      "container_inner_dimensions|ceiling_z_container|LEGACY v3 payload shim",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-height-boundaries.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-height-boundaries.stderr",
+    "sha256": "45568201b66ab9d2218f719388d27e215261eb581ad1f3aa6771094f5f6d79d8"
+  },
+  {
+    "id": "refs-research-semantics",
+    "argv": [
+      "rg",
+      "-n",
+      "value_estimator|value_hat|_copy_segments|_build_motion_messages|format_event|refine_retreat|fixed_tool_vertices",
+      "src",
+      "scripts",
+      "--glob",
+      "*.py",
+      "--glob",
+      "*.cpp",
+      "--glob",
+      "*.hpp",
+      "--glob",
+      "*.txt",
+      "--glob",
+      "*.json",
+      "--glob",
+      "*.yaml"
+    ],
+    "cwd": "/tmp/elfin-architecture-head-b6c8_1h0",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/refs-research-semantics.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/refs-research-semantics.stderr",
+    "sha256": "956ce1a3b8d8d5cb77a70c1f94de7e0afddefb7c96dc4e9c26f544f1187b136e"
+  },
+  {
+    "id": "worktree-overlay",
+    "argv": [
+      "git",
+      "diff",
+      "a068f91b708d31b329fe6110af6ae618242520af",
+      "--",
+      "src/luggage_msgs",
+      "src/luggage_description",
+      "src/luggage_planning/luggage_planning/contracts",
+      "src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py",
+      "src/luggage_perception/test/eval/test_pf_a1_static_audit.py",
+      "docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md"
+    ],
+    "cwd": "/home/adamliao/work/elfin_humble_ws",
+    "exit_code": 0,
+    "stdout": "docs/status/evidence/architecture_evolution/20261117/probes/worktree-overlay.txt",
+    "stderr": "docs/status/evidence/architecture_evolution/20261117/probes/worktree-overlay.stderr",
+    "sha256": "71463f9b59e56667ee16a32e7c9db4a4719d732371733297ee5bd1c7b144909a"
+  }
+]

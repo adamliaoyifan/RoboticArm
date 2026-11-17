@@ -1,0 +1,12 @@
+0419636f7cc458bfed7c016fcfe05cace237c297 2026-11-12T17:54:21+08:00 Wire explicit observed O full-model Gazebo operation pipeline
+857292cbb61b4a6908319c0421cbaff77c754b57 2026-10-23T10:29:08+08:00 fix(gazebo): decode release pose text with protobuf field semantics
+06e2088afb01841c5b3f2c5a2831369033f3d811 2026-10-22T15:17:11+08:00 diag(g3): replay box-arm collisions and freeze selection payload boundary
+58827abbb62488f523826088e1c3aebc77df7630 2026-10-22T14:53:36+08:00 diag(g3): reproduce settle failure with healthy executor and retain pre-cleanup evidence
+2ed39f606373011a548b8744f6a56bb7267dff57 2026-10-22T14:36:54+08:00 fix(g3): order driver executor teardown and correct phase-two failure chronology
+78c8941e1ac99d6428c1d9d2f1d7a612c347a4de 2026-10-20T18:43:39+08:00 Wire bounded transit capture with actual action UUIDs and non-motion verification
+4e3132cc670f8c895e73441f1cac14f863fac014 2026-10-04T16:45:19+08:00 st09-i G2: freeze the single-box candidate Run18 passed
+12c5eb60f912b69dabab6febc6a105c97a27f447 2026-10-03T18:35:26+08:00 s5: M3 three-box driver + GT stream reader + hard-deadline runner (ST09-I S5.5)
+ba0505dc0d5c180310ee778a5888771f5a8d9cde 2026-10-02T14:42:22+08:00 feat: ST09-C0 baseline - selective restore, QP-free production, shared contracts
+aa86a893ed18bebe8a555e4481e4a2f26c3a63bd 2026-09-30T21:02:47+08:00 feat: add ST09 profile and tooling foundations with fail-closed probes
+0dec673299c04527fbb523abdc70048a9c9620df 2026-09-21T21:40:55+08:00 motion-occ: occupancy place paths, row probe, all-segment injection, failure capture
+870c1ff49044e97914bade3893c3df294e4c65cc 2026-09-20T11:55:29+08:00 perception: keep spawn epoch on stats and authorize pick on measured height

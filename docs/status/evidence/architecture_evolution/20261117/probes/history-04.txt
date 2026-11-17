@@ -1,0 +1,10 @@
+b96a0d230bc82bd00190d5390ef660737a0eff46 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
+e9e7cb9e6c7f48040bd79a25140d67f89c526edb 2026-11-12T21:00:12+08:00 refactor(planning): group whole-operation prior routing and atlas modules
+14816905f9407c350c34ea83c3c02cbef51388df 2026-10-22T20:44:22+08:00 feat(attachment): share frozen conservative geometry with scene and planning
+01900d921835549758ea981c0b503d1ef278a688 2026-10-22T19:04:16+08:00 fix(planning): reduce Z envelope bound and expose diagnostic slot bypass
+9fd5829ed867a39e7bfb3b029d922c5f4c880a3a 2026-10-22T16:36:46+08:00 fix(planning): bind conservative suction-pivot yaw payload envelope
+a7a475510d090ce29bfd2523c929a132bdcc8462 2026-10-22T11:48:33+08:00 feat(planning): phase-1 functional-diagnostic route budget (180s, searcher-side) + stage timings
+f9e5ecfc94fda80d8c5f90fbaadb8801f22e0eb4 2026-10-17T06:14:38+08:00 Record refinement and MoveIt boundary work in exact replay
+a71df14a38038626d24df4c14dbcfa26779dfdc6 2026-10-16T20:09:48+08:00 Screen bounded staging alternatives before spending connection attempts
+1c821f116fe5b8b7e692e282b0d542cb313ef7c6 2026-10-16T12:05:30+08:00 feat(B2): single-source verdict + snapshot-identity admission fence
+07beb458e3463c0f2c0f05b670a23118c405d8da 2026-10-07T15:50:46+08:00 Map confirmation: per-view evidence points, token-bound pending, opt-in gate

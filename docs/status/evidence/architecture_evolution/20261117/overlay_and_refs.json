@@ -1,0 +1,688 @@
+{
+  "captured_at": "2026-11-17T23:53:47.888424+08:00",
+  "idl_count_at_head": 129,
+  "idl_absent_worktree": [
+    {
+      "path": "src/luggage_msgs/action/AimCameraAtContainer.action",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/action/_aim_camera_at_container.py",
+          "sha256": "077735e601604ab06888ad2eff24ec6660a252da8f9123c0b3ac29d665938f0f"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/action/GoToJointValues.action",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/action/_go_to_joint_values.py",
+          "sha256": "f2ac2432ef431e36afa8a8ab5f50716f01d44f255ddda7d362931f77cee954ce"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/action/PlanNextCargoView.action",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/action/_plan_next_cargo_view.py",
+          "sha256": "b6bfa1a82c19f6434ed5d89b7fb751e00eb1a5adce75a8b55ed3d7a58f2d43c6"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/action/ValidateMotionSequence.action",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/action/_validate_motion_sequence.py",
+          "sha256": "7c44da22cbf39c9b6e3a3dd72f8542af93734acd8c3028dbe22ace995bfe6d8f"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/msg/LoadTaskStatus.msg",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/msg/_load_task_status.py",
+          "sha256": "8c62d39c90ef7890867e93276039bb36d476776b363646113b894c53cb63a086"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/msg/OperatorPrompt.msg",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/msg/_operator_prompt.py",
+          "sha256": "ece7683bb308ea9749e307bc3511fb52461ffc6f2c74824094f8009a5a35df0e"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/msg/PickupReady.msg",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/msg/_pickup_ready.py",
+          "sha256": "63d6872989114899b6f6125a7f4f4d540b238f0014b83c93735374f41b2296d4"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/srv/EvaluateCargoViews.srv",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/srv/_evaluate_cargo_views.py",
+          "sha256": "cb8c3a6b1184c0dc975feaf9ea60bfe5ff78b7d392cfb28250d73f0e76ef9ba8"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/srv/GetNextSlot.srv",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/srv/_get_next_slot.py",
+          "sha256": "984049fb9b5d2352a16595b38a696094d9326f397a9947752aac2419dee0ff19"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/srv/InspectContainer.srv",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/srv/_inspect_container.py",
+          "sha256": "bb92e6aa5e27033cce8a04250575a0be80c652d813d2665e73a4784d8b0160e4"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/srv/OrchestratorStep.srv",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/srv/_orchestrator_step.py",
+          "sha256": "c2bbe7fefb992f35bb9e714ab5a161bc4ca8f1e7963d09687346dcd34c524c2a"
+        }
+      ]
+    },
+    {
+      "path": "src/luggage_msgs/srv/VerifyPlacedBox.srv",
+      "head": "present",
+      "worktree": "absent",
+      "installed_python_files": [],
+      "backup_python_files": [
+        {
+          "path": "install-production/luggage_msgs.pre_current_20261117_1247/local/lib/python3.10/dist-packages/luggage_msgs/srv/_verify_placed_box.py",
+          "sha256": "a12e69462e24db0cdf5a45b4bcc1bce8d54fce23e91db3dd31db0867cf6da7db"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    {
+      "ref": "refs/heads/agent/eng/bounded-cartesian-g1",
+      "commit": "223d3a7a8c9012973d09620de9e877d83676ed94",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/dynamic-suction-st3",
+      "commit": "5b414cb2cbcffa16a14850165d24da98819c400b",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/grid-1cm-g1",
+      "commit": "e6a5b19f96916446b96364752f3a2cb6c78bdb31",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/integration-prior-g1",
+      "commit": "b33dda919521ef043fa9e30b07dcc79c87f76fce",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/lrf-p1",
+      "commit": "097cd8e1a65aa0a97801cfc2bb753baf5be072c3",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/master-pack-baseline-g1",
+      "commit": "e3a1968cd6f15a99c8f98ea16f0a02e78db0e585",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/master-pack-baseline-g2",
+      "commit": "56b2a41ffc00d4e2292fe235863716519ea71d80",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/master-pack-baseline-g3",
+      "commit": "ce3611175785d4d31e873c90b7e4e4cc29090d94",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-block-incremental-g4a-g2",
+      "commit": "8a372dee94a3fe09fa8634b54c7b24780c6d04b2",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-boundary-repair-g4a-g3",
+      "commit": "0da4086bce23be49ec8eeb934a15fb6829803abe",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-common-consumer-compat-g1",
+      "commit": "26f59db3897d384b4dce9f1ad6e9cad40c7c46b2",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-compare-g3",
+      "commit": "15f56d73fc48ae1e6b3d5a56d921996d71467211",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-crop-g1",
+      "commit": "fd8f57a1a987ec0fcdae9c27a271306d7fda2636",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-e2e-eval-cursor-g4",
+      "commit": "645d3d0c81e9b998f4f356a640f3d587d50afbde",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-freespace-impl-g1",
+      "commit": "eb6f5a1b6d24bb9e15b7e479bc85f03c11542f2e",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-freespace-impl-g2",
+      "commit": "1181a52ed114d83aa68504998c76224f727a6098",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-freespace-impl-g3",
+      "commit": "08c5e57b826a7fa075977e70771548ff3df599ff",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-freespace-impl-g4",
+      "commit": "75ec78fae792910be1de24ef4c1809dbf17d6199",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-freespace-s3",
+      "commit": "90049efeeebc75f1a940e8d7bbbe89e59a599f44",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-fusion-vect",
+      "commit": "15b36cf7a9e738be5e37a92ad5dae203bababdda",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-g4b-gen3",
+      "commit": "eefb48227ce44389aca4942c81e0286be41e0cce",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-grid-acceptance-g6",
+      "commit": "6f5dd8ecc09752ade257339fab917b765db9f181",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-grid-compat-g2",
+      "commit": "2d20d388dfea89118877a6e553a4a047d3ba01a4",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-grid-consumer-compat-g1",
+      "commit": "7a542ebfb4b9796a1b1bad499a7b4ec1cfd99a28",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-octomap-observer-g1",
+      "commit": "a0121527450cae499bef50efe990127e0e94fe91",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-octomap-perf-g1",
+      "commit": "545090eb5d0ecce9cee905db17912d5d5be5116e",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-query-index-g2",
+      "commit": "3621419c4e1f1e13cfa19e05980193df0813a6d9",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-query-index-g3-claude",
+      "commit": "7863a840fada102af5b42e5c2f71eccb6c5a0f09",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-query-isolated-g4-a",
+      "commit": "7e0cf0626b2f8e5755b1c1c3f2d5536ef093147f",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-query-opt",
+      "commit": "a34472d0682f35172d1fc80a0cfb654a0b8ddc16",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-reader-serving-split",
+      "commit": "6f75902202081ee59077faac62289400adfb627d",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-reset-validity-impl",
+      "commit": "9cc59da1d6aa285e4f337d196987213b68df4850",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-structure-optimize",
+      "commit": "18fa18ceba0ef0e56a79f64de9b99f721a5a8a33",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/occ-summary-wire-fix-g1",
+      "commit": "525abcb8c33de67375fd9752e2680322ad58b23f",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-g1",
+      "commit": "a70929be5f4b18c79564e1d84f7a8507e6484ea8",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-s2g10",
+      "commit": "2ec2393122481d4ad8467c85e9971e13bc0f820c",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-s2g6",
+      "commit": "4fcd35c6da0901e416a1ca4e4cff5e3238459116",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-s2g7",
+      "commit": "5643039bca744de2abb5ac5837921170bfe93c0a",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-s2g8",
+      "commit": "03334c0b31480b30f91572d2ca6611b7efb923a1",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/octomap-repair-2cm-s2g9",
+      "commit": "702ed36ebddcc11a87ccf179a15549bac17440ec",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-cost-g2",
+      "commit": "5135ba7f2e9aeb4581674a89d52357de0d140553",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-hull-g3",
+      "commit": "777924a175053c3b2090a286545226c80a246eec",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-prior-g1",
+      "commit": "f3209f3f9428ad81bd53df453dfce26f838f7fbb",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-regions",
+      "commit": "b6734be74d80a4ca845133f3558ddf31bff3618b",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-regions-integration",
+      "commit": "17a01233442ab25daa99c272565e5a0fc646e4c8",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-s1-freeze",
+      "commit": "647b39d45019f7b6d500dd3f622ebc49d11fa88f",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/placement-structural-core",
+      "commit": "7a285eb479362ee97114e06d817fa865c9bc16ac",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/return-observe-precommit",
+      "commit": "20d5206ed9501839a1a22d4f0d6740ccb73927ab",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/eng/sim-r1-2-g1",
+      "commit": "3dca6f9e12df44a1046d50609b789f5fe598fb06",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/sim-r1-5-g1",
+      "commit": "2df9d09d535ac075cc6f731b9bc7faa1129acc23",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/st-1-status-report",
+      "commit": "8eedebd627e938e780a74c1798bcfa7b6776c552",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/st09-n3-recovery-20261015",
+      "commit": "f912831cb5271ad574d0ee9899f1a7c327dac66b",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/tcig-2-g2",
+      "commit": "a7df9f95cb36b1c532dafceea35b365cb85c8a44",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/tcig-4",
+      "commit": "10a93e898d618bc30144189d5e344992706ddf04",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/tcig-5",
+      "commit": "7a8bff1a451d3c05e5c7e91b1cbc1a64263d0b96",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/eng/tcig-7-atlas-g1",
+      "commit": "c499e818d754e845e3840edc45a03a3b421da496",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-boundary-repair-plan-g3",
+      "commit": "d87c57310743421c0981c59e12e1a0c21d94849b",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-dual-backend-plan",
+      "commit": "d7af0b70fc92c30dcde50e5386f935d36447e1f8",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-query-g3-handoff-plan",
+      "commit": "26339903cbb267b8b3b57de7093279ce3966397e",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-query-g4-dispatch-plan",
+      "commit": "1c0049d45f0953735a491ea066eb781276808634",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-query-index-g1-plan",
+      "commit": "c15d002dbc30b08caf0a7536b3118eaed4e4fd7e",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/reviews/occ-query-index-g2-plan",
+      "commit": "b9f4b2dc4dce600030355d5dfac25409836f9454",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/reviews/pfr7-g4-plan",
+      "commit": "b339cf9aaa07b996f86eacb24db73021e3a66841",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/reviews/placement-cost-dispatch-g2",
+      "commit": "b976fe535fb0a9d6b90e9893d38792f9209c1415",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/reviews/placement-structural-g3-plan",
+      "commit": "e90bddb7f36be2845637ae9086e3a667ed5feb46",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/test/occ-octomap-cursor-g1",
+      "commit": "d3cb53ea9be7ec478425d6f23ec78433f223e2cd",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/test/occ-octomap-perf-measure-g1",
+      "commit": "57d8c0bfe23fee54920c89c06a2b6bdcb97de976",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/agent/test/pfr7-g10",
+      "commit": "ac66e28bd18be038217a688228acd05a5d916b74",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/test/pfr7-g6",
+      "commit": "d08963605c1fdbcb26a5a573ddeb510ad6aa1a73",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/test/pfr7-g7",
+      "commit": "59b5060cbc18ffcc16aa1faca39ad70fe6b918e2",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/test/pfr7-g8",
+      "commit": "85168758f2f1bb691a959fd5f5239f9a8c4d4a3f",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/agent/test/pfr7-g9",
+      "commit": "3b0189e2eaf75cc9e4d32498195998c977fcb224",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/archive/rescue-frame-st09-dirty-20261013",
+      "commit": "c1c77560960193b9f089baefa7b1c1d064af9407",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/archive/rescue-st09-g3-dirty-20261013",
+      "commit": "0a5587bb6ab594c22a6ef27aef660647aa4e2a57",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/archive/rescue-st09-i-tools-20261013",
+      "commit": "f912831cb5271ad574d0ee9899f1a7c327dac66b",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/backup/g3-fix-pre-split",
+      "commit": "01b44e1dc117778e642edb7d38ac6554f6ab739d",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/codex/post-place-confirmation",
+      "commit": "11812d24bbebd8dc03d69024bd7a3c723c8cf2d7",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/codex/s2-view-acquisition",
+      "commit": "5fab66ce0923317e110f145ce6901950d78f88c4",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/experiment/st09-qp-preserved",
+      "commit": "555dbc5d3ad7966d348cdae6a0b4d1e5ec991e11",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/integration/ros2-humble-20260910",
+      "commit": "a3e767e85f6480704a048e9120a8fc2518b78a4e",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/integration/ros2-humble-archive-final",
+      "commit": "bcdbe1003acbf65161b7ac623e649b02cfcd5894",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/integration/ros2-humble-monorepo-20260910",
+      "commit": "d5a28c6d2a37f1d84572a236ef7084aa78677cf8",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/integration/upper-prior-master-g1",
+      "commit": "6bf14c534bc1899b3ff4eb57572deaa36dba9c58",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/master",
+      "commit": "632a794cb9fefc0d832da5964c5f348f5caeae60",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/placement_planner",
+      "commit": "bc5f3d3843f0bfc2eff03c76f3c5530f557322af",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/plans/status-report-regen-20260911",
+      "commit": "6b9709f50deb983544d08d7646a1332a3fd30430",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/refactor/packing-call-route-consolidation-20261116",
+      "commit": "a068f91b708d31b329fe6110af6ae618242520af",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/heads/research/uld-curobo-cpu-benchmark-g1",
+      "commit": "1482dc937d38962dd72bc1e7ef8cbff4aaff4bbc",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/research/uld-upper-layer-curobo-g1",
+      "commit": "d4c88854384d1c849635636e2fc47d2e15e1b92d",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/research/uld-upper-layer-g1",
+      "commit": "5d0d31d79bd49ea31f0102c0c1b8d53b74952e83",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/ros2_humble",
+      "commit": "48e034b8a0445bf841003938d9dd82f7c64961a1",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/ros2_humble-on-master",
+      "commit": "50a7b5000688b4617af37c3fda1f6c7207425fd1",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/ros2_jazzy",
+      "commit": "cc8cefb162b35b85f441af82bdf89d9c155fc332",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/wip/agent-dirty-20260910",
+      "commit": "b04f9989c845f3133e97a8c7a6cf42498c1f9623",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/heads/wip/main-placement-premerge",
+      "commit": "acf399f754fef87fa25559d0415f3eb17974803c",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/main",
+      "commit": "f9ade532a0c142b4550acba2ca1d0f60f7460f77",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/master",
+      "commit": "632a794cb9fefc0d832da5964c5f348f5caeae60",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/remotes/origin/placement_planner",
+      "commit": "4f53c9bc524e5fef4fd001d71f0be00cb2917379",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/research/uld-curobo-cpu-benchmark-g1",
+      "commit": "1482dc937d38962dd72bc1e7ef8cbff4aaff4bbc",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/ros2_humble",
+      "commit": "8143e88c093b9ef7c332eb1d1e7dc67d539cc6a7",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/ros2_jazzy",
+      "commit": "cc8cefb162b35b85f441af82bdf89d9c155fc332",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/remotes/origin/wip/agent-dirty-20260910",
+      "commit": "b04f9989c845f3133e97a8c7a6cf42498c1f9623",
+      "ancestor_of_frozen_head": false
+    },
+    {
+      "ref": "refs/tags/integration-prior-g1-diag",
+      "commit": "5a80e9b466988a36cb21d9070fb0be1dc6223730",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/tags/integration-prior-g1-diag2",
+      "commit": "5a80e9b466988a36cb21d9070fb0be1dc6223730",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/tags/integration-prior-g1-frozen-4a4f652e",
+      "commit": "4a4f652e5a007162d2a5b78f4f39a3aade67db4b",
+      "ancestor_of_frozen_head": true
+    },
+    {
+      "ref": "refs/tags/integration-prior-g1-priorwired",
+      "commit": "6ad0efca2ffad60d5104bcc51f44164b39cad5ef",
+      "ancestor_of_frozen_head": true
+    }
+  ],
+  "prefix_probe": {
+    "prefix": "/home/adamliao/work/elfin_humble_ws/install-production",
+    "exists": true,
+    "method": "Files only; no Python imports, type support loading, ROS registration or process inspection.",
+    "captured_at": "2026-11-17T23:54:56.838353+08:00"
+  }
+}

@@ -1,0 +1,920 @@
+{
+  "schema": "architecture-evolution-audit-v1",
+  "revision": "a068f91b708d31b329fe6110af6ae618242520af",
+  "cases": [
+    {
+      "id": "A01",
+      "title": "整链 Prepare/Execute 和单一动作 owner",
+      "classification": "intentional_active",
+      "historical_purpose": "把抓前选择、载箱、释放、退出绑定为同一计划，避免抓后另算放置和认证A执行B。",
+      "origin_commits": [
+        "6c0cd41d356cd80839cf133f044a95dca8da071a",
+        "911e03d4f67103a823515f4de85418c4cffcb52e"
+      ],
+      "evolution_commits": [
+        "299bd2b67a2c90e8a99b7ed857432a31540f4149",
+        "eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50"
+      ],
+      "current_observation": "默认装箱入口走整链；独立抓取和只读诊断分别有明确入口，legacy+joint 混用先拒绝。",
+      "original_problem_status": "问题仍可能发生，屏障正在防止它；非过期 workaround。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "动作互斥、事件屏障、实际附件和地图重认证全部保留。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-6c0cd41d35",
+        "diff-911e03d4f6",
+        "diff-299bd2b67a",
+        "extra-source-17",
+        "source-14"
+      ],
+      "source_paths": [
+        "src/luggage_planning/scripts/motion_planner_node.py",
+        "src/luggage_planning/launch/hardware_packing.launch.py"
+      ],
+      "prevention": "判断入口退役以实际注册/消费者为准；服务定义存在不等于正在执行。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "A02",
+      "title": "共享地图读取及显式 O/G owner",
+      "classification": "intentional_active",
+      "historical_purpose": "避免多个模块各自拼图、重采样或读取不同版本；明确地图唯一写入方和证据来源。",
+      "origin_commits": [
+        "17859a7286185e567d37d78a849241ab3ab37e2d"
+      ],
+      "evolution_commits": [
+        "ea19c48c6f9cd9e0fa049a6ed3b3f2b6ba02dfff",
+        "4948368c1b88b6f81e4644bacaa933d84b19152a",
+        "341f0cc3c388598af86132607ec998030bc8a0ab"
+      ],
+      "current_observation": "旧G事务owner与O lease不是简单重复；luggage_mapping给出共享snapshot边界，producer与epoch仍有不同语义。",
+      "original_problem_status": "一致性/生命周期问题未消失；不能据O当前优先就删G核心或双后端身份。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "保持原生分辨率、初始化来源、未知状态及唯一owner。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-17859a7286",
+        "diff-ea19c48c6f",
+        "boundary-source-mapping-snapshot",
+        "boundary-source-mapping-observer",
+        "source-29"
+      ],
+      "source_paths": [
+        "src/luggage_mapping/luggage_mapping/snapshot.py",
+        "src/luggage_mapping/luggage_mapping/observer.py"
+      ],
+      "prevention": "共享的是证据边界，不是抹掉后端差异；删除前核对producer到最终admission。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "A03",
+      "title": "严格帧契约和底层统一 AttachmentGeometry",
+      "classification": "intentional_active",
+      "historical_purpose": "隔离v1/v2迁移，消除坐标/尺寸混用和packing/planning重复包络实现。",
+      "origin_commits": [
+        "7af40220c9e86feb7f56908d9fcde389aa48dd9d",
+        "4f8801bb076c5645eed1218f82635c231baa75f4"
+      ],
+      "evolution_commits": [
+        "a32800a60eb4e3ae1b7332e22045c1e3e5170120",
+        "cffc2c23f5d8f86526ca550382cd34f46e4b33bc"
+      ],
+      "current_observation": "当前几何实现在description；planning旧路径重导出同一类型。薄重导出不同于第二套几何算法。",
+      "original_problem_status": "原语义错误可复发；统一核心仍必要。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "底层bindings、几何类身份、冻结/digest/异常语义；不顺手删兼容导出。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-7af40220c9",
+        "diff-4f8801bb07",
+        "extra-diff-a32800a6",
+        "diff-cffc2c23f5",
+        "extra-source-00",
+        "extra-source-01"
+      ],
+      "source_paths": [
+        "src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py",
+        "src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py"
+      ],
+      "prevention": "把重复实现和兼容导出分开审查，不能按文件名相似删除。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "A04",
+      "title": "内容身份与观测身份分离、约束变弱时复用证明",
+      "classification": "intentional_active",
+      "historical_purpose": "相同地图重复观测不应无条件废弃计划，也不能借新时间戳刷新旧证据；复用仍需包含关系证明。",
+      "origin_commits": [
+        "493a454c6539d066b055aeb3033b9dc7f663c43b"
+      ],
+      "evolution_commits": [
+        "341f0cc3c388598af86132607ec998030bc8a0ab"
+      ],
+      "current_observation": "当前内容digest与请求/观测时间分离；约束复用要求当前blocked volume包含于已检查体积。",
+      "original_problem_status": "是带条件的优化设计，实际收益和长期命中率未在本轮测量。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "初始化、epoch、配置、有效代及UNKNOWN语义，不以时间相近替代一致性。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-493a454c65",
+        "diff-341f0cc3c3",
+        "source-26"
+      ],
+      "source_paths": [
+        "src/luggage_mapping/luggage_mapping/constraint_reuse.py"
+      ],
+      "prevention": "声明实现与声明收益分开；保留拒绝和生命周期边界测试。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "A05",
+      "title": "当前URDF自遮挡与时间戳TF等待",
+      "classification": "intentional_active",
+      "historical_purpose": "观测O前剔除机器人和确认载箱回波，避免把自身当静态障碍。",
+      "origin_commits": [
+        "9ea2c4534bcd60ebffc8124cd406e34dcc65ffb1"
+      ],
+      "evolution_commits": [
+        "5dcf60bc6e8815ab3162ee96f99c7d29cc7c83e5"
+      ],
+      "current_observation": "C++ observer_self_mask以URDF ShapeMask处理；后续有严格采集时刻TF队列，不走旧Python latest fallback。",
+      "original_problem_status": "自遮挡和时间对齐需求仍在。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "保留实际URDF过滤、采集时刻TF、失效拒绝和当前mask服务。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "extra-diff-9ea2c453",
+        "extra-diff-5dcf60bc",
+        "extra-source-09",
+        "extra-source-10"
+      ],
+      "source_paths": [
+        "src/luggage_perception/src/observer_self_mask_node.cpp",
+        "src/luggage_perception/scripts/observer_depth_node.py"
+      ],
+      "prevention": "旧自滤模块退役不等于取消当前自遮挡能力。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "A06",
+      "title": "Depth-primary不等于语义识别和Livox都过期",
+      "classification": "intentional_active",
+      "historical_purpose": "深度提供测量几何，语义/实例区域参与抓取关联；LiDAR有独立结构/时间语义。",
+      "origin_commits": [
+        "7bd6ac8e50ccaa5926f198068f13e7b99d152073"
+      ],
+      "evolution_commits": [
+        "12a7998dd6126ce1f53c5ab91a2afe3a634557d0"
+      ],
+      "current_observation": "预处理和语义节点仍安装；当前detector/语义流水线有消费者。旧YOLO路线归档不代表semantic_segmenter/CLIP可删除。",
+      "original_problem_status": "数据生产职责仍在；本轮不重新验收传感器。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "当前实测实例/支持区域、独立LiDAR输入与设备配置。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-7bd6ac8e50",
+        "extra-diff-12a7998d",
+        "source-19",
+        "source-30",
+        "final-source-preprocessor",
+        "final-source-semantic"
+      ],
+      "source_paths": [
+        "src/luggage_perception/luggage_perception/semantic_segmenter.py",
+        "src/luggage_perception/luggage_perception/sensor_preprocessor.py"
+      ],
+      "prevention": "按具体消费者而非历史路线标签判断能力是否过期。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D01",
+      "title": "place_service._copy_segments",
+      "classification": "obsolete_helper",
+      "historical_purpose": "v2转world TCP时期把纯段复制成旧MotionSegment消息。",
+      "origin_commits": [
+        "904a6de24b5ead98b963e005e885e23daadd053d"
+      ],
+      "evolution_commits": [
+        "9e45b00aaf887c8d37c79c6660118f44250132cf"
+      ],
+      "current_observation": "当前源码只有定义，无符号引用；后续真实输出走_route_motion_messages/_route_carry_segments。20行函数体。",
+      "original_problem_status": "旧复制路径已被替代。",
+      "disposition": "remove_function_candidate",
+      "proposed_removal_scope": "仅删除_copy_segments及经AST确认随之无用的import。",
+      "protected_scope": "整个place_service、handle_build_v2与当前route消息编码不能删除。",
+      "required_verification_profiles": [
+        "V1"
+      ],
+      "proof_probes": [
+        "source-05",
+        "diff-904a6de24b",
+        "diff-9e45b00aaf",
+        "refs-research-semantics"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/place/place_service.py"
+      ],
+      "prevention": "替换生产输出时同步清理原private helper。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D02",
+      "title": "place_service._build_motion_messages",
+      "classification": "obsolete_helper",
+      "historical_purpose": "早期typed生成段的F15消息编码，保留目标、waypoint和策略字段。",
+      "origin_commits": [
+        "b6b6336fc8c4655babc382d346f21cc58b171fbe"
+      ],
+      "evolution_commits": [
+        "9e45b00aaf887c8d37c79c6660118f44250132cf",
+        "299bd2b67a2c90e8a99b7ed857432a31540f4149"
+      ],
+      "current_observation": "当前模块零调用；test_st09_typed_build仅import此名字，没有使用它。实际测试仍覆盖timed joint legs。28行函数体。",
+      "original_problem_status": "旧编码路径已由timed/native及isolated-pick路径替代。",
+      "disposition": "remove_function_candidate",
+      "proposed_removal_scope": "删除此函数和该测试文件中的单个未使用import。",
+      "protected_scope": "不删除现有typed输出/序列化测试，不删除其他pose编码和默认named refusal。",
+      "required_verification_profiles": [
+        "V1"
+      ],
+      "proof_probes": [
+        "source-05",
+        "extra-source-19",
+        "extra-diff-b6b6336f",
+        "diff-9e45b00aaf"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/place/place_service.py",
+        "src/luggage_planning/test/test_st09_typed_build.py"
+      ],
+      "prevention": "测试导入不等于行为消费；先看实际断言对象。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D03",
+      "title": "fixed_tool_vertices及_mesh_path",
+      "classification": "obsolete_helper",
+      "historical_purpose": "从MoveIt同源URDF提取固定工具保守顶点，为舱口投影预筛。",
+      "origin_commits": [
+        "ba3a1cde79ca30e07aa6f4a8ee6f7bbeeefede05"
+      ],
+      "evolution_commits": [
+        "27248965e972b6f478074893b4f2ddc696b5a506"
+      ],
+      "current_observation": "11月13日显式移除prepare_node和native测试调用，改为payload截面+完整模型原生碰撞。当前fixed_tool_vertices仅定义。两函数57行。",
+      "original_problem_status": "已证实整头投影会误要求仍在舱外的相机等完全进入，原预筛被撤销。",
+      "disposition": "remove_function_candidate",
+      "proposed_removal_scope": "可先删除两个无消费者函数及私有依赖；模块文件暂保留明确的退役stub。",
+      "protected_scope": "python_module_layout把此文件列为替换目标，直接删文件会令现有build/check_install拒绝；完整模型碰撞和payload开口路由保留。",
+      "required_verification_profiles": [
+        "V2"
+      ],
+      "proof_probes": [
+        "source-08",
+        "diff-ba3a1cde79",
+        "diff-27248965e9",
+        "extra-source-04",
+        "extra-source-05"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/joint_operation/aperture_tool_geometry.py",
+        "src/luggage_planning/luggage_planning/joint_operation/aperture.py"
+      ],
+      "prevention": "撤销一项设计时同时核对生产调用、测试和部署迁移元数据。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D04",
+      "title": "planning.adapters.frame_message_adapters上层包装",
+      "classification": "migration_debt",
+      "historical_purpose": "ST01迁移的opt-in包装，为旧消费者隔离v2 profile和边界诊断。",
+      "origin_commits": [
+        "4f8801bb076c5645eed1218f82635c231baa75f4"
+      ],
+      "evolution_commits": [
+        "b96a0d230bc82bd00190d5390ef660737a0eff46"
+      ],
+      "current_observation": "当前仅planning和packing迁移测试直接导入；底层description bindings仍活跃。",
+      "original_problem_status": "上层隔离层已无静态生产消费者；诊断错误路径等价尚未验证。",
+      "disposition": "archive_after_test_retarget",
+      "proposed_removal_scope": "将测试等价地落到底层入口后归档该planning包装。",
+      "protected_scope": "perception同名frame_message_adapters有真实节点消费者，不属于本候选。",
+      "required_verification_profiles": [
+        "V3"
+      ],
+      "proof_probes": [
+        "source-07",
+        "diff-4f8801bb07",
+        "refs-module-boundaries",
+        "final-source-packing-frame-test"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/adapters/frame_message_adapters.py"
+      ],
+      "prevention": "迁移包装记录最后消费者和退出条件，保留错误诊断而非保留无用层级。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D05",
+      "title": "routing.retreat_continuation",
+      "classification": "unadopted_algorithm",
+      "historical_purpose": "避免长退避总角差被短步branch门限误拒；用有界小步IK连续种子提案。",
+      "origin_commits": [
+        "437d9eaaac217de35a83d16ee300cef8e6ed5170"
+      ],
+      "evolution_commits": [
+        "e9e7cb9e6c7f48040bd79a25140d67f89c526edb"
+      ],
+      "current_observation": "仅专属测试调用；未发现当前生产整链接入。",
+      "original_problem_status": "长退避问题是否仍存在 not_evaluated；不能把算法未接入说成需求消失。",
+      "disposition": "archive_candidate",
+      "proposed_removal_scope": "算法及专属测试可移研究/历史区，保留可重放入口。",
+      "protected_scope": "不修改当前退避、branch门限、步长或native认证。",
+      "required_verification_profiles": [
+        "V4"
+      ],
+      "proof_probes": [
+        "source-02",
+        "diff-437d9eaaac",
+        "refs-module-boundaries"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/routing/retreat_continuation.py"
+      ],
+      "prevention": "区分实现完成、生产接入和实验收益。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D06",
+      "title": "capture.ik_diagnostics",
+      "classification": "legacy_experiment",
+      "historical_purpose": "输出EXPLORE_IK_EVENT稳定单行JSON；初始快照已含实现，首次设计讨论不可恢复。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9"
+      ],
+      "evolution_commits": [
+        "b96a0d230bc82bd00190d5390ef660737a0eff46"
+      ],
+      "current_observation": "仅test_ik_diagnostics调用，无当前实验/节点输出调用。",
+      "original_problem_status": "最初场景是否仍需该格式 not_evaluated。",
+      "disposition": "archive_candidate",
+      "proposed_removal_scope": "formatter及专属测试一起归档，保留历史日志前缀说明。",
+      "protected_scope": "不删当前native诊断/capture模块。",
+      "required_verification_profiles": [
+        "V4"
+      ],
+      "proof_probes": [
+        "source-06",
+        "history-06",
+        "refs-module-boundaries"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/capture/ik_diagnostics.py"
+      ],
+      "prevention": "对初始导入代码不虚构动机；实验结束时声明输出消费者。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D07",
+      "title": "旧Python RobotSelfPointFilter",
+      "classification": "migration_debt",
+      "historical_purpose": "ROS1世界点云/运动门控relay按每link TF移除机器人；容忍缺TF时尝试latest。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9"
+      ],
+      "evolution_commits": [
+        "9ea2c4534bcd60ebffc8124cd406e34dcc65ffb1",
+        "5dcf60bc6e8815ab3162ee96f99c7d29cc7c83e5"
+      ],
+      "current_observation": "HEAD消费者为两个非安装ROS1 reference节点及专属测试；当前O用C++同源URDF、采集时刻TF mask。",
+      "original_problem_status": "旧消费者在工作区归档；不能把rospy迁移成新fallback来修已不用的链。",
+      "disposition": "archive_after_ros1_retirement",
+      "proposed_removal_scope": "旧过滤器+专属测试与ROS1参考归档一起闭合，并更新旧deviation行。",
+      "protected_scope": "保持observer_self_mask与其TF/载箱边界；外部消费者和干净安装验证仍缺。",
+      "required_verification_profiles": [
+        "V5"
+      ],
+      "proof_probes": [
+        "source-23",
+        "refs-old-self-filter",
+        "source-19",
+        "extra-source-10",
+        "extra-diff-9ea2c453"
+      ],
+      "source_paths": [
+        "src/luggage_perception/luggage_perception/robot_self_point_filter.py"
+      ],
+      "prevention": "先问旧节点是否还运行，再决定修复旧模块还是退役。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D08",
+      "title": "SIM-R1 reducer原型",
+      "classification": "unadopted_prototype",
+      "historical_purpose": "提前用纯state/effect模型表达START授权、失败恢复、探索和request关联。",
+      "origin_commits": [
+        "e40df9801dcaae39ddd445bc7238a29673751a0b",
+        "713cfbb6715073d81c2fc6cf22f7ec35ffc6a123"
+      ],
+      "evolution_commits": [
+        "6c0cd41d356cd80839cf133f044a95dca8da071a",
+        "299bd2b67a2c90e8a99b7ed857432a31540f4149"
+      ],
+      "current_observation": "HEAD只有专属fixture导入两个contract模块；Effect用IDL字符串，不创建真实ROS调用；dirty overlay已删除。",
+      "original_problem_status": "原型没有成为当前执行适配器，需求由现行整链边界承担。",
+      "disposition": "already_removed_in_worktree_not_head",
+      "proposed_removal_scope": "沿既有清理变更验收/提交，不重复删除；保留历史state/effect证据。",
+      "protected_scope": "现行START授权、request关联、失败恢复与suction_retry_contracts不属于可删除范围。",
+      "required_verification_profiles": [
+        "V6"
+      ],
+      "proof_probes": [
+        "source-00",
+        "source-01",
+        "diff-e40df9801d",
+        "refs-prototypes",
+        "worktree-overlay"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+        "src/luggage_planning/luggage_planning/contracts/exploration_contracts.py"
+      ],
+      "prevention": "原型的测试通过不等于执行器已接入；终止原型时退役其专属fixture。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D09",
+      "title": "已在dirty overlay退役的12个IDL",
+      "classification": "migration_debt",
+      "historical_purpose": "早期ROS1检查/slot工具和SIM-R1意图接口，另含从未接入的服务定义。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9",
+        "e40df9801dcaae39ddd445bc7238a29673751a0b"
+      ],
+      "evolution_commits": [
+        "299bd2b67a2c90e8a99b7ed857432a31540f4149"
+      ],
+      "current_observation": "HEAD129个IDL；12个在当前工作区缺失。当前prefix未找到这12个生成Python文件，备份prefix各有一份；未检查进程已加载类型和typesupport。",
+      "original_problem_status": "已有并行清理成果，不能当作新发现的12个未修问题。",
+      "disposition": "already_removed_in_worktree_not_head",
+      "proposed_removal_scope": "复用原清理记录、独立构建/CDR/符号证据；提交前重新确认对应最终源码。",
+      "protected_scope": "不把IDL无消费者推广成所有v1类型可删；不声称运行端点已消失。",
+      "required_verification_profiles": [
+        "V6"
+      ],
+      "proof_probes": [
+        "source-18",
+        "refs-prototypes",
+        "worktree-overlay"
+      ],
+      "source_paths": [
+        "src/luggage_msgs/CMakeLists.txt"
+      ],
+      "prevention": "区分生成声明、Python导出、动态符号、已加载进程和端点注册。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D10",
+      "title": "v1 BuildMotionSequence/SelectPlacePath及旧工具",
+      "classification": "compatibility_bundle",
+      "historical_purpose": "旧分段装箱和历史仿真/探针wire。",
+      "origin_commits": [
+        "904a6de24b5ead98b963e005e885e23daadd053d"
+      ],
+      "evolution_commits": [
+        "9e45b00aaf887c8d37c79c6660118f44250132cf",
+        "299bd2b67a2c90e8a99b7ed857432a31540f4149"
+      ],
+      "current_observation": "默认栈不注册旧Build/Select；至少5个旧工具仍引用，3个Gazebo工具仍在install(PROGRAMS)。",
+      "original_problem_status": "生产路径已换；工具消费者没有一起退役。",
+      "disposition": "blocked_by_remaining_consumers",
+      "proposed_removal_scope": "先将旧工具按用途归档或迁V2，再删除相应IDL/测试导入/安装声明，作为同一批。",
+      "protected_scope": "保留V2 Build/Select只读与独立抓取职责；冻结G fixture单列。",
+      "required_verification_profiles": [
+        "V6"
+      ],
+      "proof_probes": [
+        "diff-299bd2b67a",
+        "refs-legacy-entry",
+        "source-20"
+      ],
+      "source_paths": [
+        "src/luggage_msgs/srv/BuildMotionSequence.srv",
+        "src/luggage_msgs/srv/SelectPlacePath.srv",
+        "src/luggage_gazebo/CMakeLists.txt"
+      ],
+      "prevention": "禁止仅删除服务定义而遗留仍被安装的旧client。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D11",
+      "title": "legacy RouteProducer factory及180秒诊断覆写",
+      "classification": "compatibility_bundle",
+      "historical_purpose": "让旧Select的诊断预算真正到搜索器，区分于客户端等待；默认仍是冻结n*60s。",
+      "origin_commits": [
+        "07beb458e3463c0f2c0f05b670a23118c405d8da",
+        "a7a475510d090ce29bfd2523c929a132bdcc8462"
+      ],
+      "evolution_commits": [
+        "eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50"
+      ],
+      "current_observation": "trajectory_selector兼容handler仍调用factory；源码注释production已落后于O默认实际入口。",
+      "original_problem_status": "旧诊断场景不在默认生产，但冻结G/历史replay仍有用途。",
+      "disposition": "blocked_by_remaining_consumers",
+      "proposed_removal_scope": "随旧selector整组隔离，先更正职责命名；不要单独删budget参数。",
+      "protected_scope": "不得将180秒套用到当前整链；不得放松冻结G或默认预算。",
+      "required_verification_profiles": [
+        "V6"
+      ],
+      "proof_probes": [
+        "source-04",
+        "source-14",
+        "diff-a7a475510d",
+        "refs-legacy-entry"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/routing/factory.py"
+      ],
+      "prevention": "诊断覆写要绑定profile；迁移后审查production命名是否仍属实。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D12",
+      "title": "corridor_supergraph硬编码历史场景",
+      "classification": "historical_fixture",
+      "historical_purpose": "围绕冻结第二箱slot656及诊断移位重建走廊，不是线上RouteProducer。",
+      "origin_commits": [
+        "07beb458e3463c0f2c0f05b670a23118c405d8da"
+      ],
+      "evolution_commits": [
+        "b96a0d230bc82bd00190d5390ef660737a0eff46"
+      ],
+      "current_observation": "有独立CLI；WORLD_T、APERTURE和/tmp路径属于旧dump场景。另有module_layout清理映射。",
+      "original_problem_status": "旧诊断输入仍有历史重放价值；硬编码不证明当前部署正在用错TF。",
+      "disposition": "archive_candidate_with_replay_contract",
+      "proposed_removal_scope": "归档为自带场景/输入身份的历史重放工具，或参数化旧输入；保留原默认快照。",
+      "protected_scope": "不能直接把WORLD_T改成当前部署值后复用旧结果；先处理module_layout目标约束。",
+      "required_verification_profiles": [
+        "V4",
+        "V6"
+      ],
+      "proof_probes": [
+        "source-03",
+        "history-03",
+        "refs-module-boundaries",
+        "extra-source-04",
+        "extra-source-05"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/routing/corridor_supergraph.py"
+      ],
+      "prevention": "场景常量绑定fixture身份，避免把历史实验工具当生产可用工具。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D13",
+      "title": "atlas.layout和value_estimator rollout",
+      "classification": "research_not_runtime",
+      "historical_purpose": "前者研究底座停点覆盖并集；后者从未来尺寸分布抽样做rollout/CEM。初始快照已含。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9"
+      ],
+      "evolution_commits": [
+        "e9e7cb9e6c7f48040bd79a25140d67f89c526edb"
+      ],
+      "current_observation": "layout为离线测试；value_estimator由packing_replay真实调用，不能说无消费者。都非当前仅看实测来箱的生产决策。",
+      "original_problem_status": "研究目标与当前产品约束不同，不等于算法错误或问题已不存在。",
+      "disposition": "isolate_research_keep_replay",
+      "proposed_removal_scope": "从生产安装职责移到明确research/replay边界时保留算法、seed和数据；不是本轮直接删除项。",
+      "protected_scope": "不把未来箱库或研究UPPER-PRIOR接入当前生产；layout目标受module_layout约束。",
+      "required_verification_profiles": [
+        "V4"
+      ],
+      "proof_probes": [
+        "source-10",
+        "source-21",
+        "source-22",
+        "refs-research-semantics",
+        "extra-source-04"
+      ],
+      "source_paths": [
+        "src/luggage_planning/luggage_planning/atlas/layout.py",
+        "src/luggage_packing/luggage_packing/value_estimator.py",
+        "src/luggage_packing/luggage_packing/packing_replay.py"
+      ],
+      "prevention": "研究保留入口和复现实验身份；不凭文件仍在生产包就宣称已生效。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D14",
+      "title": "v3 oracle高度shim及legacy尺寸API",
+      "classification": "compatibility_required",
+      "historical_purpose": "schema v4修正inner_size携带绝对ceiling的问题，同时保留旧v3归档重判语义。",
+      "origin_commits": [
+        "a32800a60eb4e3ae1b7332e22045c1e3e5170120"
+      ],
+      "evolution_commits": [],
+      "current_observation": "oracle注释明确shim目的；container_inner_dimensions仍被多个源码消费者调用并历史返回upper-Z。",
+      "original_problem_status": "新producer错误已修；旧档消费问题仍存在，两个层次不能混为一谈。",
+      "disposition": "retain_until_archived_judge_is_versioned",
+      "proposed_removal_scope": "可在独立版本历史judge完整冻结后缩小线上兼容范围；不能直接删fallback或重定义旧API返回值。",
+      "protected_scope": "floor/ceiling为坐标、inner_size为尺寸；历史结果原字节不变。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "extra-source-08",
+        "extra-diff-a32800a6",
+        "source-13",
+        "refs-height-boundaries"
+      ],
+      "source_paths": [
+        "scripts/occ_compat/oracle.py",
+        "src/luggage_description/luggage_description/scene_tf_config_utils.py"
+      ],
+      "prevention": "修producer与删reader shim分开；以历史payload集合证明兼容边界。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D15",
+      "title": "旧scene配置和legacy aperture fallback",
+      "classification": "migration_debt",
+      "historical_purpose": "多个开发/仿真/部署profile及未显式四角的旧开口描述兼容。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9",
+        "7af40220c9e86feb7f56908d9fcde389aa48dd9d"
+      ],
+      "evolution_commits": [
+        "12a7998dd6126ce1f53c5ab91a2afe3a634557d0"
+      ],
+      "current_observation": "HEAD默认loader/launch仍引用scene_tf.yaml.example，旧opening宽高fallback仍实现；工作区已修改多入口并删除旧配置。",
+      "original_problem_status": "默认scene迁移在进行；旧文件在HEAD不是无引用死文件。",
+      "disposition": "blocked_by_inflight_configuration_migration",
+      "proposed_removal_scope": "完成所有默认参数/launch/test/安装资产切换并提交同一代配置迁移后再判定删除范围。",
+      "protected_scope": "保持active scene TF；fixture使用自己的scene，不替换历史坐标。",
+      "required_verification_profiles": [
+        "V7"
+      ],
+      "proof_probes": [
+        "source-13",
+        "extra-source-12",
+        "extra-source-13",
+        "extra-source-14",
+        "worktree-overlay"
+      ],
+      "source_paths": [
+        "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+        "src/luggage_description/config/scene_tf.yaml.example"
+      ],
+      "prevention": "配置删除应是所有默认消费者的迁移，不能只对正文rg。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D16",
+      "title": "python_module_layout及旧安装清除逻辑",
+      "classification": "intentional_migration_guard",
+      "historical_purpose": "11月模块搬迁后防止colcon旧文件残留；不是运行时别名import hook。",
+      "origin_commits": [
+        "b96a0d230bc82bd00190d5390ef660737a0eff46"
+      ],
+      "evolution_commits": [],
+      "current_observation": "build使用prune，check_install读取映射；每个新目标源码/安装文件必须存在才允许清旧。",
+      "original_problem_status": "增量安装会留旧文件的问题没有消失。",
+      "disposition": "retain",
+      "proposed_removal_scope": null,
+      "protected_scope": "删除目标模块需先设计退休tombstone或明确stub；不能直接删映射解除检查。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-b96a0d230b",
+        "extra-source-04",
+        "extra-source-05",
+        "extra-source-06"
+      ],
+      "source_paths": [
+        "scripts/production/module_layout.py",
+        "src/luggage_planning/config/python_module_layout.json"
+      ],
+      "prevention": "无运行调用的元数据仍可承担部署防护职责。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D17",
+      "title": "Architecture known deviations与旧源码模式断言",
+      "classification": "stale_documentation_or_judge",
+      "historical_purpose": "迁移时期保留偏差清单；PF-A1用旧几何解析器名识别仿真特权输入位置。",
+      "origin_commits": [
+        "abdf8811f7b781e078d46b107b67a28ec5e956a9"
+      ],
+      "evolution_commits": [
+        "b96a0d230bc82bd00190d5390ef660737a0eff46"
+      ],
+      "current_observation": "HEAD仍写无production IntegrateCargoView、legacy cartesian等历史偏差；PF断言要求旧函数名。部分对legacy成立，不能概括当前整链。dirty已修PF断言。",
+      "original_problem_status": "问题表述/判别方式过期，不能据此宣称全部历史RS缺陷已经修复。",
+      "disposition": "scope_or_retire_after_behavioral_evidence",
+      "proposed_removal_scope": "将偏差行绑定profile/consumer/版本；旧函数名断言由真正权限边界行为控制替代，复用已有修复不重复改。",
+      "protected_scope": "保留特权输入隔离、未知拒绝与实测commit要求；不为清表删除失败证据。",
+      "required_verification_profiles": [
+        "V8"
+      ],
+      "proof_probes": [
+        "source-34",
+        "source-24",
+        "extra-source-24",
+        "extra-source-25",
+        "worktree-overlay"
+      ],
+      "source_paths": [
+        "docs/architecture/README.md",
+        "src/luggage_perception/luggage_perception/eval/pf_a1_static_audit.py"
+      ],
+      "prevention": "偏差清单不是永久当前调用链；测试应约束行为而非旧实现拼写。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    },
+    {
+      "id": "D18",
+      "title": "碰撞padding、包络growth、release gap",
+      "classification": "frozen_policy_not_dead_code",
+      "historical_purpose": "为测量误差/空间准入设置保守边界；有些padding曾未标定，但现行profile明确保留。",
+      "origin_commits": [
+        "999892720fc9876bd872e28bf8618e7dc14c6da8"
+      ],
+      "evolution_commits": [
+        "cffc2c23f5d8f86526ca550382cd34f46e4b33bc"
+      ],
+      "current_observation": "硬件与仿真有不同明确profile数值；共享几何消除实现重复不意味着余量自动重复或可全部减去。",
+      "original_problem_status": "各余量定量必要性本轮not_evaluated，用户当前要求冻结。",
+      "disposition": "retain_pending_measurement",
+      "proposed_removal_scope": null,
+      "protected_scope": "不改变现有gap、growth、padding、support阈值；需按具体坐标/消费者实测后单独评审。",
+      "required_verification_profiles": [],
+      "proof_probes": [
+        "diff-999892720f",
+        "diff-cffc2c23f5",
+        "extra-source-07",
+        "source-26"
+      ],
+      "source_paths": [
+        "scripts/production/README.md",
+        "docs/architecture/production_orchestration.md"
+      ],
+      "prevention": "历史引入原因未量化不等于可以安全删除；先做误拒/漏拒对照。",
+      "runtime_removal_verified": false,
+      "scope_revision": "a068f91b708d31b329fe6110af6ae618242520af",
+      "confidence": "source_established; operational safety after removal not_evaluated"
+    }
+  ],
+  "verification_profiles": {
+    "V1": {
+      "scope": "两个私有旧编码函数",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_planning/test/test_st09_typed_build.py src/luggage_planning/test/test_frame_migration_selector.py src/luggage_planning/test/test_typed_candidate_pick.py src/luggage_planning/test/test_suction_candidate_planning.py src/luggage_planning/test/test_isolated_pick_phases.py"
+      ],
+      "expected": "全部收集case各一次通过，零跳过；保持typed身份、真实CDR、拒绝place fallback、独立抓取阶段。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V2": {
+      "scope": "旧整头投影函数，保留模块stub",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_planning/test/test_aperture_routing.py src/luggage_planning/test/test_module_layout_paths.py",
+        "python3 -m unittest discover -s scripts/production -p test_module_layout.py -v"
+      ],
+      "expected": "全部case各一次通过；payload可过/整头投影为空的反例仍被接纳为提案，完整模型碰撞不改。完整删除模块文件不在此profile授权范围。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V3": {
+      "scope": "迁移上层wrapper到真正bindings边界",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_planning/test/test_frame_migration_messages.py src/luggage_packing/test/test_frame_migration_placement.py"
+      ],
+      "expected": "原收集case集合不减少且全部通过，错误码/profile/日志边界、四种container yaw、wire身份和单位拒绝等价；仅改import不算完成。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V4": {
+      "scope": "研究/历史工具归档",
+      "commands": [],
+      "expected": "先冻结各工具输入、seed、旧scene和原输出hash；旧CLI归档后同输入单次重放等价。缺少原dump的case为not_evaluated，不能靠删专属测试获得PASS。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V5": {
+      "scope": "ROS1专属过滤器归档",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_perception/test/test_observer_depth.py src/luggage_perception/test/test_observer_self_mask_tf_wait.py"
+      ],
+      "expected": "旧模块/两个ROS1节点/专属fixture同批归档，活动安装/launch无旧消费者；当前采集时刻TF等待、失效拒绝和mask行为全部通过。外部用户inventory缺失为not_evaluated。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V6": {
+      "scope": "整组wire/compatibility/profile退役",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_planning/test/test_hardware_packing_launch.py src/luggage_planning/test/test_isolated_pick_phases.py"
+      ],
+      "expected": "先冻结G/历史fixture保留范围，端点census逐profile核对；新空prefix构建全部受影响依赖，保留IDL实例真实CDR往返、被删类型Python/头文件/typesupport动态符号均不存在，生产/诊断零误注册。具体构建包闭包、端点集合和CDR实例集需随最终删除清单冻结，未满足前不得dispatch。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V7": {
+      "scope": "配置/场景迁移",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_description/test/test_scene_assets.py src/luggage_description/test/test_scene_tf_config_utils.py src/luggage_description/test/test_scene_tf_live.py src/luggage_description/test/test_container_geometry.py"
+      ],
+      "expected": "每个launch默认值及配置资产解析通过，当前active scene变换/几何不变，历史fixture各用其scene；硬件/仿真profile显式区分。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    },
+    "V8": {
+      "scope": "旧文档偏差和源码模式judge",
+      "commands": [
+        "scripts/production/run.sh python3 -m pytest -q src/luggage_perception/test/eval/test_pf_a1_static_audit.py"
+      ],
+      "expected": "源码模式测试只能证明审计器接口；真实privilege boundary的健康/非法GT控制必须另经正式CLI冻结并验证特定拒绝原因，单纯删除正则断言不能关闭RS缺陷。",
+      "executed_in_this_audit": false,
+      "verdict": "not_evaluated",
+      "aggregation": "每个确定性case一次，要求预先冻结的完整case集合逐项通过；不是成功率门限。",
+      "common_build_requirement": "受影响源码干净或精确dirty manifest；新空安装prefix；实际import来源与源码hash相同；生产安装不由本审计覆盖。"
+    }
+  },
+  "counts": {
+    "intentional_active": 6,
+    "obsolete_helper": 3,
+    "migration_debt": 4,
+    "unadopted_algorithm": 1,
+    "legacy_experiment": 1,
+    "unadopted_prototype": 1,
+    "compatibility_bundle": 2,
+    "historical_fixture": 1,
+    "research_not_runtime": 1,
+    "compatibility_required": 1,
+    "intentional_migration_guard": 1,
+    "stale_documentation_or_judge": 1,
+    "frozen_policy_not_dead_code": 1
+  }
+}

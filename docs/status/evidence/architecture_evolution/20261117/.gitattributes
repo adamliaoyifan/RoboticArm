@@ -1,0 +1,3 @@
+# Original source/diff/stdout bytes; do not normalize historical whitespace.
+probes/** -diff
+*.log -diff

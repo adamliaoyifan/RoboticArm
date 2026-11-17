@@ -1,0 +1,3144 @@
+commit ea19c48c6f9cd9e0fa049a6ed3b3f2b6ba02dfff
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Thu Nov 12 15:26:50 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Thu Nov 12 15:26:50 2026 +0800
+
+    feat(mapping): share owner-bound O snapshots and select one O or G producer
+
+diff --git a/docs/architecture/cargo_grid.md b/docs/architecture/cargo_grid.md
+index 487872e0..33b8a46b 100644
+--- a/docs/architecture/cargo_grid.md
++++ b/docs/architecture/cargo_grid.md
+@@ -20,6 +20,17 @@ these at startup; an integrated launch must feed the same value. Actual received
+ surface maps carry and use their owner's resolution, not the floor-prior value.
+ Changing it requires a fresh map instance/epoch; no live regrid is provided.
+ 
++The integrated hardware placement launch selects one owner using
++`occupancy_backend=observer|grid_g` (default observer). It never creates both.
++O receives immutable effective geometry/config bytes from
++`luggage_mapping.configuration`; ComputePlacement and complete-operation prepare
++use the shared `luggage_mapping.observer` reader and that owner's grid. A legacy
++consumer resolution is only a consistency assertion, never a regrid. O input
++readiness requires real optical-ray integration; launch alone does not certify
++free space. G's separate snapshot adapter remains behind the same placement
++surface/volume evidence boundary. This selection does not by itself qualify the
++legacy selector or a complete-operation execution client for both backends.
++
+ Deployment accepts 0.005 through 0.05 m, finite. Allocation and volume transport
+ share MAX_VOLUME_CELLS=8,000,000. Counts are validated before buffers are allocated;
+ an excessive grid is refused rather than silently coarsened. 1cm on the current
+diff --git a/scripts/production/check_install.py b/scripts/production/check_install.py
+index 97766907..659c4815 100644
+--- a/scripts/production/check_install.py
++++ b/scripts/production/check_install.py
+@@ -7,6 +7,8 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ MODULES = (
++    'luggage_mapping.observer',
++    'luggage_mapping.configuration',
+     'luggage_planning.joint_operation_prepare_node',
+     'luggage_planning.joint_operation_runtime',
+     'luggage_planning.joint_operation_runtime_ports',
+@@ -87,7 +89,7 @@ def main():
+         from ament_index_python.packages import get_package_prefix, get_package_share_directory
+         for package in ('luggage_description', 'luggage_planning', 'luggage_packing',
+                         'luggage_perception', 'uld_occ_observer', 'luggage_msgs',
+-                        'luggage_gazebo', 'st09_contracts'):
++                        'luggage_gazebo', 'luggage_mapping', 'st09_contracts'):
+             found = Path(get_package_prefix(package)).resolve()
+             checks.append({'name': package, 'path': str(found),
+                            'passed': found == prefix/package, 'kind': 'ament_package'})
+diff --git a/scripts/production/test_source.py b/scripts/production/test_source.py
+new file mode 100644
+index 00000000..76eb7abe
+--- /dev/null
++++ b/scripts/production/test_source.py
+@@ -0,0 +1,18 @@
++"""Run source tests on top of the pinned ROS/generated-interface installation."""
++import os
++from pathlib import Path
++import sys
++
++ROOT = Path(__file__).resolve().parents[2]
++os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
++# Prepend application sources without replacing the ROS Python search path.
++# Production commands never call this test-only source override.
++for package in ('luggage_description', 'luggage_mapping', 'luggage_perception',
++                'luggage_packing', 'luggage_planning'):
++    sys.path.insert(0, str(ROOT/'src'/package))
++sys.path.insert(0, str(ROOT/'src/luggage_planning/test'))
++
++import pytest
++
++if __name__ == '__main__':
++    raise SystemExit(pytest.main(sys.argv[1:]))
+diff --git a/src/luggage_mapping/CMakeLists.txt b/src/luggage_mapping/CMakeLists.txt
+new file mode 100644
+index 00000000..76e76add
+--- /dev/null
++++ b/src/luggage_mapping/CMakeLists.txt
+@@ -0,0 +1,6 @@
++cmake_minimum_required(VERSION 3.8)
++project(luggage_mapping)
++find_package(ament_cmake REQUIRED)
++find_package(ament_cmake_python REQUIRED)
++ament_python_install_package(${PROJECT_NAME})
++ament_package()
+diff --git a/src/luggage_mapping/README.md b/src/luggage_mapping/README.md
+new file mode 100644
+index 00000000..4631f83b
+--- /dev/null
++++ b/src/luggage_mapping/README.md
+@@ -0,0 +1,19 @@
++# Shared read-only map boundary
++
++`luggage_mapping` depends on map/geometry/message contracts, not packing or
++planning. `surface` and `source` hold immutable snapshots/provenance, `admission`
++owns common validity/epoch gates, and `observer` reads one exact O lease for both
++surface and volume. Packing and complete-operation preparation use that reader.
++Old planning import paths are compatibility exports of the same class objects.
++
++`configuration.owner_configuration` resolves one deployment grid and writes
++content-addressed immutable O geometry/config files. The integrated hardware
++placement launch selects `occupancy_backend=observer` (default) or `grid_g`,
++starting exactly the selected producer. Source files are not modified.
++
++O's default service-input mode awaits an actual integration client; it does not
++assert a free/ready ULD on launch. Subscription mode requires an explicit raw
++optical point-cloud topic/frame. Segmented cargo points cannot substitute for
++sensor rays. Sensor ingestion and the complete default operation client are
++separate convergence units. G uses its native single-snapshot query path with
++volume evidence enabled; G full transport and O regional access still differ.
+diff --git a/src/luggage_mapping/luggage_mapping/__init__.py b/src/luggage_mapping/luggage_mapping/__init__.py
+new file mode 100644
+index 00000000..bd720d3c
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/__init__.py
+@@ -0,0 +1 @@
++"""Read-only map contracts and owner snapshot adapters shared by consumers."""
+diff --git a/src/luggage_mapping/luggage_mapping/admission.py b/src/luggage_mapping/luggage_mapping/admission.py
+new file mode 100644
+index 00000000..fd835996
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/admission.py
+@@ -0,0 +1,645 @@
++"""Placement/planning admission gate for the reset-validity contract.
++
++Implements plan OCTOMAP_RESET_VALIDITY_NEXT_20261103 §3 (recovery and
++downstream admission) as a pure, deterministic state object so the ROS
++planner node, the offline reset campaign, and the common-consumer
++deployment (OCC-GRID-CONSUMER-COMPAT G1) share one source of truth:
++
++- A validity snapshot (``VALID``/``INVALID``/``BUILDING`` with epoch and a
++  monotonically increasing ``generation``) is observed from the producer's
++  latched publication or status service.
++- Placement stops new computations as soon as invalidation is observed;
++  queued/cached candidates and derived results from older generations are
++  invalidated. A late old-epoch response is tagged invalid and never
++  re-opens the gate.
++- Planning admission checks validity and epoch BEFORE planning and again
++  BEFORE committing a plan; a mismatch discards the candidate. A delayed old
++  response cannot re-open the gate.
++- Recovery requires a fresh ``VALID(e)`` map AND a robot joint/EEF sample
++  whose stamp is strictly newer than the validity transition. Missing or
++  stale inputs keep the gate closed.
++- A plan committed in an older generation that has not been retired yet is
++  reported as ``execution_active`` — never silently cancelled.
++
++G1 common-consumer extensions (contract OCC_GRID_CONSUMER_COMPAT_G1_20261105):
++
++- **Lossless canonical epochs.** Epochs are canonical STRINGS end to end.
++  The observer (O) publishes uint64 epochs — canonical decimal strings;
++  the grid backend (G) publishes UUID strings — verbatim (lowercased,
++  dashed form normalized at the fixed UUID positions, reversible), never
++  numerically reinterpreted (an all-digit UUID with leading zeros must
++  survive). Normalization is backend-aware; a malformed epoch for its
++  declared backend raises instead of defaulting.
++- **Backend binding.** Validity and map observations carry a backend tag;
++  the gate keys identity by ``(backend, epoch)`` so a G epoch can never be
++  spliced into an O stream and vice versa, even when the strings collide.
++- **Per-key generation high-water with controlled producer confirmation.**
++  A publication that would move the gate "backwards" (lower generation,
++  retired epoch, or an epoch never seen while another producer is current)
++  is dropped AND recorded as ``pending_confirmation``: it may be a delayed
++  old stream OR a genuinely restarted producer, which the stream alone
++  cannot distinguish. Switching to such an identity happens ONLY through
++  :meth:`confirm_producer`, fed by the node adapter from the producer's
++  real status service (get_validity). Nothing here fabricates freshness.
++- **Unconditional map->generation binding.** A map whose validity
++  generation is missing or zero is rejected (both production backends
++  publish it); the historical "when declared" bypass is gone.
++
++The module never performs IO: every input is an observed record, every
++output a decision the caller applies.
++"""
++from __future__ import annotations
++
++import re
++from dataclasses import dataclass, field
++from typing import Any, Dict, List, Optional, Tuple
++
++#: Backend tags (I2: identity is never interchangeable across backends).
++BACKEND_OBSERVER_O = "observer_o"
++BACKEND_GRID_G = "grid_g"
++
++_UUID_HEX_RE = re.compile(r"^[0-9a-f]{32}$")
++_UUID_DASHED_RE = re.compile(
++    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
++_UINT64_RE = re.compile(r"^[0-9]+$")
++
++
++class EpochFormatError(ValueError):
++    """An epoch that is not a lossless identity in its declared backend."""
++
++
++def normalize_epoch(value: Any, backend: str = "") -> str:
++    """Canonical string form of one epoch, lossless per backend.
++
++    - int (legacy/observer wire): canonical decimal string.
++    - ``observer_o``: uint64 only — digits canonicalized via ``str(int)``
++      (leading zeros are not part of a uint64's identity).
++    - ``grid_g``: full UUID only — 32 hex or 8-4-4-4-12, lowercased,
++      dashes normalized at the fixed positions (reversible); NEVER parsed
++      as a number (an all-digit UUID with leading zeros survives verbatim).
++    - backend undeclared (tests/legacy constructions): ints canonicalize,
++      non-empty strings pass verbatim.
++    """
++    if isinstance(value, bool):
++        raise EpochFormatError("epoch must not be a bool")
++    if isinstance(value, int):
++        if value < 0:
++            raise EpochFormatError("negative epoch: %r" % (value,))
++        return str(value)
++    if not isinstance(value, str):
++        raise EpochFormatError("epoch must be int or str, got %r"
++                               % (type(value).__name__,))
++    text = value.strip()
++    if not text:
++        # Missing (not malformed): callers decide — the gate rejects a
++        # missing epoch with a dedicated reason instead of fabricating 0.
++        return ""
++    if backend == BACKEND_GRID_G:
++        lowered = text.lower()
++        if _UUID_HEX_RE.match(lowered):
++            return lowered
++        if _UUID_DASHED_RE.match(lowered):
++            return lowered.replace("-", "")
++        raise EpochFormatError("grid epoch is not a full UUID: %r" % (text,))
++    if backend == BACKEND_OBSERVER_O:
++        if _UINT64_RE.match(text):
++            return str(int(text))
++        raise EpochFormatError(
++            "observer epoch is not a uint64: %r" % (text,))
++    if not text:
++        raise EpochFormatError("empty epoch")
++    return text
++
++
++@dataclass(frozen=True)
++class ValidityObservation:
++    """One latched validity snapshot as published by the producer.
++
++    ``epoch`` is the canonical string (see :func:`normalize_epoch`);
++    ``backend`` binds the identity to one producer family. The payload
++    field keeps the producer's original transition stamp (the node
++    re-stamps ``transition_mono_ns`` in its own clock for the robot
++    comparison; the original is judge evidence).
++    """
++
++    state: str            # VALID | INVALID | BUILDING
++    epoch: str
++    generation: int
++    reason: str = ""
++    reset_id: str = ""
++    transition_mono_ns: int = 0
++    map_revision: int = 0
++    observed_revision: int = 0
++    geometry_hash: str = ""
++    config_digest: str = ""
++    clock_domain: str = ""
++    backend: str = ""
++    producer_transition_mono_ns: int = 0
++
++    def __post_init__(self) -> None:
++        object.__setattr__(self, "state", str(self.state or "INVALID"))
++        object.__setattr__(self, "epoch",
++                           normalize_epoch(self.epoch, self.backend))
++        object.__setattr__(self, "generation", int(self.generation or 0))
++
++    @property
++    def identity(self) -> Tuple[str, str]:
++        return (self.backend, self.epoch)
++
++    @classmethod
++    def from_json(cls, payload: Dict[str, Any],
++                  backend: str = "") -> "ValidityObservation":
++        raw_epoch = payload.get("epoch")
++        if raw_epoch is None or raw_epoch == "":
++            # A missing epoch is not a compatible default (I2): required
++            # identity fields never fall back to 0.
++            raise EpochFormatError("validity payload carries no epoch")
++        epoch = normalize_epoch(raw_epoch, backend)
++        producer_transition = int(
++            payload.get("transition_mono_ns", 0) or 0)
++        return cls(
++            state=str(payload.get("state", "INVALID")),
++            epoch=epoch,
++            generation=int(payload.get("generation", 0)),
++            reason=str(payload.get("reason", "")),
++            reset_id=str(payload.get("reset_id", "")),
++            transition_mono_ns=producer_transition,
++            map_revision=int(payload.get("map_revision", 0)),
++            observed_revision=int(payload.get("observed_revision", 0)),
++            geometry_hash=str(payload.get("geometry_hash", "")),
++            config_digest=str(payload.get("config_digest", "")),
++            clock_domain=str(payload.get("clock_domain", "")),
++            backend=str(backend or payload.get("backend", "")),
++            producer_transition_mono_ns=producer_transition,
++        )
++
++
++@dataclass
++class MapObservation:
++    """A surface/cargo map offered for admission (identity fields only)."""
++
++    epoch: str
++    generation: int = 0            # validity generation it was computed in
++    map_revision: int = 0
++    geometry_hash: str = ""
++    backend: str = ""
++    payload: Dict[str, Any] = field(default_factory=dict)
++
++    def __post_init__(self) -> None:
++        self.epoch = normalize_epoch(self.epoch, self.backend)
++        self.generation = int(self.generation or 0)
++
++    @property
++    def identity(self) -> Tuple[str, str]:
++        return (self.backend, self.epoch)
++
++
++@dataclass
++class RobotStateSample:
++    """A joint/EEF (or other dynamic planning input) sample."""
++
++    stamp_mono_ns: int
++    source: str = "joint_states"   # which contract this sample must satisfy
++    content: Dict[str, Any] = field(default_factory=dict)
++
++
++@dataclass(frozen=True)
++class AdmissionToken:
++    """Immutable per-request binding minted at planning admission (§2/§3).
++
++    The generation captured BEFORE the candidate is computed is the only
++    generation that candidate may ever commit against: a reset (or the
++    recovery that follows it) voids the token, so an old computation can
++    neither commit with its own generation nor with the board's current
++    one. Tokens are single-use: one admission buys exactly one commit.
++    """
++
++    seq: int
++    epoch: str
++    generation: int
++    backend: str = ""
++
++    def as_dict(self) -> Dict[str, Any]:
++        return {"seq": self.seq, "epoch": self.epoch,
++                "generation": self.generation, "backend": self.backend}
++
++
++@dataclass
++class Decision:
++    """The gate's answer. ``reason`` is always one of the frozen codes."""
++
++    admitted: bool
++    reason: str
++    validity: ValidityObservation
++    execution_active: bool = False
++    #: Set on an admitted ``admit_planning`` decision: the token the caller
++    #: must carry to the matching ``commit_plan`` (review 2026-11-03: the
++    #; commit argument is the captured start generation, never a re-read of
++    #: the board's current generation).
++    admission_token: Optional[AdmissionToken] = None
++
++
++class AdmissionGate:
++    """Downstream admission boundary. Deterministic function of observations.
++
++    Lock-free in spirit: the ROS node serializes observations through its
++    executor; the campaign drives the same methods in-process.
++    """
++
++    #: A robot sample must be strictly newer than the validity transition to
++    #: prove it reflects the world AFTER recovery, and fresher than this bound
++    #: relative to "now" (contract: each sample passes its existing
++    #: timestamp/TF contract; the bound is supplied per call site).
++    REASON_CLOSED_INVALID = "validity_invalid"
++    REASON_CLOSED_BUILDING = "validity_building"
++    REASON_NO_MAP = "map_not_admitted"
++    REASON_MAP_EPOCH = "map_epoch_mismatch"
++    REASON_MAP_EPOCH_MISSING = "map_epoch_missing"
++    REASON_MAP_GENERATION_MISSING = "map_generation_missing"
++    REASON_MAP_GENERATION = "map_generation_mismatch"
++    REASON_MAP_BACKEND = "map_backend_mismatch"
++    REASON_ROBOT_STALE = "robot_state_stale"
++    REASON_ROBOT_MISSING = "robot_state_missing"
++    REASON_ROBOT_PRE_TRANSITION = "robot_state_pre_transition"
++    REASON_COMMIT_GENERATION = "commit_generation_mismatch"
++    REASON_LATE_OLD_RESULT = "late_old_epoch_result"
++    REASON_UNSEEN_EPOCH = "unseen_epoch_pending_confirmation"
++    REASON_CONFIRM_CONFLICT = "same_generation_content_conflict"
++    REASON_OK = "ok"
++
++    def __init__(self) -> None:
++        # Boot sentinel: epoch "0" under the undeclared backend is never a
++        # real identity (production observations always carry a declared
++        # backend; the sentinel exists only so pre-first-observation
++        # decisions have a validity object to describe).
++        self._validity = ValidityObservation("INVALID", "0", 0)
++        self._map: Optional[MapObservation] = None
++        self._robot: Optional[RobotStateSample] = None
++        #: Generations with a committed plan not yet retired (reported as
++        #: execution_active; the production orchestration boundary owns the
++        #: actual executing command).
++        self._executing_generations: List[int] = []
++        #: Outstanding per-request admission tokens (§2: the candidate
++        #: generation from planning admission survives through commit). Any
++        #: generation advance voids them.
++        self._outstanding: List[AdmissionToken] = []
++        self._token_seq = 0
++        #: Per-(backend, epoch) generation high-water. The stream alone
++        #: cannot distinguish a delayed old publication from a restarted
++        #: producer, so anything that would move the gate backwards is
++        #: parked in ``pending_confirmation`` until the node adapter
++        #: confirms the producer's CURRENT identity via its real status
++        #: service (I2 controlled confirmation — never a guess).
++        self._generation_high_water: Dict[Tuple[str, str], int] = {}
++        self._retired_keys: set = set()
++        self.pending_confirmation: Dict[Tuple[str, str], ValidityObservation] = {}
++        self._ever_observed = False
++        #: Counters for the judge: late old results must be counted, never
++        #: delivered.
++        self.rejected_late_results = 0
++        self.invalidated_candidates = 0
++        self.rejected_backward_publications = 0
++        self.rejected_content_conflicts = 0
++        self.generation = 0
++
++    # ---- observation inputs -------------------------------------------------
++    def _accept_validity(self, observation: ValidityObservation) -> None:
++        """Switch to an observation already judged acceptable."""
++        key = observation.identity
++        previous = self._validity
++        self._validity = observation
++        self._generation_high_water[key] = max(
++            observation.generation,
++            self._generation_high_water.get(key, 0))
++        self.pending_confirmation.pop(key, None)
++        if previous.identity != key and self._ever_observed:
++            self._retired_keys.add(previous.identity)
++        self._ever_observed = True
++        if observation.generation != previous.generation:
++            # Any generation advance (reset, recovery, re-publish of a newer
++            # snapshot) voids every admission minted against the old one: a
++            # candidate planned before the advance can never commit.
++            if self._outstanding:
++                self.invalidated_candidates += len(
++                    [t for t in self._outstanding
++                     if t.generation != observation.generation])
++                self._outstanding = [
++                    t for t in self._outstanding
++                    if t.generation == observation.generation]
++        if observation.state != "VALID":
++            # Invalidation observed: placement stops new computations and the
++            # cached map/candidates from older generations die here.
++            if self._map is not None and self._map.epoch != observation.epoch:
++                self.invalidated_candidates += 1
++            self._map = None
++            if observation.state == "INVALID" and previous.state == "VALID":
++                # Robot state from the invalidated generation is no longer a
++                # recovery input.
++                self._robot = None
++        elif previous.state != "VALID" or previous.epoch != observation.epoch:
++            # A new VALID epoch: the old map (if any survived) is unusable.
++            if self._map is not None and self._map.epoch != observation.epoch:
++                self.invalidated_candidates += 1
++                self._map = None
++            self._robot = None
++
++    def observe_validity(self, observation: ValidityObservation) -> None:
++        """Consume a latched validity snapshot.
++
++        Bootstrap (first observation ever) is accepted directly — the gate
++        is closed until a VALID map plus a post-transition robot sample
++        arrive, so nothing admitted can be corrupted. Afterwards the
++        stream is monotonic per (backend, epoch): a lower generation, a
++        retired epoch, or a never-seen epoch while another producer is
++        current is parked as ``pending_confirmation`` and never switches
++        the gate by itself (a delayed old stream and a restarted producer
++        are indistinguishable from the stream alone).
++        """
++        key = observation.identity
++        if not observation.epoch:
++            # A missing epoch is not an identity: counted and dropped.
++            self.rejected_invalid_observations = \
++                getattr(self, "rejected_invalid_observations", 0) + 1
++            return
++        if not self._ever_observed:
++            self._accept_validity(observation)
++            return
++        if key == self._validity.identity:
++            high_water = self._generation_high_water.get(key, 0)
++            if observation.generation < high_water:
++                # Same identity, older generation: delayed publication OR a
++                # restarted producer renumbering from low generations —
++                # indistinguishable here; park for controlled confirmation.
++                self.pending_confirmation[key] = observation
++                self.rejected_backward_publications += 1
++                return
++            if observation.generation == high_water:
++                previous = self._validity
++                if (observation.state != previous.state
++                        or observation.reset_id != previous.reset_id):
++                    # Same generation must mean the same fact; a different
++                    # payload at the same generation is a conflict, never a
++                    # silent overwrite.
++                    self.rejected_content_conflicts += 1
++                    return
++                return  # duplicate publication, idempotent
++            self._accept_validity(observation)
++            return
++        # A different identity while another producer is current.
++        if key in self._retired_keys:
++            # Superseded identity: a delayed old publication, whatever its
++            # generation says. Only controlled confirmation (the producer's
++            # real status service) may bring an identity back.
++            self.pending_confirmation[key] = observation
++            self.rejected_backward_publications += 1
++            return
++        # Same-producer epoch rollover (a reset increments BOTH epoch and
++        # generation): generation strictly advances, so an unseen identity
++        # with a higher generation is the producer moving forward. A
++        # restarted producer renumbers from LOW generations and cannot take
++        # this branch; a delayed message from a superseded identity is
++        # caught by the retired check above (delivery of a dead producer's
++        # messages to a subscriber that never saw it is not possible —
++        # latch and reliable redelivery are per-live-publisher).
++        if observation.generation > self._validity.generation:
++            self._accept_validity(observation)
++            return
++        self.pending_confirmation[key] = observation
++        self.rejected_backward_publications += 1
++        return
++
++    def confirm_producer(self, status: ValidityObservation) -> Decision:
++        """Controlled confirmation of the producer's CURRENT identity.
++
++        Ghost-endpoint guard: a killed producer's DDS service endpoint
++        can keep answering for a lease period, flapping the status
++        between the dead and the live identity. A confirmation SWITCH
++        requires two consecutive agreeing statuses, and accepting an
++        identity purges every other parked key (they were superseded).
++        """
++        key = status.identity
++        previous = getattr(self, "_last_confirm_status_key", None)
++        self._last_confirm_status_key = key
++        if previous is not None and previous != key:
++            return Decision(False, "confirm_status_unstable",
++                            self._validity)
++        outcome = self._confirm_locked(status)
++        if outcome.admitted and self._validity.identity == key:
++            self.pending_confirmation = {
++                k: v for k, v in self.pending_confirmation.items()
++                if k == key}
++        return outcome
++
++    def _confirm_locked(self, status: ValidityObservation) -> Decision:
++        """The confirmation core.
++
++        The node adapter calls this with the response of the producer's
++        REAL status service (observer ``get_validity`` / grid
++        ``/cargo_map/get_validity``) — never with a re-cached stream
++        message. The status is authoritative: if it confirms a parked
++        identity (a restarted producer), the gate switches to it and
++        recalibrates that key's high-water; if it re-affirms the current
++        identity, the parked publication was a delayed old stream and
++        stays rejected.
++        """
++        if not self._ever_observed:
++            self._accept_validity(status)
++            return Decision(True, self.REASON_OK, self._validity)
++        key = status.identity
++        parked = self.pending_confirmation.get(key)
++        if parked is not None:
++            if status.generation >= parked.generation:
++                # The producer itself declares this identity current.
++                self._accept_validity(status)
++                return Decision(True, self.REASON_OK, self._validity)
++            return Decision(False, self.REASON_LATE_OLD_RESULT,
++                            self._validity)
++        if key == self._validity.identity:
++            return Decision(True, self.REASON_OK, self._validity)
++        # Status shows a third identity: adopt the producer's now-current
++        # state (it outranks every stream message).
++        self._accept_validity(status)
++        return Decision(True, self.REASON_OK, self._validity)
++
++    def observe_map(self, sample: MapObservation, *, geometry_hash: str = "",
++                    config_digest: str = "") -> Decision:
++        """Offer a freshly computed surface/cargo map for admission."""
++        validity = self._validity
++        if validity.state != "VALID":
++            self.invalidated_candidates += 1
++            return Decision(False, self._closed_reason(validity), validity)
++        if (sample.backend and validity.backend
++                and sample.backend != validity.backend):
++            # Cross-backend splice: a G epoch presented on an O stream (or
++            # vice versa) is rejected even if the strings were made to
++            # collide (I2).
++            self.rejected_late_results += 1
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_MAP_BACKEND, validity)
++        if not sample.epoch:
++            self.rejected_late_results += 1
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_MAP_EPOCH_MISSING, validity)
++        if sample.epoch != validity.epoch:
++            self.rejected_late_results += 1
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_MAP_EPOCH, validity)
++        if not sample.generation:
++            # Unconditional binding (G1): both production backends publish
++            # validity_generation; a map without one is not admissible.
++            self.rejected_late_results += 1
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_MAP_GENERATION_MISSING,
++                            validity)
++        if sample.generation != validity.generation:
++            self.rejected_late_results += 1
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_MAP_GENERATION, validity)
++        if geometry_hash and validity.geometry_hash and \
++                sample.geometry_hash != validity.geometry_hash:
++            return Decision(False, self.REASON_MAP_EPOCH, validity)
++        self._map = sample
++        return Decision(True, self.REASON_OK, validity)
++
++    def observe_robot_state(self, sample: RobotStateSample) -> None:
++        """Record the freshest robot joint/EEF sample (per source)."""
++        if self._robot is not None and sample.stamp_mono_ns <= self._robot.stamp_mono_ns:
++            return
++        self._robot = sample
++
++    def retire_execution(self, generation: int) -> None:
++        """The production orchestration reported the command finished."""
++        if generation in self._executing_generations:
++            self._executing_generations.remove(generation)
++
++    # ---- admission checks ---------------------------------------------------
++    def _closed_reason(self, validity: ValidityObservation) -> str:
++        if validity.state == "INVALID":
++            return self.REASON_CLOSED_INVALID
++        if validity.state == "BUILDING":
++            return self.REASON_CLOSED_BUILDING
++        return self.REASON_OK
++
++    def gate_state(self, *, now_mono_ns: Optional[int] = None,
++                   robot_max_age_ns: Optional[int] = None) -> Decision:
++        """Full recovery gate: fresh VALID map AND post-transition robot state.
++
++        ``robot_max_age_ns`` is the caller's existing timestamp contract for
++        the robot sample; None skips only the age half (tests inject None to
++        model a source without an age bound).
++        """
++        validity = self._validity
++        if validity.state != "VALID":
++            return Decision(False, self._closed_reason(validity), validity,
++                            execution_active=bool(self._executing_generations))
++        if self._map is None or self._map.epoch != validity.epoch:
++            return Decision(False, self.REASON_NO_MAP, validity,
++                            execution_active=bool(self._executing_generations))
++        if self._robot is None:
++            return Decision(False, self.REASON_ROBOT_MISSING, validity,
++                            execution_active=bool(self._executing_generations))
++        if validity.transition_mono_ns and \
++                self._robot.stamp_mono_ns <= validity.transition_mono_ns:
++            return Decision(False, self.REASON_ROBOT_PRE_TRANSITION, validity,
++                            execution_active=bool(self._executing_generations))
++        if robot_max_age_ns is not None and now_mono_ns is not None and \
++                now_mono_ns - self._robot.stamp_mono_ns > robot_max_age_ns:
++            return Decision(False, self.REASON_ROBOT_STALE, validity,
++                            execution_active=bool(self._executing_generations))
++        return Decision(True, self.REASON_OK, validity,
++                        execution_active=bool(self._executing_generations))
++
++    def admit_planning(self, **kwargs: Any) -> Decision:
++        """Check BEFORE planning (§3). Same rule as the recovery gate.
++
++        On success the decision carries an immutable admission token: the
++        caller must present exactly that token at commit time. The token is
++        the generation captured BEFORE computing — re-reading the board at
++        commit and passing the current generation is a contract violation
++        the gate itself now rejects (review 2026-11-03, finding 1).
++        """
++        decision = self.gate_state(**kwargs)
++        if not decision.admitted:
++            return decision
++        self._token_seq += 1
++        token = AdmissionToken(self._token_seq, self._validity.epoch,
++                               self._validity.generation,
++                               self._validity.backend)
++        self._outstanding.append(token)
++        decision.admission_token = token
++        return decision
++
++    def commit_plan(self, planned_generation: Optional[int] = None,
++                    admission_token: Optional[AdmissionToken] = None,
++                    **kwargs: Any) -> Decision:
++        """Check BEFORE committing a plan: the second epoch/state check.
++
++        The commit must present the generation (and token) captured at
++        planning admission. Three things must hold: the recovery gate is
++        open, an outstanding admission exists for this candidate, and the
++        captured generation still equals the board's current generation. A
++        reset during computation voids the admission, so an old candidate
++        fails whether it presents its own generation or the recovered
++        board's current one.
++        """
++        validity = self._validity
++        decision = self.gate_state(**kwargs)
++        if not decision.admitted:
++            return decision
++        if planned_generation is None and admission_token is not None:
++            planned_generation = admission_token.generation
++        if planned_generation is None:
++            planned_generation = validity.generation
++        matches = [t for t in self._outstanding
++                   if t.generation == planned_generation]
++        if admission_token is not None:
++            matches = [t for t in matches if t == admission_token]
++        if planned_generation != validity.generation or not matches:
++            self.invalidated_candidates += 1
++            return Decision(False, self.REASON_COMMIT_GENERATION, validity,
++                            execution_active=bool(self._executing_generations))
++        self._outstanding.remove(matches[0])
++        return decision
++
++    def record_execution(self) -> int:
++        """A plan was committed in the current generation; report its id."""
++        self._executing_generations.append(self._validity.generation)
++        return self._validity.generation
++
++    def accept_result(self, result_epoch: Any,
++                      result_generation: int = 0,
++                      backend: str = "") -> Decision:
++        """Terminal check for a late-arriving placement/Surface result.
++
++        A result computed against an older generation is tagged invalid and
++        counted; it never becomes a valid placement result.
++        """
++        validity = self._validity
++        epoch = normalize_epoch(result_epoch, backend)
++        if epoch != validity.epoch or (
++                result_generation and result_generation != validity.generation):
++            self.rejected_late_results += 1
++            return Decision(False, self.REASON_LATE_OLD_RESULT, validity)
++        return Decision(True, self.REASON_OK, validity)
++
++    # ---- introspection ------------------------------------------------------
++    @property
++    def validity(self) -> ValidityObservation:
++        return self._validity
++
++    @property
++    def admitted_map(self) -> Optional[MapObservation]:
++        return self._map
++
++    @property
++    def robot_state(self) -> Optional[RobotStateSample]:
++        return self._robot
++
++    @property
++    def executing_generations(self) -> List[int]:
++        return list(self._executing_generations)
++
++    @property
++    def outstanding_admissions(self) -> List[AdmissionToken]:
++        """Admissions minted but not yet committed (introspection/dumps)."""
++        return list(self._outstanding)
+diff --git a/src/luggage_mapping/luggage_mapping/configuration.py b/src/luggage_mapping/luggage_mapping/configuration.py
+new file mode 100644
+index 00000000..9218149d
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/configuration.py
+@@ -0,0 +1,59 @@
++"""Pin one effective map-owner configuration for all integrated consumers."""
++from dataclasses import dataclass
++import hashlib
++import json
++import os
++from pathlib import Path
++
++import yaml
++
++from luggage_description.cargo_grid_parameters import resolve_resolution
++from luggage_description.container_geometry import descriptor_from_scene_config
++from luggage_description.scene_tf_config_utils import load_scene_tf_config
++from luggage_mapping.observer import ObserverConfiguration
++
++
++@dataclass(frozen=True)
++class MapOwnerConfiguration:
++    backend: str
++    resolution_m: float
++    geometry_file: str = ''
++    observer_config_file: str = ''
++
++
++def _write_immutable(path, content):
++    try:
++        with path.open('xb') as stream:
++            stream.write(content)
++    except FileExistsError:
++        if path.read_bytes() != content:
++            raise ValueError('MAP_OWNER_ARTIFACT_CONTENT_MISMATCH')
++
++
++def owner_configuration(*, backend, scene, resolution_override='',
++                        observer_config='', artifact_root=None):
++    if backend not in ('observer', 'grid_g'):
++        raise ValueError('occupancy_backend must be observer or grid_g')
++    resolution = resolve_resolution(resolution_override)
++    if backend == 'grid_g':
++        return MapOwnerConfiguration(backend, resolution)
++    descriptor = descriptor_from_scene_config(load_scene_tf_config(scene)).descriptor()
++    canonical = json.dumps(descriptor, sort_keys=True, separators=(',', ':'), allow_nan=False)
++    geometry = yaml.safe_dump(dict(schema='uld_geometry_export_v1', descriptor_json=canonical,
++        descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest()), sort_keys=True).encode()
++    configuration = yaml.safe_load(Path(observer_config).read_bytes())
++    configuration['resolution_m'] = resolution
++    encoded = yaml.safe_dump(configuration, sort_keys=True).encode()
++    identity = hashlib.sha256(geometry+b'\n'+encoded).hexdigest()
++    root = (Path(artifact_root) if artifact_root is not None else
++            Path(os.environ.get('ROS_HOME', Path.home()/'.ros'))/'luggage_mapping')
++    folder = root/identity
++    folder.mkdir(parents=True, exist_ok=True)
++    geometry_path, config_path = folder/'geometry.yaml', folder/'observer.yaml'
++    _write_immutable(geometry_path, geometry)
++    _write_immutable(config_path, encoded)
++    # Validate the very bytes both the native owner and readers will consume.
++    admitted = ObserverConfiguration.load(geometry_path, config_path)
++    if admitted.resolution_m != resolution:
++        raise ValueError('MAP_OWNER_RESOLUTION_MISMATCH')
++    return MapOwnerConfiguration(backend, resolution, str(geometry_path), str(config_path))
+diff --git a/src/luggage_mapping/luggage_mapping/observer.py b/src/luggage_mapping/luggage_mapping/observer.py
+new file mode 100644
+index 00000000..721b27a5
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/observer.py
+@@ -0,0 +1,281 @@
++"""Read-only O snapshot adapter: one lease for surface and volume.
++
++Owner configuration bytes pin resolution and hull; its native digest contract
++detects an accidental pairing with another observer. No G confirmation flags
++are invented. All RPCs use the caller's one deadline and single-flight port.
++"""
++from dataclasses import asdict, dataclass
++import hashlib
++import importlib.util
++import json
++import math
++from pathlib import Path
++import threading
++
++import yaml
++
++from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
++from luggage_description.container_geometry import normalize_descriptor
++from luggage_mapping.source import OperationMapSource
++from luggage_mapping.surface import ConfirmedSurface, freeze
++
++
++@dataclass(frozen=True)
++class ObserverConfiguration:
++    descriptor_json: bytes
++    resolution_m: float
++    config_digest: str
++    dimensions_xyz: tuple
++
++    @classmethod
++    def load(cls, geometry_file, config_file):
++        geometry_bytes, config_bytes = Path(geometry_file).read_bytes(), Path(config_file).read_bytes()
++        envelope, config = yaml.safe_load(geometry_bytes), yaml.safe_load(config_bytes)
++        canonical = envelope['descriptor_json'].encode()
++        if (envelope['schema'] != 'uld_geometry_export_v1'
++                or hashlib.sha256(canonical).hexdigest() != envelope['descriptor_sha256']):
++            raise ValueError('OBSERVER_GEOMETRY_ARTIFACT_CORRUPT')
++        descriptor = json.loads(canonical)
++        if normalize_descriptor(descriptor).descriptor() != descriptor:
++            raise ValueError('OBSERVER_NORMALIZED_GEOMETRY_REQUIRED')
++        allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain', 'discretize_endpoints'}
++        resolution = float(config['resolution_m'])
++        if (set(config)-allowed or config['clock_domain'] != 'ros'
++                or not math.isfinite(resolution) or resolution <= 0):
++            raise ValueError('OBSERVER_CONFIGURATION_INVALID')
++        # Match UldDomain's exact ceil; an epsilon can silently drop its last
++        # voxel layer for a floating-point extent just above an integer.
++        dimensions = tuple(math.ceil(v/resolution) for v in
++            (descriptor['length'], descriptor['width'], descriptor['ceiling_z']-descriptor['floor_z']))
++        if min(dimensions) <= 0 or math.prod(dimensions) > MAX_VOLUME_CELLS:
++            raise ValueError('OBSERVER_VOLUME_CONTRACT_LIMIT')
++        digest = hashlib.sha256(geometry_bytes+b'\n'+config_bytes+b'\nprobability-profile-v1').hexdigest()
++        return cls(canonical, resolution, digest, dimensions)
++
++    def descriptor(self):
++        return json.loads(self.descriptor_json)
++
++
++IDENTITY_FIELDS = ('epoch', 'map_revision', 'observed_revision', 'last_integrated_stamp_ns',
++                   'geometry_hash', 'config_digest', 'clock_domain')
++
++
++def identity_record(identity):
++    return {name: getattr(identity, name) for name in IDENTITY_FIELDS}
++
++
++def admit_response(response, identity, generation):
++    if (response.status != 'OK' or identity_record(response.identity) != identity
++            or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
++            or response.validity.generation != generation):
++        raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
++
++
++@dataclass(frozen=True)
++class ObserverVolume:
++    """Admitted O volume; inactive voxels are separate from observed free."""
++    source: OperationMapSource
++    resolution_m: float
++    origin_container: tuple
++    dimensions_xyz: tuple
++    states: bytes
++    active: tuple
++
++
++@dataclass(frozen=True)
++class ObserverSnapshot:
++    source: OperationMapSource
++    surface: ConfirmedSurface
++    volume: ObserverVolume
++
++
++def _owner_bridge():
++    # O ships the canonical pure converters alongside its executable. Resolve
++    # its ament-owned file explicitly; do not require a script-dir PYTHONPATH.
++    from ament_index_python.packages import get_package_prefix
++    path = Path(get_package_prefix('uld_occ_observer'))/'lib/uld_occ_observer/occ_surface_bridge.py'
++    spec = importlib.util.spec_from_file_location('_operation_observer_bridge', path)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id):
++    """Convert only complete identity-admitted pages, preserving owner semantics."""
++    from rclpy.serialization import serialize_message
++    from luggage_description.frame_diagnostics import BoundaryContext
++    from luggage_description.ros_frame_bindings.surfaces import surface_to_message
++    nx, ny, nz = config.dimensions_xyz
++    if (len(columns) != nx*ny or len(states) != nx*ny*nz
++            or any(v not in (0, 1, 2, 3) for v in states)):
++        raise ValueError('OBSERVER_INCOMPLETE_GRID')
++    by_index = {}
++    for column in columns:
++        x, y = column['x'], column['y']
++        if not 0 <= x < nx or not 0 <= y < ny or (x,y) in by_index:
++            raise ValueError('OBSERVER_AMBIGUOUS_SURFACE_INDEX')
++        values = [states[x+nx*(y+ny*z)] for z in range(nz)]
++        active = sum(v != 3 for v in values)
++        known = sum(v in (1,2) for v in values)
++        occupied = 2 in values
++        # The independent surface and volume views must describe the same lease.
++        if (column['active_count'] != active or column['known_count'] != known
++                or column['has_occupied'] != occupied):
++            raise ValueError('OBSERVER_SURFACE_VOLUME_DISAGREEMENT')
++        if occupied:
++            descriptor = config.descriptor()
++            top = min(descriptor['ceiling_z'], descriptor['floor_z']+
++                      (max(z for z,v in enumerate(values) if v == 2)+1)*config.resolution_m)
++            if not math.isfinite(column['top_z']) or abs(column['top_z']-top) > 1e-8:
++                raise ValueError('OBSERVER_SURFACE_TOP_DISAGREEMENT')
++        by_index[x,y] = column
++    geometry = config.descriptor()
++    geometry['_resolution'] = config.resolution_m
++    bridge = _owner_bridge()
++    identity = dict(identity, validity_generation=generation)
++    legacy = bridge.build_surface_map(columns, geometry, identity)
++    if 'error' in legacy:
++        raise ValueError(legacy['error'])
++    record = bridge.build_surface_v2_record(legacy, geometry, identity, scene_revision, request_id)
++    # Record the actual acquisition, never a query/confirmation wall time.
++    record['stamp_ns'] = identity['last_integrated_stamp_ns']
++    record['time_basis'] = 'acquisition'
++    content = hashlib.sha256(freeze(dict(identity=identity, surface=record))+bytes(states)).hexdigest()
++    source = OperationMapSource(scene_revision=scene_revision, content_sha256=content, **identity)
++    record['content_digest'] = content
++    context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
++        scene_revision, 'container_link', '', 'acquisition', source.geometry_hash, source.map_revision)
++    cdr = serialize_message(surface_to_message(record, context))
++    metadata = dict(legacy, source='observer', acquisition_stamp_ns=source.last_integrated_stamp_ns,
++                    observer_source=asdict(source))
++    surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
++    volume = ObserverVolume(source, config.resolution_m,
++        (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
++        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states))
++    return ObserverSnapshot(source, surface, volume)
++
++
++class ObserverSnapshotPort:
++    def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
++                 recorder=None):
++        from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
++        if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
++            raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
++        self.config, self.call, self.max_age_ms = configuration, call, max_age_ms
++        self.recorder = recorder
++        self.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface, read_cells=ReadCells,
++                             release_snapshot=ReleaseSnapshot)
++        self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
++                        for name,service in self.services.items()}
++        self._pending_releases, self._release_lock = [], threading.Lock()
++        self._capture_fault = None
++
++    def _release(self, lease):
++        if lease.handle:
++            with self._release_lock:
++                self._pending_releases = [f for f in self._pending_releases if not self._released(f)]
++                request = self.services['release_snapshot'].Request(handle=lease.handle)
++                # Evidence failure cannot prevent mandatory resource release.
++                try:
++                    if self.recorder:self.recorder('observer_release_request',request)
++                except Exception as error:self._capture_fault = error
++                try:future = self.clients['release_snapshot'].call_async(request)
++                except Exception as error:
++                    self._capture_fault = error
++                    raise
++                self._pending_releases.append(future)
++                if self.recorder:
++                    def record_result(completed):
++                        try:
++                            if completed.exception() is None:
++                                self.recorder('observer_release_response',completed.result())
++                        except Exception as error:self._capture_fault = error
++                    future.add_done_callback(record_result)
++
++    @staticmethod
++    def _released(future):
++        return (future.done() and future.exception() is None and future.result() is not None
++                and future.result().status == 'OK')
++
++    def _get(self, request, deadline):
++        return self.call(self.clients['get_snapshot'], request, deadline, 'observer_get_snapshot',
++                         late_response=self._release)
++
++    def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
++                require_latest=True):
++        if expected_epoch <= 0:
++            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
++        if self._capture_fault is not None:
++            raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
++        # A timed-out release remains owned until its response arrives; do not
++        # repeatedly allocate leases while the previous lifetime is uncertain.
++        with self._release_lock:
++            if any(not self._released(f) for f in self._pending_releases):
++                raise RuntimeError('OBSERVER_RELEASE_BACKEND_BUSY')
++        exact = expected_revision is not None
++        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
++            exact_revision=exact, expected_revision=expected_revision if exact else 0,
++            max_age_ms=self.max_age_ms, allow_stale=False)
++        lease = self._get(request,deadline)
++        handle = lease.handle
++        try:
++            identity = identity_record(lease.identity)
++            admit_response(lease,identity,lease.validity.generation)
++            if (not handle or lease.stale or not 0 <= lease.age_ns <= self.max_age_ms*1_000_000
++                    or identity['epoch'] != expected_epoch
++                    or (exact and identity['map_revision'] != expected_revision)
++                    or identity['config_digest'] != self.config.config_digest
++                    or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
++                    or identity['clock_domain'] != 'ros'):
++                raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
++            generation = lease.validity.generation
++            nx, ny, nz = self.config.dimensions_xyz
++            columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)
++            states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline)
++            snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
++                                        scene_revision=scene_revision,request_id=request_id)
++            if require_latest and not self.current(snapshot.source,deadline=deadline):
++                raise ValueError('OBSERVER_SOURCE_CHANGED_DURING_CAPTURE')
++            return snapshot
++        finally:
++            self._release(lease)
++
++    def _pages(self, name, handle, count, identity, generation, deadline):
++        values, cursor = [], 0
++        for _ in range(math.ceil(count/65536)+1):
++            args = dict(handle=handle,cursor=cursor,limit=65536)
++            if name == 'read_cells':
++                args.update(begin=[0,0,0],end=list(self.config.dimensions_xyz))
++            page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
++            admit_response(page,identity,generation)
++            if name == 'read_cells':
++                chunk = list(page.states)
++            else:
++                fields = ('x','y','active_count','known_count','has_occupied','top_z')
++                if len({len(getattr(page,field)) for field in fields}) != 1:
++                    raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
++                chunk = [dict(zip(fields,row)) for row in zip(*(getattr(page,f) for f in fields))]
++            values.extend(chunk)
++            if (not chunk or page.next_cursor != cursor+len(chunk) or len(values) > count
++                    or page.done != (len(values) == count)):
++                raise ValueError('OBSERVER_PAGE_PROGRESS_OR_COMPLETENESS')
++            if page.done:
++                return values
++            cursor = page.next_cursor
++        raise ValueError('OBSERVER_PAGE_LIMIT')
++
++    def current(self, source, *, deadline):
++        # GetValidity reports the transition-time version, not the latest map.
++        # A fresh lease also checks observation age in the owner's clock.
++        if self._capture_fault is not None:return False
++        request = self.services['get_snapshot'].Request(expected_epoch=source.epoch,
++            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
++        lease = self._get(request,deadline)
++        try:
++            return (lease.status == 'OK' and bool(lease.handle) and not lease.stale
++                and 0 <= lease.age_ns <= self.max_age_ms*1_000_000
++                and lease.validity.state == 'VALID' and lease.validity.epoch == source.epoch
++                and lease.validity.generation == source.validity_generation
++                and all(getattr(lease.identity,name) == getattr(source,name) for name in IDENTITY_FIELDS))
++        finally:
++            self._release(lease)
+diff --git a/src/luggage_mapping/luggage_mapping/source.py b/src/luggage_mapping/luggage_mapping/source.py
+new file mode 100644
+index 00000000..715b9bfd
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/source.py
+@@ -0,0 +1,78 @@
++"""Immutable measured-map provenance retained by the preparation owner.
++
++This describes the original planning input. It is not permission to execute
++against an older map; the consumer must check a fresh source and native path.
++"""
++from dataclasses import dataclass, fields
++import re
++
++
++@dataclass(frozen=True)
++class OperationMapSource:
++    scene_revision: str
++    geometry_hash: str
++    epoch: int
++    map_revision: int
++    observed_revision: int
++    last_integrated_stamp_ns: int
++    config_digest: str
++    clock_domain: str
++    validity_generation: int
++    content_sha256: str
++
++    def __post_init__(self):
++        if (not self.scene_revision or not self.geometry_hash or self.clock_domain != 'ros'
++                or any(type(v) is not int or not 0 < v < 2**64 for v in
++                       (self.epoch, self.map_revision, self.observed_revision, self.validity_generation))
++                or type(self.last_integrated_stamp_ns) is not int
++                or not 0 < self.last_integrated_stamp_ns < 2**63
++                or any(not re.fullmatch('[0-9a-f]{64}', v)
++                       for v in (self.config_digest, self.content_sha256))):
++            raise ValueError('INVALID_OPERATION_OBSERVER_PROVENANCE')
++
++
++@dataclass(frozen=True)
++class OperationMapRefresh:
++    """Original issuance plus a separately captured current O source.
++
++    This permits native checking, never execution by itself. The surface hash
++    joins the complete immutable O surface/volume capture to its private scene.
++    """
++    original: OperationMapSource
++    current: OperationMapSource
++    surface_record_sha256: str
++
++    def admits(self, identity, snapshot):
++        if (type(self.original) is not OperationMapSource
++                or type(self.current) is not OperationMapSource):
++            return False
++        a, b = self.original, self.current
++        fixed = ('scene_revision', 'geometry_hash', 'epoch', 'config_digest',
++                 'clock_domain', 'validity_generation')
++        return (all(getattr(a, k) == getattr(b, k) for k in fixed)
++            and (a.scene_revision, a.geometry_hash, a.map_revision) ==
++                (identity.scene_revision, identity.geometry_hash, identity.map_revision)
++            and (b.scene_revision, b.geometry_hash, b.map_revision) ==
++                (snapshot.scene_revision, snapshot.geometry_hash, snapshot.map_revision)
++            and b.map_revision >= a.map_revision and b.observed_revision >= a.observed_revision
++            and b.last_integrated_stamp_ns >= a.last_integrated_stamp_ns
++            and bool(re.fullmatch('[0-9a-f]{64}', self.surface_record_sha256))
++            and snapshot.surface_content_hash == self.surface_record_sha256)
++
++
++def map_source_to_message(source):
++    from luggage_msgs.msg import OperationMapSourceV2
++    result = OperationMapSourceV2()
++    if source is not None:
++        if type(source) is not OperationMapSource:
++            raise ValueError('TYPED_OPERATION_MAP_SOURCE_REQUIRED')
++        result.bound, result.producer = True, 'observer'
++        for field in fields(source):
++            setattr(result, field.name, getattr(source, field.name))
++    return result
++
++
++def map_source_from_message(message):
++    if not message.bound or message.producer != 'observer':
++        raise ValueError('BOUND_OBSERVER_SOURCE_REQUIRED')
++    return OperationMapSource(**{f.name: getattr(message, f.name) for f in fields(OperationMapSource)})
+diff --git a/src/luggage_mapping/luggage_mapping/surface.py b/src/luggage_mapping/luggage_mapping/surface.py
+new file mode 100644
+index 00000000..55ceebbb
+--- /dev/null
++++ b/src/luggage_mapping/luggage_mapping/surface.py
+@@ -0,0 +1,123 @@
++"""Read-only join of OCC's typed grid and acquisition/confirmation publication.
++
++The existing v2 grid does not carry occupancy_confirmed or map_source. Reading
++it alone cannot prove that the preceding placement was observed. Join matching
++revisions and verify grid contents, and retain only measured, confirmed maps.
++No callbacks or operations here mutate the map owner.
++"""
++from dataclasses import dataclass
++import hashlib
++import json
++from threading import Lock
++
++
++def freeze(value):
++    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
++
++
++@dataclass(frozen=True)
++class ConfirmedSurface:
++    record_json: bytes
++    surface_cdr: bytes
++    confirmation_json: bytes
++
++    @property
++    def identity(self):
++        return hashlib.sha256(self.record_json + self.confirmation_json).hexdigest()
++
++    def record(self):
++        return json.loads(self.record_json)
++
++
++class ConfirmedSurfaceStore:
++    """Latest typed and confirmation messages only; asynchronous order is OK."""
++    def __init__(self, *, confirmation_required=False):
++        # Node resolves the map owner's require_confirmed_map parameter by a
++        # read-only parameter query. A default "confirmed" flag with that gate
++        # disabled cannot authorize committed geometry after placement.
++        self._confirmation_required = bool(confirmation_required)
++        self._lock = Lock()
++        self._typed = None
++        self._confirmation = None
++        self._typed_version = None
++        self._confirmation_version = None
++
++    def set_confirmation_required(self, required):
++        with self._lock:
++            self._confirmation_required = bool(required)
++
++    def invalidate(self):
++        with self._lock:
++            self._typed = None
++            self._confirmation = None
++            # Retain version watermarks so delayed old messages cannot revive it.
++
++    def update_typed(self, admitted_record, cdr):
++        # Caller must first pass surface_from_message / validate_surface.
++        encoded = freeze(admitted_record)
++        if not cdr:
++            raise ValueError('typed surface CDR required')
++        with self._lock:
++            version = (admitted_record['scene_revision'], admitted_record['geometry_hash'],
++                       int(admitted_record['map_revision']))
++            if (self._typed_version is not None and version[:2] == self._typed_version[:2]
++                    and version[2] < self._typed_version[2]):
++                return
++            self._typed_version = version
++            self._typed = (encoded, bytes(cdr))
++
++    def update_confirmation(self, legacy_surface):
++        encoded = freeze(legacy_surface)
++        with self._lock:
++            version = (legacy_surface['geometry_hash'], int(legacy_surface['map_revision']),
++                       int(legacy_surface.get('change_token', 0)))
++            if (self._confirmation_version is not None and version[0] == self._confirmation_version[0]
++                    and version[1:] < self._confirmation_version[1:]):
++                return
++            self._confirmation_version = version
++            self._confirmation = encoded
++
++    def current(self):
++        with self._lock:
++            if self._typed is None or self._confirmation is None:
++                return None
++            encoded, cdr = self._typed
++            confirmation = self._confirmation
++        surface, legacy = json.loads(encoded), json.loads(confirmation)
++        # release_integrated alone can be a planned-box commit with no live
++        # observation. It is not enough, even if confirmation is disabled.
++        if int(legacy.get('placed_count', 0)) > 0 and not self._confirmation_required:
++            return None
++        if (legacy.get('map_source') != 'measured' or
++                legacy.get('occupancy_confirmed') is not True or
++                type(legacy.get('acquisition_stamp_ns')) is not int or
++                legacy['acquisition_stamp_ns'] <= 0 or
++                legacy.get('pending_changes') != []):
++            return None
++        if (surface.get('map_revision') != legacy.get('map_revision') or
++                surface.get('geometry_hash') != legacy.get('geometry_hash') or
++                surface.get('frame_id') != 'container_link' or
++                legacy.get('frame') != 'container_local'):
++            return None
++        # Do not join same-labelled but different cell data. v1 "height" is
++        # above floor; v2 surface_z is relative to container origin.
++        if surface.get('state') != legacy.get('state'):
++            return None
++        heights = legacy.get('height')
++        tops = surface.get('surface_z_container')
++        if not isinstance(heights, list) or not isinstance(tops, list) or len(heights) != len(tops):
++            return None
++        floor = surface.get('floor_z_container')
++        if not isinstance(floor, (int, float)):
++            return None
++        for r, (height_row, top_row) in enumerate(zip(heights, tops)):
++            if len(height_row) != len(top_row):
++                return None
++            for c, (height, top) in enumerate(zip(height_row, top_row)):
++                if surface['state'][r][c] == 'unknown':
++                    if top is not None:
++                        return None
++                elif (not isinstance(height, (int, float)) or
++                      not isinstance(top, (int, float)) or abs(top-floor-height) > 1e-9):
++                    return None
++        return ConfirmedSurface(encoded, cdr, confirmation)
+diff --git a/src/luggage_mapping/package.xml b/src/luggage_mapping/package.xml
+new file mode 100644
+index 00000000..20ea07c3
+--- /dev/null
++++ b/src/luggage_mapping/package.xml
+@@ -0,0 +1,17 @@
++<?xml version="1.0"?>
++<package format="3">
++  <name>luggage_mapping</name>
++  <version>0.0.1</version>
++  <description>Read-only map contracts and owner snapshot adapters shared by packing and planning.</description>
++  <maintainer email="dev@todo.todo">RobotArm</maintainer>
++  <license>BSD</license>
++  <buildtool_depend>ament_cmake</buildtool_depend>
++  <buildtool_depend>ament_cmake_python</buildtool_depend>
++  <exec_depend>luggage_description</exec_depend>
++  <exec_depend>luggage_msgs</exec_depend>
++  <exec_depend>uld_occ_observer</exec_depend>
++  <exec_depend>rclpy</exec_depend>
++  <exec_depend>python3-yaml</exec_depend>
++  <exec_depend>ament_index_python</exec_depend>
++  <export><build_type>ament_cmake</build_type></export>
++</package>
+diff --git a/src/luggage_packing/luggage_packing/placement_admission.py b/src/luggage_packing/luggage_packing/placement_admission.py
+index cc86a2b4..94f1ece6 100644
+--- a/src/luggage_packing/luggage_packing/placement_admission.py
++++ b/src/luggage_packing/luggage_packing/placement_admission.py
+@@ -1,14 +1,5 @@
+-"""Compatibility re-export: the admission gate moved to luggage_planning.
+-
+-OCC-GRID-CONSUMER-COMPAT G1: planning-side components
+-(:mod:`luggage_planning.hardware_place_planning`) need the same gate the
+-planner node uses, and luggage_packing depends on luggage_planning (not
+-the other way around). The implementation lives in
+-``luggage_planning.placement_admission``; this module keeps every
+-historical import path (the planner node, the observer's reset campaign,
+-existing tests) working unchanged.
+-"""
+-from luggage_planning.placement_admission import (  # noqa: F401
++"""Compatibility imports of the shared luggage_mapping admission contract."""
++from luggage_mapping.admission import (  # noqa: F401
+     BACKEND_GRID_G,
+     BACKEND_OBSERVER_O,
+     AdmissionGate,
+diff --git a/src/luggage_packing/package.xml b/src/luggage_packing/package.xml
+index 20ba707a..a45a55b1 100644
+--- a/src/luggage_packing/package.xml
++++ b/src/luggage_packing/package.xml
+@@ -14,6 +14,7 @@
+   <exec_depend>std_msgs</exec_depend>
+   <exec_depend>luggage_msgs</exec_depend>
+   <exec_depend>luggage_description</exec_depend>
++  <exec_depend>luggage_mapping</exec_depend>
+   <buildtool_depend>ament_cmake_python</buildtool_depend>
+   <buildtool_depend>ament_cmake_pytest</buildtool_depend>
+ 
+diff --git a/src/luggage_packing/scripts/placement_planner_node.py b/src/luggage_packing/scripts/placement_planner_node.py
+index a039d926..41963406 100755
+--- a/src/luggage_packing/scripts/placement_planner_node.py
++++ b/src/luggage_packing/scripts/placement_planner_node.py
+@@ -326,7 +326,12 @@ class PlacementPlannerNode(Node):
+         self.declare_parameter("volume_observer_prefix",
+                                "/uld_occ_observer")
+         self.declare_parameter("volume_max_age_ms", 1000)
+-        self.declare_parameter("volume_observer_resolution", 0.02)
++        # Zero inherits the exact owner configuration; a positive legacy override
++        # is only a consistency assertion and cannot change the received grid.
++        self.declare_parameter("volume_observer_resolution", 0.0)
++        self.declare_parameter("volume_observer_geometry_file", "")
++        self.declare_parameter("volume_observer_config_file", "")
++        self.declare_parameter("volume_operation_timeout_s", 20.0)
+         self.declare_parameter("volume_service_timeout_s", 2.0)
+         # [G v2 production wiring, 2026-11-09] "grid_g" = the G mapper's
+         # own typed query services: ONE snapshot token supplies BOTH the
+@@ -783,157 +788,57 @@ class PlacementPlannerNode(Node):
+         return self._observer_snapshot_compute()
+ 
+     def _observer_snapshot_compute(self):
+-        """One observer lease -> (surface, volume verifier).
+-
+-        The lease's ValidityStamp must read VALID at the epoch this
+-        planner's validity stream is bound to (reset contract), and the
+-        lease-built surface enters the SAME admission gate as topic
+-        surfaces. Transport, binding, admission, or completeness
+-        failures raise RuntimeError (fail closed)."""
++        """Use the same owner-bound reader as complete-operation preparation."""
+         import time as _time
+-        from uld_occ_observer.srv import (GetSnapshot, ReadCells,
+-                                          ReadSurface, ReleaseSnapshot)
+-        try:
+-            import occ_surface_bridge as _bridge
+-        except ImportError as error:
+-            # Deployment pairing: the observer package ships the bridge
+-            # module beside its scripts (not a compiled library); the
+-            # deployment must put it on PYTHONPATH. Fail closed, named.
+-            raise RuntimeError(
+-                "occ_surface_bridge not importable (the observer "
+-                "package must ship it on PYTHONPATH): %s" % error)
+-
+-        if self._volume_clients is None:
+-            prefix = str(
+-                self.get_parameter("volume_observer_prefix").value)
+-            self._volume_clients = {
+-                name: self.create_client(srv, "%s/%s" % (prefix, name))
+-                for name, srv in (
+-                    ("get_snapshot", GetSnapshot),
+-                    ("read_surface", ReadSurface),
+-                    ("read_cells", ReadCells),
+-                    ("release_snapshot", ReleaseSnapshot))}
+-
+-        timeout_s = float(
+-            self.get_parameter("volume_service_timeout_s").value)
+-
+-        def call(client, request):
++        from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
++        configuration = ObserverConfiguration.load(
++            str(self.get_parameter("volume_observer_geometry_file").value),
++            str(self.get_parameter("volume_observer_config_file").value))
++        declared = float(self.get_parameter("volume_observer_resolution").value)
++        if declared > 0 and abs(declared-configuration.resolution_m) > 1e-12:
++            raise RuntimeError("OBSERVER_SOURCE_RESOLUTION_MISMATCH")
++        deadline = _time.monotonic()+float(self.get_parameter("volume_operation_timeout_s").value)
++        service_timeout = float(self.get_parameter("volume_service_timeout_s").value)
++
++        def call(client, request, operation_deadline, stage, late_response=None):
++            limit = min(operation_deadline, _time.monotonic()+service_timeout)
+             future = client.call_async(request)
+-            deadline = _time.monotonic() + max(timeout_s, 10.0)
+             while not future.done():
+-                if _time.monotonic() > deadline:
+-                    raise RuntimeError(
+-                        "service timeout: %s" % client.srv_name)
+-                _time.sleep(0.02)
+-            return future.result()
++                if _time.monotonic() >= limit:
++                    if late_response is not None:
++                        def release_late(completed):
++                            if completed.exception() is None and completed.result() is not None:
++                                late_response(completed.result())
++                        future.add_done_callback(release_late)
++                    raise TimeoutError("%s deadline" % stage)
++                _time.sleep(0.002)
++            response = future.result()
++            if response is None:
++                raise RuntimeError("%s returned no response" % stage)
++            return response
+ 
+-        for client in self._volume_clients.values():
+-            if not client.wait_for_service(timeout_sec=timeout_s):
+-                raise RuntimeError(
+-                    "service missing: %s" % client.srv_name)
+-        lease = call(
+-            self._volume_clients["get_snapshot"],
+-            GetSnapshot.Request(max_age_ms=int(
+-                self.get_parameter("volume_max_age_ms").value)))
+-        if str(lease.status) != "OK":
+-            raise RuntimeError("get_snapshot %s" % lease.status)
+-        # Reset-contract binding ON THE LEASE: the observer's validity
+-        # board must be VALID, at the epoch this planner is bound to,
+-        # when the snapshot was taken (the stamp is from the response's
+-        # own commit check).
+-        stamp = lease.validity
+-        if str(stamp.state) != "VALID":
+-            raise RuntimeError(
+-                "observer validity %s (%s)" % (stamp.state, stamp.reason))
+-        current_epoch = str(
+-            getattr(self._admission.validity, "epoch", "") or "")
+-        if current_epoch and str(stamp.epoch) != current_epoch:
+-            raise RuntimeError(
+-                "lease epoch %s != admitted epoch %s"
+-                % (stamp.epoch, current_epoch))
+-        identity = {
+-            "geometry_hash": str(lease.identity.geometry_hash),
+-            "map_revision": int(lease.identity.map_revision),
+-            "epoch": int(lease.identity.epoch),
+-            "observed_revision": int(lease.identity.observed_revision),
+-            "last_integrated_stamp_ns":
+-                int(lease.identity.last_integrated_stamp_ns),
+-            "clock_domain": str(lease.identity.clock_domain),
+-            "validity_generation": int(stamp.generation),
+-        }
+-        resolution = float(
+-            self.get_parameter("volume_observer_resolution").value)
+-        try:
+-            columns = []
+-            cursor, done = 0, False
+-            while not done:
+-                page = call(
+-                    self._volume_clients["read_surface"],
+-                    ReadSurface.Request(handle=lease.handle, cursor=cursor,
+-                                        limit=65536))
+-                if str(page.status) != "OK":
+-                    raise RuntimeError(
+-                        "read_surface %s" % page.status)
+-                for i in range(len(page.x)):
+-                    columns.append({
+-                        "x": page.x[i], "y": page.y[i],
+-                        "active_count": page.active_count[i],
+-                        "known_count": page.known_count[i],
+-                        "has_occupied": page.has_occupied[i],
+-                        "top_z": page.top_z[i]})
+-                cursor, done = page.next_cursor, page.done
+-            geometry = dict(self._hull.descriptor())
+-            geometry["_resolution"] = resolution
+-            surface = _bridge.build_surface_map(columns, geometry, identity)
+-            if "error" in surface:
+-                raise RuntimeError(
+-                    "surface build: %s" % surface["error"])
+-            # the lease surface passes the SAME admission gate as topic
+-            # surfaces: epoch / validity generation / map progression
+-            if not self._admit_surface_map(surface, "observer_lease"):
+-                raise RuntimeError(
+-                    "lease surface rejected by admission gate")
+-            nx, ny = int(surface["nx"]), int(surface["ny"])
+-            inner_h = float(surface["inner_size"][2])
+-            nz = int(math.ceil(inner_h / resolution - 1e-9))
+-            pages = []
+-            cursor, done = 0, False
+-            while not done:
+-                page = call(
+-                    self._volume_clients["read_cells"],
+-                    ReadCells.Request(handle=lease.handle,
+-                                      begin=[0, 0, 0], end=[nx, ny, nz],
+-                                      cursor=cursor, limit=65536))
+-                if str(page.status) != "OK":
+-                    raise RuntimeError("read_cells %s" % page.status)
+-                pages.append({
+-                    "status": str(page.status),
+-                    "states": page.states,
+-                    "identity": {
+-                        "geometry_hash": str(page.identity.geometry_hash),
+-                        "map_revision": int(page.identity.map_revision),
+-                        "epoch": int(page.identity.epoch),
+-                        "observed_revision":
+-                            int(page.identity.observed_revision),
+-                    }})
+-                cursor, done = int(page.next_cursor), bool(page.done)
+-                if len(pages) > 64:
+-                    raise RuntimeError("read_cells paging did not finish")
+-        finally:
+-            self._volume_clients["release_snapshot"].call_async(
+-                ReleaseSnapshot.Request(handle=lease.handle))
+-        evidence = volume_evidence_from_pages(
+-            pages, resolution=resolution, nx=nx, ny=ny, nz=nz,
+-            origin_xy=[-nx * resolution * 0.5, -ny * resolution * 0.5],
+-            floor_z=float(geometry["floor_z"]), identity=identity)
+-        if "error" in evidence:
+-            raise RuntimeError(
+-                "cells evidence: %s" % evidence["error"])
+-        self.get_logger().info(
+-            "observer lease epoch=%s rev=%d gen=%d -> %d columns, "
+-            "%d cells pages" % (identity["epoch"], identity["map_revision"],
+-                                identity["validity_generation"],
+-                                len(columns), len(pages)))
++        port = getattr(self, "_observer_snapshot_port", None)
++        if port is None:
++            port = ObserverSnapshotPort(self, configuration=configuration, call=call,
++                prefix=str(self.get_parameter("volume_observer_prefix").value),
++                max_age_ms=int(self.get_parameter("volume_max_age_ms").value))
++            self._observer_snapshot_port = port
++        elif port.config != configuration:
++            raise RuntimeError("OBSERVER_CONFIGURATION_CHANGED_RESTART_REQUIRED")
++        epoch = int(getattr(self._admission.validity, "epoch", "") or 0)
++        captured = port.capture(scene_revision=self._frame_scene_revision,
++            request_id="placement-%d" % _time.monotonic_ns(), expected_epoch=epoch,
++            expected_revision=None, deadline=deadline)
++        surface = json.loads(captured.surface.confirmation_json)
++        if not self._admit_surface_map(surface, "observer_lease"):
++            raise RuntimeError("lease surface rejected by admission gate")
++        self._constraint_margin = (configuration.resolution_m
++            if float(self.get_parameter("hull_margin").value) < 0.0
++            else float(self.get_parameter("hull_margin").value))
++        nx, ny, nz = captured.volume.dimensions_xyz
++        evidence = dict(resolution=configuration.resolution_m, nx=nx, ny=ny, nz=nz,
++            origin_xy=list(captured.volume.origin_container[:2]),
++            floor_z=float(surface.get("floor_z", 0.0)), states=captured.volume.states)
+         return surface, make_volume_verifier(evidence)
+ 
+     def _grid_g_snapshot_compute(self):
+diff --git a/src/luggage_planning/launch/hardware_pick.launch.py b/src/luggage_planning/launch/hardware_pick.launch.py
+index faf98e90..74bd9b46 100644
+--- a/src/luggage_planning/launch/hardware_pick.launch.py
++++ b/src/luggage_planning/launch/hardware_pick.launch.py
+@@ -124,8 +124,13 @@ def _frame_runtime_params(context):
+     driver = str(
+         LaunchConfiguration("frame_driver_peer").perform(context)
+         or "hardware_pick_driver")
+-    peers = resolve_peers(driver, stack=STACK_PEERS if _placement_enabled(context)
+-                          else HARDWARE_STACK_PEERS)
++    stack = STACK_PEERS if _placement_enabled(context) else HARDWARE_STACK_PEERS
++    if (_placement_enabled(context) and
++            LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'observer'):
++        # O has independent digest/validity admission; it is not a G writer peer
++        # and must not leave a nonexistent cargo_volume_mapper in the ready gate.
++        stack = tuple(peer for peer in stack if peer != 'cargo_volume_mapper')
++    peers = resolve_peers(driver, stack=stack)
+     xacro_path = os.path.join(
+         get_package_share_directory("luggage_description"),
+         "urdf", "elfin_s20_with_camera.urdf.xacro")
+@@ -247,12 +252,23 @@ def _placement_service_nodes(context, *args, **kwargs):
+     if not _placement_enabled(context):
+         return []
+     from luggage_planning.hardware_placement_launch import placement_nodes
++    from luggage_mapping.configuration import owner_configuration
++    backend = LaunchConfiguration('occupancy_backend', default='observer').perform(context)
++    observer_share = get_package_share_directory('uld_occ_observer')
++    owner = owner_configuration(backend=backend,
++        scene=LaunchConfiguration('scene_tf_config').perform(context),
++        resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
++        observer_config=(LaunchConfiguration('observer_config_file', default='').perform(context)
++            or os.path.join(observer_share, 'config', 'observer.yaml')))
+     return placement_nodes(
+         frame=_frame_runtime_params(context),
+         scene=LaunchConfiguration("scene_tf_config"),
+         atlas=LaunchConfiguration("atlas_runtime_config"),
+         poses=LaunchConfiguration("robot_poses_config"),
+-        cargo_map_resolution_m=LaunchConfiguration("cargo_map_resolution_m", default="").perform(context))
++        owner=owner,
++        observer_input_mode=LaunchConfiguration('observer_input_mode', default='service').perform(context),
++        observer_cloud_topic=LaunchConfiguration('observer_cloud_topic', default='').perform(context),
++        observer_optical_frame=LaunchConfiguration('observer_optical_frame', default='').perform(context))
+ 
+ 
+ def _certification_nodes(context, *args, **kwargs):
+@@ -273,7 +289,7 @@ def _deploy_profile_gate(context, *args, **kwargs):
+     """ST09-PD: fail-closed deploy asset resolution at launch time.
+ 
+     Empty arguments must select the installed deploy scene and
+-    atlas_runtime_deploy.yaml, never a simulation asset. Missing,
++    atlas_runtime_deploy_update.yaml, never a simulation asset. Missing,
+     ambiguous, sim-named, or hash-mismatched assets raise here so the
+     hardware chain never starts on the wrong cell identity. The
+     atlas/manifest identity checks run with the planning chain; a
+@@ -428,12 +444,12 @@ def _launch_description():
+     # ST09-PD: empty arguments select the installed deploy assets. Never
+     # fall back to scene_tf.yaml[.example] -- that silent sim reuse is
+     # exactly what the deploy profile gate rejects.
+-    default_scene = os.path.join(desc_share, "config", "scene_tf_deploy.yaml")
++    default_scene = os.path.join(desc_share, "config", "scene_tf_deploy_update.yaml")
+     default_atlas_cfg = os.path.join(
+-        planning_share, "config", "atlas_runtime_deploy.yaml")
++        planning_share, "config", "atlas_runtime_deploy_update.yaml")
+     poses = os.path.join(desc_share, "config", "robot_poses.deploy.yaml")
+-    sim_poses = os.path.join(desc_share, "config", "robot_poses.yaml.example")
+-    sim_scene = os.path.join(desc_share, "config", "scene_tf.yaml.example")
++    sim_poses = os.path.join(desc_share, "config", "robot_poses.sim_deploy_update.yaml")
++    sim_scene = os.path.join(desc_share, "config", "scene_tf_deploy_update.yaml")
+     live_pp = os.path.join(perc_share, "config", "preprocessor_d555_live.yaml")
+     semantic = os.path.join(perc_share, "config", "semantic_segmenter.yaml")
+     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
+@@ -450,7 +466,7 @@ def _launch_description():
+                 default_value=default_scene,
+                 description=(
+                     "Deploy scene file. The default is the installed "
+-                    "scene_tf_deploy.yaml; %s and scene_tf.yaml are "
++                    "scene_tf_deploy_update.yaml; %s is "
+                     "simulation assets and are rejected on this cell."
+                     % os.path.basename(sim_scene)
+                 ),
+@@ -460,7 +476,7 @@ def _launch_description():
+                 default_value=default_atlas_cfg,
+                 description=(
+                     "Reachability-atlas runtime YAML. Default is the "
+-                    "installed atlas_runtime_deploy.yaml (atlas identity "
++                    "installed atlas_runtime_deploy_update.yaml (atlas identity "
+                     "strict); atlas_runtime.yaml is the simulation cell "
+                     "and is rejected on this cell."
+                 ),
+@@ -513,6 +529,14 @@ def _launch_description():
+                 "plan_only", default_value="false",
+                 description="Disable CPS startup and MoveIt execution; use a vacuum stub for offline interface checks."),
+             DeclareLaunchArgument("start_placement_prior", default_value="false"),
++            DeclareLaunchArgument('occupancy_backend', default_value='observer',
++                                  choices=['observer', 'grid_g']),
++            DeclareLaunchArgument('observer_config_file', default_value='',
++                description='Empty selects the installed O owner configuration.'),
++            DeclareLaunchArgument('observer_input_mode', default_value='service',
++                                  choices=['service', 'subscription']),
++            DeclareLaunchArgument('observer_cloud_topic', default_value=''),
++            DeclareLaunchArgument('observer_optical_frame', default_value=''),
+             DeclareLaunchArgument("cargo_map_resolution_m", default_value="",
+                                   description="Shared OCC/surface spacing; startup-only."),
+             DeclareLaunchArgument("start_placement", default_value="false",
+diff --git a/src/luggage_planning/luggage_planning/hardware_placement_launch.py b/src/luggage_planning/luggage_planning/hardware_placement_launch.py
+index d3726883..e0f69b10 100644
+--- a/src/luggage_planning/luggage_planning/hardware_placement_launch.py
++++ b/src/luggage_planning/luggage_planning/hardware_placement_launch.py
+@@ -4,23 +4,52 @@ The caller supplies the same frame identity used by the pick chain. The mapper
+ is the sole OCC owner; the prior sidecar is a separate read-only consumer.
+ """
+ from launch_ros.actions import Node
+-from luggage_description.cargo_grid_parameters import resolve_resolution
++from luggage_mapping.configuration import MapOwnerConfiguration
+ 
+ 
+-def placement_nodes(*, frame, scene, atlas, poses, cargo_map_resolution_m=""):
+-    resolution = resolve_resolution(cargo_map_resolution_m)
++def placement_nodes(*, frame, scene, atlas, poses, owner,
++                    observer_input_mode='service', observer_cloud_topic='',
++                    observer_optical_frame=''):
++    if type(owner) is not MapOwnerConfiguration:
++        raise ValueError('Explicit map-owner configuration required')
++    resolution = owner.resolution_m
+     common = {"use_sim_time": False, "scene_tf_config": scene, **frame}
+-    return [
+-        Node(package="luggage_perception", executable="cargo_volume_mapper_node.py",
++    if owner.backend == 'observer':
++        if observer_input_mode not in ('service', 'subscription'):
++            raise ValueError('observer_input_mode must be service or subscription')
++        if observer_input_mode == 'subscription' and not (observer_cloud_topic and observer_optical_frame):
++            raise ValueError('Optical cloud topic and frame are required for O subscription')
++        if not owner.geometry_file or not owner.observer_config_file:
++            raise ValueError('O owner requires explicit frozen geometry/configuration')
++        producer = Node(package='uld_occ_observer', executable='observer_node',
++            name='uld_occ_observer', output='screen', parameters=[{
++                'use_sim_time': False, 'geometry_file': owner.geometry_file,
++                'config_file': owner.observer_config_file,
++                'input_mode': observer_input_mode, 'cloud_topic': observer_cloud_topic,
++                'optical_frame': observer_optical_frame}])
++        consumer = dict(volume_evidence_source='observer', validity_backend='observer_o',
++            validity_topic='/uld_occ_observer/validity',
++            validity_status_service='/uld_occ_observer/get_validity',
++            volume_observer_geometry_file=owner.geometry_file,
++            volume_observer_config_file=owner.observer_config_file)
++    elif owner.backend == 'grid_g':
++        producer = Node(package="luggage_perception", executable="cargo_volume_mapper_node.py",
+              name="cargo_volume_mapper", output="screen", parameters=[{
+                  **common, "base_frame": "container_link", "resolution": resolution,
+                  "cargo_cloud_topic": "/luggage/semantic/cargo_points_untracked",
+                  "cloud_buffer_size": 12, "freshness_window_sec": 0.20,
+                  "require_confirmed_map": True,
+-             }]),
++             }])
++        consumer = dict(volume_evidence_source='grid_g', validity_backend='grid_g',
++            validity_topic='/cargo_map/validity',
++            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True)
++    else:
++        raise ValueError('Unknown map owner backend')
++    return [producer,
+         Node(package="luggage_packing", executable="placement_planner_node.py",
+              name="placement_planner", output="screen", parameters=[{
+                  **common, "atlas_runtime_config": atlas, "floor_prior_resolution": resolution,
++                 **consumer,
+              }]),
+         Node(package="luggage_planning", executable="trajectory_selector_node.py",
+              name="trajectory_selector", output="screen", parameters=[{
+diff --git a/src/luggage_planning/luggage_planning/joint_operation_map_source.py b/src/luggage_planning/luggage_planning/joint_operation_map_source.py
+index df5b9db2..86f05bee 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation_map_source.py
++++ b/src/luggage_planning/luggage_planning/joint_operation_map_source.py
+@@ -1,49 +1,7 @@
+-"""Immutable measured-map provenance retained by the preparation owner.
+-
+-This describes the original planning input. It is not permission to execute
+-against an older map; the consumer must check a fresh source and native path.
+-"""
+-from dataclasses import dataclass, fields
+-import re
+-
+-
+-@dataclass(frozen=True)
+-class OperationMapSource:
+-    scene_revision: str
+-    geometry_hash: str
+-    epoch: int
+-    map_revision: int
+-    observed_revision: int
+-    last_integrated_stamp_ns: int
+-    config_digest: str
+-    clock_domain: str
+-    validity_generation: int
+-    content_sha256: str
+-
+-    def __post_init__(self):
+-        if (not self.scene_revision or not self.geometry_hash or self.clock_domain != 'ros'
+-                or any(type(v) is not int or not 0 < v < 2**64 for v in
+-                       (self.epoch, self.map_revision, self.observed_revision, self.validity_generation))
+-                or type(self.last_integrated_stamp_ns) is not int
+-                or not 0 < self.last_integrated_stamp_ns < 2**63
+-                or any(not re.fullmatch('[0-9a-f]{64}', v)
+-                       for v in (self.config_digest, self.content_sha256))):
+-            raise ValueError('INVALID_OPERATION_OBSERVER_PROVENANCE')
+-
+-
+-def map_source_to_message(source):
+-    from luggage_msgs.msg import OperationMapSourceV2
+-    result = OperationMapSourceV2()
+-    if source is not None:
+-        if type(source) is not OperationMapSource:
+-            raise ValueError('TYPED_OPERATION_MAP_SOURCE_REQUIRED')
+-        result.bound, result.producer = True, 'observer'
+-        for field in fields(source):
+-            setattr(result, field.name, getattr(source, field.name))
+-    return result
+-
+-
+-def map_source_from_message(message):
+-    if not message.bound or message.producer != 'observer':
+-        raise ValueError('BOUND_OBSERVER_SOURCE_REQUIRED')
+-    return OperationMapSource(**{f.name: getattr(message, f.name) for f in fields(OperationMapSource)})
++"""Compatibility imports; implementation is owned by luggage_mapping."""
++from luggage_mapping.source import (
++    OperationMapSource,
++    OperationMapRefresh,
++    map_source_to_message,
++    map_source_from_message,
++)
+diff --git a/src/luggage_planning/luggage_planning/joint_operation_observer.py b/src/luggage_planning/luggage_planning/joint_operation_observer.py
+index 4c142420..80235518 100644
+--- a/src/luggage_planning/luggage_planning/joint_operation_observer.py
++++ b/src/luggage_planning/luggage_planning/joint_operation_observer.py
+@@ -1,277 +1,11 @@
+-"""Read-only O snapshot adapter: one lease for surface and volume.
+-
+-Owner configuration bytes pin resolution and hull; its native digest contract
+-detects an accidental pairing with another observer. No G confirmation flags
+-are invented. All RPCs use the caller's one deadline and single-flight port.
+-"""
+-from dataclasses import asdict, dataclass
+-import hashlib
+-import importlib.util
+-import json
+-import math
+-from pathlib import Path
+-import threading
+-
+-import yaml
+-
+-from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
+-from luggage_description.container_geometry import normalize_descriptor
+-from luggage_planning.joint_operation_map_source import OperationMapSource
+-from luggage_planning.placement_prior_surface import ConfirmedSurface, freeze
+-
+-
+-@dataclass(frozen=True)
+-class ObserverConfiguration:
+-    descriptor_json: bytes
+-    resolution_m: float
+-    config_digest: str
+-    dimensions_xyz: tuple
+-
+-    @classmethod
+-    def load(cls, geometry_file, config_file):
+-        geometry_bytes, config_bytes = Path(geometry_file).read_bytes(), Path(config_file).read_bytes()
+-        envelope, config = yaml.safe_load(geometry_bytes), yaml.safe_load(config_bytes)
+-        canonical = envelope['descriptor_json'].encode()
+-        if (envelope['schema'] != 'uld_geometry_export_v1'
+-                or hashlib.sha256(canonical).hexdigest() != envelope['descriptor_sha256']):
+-            raise ValueError('OBSERVER_GEOMETRY_ARTIFACT_CORRUPT')
+-        descriptor = json.loads(canonical)
+-        if normalize_descriptor(descriptor).descriptor() != descriptor:
+-            raise ValueError('OBSERVER_NORMALIZED_GEOMETRY_REQUIRED')
+-        allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain', 'discretize_endpoints'}
+-        resolution = float(config['resolution_m'])
+-        if (set(config)-allowed or config['clock_domain'] != 'ros'
+-                or not math.isfinite(resolution) or resolution <= 0):
+-            raise ValueError('OBSERVER_CONFIGURATION_INVALID')
+-        # Match UldDomain's exact ceil; an epsilon can silently drop its last
+-        # voxel layer for a floating-point extent just above an integer.
+-        dimensions = tuple(math.ceil(v/resolution) for v in
+-            (descriptor['length'], descriptor['width'], descriptor['ceiling_z']-descriptor['floor_z']))
+-        if min(dimensions) <= 0 or math.prod(dimensions) > MAX_VOLUME_CELLS:
+-            raise ValueError('OBSERVER_VOLUME_CONTRACT_LIMIT')
+-        digest = hashlib.sha256(geometry_bytes+b'\n'+config_bytes+b'\nprobability-profile-v1').hexdigest()
+-        return cls(canonical, resolution, digest, dimensions)
+-
+-    def descriptor(self):
+-        return json.loads(self.descriptor_json)
+-
+-
+-IDENTITY_FIELDS = ('epoch', 'map_revision', 'observed_revision', 'last_integrated_stamp_ns',
+-                   'geometry_hash', 'config_digest', 'clock_domain')
+-
+-
+-def identity_record(identity):
+-    return {name: getattr(identity, name) for name in IDENTITY_FIELDS}
+-
+-
+-def admit_response(response, identity, generation):
+-    if (response.status != 'OK' or identity_record(response.identity) != identity
+-            or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
+-            or response.validity.generation != generation):
+-        raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+-
+-
+-@dataclass(frozen=True)
+-class ObserverVolume:
+-    """Admitted O volume; inactive voxels are separate from observed free."""
+-    source: OperationMapSource
+-    resolution_m: float
+-    origin_container: tuple
+-    dimensions_xyz: tuple
+-    states: bytes
+-    active: tuple
+-
+-
+-@dataclass(frozen=True)
+-class ObserverSnapshot:
+-    source: OperationMapSource
+-    surface: ConfirmedSurface
+-    volume: ObserverVolume
+-
+-
+-def _owner_bridge():
+-    # O ships the canonical pure converters alongside its executable. Resolve
+-    # its ament-owned file explicitly; do not require a script-dir PYTHONPATH.
+-    from ament_index_python.packages import get_package_prefix
+-    path = Path(get_package_prefix('uld_occ_observer'))/'lib/uld_occ_observer/occ_surface_bridge.py'
+-    spec = importlib.util.spec_from_file_location('_operation_observer_bridge', path)
+-    module = importlib.util.module_from_spec(spec)
+-    spec.loader.exec_module(module)
+-    return module
+-
+-
+-def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id):
+-    """Convert only complete identity-admitted pages, preserving owner semantics."""
+-    from rclpy.serialization import serialize_message
+-    from luggage_description.frame_diagnostics import BoundaryContext
+-    from luggage_description.ros_frame_bindings.surfaces import surface_to_message
+-    nx, ny, nz = config.dimensions_xyz
+-    if (len(columns) != nx*ny or len(states) != nx*ny*nz
+-            or any(v not in (0, 1, 2, 3) for v in states)):
+-        raise ValueError('OBSERVER_INCOMPLETE_GRID')
+-    by_index = {}
+-    for column in columns:
+-        x, y = column['x'], column['y']
+-        if not 0 <= x < nx or not 0 <= y < ny or (x,y) in by_index:
+-            raise ValueError('OBSERVER_AMBIGUOUS_SURFACE_INDEX')
+-        values = [states[x+nx*(y+ny*z)] for z in range(nz)]
+-        active = sum(v != 3 for v in values)
+-        known = sum(v in (1,2) for v in values)
+-        occupied = 2 in values
+-        # The independent surface and volume views must describe the same lease.
+-        if (column['active_count'] != active or column['known_count'] != known
+-                or column['has_occupied'] != occupied):
+-            raise ValueError('OBSERVER_SURFACE_VOLUME_DISAGREEMENT')
+-        if occupied:
+-            descriptor = config.descriptor()
+-            top = min(descriptor['ceiling_z'], descriptor['floor_z']+
+-                      (max(z for z,v in enumerate(values) if v == 2)+1)*config.resolution_m)
+-            if not math.isfinite(column['top_z']) or abs(column['top_z']-top) > 1e-8:
+-                raise ValueError('OBSERVER_SURFACE_TOP_DISAGREEMENT')
+-        by_index[x,y] = column
+-    geometry = config.descriptor()
+-    geometry['_resolution'] = config.resolution_m
+-    bridge = _owner_bridge()
+-    identity = dict(identity, validity_generation=generation)
+-    legacy = bridge.build_surface_map(columns, geometry, identity)
+-    if 'error' in legacy:
+-        raise ValueError(legacy['error'])
+-    record = bridge.build_surface_v2_record(legacy, geometry, identity, scene_revision, request_id)
+-    # Record the actual acquisition, never a query/confirmation wall time.
+-    record['stamp_ns'] = identity['last_integrated_stamp_ns']
+-    record['time_basis'] = 'acquisition'
+-    content = hashlib.sha256(freeze(dict(identity=identity, surface=record))+bytes(states)).hexdigest()
+-    source = OperationMapSource(scene_revision=scene_revision, content_sha256=content, **identity)
+-    record['content_digest'] = content
+-    context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
+-        scene_revision, 'container_link', '', 'acquisition', source.geometry_hash, source.map_revision)
+-    cdr = serialize_message(surface_to_message(record, context))
+-    metadata = dict(legacy, source='observer', acquisition_stamp_ns=source.last_integrated_stamp_ns,
+-                    observer_source=asdict(source))
+-    surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
+-    volume = ObserverVolume(source, config.resolution_m,
+-        (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
+-        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states))
+-    return ObserverSnapshot(source, surface, volume)
+-
+-
+-class ObserverSnapshotPort:
+-    def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
+-                 recorder=None):
+-        from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
+-        if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
+-            raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
+-        self.config, self.call, self.max_age_ms = configuration, call, max_age_ms
+-        self.recorder = recorder
+-        self.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface, read_cells=ReadCells,
+-                             release_snapshot=ReleaseSnapshot)
+-        self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
+-                        for name,service in self.services.items()}
+-        self._pending_releases, self._release_lock = [], threading.Lock()
+-        self._capture_fault = None
+-
+-    def _release(self, lease):
+-        if lease.handle:
+-            with self._release_lock:
+-                self._pending_releases = [f for f in self._pending_releases if not self._released(f)]
+-                request = self.services['release_snapshot'].Request(handle=lease.handle)
+-                # Evidence failure cannot prevent mandatory resource release.
+-                try:
+-                    if self.recorder:self.recorder('observer_release_request',request)
+-                except Exception as error:self._capture_fault = error
+-                try:future = self.clients['release_snapshot'].call_async(request)
+-                except Exception as error:
+-                    self._capture_fault = error
+-                    raise
+-                self._pending_releases.append(future)
+-                if self.recorder:
+-                    def record_result(completed):
+-                        try:
+-                            if completed.exception() is None:
+-                                self.recorder('observer_release_response',completed.result())
+-                        except Exception as error:self._capture_fault = error
+-                    future.add_done_callback(record_result)
+-
+-    @staticmethod
+-    def _released(future):
+-        return (future.done() and future.exception() is None and future.result() is not None
+-                and future.result().status == 'OK')
+-
+-    def _get(self, request, deadline):
+-        return self.call(self.clients['get_snapshot'], request, deadline, 'observer_get_snapshot',
+-                         late_response=self._release)
+-
+-    def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline):
+-        if expected_epoch <= 0:
+-            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+-        if self._capture_fault is not None:
+-            raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
+-        # A timed-out release remains owned until its response arrives; do not
+-        # repeatedly allocate leases while the previous lifetime is uncertain.
+-        with self._release_lock:
+-            if any(not self._released(f) for f in self._pending_releases):
+-                raise RuntimeError('OBSERVER_RELEASE_BACKEND_BUSY')
+-        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
+-            exact_revision=True, expected_revision=expected_revision, max_age_ms=self.max_age_ms, allow_stale=False)
+-        lease = self._get(request,deadline)
+-        handle = lease.handle
+-        try:
+-            identity = identity_record(lease.identity)
+-            admit_response(lease,identity,lease.validity.generation)
+-            if (not handle or lease.stale or not 0 <= lease.age_ns <= self.max_age_ms*1_000_000
+-                    or identity['epoch'] != expected_epoch or identity['map_revision'] != expected_revision
+-                    or identity['config_digest'] != self.config.config_digest
+-                    or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
+-                    or identity['clock_domain'] != 'ros'):
+-                raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
+-            generation = lease.validity.generation
+-            nx, ny, nz = self.config.dimensions_xyz
+-            columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)
+-            states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline)
+-            snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
+-                                        scene_revision=scene_revision,request_id=request_id)
+-            if not self.current(snapshot.source,deadline=deadline):
+-                raise ValueError('OBSERVER_SOURCE_CHANGED_DURING_CAPTURE')
+-            return snapshot
+-        finally:
+-            self._release(lease)
+-
+-    def _pages(self, name, handle, count, identity, generation, deadline):
+-        values, cursor = [], 0
+-        for _ in range(math.ceil(count/65536)+1):
+-            args = dict(handle=handle,cursor=cursor,limit=65536)
+-            if name == 'read_cells':
+-                args.update(begin=[0,0,0],end=list(self.config.dimensions_xyz))
+-            page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
+-            admit_response(page,identity,generation)
+-            if name == 'read_cells':
+-                chunk = list(page.states)
+-            else:
+-                fields = ('x','y','active_count','known_count','has_occupied','top_z')
+-                if len({len(getattr(page,field)) for field in fields}) != 1:
+-                    raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
+-                chunk = [dict(zip(fields,row)) for row in zip(*(getattr(page,f) for f in fields))]
+-            values.extend(chunk)
+-            if (not chunk or page.next_cursor != cursor+len(chunk) or len(values) > count
+-                    or page.done != (len(values) == count)):
+-                raise ValueError('OBSERVER_PAGE_PROGRESS_OR_COMPLETENESS')
+-            if page.done:
+-                return values
+-            cursor = page.next_cursor
+-        raise ValueError('OBSERVER_PAGE_LIMIT')
+-
+-    def current(self, source, *, deadline):
+-        # GetValidity reports the transition-time version, not the latest map.
+-        # A fresh lease also checks observation age in the owner's clock.
+-        if self._capture_fault is not None:return False
+-        request = self.services['get_snapshot'].Request(expected_epoch=source.epoch,
+-            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=False)
+-        lease = self._get(request,deadline)
+-        try:
+-            return (lease.status == 'OK' and bool(lease.handle) and not lease.stale
+-                and 0 <= lease.age_ns <= self.max_age_ms*1_000_000
+-                and lease.validity.state == 'VALID' and lease.validity.epoch == source.epoch
+-                and lease.validity.generation == source.validity_generation
+-                and all(getattr(lease.identity,name) == getattr(source,name) for name in IDENTITY_FIELDS))
+-        finally:
+-            self._release(lease)
++"""Compatibility imports; implementation is owned by luggage_mapping."""
++from luggage_mapping.observer import (
++    ObserverConfiguration,
++    IDENTITY_FIELDS,
++    identity_record,
++    admit_response,
++    ObserverVolume,
++    ObserverSnapshot,
++    assemble_snapshot,
++    ObserverSnapshotPort,
++)
+diff --git a/src/luggage_planning/luggage_planning/placement_admission.py b/src/luggage_planning/luggage_planning/placement_admission.py
+index fd835996..7c670240 100644
+--- a/src/luggage_planning/luggage_planning/placement_admission.py
++++ b/src/luggage_planning/luggage_planning/placement_admission.py
+@@ -1,645 +1,13 @@
+-"""Placement/planning admission gate for the reset-validity contract.
+-
+-Implements plan OCTOMAP_RESET_VALIDITY_NEXT_20261103 §3 (recovery and
+-downstream admission) as a pure, deterministic state object so the ROS
+-planner node, the offline reset campaign, and the common-consumer
+-deployment (OCC-GRID-CONSUMER-COMPAT G1) share one source of truth:
+-
+-- A validity snapshot (``VALID``/``INVALID``/``BUILDING`` with epoch and a
+-  monotonically increasing ``generation``) is observed from the producer's
+-  latched publication or status service.
+-- Placement stops new computations as soon as invalidation is observed;
+-  queued/cached candidates and derived results from older generations are
+-  invalidated. A late old-epoch response is tagged invalid and never
+-  re-opens the gate.
+-- Planning admission checks validity and epoch BEFORE planning and again
+-  BEFORE committing a plan; a mismatch discards the candidate. A delayed old
+-  response cannot re-open the gate.
+-- Recovery requires a fresh ``VALID(e)`` map AND a robot joint/EEF sample
+-  whose stamp is strictly newer than the validity transition. Missing or
+-  stale inputs keep the gate closed.
+-- A plan committed in an older generation that has not been retired yet is
+-  reported as ``execution_active`` — never silently cancelled.
+-
+-G1 common-consumer extensions (contract OCC_GRID_CONSUMER_COMPAT_G1_20261105):
+-
+-- **Lossless canonical epochs.** Epochs are canonical STRINGS end to end.
+-  The observer (O) publishes uint64 epochs — canonical decimal strings;
+-  the grid backend (G) publishes UUID strings — verbatim (lowercased,
+-  dashed form normalized at the fixed UUID positions, reversible), never
+-  numerically reinterpreted (an all-digit UUID with leading zeros must
+-  survive). Normalization is backend-aware; a malformed epoch for its
+-  declared backend raises instead of defaulting.
+-- **Backend binding.** Validity and map observations carry a backend tag;
+-  the gate keys identity by ``(backend, epoch)`` so a G epoch can never be
+-  spliced into an O stream and vice versa, even when the strings collide.
+-- **Per-key generation high-water with controlled producer confirmation.**
+-  A publication that would move the gate "backwards" (lower generation,
+-  retired epoch, or an epoch never seen while another producer is current)
+-  is dropped AND recorded as ``pending_confirmation``: it may be a delayed
+-  old stream OR a genuinely restarted producer, which the stream alone
+-  cannot distinguish. Switching to such an identity happens ONLY through
+-  :meth:`confirm_producer`, fed by the node adapter from the producer's
+-  real status service (get_validity). Nothing here fabricates freshness.
+-- **Unconditional map->generation binding.** A map whose validity
+-  generation is missing or zero is rejected (both production backends
+-  publish it); the historical "when declared" bypass is gone.
+-
+-The module never performs IO: every input is an observed record, every
+-output a decision the caller applies.
+-"""
+-from __future__ import annotations
+-
+-import re
+-from dataclasses import dataclass, field
+-from typing import Any, Dict, List, Optional, Tuple
+-
+-#: Backend tags (I2: identity is never interchangeable across backends).
+-BACKEND_OBSERVER_O = "observer_o"
+-BACKEND_GRID_G = "grid_g"
+-
+-_UUID_HEX_RE = re.compile(r"^[0-9a-f]{32}$")
+-_UUID_DASHED_RE = re.compile(
+-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+-_UINT64_RE = re.compile(r"^[0-9]+$")
+-
+-
+-class EpochFormatError(ValueError):
+-    """An epoch that is not a lossless identity in its declared backend."""
+-
+-
+-def normalize_epoch(value: Any, backend: str = "") -> str:
+-    """Canonical string form of one epoch, lossless per backend.
+-
+-    - int (legacy/observer wire): canonical decimal string.
+-    - ``observer_o``: uint64 only — digits canonicalized via ``str(int)``
+-      (leading zeros are not part of a uint64's identity).
+-    - ``grid_g``: full UUID only — 32 hex or 8-4-4-4-12, lowercased,
+-      dashes normalized at the fixed positions (reversible); NEVER parsed
+-      as a number (an all-digit UUID with leading zeros survives verbatim).
+-    - backend undeclared (tests/legacy constructions): ints canonicalize,
+-      non-empty strings pass verbatim.
+-    """
+-    if isinstance(value, bool):
+-        raise EpochFormatError("epoch must not be a bool")
+-    if isinstance(value, int):
+-        if value < 0:
+-            raise EpochFormatError("negative epoch: %r" % (value,))
+-        return str(value)
+-    if not isinstance(value, str):
+-        raise EpochFormatError("epoch must be int or str, got %r"
+-                               % (type(value).__name__,))
+-    text = value.strip()
+-    if not text:
+-        # Missing (not malformed): callers decide — the gate rejects a
+-        # missing epoch with a dedicated reason instead of fabricating 0.
+-        return ""
+-    if backend == BACKEND_GRID_G:
+-        lowered = text.lower()
+-        if _UUID_HEX_RE.match(lowered):
+-            return lowered
+-        if _UUID_DASHED_RE.match(lowered):
+-            return lowered.replace("-", "")
+-        raise EpochFormatError("grid epoch is not a full UUID: %r" % (text,))
+-    if backend == BACKEND_OBSERVER_O:
+-        if _UINT64_RE.match(text):
+-            return str(int(text))
+-        raise EpochFormatError(
+-            "observer epoch is not a uint64: %r" % (text,))
+-    if not text:
+-        raise EpochFormatError("empty epoch")
+-    return text
+-
+-
+-@dataclass(frozen=True)
+-class ValidityObservation:
+-    """One latched validity snapshot as published by the producer.
+-
+-    ``epoch`` is the canonical string (see :func:`normalize_epoch`);
+-    ``backend`` binds the identity to one producer family. The payload
+-    field keeps the producer's original transition stamp (the node
+-    re-stamps ``transition_mono_ns`` in its own clock for the robot
+-    comparison; the original is judge evidence).
+-    """
+-
+-    state: str            # VALID | INVALID | BUILDING
+-    epoch: str
+-    generation: int
+-    reason: str = ""
+-    reset_id: str = ""
+-    transition_mono_ns: int = 0
+-    map_revision: int = 0
+-    observed_revision: int = 0
+-    geometry_hash: str = ""
+-    config_digest: str = ""
+-    clock_domain: str = ""
+-    backend: str = ""
+-    producer_transition_mono_ns: int = 0
+-
+-    def __post_init__(self) -> None:
+-        object.__setattr__(self, "state", str(self.state or "INVALID"))
+-        object.__setattr__(self, "epoch",
+-                           normalize_epoch(self.epoch, self.backend))
+-        object.__setattr__(self, "generation", int(self.generation or 0))
+-
+-    @property
+-    def identity(self) -> Tuple[str, str]:
+-        return (self.backend, self.epoch)
+-
+-    @classmethod
+-    def from_json(cls, payload: Dict[str, Any],
+-                  backend: str = "") -> "ValidityObservation":
+-        raw_epoch = payload.get("epoch")
+-        if raw_epoch is None or raw_epoch == "":
+-            # A missing epoch is not a compatible default (I2): required
+-            # identity fields never fall back to 0.
+-            raise EpochFormatError("validity payload carries no epoch")
+-        epoch = normalize_epoch(raw_epoch, backend)
+-        producer_transition = int(
+-            payload.get("transition_mono_ns", 0) or 0)
+-        return cls(
+-            state=str(payload.get("state", "INVALID")),
+-            epoch=epoch,
+-            generation=int(payload.get("generation", 0)),
+-            reason=str(payload.get("reason", "")),
+-            reset_id=str(payload.get("reset_id", "")),
+-            transition_mono_ns=producer_transition,
+-            map_revision=int(payload.get("map_revision", 0)),
+-            observed_revision=int(payload.get("observed_revision", 0)),
+-            geometry_hash=str(payload.get("geometry_hash", "")),
+-            config_digest=str(payload.get("config_digest", "")),
+-            clock_domain=str(payload.get("clock_domain", "")),
+-            backend=str(backend or payload.get("backend", "")),
+-            producer_transition_mono_ns=producer_transition,
+-        )
+-
+-
+-@dataclass
+-class MapObservation:
+-    """A surface/cargo map offered for admission (identity fields only)."""
+-
+-    epoch: str
+-    generation: int = 0            # validity generation it was computed in
+-    map_revision: int = 0
+-    geometry_hash: str = ""
+-    backend: str = ""
+-    payload: Dict[str, Any] = field(default_factory=dict)
+-
+-    def __post_init__(self) -> None:
+-        self.epoch = normalize_epoch(self.epoch, self.backend)
+-        self.generation = int(self.generation or 0)
+-
+-    @property
+-    def identity(self) -> Tuple[str, str]:
+-        return (self.backend, self.epoch)
+-
+-
+-@dataclass
+-class RobotStateSample:
+-    """A joint/EEF (or other dynamic planning input) sample."""
+-
+-    stamp_mono_ns: int
+-    source: str = "joint_states"   # which contract this sample must satisfy
+-    content: Dict[str, Any] = field(default_factory=dict)
+-
+-
+-@dataclass(frozen=True)
+-class AdmissionToken:
+-    """Immutable per-request binding minted at planning admission (§2/§3).
+-
+-    The generation captured BEFORE the candidate is computed is the only
+-    generation that candidate may ever commit against: a reset (or the
+-    recovery that follows it) voids the token, so an old computation can
+-    neither commit with its own generation nor with the board's current
+-    one. Tokens are single-use: one admission buys exactly one commit.
+-    """
+-
+-    seq: int
+-    epoch: str
+-    generation: int
+-    backend: str = ""
+-
+-    def as_dict(self) -> Dict[str, Any]:
+-        return {"seq": self.seq, "epoch": self.epoch,
+-                "generation": self.generation, "backend": self.backend}
+-
+-
+-@dataclass
+-class Decision:
+-    """The gate's answer. ``reason`` is always one of the frozen codes."""
+-
+-    admitted: bool
+-    reason: str
+-    validity: ValidityObservation
+-    execution_active: bool = False
+-    #: Set on an admitted ``admit_planning`` decision: the token the caller
+-    #: must carry to the matching ``commit_plan`` (review 2026-11-03: the
+-    #; commit argument is the captured start generation, never a re-read of
+-    #: the board's current generation).
+-    admission_token: Optional[AdmissionToken] = None
+-
+-
+-class AdmissionGate:
+-    """Downstream admission boundary. Deterministic function of observations.
+-
+-    Lock-free in spirit: the ROS node serializes observations through its
+-    executor; the campaign drives the same methods in-process.
+-    """
+-
+-    #: A robot sample must be strictly newer than the validity transition to
+-    #: prove it reflects the world AFTER recovery, and fresher than this bound
+-    #: relative to "now" (contract: each sample passes its existing
+-    #: timestamp/TF contract; the bound is supplied per call site).
+-    REASON_CLOSED_INVALID = "validity_invalid"
+-    REASON_CLOSED_BUILDING = "validity_building"
+-    REASON_NO_MAP = "map_not_admitted"
+-    REASON_MAP_EPOCH = "map_epoch_mismatch"
+-    REASON_MAP_EPOCH_MISSING = "map_epoch_missing"
+-    REASON_MAP_GENERATION_MISSING = "map_generation_missing"
+-    REASON_MAP_GENERATION = "map_generation_mismatch"
+-    REASON_MAP_BACKEND = "map_backend_mismatch"
+-    REASON_ROBOT_STALE = "robot_state_stale"
+-    REASON_ROBOT_MISSING = "robot_state_missing"
+-    REASON_ROBOT_PRE_TRANSITION = "robot_state_pre_transition"
+-    REASON_COMMIT_GENERATION = "commit_generation_mismatch"
+-    REASON_LATE_OLD_RESULT = "late_old_epoch_result"
+-    REASON_UNSEEN_EPOCH = "unseen_epoch_pending_confirmation"
+-    REASON_CONFIRM_CONFLICT = "same_generation_content_conflict"
+-    REASON_OK = "ok"
+-
+-    def __init__(self) -> None:
+-        # Boot sentinel: epoch "0" under the undeclared backend is never a
+-        # real identity (production observations always carry a declared
+-        # backend; the sentinel exists only so pre-first-observation
+-        # decisions have a validity object to describe).
+-        self._validity = ValidityObservation("INVALID", "0", 0)
+-        self._map: Optional[MapObservation] = None
+-        self._robot: Optional[RobotStateSample] = None
+-        #: Generations with a committed plan not yet retired (reported as
+-        #: execution_active; the production orchestration boundary owns the
+-        #: actual executing command).
+-        self._executing_generations: List[int] = []
+-        #: Outstanding per-request admission tokens (§2: the candidate
+-        #: generation from planning admission survives through commit). Any
+-        #: generation advance voids them.
+-        self._outstanding: List[AdmissionToken] = []
+-        self._token_seq = 0
+-        #: Per-(backend, epoch) generation high-water. The stream alone
+-        #: cannot distinguish a delayed old publication from a restarted
+-        #: producer, so anything that would move the gate backwards is
+-        #: parked in ``pending_confirmation`` until the node adapter
+-        #: confirms the producer's CURRENT identity via its real status
+-        #: service (I2 controlled confirmation — never a guess).
+-        self._generation_high_water: Dict[Tuple[str, str], int] = {}
+-        self._retired_keys: set = set()
+-        self.pending_confirmation: Dict[Tuple[str, str], ValidityObservation] = {}
+-        self._ever_observed = False
+-        #: Counters for the judge: late old results must be counted, never
+-        #: delivered.
+-        self.rejected_late_results = 0
+-        self.invalidated_candidates = 0
+-        self.rejected_backward_publications = 0
+-        self.rejected_content_conflicts = 0
+-        self.generation = 0
+-
+-    # ---- observation inputs -------------------------------------------------
+-    def _accept_validity(self, observation: ValidityObservation) -> None:
+-        """Switch to an observation already judged acceptable."""
+-        key = observation.identity
+-        previous = self._validity
+-        self._validity = observation
+-        self._generation_high_water[key] = max(
+-            observation.generation,
+-            self._generation_high_water.get(key, 0))
+-        self.pending_confirmation.pop(key, None)
+-        if previous.identity != key and self._ever_observed:
+-            self._retired_keys.add(previous.identity)
+-        self._ever_observed = True
+-        if observation.generation != previous.generation:
+-            # Any generation advance (reset, recovery, re-publish of a newer
+-            # snapshot) voids every admission minted against the old one: a
+-            # candidate planned before the advance can never commit.
+-            if self._outstanding:
+-                self.invalidated_candidates += len(
+-                    [t for t in self._outstanding
+-                     if t.generation != observation.generation])
+-                self._outstanding = [
+-                    t for t in self._outstanding
+-                    if t.generation == observation.generation]
+-        if observation.state != "VALID":
+-            # Invalidation observed: placement stops new computations and the
+-            # cached map/candidates from older generations die here.
+-            if self._map is not None and self._map.epoch != observation.epoch:
+-                self.invalidated_candidates += 1
+-            self._map = None
+-            if observation.state == "INVALID" and previous.state == "VALID":
+-                # Robot state from the invalidated generation is no longer a
+-                # recovery input.
+-                self._robot = None
+-        elif previous.state != "VALID" or previous.epoch != observation.epoch:
+-            # A new VALID epoch: the old map (if any survived) is unusable.
+-            if self._map is not None and self._map.epoch != observation.epoch:
+-                self.invalidated_candidates += 1
+-                self._map = None
+-            self._robot = None
+-
+-    def observe_validity(self, observation: ValidityObservation) -> None:
+-        """Consume a latched validity snapshot.
+-
+-        Bootstrap (first observation ever) is accepted directly — the gate
+-        is closed until a VALID map plus a post-transition robot sample
+-        arrive, so nothing admitted can be corrupted. Afterwards the
+-        stream is monotonic per (backend, epoch): a lower generation, a
+-        retired epoch, or a never-seen epoch while another producer is
+-        current is parked as ``pending_confirmation`` and never switches
+-        the gate by itself (a delayed old stream and a restarted producer
+-        are indistinguishable from the stream alone).
+-        """
+-        key = observation.identity
+-        if not observation.epoch:
+-            # A missing epoch is not an identity: counted and dropped.
+-            self.rejected_invalid_observations = \
+-                getattr(self, "rejected_invalid_observations", 0) + 1
+-            return
+-        if not self._ever_observed:
+-            self._accept_validity(observation)
+-            return
+-        if key == self._validity.identity:
+-            high_water = self._generation_high_water.get(key, 0)
+-            if observation.generation < high_water:
+-                # Same identity, older generation: delayed publication OR a
+-                # restarted producer renumbering from low generations —
+-                # indistinguishable here; park for controlled confirmation.
+-                self.pending_confirmation[key] = observation
+-                self.rejected_backward_publications += 1
+-                return
+-            if observation.generation == high_water:
+-                previous = self._validity
+-                if (observation.state != previous.state
+-                        or observation.reset_id != previous.reset_id):
+-                    # Same generation must mean the same fact; a different
+-                    # payload at the same generation is a conflict, never a
+-                    # silent overwrite.
+-                    self.rejected_content_conflicts += 1
+-                    return
+-                return  # duplicate publication, idempotent
+-            self._accept_validity(observation)
+-            return
+-        # A different identity while another producer is current.
+-        if key in self._retired_keys:
+-            # Superseded identity: a delayed old publication, whatever its
+-            # generation says. Only controlled confirmation (the producer's
+-            # real status service) may bring an identity back.
+-            self.pending_confirmation[key] = observation
+-            self.rejected_backward_publications += 1
+-            return
+-        # Same-producer epoch rollover (a reset increments BOTH epoch and
+-        # generation): generation strictly advances, so an unseen identity
+-        # with a higher generation is the producer moving forward. A
+-        # restarted producer renumbers from LOW generations and cannot take
+-        # this branch; a delayed message from a superseded identity is
+-        # caught by the retired check above (delivery of a dead producer's
+-        # messages to a subscriber that never saw it is not possible —
+-        # latch and reliable redelivery are per-live-publisher).
+-        if observation.generation > self._validity.generation:
+-            self._accept_validity(observation)
+-            return
+-        self.pending_confirmation[key] = observation
+-        self.rejected_backward_publications += 1
+-        return
+-
+-    def confirm_producer(self, status: ValidityObservation) -> Decision:
+-        """Controlled confirmation of the producer's CURRENT identity.
+-
+-        Ghost-endpoint guard: a killed producer's DDS service endpoint
+-        can keep answering for a lease period, flapping the status
+-        between the dead and the live identity. A confirmation SWITCH
+-        requires two consecutive agreeing statuses, and accepting an
+-        identity purges every other parked key (they were superseded).
+-        """
+-        key = status.identity
+-        previous = getattr(self, "_last_confirm_status_key", None)
+-        self._last_confirm_status_key = key
+-        if previous is not None and previous != key:
+-            return Decision(False, "confirm_status_unstable",
+-                            self._validity)
+-        outcome = self._confirm_locked(status)
+-        if outcome.admitted and self._validity.identity == key:
+-            self.pending_confirmation = {
+-                k: v for k, v in self.pending_confirmation.items()
+-                if k == key}
+-        return outcome
+-
+-    def _confirm_locked(self, status: ValidityObservation) -> Decision:
+-        """The confirmation core.
+-
+-        The node adapter calls this with the response of the producer's
+-        REAL status service (observer ``get_validity`` / grid
+-        ``/cargo_map/get_validity``) — never with a re-cached stream
+-        message. The status is authoritative: if it confirms a parked
+-        identity (a restarted producer), the gate switches to it and
+-        recalibrates that key's high-water; if it re-affirms the current
+-        identity, the parked publication was a delayed old stream and
+-        stays rejected.
+-        """
+-        if not self._ever_observed:
+-            self._accept_validity(status)
+-            return Decision(True, self.REASON_OK, self._validity)
+-        key = status.identity
+-        parked = self.pending_confirmation.get(key)
+-        if parked is not None:
+-            if status.generation >= parked.generation:
+-                # The producer itself declares this identity current.
+-                self._accept_validity(status)
+-                return Decision(True, self.REASON_OK, self._validity)
+-            return Decision(False, self.REASON_LATE_OLD_RESULT,
+-                            self._validity)
+-        if key == self._validity.identity:
+-            return Decision(True, self.REASON_OK, self._validity)
+-        # Status shows a third identity: adopt the producer's now-current
+-        # state (it outranks every stream message).
+-        self._accept_validity(status)
+-        return Decision(True, self.REASON_OK, self._validity)
+-
+-    def observe_map(self, sample: MapObservation, *, geometry_hash: str = "",
+-                    config_digest: str = "") -> Decision:
+-        """Offer a freshly computed surface/cargo map for admission."""
+-        validity = self._validity
+-        if validity.state != "VALID":
+-            self.invalidated_candidates += 1
+-            return Decision(False, self._closed_reason(validity), validity)
+-        if (sample.backend and validity.backend
+-                and sample.backend != validity.backend):
+-            # Cross-backend splice: a G epoch presented on an O stream (or
+-            # vice versa) is rejected even if the strings were made to
+-            # collide (I2).
+-            self.rejected_late_results += 1
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_MAP_BACKEND, validity)
+-        if not sample.epoch:
+-            self.rejected_late_results += 1
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_MAP_EPOCH_MISSING, validity)
+-        if sample.epoch != validity.epoch:
+-            self.rejected_late_results += 1
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_MAP_EPOCH, validity)
+-        if not sample.generation:
+-            # Unconditional binding (G1): both production backends publish
+-            # validity_generation; a map without one is not admissible.
+-            self.rejected_late_results += 1
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_MAP_GENERATION_MISSING,
+-                            validity)
+-        if sample.generation != validity.generation:
+-            self.rejected_late_results += 1
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_MAP_GENERATION, validity)
+-        if geometry_hash and validity.geometry_hash and \
+-                sample.geometry_hash != validity.geometry_hash:
+-            return Decision(False, self.REASON_MAP_EPOCH, validity)
+-        self._map = sample
+-        return Decision(True, self.REASON_OK, validity)
+-
+-    def observe_robot_state(self, sample: RobotStateSample) -> None:
+-        """Record the freshest robot joint/EEF sample (per source)."""
+-        if self._robot is not None and sample.stamp_mono_ns <= self._robot.stamp_mono_ns:
+-            return
+-        self._robot = sample
+-
+-    def retire_execution(self, generation: int) -> None:
+-        """The production orchestration reported the command finished."""
+-        if generation in self._executing_generations:
+-            self._executing_generations.remove(generation)
+-
+-    # ---- admission checks ---------------------------------------------------
+-    def _closed_reason(self, validity: ValidityObservation) -> str:
+-        if validity.state == "INVALID":
+-            return self.REASON_CLOSED_INVALID
+-        if validity.state == "BUILDING":
+-            return self.REASON_CLOSED_BUILDING
+-        return self.REASON_OK
+-
+-    def gate_state(self, *, now_mono_ns: Optional[int] = None,
+-                   robot_max_age_ns: Optional[int] = None) -> Decision:
+-        """Full recovery gate: fresh VALID map AND post-transition robot state.
+-
+-        ``robot_max_age_ns`` is the caller's existing timestamp contract for
+-        the robot sample; None skips only the age half (tests inject None to
+-        model a source without an age bound).
+-        """
+-        validity = self._validity
+-        if validity.state != "VALID":
+-            return Decision(False, self._closed_reason(validity), validity,
+-                            execution_active=bool(self._executing_generations))
+-        if self._map is None or self._map.epoch != validity.epoch:
+-            return Decision(False, self.REASON_NO_MAP, validity,
+-                            execution_active=bool(self._executing_generations))
+-        if self._robot is None:
+-            return Decision(False, self.REASON_ROBOT_MISSING, validity,
+-                            execution_active=bool(self._executing_generations))
+-        if validity.transition_mono_ns and \
+-                self._robot.stamp_mono_ns <= validity.transition_mono_ns:
+-            return Decision(False, self.REASON_ROBOT_PRE_TRANSITION, validity,
+-                            execution_active=bool(self._executing_generations))
+-        if robot_max_age_ns is not None and now_mono_ns is not None and \
+-                now_mono_ns - self._robot.stamp_mono_ns > robot_max_age_ns:
+-            return Decision(False, self.REASON_ROBOT_STALE, validity,
+-                            execution_active=bool(self._executing_generations))
+-        return Decision(True, self.REASON_OK, validity,
+-                        execution_active=bool(self._executing_generations))
+-
+-    def admit_planning(self, **kwargs: Any) -> Decision:
+-        """Check BEFORE planning (§3). Same rule as the recovery gate.
+-
+-        On success the decision carries an immutable admission token: the
+-        caller must present exactly that token at commit time. The token is
+-        the generation captured BEFORE computing — re-reading the board at
+-        commit and passing the current generation is a contract violation
+-        the gate itself now rejects (review 2026-11-03, finding 1).
+-        """
+-        decision = self.gate_state(**kwargs)
+-        if not decision.admitted:
+-            return decision
+-        self._token_seq += 1
+-        token = AdmissionToken(self._token_seq, self._validity.epoch,
+-                               self._validity.generation,
+-                               self._validity.backend)
+-        self._outstanding.append(token)
+-        decision.admission_token = token
+-        return decision
+-
+-    def commit_plan(self, planned_generation: Optional[int] = None,
+-                    admission_token: Optional[AdmissionToken] = None,
+-                    **kwargs: Any) -> Decision:
+-        """Check BEFORE committing a plan: the second epoch/state check.
+-
+-        The commit must present the generation (and token) captured at
+-        planning admission. Three things must hold: the recovery gate is
+-        open, an outstanding admission exists for this candidate, and the
+-        captured generation still equals the board's current generation. A
+-        reset during computation voids the admission, so an old candidate
+-        fails whether it presents its own generation or the recovered
+-        board's current one.
+-        """
+-        validity = self._validity
+-        decision = self.gate_state(**kwargs)
+-        if not decision.admitted:
+-            return decision
+-        if planned_generation is None and admission_token is not None:
+-            planned_generation = admission_token.generation
+-        if planned_generation is None:
+-            planned_generation = validity.generation
+-        matches = [t for t in self._outstanding
+-                   if t.generation == planned_generation]
+-        if admission_token is not None:
+-            matches = [t for t in matches if t == admission_token]
+-        if planned_generation != validity.generation or not matches:
+-            self.invalidated_candidates += 1
+-            return Decision(False, self.REASON_COMMIT_GENERATION, validity,
+-                            execution_active=bool(self._executing_generations))
+-        self._outstanding.remove(matches[0])
+-        return decision
+-
+-    def record_execution(self) -> int:
+-        """A plan was committed in the current generation; report its id."""
+-        self._executing_generations.append(self._validity.generation)
+-        return self._validity.generation
+-
+-    def accept_result(self, result_epoch: Any,
+-                      result_generation: int = 0,
+-                      backend: str = "") -> Decision:
+-        """Terminal check for a late-arriving placement/Surface result.
+-
+-        A result computed against an older generation is tagged invalid and
+-        counted; it never becomes a valid placement result.
+-        """
+-        validity = self._validity
+-        epoch = normalize_epoch(result_epoch, backend)
+-        if epoch != validity.epoch or (
+-                result_generation and result_generation != validity.generation):
+-            self.rejected_late_results += 1
+-            return Decision(False, self.REASON_LATE_OLD_RESULT, validity)
+-        return Decision(True, self.REASON_OK, validity)
+-
+-    # ---- introspection ------------------------------------------------------
+-    @property
+-    def validity(self) -> ValidityObservation:
+-        return self._validity
+-
+-    @property
+-    def admitted_map(self) -> Optional[MapObservation]:
+-        return self._map
+-
+-    @property
+-    def robot_state(self) -> Optional[RobotStateSample]:
+-        return self._robot
+-
+-    @property
+-    def executing_generations(self) -> List[int]:
+-        return list(self._executing_generations)
+-
+-    @property
+-    def outstanding_admissions(self) -> List[AdmissionToken]:
+-        """Admissions minted but not yet committed (introspection/dumps)."""
+-        return list(self._outstanding)
++"""Compatibility imports; implementation is owned by luggage_mapping."""
++from luggage_mapping.admission import (
++    BACKEND_GRID_G,
++    BACKEND_OBSERVER_O,
++    AdmissionGate,
++    AdmissionToken,
++    Decision,
++    EpochFormatError,
++    MapObservation,
++    RobotStateSample,
++    ValidityObservation,
++    normalize_epoch,
++)
+diff --git a/src/luggage_planning/luggage_planning/placement_prior_surface.py b/src/luggage_planning/luggage_planning/placement_prior_surface.py
+index 55ceebbb..c977cb55 100644
+--- a/src/luggage_planning/luggage_planning/placement_prior_surface.py
++++ b/src/luggage_planning/luggage_planning/placement_prior_surface.py
+@@ -1,123 +1,6 @@
+-"""Read-only join of OCC's typed grid and acquisition/confirmation publication.
+-
+-The existing v2 grid does not carry occupancy_confirmed or map_source. Reading
+-it alone cannot prove that the preceding placement was observed. Join matching
+-revisions and verify grid contents, and retain only measured, confirmed maps.
+-No callbacks or operations here mutate the map owner.
+-"""
+-from dataclasses import dataclass
+-import hashlib
+-import json
+-from threading import Lock
+-
+-
+-def freeze(value):
+-    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+-
+-
+-@dataclass(frozen=True)
+-class ConfirmedSurface:
+-    record_json: bytes
+-    surface_cdr: bytes
+-    confirmation_json: bytes
+-
+-    @property
+-    def identity(self):
+-        return hashlib.sha256(self.record_json + self.confirmation_json).hexdigest()
+-
+-    def record(self):
+-        return json.loads(self.record_json)
+-
+-
+-class ConfirmedSurfaceStore:
+-    """Latest typed and confirmation messages only; asynchronous order is OK."""
+-    def __init__(self, *, confirmation_required=False):
+-        # Node resolves the map owner's require_confirmed_map parameter by a
+-        # read-only parameter query. A default "confirmed" flag with that gate
+-        # disabled cannot authorize committed geometry after placement.
+-        self._confirmation_required = bool(confirmation_required)
+-        self._lock = Lock()
+-        self._typed = None
+-        self._confirmation = None
+-        self._typed_version = None
+-        self._confirmation_version = None
+-
+-    def set_confirmation_required(self, required):
+-        with self._lock:
+-            self._confirmation_required = bool(required)
+-
+-    def invalidate(self):
+-        with self._lock:
+-            self._typed = None
+-            self._confirmation = None
+-            # Retain version watermarks so delayed old messages cannot revive it.
+-
+-    def update_typed(self, admitted_record, cdr):
+-        # Caller must first pass surface_from_message / validate_surface.
+-        encoded = freeze(admitted_record)
+-        if not cdr:
+-            raise ValueError('typed surface CDR required')
+-        with self._lock:
+-            version = (admitted_record['scene_revision'], admitted_record['geometry_hash'],
+-                       int(admitted_record['map_revision']))
+-            if (self._typed_version is not None and version[:2] == self._typed_version[:2]
+-                    and version[2] < self._typed_version[2]):
+-                return
+-            self._typed_version = version
+-            self._typed = (encoded, bytes(cdr))
+-
+-    def update_confirmation(self, legacy_surface):
+-        encoded = freeze(legacy_surface)
+-        with self._lock:
+-            version = (legacy_surface['geometry_hash'], int(legacy_surface['map_revision']),
+-                       int(legacy_surface.get('change_token', 0)))
+-            if (self._confirmation_version is not None and version[0] == self._confirmation_version[0]
+-                    and version[1:] < self._confirmation_version[1:]):
+-                return
+-            self._confirmation_version = version
+-            self._confirmation = encoded
+-
+-    def current(self):
+-        with self._lock:
+-            if self._typed is None or self._confirmation is None:
+-                return None
+-            encoded, cdr = self._typed
+-            confirmation = self._confirmation
+-        surface, legacy = json.loads(encoded), json.loads(confirmation)
+-        # release_integrated alone can be a planned-box commit with no live
+-        # observation. It is not enough, even if confirmation is disabled.
+-        if int(legacy.get('placed_count', 0)) > 0 and not self._confirmation_required:
+-            return None
+-        if (legacy.get('map_source') != 'measured' or
+-                legacy.get('occupancy_confirmed') is not True or
+-                type(legacy.get('acquisition_stamp_ns')) is not int or
+-                legacy['acquisition_stamp_ns'] <= 0 or
+-                legacy.get('pending_changes') != []):
+-            return None
+-        if (surface.get('map_revision') != legacy.get('map_revision') or
+-                surface.get('geometry_hash') != legacy.get('geometry_hash') or
+-                surface.get('frame_id') != 'container_link' or
+-                legacy.get('frame') != 'container_local'):
+-            return None
+-        # Do not join same-labelled but different cell data. v1 "height" is
+-        # above floor; v2 surface_z is relative to container origin.
+-        if surface.get('state') != legacy.get('state'):
+-            return None
+-        heights = legacy.get('height')
+-        tops = surface.get('surface_z_container')
+-        if not isinstance(heights, list) or not isinstance(tops, list) or len(heights) != len(tops):
+-            return None
+-        floor = surface.get('floor_z_container')
+-        if not isinstance(floor, (int, float)):
+-            return None
+-        for r, (height_row, top_row) in enumerate(zip(heights, tops)):
+-            if len(height_row) != len(top_row):
+-                return None
+-            for c, (height, top) in enumerate(zip(height_row, top_row)):
+-                if surface['state'][r][c] == 'unknown':
+-                    if top is not None:
+-                        return None
+-                elif (not isinstance(height, (int, float)) or
+-                      not isinstance(top, (int, float)) or abs(top-floor-height) > 1e-9):
+-                    return None
+-        return ConfirmedSurface(encoded, cdr, confirmation)
++"""Compatibility imports; implementation is owned by luggage_mapping."""
++from luggage_mapping.surface import (
++    freeze,
++    ConfirmedSurface,
++    ConfirmedSurfaceStore,
++)
+diff --git a/src/luggage_planning/package.xml b/src/luggage_planning/package.xml
+index c77e280c..b93dcdeb 100644
+--- a/src/luggage_planning/package.xml
++++ b/src/luggage_planning/package.xml
+@@ -27,6 +27,7 @@
+   <exec_depend>geometry_msgs</exec_depend>
+   <exec_depend>launch_ros</exec_depend>
+   <exec_depend>luggage_description</exec_depend>
++  <exec_depend>luggage_mapping</exec_depend>
+   <exec_depend>luggage_msgs</exec_depend>
+   <exec_depend>luggage_perception</exec_depend>
+   <exec_depend>luggage_packing</exec_depend>
+diff --git a/src/luggage_planning/test/test_hardware_plan_only_launch.py b/src/luggage_planning/test/test_hardware_plan_only_launch.py
+index f56c2f35..630f3db0 100644
+--- a/src/luggage_planning/test/test_hardware_plan_only_launch.py
++++ b/src/luggage_planning/test/test_hardware_plan_only_launch.py
+@@ -77,6 +77,8 @@ def test_placement_launch_starts_required_providers_with_shared_identity(monkeyp
+     module=launch_module()
+     context=LaunchContext()
+     context.launch_configurations["cargo_map_resolution_m"]=grid_resolution
++    context.launch_configurations['occupancy_backend']='grid_g'
++    context.launch_configurations['scene_tf_config']='/unused-for-grid-g.yaml'
+     context.launch_configurations.update({enabled_by: 'true', 'start_planning':'true'})
+     peers=resolve_peers('hardware_pick_driver', stack=STACK_PEERS)
+     frame=dict(frame_runtime=True,frame_peers=','.join(peers),frame_identity_json='frozen')
+diff --git a/src/luggage_planning/test/test_map_owner_launch.py b/src/luggage_planning/test/test_map_owner_launch.py
+new file mode 100644
+index 00000000..9a173b96
+--- /dev/null
++++ b/src/luggage_planning/test/test_map_owner_launch.py
+@@ -0,0 +1,180 @@
++"""Exercise selected owner configuration, launch construction and real paging."""
++import json
++import math
++from pathlib import Path
++from types import SimpleNamespace as NS
++
++import pytest
++
++from luggage_mapping.configuration import owner_configuration
++from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
++
++ROOT = Path(__file__).resolve().parents[3]
++SCENE = ROOT/'src/luggage_description/config/scene_tf_deploy_update.yaml'
++CONFIG = ROOT/'src/uld_occ_observer/config/observer.yaml'
++
++
++@pytest.mark.parametrize('backend', ['observer', 'grid_g'])
++@pytest.mark.parametrize('resolution', ['', '0.02'])
++def test_one_owner_and_consumer_resolution(monkeypatch, tmp_path, backend, resolution):
++    from luggage_planning import hardware_placement_launch as launch
++    monkeypatch.setattr(launch, 'Node', lambda **kwargs: kwargs)
++    owner = owner_configuration(backend=backend, scene=SCENE,
++        resolution_override=resolution, observer_config=CONFIG, artifact_root=tmp_path)
++    nodes = launch.placement_nodes(frame={}, scene=str(SCENE), atlas='', poses='', owner=owner)
++    owners = [n for n in nodes if n['name'] in ('uld_occ_observer', 'cargo_volume_mapper')]
++    assert len(owners) == 1
++    assert owners[0]['name'] == ('uld_occ_observer' if backend == 'observer' else 'cargo_volume_mapper')
++    params = next(n for n in nodes if n['name'] == 'placement_planner')['parameters'][0]
++    expected = float(resolution or '.01')
++    assert params['floor_prior_resolution'] == expected == owner.resolution_m
++    assert params['volume_evidence_source'] == backend
++    if backend == 'observer':
++        source = owners[0]['parameters'][0]
++        assert source['geometry_file'] == params['volume_observer_geometry_file']
++        assert source['config_file'] == params['volume_observer_config_file']
++        configuration = ObserverConfiguration.load(source['geometry_file'], source['config_file'])
++        assert configuration.resolution_m == expected
++        assert params['validity_backend'] == 'observer_o'
++    else:
++        assert owners[0]['parameters'][0]['resolution'] == expected
++        assert params['volume_grid_g_cells'] is True
++        assert params['validity_backend'] == 'grid_g'
++
++
++def test_optical_input_is_explicit_and_never_semantic_cloud(monkeypatch, tmp_path):
++    from luggage_planning import hardware_placement_launch as launch
++    monkeypatch.setattr(launch, 'Node', lambda **kwargs: kwargs)
++    owner = owner_configuration(backend='observer', scene=SCENE,
++        observer_config=CONFIG, artifact_root=tmp_path)
++    kwargs = dict(frame={}, scene=str(SCENE), atlas='', poses='', owner=owner,
++                  observer_input_mode='subscription')
++    with pytest.raises(ValueError, match='Optical cloud'):
++        launch.placement_nodes(**kwargs)
++    nodes = launch.placement_nodes(**kwargs, observer_cloud_topic='/measured/optical',
++                                  observer_optical_frame='camera_optical')
++    params = nodes[0]['parameters'][0]
++    assert params['cloud_topic'] == '/measured/optical'
++    assert params['optical_frame'] == 'camera_optical'
++
++
++def test_invalid_owner_and_tampered_effective_configuration_reject(tmp_path):
++    with pytest.raises(ValueError, match='occupancy_backend'):
++        owner_configuration(backend='both', scene=SCENE)
++    owner = owner_configuration(backend='observer', scene=SCENE,
++        observer_config=CONFIG, artifact_root=tmp_path)
++    Path(owner.observer_config_file).write_text('resolution_m: 0.10\n')
++    with pytest.raises(ValueError, match='CONTENT_MISMATCH'):
++        owner_configuration(backend='observer', scene=SCENE,
++            observer_config=CONFIG, artifact_root=tmp_path)
++
++
++def test_planning_compatibility_exports_are_same_classes():
++    from luggage_mapping.source import OperationMapSource, OperationMapRefresh
++    from luggage_planning.joint_operation_map_source import OperationMapSource as LegacySource
++    from luggage_planning.joint_operation_map_source import OperationMapRefresh as LegacyRefresh
++    from luggage_mapping.surface import ConfirmedSurface
++    from luggage_planning.placement_prior_surface import ConfirmedSurface as LegacySurface
++    from luggage_planning.joint_operation_observer import ObserverSnapshotPort as LegacyPort
++    assert (LegacySource, LegacyRefresh, LegacySurface, LegacyPort) == (
++        OperationMapSource, OperationMapRefresh, ConfirmedSurface, ObserverSnapshotPort)
++
++
++def page_port(dimensions, *, damage=None):
++    count = math.prod(dimensions)
++    identity = dict(epoch=1, map_revision=7, observed_revision=8,
++                    last_integrated_stamp_ns=1, geometry_hash='geometry',
++                    config_digest='config', clock_domain='ros')
++    cursors = []
++    def call(client, request, deadline, stage):
++        cursors.append(request.cursor)
++        size = min(request.limit, count-request.cursor)
++        response = NS(status='OK', identity=NS(**identity),
++            validity=NS(state='VALID', epoch=1, generation=2),
++            states=bytes(size), next_cursor=request.cursor+size,
++            done=request.cursor+size == count)
++        if damage == 'stalled':
++            response.next_cursor = request.cursor
++        if damage == 'mixed':
++            response.identity.map_revision += 1
++        if damage == 'short':
++            response.states = response.states[:-1]
++        return response
++    port = object.__new__(ObserverSnapshotPort)
++    port.config = NS(dimensions_xyz=dimensions)
++    port.services = {'read_cells': NS(Request=lambda **kwargs: NS(**kwargs))}
++    port.clients = {'read_cells': object()}
++    port.call = call
++    return port, identity, cursors
++
++
++def test_full_one_cm_grid_reads_all_67_pages_without_magic_cap():
++    port, identity, cursors = page_port((149, 197, 148))
++    states = port._pages('read_cells', 'lease', 4344244, identity, 2, float('inf'))
++    assert len(states) == 4344244 and len(cursors) == 67
++    assert cursors[-1] == 66*65536
++    assert set(states) == {0}, 'unobserved cells remain unknown'
++
++
++@pytest.mark.parametrize('damage', ['stalled', 'mixed', 'short'])
++def test_bad_pages_refuse(damage):
++    port, identity, _ = page_port((4, 4, 4), damage=damage)
++    with pytest.raises(ValueError, match='OBSERVER_'):
++        port._pages('read_cells', 'lease', 64, identity, 2, float('inf'))
++
++
++def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path):
++    import importlib.util
++    from test_joint_operation_observer import configuration, snapshot
++    import luggage_mapping.observer as observer
++    config, geometry, config_file = configuration(tmp_path)
++    captured = snapshot(config, [1]*math.prod(config.dimensions_xyz))
++    calls = []
++    class Port:
++        def __init__(self, node, *, configuration, **kwargs):
++            self.config = configuration
++        def capture(self, **kwargs):
++            calls.append(kwargs)
++            return captured
++    monkeypatch.setattr(observer, 'ObserverSnapshotPort', Port)
++    path = ROOT/'src/luggage_packing/scripts/placement_planner_node.py'
++    spec = importlib.util.spec_from_file_location('map_compute_callback', path)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    params = dict(volume_observer_geometry_file=str(geometry),
++        volume_observer_config_file=str(config_file), volume_observer_resolution=0.,
++        volume_operation_timeout_s=20., volume_service_timeout_s=2.,
++        volume_observer_prefix='/uld_occ_observer', volume_max_age_ms=1000,
++        hull_margin=-1.)
++    admitted = []
++    planner = NS(_admission=NS(validity=NS(epoch='1')), _frame_scene_revision='scene',
++        get_parameter=lambda name: NS(value=params[name]),
++        _admit_surface_map=lambda surface, source: admitted.append((surface, source)) or True)
++    surface, verifier = module.PlacementPlannerNode._observer_snapshot_compute(planner)
++    assert surface['resolution'] == config.resolution_m
++    assert planner._observer_snapshot_port.config == config
++    assert calls[0]['expected_epoch'] == 1 and calls[0]['expected_revision'] is None
++    assert admitted[0][1] == 'observer_lease' and callable(verifier)
++    params['volume_observer_resolution'] = .02
++    with pytest.raises(RuntimeError, match='SOURCE_RESOLUTION_MISMATCH'):
++        module.PlacementPlannerNode._observer_snapshot_compute(planner)
++
++
++def test_ordinary_launch_callback_defaults_to_o(monkeypatch, tmp_path):
++    from launch import LaunchContext
++    import importlib.util
++    from luggage_planning import hardware_placement_launch
++    monkeypatch.setenv('ROS_HOME', str(tmp_path))
++    spec = importlib.util.spec_from_file_location('map_owner_hardware_launch',
++        ROOT/'src/luggage_planning/launch/hardware_pick.launch.py')
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    monkeypatch.setattr(module, '_frame_runtime_params', lambda context: {})
++    monkeypatch.setattr(hardware_placement_launch, 'Node', lambda **kwargs: kwargs)
++    context = LaunchContext()
++    context.launch_configurations.update(start_placement='true', scene_tf_config=str(SCENE),
++        atlas_runtime_config='', robot_poses_config='', observer_config_file='')
++    nodes = module._placement_service_nodes(context)
++    assert nodes[0]['name'] == 'uld_occ_observer'
++    assert all(node['name'] != 'cargo_volume_mapper' for node in nodes)
++    assert nodes[1]['parameters'][0]['volume_evidence_source'] == 'observer'

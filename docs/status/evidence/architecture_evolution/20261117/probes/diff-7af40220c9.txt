@@ -1,0 +1,956 @@
+commit 7af40220c9e86feb7f56908d9fcde389aa48dd9d
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Fri Sep 4 17:23:58 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Fri Sep 4 17:23:58 2026 +0800
+
+    Add canonical container geometry kernel
+
+diff --git a/.cursor/rules/container-geometry.mdc b/.cursor/rules/container-geometry.mdc
+new file mode 100644
+index 00000000..29b3508e
+--- /dev/null
++++ b/.cursor/rules/container-geometry.mdc
+@@ -0,0 +1,24 @@
++---
++description: Container usable-space geometry authority and clipping rules
++globs: src/luggage_description/**,src/luggage_perception/**,src/luggage_packing/**,src/luggage_planning/**,src/luggage_bringup/**,src/luggage_gazebo/**
++alwaysApply: false
++---
++
++# Container geometry
++
++Full contract: `docs/architecture/container_geometry.md`.
++
++## Must
++
++- Use `luggage_description.container_geometry` as the authority for container
++  usable-space descriptor/hash, containment, area, and volume.
++- Treat AABBs as indexing or broad-phase structures only. Clip to the hull
++  before reporting usable, free, reachable, blocked, covered, or placeable
++  space.
++- Check complete oriented payload boxes or swept boxes. Center-point checks
++  alone are invalid.
++- Run hull filtering before ranking, retention, `top_n`, or first-feasible
++  selection.
++- Fail closed on missing, invalid, unsupported, or mismatched geometry. Do not
++  silently fall back from seven-face geometry to legacy `inner_size`.
++- Keep eval/Gazebo truth out of online geometry and usable-space denominators.
+diff --git a/docs/architecture/README.md b/docs/architecture/README.md
+index cd72fd6b..6450623a 100644
+--- a/docs/architecture/README.md
++++ b/docs/architecture/README.md
+@@ -11,6 +11,8 @@ preference.
+   multi-rate alignment, buffering, the `SyncedObservation` snapshot.
+ - [Motion compensation](motion_compensation.md): eye-in-hand 6DOF deskew for
+   depth and Livox Mid-360 point clouds.
++- [Container geometry](container_geometry.md): authoritative usable-space hull,
++  descriptor/hash identity, and exact clipped geometry semantics.
+ 
+ ## Enforcement
+ 
+@@ -22,6 +24,7 @@ injected into every agent session:
+ | `ros2-node-structure.mdc` | `src/**/*.py` | [perception_architecture.md](perception_architecture.md) |
+ | `perception-data-pipeline.mdc` | `luggage_perception`, `luggage_planning` | [sensor_data_pipeline.md](sensor_data_pipeline.md) |
+ | `sensor-frames-and-timing.mdc` | perception, description, gazebo | [motion_compensation.md](motion_compensation.md) |
++| `container-geometry.mdc` | description, perception, packing, planning, bringup, gazebo | [container_geometry.md](container_geometry.md) |
+ 
+ The rule files carry only the hard "must / must not" lines. Rationale, tables,
+ sizing numbers, and vendor protocol details stay here. When the two disagree,
+diff --git a/docs/architecture/container_geometry.md b/docs/architecture/container_geometry.md
+new file mode 100644
+index 00000000..5c870193
+--- /dev/null
++++ b/docs/architecture/container_geometry.md
+@@ -0,0 +1,29 @@
++# Container Geometry
++
++Container usable space is defined by one ROS-free geometry authority:
++`luggage_description.container_geometry`.
++
++The current non-box geometry is the convex seven-face inner hull from
++`scene_tf.yaml`: an axis-aligned cuboid with the lower `positive_y` triangular
++prism removed. A missing chamfer describes a cuboid fallback. Arbitrary meshes,
++non-convex hulls, and platform tilt are out of scope for this contract.
++
++Hard rules:
++
++- Online algorithms, offline replay, reachability, utilization metrics, and
++  evidence denominators must use the normalized descriptor and
++  `geometry_hash` from the kernel.
++- AABB storage is allowed only for indexing, broad phase, and array allocation.
++  Any reported usable, free, reachable, blocked, covered, or placeable volume
++  must be clipped to the hull first.
++- Placement and motion feasibility use the complete oriented payload box or
++  swept box. Center-point checks are insufficient.
++- Hull filtering happens before ranking, retention, `top_n`, or
++  first-feasible selection.
++- Missing, invalid, unsupported, or mismatched geometry fails closed. Silent
++  fallback from seven-face geometry to legacy `inner_size` is forbidden.
++- Eval or Gazebo truth may establish reference numerators, but it must not feed
++  online geometry or usable-space denominators through a second API.
++
++The kernel stays importable under plain Python with no ROS, TF, Gazebo, or
++message imports. ROS nodes and adapters translate descriptors at the boundary.
+diff --git a/src/luggage_description/luggage_description/container_geometry.py b/src/luggage_description/luggage_description/container_geometry.py
+new file mode 100644
+index 00000000..a898e48f
+--- /dev/null
++++ b/src/luggage_description/luggage_description/container_geometry.py
+@@ -0,0 +1,510 @@
++#!/usr/bin/env python3
++"""ROS-free container inner-hull geometry primitives."""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++from dataclasses import dataclass
++from typing import Iterable, Sequence
++
++
++EPS = 1e-9
++
++
++@dataclass(frozen=True)
++class Chamfer:
++    side: str
++    floor_y: float
++    wall_y: float
++    wall_z: float
++
++
++@dataclass(frozen=True)
++class ContainerGeometry:
++    schema_version: int
++    frame_id: str
++    length: float
++    width: float
++    floor_z: float
++    ceiling_z: float
++    chamfer: Chamfer | None = None
++    geometry_hash: str = ""
++
++    @property
++    def half_x(self) -> float:
++        return 0.5 * self.length
++
++    @property
++    def half_y(self) -> float:
++        return 0.5 * self.width
++
++    @property
++    def height(self) -> float:
++        return self.ceiling_z - self.floor_z
++
++    def descriptor(self, include_hash: bool = True) -> dict:
++        data: dict[str, object] = {
++            "schema_version": int(self.schema_version),
++            "frame_id": self.frame_id,
++            "length": self.length,
++            "width": self.width,
++            "floor_z": self.floor_z,
++            "ceiling_z": self.ceiling_z,
++        }
++        if self.chamfer is not None:
++            data["chamfer"] = {
++                "side": self.chamfer.side,
++                "floor_y": self.chamfer.floor_y,
++                "wall_y": self.chamfer.wall_y,
++                "wall_z": self.chamfer.wall_z,
++            }
++        if include_hash:
++            data["geometry_hash"] = self.geometry_hash or geometry_hash(data)
++        return data
++
++
++def _finite(value: object, name: str) -> float:
++    number = float(value)
++    if not math.isfinite(number):
++        raise ValueError("%s must be finite" % name)
++    return number
++
++
++def _round_float(value: float) -> float:
++    return round(float(value), 12)
++
++
++def _canonical_payload(descriptor: dict) -> dict:
++    payload: dict[str, object] = {
++        "schema_version": int(descriptor.get("schema_version", 1)),
++        "frame_id": str(descriptor.get("frame_id", "container_link")),
++        "length": _round_float(_finite(descriptor["length"], "length")),
++        "width": _round_float(_finite(descriptor["width"], "width")),
++        "floor_z": _round_float(_finite(descriptor.get("floor_z", 0.0), "floor_z")),
++        "ceiling_z": _round_float(
++            _finite(descriptor.get("ceiling_z", descriptor.get("height")), "ceiling_z")
++        ),
++    }
++    chamfer = descriptor.get("chamfer")
++    if chamfer:
++        raw = dict(chamfer)
++        payload["chamfer"] = {
++            "side": str(raw.get("side", "positive_y")).strip().lower(),
++            "floor_y": _round_float(_finite(raw["floor_y"], "chamfer.floor_y")),
++            "wall_y": _round_float(
++                _finite(raw.get("wall_y", 0.5 * float(payload["width"])), "chamfer.wall_y")
++            ),
++            "wall_z": _round_float(_finite(raw["wall_z"], "chamfer.wall_z")),
++        }
++    return payload
++
++
++def geometry_hash(descriptor: dict) -> str:
++    payload = _canonical_payload({k: v for k, v in descriptor.items() if k != "geometry_hash"})
++    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
++    return hashlib.sha256(encoded).hexdigest()
++
++
++def normalize_descriptor(descriptor: dict) -> ContainerGeometry:
++    payload = _canonical_payload(descriptor)
++    length = float(payload["length"])
++    width = float(payload["width"])
++    floor_z = float(payload["floor_z"])
++    ceiling_z = float(payload["ceiling_z"])
++    if length <= 0.0:
++        raise ValueError("length must be positive")
++    if width <= 0.0:
++        raise ValueError("width must be positive")
++    if ceiling_z <= floor_z:
++        raise ValueError("ceiling_z must be greater than floor_z")
++    chamfer = None
++    raw_chamfer = payload.get("chamfer")
++    if raw_chamfer:
++        raw = dict(raw_chamfer)
++        side = str(raw["side"])
++        if side != "positive_y":
++            raise ValueError("unsupported chamfer side: %s" % side)
++        floor_y = float(raw["floor_y"])
++        wall_y = float(raw["wall_y"])
++        wall_z = float(raw["wall_z"])
++        half_y = 0.5 * width
++        if wall_z <= floor_z or wall_z >= ceiling_z:
++            raise ValueError("chamfer.wall_z must be between floor_z and ceiling_z")
++        if floor_y < -half_y or floor_y > half_y:
++            raise ValueError("chamfer.floor_y must be inside the inner width")
++        if wall_y < floor_y or wall_y > half_y:
++            raise ValueError("chamfer.wall_y must be inside the positive-y wall")
++        chamfer = Chamfer(side=side, floor_y=floor_y, wall_y=wall_y, wall_z=wall_z)
++    normalized = {
++        "schema_version": int(payload["schema_version"]),
++        "frame_id": str(payload["frame_id"]),
++        "length": length,
++        "width": width,
++        "floor_z": floor_z,
++        "ceiling_z": ceiling_z,
++    }
++    if chamfer is not None:
++        normalized["chamfer"] = {
++            "side": chamfer.side,
++            "floor_y": chamfer.floor_y,
++            "wall_y": chamfer.wall_y,
++            "wall_z": chamfer.wall_z,
++        }
++    expected_hash = geometry_hash(normalized)
++    supplied_hash = descriptor.get("geometry_hash")
++    if supplied_hash and str(supplied_hash) != expected_hash:
++        raise ValueError("geometry_hash mismatch")
++    return ContainerGeometry(
++        schema_version=int(payload["schema_version"]),
++        frame_id=str(payload["frame_id"]),
++        length=length,
++        width=width,
++        floor_z=floor_z,
++        ceiling_z=ceiling_z,
++        chamfer=chamfer,
++        geometry_hash=expected_hash,
++    )
++
++
++def descriptor_from_scene_config(config: dict) -> ContainerGeometry:
++    container = config.get("container", {})
++    inner = container.get("inner", {})
++    descriptor = {
++        "schema_version": int(inner.get("schema_version", 1)),
++        "frame_id": str(inner.get("frame_id", "container_link")),
++        "length": inner.get("length", 2.3),
++        "width": inner.get("width", 1.9),
++        "floor_z": inner.get("floor_z", 0.0),
++        "ceiling_z": inner.get("ceiling_z", inner.get("height", 2.1)),
++    }
++    if inner.get("chamfer"):
++        descriptor["chamfer"] = dict(inner["chamfer"])
++    return normalize_descriptor(descriptor)
++
++
++def y_max_at_z(geometry: ContainerGeometry, z: float, margin: float = 0.0) -> float:
++    clearance = max(0.0, float(margin))
++    limit = geometry.half_y - clearance
++    chamfer = geometry.chamfer
++    if chamfer is None:
++        return limit
++    z = float(z)
++    if z >= chamfer.wall_z - EPS:
++        return limit
++    slope = (chamfer.wall_y - chamfer.floor_y) / (chamfer.wall_z - geometry.floor_z)
++    intercept = chamfer.floor_y - slope * geometry.floor_z
++    plane_limit = slope * z + intercept - clearance * math.sqrt(1.0 + slope * slope)
++    return min(limit, plane_limit)
++
++
++def yz_polygon(geometry: ContainerGeometry, margin: float = 0.0) -> list[tuple[float, float]]:
++    clearance = max(0.0, float(margin))
++    floor_z = geometry.floor_z + clearance
++    ceiling_z = geometry.ceiling_z - clearance
++    min_y = -geometry.half_y + clearance
++    if ceiling_z < floor_z:
++        return []
++    chamfer = geometry.chamfer
++    if chamfer is None:
++        max_y = geometry.half_y - clearance
++        if max_y < min_y:
++            return []
++        return [(min_y, floor_z), (max_y, floor_z), (max_y, ceiling_z), (min_y, ceiling_z)]
++    floor_y = y_max_at_z(geometry, floor_z, margin=clearance)
++    wall_z = min(max(chamfer.wall_z, floor_z), ceiling_z)
++    wall_y = y_max_at_z(geometry, wall_z, margin=clearance)
++    top_y = geometry.half_y - clearance
++    if floor_y < min_y or wall_y < min_y or top_y < min_y:
++        return []
++    points = [(min_y, floor_z), (floor_y, floor_z)]
++    if wall_z > floor_z + EPS:
++        points.append((wall_y, wall_z))
++    points.append((top_y, ceiling_z))
++    points.append((min_y, ceiling_z))
++    return _dedupe_polygon(points)
++
++
++def _dedupe_polygon(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
++    deduped: list[tuple[float, float]] = []
++    for point in points:
++        if not deduped or _dist2(deduped[-1], point) > EPS * EPS:
++            deduped.append(point)
++    if len(deduped) > 1 and _dist2(deduped[0], deduped[-1]) <= EPS * EPS:
++        deduped.pop()
++    return deduped
++
++
++def _dist2(a: tuple[float, float], b: tuple[float, float]) -> float:
++    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
++
++
++def polygon_area(points: Sequence[tuple[float, float]]) -> float:
++    if len(points) < 3:
++        return 0.0
++    twice = 0.0
++    for index, (y0, z0) in enumerate(points):
++        y1, z1 = points[(index + 1) % len(points)]
++        twice += y0 * z1 - y1 * z0
++    return abs(0.5 * twice)
++
++
++def volume(geometry: ContainerGeometry) -> float:
++    return geometry.length * polygon_area(yz_polygon(geometry))
++
++
++def floor_area(geometry: ContainerGeometry) -> float:
++    floor_y_max = y_max_at_z(geometry, geometry.floor_z, margin=0.0)
++    return geometry.length * max(0.0, floor_y_max + geometry.half_y)
++
++
++def contains_point(
++    geometry: ContainerGeometry,
++    point: Sequence[float],
++    margin: float = 0.0,
++) -> bool:
++    clearance = max(0.0, float(margin))
++    x, y, z = [float(value) for value in point]
++    if x < -geometry.half_x + clearance - EPS or x > geometry.half_x - clearance + EPS:
++        return False
++    if y < -geometry.half_y + clearance - EPS or y > geometry.half_y - clearance + EPS:
++        return False
++    if z < geometry.floor_z + clearance - EPS or z > geometry.ceiling_z - clearance + EPS:
++        return False
++    return y <= y_max_at_z(geometry, z, margin=clearance) + EPS
++
++
++def oriented_box_corners(
++    center: Sequence[float],
++    size: Sequence[float],
++    yaw: float = 0.0,
++) -> list[tuple[float, float, float]]:
++    cx, cy, cz = [float(value) for value in center]
++    sx, sy, sz = [0.5 * float(value) for value in size]
++    cos_yaw = math.cos(float(yaw))
++    sin_yaw = math.sin(float(yaw))
++    corners = []
++    for dx in (-sx, sx):
++        for dy in (-sy, sy):
++            for dz in (-sz, sz):
++                rx = cos_yaw * dx - sin_yaw * dy
++                ry = sin_yaw * dx + cos_yaw * dy
++                corners.append((cx + rx, cy + ry, cz + dz))
++    return corners
++
++
++def contains_oriented_box(
++    geometry: ContainerGeometry,
++    center: Sequence[float],
++    size: Sequence[float],
++    yaw: float = 0.0,
++    margin: float = 0.0,
++) -> bool:
++    if any(float(value) <= 0.0 for value in size):
++        raise ValueError("box size values must be positive")
++    return all(
++        contains_point(geometry, corner, margin=margin)
++        for corner in oriented_box_corners(center, size, yaw)
++    )
++
++
++def contains_swept_box(
++    geometry: ContainerGeometry,
++    start_center: Sequence[float],
++    end_center: Sequence[float],
++    size: Sequence[float],
++    yaw: float = 0.0,
++    margin: float = 0.0,
++) -> bool:
++    start = [float(value) for value in start_center]
++    end = [float(value) for value in end_center]
++    candidates = [0.0, 1.0]
++    for axis in (2,):
++        delta = end[axis] - start[axis]
++        if abs(delta) < EPS:
++            continue
++        for z in (geometry.floor_z, geometry.ceiling_z):
++            t = (z - start[axis]) / delta
++            if EPS < t < 1.0 - EPS:
++                candidates.append(t)
++        chamfer = geometry.chamfer
++        if chamfer is not None:
++            t = (chamfer.wall_z - start[axis]) / delta
++            if EPS < t < 1.0 - EPS:
++                candidates.append(t)
++    for t in sorted(set(round(value, 12) for value in candidates)):
++        center = [start[i] + (end[i] - start[i]) * t for i in range(3)]
++        if not contains_oriented_box(geometry, center, size, yaw=yaw, margin=margin):
++            return False
++    return True
++
++
++def aabb_intersection_volume(
++    geometry: ContainerGeometry,
++    lower: Sequence[float],
++    upper: Sequence[float],
++    margin: float = 0.0,
++) -> float:
++    x0, y0, z0 = [float(value) for value in lower]
++    x1, y1, z1 = [float(value) for value in upper]
++    if x1 < x0:
++        x0, x1 = x1, x0
++    if y1 < y0:
++        y0, y1 = y1, y0
++    if z1 < z0:
++        z0, z1 = z1, z0
++    x_min = max(x0, -geometry.half_x + max(0.0, float(margin)))
++    x_max = min(x1, geometry.half_x - max(0.0, float(margin)))
++    if x_max <= x_min:
++        return 0.0
++    clipped = clip_polygon_rect(yz_polygon(geometry, margin=margin), y0, y1, z0, z1)
++    return (x_max - x_min) * polygon_area(clipped)
++
++
++def clip_polygon_rect(
++    points: Sequence[tuple[float, float]],
++    y_min: float,
++    y_max: float,
++    z_min: float,
++    z_max: float,
++) -> list[tuple[float, float]]:
++    clipped = list(points)
++    bounds = (
++        (0, float(y_min), True),
++        (0, float(y_max), False),
++        (1, float(z_min), True),
++        (1, float(z_max), False),
++    )
++    for axis, bound, keep_greater in bounds:
++        clipped = _clip_halfspace(clipped, axis, bound, keep_greater)
++        if not clipped:
++            return []
++    return _dedupe_polygon(clipped)
++
++
++def _clip_halfspace(
++    points: list[tuple[float, float]],
++    axis: int,
++    bound: float,
++    keep_greater: bool,
++) -> list[tuple[float, float]]:
++    if not points:
++        return []
++
++    def inside(point: tuple[float, float]) -> bool:
++        value = point[axis]
++        return value >= bound - EPS if keep_greater else value <= bound + EPS
++
++    def intersect(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
++        av = a[axis]
++        bv = b[axis]
++        if abs(bv - av) < EPS:
++            return b
++        t = (bound - av) / (bv - av)
++        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
++
++    output: list[tuple[float, float]] = []
++    previous = points[-1]
++    previous_inside = inside(previous)
++    for current in points:
++        current_inside = inside(current)
++        if current_inside:
++            if not previous_inside:
++                output.append(intersect(previous, current))
++            output.append(current)
++        elif previous_inside:
++            output.append(intersect(previous, current))
++        previous = current
++        previous_inside = current_inside
++    return output
++
++
++def floor_support_area(
++    geometry: ContainerGeometry,
++    lower_xy: Sequence[float],
++    upper_xy: Sequence[float],
++    margin: float = 0.0,
++) -> float:
++    x0, y0 = [float(value) for value in lower_xy]
++    x1, y1 = [float(value) for value in upper_xy]
++    if x1 < x0:
++        x0, x1 = x1, x0
++    if y1 < y0:
++        y0, y1 = y1, y0
++    clearance = max(0.0, float(margin))
++    x_min = max(x0, -geometry.half_x + clearance)
++    x_max = min(x1, geometry.half_x - clearance)
++    y_min = max(y0, -geometry.half_y + clearance)
++    y_max = min(y1, y_max_at_z(geometry, geometry.floor_z + clearance, margin=clearance))
++    return max(0.0, x_max - x_min) * max(0.0, y_max - y_min)
++
++
++def payload_footprint_half_extents(size_xy: Sequence[float], yaw: float) -> tuple[float, float]:
++    sx, sy = [0.5 * float(value) for value in size_xy]
++    if sx <= 0.0 or sy <= 0.0:
++        raise ValueError("payload footprint dimensions must be positive")
++    cos_yaw = abs(math.cos(float(yaw)))
++    sin_yaw = abs(math.sin(float(yaw)))
++    return cos_yaw * sx + sin_yaw * sy, sin_yaw * sx + cos_yaw * sy
++
++
++def payload_center_y_interval(
++    geometry: ContainerGeometry,
++    payload_size: Sequence[float],
++    z_min: float,
++    z_max: float,
++    yaw: float = 0.0,
++    margin: float = 0.0,
++) -> tuple[float, float]:
++    _half_x, half_y = payload_footprint_half_extents(payload_size[:2], yaw)
++    lower_z = float(z_min)
++    upper_z = float(z_max)
++    if upper_z < lower_z:
++        lower_z, upper_z = upper_z, lower_z
++    z_samples = [lower_z, upper_z]
++    chamfer = geometry.chamfer
++    if chamfer is not None and lower_z <= chamfer.wall_z <= upper_z:
++        z_samples.append(chamfer.wall_z)
++    min_y = -geometry.half_y + max(0.0, float(margin)) + half_y
++    max_y = min(y_max_at_z(geometry, z, margin=margin) for z in z_samples) - half_y
++    return min_y, max_y
++
++
++def payload_center_yz_polygon(
++    geometry: ContainerGeometry,
++    payload_size: Sequence[float],
++    z_min: float,
++    z_max: float,
++    yaw: float = 0.0,
++    margin: float = 0.0,
++) -> list[tuple[float, float]]:
++    y0, y1 = payload_center_y_interval(
++        geometry, payload_size, z_min, z_max, yaw=yaw, margin=margin
++    )
++    z0 = max(float(z_min), geometry.floor_z + max(0.0, float(margin)))
++    z1 = min(float(z_max), geometry.ceiling_z - max(0.0, float(margin)))
++    if y1 < y0 or z1 < z0:
++        return []
++    return [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
++
++
++def sum_aabb_tiles(
++    geometry: ContainerGeometry,
++    x_edges: Iterable[float],
++    y_edges: Iterable[float],
++    z_edges: Iterable[float],
++) -> float:
++    xs = list(x_edges)
++    ys = list(y_edges)
++    zs = list(z_edges)
++    total = 0.0
++    for ix in range(len(xs) - 1):
++        for iy in range(len(ys) - 1):
++            for iz in range(len(zs) - 1):
++                total += aabb_intersection_volume(
++                    geometry,
++                    (xs[ix], ys[iy], zs[iz]),
++                    (xs[ix + 1], ys[iy + 1], zs[iz + 1]),
++                )
++    return total
+diff --git a/src/luggage_description/luggage_description/scene_tf_config_utils.py b/src/luggage_description/luggage_description/scene_tf_config_utils.py
+index 29311faf..5023d5b4 100644
+--- a/src/luggage_description/luggage_description/scene_tf_config_utils.py
++++ b/src/luggage_description/luggage_description/scene_tf_config_utils.py
+@@ -9,6 +9,12 @@ import os
+ import yaml
+ 
+ from luggage_description._share import ENV_SCENE_TF, description_config_path
++from luggage_description.container_geometry import (
++    contains_point as _container_contains_point,
++    descriptor_from_scene_config,
++    y_max_at_z as _container_y_max_at_z,
++    yz_polygon as _container_yz_polygon,
++)
+ 
+ 
+ def default_scene_tf_config_path():
+@@ -290,6 +296,16 @@ def container_usable_dimensions(config):
+     return inner_l, inner_w, ceiling_z - floor_z
+ 
+ 
++def container_inner_geometry(config):
++    """Return the normalized ROS-free inner-hull geometry descriptor."""
++    return descriptor_from_scene_config(config)
++
++
++def container_inner_geometry_descriptor(config):
++    """Return the plain normalized descriptor with stable geometry_hash."""
++    return container_inner_geometry(config).descriptor()
++
++
+ def container_inner_chamfer(config):
+     """Return the +Y contour cut, or None when the inner volume is a box.
+ 
+@@ -297,64 +313,29 @@ def container_inner_chamfer(config):
+     that cut meets the +Y inner wall (``wall_y``, default half inner width).
+     The plane is extruded along X. Inside the hull: ``y <= y_max(z)``.
+     """
+-    raw = container_semantic_config(config).get("inner", {}).get("chamfer")
+-    if not raw:
+-        return None
+-    side = str(raw.get("side", "positive_y")).strip().lower()
+-    if side != "positive_y":
+-        return None
+-    _inner_l, inner_w, _legacy = container_inner_dimensions(config)
+-    hy = 0.5 * inner_w
+-    floor_z = container_inner_floor_z(config)
+-    floor_y = float(raw["floor_y"])
+-    wall_z = float(raw["wall_z"])
+-    wall_y = float(raw.get("wall_y", hy))
+-    if wall_z <= floor_z:
++    geometry = container_inner_geometry(config)
++    if geometry.chamfer is None:
+         return None
++    chamfer = geometry.chamfer
+     return {
+-        "side": side,
+-        "floor_y": floor_y,
+-        "floor_z": floor_z,
+-        "wall_y": wall_y,
+-        "wall_z": wall_z,
++        "side": chamfer.side,
++        "floor_y": chamfer.floor_y,
++        "floor_z": geometry.floor_z,
++        "wall_y": chamfer.wall_y,
++        "wall_z": chamfer.wall_z,
+     }
+ 
+ 
+ def container_inner_y_max(z, config, margin=0.0):
+     """Usable +Y limit in ``container_link`` at elevation ``z``."""
+-    clearance = max(0.0, float(margin))
+-    _inner_l, inner_w, _legacy = container_inner_dimensions(config)
+-    hy = 0.5 * inner_w - clearance
+-    chamfer = container_inner_chamfer(config)
+-    if chamfer is None:
+-        return hy
+-    z = float(z)
+-    if z >= chamfer["wall_z"] - 1e-9:
+-        return hy
+-    span = chamfer["wall_z"] - chamfer["floor_z"]
+-    t = (z - chamfer["floor_z"]) / span
+-    y_cut = chamfer["floor_y"] + t * (chamfer["wall_y"] - chamfer["floor_y"])
+-    return min(hy, y_cut - clearance)
++    return _container_y_max_at_z(container_inner_geometry(config), z, margin=margin)
+ 
+ 
+ def point_inside_container_inner_hull_container(local_xyz, config, margin=0.0):
+     """True when a ``container_link`` point is inside the usable 7-face hull."""
+-    clearance = max(0.0, float(margin))
+-    x, y, z = [float(v) for v in local_xyz]
+-    inner_l, inner_w, _legacy = container_inner_dimensions(config)
+-    floor_z = container_inner_floor_z(config)
+-    ceiling_z = container_inner_ceiling_z(config)
+-    hx = 0.5 * inner_l
+-    hy = 0.5 * inner_w
+-    if (
+-            x < -hx + clearance - 1e-9
+-            or x > hx - clearance + 1e-9
+-            or y < -hy + clearance - 1e-9
+-            or y > hy - clearance + 1e-9
+-            or z < floor_z + clearance - 1e-9
+-            or z > ceiling_z - clearance + 1e-9):
+-        return False
+-    return y <= container_inner_y_max(z, config, margin=clearance) + 1e-9
++    return _container_contains_point(
++        container_inner_geometry(config), local_xyz, margin=margin
++    )
+ 
+ 
+ def container_hull_local_inside_fn(config):
+@@ -376,53 +357,25 @@ def container_inner_hull_edges_in_container(config):
+     two ±X faces are pentagons and the lower +Y edge is replaced by the
+     slanted contour face.
+     """
+-    inner_l, inner_w, _legacy = container_inner_dimensions(config)
+-    hx, hy = 0.5 * inner_l, 0.5 * inner_w
+-    floor_z = container_inner_floor_z(config)
+-    ceil_z = container_inner_ceiling_z(config)
+-    chamfer = container_inner_chamfer(config)
++    geometry = container_inner_geometry(config)
++    hx = geometry.half_x
++    polygon = _container_yz_polygon(geometry)
+ 
+     def _pt(x, y, z):
+         return [float(x), float(y), float(z)]
+ 
+-    if chamfer is None:
+-        corners = [
+-            _pt(-hx, -hy, floor_z), _pt(hx, -hy, floor_z),
+-            _pt(hx, hy, floor_z), _pt(-hx, hy, floor_z),
+-            _pt(-hx, -hy, ceil_z), _pt(hx, -hy, ceil_z),
+-            _pt(hx, hy, ceil_z), _pt(-hx, hy, ceil_z),
+-        ]
+-        index_pairs = (
+-            (0, 1), (1, 2), (2, 3), (3, 0),
+-            (4, 5), (5, 6), (6, 7), (7, 4),
+-            (0, 4), (1, 5), (2, 6), (3, 7),
+-        )
+-        return [(corners[a], corners[b]) for a, b in index_pairs]
+-
+-    fy, wy, wz = chamfer["floor_y"], chamfer["wall_y"], chamfer["wall_z"]
+-    # Five vertices per pentagonal ±X end wall.
+-    a = _pt(-hx, -hy, floor_z)
+-    b = _pt(-hx, fy, floor_z)
+-    c = _pt(-hx, wy, wz)
+-    d = _pt(-hx, hy, ceil_z)
+-    e = _pt(-hx, -hy, ceil_z)
+-    ap = _pt(hx, -hy, floor_z)
+-    bp = _pt(hx, fy, floor_z)
+-    cp = _pt(hx, wy, wz)
+-    dp = _pt(hx, hy, ceil_z)
+-    ep = _pt(hx, -hy, ceil_z)
+-    edges = [
+-        (a, b), (b, c), (c, d), (d, e), (e, a),
+-        (ap, bp), (bp, cp), (cp, dp), (dp, ep), (ep, ap),
+-        (a, ap), (b, bp), (c, cp), (d, dp), (e, ep),
+-    ]
+-    if abs(wy - hy) > 1e-6:
+-        edges.extend([
+-            (c, _pt(-hx, hy, wz)),
+-            (cp, _pt(hx, hy, wz)),
+-            (_pt(-hx, hy, wz), d),
+-            (_pt(hx, hy, wz), dp),
+-        ])
++    minus = [_pt(-hx, y, z) for y, z in polygon]
++    plus = [_pt(hx, y, z) for y, z in polygon]
++    count = len(polygon)
++    edges = []
++    for index in range(count):
++        nxt = (index + 1) % count
++        edges.append((minus[index], minus[nxt]))
++    for index in range(count):
++        nxt = (index + 1) % count
++        edges.append((plus[index], plus[nxt]))
++    for index in range(count):
++        edges.append((minus[index], plus[index]))
+     return edges
+ 
+ 
+diff --git a/src/luggage_description/test/test_container_geometry.py b/src/luggage_description/test/test_container_geometry.py
+new file mode 100644
+index 00000000..f4684062
+--- /dev/null
++++ b/src/luggage_description/test/test_container_geometry.py
+@@ -0,0 +1,160 @@
++#!/usr/bin/env python3
++"""G1 tests for ROS-free container geometry."""
++
++import importlib
++import math
++import os
++import unittest
++
++import yaml
++
++from luggage_description.container_geometry import (  # noqa: E402
++    aabb_intersection_volume,
++    contains_oriented_box,
++    contains_point,
++    contains_swept_box,
++    descriptor_from_scene_config,
++    floor_area,
++    floor_support_area,
++    geometry_hash,
++    normalize_descriptor,
++    payload_center_y_interval,
++    polygon_area,
++    sum_aabb_tiles,
++    volume,
++    y_max_at_z,
++    yz_polygon,
++)
++
++
++PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++
++
++def _example_scene():
++    path = os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
++    with open(path, "r", encoding="utf-8") as handle:
++        return yaml.safe_load(handle)
++
++
++class TestContainerGeometry(unittest.TestCase):
++    def setUp(self):
++        self.geometry = descriptor_from_scene_config(_example_scene())
++
++    def test_checked_in_volume_and_floor_area_are_exact(self):
++        self.assertAlmostEqual(volume(self.geometry), 4.22433625, places=9)
++        self.assertAlmostEqual(floor_area(self.geometry), 2.28715, places=9)
++        self.assertAlmostEqual(polygon_area(yz_polygon(self.geometry)), 2.835125, places=9)
++
++    def test_cuboid_fallback_volume_and_floor_area(self):
++        geometry = normalize_descriptor(
++            {
++                "frame_id": "container_link",
++                "length": 1.5,
++                "width": 2.0,
++                "floor_z": 0.4,
++                "ceiling_z": 1.9,
++            }
++        )
++        self.assertAlmostEqual(volume(geometry), 4.5, places=9)
++        self.assertAlmostEqual(floor_area(geometry), 3.0, places=9)
++        self.assertTrue(contains_point(geometry, [0.0, 0.99, 0.41]))
++
++    def test_hash_is_normalized_and_mismatch_fails_closed(self):
++        descriptor = self.geometry.descriptor()
++        self.assertEqual(descriptor["geometry_hash"], geometry_hash(descriptor))
++        reordered = {
++            "width": descriptor["width"],
++            "length": descriptor["length"],
++            "ceiling_z": descriptor["ceiling_z"],
++            "floor_z": descriptor["floor_z"],
++            "frame_id": descriptor["frame_id"],
++            "schema_version": descriptor["schema_version"],
++            "chamfer": dict(descriptor["chamfer"]),
++        }
++        self.assertEqual(geometry_hash(reordered), descriptor["geometry_hash"])
++        bad = dict(descriptor)
++        bad["width"] = bad["width"] + 0.01
++        with self.assertRaises(ValueError):
++            normalize_descriptor(bad)
++
++    def test_point_faces_and_chamfer_boundary(self):
++        g = self.geometry
++        self.assertTrue(contains_point(g, [-g.half_x, -g.half_y, g.floor_z]))
++        self.assertTrue(contains_point(g, [g.half_x, y_max_at_z(g, g.floor_z), g.floor_z]))
++        self.assertTrue(contains_point(g, [g.half_x, g.half_y, g.ceiling_z]))
++        self.assertFalse(contains_point(g, [g.half_x + 1e-4, 0.0, 1.0]))
++        self.assertFalse(contains_point(g, [0.0, 0.90, 0.55]))
++        self.assertTrue(contains_point(g, [0.0, 0.90, 1.20]))
++
++    def test_margin_insets_slanted_face(self):
++        g = self.geometry
++        z = 0.70
++        without_margin = y_max_at_z(g, z, margin=0.0)
++        with_margin = y_max_at_z(g, z, margin=0.05)
++        self.assertLess(with_margin, without_margin - 0.05)
++        self.assertTrue(contains_point(g, [0.0, with_margin - 1e-5, z], margin=0.05))
++        self.assertFalse(contains_point(g, [0.0, without_margin - 1e-5, z], margin=0.05))
++
++    def test_oriented_box_checks_all_corners(self):
++        g = self.geometry
++        self.assertTrue(contains_oriented_box(g, [0.0, -0.3, 1.1], [0.4, 0.3, 0.3]))
++        self.assertFalse(contains_oriented_box(g, [0.0, 0.50, 0.65], [0.4, 0.3, 0.2]))
++        self.assertTrue(
++            contains_oriented_box(
++                g,
++                [0.0, -0.2, 1.2],
++                [0.4, 0.3, 0.2],
++                yaw=math.radians(30.0),
++            )
++        )
++
++    def test_swept_payload_rejects_slanted_face_crossing(self):
++        g = self.geometry
++        size = [0.2, 0.2, 0.2]
++        self.assertTrue(contains_swept_box(g, [-0.2, -0.4, 1.1], [0.2, -0.2, 1.1], size))
++        self.assertFalse(contains_swept_box(g, [-0.2, 0.45, 0.62], [0.2, 0.70, 0.62], size))
++
++    def test_aabb_intersection_boundary_weights_sum_to_hull_volume(self):
++        g = self.geometry
++        self.assertAlmostEqual(
++            aabb_intersection_volume(
++                g,
++                [-g.half_x, -g.half_y, g.floor_z],
++                [g.half_x, g.half_y, g.ceiling_z],
++            ),
++            volume(g),
++            places=9,
++        )
++        self.assertAlmostEqual(
++            aabb_intersection_volume(g, [-0.2, 0.80, 0.54], [0.2, 0.95, 0.70]),
++            0.0,
++            places=9,
++        )
++        x_edges = [-g.half_x, -0.1, g.half_x]
++        y_edges = [-g.half_y, -0.2, 0.55, g.half_y]
++        z_edges = [g.floor_z, 0.70, g.chamfer.wall_z, g.ceiling_z]
++        self.assertAlmostEqual(sum_aabb_tiles(g, x_edges, y_edges, z_edges), volume(g), places=9)
++
++    def test_floor_support_and_payload_center_interval(self):
++        g = self.geometry
++        self.assertAlmostEqual(
++            floor_support_area(g, [-g.half_x, -g.half_y], [g.half_x, g.half_y]),
++            floor_area(g),
++            places=9,
++        )
++        self.assertAlmostEqual(
++            floor_support_area(g, [-0.2, 0.70], [0.2, 0.90]),
++            0.0,
++            places=9,
++        )
++        y_min, y_max = payload_center_y_interval(g, [0.4, 0.2, 0.3], 0.62, 0.82)
++        self.assertLess(y_min, y_max)
++        self.assertLess(y_max, 0.57)
++
++    def test_module_imports_without_ros(self):
++        module = importlib.import_module("luggage_description.container_geometry")
++        self.assertTrue(hasattr(module, "ContainerGeometry"))
++
++
++if __name__ == "__main__":
++    unittest.main()

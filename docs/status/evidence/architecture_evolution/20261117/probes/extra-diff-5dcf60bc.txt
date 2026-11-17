@@ -1,0 +1,480 @@
+commit 5dcf60bc6e8815ab3162ee96f99c7d29cc7c83e5
+Author:     adamliaoyifan <adamliaoyifan@yahoo.com>
+AuthorDate: Sat Nov 14 23:59:18 2026 +0800
+Commit:     adamliaoyifan <adamliaoyifan@yahoo.com>
+CommitDate: Sat Nov 14 23:59:18 2026 +0800
+
+    fix(perception): await exact acquisition TF in bounded sensor queues
+
+diff --git a/docs/architecture/sensor_data_pipeline.md b/docs/architecture/sensor_data_pipeline.md
+index 92eba540..76696036 100644
+--- a/docs/architecture/sensor_data_pipeline.md
++++ b/docs/architecture/sensor_data_pipeline.md
+@@ -576,3 +576,25 @@ The launch manifest records this policy. Legacy routes leave this opt-in barrier
+ disabled. Restarting either owner while carrying requires explicit recovery;
+ unloaded initialization is only valid for the fresh unloaded joint-operation
+ simulation startup, not arbitrary hardware recovery.
++
++### Acquisition-time TF arrival buffering
++
++The shared native self-mask may retain a cloud while its exact acquisition-time
++TF arrives. Each sensor has a separate FIFO; a missing LiDAR transform cannot
++block camera processing. Readiness requires every robot collision-body transform
++and the active payload tool transform. The original shape filter resolves them
++again before publishing. Original stamps, fields, points, payload-history lookup
++and whole-ray removal remain unchanged; there is no latest-TF substitution.
++
++The node's ROS parameters bound scheduling and memory: `tf_wait_timeout_s=0.2`,
++`tf_poll_period_s=0.01`, `tf_queue_size=8` and
++`tf_queue_max_bytes=16777216`, with count and data-byte bounds per sensor.
++These are resource limits, not spatial uncertainty or observation-age allowances.
++The initial wait budget spans four observed 50 ms TF publication intervals;
++production latency tuning requires measurement. Expiry uses monotonic time and
++discards the original cloud with `TF_WAIT_TIMEOUT`; count/byte overflow uses
++`TF_QUEUE_FULL` or `TF_QUEUE_BYTE_LIMIT`. Expired clouds cannot revive when TF
++later arrives. Per-cloud status retains sensor, acquisition stamp, reason and
++`tf_wait_ms`. PENDING at acquisition remains a refusal, even if attachment is
++confirmed before the queued message is processed. Timer, queue and payload
++history access run in the serialized node executor.
+diff --git a/src/luggage_gazebo/luggage_gazebo/operation_launch.py b/src/luggage_gazebo/luggage_gazebo/operation_launch.py
+index 819fada1..1109615f 100644
+--- a/src/luggage_gazebo/luggage_gazebo/operation_launch.py
++++ b/src/luggage_gazebo/luggage_gazebo/operation_launch.py
+@@ -203,7 +203,9 @@ def operation_composition(config, robot_xml, semantic_xml):
+         unresolved_payload='refuse_whole_cloud',
+         scale=1.,padding_m=self_mask_error,padding_source='half_simulator_range_resolution',
+         transform_time='cloud_acquisition',
+-        missing_transform='refuse_whole_cloud',removed_endpoint='discard_whole_ray')
++        missing_transform='bounded_exact_acquisition_wait_then_refuse_whole_cloud',
++        transform_wait_parameters='observer_self_mask ROS parameters',
++        removed_endpoint='discard_whole_ray')
+     manifest['observer_inputs'] = dict(selected=sources,
+         integrated_sensors=['rgbd','lidar'] if sources=='rgbd_lidar' else ['rgbd'],
+         physical_lidar_present=True, lidar_filtered_topic='/luggage/observation/lidar_points')
+diff --git a/src/luggage_perception/src/observer_acquisition_queue.hpp b/src/luggage_perception/src/observer_acquisition_queue.hpp
+new file mode 100644
+index 00000000..ed326d34
+--- /dev/null
++++ b/src/luggage_perception/src/observer_acquisition_queue.hpp
+@@ -0,0 +1,84 @@
++#pragma once
++#include <sensor_msgs/msg/point_cloud2.hpp>
++#include <chrono>
++#include <cstddef>
++#include <deque>
++#include <functional>
++#include <string>
++#include <utility>
++
++// One sensor lane, owned only by the node's serialized executor. A delayed TF
++// may release the ORIGINAL cloud; expiry/overflow never manufactures a ray.
++class ObserverAcquisitionQueue {
++public:
++  using Cloud = sensor_msgs::msg::PointCloud2;
++  using Clock = std::chrono::steady_clock;
++  // Empty reason means every acquisition-time transform is available.
++  using Readiness = std::function<std::string(const Cloud&)>;
++  using Consume = std::function<void(const Cloud&, double)>;
++  using Refuse = std::function<void(const Cloud&, const std::string&, double)>;
++
++  ObserverAcquisitionQueue(double timeout_s, size_t count_limit, size_t byte_limit,
++                           Readiness ready, Consume consume, Refuse refuse)
++      : timeout_(std::chrono::duration<double>(timeout_s)),
++        count_limit_(count_limit), byte_limit_(byte_limit),
++        ready_(std::move(ready)), consume_(std::move(consume)), refuse_(std::move(refuse)) {}
++
++  void submit(Cloud::ConstSharedPtr input) {
++    poll();
++    if (input->data.size() > byte_limit_) {
++      refuse_(*input, "TF_QUEUE_BYTE_LIMIT", 0.);
++      return;
++    }
++    while (!pending_.empty() && (pending_.size() >= count_limit_ ||
++                                 bytes_ + input->data.size() > byte_limit_)) {
++      const auto reason = pending_.size() >= count_limit_ ?
++          "TF_QUEUE_FULL" : "TF_QUEUE_BYTE_LIMIT";
++      discard_front(reason, Clock::now());
++    }
++    bytes_ += input->data.size();
++    pending_.push_back(Pending{std::move(input), Clock::now(), ""});
++    poll();
++  }
++
++  void poll() {
++    while (!pending_.empty()) {
++      const auto now = Clock::now();
++      auto& next = pending_.front();
++      if (now - next.arrived >= timeout_) {
++        discard_front("TF_WAIT_TIMEOUT", now);
++        continue;
++      }
++      next.wait_reason = ready_(*next.input);
++      if (!next.wait_reason.empty()) return;  // FIFO within this sensor only.
++      auto input = next.input;
++      const auto wait_ms = elapsed_ms(next, now);
++      bytes_ -= input->data.size();
++      pending_.pop_front();
++      consume_(*input, wait_ms);
++    }
++  }
++
++private:
++  struct Pending {
++    Cloud::ConstSharedPtr input;
++    Clock::time_point arrived;
++    std::string wait_reason;
++  };
++  static double elapsed_ms(const Pending& value, Clock::time_point now) {
++    return std::chrono::duration<double, std::milli>(now - value.arrived).count();
++  }
++  void discard_front(const std::string& reason, Clock::time_point now) {
++    auto next = std::move(pending_.front());
++    bytes_ -= next.input->data.size();
++    pending_.pop_front();
++    refuse_(*next.input, reason + (next.wait_reason.empty() ? "" : ": " + next.wait_reason),
++            elapsed_ms(next, now));
++  }
++  std::chrono::duration<double> timeout_;
++  size_t count_limit_, byte_limit_, bytes_ = 0;
++  Readiness ready_;
++  Consume consume_;
++  Refuse refuse_;
++  std::deque<Pending> pending_;
++};
+diff --git a/src/luggage_perception/src/observer_self_mask_node.cpp b/src/luggage_perception/src/observer_self_mask_node.cpp
+index f44f5565..15f51efc 100644
+--- a/src/luggage_perception/src/observer_self_mask_node.cpp
++++ b/src/luggage_perception/src/observer_self_mask_node.cpp
+@@ -14,9 +14,11 @@
+ #include <cstring>
+ #include <algorithm>
+ #include <array>
++#include <cmath>
+ #include <map>
+ #include <sstream>
+ #include "observer_payload_mask.hpp"
++#include "observer_acquisition_queue.hpp"
+ 
+ using Cloud = sensor_msgs::msg::PointCloud2;
+ using Handle = point_containment_filter::ShapeHandle;
+@@ -45,6 +47,14 @@ struct Body { std::string link; Eigen::Isometry3d origin; };
+ class SelfMask : public rclcpp::Node {
+ public:
+   SelfMask() : Node("observer_self_mask"), buffer_(get_clock()), listener_(buffer_) {
++    // Scheduling/resource bounds, never geometric or acquisition-time tolerance.
++    const auto tf_wait_s = declare_parameter<double>("tf_wait_timeout_s", .2);
++    const auto tf_queue_size = declare_parameter<int64_t>("tf_queue_size", 8);
++    const auto tf_queue_bytes = declare_parameter<int64_t>("tf_queue_max_bytes", 16777216);
++    const auto tf_poll_s = declare_parameter<double>("tf_poll_period_s", .01);
++    if (!std::isfinite(tf_wait_s) || tf_wait_s <= 0. || tf_queue_size <= 0 ||
++        tf_queue_bytes <= 0 || !std::isfinite(tf_poll_s) || tf_poll_s <= 0.)
++      throw std::runtime_error("positive finite acquisition TF queue bounds required");
+     const auto xml = declare_parameter<std::string>("robot_description", "");
+     const auto semantic_xml = declare_parameter<std::string>("robot_description_semantic", "");
+     const auto urdf = urdf::parseURDF(xml);
+@@ -88,13 +98,52 @@ public:
+     for (const auto& name : {"optical", "lidar"}) {
+       const auto output = std::string("/luggage/observation/") + name + "_points";
+       auto publisher = create_publisher<Cloud>(output, 10);
++      auto queue = std::make_shared<ObserverAcquisitionQueue>(
++          tf_wait_s, size_t(tf_queue_size), size_t(tf_queue_bytes),
++          [this](const Cloud& input) { return acquisition_wait_reason(input); },
++          [this, publisher, name](const Cloud& input, double wait_ms) {
++            update(input, publisher, name, wait_ms);
++          },
++          [this, name](const Cloud& input, const std::string& reason, double wait_ms) {
++            publish_status(input, name, "REFUSED: " + reason, 0, 0, 0, wait_ms);
++          });
++      acquisition_queues_.push_back(queue);
+       subscriptions_.push_back(create_subscription<Cloud>(output + "_unmasked", rclcpp::SensorDataQoS(),
+-          [this, publisher, name](Cloud::ConstSharedPtr input) { update(*input, publisher, name); }));
++          [queue](Cloud::ConstSharedPtr input) { queue->submit(std::move(input)); }));
+     }
++    acquisition_timer_ = create_wall_timer(std::chrono::duration<double>(tf_poll_s), [this] {
++      for (const auto& queue : acquisition_queues_) queue->poll();
++    });
+   }
+ private:
++  std::string acquisition_wait_reason(const Cloud& input) {
++    // Preserve the original immediate validation/payload refusal reasons.
++    if (input.header.frame_id.empty() ||
++        (input.header.stamp.sec == 0 && input.header.stamp.nanosec == 0) ||
++        input.is_bigendian || input.point_step == 0 ||
++        input.row_step < input.width * input.point_step ||
++        input.data.size() < size_t(input.row_step) * input.height) return "";
++    try {
++      const rclcpp::Time stamp(input.header.stamp);
++      const auto& payload = payload_->at(stamp.nanoseconds());
++      if (payload.mode == 1) return "";  // Waiting cannot resolve that past barrier.
++      std::string error;
++      if (payload.mode == 2 && !buffer_.canTransform(input.header.frame_id,
++          payload.tool_frame, stamp, rclcpp::Duration::from_seconds(0.), &error))
++        return "payload tool " + payload.tool_frame + ": " + error;
++      for (const auto& entry : bodies_) {
++        const auto& link = entry.second.link;
++        if (!buffer_.canTransform(input.header.frame_id, link, stamp,
++                                 rclcpp::Duration::from_seconds(0.), &error))
++          return "robot body " + link + ": " + error;
++      }
++    } catch (const std::exception&) {
++      return "";  // update() reports the original acquisition-state error.
++    }
++    return "";
++  }
+   void update(const Cloud& input, const rclcpp::Publisher<Cloud>::SharedPtr& publisher,
+-              const std::string& sensor) {
++              const std::string& sensor, double wait_ms) {
+     size_t removed = 0, clipped = 0, payload_removed = 0;
+     std::string reason = "FILTERED";
+     try {
+@@ -161,12 +210,17 @@ private:
+     } catch (const std::exception& error) {
+       reason = std::string("REFUSED: ") + error.what();
+     }
++    publish_status(input, sensor, reason, removed, clipped, payload_removed, wait_ms);
++  }
++  void publish_status(const Cloud& input, const std::string& sensor, const std::string& reason,
++                      size_t removed, size_t clipped, size_t payload_removed, double wait_ms) {
+     std::ostringstream report;
+     report << "sensor=" << sensor << " stamp=" << input.header.stamp.sec << '.'
+            << input.header.stamp.nanosec << " input=" << input.width * input.height
+            << " robot_removed=" << removed << " clipped=" << clipped << " bodies=" << bodies_.size()
+            << " payload_removed=" << payload_removed
+            << " padding_m=" << padding_
++           << " tf_wait_ms=" << wait_ms
+            << " model_sha256=" << model_sha_ << " reason=" << reason;
+     std_msgs::msg::String status; status.data = report.str(); status_->publish(status);
+   }
+@@ -182,6 +236,8 @@ private:
+   double padding_ = 0.;
+   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_;
+   std::vector<rclcpp::Subscription<Cloud>::SharedPtr> subscriptions_;
++  std::vector<std::shared_ptr<ObserverAcquisitionQueue>> acquisition_queues_;
++  rclcpp::TimerBase::SharedPtr acquisition_timer_;
+ };
+ }
+ int main(int argc, char** argv) {
+diff --git a/src/luggage_perception/test/test_observer_self_mask_tf_wait.py b/src/luggage_perception/test/test_observer_self_mask_tf_wait.py
+new file mode 100644
+index 00000000..dca415ed
+--- /dev/null
++++ b/src/luggage_perception/test/test_observer_self_mask_tf_wait.py
+@@ -0,0 +1,218 @@
++"""Installed-node delayed TF, bounded refusal and sensor isolation; no simulator."""
++import hashlib
++import json
++import os
++import subprocess
++import time
++
++import pytest
++
++
++pytestmark = pytest.mark.skipif(
++    not os.environ.get('OBSERVER_SELF_MASK_EXECUTABLE'),
++    reason='explicit installed native self-mask gate')
++
++
++@pytest.fixture
++def mask_rig(tmp_path, monkeypatch):
++    import rclpy
++    from geometry_msgs.msg import TransformStamped
++    from rclpy.qos import QoSProfile, DurabilityPolicy
++    from rclpy.serialization import serialize_message
++    from sensor_msgs.msg import PointCloud2
++    from std_msgs.msg import String
++    from tf2_msgs.msg import TFMessage
++    import yaml
++
++    xml = '''<robot name="wait_mask">
++      <link name="base"><collision><geometry><box size="0.2 0.2 0.2"/>
++      </geometry></collision></link>
++      <link name="body"><collision><geometry><box size="0.2 0.2 0.2"/>
++      </geometry></collision></link>
++      <joint name="slide" type="prismatic"><parent link="base"/>
++      <child link="body"/><axis xyz="1 0 0"/>
++      <limit lower="0" upper="10" effort="1" velocity="1"/></joint>
++      <link name="sensor"/><joint name="mount" type="fixed">
++      <parent link="body"/><child link="sensor"/></joint>
++      <link name="aux"><collision><geometry><sphere radius="0.05"/>
++      </geometry></collision></link><joint name="aux_mount" type="fixed">
++      <parent link="base"/><child link="aux"/><origin xyz="100 0 0"/></joint>
++      </robot>'''
++    params = tmp_path/'params.yaml'
++    params.write_text(yaml.safe_dump({'/**': {'ros__parameters': dict(
++        robot_description=xml, robot_description_semantic='<robot name="wait_mask"/>',
++        tf_wait_timeout_s=.5, tf_queue_size=2, tf_queue_max_bytes=1024,
++        tf_poll_period_s=.01)}}))
++    monkeypatch.setenv('ROS_DOMAIN_ID', '180')
++    monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
++    log = (tmp_path/'node.log').open('wb')
++    process = subprocess.Popen([os.environ['OBSERVER_SELF_MASK_EXECUTABLE'],
++        '--ros-args', '--params-file', str(params)], stdout=log,
++        stderr=subprocess.STDOUT)
++    context = rclpy.context.Context(); rclpy.init(context=context)
++    node = rclpy.create_node('exact_acquisition_wait_test', context=context)
++    executor = rclpy.executors.SingleThreadedExecutor(context=context)
++    executor.add_node(node)
++
++    class Rig:
++        def __init__(self):
++            self.statuses = []; self.outputs = {'lidar': [], 'optical': []}
++            self.records = []; self.process = process
++            self.inputs = {sensor: node.create_publisher(PointCloud2,
++                f'/luggage/observation/{sensor}_points_unmasked', 10)
++                for sensor in self.outputs}
++            self.dynamic = node.create_publisher(TFMessage, '/tf', 10)
++            self.static = node.create_publisher(TFMessage, '/tf_static',
++                QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL))
++            self.subscriptions = [node.create_subscription(String,
++                '/luggage/observation/self_mask_status', self.status, 10)]
++            for sensor in self.outputs:
++                self.subscriptions.append(node.create_subscription(PointCloud2,
++                    f'/luggage/observation/{sensor}_points',
++                    lambda msg, sensor=sensor: self.output(sensor, msg), 10))
++
++        def save(self, label, message):
++            raw = serialize_message(message)
++            path = tmp_path/f'{len(self.records):04d}_{label}.cdr'
++            path.write_bytes(raw)
++            self.records.append(dict(file=path.name, sha256=hashlib.sha256(raw).hexdigest(),
++                                     monotonic_ns=time.monotonic_ns()))
++
++        def status(self, msg):
++            self.save('status', msg); self.statuses.append(msg.data)
++
++        def output(self, sensor, msg):
++            self.save(sensor+'_output', msg); self.outputs[sensor].append(msg)
++
++        def until(self, predicate, seconds=5):
++            deadline = time.monotonic()+seconds
++            while not predicate() and time.monotonic()<deadline:
++                assert process.poll() is None, (tmp_path/'node.log').read_text()
++                executor.spin_once(timeout_sec=.01)
++            assert predicate(), self.statuses[-8:]
++
++        def spin_for(self, seconds):
++            deadline = time.monotonic()+seconds
++            while time.monotonic()<deadline:
++                executor.spin_once(timeout_sec=.01)
++
++        def transform(self, parent, child, nanoseconds=0, x=0):
++            from builtin_interfaces.msg import Time
++            from std_msgs.msg import Header
++            msg = TransformStamped(header=Header(frame_id=parent,
++                stamp=Time(sec=100, nanosec=nanoseconds)), child_frame_id=child)
++            msg.transform.translation.x = float(x); msg.transform.rotation.w = 1.
++            return msg
++
++        def tf(self, nanoseconds, x):
++            msg = TFMessage(transforms=[self.transform('base', 'body', nanoseconds, x)])
++            self.save('tf', msg); self.dynamic.publish(msg)
++
++        def cloud(self, nanoseconds, sensor='lidar', count=1):
++            from builtin_interfaces.msg import Time
++            from std_msgs.msg import Header
++            from sensor_msgs.msg import PointField
++            from sensor_msgs_py.point_cloud2 import create_cloud
++            fields = [PointField(name=name, offset=i*4, datatype=PointField.FLOAT32,
++                                 count=1) for i, name in enumerate(('x','y','z','intensity'))]
++            return create_cloud(Header(stamp=Time(sec=100, nanosec=nanoseconds),
++                frame_id='sensor'), fields, [(-1.,0.,0.,11.), (3.,0.,0.,12.)]*count)
++
++        def send(self, cloud, sensor='lidar'):
++            self.save(sensor+'_input', cloud); self.inputs[sensor].publish(cloud)
++
++        def outputs_at(self, nanoseconds, sensor='lidar'):
++            return [m for m in self.outputs[sensor] if m.header.stamp.nanosec==nanoseconds]
++
++        def refusal_at(self, nanoseconds, reason):
++            return any(f'stamp=100.{nanoseconds} ' in s and reason in s for s in self.statuses)
++
++    rig = Rig()
++    try:
++        rig.until(lambda: all(p.get_subscription_count() for p in rig.inputs.values()))
++        static = TFMessage(transforms=[rig.transform('body', 'sensor'),
++                                      rig.transform('base', 'aux', x=100)])
++        rig.save('tf_static', static); rig.static.publish(static)
++        rig.tf(0, .4); rig.spin_for(.15)
++        warm = rig.cloud(0); rig.send(warm)
++        rig.until(lambda: bool(rig.outputs_at(0)))
++        yield rig
++    finally:
++        (tmp_path/'boundaries.json').write_text(json.dumps(rig.records, indent=2))
++        executor.shutdown(); node.destroy_node(); context.shutdown()
++        process.terminate()
++        try: process.wait(timeout=8)
++        except subprocess.TimeoutExpired: process.kill(); process.wait()
++        log.close()
++
++
++def test_delayed_dynamic_tf_uses_original_time_and_shape(mask_rig):
++    from sensor_msgs_py.point_cloud2 import read_points
++    rig = mask_rig
++    cloud = rig.cloud(50_000_000); rig.send(cloud)
++    rig.spin_for(.07)
++    assert not rig.outputs_at(50_000_000), 'must not use the available older TF'
++    rig.tf(50_000_000, 1.)
++    rig.until(lambda: bool(rig.outputs_at(50_000_000)))
++    rig.spin_for(.05)
++    assert len(rig.outputs_at(50_000_000))==1
++    output = rig.outputs_at(50_000_000)[0]
++    assert output.header==cloud.header and output.fields==cloud.fields
++    # At the requested time -1 is inside the base. At older/latest x=.4 it is not.
++    assert [int(p['intensity']) for p in read_points(output)]==[12]
++
++
++def test_missing_tf_expires_without_revival_and_does_not_block_camera(mask_rig):
++    rig = mask_rig
++    rig.send(rig.cloud(100_000_000))
++    rig.send(rig.cloud(0), sensor='optical')
++    rig.until(lambda: bool(rig.outputs_at(0, sensor='optical')))
++    assert not rig.refusal_at(100_000_000, 'TF_WAIT_TIMEOUT')
++    rig.until(lambda: rig.refusal_at(100_000_000, 'TF_WAIT_TIMEOUT'))
++    assert not rig.outputs_at(100_000_000)
++    rig.tf(100_000_000, 1.); rig.spin_for(.12)
++    assert not rig.outputs_at(100_000_000), 'expired clouds must not revive'
++
++
++def test_queue_and_byte_limits_refuse_with_original_identity(mask_rig):
++    rig = mask_rig
++    for stamp in (100_000_000, 200_000_000, 300_000_000):
++        rig.send(rig.cloud(stamp))
++    rig.until(lambda: rig.refusal_at(100_000_000, 'TF_QUEUE_FULL'))
++    assert not rig.outputs_at(100_000_000)
++    rig.send(rig.cloud(400_000_000, count=40))
++    rig.until(lambda: rig.refusal_at(400_000_000, 'TF_QUEUE_BYTE_LIMIT'))
++    assert not rig.outputs_at(400_000_000)
++
++
++def test_invalid_acquisition_and_layout_keep_original_refusals(mask_rig):
++    rig = mask_rig
++    before = len(rig.outputs['lidar'])
++    cloud = rig.cloud(0); cloud.header.stamp.sec = 0
++    rig.send(cloud)
++    rig.until(lambda: any('stamp=0.0 ' in s and 'nonzero acquisition stamp' in s
++                          for s in rig.statuses))
++    assert len(rig.outputs['lidar'])==before
++    cloud = rig.cloud(500_000_000); cloud.point_step = 0
++    rig.send(cloud)
++    rig.until(lambda: rig.refusal_at(500_000_000, 'unsupported point layout'))
++    assert len(rig.outputs['lidar'])==before
++
++
++@pytest.mark.parametrize('name,value', [
++    ('tf_wait_timeout_s', 0.), ('tf_wait_timeout_s', float('nan')),
++    ('tf_poll_period_s', 0.), ('tf_poll_period_s', float('inf')),
++    ('tf_queue_size', 0), ('tf_queue_max_bytes', 0)])
++def test_invalid_tf_wait_configuration_refuses_startup(name, value, tmp_path):
++    import yaml
++    params = tmp_path/'invalid.yaml'
++    params.write_text(yaml.safe_dump({'/**': {'ros__parameters': {name: value,
++        'robot_description': '<robot name="invalid"><link name="base"><collision>'
++            '<geometry><box size=".2 .2 .2"/></geometry></collision></link></robot>',
++        'robot_description_semantic': '<robot name="invalid"/>'}}}))
++    completed = subprocess.run([os.environ['OBSERVER_SELF_MASK_EXECUTABLE'],
++        '--ros-args', '--params-file', str(params)], capture_output=True, timeout=8,
++        env=dict(os.environ, ROS_DOMAIN_ID='180', ROS_LOCALHOST_ONLY='1'))
++    (tmp_path/'node.log').write_bytes(completed.stdout+completed.stderr)
++    assert completed.returncode!=0
++    assert b'acquisition TF queue' in completed.stdout+completed.stderr

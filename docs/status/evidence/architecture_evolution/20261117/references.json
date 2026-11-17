@@ -1,0 +1,1911 @@
+{
+  "refine_retreat": [
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/retreat_continuation.py",
+      "line": 9,
+      "text": "def refine_retreat(start, target, quaternion, seed, refine, expired):",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_retreat_continuation.py",
+      "line": 3,
+      "text": "from luggage_planning.routing.retreat_continuation import refine_retreat",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_retreat_continuation.py",
+      "line": 11,
+      "text": "q, evidence = refine_retreat((0, 0, 0), (1, 0, 0), (0, 0, 0, 1),",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_retreat_continuation.py",
+      "line": 21,
+      "text": "q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_retreat_continuation.py",
+      "line": 32,
+      "text": "q, e = refine_retreat((0, 0, 0), target, (0, 0, 0, 1), (0,) * 6,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_retreat_continuation.py",
+      "line": 38,
+      "text": "q, e = refine_retreat((0, 0, 0), (.1, 0, 0), (0, 0, 0, 1), (0,) * 6,",
+      "group": "test"
+    }
+  ],
+  "fixed_tool_vertices": [
+    {
+      "path": "src/luggage_planning/luggage_planning/joint_operation/aperture_tool_geometry.py",
+      "line": 28,
+      "text": "def fixed_tool_vertices(model):",
+      "group": "source_or_tool"
+    }
+  ],
+  "_copy_segments": [
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 360,
+      "text": "def _copy_segments(segments):",
+      "group": "source_or_tool"
+    }
+  ],
+  "_build_motion_messages": [
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 382,
+      "text": "def _build_motion_messages(segments, identity):",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 7,
+      "text": "from luggage_planning.place.place_service import handle_build_v2, _build_motion_messages, pose_message",
+      "group": "test"
+    }
+  ],
+  "handle_build_v2": [
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 412,
+      "text": "def handle_build_v2(request, response, pick=None, pick_encoder=None):",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_candidate_pick.py",
+      "line": 10,
+      "text": "from luggage_planning.place.place_service import handle_build_v2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_candidate_pick.py",
+      "line": 48,
+      "text": "response = handle_build_v2(wire, BuildMotionSequenceV2.Response(),",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 606,
+      "text": "from luggage_planning.place.place_service import handle_build_v2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 608,
+      "text": "response = handle_build_v2(request, BuildMotionSequenceV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_selector.py",
+      "line": 116,
+      "text": "return place_service.handle_build_v2(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 7,
+      "text": "from luggage_planning.place.place_service import handle_build_v2, _build_motion_messages, pose_message",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 47,
+      "text": "result = handle_build_v2(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 67,
+      "text": "response = handle_build_v2(request, BuildMotionSequenceV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 55,
+      "text": "from luggage_planning.place.place_service import handle_build_v2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 370,
+      "text": "response = handle_build_v2(",
+      "group": "source_or_tool"
+    }
+  ],
+  "format_event": [
+    {
+      "path": "src/luggage_planning/luggage_planning/capture/ik_diagnostics.py",
+      "line": 11,
+      "text": "def format_event(payload):",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_ik_diagnostics.py",
+      "line": 10,
+      "text": "from luggage_planning.capture.ik_diagnostics import EVENT_PREFIX, format_event",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_ik_diagnostics.py",
+      "line": 13,
+      "text": "def test_format_event_is_single_line_and_machine_readable():",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_ik_diagnostics.py",
+      "line": 14,
+      "text": "line = format_event({\"candidate_id\": \"interior_probe_00\", \"success\": False})",
+      "group": "test"
+    }
+  ],
+  "luggage_planning.adapters.frame_message_adapters": [
+    {
+      "path": "src/luggage_packing/test/test_frame_migration_placement.py",
+      "line": 66,
+      "text": "from luggage_planning.adapters.frame_message_adapters import (",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_messages.py",
+      "line": 31,
+      "text": "from luggage_planning.adapters.frame_message_adapters import (",
+      "group": "test"
+    }
+  ],
+  "luggage_planning.atlas.layout": [
+    {
+      "path": "src/luggage_planning/config/python_module_layout.json",
+      "line": 40,
+      "text": "\"luggage_planning.layout_atlas\": \"luggage_planning.atlas.layout\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_layout_atlas.py",
+      "line": 12,
+      "text": "import luggage_planning.atlas.layout as la  # noqa: E402",
+      "group": "test"
+    }
+  ],
+  "corridor_supergraph": [
+    {
+      "path": "scripts/st09_i/witness_select_replay.py",
+      "line": 50,
+      "text": "\"ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/probe_opening_certify.py",
+      "line": 36,
+      "text": "\"ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/gold656_cert_compare.py",
+      "line": 41,
+      "text": "\"ST09-parallel-I-s6-readiness/placement_corridor_supergraph_g1\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/corridor_supergraph.py",
+      "line": 1012,
+      "text": "\"placement_corridor_supergraph_g1\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/config/python_module_layout.json",
+      "line": 42,
+      "text": "\"luggage_planning.placement_corridor_supergraph\": \"luggage_planning.routing.corridor_supergraph\",",
+      "group": "source_or_tool"
+    }
+  ],
+  "value_estimator": [
+    {
+      "path": "src/luggage_packing/luggage_packing/packing_replay.py",
+      "line": 357,
+      "text": "from luggage_packing.value_estimator import value_hat",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/test/test_value_estimator.py",
+      "line": 12,
+      "text": "from luggage_packing.value_estimator import (",
+      "group": "test"
+    }
+  ],
+  "build_production_route_producer": [
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 72,
+      "text": "from luggage_planning.routing.factory import build_production_route_producer",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 162,
+      "text": "producer=build_production_route_producer(node,str(args.scene_tf),lambda:surface,lambda:stats,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 6,
+      "text": "``build_production_route_producer`` with graph planner, 1 box (60 s budget) and",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 29,
+      "text": "build_production_route_producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 39,
+      "text": "producer = build_production_route_producer(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/witness_select_replay.py",
+      "line": 707,
+      "text": "build_production_route_producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/witness_select_replay.py",
+      "line": 722,
+      "text": "producer = build_production_route_producer(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/second_box_select_repeat.py",
+      "line": 115,
+      "text": "build_production_route_producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/second_box_select_repeat.py",
+      "line": 127,
+      "text": "producer = build_production_route_producer(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/paired_box2_scene_replay.py",
+      "line": 4,
+      "text": "Both go through ``build_production_route_producer`` on one Gazebo URDF.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/paired_box2_scene_replay.py",
+      "line": 572,
+      "text": "build_production_route_producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/paired_box2_scene_replay.py",
+      "line": 587,
+      "text": "producer = build_production_route_producer(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/factory.py",
+      "line": 4,
+      "text": "``build_production_route_producer``. The node path reads its latched",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/factory.py",
+      "line": 15,
+      "text": "def build_production_route_producer(node, scene_tf_path, surface_provider,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 116,
+      "text": "build_production_route_producer,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 138,
+      "text": "producer = build_production_route_producer(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 166,
+      "text": "build_production_route_producer,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 174,
+      "text": "producer = build_production_route_producer(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 179,
+      "text": "producer_default = build_production_route_producer(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 187,
+      "text": "producer_param = build_production_route_producer(",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 208,
+      "text": "original = factory.build_production_route_producer",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 209,
+      "text": "factory.build_production_route_producer = build",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_route_producer_factory.py",
+      "line": 217,
+      "text": "factory.build_production_route_producer = original",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 308,
+      "text": "build_production_route_producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 311,
+      "text": "self._route_producer = build_production_route_producer(",
+      "group": "source_or_tool"
+    }
+  ],
+  "allow_latest_tf_fallback": [
+    {
+      "path": "src/luggage_perception/luggage_perception/robot_self_point_filter.py",
+      "line": 119,
+      "text": "section.get(\"allow_latest_tf_fallback\", True)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py",
+      "line": 71,
+      "text": "self._allow_latest_tf_fallback = bool(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py",
+      "line": 72,
+      "text": "rospy.get_param(\"~allow_latest_tf_fallback\", False)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py",
+      "line": 129,
+      "text": "if self._allow_latest_tf_fallback:",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py",
+      "line": 245,
+      "text": "rospy.get_param(\"~self_filter/allow_latest_tf_fallback\", False)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py",
+      "line": 97,
+      "text": "self._self_filter.allow_latest_tf_fallback = bool(",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py",
+      "line": 98,
+      "text": "rospy.get_param(\"~self_filter/allow_latest_tf_fallback\", False))",
+      "group": "source_or_tool"
+    }
+  ],
+  "container_inner_dimensions": [
+    {
+      "path": "scripts/render_motion_occ_replay.py",
+      "line": 30,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/render_motion_occ_replay.py",
+      "line": 127,
+      "text": "inner = container_inner_dimensions(scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/viz_tcig4_rviz.py",
+      "line": 32,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/viz_tcig4_rviz.py",
+      "line": 153,
+      "text": "length, width, _h = container_inner_dimensions(self._scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/viz_tcig4_rviz.py",
+      "line": 235,
+      "text": "length, _w, _h = container_inner_dimensions(self._scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/occ_compat/oracle.py",
+      "line": 540,
+      "text": "container_inner_dimensions, container_inner_floor_z,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/occ_compat/oracle.py",
+      "line": 555,
+      "text": "_dims = container_inner_dimensions(scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/occ_compat/v1_states.py",
+      "line": 241,
+      "text": "container_inner_dimensions, container_inner_floor_z,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/occ_compat/v1_states.py",
+      "line": 245,
+      "text": "length, width, ceiling = container_inner_dimensions(scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/test/test_occupancy_map_store_projection.py",
+      "line": 174,
+      "text": "container_inner_dimensions,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_perception/test/test_occupancy_map_store_projection.py",
+      "line": 184,
+      "text": "inner = container_inner_dimensions(scene)",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_perception/scripts/cargo_volume_mapper_node.py",
+      "line": 69,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/cargo_volume_mapper_node.py",
+      "line": 166,
+      "text": "inner = container_inner_dimensions(scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/bin_packer_node.py",
+      "line": 26,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/bin_packer_node.py",
+      "line": 290,
+      "text": "inner_l, inner_w, inner_h = container_inner_dimensions(scene_config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/placement_planner_node.py",
+      "line": 59,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/placement_planner_node.py",
+      "line": 530,
+      "text": "inner = container_inner_dimensions(self._scene)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/ros1_reference/placement_planner_node.py",
+      "line": 49,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/ros1_reference/placement_planner_node.py",
+      "line": 256,
+      "text": "inner_l, inner_w, inner_h = container_inner_dimensions(self._scene_config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/reachability_atlas_builder.py",
+      "line": 224,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/reachability_atlas_builder.py",
+      "line": 238,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/reachability_atlas_builder.py",
+      "line": 332,
+      "text": "inner_l, inner_w, inner_h = container_inner_dimensions(self._scene_config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 32,
+      "text": "container_inner_dimensions,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 129,
+      "text": "inner = container_inner_dimensions(self._scene_config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 270,
+      "text": "def container_inner_dimensions(config):",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 302,
+      "text": "inner_l, inner_w, _legacy_height = container_inner_dimensions(config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 433,
+      "text": "inner_l, _inner_w, inner_h = container_inner_dimensions(config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 565,
+      "text": "inner_l, _inner_w, inner_h = container_inner_dimensions(config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 642,
+      "text": "_inner_l, _inner_w, inner_h = container_inner_dimensions(config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "line": 669,
+      "text": "inner_l, inner_w, _legacy_height = container_inner_dimensions(config)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/test/test_scene_tf_config_utils.py",
+      "line": 14,
+      "text": "container_inner_dimensions,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_description/test/test_scene_tf_config_utils.py",
+      "line": 125,
+      "text": "self.assertEqual(container_inner_dimensions(self.example_scene), (1.49, 1.97, 2.01))",
+      "group": "test"
+    }
+  ],
+  "orchestration_contracts": [
+    {
+      "path": "src/luggage_planning/luggage_planning/pick/suction_retry_contracts.py",
+      "line": 716,
+      "text": "# --- frozen mapping helpers (same contract as orchestration_contracts) ------",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 17,
+      "text": "from luggage_planning.contracts.orchestration_contracts import (",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 94,
+      "text": "from luggage_planning.contracts.orchestration_contracts import OperatorEvent",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 427,
+      "text": "\"luggage_planning.contracts.orchestration_contracts\",",
+      "group": "test"
+    }
+  ],
+  "exploration_contracts": [
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 8,
+      "text": "from luggage_planning.contracts.exploration_contracts import (",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 305,
+      "text": "def test_exploration_contracts_are_plain_and_immutable(self):",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_sim_r1_contracts.py",
+      "line": 426,
+      "text": "\"luggage_planning.contracts.exploration_contracts\",",
+      "group": "test"
+    }
+  ],
+  "compatibility_v1": [],
+  "robot_self_point_filter": [
+    {
+      "path": "src/luggage_perception/test/test_robot_self_point_filter.py",
+      "line": 9,
+      "text": "from luggage_perception.robot_self_point_filter import RobotSelfPointFilter, _validate_body  # noqa: E402",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py",
+      "line": 43,
+      "text": "from robot_self_point_filter import RobotSelfPointFilter  # noqa: E402",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py",
+      "line": 28,
+      "text": "from robot_self_point_filter import RobotSelfPointFilter  # noqa: E402",
+      "group": "source_or_tool"
+    }
+  ],
+  "BuildMotionSequence": [
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 171,
+      "text": "\"consumer\": \"BuildMotionSequence / SelectPlacePath\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 179,
+      "text": "\"src/luggage_msgs/srv/BuildMotionSequence.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 182,
+      "text": "\"src/luggage_msgs/srv/BuildMotionSequenceV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 252,
+      "text": "\"src/luggage_msgs/srv/BuildMotionSequenceV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 301,
+      "text": "\"src/luggage_msgs/srv/BuildMotionSequenceV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 364,
+      "text": "\"src/luggage_msgs/srv/BuildMotionSequenceV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/todo3_pick_driver.py",
+      "line": 21,
+      "text": "from luggage_msgs.srv import BuildMotionSequence, DetectLuggage",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/todo3_pick_driver.py",
+      "line": 33,
+      "text": "BuildMotionSequence, \"/waypoint_generator/build_motion_sequence\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/todo3_pick_driver.py",
+      "line": 72,
+      "text": "req = BuildMotionSequence.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 9,
+      "text": "``ComputePlacement`` and ``BuildMotionSequence`` service contracts and",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 1087,
+      "text": "sequence: BuildMotionSequence + sequential segment probes with",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 1091,
+      "text": "from luggage_msgs.srv import BuildMotionSequence",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_only_eval_driver.py",
+      "line": 1092,
+      "text": "request = BuildMotionSequence.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 51,
+      "text": "BuildMotionSequence,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 577,
+      "text": "BuildMotionSequence, \"/waypoint_generator/build_motion_sequence\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 638,
+      "text": "\"\"\"BuildMotionSequenceV2 place legs from the adopted chain context.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 2171,
+      "text": "req = BuildMotionSequence.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
+      "line": 2450,
+      "text": "\"BuildMotionSequence, VacuumCommand after attach, and release after \"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/m3_three_box_driver.py",
+      "line": 1011,
+      "text": "\"BuildMotionSequenceV2.srv\")],",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 44,
+      "text": "BuildMotionSequence,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 4109,
+      "text": "req = BuildMotionSequence.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/CMakeLists.txt",
+      "line": 93,
+      "text": "\"srv/BuildMotionSequenceV2.srv\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/CMakeLists.txt",
+      "line": 127,
+      "text": "\"srv/BuildMotionSequence.srv\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 322,
+      "text": "admits against the BuildMotionSequenceV2 request identity.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 441,
+      "text": "AddPlacedBoxV2, BuildMotionSequenceV2, ComputePlacementV2,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 449,
+      "text": "BuildMotionSequenceV2, \"/waypoint_generator/build_motion_sequence_v2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 689,
+      "text": "\"\"\"BuildMotionSequenceV2 pick phase from the measured detection.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 694,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 695,
+      "text": "request = BuildMotionSequenceV2.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 711,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 712,
+      "text": "request = BuildMotionSequenceV2.Request(phase='named_pose',debug_pose_name=pose_name,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 719,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 725,
+      "text": "request = BuildMotionSequenceV2.Request(phase=phase, request_id=request_id,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 734,
+      "text": "\"\"\"BuildMotionSequenceV2 place phase from the admitted slot record.\"\"\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 735,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 737,
+      "text": "request = BuildMotionSequenceV2.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/motion/planning_scene_client.py",
+      "line": 10,
+      "text": "- ``add_pickup_box``    collision-only, before BuildMotionSequence so",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+      "line": 396,
+      "text": "next_state, plan_effect = _begin_service(base_state, \"BuildMotionSequence\")",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+      "line": 405,
+      "text": "if state == OrchestratorState.PLAN_PICK and operation_name == \"BuildMotionSequence\":",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+      "line": 437,
+      "text": "next_state, plan_effect = _begin_service(base_state, \"BuildMotionSequence\")",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/contracts/orchestration_contracts.py",
+      "line": 446,
+      "text": "if state == OrchestratorState.PLAN_PLACE and operation_name == \"BuildMotionSequence\":",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/isolated_pick/service.py",
+      "line": 1,
+      "text": "\"\"\"BuildMotionSequenceV2 adapter for phased independent pickup on current O.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 1,
+      "text": "\"\"\"ROS adapters for SelectPlacePathV2 and BuildMotionSequenceV2.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 15,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2, SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 529,
+      "text": "return BuildMotionSequenceV2.Response()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/waypoint_generator.py",
+      "line": 200,
+      "text": "BuildMotionSequenceV2/SelectPlacePathV2 endpoints; it is the declared",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/config/planning_contract/v2_field_audit.json",
+      "line": 28,
+      "text": "\"SelectPlacePathV2 / BuildMotionSequenceV2 / ProbeMotionSegmentV2 / IntegrateCargoView / AddPlacedBoxV2 / VerifyPlacedBox / PoseContractV2 / MotionSegmentV2 / JointTrajectoryContractV2\": {",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_isolated_pick_phases.py",
+      "line": 159,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_isolated_pick_phases.py",
+      "line": 178,
+      "text": "response=owner.handle(request(),BuildMotionSequenceV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_candidate_pick.py",
+      "line": 8,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_candidate_pick.py",
+      "line": 48,
+      "text": "response = handle_build_v2(wire, BuildMotionSequenceV2.Response(),",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 496,
+      "text": "from luggage_msgs.srv import BuildMotionSequence",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 501,
+      "text": "self.BuildMotionSequence = BuildMotionSequence",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 569,
+      "text": "request = self.BuildMotionSequence.Request()",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 605,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 607,
+      "text": "request = BuildMotionSequenceV2.Request(phase='place')",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_suction_candidate_planning.py",
+      "line": 608,
+      "text": "response = handle_build_v2(request, BuildMotionSequenceV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 5,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 20,
+      "text": "request = BuildMotionSequenceV2.Request()",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 48,
+      "text": "request, BuildMotionSequenceV2.Response(),",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 64,
+      "text": "request = BuildMotionSequenceV2.Request()",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_st09_typed_build.py",
+      "line": 67,
+      "text": "response = handle_build_v2(request, BuildMotionSequenceV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/scripts/hardware_pick_driver.py",
+      "line": 134,
+      "text": "# BuildMotionSequenceV2 already certified this exact incoming leg.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/hardware_pick_driver.py",
+      "line": 275,
+      "text": "(typed._build.service_is_ready(),'BuildMotionSequenceV2 missing'),",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/hardware_pick_driver.py",
+      "line": 555,
+      "text": "needed.extend([(self._typed._build,'BuildMotionSequenceV2','service'),",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 2,
+      "text": "\"\"\"BuildMotionSequence service shell (ROS 2 Humble port of the rospy node).",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 47,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/waypoint_generator_node.py",
+      "line": 181,
+      "text": "BuildMotionSequenceV2, \"/waypoint_generator/build_motion_sequence_v2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/runtime_manifest.py",
+      "line": 24,
+      "text": "(\"srv\", (\"ComputePlacementV2\", \"SelectPlacePathV2\", \"BuildMotionSequenceV2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/runtime_graph.py",
+      "line": 17,
+      "text": "\"luggage_msgs/srv/BuildMotionSequenceV2\", \"waypoint_generator\", [\"driver\"]),",
+      "group": "source_or_tool"
+    }
+  ],
+  "SelectPlacePath": [
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 171,
+      "text": "\"consumer\": \"BuildMotionSequence / SelectPlacePath\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 183,
+      "text": "\"src/luggage_msgs/srv/SelectPlacePathV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 291,
+      "text": "\"producer\": \"SelectPlacePath client\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 293,
+      "text": "\"transport\": \"SelectPlacePath service\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 298,
+      "text": "\"src/luggage_msgs/srv/SelectPlacePath.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 302,
+      "text": "\"src/luggage_msgs/srv/SelectPlacePathV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "docs/architecture/frame_interfaces.json",
+      "line": 363,
+      "text": "\"src/luggage_msgs/srv/SelectPlacePathV2.srv\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 2,
+      "text": "\"\"\"One-shot SelectPlacePath service smoke against a live stack.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 23,
+      "text": "from luggage_msgs.srv import SelectPlacePath, SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 35,
+      "text": "self._cli = self.create_client(SelectPlacePath,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 54,
+      "text": "req = SelectPlacePath.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 105,
+      "text": "\"\"\"Call the live SelectPlacePathV2 service. Returns the response or None.\"\"\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 107,
+      "text": "SelectPlacePathV2, \"/trajectory_selector/select_place_path_v2\")",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/select_place_path_probe.py",
+      "line": 120,
+      "text": "response = call_select_v2(node, SelectPlacePathV2.Request(), timeout=2.0)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_payload_envelope_goal.py",
+      "line": 35,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_payload_envelope_goal.py",
+      "line": 38,
+      "text": "response=deserialize_message((request_file.parent/'response.cdr').read_bytes(),SelectPlacePathV2.Response)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_box2_select.py",
+      "line": 2,
+      "text": "\"\"\"Replay the scored run's BOX-2 SelectPlacePathV2 request offline (wave 4).",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_box2_select.py",
+      "line": 46,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_box2_select.py",
+      "line": 86,
+      "text": "response = SelectPlacePathV2.Response()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/g2_baseline_runner.py",
+      "line": 29,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2, ValidateRouteV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/g2_baseline_runner.py",
+      "line": 48,
+      "text": "SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/g2_baseline_runner.py",
+      "line": 83,
+      "text": "response = SelectPlacePathV2.Response()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/audit_attachment_geometry_run.py",
+      "line": 9,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/audit_attachment_geometry_run.py",
+      "line": 48,
+      "text": "response = deserialize_message((boundary.parent/'response.cdr').read_bytes(),SelectPlacePathV2.Response)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_box_arm_collision.py",
+      "line": 72,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g3/replay_box_arm_collision.py",
+      "line": 75,
+      "text": "SelectPlacePathV2.Response)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/extract_replay_surface.py",
+      "line": 53,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2, GetCargoMapStats",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/extract_replay_surface.py",
+      "line": 63,
+      "text": "request = deserialize_message(request_path.read_bytes(), SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 68,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2,GetCargoMapStats,ValidateRouteV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 78,
+      "text": "request=deserialize_message(request_path.read_bytes(),SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 206,
+      "text": "service=node.create_service(SelectPlacePathV2,'/trajectory_selector/select_place_path_v2',",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 208,
+      "text": "client=node.create_client(SelectPlacePathV2,'/trajectory_selector/select_place_path_v2',",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/exact_route_replay.py",
+      "line": 256,
+      "text": "response=fill_select_response_route(request,SelectPlacePathV2.Response(),producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/hardware_place_replay.py",
+      "line": 37,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2, VacuumCommandV2, PreparePlacementPriorV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/placement_prior/hardware_place_replay.py",
+      "line": 46,
+      "text": "request=read(args.select_request,SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_common.py",
+      "line": 66,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_common.py",
+      "line": 69,
+      "text": "return deserialize_message(handle.read(), SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/input_audit.py",
+      "line": 10,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/input_audit.py",
+      "line": 37,
+      "text": "request = deserialize_message(raw, SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/input_audit.py",
+      "line": 38,
+      "text": "again = deserialize_message(bytes(serialize_message(request)), SelectPlacePathV2.Request)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_anchor_probe.py",
+      "line": 33,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_anchor_probe.py",
+      "line": 71,
+      "text": "request_msg, SelectPlacePathV2.Response(), producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 2,
+      "text": "\"\"\"G2-3: the frozen 828-slot SelectPlacePathV2 request through the real entry.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 55,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_frozen_select.py",
+      "line": 107,
+      "text": "response = SelectPlacePathV2.Response()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_debug_hops.py",
+      "line": 18,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2, ValidateRouteV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/g2/g2_debug_hops.py",
+      "line": 73,
+      "text": "fill_select_response_route(request_msg, SelectPlacePathV2.Response(), producer,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/freeze_failure.py",
+      "line": 594,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "scripts/st09_i/freeze_failure.py",
+      "line": 638,
+      "text": "service = SelectPlacePathV2.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/luggage_gazebo/selection_capture.py",
+      "line": 23,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/luggage_gazebo/selection_capture.py",
+      "line": 29,
+      "text": "response = deserialize_message(response_path.read_bytes(), SelectPlacePathV2.Response)",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/luggage_gazebo/planning_request_capture.py",
+      "line": 1,
+      "text": "\"\"\"Plain record of one SelectPlacePath request, for offline replay.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/launch/sim_world.launch.py",
+      "line": 1173,
+      "text": "# SelectPlacePath provider (production path). The motion_occ driver",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_legacy_locks.py",
+      "line": 54,
+      "text": "# the place motion come from ComputePlacementV2 -> SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_place_slot_v2_entry.py",
+      "line": 6,
+      "text": "SelectPlacePathV2). This test calls the live method with a stubbed v2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_leg_admission_none.py",
+      "line": 3,
+      "text": "The pack driver's SelectPlacePathV2 response carries no",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_selection_capture.py",
+      "line": 5,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_selection_capture.py",
+      "line": 12,
+      "text": "response = SelectPlacePathV2.Response()",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_selection_capture.py",
+      "line": 17,
+      "text": "SelectPlacePathV2.Response)",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_selection_capture.py",
+      "line": 29,
+      "text": "SelectPlacePathV2.Response(success=False, reason_code='PLANNING_BUDGET_EXHAUSTED')))",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_transit_capture_exit.py",
+      "line": 156,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_transit_capture_exit.py",
+      "line": 184,
+      "text": "message = SelectPlacePathV2.Request(request_id='same-run-select')",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/test/test_transit_capture_exit.py",
+      "line": 203,
+      "text": "assert deserialize_message(records[0][1], SelectPlacePathV2.Request) == message",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/m3_three_box_driver.py",
+      "line": 1007,
+      "text": "\"SelectPlacePathV2.srv\"),",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 4,
+      "text": "Place motion is the certified route from SelectPlacePathV2 (planned,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 90,
+      "text": "SelectPlacePathV2 ``waypoint_poses`` / ``motion_segments`` are world",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 223,
+      "text": "# mapper into SelectPlacePathV2; hand map/world conversions end here.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 476,
+      "text": "\"\"\"Typed v2 chain: ComputePlacementV2 -> SelectPlacePathV2 -> probe.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 954,
+      "text": "# entry, before ComputePlacementV2 or SelectPlacePathV2: a later",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/motion_occ_eval_driver.py",
+      "line": 969,
+      "text": "# the typed chain (ComputePlacementV2 -> SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 1373,
+      "text": "# ComputePlacementV2 -> SelectPlacePathV2. The fixed floor-center",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 1382,
+      "text": "\"\"\"Certified-route slot: ComputePlacementV2 then SelectPlacePathV2.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/place_smoke_driver.py",
+      "line": 3565,
+      "text": "# [ST09-I] certified route legs from SelectPlacePathV2 are",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_gazebo/scripts/pack_eval_driver.py",
+      "line": 1078,
+      "text": "\"SelectPlacePathV2 certified routes\")",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/luggage_packing/placement_solver.py",
+      "line": 1704,
+      "text": "# certified selected slot; SelectPlacePathV2 owns that.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_packing/scripts/placement_planner_node.py",
+      "line": 1891,
+      "text": "# SelectPlacePathV2 after a complete route succeeds.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/CMakeLists.txt",
+      "line": 92,
+      "text": "\"srv/SelectPlacePathV2.srv\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/CMakeLists.txt",
+      "line": 120,
+      "text": "\"srv/SelectPlacePath.srv\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/srv/SelectPlacePathV2.srv",
+      "line": 2,
+      "text": "# v1 SelectPlacePath is unchanged.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_msgs/srv/ValidateSelectedRoute.srv",
+      "line": 6,
+      "text": "# The SelectPlacePathV2 path_hash identifying the selected route.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/standalone/select.py",
+      "line": 1,
+      "text": "\"\"\"SelectPlacePathV2 read-only O adapter, with no alternate placement policy.\"\"\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 292,
+      "text": "already world (SelectPlacePathV2 ``waypoint_poses``).",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 321,
+      "text": "SelectPlacePathV2 cartesian legs are executable, but PlanMotionV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 442,
+      "text": "ProbeMotionSegmentV2, RemovePlacedBoxV2, SelectPlacePathV2,",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 460,
+      "text": "SelectPlacePathV2, \"/trajectory_selector/select_place_path_v2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 579,
+      "text": "\"\"\"SelectPlacePathV2; the mapper's surface message rides verbatim.\"\"\"",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 580,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/deploy/typed_driver_adapter.py",
+      "line": 582,
+      "text": "request = SelectPlacePathV2.Request()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/motion/motion_executor.py",
+      "line": 918,
+      "text": "(``route_producer`` -> ``SelectPlacePathV2`` -> typed joint_path",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/factory.py",
+      "line": 1,
+      "text": "\"\"\"Production RouteProducer construction for SelectPlacePathV2.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/routing/producer.py",
+      "line": 1,
+      "text": "\"\"\"ST09-I: the single admitted route producer behind SelectPlacePathV2.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 1,
+      "text": "\"\"\"ROS adapters for SelectPlacePathV2 and BuildMotionSequenceV2.",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 15,
+      "text": "from luggage_msgs.srv import BuildMotionSequenceV2, SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 284,
+      "text": "The response keeps the frozen SelectPlacePathV2 surface — the typed",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 511,
+      "text": "# place motion comes from the certified route (SelectPlacePathV2).",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/place_service.py",
+      "line": 525,
+      "text": "return SelectPlacePathV2.Response()",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/waypoint_generator.py",
+      "line": 200,
+      "text": "BuildMotionSequenceV2/SelectPlacePathV2 endpoints; it is the declared",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/waypoint_generator.py",
+      "line": 340,
+      "text": "# route_producer -> SelectPlacePathV2. The frozen clearance",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/place/waypoint_generator.py",
+      "line": 344,
+      "text": "\"certified route (SelectPlacePathV2), not build_sequence\")",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/config/planning_contract/v2_field_audit.json",
+      "line": 28,
+      "text": "\"SelectPlacePathV2 / BuildMotionSequenceV2 / ProbeMotionSegmentV2 / IntegrateCargoView / AddPlacedBoxV2 / VerifyPlacedBox / PoseContractV2 / MotionSegmentV2 / JointTrajectoryContractV2\": {",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/test/test_occ_motion_diagnostics.py",
+      "line": 16,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_occ_motion_diagnostics.py",
+      "line": 21,
+      "text": "request = SelectPlacePathV2.Request(request_id=\"first\")",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_standalone_planning.py",
+      "line": 154,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_standalone_planning.py",
+      "line": 161,
+      "text": "result=service.handle(SelectPlacePathV2.Request(budget_s=1.),SelectPlacePathV2.Response())",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_select_place_path_service.py",
+      "line": 2,
+      "text": "\"\"\"[ST09-I] SelectPlacePath service surface after the route switch.",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_hardware_place_replay.py",
+      "line": 5,
+      "text": "from luggage_msgs.srv import VacuumCommandV2, SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_hardware_place_replay.py",
+      "line": 37,
+      "text": "SelectPlacePathV2.Response(success=True))",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_placement_prior_adoption.py",
+      "line": 2,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2, PreparePlacementPriorV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_placement_prior_adoption.py",
+      "line": 10,
+      "text": "request=SelectPlacePathV2.Request();request.geometry_hash='hull';request.map_revision=3",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_placement_prior_adoption.py",
+      "line": 51,
+      "text": "response=SelectPlacePathV2.Response();response.success=True;response.slot_index=0",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_selector.py",
+      "line": 7,
+      "text": "route producer behind SelectPlacePathV2 is the only place-motion",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_scene_cleanup_admission.py",
+      "line": 57,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_scene_cleanup_admission.py",
+      "line": 58,
+      "text": "response = place_service.fill_select_response_route(None, SelectPlacePathV2.Response(), producer)",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_service_capture.py",
+      "line": 5,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_service_capture.py",
+      "line": 11,
+      "text": "request=SelectPlacePathV2.Request();request.request_id='exact-select'",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_service_capture.py",
+      "line": 13,
+      "text": "response=SelectPlacePathV2.Response();response.slot_index=7",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_service_capture.py",
+      "line": 26,
+      "text": "assert deserialize_message((root/rows[0]['file']).read_bytes(),SelectPlacePathV2.Request)==request",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_typed_service_capture.py",
+      "line": 27,
+      "text": "assert deserialize_message((root/rows[1]['file']).read_bytes(),SelectPlacePathV2.Response).slot_index==7",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_hardware_place_planning.py",
+      "line": 7,
+      "text": "from luggage_msgs.srv import VacuumCommandV2, PreparePlacementPriorV2, SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_hardware_place_planning.py",
+      "line": 54,
+      "text": "calls.append(deepcopy(request)) or SelectPlacePathV2.Response(success=True,slot_index=0))",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_portal_capture_boundary.py",
+      "line": 8,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_portal_capture_boundary.py",
+      "line": 103,
+      "text": "request = SelectPlacePathV2.Request()",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_portal_capture_boundary.py",
+      "line": 108,
+      "text": "str(tmp_path / entry[\"bin\"]), SelectPlacePathV2.Request)",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_messages.py",
+      "line": 23,
+      "text": "from luggage_msgs.srv import SelectPlacePath, ValidatePoseV2",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_messages.py",
+      "line": 441,
+      "text": "types = (MotionSegment, SlotSpec, DetectedLuggage, SelectPlacePath.Request,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/test/test_frame_migration_messages.py",
+      "line": 442,
+      "text": "SelectPlacePath.Response, PlanMotion.Goal, ValidatePoseV2.Request,",
+      "group": "test"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 2,
+      "text": "\"\"\"SelectPlacePath services: the unified route producer (ST09-I).",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 4,
+      "text": "SelectPlacePathV2 plans, certifies, and returns complete typed joint",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 23,
+      "text": "from luggage_msgs.srv import SelectPlacePathV2",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_planning/scripts/trajectory_selector_node.py",
+      "line": 91,
+      "text": "SelectPlacePathV2, \"/trajectory_selector/select_place_path_v2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/runtime_manifest.py",
+      "line": 24,
+      "text": "(\"srv\", (\"ComputePlacementV2\", \"SelectPlacePathV2\", \"BuildMotionSequenceV2\",",
+      "group": "source_or_tool"
+    },
+    {
+      "path": "src/luggage_description/luggage_description/runtime_graph.py",
+      "line": 19,
+      "text": "\"luggage_msgs/srv/SelectPlacePathV2\", \"trajectory_selector\", [\"driver\"]),",
+      "group": "source_or_tool"
+    }
+  ]
+}

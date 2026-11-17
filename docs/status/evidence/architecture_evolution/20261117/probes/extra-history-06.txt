@@ -1,0 +1,8 @@
+341f0cc3c388598af86132607ec998030bc8a0ab 2026-11-16T20:19:59+08:00 fix(mapping): share O content identity across independent readers
+eab69ea0c45dae34a8f68b9f0df5e1ab510a6b50 2026-11-16T19:57:41+08:00 Unify O diagnostic planning and isolate packing launch profiles
+df7173d836133d66d0b004a00c0cdfe1a6e7c39a 2026-11-16T19:03:08+08:00 test: preserve deep-case geometry admission replay and native diagnostics
+d2bfb149e4d05e75936d0d9361161d9ac0aec11a 2026-11-14T12:46:35+08:00 refactor(planning): bind complete preparation to shared O/G snapshots
+6f406835027c4995ff5da0a2ed93950707ff7018 2026-11-14T11:44:51+08:00 perf(mapping): reuse immutable G dense exports across pages
+4948368c1b88b6f81e4644bacaa933d84b19152a 2026-11-14T11:12:48+08:00 refactor(packing): consume shared native O/G snapshots
+fcf1bf0c968b8aa8d58e46528425fc4c767f008e 2026-11-14T10:05:07+08:00 feat(mapping): add shared snapshot contracts and a single-token G reader
+6c151354617e9dabe2eb588db0378e293c8c2b9b 2026-11-14T06:46:01+08:00 fix(planning): retain selected camera inputs with frozen observation
