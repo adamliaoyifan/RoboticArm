@@ -133,6 +133,7 @@ class JointOperationRuntime:
 
     def record(self,name,value):
         from rclpy.serialization import serialize_message
+        boundary_monotonic_ns=time.monotonic_ns()
         with self._record_lock:
             if self.directory is None:raise ValueError('OPERATION_EVIDENCE_NOT_OPEN')
             raw=value if isinstance(value,bytes) else serialize_message(value)
@@ -141,7 +142,8 @@ class JointOperationRuntime:
             file='%05d_'%len(self.records)+name.replace('/','_')+'.gz'
             (self.directory/file).write_bytes(stored)
             self.records.append(dict(file=file,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),
-                encoding='gzip',stored_bytes=len(stored),stored_sha256=hashlib.sha256(stored).hexdigest()))
+                encoding='gzip',stored_bytes=len(stored),stored_sha256=hashlib.sha256(stored).hexdigest(),
+                monotonic_ns=boundary_monotonic_ns,written_monotonic_ns=time.monotonic_ns()))
             self.bytes+=len(stored)
             (self.directory/'manifest.json').write_text(json.dumps(dict(records=self.records,
                 bytes=self.bytes,phase=(self.pickup_view.phase if getattr(self,'pickup_view',None)

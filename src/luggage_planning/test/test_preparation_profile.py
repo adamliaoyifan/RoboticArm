@@ -120,8 +120,28 @@ def test_stage_timing_reports_returned_refusal_and_exception_without_interpretin
     assert timer.call('refusal', refusal) is False
     def failure():clock.now += .5;raise RuntimeError('expected fixture failure')
     with pytest.raises(RuntimeError):timer.call('failure', failure)
-    assert trace == [('timing', 'fixture', 'refusal', .25, 'completed'),
-                     ('timing', 'fixture', 'failure', .5, 'error')]
+    assert [row for row in trace if row[0]=='timing'] == [
+        ('timing', 'fixture', 'refusal', .25, 'completed'),
+        ('timing', 'fixture', 'failure', .5, 'error')]
+    assert [row for row in trace if row[0]=='timing_interval'] == [
+        ('timing_interval', 'fixture', 'refusal', 10., 10.25, 'completed', None),
+        ('timing_interval', 'fixture', 'failure', 10.25, 10.75, 'error', None)]
+
+
+def test_nested_stage_intervals_preserve_shared_clock_without_double_counting():
+    clock = SimpleNamespace(now=20.)
+    trace = []
+    timer = StageTimings('fixture', trace, clock=lambda:clock.now, unit='box3')
+    def inner():clock.now += 3
+    def outer():
+        clock.now += 1
+        timer.call('inner', inner)
+        clock.now += 2
+    timer.call('outer', outer)
+    intervals = {row[2]:row[3:5] for row in trace if row[0]=='timing_interval'}
+    assert intervals == {'inner':(21.,24.), 'outer':(20.,26.)}
+    assert max(end for _,end in intervals.values())-min(start for start,_ in intervals.values()) == 6
+    assert all(row[6]=='box3' for row in trace if row[0]=='timing_interval')
 
 
 def test_native_stage_timing_preserves_plan_bytes_and_deadlines():

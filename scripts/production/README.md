@@ -1,5 +1,30 @@
 # Production build and runtime boundary
 
+The offline three-box O diagnosis is `diagnose_packing.py --run RUN --output OUT
+--archive-dir /tmp/o-packing-source`. Source ROS Humble and the matching production
+install first. It verifies captured hashes, imports deterministic placement kernels
+from the run's source archive, reconstructs each original O lease, joins requests
+and plans to execution, and preserves candidate dispositions and native branch
+events. It never creates a ROS node or executes motion. `OUT` must be a separate
+evidence directory. Render figures with `PYTHONPATH=scripts/production python3 -m
+packing_diagnosis.render OUT`. Candidate replay is geometry evidence; unattempted
+placements have no native reachability verdict. The same-grasp floor sweep keeps
+the recorded enclosure, release gap and O margins and does not authorize new poses.
+
+New preparation traces retain the existing `timing` rows and add
+`timing_interval, scope, stage, begin_monotonic_s, end_monotonic_s, outcome, unit`.
+Execution manifests record `monotonic_ns` before serialization and
+`written_monotonic_ns` after payload writing. These share the host's monotonic
+clock with preparation boundary journals. Union intervals before reporting a
+total; duration rows nest and cannot be added across scopes. Execution stage
+JSON keeps its ROS timestamp. Historical runs without host boundary timestamps
+remain `not_evaluated` for exact wall-time attribution; ROS seconds are not wall
+seconds. Capture changes require rebuilding before a new frozen live experiment.
+
+The measured diagnosis and review gate are in
+`docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md` and
+`docs/plans/O_PACKING_DIAGNOSIS_20261117.md`.
+
 Build from ROS Humble with `scripts/production/build.sh`. It uses only
 `build-production/`, `install-production/` and `log-production/`; old prefixes are
 not modified. An existing evidence directory refuses overwrite; later rebuilds

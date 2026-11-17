@@ -52,5 +52,11 @@ class StageTimings:
             outcome = 'error'
             raise
         finally:
-            row = ('timing', self.scope, stage, max(0., self.clock()-began), outcome)
+            ended = self.clock()
+            row = ('timing', self.scope, stage, max(0., ended-began), outcome)
             self.trace.append(row if self.unit is None else row+(self.unit,))
+            # Preserve the duration row's wire shape. Absolute intervals let
+            # evidence consumers union nested/concurrent work on this host;
+            # adding durations would count the same preparation work twice.
+            self.trace.append(('timing_interval', self.scope, stage, began,
+                               ended, outcome, self.unit))

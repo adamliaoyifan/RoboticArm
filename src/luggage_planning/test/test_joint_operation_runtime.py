@@ -10,19 +10,23 @@ from luggage_planning.joint_operation.map_source import OperationMapSource, Oper
 from luggage_planning.planning_contract.attachment import ATTACHMENT_MAX_AGE_NS
 
 
-def test_runtime_archive_budget_counts_lossless_stored_bytes_and_preserves_raw_hash(tmp_path):
+def test_runtime_archive_budget_counts_lossless_stored_bytes_and_preserves_raw_hash(tmp_path,monkeypatch):
     import gzip,hashlib,threading
     runtime=JointOperationRuntime.__new__(JointOperationRuntime)
     runtime._record_lock=threading.RLock();runtime.directory=tmp_path
     runtime.records=[];runtime.bytes=0;runtime.evidence_limit=1000
     runtime.machine=SimpleNamespace(state='fixture',may_have_payload=False)
     runtime.owner=SimpleNamespace(motion_lock=threading.Lock())
+    ticks=iter((100,200,300))
+    monkeypatch.setattr('luggage_planning.joint_operation.runtime.time.monotonic_ns',lambda:next(ticks))
     raw=b'repeated exact frozen scene'*1000
     runtime.record('native_request',raw)
     row=runtime.records[0];stored=(tmp_path/row['file']).read_bytes()
     assert gzip.decompress(stored)==raw
     assert row['sha256']==hashlib.sha256(raw).hexdigest()
     assert row['stored_sha256']==hashlib.sha256(stored).hexdigest()
+    assert row['monotonic_ns']==100 and row['written_monotonic_ns']==200
+    assert json.loads((tmp_path/'manifest.json').read_text())['records'][0]==row
     assert runtime.bytes==row['stored_bytes']==len(stored)<runtime.evidence_limit<len(raw)
     runtime.evidence_limit=runtime.bytes
     with pytest.raises(ValueError,match='EVIDENCE_CAP'):runtime.record('next',b'next')
