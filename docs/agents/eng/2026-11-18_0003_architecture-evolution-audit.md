@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: ARCH-EVOLUTION-20261117
 - subtask: HISTORICAL-DEBT-AUDIT
 - base_revision: a068f91b708d31b329fe6110af6ae618242520af
 - started_at: 2026-11-17T23:45:58+08:00
-- completed_at: n/a
+- completed_at: 2026-11-18T00:07:59+08:00
 
 ## Summary
 
@@ -40,7 +40,8 @@ files separately; preserve source-established intent and unknowns.
 
 ## Result
 
-In progress; deletion safety in the running product remains not_evaluated.
+Pass at `51c1275aa2d2ce1be351499f1152a016ad81c612` for the audit artifact only.
+Deletion safety in the running product remains not_evaluated.
 
 ## Pointers
 

@@ -56,6 +56,23 @@
       ],
       "exit_code": 0,
       "log": "docs/status/evidence/architecture_evolution/20261117/staged_whitespace_final.log"
+    },
+    {
+      "argv": [
+        "bash",
+        "scripts/check_agent_contract.sh"
+      ],
+      "exit_code": 0,
+      "log": "docs/status/evidence/architecture_evolution/20261117/after_closure_contract.log"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": "docs/status/evidence/architecture_evolution/20261117/after_closure_whitespace.log"
     }
   ],
   "preserved_failures": 1

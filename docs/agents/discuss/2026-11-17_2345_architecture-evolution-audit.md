@@ -1,6 +1,6 @@
 # 2026-11-17 -- Architecture evolution and historical debt audit
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -31,3 +31,12 @@ Acceptance, scope, owner and offline checks are frozen in docs/plans/ARCHITECTUR
 - claimed_generation: 1
 - claimed_plan_revision: 0d20746413c64867d1cb1df294bf3f6c21b8ea63
 - claimed_dependencies: none
+## Result -- eng/codex -- 2026-11-18 00:07 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-18T00:07:59+08:00
+- revision: 51c1275aa2d2ce1be351499f1152a016ad81c612
+- tests: Audit integrity pass: 24 cases, 182 probes, 66 blobs, 34 diffs, 2519 frozen files; global contract and scoped whitespace exit 0; runtime removal not_evaluated
+- summary: Commit-backed architecture review delivered; three scoped private-helper removal candidates distinguished from active design, historical obligations and existing uncommitted retirement. No runtime change.
+- evidence: docs/status/reviews/ARCHITECTURE_EVOLUTION_AUDIT_20261117.md
+- evidence: docs/status/evidence/architecture_evolution/20261117/ledger.json
