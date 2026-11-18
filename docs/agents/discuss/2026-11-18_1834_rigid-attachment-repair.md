@@ -39,4 +39,3 @@ Implement the frozen plan, own verification and preserve unknown outcomes.
 - tests: 515 parents + 153 subtests pass; install264; native callback/delayed/negative controls pass
 - summary: Single injection plus native entity/joint reconciliation verified; full O/RGB-D integration pending. Historical transport cause unresolved.
 - evidence: docs/status/evidence/rigid_attachment_repair/20261118/verification.json
-
