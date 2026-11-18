@@ -1,0 +1,127 @@
+{
+  "scope": "read-only actual sensor bag coverage; no verdict overwrite",
+  "run": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0",
+  "failure_stage": {
+    "stage": "box3_prepare",
+    "begin": 5641413.378695111,
+    "outcome": "refused",
+    "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+    "elapsed_s": 298.6157163269818
+  },
+  "clock_bracket_host_gap_s": 0.009988327,
+  "failure_sim_bracket_ns": [
+    798710000000,
+    798720000000
+  ],
+  "minimum_pre_s": 10,
+  "minimum_post_s": 5,
+  "required_topics": [
+    "/camera/color/image_raw",
+    "/camera/depth/image_raw",
+    "/camera/depth/camera_info",
+    "/joint_states",
+    "/tf"
+  ],
+  "coverage_pass": false,
+  "insufficient": [
+    "/camera/color/image_raw",
+    "/camera/depth/image_raw",
+    "/camera/depth/camera_info",
+    "/joint_states",
+    "/tf"
+  ],
+  "topics": {
+    "/uld_occ_observer/receipts": {
+      "messages": 225,
+      "start_ns": 811639000000,
+      "end_ns": 826939000000,
+      "pre_failure_lower_bound_s": -12.929,
+      "post_failure_lower_bound_s": 28.219
+    },
+    "/luggage/preprocessed/camera/depth/image": {
+      "messages": 234,
+      "start_ns": 811567000000,
+      "end_ns": 826941000000,
+      "pre_failure_lower_bound_s": -12.857,
+      "post_failure_lower_bound_s": 28.221
+    },
+    "/camera/depth/camera_info": {
+      "messages": 233,
+      "start_ns": 811602000000,
+      "end_ns": 826914000000,
+      "pre_failure_lower_bound_s": -12.892,
+      "post_failure_lower_bound_s": 28.194
+    },
+    "/camera/depth/image_raw": {
+      "messages": 233,
+      "start_ns": 811626000000,
+      "end_ns": 826938000000,
+      "pre_failure_lower_bound_s": -12.916,
+      "post_failure_lower_bound_s": 28.218
+    },
+    "/tf": {
+      "messages": 309,
+      "start_ns": 811580000000,
+      "end_ns": 826980000000,
+      "pre_failure_lower_bound_s": -12.87,
+      "post_failure_lower_bound_s": 28.26
+    },
+    "/camera/color/image_raw": {
+      "messages": 233,
+      "start_ns": 811606000000,
+      "end_ns": 826918000000,
+      "pre_failure_lower_bound_s": -12.896,
+      "post_failure_lower_bound_s": 28.198
+    },
+    "/joint_states": {
+      "messages": 1542,
+      "start_ns": 811570000000,
+      "end_ns": 826980000000,
+      "pre_failure_lower_bound_s": -12.86,
+      "post_failure_lower_bound_s": 28.26
+    },
+    "/luggage/preprocessed/camera/depth/camera_info": {
+      "messages": 234,
+      "start_ns": 811567000000,
+      "end_ns": 826941000000,
+      "pre_failure_lower_bound_s": -12.857,
+      "post_failure_lower_bound_s": 28.221
+    },
+    "/luggage/observation/self_mask_status": {
+      "messages": 380,
+      "start_ns": 811603000000,
+      "end_ns": 826976000000,
+      "pre_failure_lower_bound_s": -12.893,
+      "post_failure_lower_bound_s": 28.256
+    },
+    "/luggage/suction_top_domain_v2": {
+      "messages": 37,
+      "start_ns": 811880000000,
+      "end_ns": 826688000000,
+      "pre_failure_lower_bound_s": -13.17,
+      "post_failure_lower_bound_s": 27.968
+    },
+    "/clock": {
+      "messages": 15413,
+      "start_ns": 811567000000,
+      "end_ns": 826979000000,
+      "pre_failure_lower_bound_s": -12.857,
+      "post_failure_lower_bound_s": 28.259
+    },
+    "/luggage/observation/status": {
+      "messages": 464,
+      "start_ns": 811567000000,
+      "end_ns": 826972000000,
+      "pre_failure_lower_bound_s": -12.857,
+      "post_failure_lower_bound_s": 28.252
+    },
+    "/luggage/preprocessed/camera/color/image": {
+      "messages": 229,
+      "start_ns": 811628000000,
+      "end_ns": 826941000000,
+      "pre_failure_lower_bound_s": -12.918,
+      "post_failure_lower_bound_s": 28.221
+    }
+  },
+  "analysis_sha256": "19f594685101ab0b19a563e5c3f9add3583ca9b1bc2634c4fe64640dbbf36172"
+}
