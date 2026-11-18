@@ -1,0 +1,14 @@
+{
+  "id": "Q-20261118-5",
+  "thread": "docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md",
+  "status": "queued_file_based",
+  "generation": 3,
+  "owner": "test/claude/glm-5.3",
+  "base_revision": "2d07d1b782b6e5df486cc7a45a6ff61575ac9d3f",
+  "plan_revision": "4381bea480f4f1006379e0a1119157f9e35fabad",
+  "dispatch_ready": true,
+  "execution_started": false,
+  "needs_gen2_owner_stop_ack": true,
+  "created_at": "2026-11-18T13:57:23.639387+08:00",
+  "allocation": "Locked max over ledger and OPEN; completed repair Q4 reserved; legacy notify allocator not used"
+}

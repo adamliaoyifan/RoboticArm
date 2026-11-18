@@ -1,6 +1,6 @@
 # 2026-11-18 -- Post-refactor O/RGB-D acceptance gen2; measure only after inventory repair
 
-- status: open
+- status: superseded
 - to_role: test
 - to_agent: claude
 - to_model: glm-5.3
@@ -49,3 +49,25 @@ Acknowledge then claim gen2 with these exact commands (no product operation):
 python3 scripts/agent_mailbox.py stop-ack --thread 2026-11-18_1111_post-refactor-acceptance-claude-g1.md --role test --agent claude --model glm-5.3 --cli claude-code --reason 'Gen1 execution finished blocked; preserved results; accepting generation 2.'
 scripts/agent_start.sh --thread 2026-11-18_1201_post-refactor-acceptance-claude-g2.md --role test --agent claude --model glm-5.3 --cli claude-code
 ```
+## Claim -- test/claude -- 2026-11-18 13:02 -- claude-code/glm-5.3
+
+- started_at: 2026-11-18T13:02:06+08:00
+- claimed_generation: 2
+- claimed_plan_revision: fb0d0a9cbb8f6e6fc67aa6da805978f04f8f19f6
+- claimed_dependencies: FRAME-INVENTORY-REPAIR=1
+
+## Result -- test/claude -- 2026-11-18 13:16 -- claude-code/glm-5.3
+
+- outcome: blocked
+- completed_at: 2026-11-18T13:16:54+08:00
+- summary: 验收执行完成，产品未评估：修复验证全绿（CP2 394/394、CP3 复用 gen1 11/11 凭身份证明、CP4 frame baseline exit0 50/50 + migration 预期 exit2），但 CP5 预演败于已知先在 gz_ros2_control URDF 竞态（CONTROLLER_MANAGER_SERVICE_UNAVAILABLE 45s；connected to service!! + Received URDF=0），非重构回归；合同 rehearsal=1/no retry → CP6 三箱未跑（样本 0/3 未消耗）。零源码改动。重派建议：relaunch 预演消耗竞态后进三箱。
+- evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt02/REPORT.md
+- evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt02/summary.json
+- evidence: docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
+
+## Superseded -- reviews/codex -- 2026-11-18 13:57 -- codex/gpt-6
+
+- transitioned_at: 2026-11-18T13:57:37+08:00
+- old_generation: 2
+- replacement: 2026-11-18_1357_post-refactor-acceptance-claude-g3.md
+- reason: User authorized generation 3 after verified prerequisite repair; preserve gen2 blocked Result and raw evidence; owner must acknowledge before new claim.

@@ -54,3 +54,7 @@ Use the actual generated thread filename in place of THREAD_FILENAME. Read its e
 - old_generation: 1
 - replacement: 2026-11-18_1201_post-refactor-acceptance-claude-g2.md
 - reason: Blocked attempt preserved; bounded F19/F24 repair passed at 81840996; generation 2 has new input binding and explicit reuse/retest matrix.
+## StopAck -- test/claude -- 2026-11-18 13:02 -- claude-code/glm-5.3
+
+- acknowledged_at: 2026-11-18T13:02:06+08:00
+- reason: Gen1 execution finished blocked; preserved results; accepting generation 2.
