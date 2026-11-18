@@ -1,0 +1,16 @@
+{
+  "records": [
+    {
+      "file": "invalid_input.json",
+      "bytes": 681,
+      "sha256": "67de6b404f81250370894c7d2cb8e63473625543197826d4e2c23245992a1a6c"
+    },
+    {
+      "file": "operator_config.json",
+      "bytes": 556,
+      "sha256": "d47c62a0f2106b2cb961f2680b6251ea4021b4f113f47bc2dd5b834df9af0f89"
+    }
+  ],
+  "replay_possible": true,
+  "association_samples": 0
+}

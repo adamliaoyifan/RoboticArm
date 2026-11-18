@@ -1,0 +1,53 @@
+{
+  "verified_at": "2026-11-18T13:47:13.200183+08:00",
+  "base_revision": "1f1cb2d406a4b3a98d6657da0fed6d37194b8387",
+  "source_script_files_before": 2629,
+  "existing_changed": [
+    "scripts/production/SIMULATION.md",
+    "scripts/production/README.md"
+  ],
+  "product_source_changed": false,
+  "new_tools": [
+    "scripts/production/rehearsal.py",
+    "scripts/production/test_rehearsal.py"
+  ],
+  "xml": {
+    "focused01": {
+      "parents": 76,
+      "failure_elements": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "coordinator02": {
+      "parents": 17,
+      "failure_elements": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "coordinator03": {
+      "parents": 18,
+      "failure_elements": 0,
+      "errors": 0,
+      "skips": 0
+    }
+  },
+  "final_coverage": "60 unaffected parent cases from focused01 plus 18 final coordinator parents from coordinator03; not a single 78-case run",
+  "official_commands": "official_commands.json",
+  "skill_command": [
+    "python3",
+    "/home/adamliao/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+    ".agents/skills/elfin-regression-closure"
+  ],
+  "skill_exit": 0,
+  "frame_controls_original_path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/frame_contracts/selftests-7sm2mfcb",
+  "cp2_frozen_expected_parents": 455,
+  "live_simulation_runs": 0,
+  "product_samples": 0,
+  "limits": "Synthetic producer controls do not prove Gazebo startup/capture/teardown or fix/exclude the vendor race",
+  "sha256": {
+    "scripts/production/rehearsal.py": "1b43023d067d19625d5e588c62828373a46aa4df01fb0e23744114a20f85a35c",
+    "scripts/production/test_rehearsal.py": "b13ee7732046b275bc5c109d074a73be915aff29ba2740a6a5d7bac2c97f05dc",
+    ".agents/skills/elfin-regression-closure/SKILL.md": "e419d70a3135131f5afa49550ecba87b08e27d6b7dd37df42e95fbc4292690e5"
+  },
+  "implementation_commit": "df5c4e5e1f3e130e240fddb122ac33cf645e2c88"
+}

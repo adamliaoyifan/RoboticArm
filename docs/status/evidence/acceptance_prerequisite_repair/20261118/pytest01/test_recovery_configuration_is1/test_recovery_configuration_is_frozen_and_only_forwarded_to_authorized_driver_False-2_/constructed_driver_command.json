@@ -1,0 +1,10 @@
+[
+  "ros2",
+  "run",
+  "luggage_gazebo",
+  "joint_operation_sim_driver.py",
+  "--run-dir",
+  "/run",
+  "--evidence",
+  "/evidence"
+]

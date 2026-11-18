@@ -1,0 +1,14 @@
+{
+  "mode": "baseline",
+  "baseline_pass": false,
+  "migration_ready": false,
+  "case_count": 0,
+  "failed_cases": [],
+  "errors": [
+    "ValueError: suite_version=1 and nonempty cases required"
+  ],
+  "interface_count": 0,
+  "pending_interfaces": [],
+  "runtime_execution": "not_evaluated",
+  "exit_code": 1
+}

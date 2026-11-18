@@ -1,0 +1,38 @@
+{
+  "outcome": "INCOMPLETE",
+  "reason": "SCORED_WORK_DETECTED",
+  "wall_time_s": 5.0,
+  "cleanup_time_s": 1.0,
+  "attempts": [
+    {
+      "command": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/scripts/production/simulation.py",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/evidence/attempt01",
+        "--semantic-deps",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/deps",
+        "--build-receipt",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/receipt.json",
+        "--profile-config",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/profile.yaml",
+        "--domain",
+        "7",
+        "--occupancy-backend",
+        "observer",
+        "--observation-sources",
+        "rgbd",
+        "--capture-suction-inputs"
+      ],
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest02/test_cli_refuses_unsafe_retry_4/evidence/attempt01",
+      "reason": "SCORED_WORK_DETECTED",
+      "exit_code": 1,
+      "elapsed_s": 0.03144524525851011
+    }
+  ],
+  "scored_units": null,
+  "elapsed_s": 0.03250234108418226,
+  "attempt_count": 1,
+  "ready_count": 0,
+  "failed_attempt_count": 1
+}
