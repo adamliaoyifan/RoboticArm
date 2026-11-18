@@ -114,3 +114,26 @@ thread and stop record before classifying it or launching again. The GEN5
 reference-capture engineering stop was wrongly called a harness signal leak;
 its attempted restart was rejected before node creation. Preserve the original
 observation, append the correction, and honor the frozen no-retry scope.
+
+
+For sparse or event-driven streams, establish stage applicability before imposing
+minimum samples. GEN6 seed1 never reached execution and the contact sensor only
+publishes on contact: zero events could not measure collision freedom and was
+not evidence of transport loss. Require independent complete stage journals and
+consistent raw empty-byte identity before a narrowly scoped `not_evaluated`.
+Never let that classification waive pose, owner, cadence or execution obligations.
+Keep recorder identity/raw exit separate from the new consumer rejudgment.
+
+Bind diagnostic parameters to effective run receipts and archived configuration,
+not similarly named defaults. The packing diagnostic's .05/.05 margins disagreed
+with recorded .02/0, and the native URDF gain patch could have silently activated
+.8 instead of effective .1. Test actual CLI failure on missing/unarchived inputs
+and vary renderer inputs to prove captions follow the measurement. These repairs
+must not change product margins or controller gains.
+
+A prose STOP did not prevent GEN6's next launch; a second actor then interrupted
+owned cleanup. Use the qualified `qualification_campaign.py` owner and matching
+atomic control file for future serial cases. Only that owner signals its child,
+at most once; original terminal outputs forbid restart. Control-file and repeated
+cancellation CLI tests exercise the boundary. They do not prove product reliability.
+Case/control evidence: `docs/status/evidence/final_qualification/20261119/evidence_repair/`.

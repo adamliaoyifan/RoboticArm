@@ -11,6 +11,33 @@ import json
 from pathlib import Path
 
 
+def stopped_before_execution(run, driver):
+    """Prove stage applicability from independent driver and execution journals.
+
+    A sparse contact sensor need not publish while the pickup body is static.
+    Missing driver evidence or any sign of an execution prevents this exception.
+    This says nothing about collision freedom or an attempted route's legality.
+    """
+    stages = driver.get('stages')
+    records = driver.get('records')
+    if (driver.get('capture_complete') is not True
+            or driver.get('outcome') != 'INCOMPLETE'
+            or driver.get('completed_boxes') != []
+            or not isinstance(stages, list) or not isinstance(records, list)):
+        return False
+    if (not all(isinstance(row, dict) and isinstance(row.get('stage'), str) for row in stages)
+            or not all(isinstance(row, dict) and isinstance(row.get('file'), str) for row in records)):
+        return False
+    refused_prepare = any(row.get('stage', '').endswith('_prepare')
+                          and row.get('outcome') == 'refused' for row in stages)
+    if not refused_prepare or any(row.get('stage', '').endswith('_execute') for row in stages):
+        return False
+    if any('_execute_goal.' in row.get('file', '')
+           or '_physics_release_report.' in row.get('file', '') for row in records):
+        return False
+    return not any((run/'runtime/execution').glob('*'))
+
+
 def audit_reference(run, process_exit_code):
     run=Path(run).resolve()
     if run.name=='manifest.json' and run.is_file():run=run.parent
@@ -19,22 +46,46 @@ def audit_reference(run, process_exit_code):
         reasons=reasons,completed_boxes=joined,checked_raw_files=0)
     try:
         summary=json.loads((root/'summary.json').read_text())
-        if process_exit_code!=0:reasons.append('REFERENCE_PROCESS_EXIT')
+        driver=json.loads((run/'driver/manifest.json').read_text())
+        # v2's exit1/capture=false also encodes an unmet contact minimum sample.
+        # Reclassify only that exact, owner-stopped pre-execution outcome. Keep
+        # its raw exit and flags; every pose/interval/hash obligation still runs.
+        tail=summary.get('tail_record') or {}
+        empty_before_execution = (
+            summary.get('schema') == 'reference-capture-v2'
+            and process_exit_code == 1 and summary.get('capture_complete') is False
+            and summary.get('finished') is True and summary.get('requested_stop') is True
+            and summary.get('error') == ''
+            and type(summary.get('messages')) is int and summary['messages'] == 0
+            and type(summary.get('received_bytes')) is int and summary['received_bytes'] == 0
+            and summary.get('pairs') == []
+            and type(tail.get('bytes')) is int and tail['bytes'] == 0
+            and stopped_before_execution(run, driver))
+        result.update(process_exit_code=process_exit_code,
+            reported_capture_complete=summary.get('capture_complete'),
+            contact_evidence=dict(status='not_evaluated' if empty_before_execution else
+                ('observed' if summary.get('messages') else 'missing'),
+                reason='execution_stage_not_reached' if empty_before_execution else '',
+                minimum_messages=1, observed_messages=summary.get('messages'),
+                proves_collision_freedom=False))
+        if empty_before_execution:
+            result['process_exit_classification']='v2_empty_contact_minimum_sample_before_execution'
+        if process_exit_code!=0 and not empty_before_execution:reasons.append('REFERENCE_PROCESS_EXIT')
         if summary.get('schema')!='reference-capture-v2':reasons.append('REFERENCE_SCHEMA')
         if not summary.get('finished') or not summary.get('requested_stop'):
             reasons.append('REFERENCE_OWNER_STOP_MISSING')
         if summary.get('error'):reasons.append('REFERENCE_CAPTURE_ERROR:'+str(summary['error']))
-        if not summary.get('capture_complete'):reasons.append('REFERENCE_CAPTURE_INCOMPLETE')
-        if not summary.get('messages'):reasons.append('REFERENCE_CONTACT_STREAM_EMPTY')
+        if not summary.get('capture_complete') and not empty_before_execution:reasons.append('REFERENCE_CAPTURE_INCOMPLETE')
+        if not summary.get('messages') and not empty_before_execution:reasons.append('REFERENCE_CONTACT_STREAM_EMPTY')
         samples=summary.get('pose_samples',[])
         if not samples:reasons.append('REFERENCE_POSES_EMPTY')
-        def verify(name, digest, size=None):
+        def verify(name, digest, size=None, *, allow_empty=False):
             path=(root/name).resolve()
             if not path.is_relative_to(root.resolve()):raise ValueError('REFERENCE_PATH_ESCAPE')
             try:raw=gzip.decompress(path.read_bytes())
             except (OSError,EOFError):
                 reasons.append('REFERENCE_RAW_MISSING_OR_INVALID:'+name);return
-            if not raw or hashlib.sha256(raw).hexdigest()!=digest or (size is not None and len(raw)!=size):
+            if (not raw and not allow_empty) or hashlib.sha256(raw).hexdigest()!=digest or (size is not None and len(raw)!=size):
                 reasons.append('REFERENCE_RAW_IDENTITY:'+name)
             result['checked_raw_files']+=1
         for row in samples:
@@ -42,7 +93,7 @@ def audit_reference(run, process_exit_code):
             verify(row['file'],row['sha256'],row.get('bytes'))
         for row in summary.get('pairs',[]):verify(row['example'],row['example_sha256'])
         tail=summary.get('tail_record')
-        if tail:verify(tail['file'],tail['sha256'],tail['bytes'])
+        if tail:verify(tail['file'],tail['sha256'],tail['bytes'],allow_empty=empty_before_execution)
         else:reasons.append('REFERENCE_CONTACT_TAIL_MISSING')
         owner=json.loads((run/'manifest.json').read_text())
         driver_stages=[r for r in owner['stages'] if r['stage']=='driver']
@@ -60,7 +111,6 @@ def audit_reference(run, process_exit_code):
                 brackets=[max([t for t in times if t<=start],default=start),*within,end]
                 if not any(t<=start for t in times) or max(b-a for a,b in zip(brackets,brackets[1:]))>14*10**9:
                     reasons.append('REFERENCE_POSE_CADENCE_GAP')
-        driver=json.loads((run/'driver/manifest.json').read_text())
         for box in driver.get('completed_boxes',[]):
             digest=box['plan_digest']
             matches=list((run/'runtime/execution').glob('*_'+digest[:16]))

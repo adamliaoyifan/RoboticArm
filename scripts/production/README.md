@@ -24,16 +24,23 @@ For the approved balanced workload use `freeze_capacity_workload.py --count 30
 --balanced-ids inch20 carryon inch28 standard large --seed 0` (then seeds1,2).
 This changes generator inputs only. Frozen future order is not planner input.
 
-The offline three-box O diagnosis is `diagnose_packing.py --run RUN --output OUT
---archive-dir /tmp/o-packing-source`. Source ROS Humble and the matching production
-install first. It verifies captured hashes, imports deterministic placement kernels
-from the run's source archive, reconstructs each original O lease, joins requests
-and plans to execution, and preserves candidate dispositions and native branch
-events. It never creates a ROS node or executes motion. `OUT` must be a separate
-evidence directory. Render figures with `PYTHONPATH=scripts/production python3 -m
-packing_diagnosis.render OUT`. Candidate replay is geometry evidence; unattempted
-placements have no native reachability verdict. The same-grasp floor sweep keeps
-the recorded enclosure, release gap and O margins and does not authorize new poses.
+The offline three-box O diagnosis is `scripts/production/run.sh python3
+scripts/production/diagnose_packing.py --run RUN --output NEW_OUT --archive-dir
+NEW_ARCHIVE --result-json NEW_RESULT --render`. It imports kernels only from
+this run's verified source archive, requires its effective XY/Z collision policy
+from `runtime/launch.json`, and resolves scene/attachment configuration through
+the recorded package shares into that archive. Missing inputs yield a named
+`not_evaluated` result; today's defaults are never substituted. Recorded release
+gaps must agree with the archived kernel. It checks candidate prefixes, pool
+cardinality and adopted poses for three successful units, without creating a
+ROS node or executing motion. This scoped diagnostic pass is not product
+acceptance. All output paths must be fresh and separate from the raw run.
+
+`--render` writes overlays and `render_metadata.json` using each case's actual
+map epoch, recorded clearance and measured unassigned driver time. Candidate
+replay is geometry evidence; unattempted placements have no native reachability
+verdict. The same-grasp floor sweep keeps the recorded enclosure, release gap
+and O margins and does not authorize new poses.
 
 New preparation traces retain the existing `timing` rows and add
 `timing_interval, scope, stage, begin_monotonic_s, end_monotonic_s, outcome, unit`.

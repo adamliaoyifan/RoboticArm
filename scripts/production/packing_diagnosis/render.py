@@ -9,7 +9,7 @@ from matplotlib.patches import Polygon, Rectangle
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from .evidence import read_json
+from .evidence import read_json, write_json
 
 
 def outline(ax, corners, axes, color, label, linestyle='-'):
@@ -22,6 +22,8 @@ def outline(ax, corners, axes, color, label, linestyle='-'):
 def render(output):
     output = Path(output)
     statistics = read_json(output / 'statistics.json')
+    policy = statistics['collision_policy']
+    annotations = []
     for case in statistics['cases']:
         index = case['index']
         admissions = read_json(output / f'box{index}_admissions.json')
@@ -76,10 +78,13 @@ def render(output):
                 title=f'O voxel slice at container Y={origin[1]+(iy+.5)*resolution:.3f} m')
             top.legend(fontsize=7,loc='upper left')
             side.legend(fontsize=7,loc='upper left')
-        fig.suptitle(f'Box {index} | O epoch 2, revision {case["map_revision"]} | all coordinates container absolute\n'
+        caption = (f'Box {index} | O epoch {case["map_epoch"]}, revision {case["map_revision"]} | all coordinates container absolute\n'
             'Green: O free (includes declared empty); orange: occupied; grey: unknown/inactive. '
             'Blue poses are predictions from measured geometry, not observed placement.\n'
-            'Release enclosure shown before the separate 0.05 m occupied-obstacle margin; no robot-route claim.',fontsize=11)
+            f'Release enclosure shown before separate occupied-obstacle margins: XY={policy["collision_margin_m"]:.3f} m, '
+            f'Z={policy["vertical_collision_margin_m"]:.3f} m; no robot-route claim.')
+        fig.suptitle(caption,fontsize=11)
+        annotations.append(dict(box=index,map_epoch=case['map_epoch'],caption=caption))
         fig.savefig(output/f'box{index}.png',dpi=150)
         plt.close(fig)
     fig, axes=plt.subplots(3,1,figsize=(12,9),constrained_layout=True)
@@ -101,11 +106,15 @@ def render(output):
         color='#d87745' if 'execute' in stage['stage'] else '#3979ac' if 'prepare' in stage['stage'] else '#8b9f8c'
         ax.barh(i,stage['elapsed_s'],left=stage['begin']-start,color=color)
         ax.text(stage['begin']-start+stage['elapsed_s']+.8,i,f'{stage["elapsed_s"]:.2f}s',va='center',fontsize=8)
+    unassigned=statistics['timing_reconciliation']['driver_unassigned_s']
+    timeline_caption=f'Recorded driver intervals; {unassigned:.3f} s outside named stages'
     ax.set(yticks=range(len(stages)),yticklabels=[s['stage'] for s in stages],
-           xlabel='host monotonic seconds since driver readiness',title='Recorded driver intervals; 3.782 s outside named stages')
+           xlabel='host monotonic seconds since driver readiness',title=timeline_caption)
     ax.invert_yaxis();ax.grid(axis='x',alpha=.2)
     fig.savefig(output/'wall_timeline.png',dpi=150)
     plt.close(fig)
+    write_json(output/'render_metadata.json',dict(case_annotations=annotations,
+        collision_policy=policy,driver_unassigned_s=unassigned,timeline_caption=timeline_caption))
 
 
 if __name__=='__main__':

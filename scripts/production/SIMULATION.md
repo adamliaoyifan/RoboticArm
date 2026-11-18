@@ -179,7 +179,7 @@ evictions are explicit. These bounds do not change product policy.
 Before scoring, require the recorder's first actual pose. During the driver,
 unexpected recorder exit stops capture; final teardown consumes the official
 `reference_capture_audit.py --run RUN --process-exit-code CODE --output NEW_JSON`
-verdict. Require owner-requested shutdown, error-free/nonempty stream, original
+verdict. Require owner-requested shutdown, error-free stream, original
 pose/contact hashes, driver interval/cadence coverage and a post-release-stage
 pose for each independently enumerated completed plan. Pose cadence allowance14s
 comes from10s sampling +3s query +1s phase polling. Execution directory joins
@@ -192,3 +192,34 @@ discovery node. A missing or negative response stays an evidence failure even
 if a partial bag exists. Startup and snapshot teardown retain separate outcomes.
 Unavailable acquisition handoffs dump the requested key, live-joint availability,
 bounded history keys and the last explicit invalidation cause before refusal.
+
+
+The v2 recorder can return exit1/capture=false when no contact event was
+published before an independently proven first-prepare refusal. The audit
+retains those raw flags and requires a complete driver journal, zero completions,
+no execute goal/stage/directory, consistent zero counters and a verified empty
+tail before classifying contacts `not_evaluated` (actual0/minimum1). All pose,
+owner, interval and cadence obligations still apply. Any execution evidence or
+other recorder error prevents the exception. Silence never proves collision
+freedom. Write a separate rejudgment; preserve the original verdict.
+
+For multi-case qualification, freeze one `qualification-campaign-v1` JSON with
+`campaign_id`, nonempty absolute `frozen_files` SHA-256 map and ordered `cases`.
+Each case declares `id`, fresh absolute `evidence`, exact `argv` with that one
+`--evidence` argument, and positive `timeout_s`. Invoke one owner:
+
+```
+python3 scripts/production/qualification_campaign.py --contract FROZEN.json \
+  --control CONTROL.json --output FRESH_OWNER --result-json FRESH_RESULT.json
+```
+
+The separate control file is `{"campaign_id":"the-frozen-id","state":"run"}`.
+To stop, atomically replace it with matching `state=stop` and a reason. Missing,
+malformed or mismatched control refuses launch. Only this owner signals its
+exact child PID, at most once, then allows180s for owned cleanup. Repeated stop
+notifications cannot send another interrupt into teardown. Do not additionally
+signal the simulator or start a sibling simulation. The owner hashes inputs
+before/after each case and preserves original logs, partial manifests and exits.
+Its terminal output prevents reinvocation. Capture/execution/unknown failures
+stop the list; qualified bounded search/observation stops may finish a sequence.
+Owner PASS means the declared list finished, not that a ULD is physically full.

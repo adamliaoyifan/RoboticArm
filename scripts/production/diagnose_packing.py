@@ -6,16 +6,21 @@ from datetime import datetime
 import json
 import sys
 from pathlib import Path
+import traceback
 
 from packing_diagnosis.evidence import (
     boundary_rows, driver_message, execution_json, raw_record, read_json,
     reconstruct_map, sha256, split_requests, unpack_source, write_json,
     interval_union, native_events,
 )
+from packing_diagnosis.recorded_parameters import DiagnosticInputError, collision_policy
 
 
 def analyze(run, output, archive, workspace):
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=False)
+    policy = collision_policy(run)
+    if not (run/'runtime_sources.tar.gz').is_file():
+        raise DiagnosticInputError('RECORDED_SOURCE_ARCHIVE_MISSING')
     binding = unpack_source(run, archive, workspace)
     write_json(output / 'source_binding.json', binding)
     from packing_diagnosis.replay import (replay_pool, trajectory_summary, counts_by_class,
@@ -49,7 +54,7 @@ def analyze(run, output, archive, workspace):
             states=np.frombuffer(snapshot.volume.states,dtype=np.uint8).reshape(tuple(reversed(snapshot.volume.dimensions_xyz))),
             active=np.asarray(snapshot.volume.active,dtype=bool).reshape(tuple(reversed(snapshot.volume.dimensions_xyz))),
             origin_container=snapshot.volume.origin_container, resolution_m=snapshot.volume.resolution_m)
-        replay = replay_pool(run, rows, request, plan, snapshot, archive)
+        replay = replay_pool(run, rows, request, plan, snapshot, archive, policy=policy)
         trace = json.loads(response.trace_json)
         write_json(output / f'box{index}_trace.json', trace)
         attempts = [row for row in trace if row[0] == 'placement_attempt']
@@ -82,7 +87,7 @@ def analyze(run, output, archive, workspace):
         assert normal == (1., 0., 0.), 'this diagnostic profile expects the recorded X opening'
         maximum_depth = hull['length']/2 - point[0]
         candidates = replay['candidates']
-        floor_sweep = reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot)
+        floor_sweep = reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot, policy=policy)
         write_json(output / f'box{index}_floor_same_grasp.json', floor_sweep)
         priority_rank = {identity:i+1 for i, identity in enumerate(pool_ids)}
         candidate_rows = []
@@ -136,7 +141,8 @@ def analyze(run, output, archive, workspace):
         case = dict(index=index, request_id=request.request_id, task_mode=request.placement_task_mode,
             candidate_limit=request.candidate_limit, budget_s=request.budget_s,
             plan_digest=plan.plan_digest, selected_candidate_id=plan.candidate_id,
-            map_revision=snapshot.source.map_revision, issued_plan_map_revision=plan.map_revision,
+            map_revision=snapshot.source.map_revision, map_epoch=str(snapshot.source.epoch),
+            issued_plan_map_revision=plan.map_revision,
             execution_final_map_revision=result.result.final_map_source.map_revision,
             geometry_hash=plan.geometry_hash, model_sha256=plan.model_sha256,
             measured_dimensions_wdh=dimensions, pool_count=len(pool_ids), attempted_count=len(actual_ids),
@@ -167,7 +173,7 @@ def analyze(run, output, archive, workspace):
     driver_elapsed = next(s['elapsed_s'] for s in manifest['stages'] if s['stage']=='driver')
     driver_covered = interval_union((s['begin'],s['begin']+s['elapsed_s']) for s in driver['stages'])
     outer_covered = interval_union((s['begin'],s['begin']+s['elapsed_s']) for s in manifest['stages'])
-    result = dict(schema='o_packing_diagnosis_v1', run=str(run.relative_to(workspace)),
+    result = dict(schema='o_packing_diagnosis_v1', run=str(run), collision_policy=policy,
         original_revision=manifest['revision'], original_dirty_count=len(manifest['dirty']),
         archive_sha256=sha256((run / 'runtime_sources.tar.gz').read_bytes()),
         input_profile_sha256=sha256((run / 'input_profile.yaml').read_bytes()),
@@ -181,7 +187,7 @@ def analyze(run, output, archive, workspace):
             note='Driver and readiness intervals share host monotonic time. Execution ROS intervals are separate; no assumed wall/ROS conversion.'),
         capture_complete_for_diagnosis=False,
         limitations=['Replay is deterministic nominal generation, not a recovered motion history.',
-            'Execution records have ROS stamps but no host-monotonic boundary timestamps.',
+            'Execution accounting here uses ROS stamps; use timing_report.py for captured host/RTF intervals.',
             'Unattempted poses have no native reachability verdict.'])
     write_json(output / 'statistics.json', result)
     dependencies=[]
@@ -208,12 +214,39 @@ def main():
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--archive-dir', type=Path, required=True)
+    parser.add_argument('--result-json', type=Path)
+    parser.add_argument('--render', action='store_true', help='Render overlays using this analysis metadata')
     args = parser.parse_args()
     workspace = Path(__file__).resolve().parents[2]
-    if args.output.resolve().is_relative_to(args.run.resolve()):
-        parser.error('output must be separate from the original run')
-    analyze(args.run.resolve(), args.output.resolve(), args.archive_dir.resolve(), workspace)
+    run=args.run.resolve()
+    if run.is_file() and run.name=='manifest.json':run=run.parent
+    for path in (args.output,args.archive_dir,args.result_json):
+        if path is None:continue
+        if path.resolve().is_relative_to(run):
+            parser.error('outputs must be separate from the original run')
+        if path.exists():parser.error('output already exists: '+str(path))
+    payload=dict(verdict='not_evaluated',scope='offline_three_box_deterministic_replay',
+        run=str(run),reason='',matched_cases=0)
+    try:
+        result=analyze(run, args.output.resolve(), args.archive_dir.resolve(), workspace)
+        if args.render:
+            from packing_diagnosis.render import render
+            render(args.output.resolve())
+        payload.update(verdict='pass',reason='RECORDED_CANDIDATE_PREFIXES_MATCH',
+            matched_cases=len(result['cases']))
+        code=0
+    except DiagnosticInputError as error:
+        payload.update(reason=error.reason,detail=str(error));code=2
+    except Exception as error:
+        payload.update(reason='DIAGNOSTIC_REPLAY_FAILED',detail=type(error).__name__+': '+str(error))
+        traceback.print_exc();code=1
+    if args.result_json:
+        args.result_json.parent.mkdir(parents=True,exist_ok=True)
+        with args.result_json.open('x') as stream:
+            json.dump(payload,stream,indent=2);stream.write('\n')
+    print(json.dumps(payload))
+    return code
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

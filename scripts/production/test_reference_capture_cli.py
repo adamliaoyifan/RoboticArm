@@ -42,6 +42,66 @@ def reference_run(folder):
     return v
 
 
+@pytest.mark.parametrize('damage,reason', [
+    ('healthy', None), ('execute_goal', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('execution_directory', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('execute_stage', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('completed', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('driver_incomplete', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('driver_missing', 'REFERENCE_AUDIT_INPUT'),
+    ('driver_records_missing', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('pose_missing', 'REFERENCE_RAW_MISSING_OR_INVALID'),
+    ('pose_changed', 'REFERENCE_RAW_IDENTITY'),
+    ('cadence', 'REFERENCE_POSE_CADENCE_GAP'),
+    ('short', 'REFERENCE_OWNER_INTERVAL_SHORT'),
+    ('owner_stop', 'REFERENCE_OWNER_STOP_MISSING'),
+    ('capture_error', 'REFERENCE_CAPTURE_ERROR'),
+    ('counter', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('bool_counter', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('tail_missing', 'REFERENCE_RAW_MISSING_OR_INVALID'),
+    ('tail_changed', 'REFERENCE_RAW_IDENTITY'),
+    ('unexpected_exit', 'REFERENCE_PROCESS_EXIT'),
+])
+def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, damage, reason):
+    run=tmp_path/'run';value=reference_run(run);root=run/'reference'
+    for directory in (run/'runtime/execution').iterdir():directory.rmdir()
+    driver=dict(capture_complete=True, outcome='INCOMPLETE', completed_boxes=[], records=[],
+        stages=[dict(stage='box1_prepare',outcome='refused',reason='PREPARE:SEARCH_INCOMPLETE')])
+    value.update(capture_complete=False,messages=0,received_bytes=0)
+    value['tail_record'].update(bytes=0,sha256=hashlib.sha256(b'').hexdigest())
+    (root/'tail.txt.gz').write_bytes(gzip.compress(b''))
+    if damage=='execute_goal':driver['records'].append(dict(file='000_execute_goal.cdr'))
+    elif damage=='execution_directory':(run/'runtime/execution/started').mkdir()
+    elif damage=='execute_stage':driver['stages'].append(dict(stage='box1_execute',outcome='running'))
+    elif damage=='completed':driver['completed_boxes']=[dict(index=1,plan_digest='a'*64)]
+    elif damage=='driver_incomplete':driver['capture_complete']=False
+    elif damage=='driver_records_missing':del driver['records']
+    elif damage=='pose_missing':(root/'0_pose.txt.gz').unlink()
+    elif damage=='pose_changed':(root/'0_pose.txt.gz').write_bytes(gzip.compress(b'changed'))
+    elif damage=='cadence':value['pose_samples']=value['pose_samples'][:1]
+    elif damage=='short':value['updated_monotonic_ns']=int(110e9)
+    elif damage=='owner_stop':value['requested_stop']=False
+    elif damage=='capture_error':value['error']='RuntimeError:CONTACT_STREAM_EXIT'
+    elif damage=='counter':value['received_bytes']=1
+    elif damage=='bool_counter':value['messages']=False
+    elif damage=='tail_missing':(root/'tail.txt.gz').unlink()
+    elif damage=='tail_changed':(root/'tail.txt.gz').write_bytes(gzip.compress(b'changed'))
+    (run/'driver/manifest.json').write_text(json.dumps(driver))
+    if damage=='driver_missing':(run/'driver/manifest.json').unlink()
+    (root/'summary.json').write_text(json.dumps(value))
+    process,report=run_audit(run,tmp_path/'audit.json',2 if damage=='unexpected_exit' else 1)
+    (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=process.args,
+        exit_code=process.returncode,stdout=process.stdout,stderr=process.stderr)))
+    assert process.returncode==(0 if damage=='healthy' else 1),process.stderr
+    assert report['verdict']==('PASS' if damage=='healthy' else 'INCOMPLETE')
+    if reason:assert any(reason in item for item in report['reasons'])
+    else:
+        assert report['contact_evidence']==dict(status='not_evaluated',
+            reason='execution_stage_not_reached',minimum_messages=1,
+            observed_messages=0,proves_collision_freedom=False)
+        assert report['process_exit_code']==1 and report['reported_capture_complete'] is False
+
+
 @pytest.mark.parametrize('damage,reason',[
     ('healthy',None),('exit','REFERENCE_PROCESS_EXIT'),('deadline','REFERENCE_CAPTURE_ERROR'),
     ('early','REFERENCE_OWNER_STOP_MISSING'),('missing','REFERENCE_RAW_MISSING_OR_INVALID'),

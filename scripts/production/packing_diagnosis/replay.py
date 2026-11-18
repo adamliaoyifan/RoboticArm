@@ -10,9 +10,10 @@ from types import SimpleNamespace
 import numpy as np
 
 from .evidence import boundary_message
+from .recorded_parameters import archived_configuration, checked_release_gap
 
 
-def replay_pool(run, rows, request, plan, snapshot, archive):
+def replay_pool(run, rows, request, plan, snapshot, archive, *, policy):
     from luggage_msgs.msg import SuctionTopDomainV2
     from moveit_msgs.srv import GetPlanningScene
     from luggage_perception.ros_suction_domain import domain_from_message
@@ -33,7 +34,8 @@ def replay_pool(run, rows, request, plan, snapshot, archive):
     from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
     from luggage_description.scene_mesh_utils import container_model_name
     from scipy.spatial.transform import Rotation
-    scene = load_scene_tf_config(archive / 'src/luggage_description/config/scene_tf_deploy_update.yaml')
+    scene = load_scene_tf_config(archived_configuration(run, archive,
+        package='luggage_description', parameter='scene_tf_config'))
     xyz, rpy = world_transform(scene, 'container_link')
     world_container = Transform(xyz, tuple(Rotation.from_euler('xyz', rpy).as_quat()))
     container = next(obj for obj in baseline.world.collision_objects if obj.id == container_model_name(scene))
@@ -43,10 +45,14 @@ def replay_pool(run, rows, request, plan, snapshot, archive):
     actual = transform(container.pose).compose(transform(container.mesh_poses[0]))
     assert np.allclose(actual.translation, xyz, atol=1e-9)
     assert abs(np.dot(actual.quaternion_xyzw, world_container.quaternion_xyzw)) > 1 - 1e-12
-    limits = load_attachment_geometry_policy(archive / 'src/luggage_planning/config/attachment_geometry.yaml')
-    # These are the frozen launch's explicit defaults, checked in source_binding.
+    limits = load_attachment_geometry_policy(archived_configuration(run, archive,
+        package='luggage_planning', parameter='attachment_geometry_config',
+        default='config/attachment_geometry.yaml'))
     from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
-    owner = SimpleNamespace(limits=limits, margin=.05, vertical_margin=.05, slot_limit=256,
+    # Reproduce the request's observable preferred-prefix bound. Any differing
+    # effective producer cap must still pass the actual prefix/cardinality check.
+    owner = SimpleNamespace(limits=limits, margin=policy['collision_margin_m'],
+                            vertical_margin=policy['vertical_collision_margin_m'], slot_limit=request.candidate_limit,
                             pickup_id=BOX_OBJECT_ID)
     private = build_private_snapshot(snapshot.surface, baseline, plan.model_sha256,
         world_container, collision_margin_m=owner.margin, volume=snapshot.volume,
@@ -66,7 +72,7 @@ def replay_pool(run, rows, request, plan, snapshot, archive):
                 domain=domain, world_container=world_container, surface=surface, limits=limits)
 
 
-def reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot):
+def reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot, *, policy):
     """Recover each attempted enclosure from its recorded measured contact."""
     from luggage_msgs.srv import EvaluateFrozenSuctionV2
     from luggage_planning.placement_prior.contracts import Transform
@@ -76,6 +82,8 @@ def reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot):
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
     from luggage_description.payload_geometry.transport import geometry_from_message
+    from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M
+    release_gap = checked_release_gap(admissions, PLACE_RELEASE_GAP_M)
     domain = replay['domain']
     pick_box = Transform(domain.box_xyz_world, domain.box_quaternion_xyzw)
     geometries = {}
@@ -114,7 +122,9 @@ def reconstruct_envelopes(run, rows, replay, admissions, plan, snapshot):
     geometry = geometry_from_message(plan.predicted_attachment)
     predicate = SelectedPoseAdmission(replay['surface'], domain.box_wdh,
         volume_verifier=KnownFreeVolume(evidence_from_volume(snapshot.volume)),
-        geometry=placement_geometry(geometry), release_gap_m=.05, obstacle_margin_xyz=(.05,.05,.05))
+        geometry=placement_geometry(geometry), release_gap_m=release_gap,
+        obstacle_margin_xyz=(policy['collision_margin_m'], policy['collision_margin_m'],
+                             policy['vertical_collision_margin_m']))
     floor_sweep = []
     for candidate in replay['candidates']:
         if candidate['feasible'] and abs(candidate['support_layer_z']) < 1e-8:
