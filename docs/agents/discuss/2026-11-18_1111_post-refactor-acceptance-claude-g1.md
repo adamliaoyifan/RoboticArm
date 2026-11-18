@@ -31,4 +31,3 @@ Use the actual generated thread filename in place of THREAD_FILENAME. Read its e
 ## Open
 
 - 按冻结计划执行 CP0-CP7 重构后验收；只记录指标、证据及可疑错误，禁止修改源码/测试/配置/阈值，失败停下留证。
-
