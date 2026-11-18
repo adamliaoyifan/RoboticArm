@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: POST-REFACTOR-ACCEPTANCE-20261118
 - subtask: FINAL-QUALIFICATION-REPAIR
 - base_revision: bf187624d7ab5ce5ab64c765e9ef27928063687f
 - started_at: 2026-11-19T00:07:27+08:00
-- completed_at: n/a
+- completed_at: 2026-11-19T01:09:12+08:00
 
 ## Summary
 
@@ -25,7 +25,7 @@ Implement the approved qualification prerequisite plan, preserve original dirty 
 
 ## Result
 
-Engineering scoped gates passed; final commit/frozen dispatch pending. Frame runtime adoption27 remains not_evaluated; whole-project migration is incomplete.
+Engineering scoped gates passed; repair3866a2f7 and evidence/preventionecf5dad0 committed; build06 and273-check installation pass. Frame runtime adoption27 remains not_evaluated; whole-project migration is incomplete.
 
 ## Pointers
 
