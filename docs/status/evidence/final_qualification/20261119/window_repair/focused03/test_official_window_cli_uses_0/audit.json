@@ -1,0 +1,69 @@
+{
+  "schema": "failure-window-v1",
+  "scope": "failure sensor window only",
+  "verdict": "PASS",
+  "reasons": [],
+  "topics": {
+    "/camera/color/image_raw": {
+      "unique_timestamps": 180,
+      "start_ns": 89000000000,
+      "end_ns": 106900000000,
+      "pre_failure_lower_bound_s": 11.0,
+      "post_failure_lower_bound_s": 6.88,
+      "maximum_window_gap_s": 0.1
+    },
+    "/camera/depth/image_raw": {
+      "unique_timestamps": 180,
+      "start_ns": 89000000000,
+      "end_ns": 106900000000,
+      "pre_failure_lower_bound_s": 11.0,
+      "post_failure_lower_bound_s": 6.88,
+      "maximum_window_gap_s": 0.1
+    },
+    "/camera/depth/camera_info": {
+      "unique_timestamps": 180,
+      "start_ns": 89000000000,
+      "end_ns": 106900000000,
+      "pre_failure_lower_bound_s": 11.0,
+      "post_failure_lower_bound_s": 6.88,
+      "maximum_window_gap_s": 0.1
+    },
+    "/joint_states": {
+      "unique_timestamps": 180,
+      "start_ns": 89000000000,
+      "end_ns": 106900000000,
+      "pre_failure_lower_bound_s": 11.0,
+      "post_failure_lower_bound_s": 6.88,
+      "maximum_window_gap_s": 0.1
+    },
+    "/tf": {
+      "unique_timestamps": 180,
+      "start_ns": 89000000000,
+      "end_ns": 106900000000,
+      "pre_failure_lower_bound_s": 11.0,
+      "post_failure_lower_bound_s": 6.88,
+      "maximum_window_gap_s": 0.1
+    }
+  },
+  "minimum_pre_s": 10,
+  "minimum_post_s": 5,
+  "maximum_window_gap_s": 1,
+  "failure_stage": {
+    "stage": "box1_prepare",
+    "outcome": "refused",
+    "begin": 90.0,
+    "elapsed_s": 10.0
+  },
+  "failure_sim_bracket_ns": [
+    100000000000,
+    100020000000
+  ],
+  "clock_bracket_host_gap_s": 0.02,
+  "bag_files": [
+    {
+      "file": "sensor_window/window.db3",
+      "bytes": 28672,
+      "sha256": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"schema": "failure-window-v1", "scope": "failure sensor window only", "verdict": "INCOMPLETE", "reasons": ["T2_INPUT_UNAVAILABLE:JSONDecodeError:Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"], "topics": {}, "minimum_pre_s": 10, "minimum_post_s": 5, "maximum_window_gap_s": 1}

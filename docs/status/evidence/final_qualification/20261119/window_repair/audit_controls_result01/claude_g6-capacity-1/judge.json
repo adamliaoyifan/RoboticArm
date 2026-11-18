@@ -1,0 +1,81 @@
+{
+  "schema": "failure-window-v1",
+  "scope": "failure sensor window only",
+  "verdict": "INCOMPLETE",
+  "reasons": [
+    "T2_PRE_WINDOW_SHORT:/camera/color/image_raw",
+    "T2_PRE_WINDOW_SHORT:/camera/depth/image_raw",
+    "T2_PRE_WINDOW_SHORT:/camera/depth/camera_info",
+    "T2_PRE_WINDOW_SHORT:/joint_states",
+    "T2_PRE_WINDOW_SHORT:/tf"
+  ],
+  "topics": {
+    "/camera/color/image_raw": {
+      "unique_timestamps": 232,
+      "start_ns": 321424000000,
+      "end_ns": 336670000000,
+      "pre_failure_lower_bound_s": -12.834,
+      "post_failure_lower_bound_s": 28.07,
+      "maximum_window_gap_s": 0.0
+    },
+    "/camera/depth/image_raw": {
+      "unique_timestamps": 232,
+      "start_ns": 321445000000,
+      "end_ns": 336690000000,
+      "pre_failure_lower_bound_s": -12.855,
+      "post_failure_lower_bound_s": 28.09,
+      "maximum_window_gap_s": 0.0
+    },
+    "/camera/depth/camera_info": {
+      "unique_timestamps": 232,
+      "start_ns": 321420000000,
+      "end_ns": 336667000000,
+      "pre_failure_lower_bound_s": -12.83,
+      "post_failure_lower_bound_s": 28.067,
+      "maximum_window_gap_s": 0.0
+    },
+    "/joint_states": {
+      "unique_timestamps": 1534,
+      "start_ns": 321380000000,
+      "end_ns": 336710000000,
+      "pre_failure_lower_bound_s": -12.79,
+      "post_failure_lower_bound_s": 28.11,
+      "maximum_window_gap_s": 0.0
+    },
+    "/tf": {
+      "unique_timestamps": 307,
+      "start_ns": 321400000000,
+      "end_ns": 336700000000,
+      "pre_failure_lower_bound_s": -12.81,
+      "post_failure_lower_bound_s": 28.1,
+      "maximum_window_gap_s": 0.0
+    }
+  },
+  "minimum_pre_s": 10,
+  "minimum_post_s": 5,
+  "maximum_window_gap_s": 1,
+  "failure_stage": {
+    "stage": "box1_prepare",
+    "begin": 5642118.448738188,
+    "outcome": "refused",
+    "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+    "elapsed_s": 298.90961989481
+  },
+  "failure_sim_bracket_ns": [
+    308590000000,
+    308600000000
+  ],
+  "clock_bracket_host_gap_s": 0.009967291,
+  "bag_files": [
+    {
+      "file": "sensor_window/sensor_window_0.db3",
+      "bytes": 538968064,
+      "sha256": "719080a9f12e3977af9bb8ed8943bb7140225c758e1cb9b1c9c670b4ae48a71d"
+    },
+    {
+      "file": "sensor_window/sensor_window_1.db3",
+      "bytes": 32768,
+      "sha256": "89abe2cf3a7340c264c09e1a3624566ed6da45858650fb1477ebc6718aeb6b93"
+    }
+  ]
+}

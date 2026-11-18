@@ -1,0 +1,1 @@
+{"schema": "failure-window-v1", "scope": "failure sensor window only", "verdict": "INCOMPLETE", "reasons": ["T2_FAILURE_CLOCK_BRACKET_MISSING"], "topics": {}, "minimum_pre_s": 10, "minimum_post_s": 5, "maximum_window_gap_s": 1, "failure_stage": {"stage": "box1_prepare", "outcome": "refused", "begin": 90.0, "elapsed_s": 10.0}}

@@ -89,11 +89,13 @@ def test_actual_parent_consumes_official_coverage_verdict(tmp_path,damage):
     ('no_refusal','not_evaluated','NO_REFUSED_STAGE_REACHED'),
     ('not_started','not_evaluated','PRODUCT_DRIVER_NOT_STARTED'),
     ('missing_driver','INCOMPLETE','T2_INPUT_UNAVAILABLE'),
+    ('missing_stage','INCOMPLETE','T2_FAILURE_STAGE_MISSING'),
     ('failed_receipt','INCOMPLETE','T2_SNAPSHOT_RPC_FAILED'),
 ])
 def test_missing_samples_and_failed_rpc_never_become_window_pass(tmp_path,state,verdict,reason):
     run=tmp_path/'run';fixture_window(run)
     if state=='no_refusal':(run/'driver/manifest.json').write_text(json.dumps(dict(stages=[],capture_complete=True,outcome='FULL_CYCLE_PASS')))
+    elif state=='missing_stage':(run/'driver/manifest.json').write_text(json.dumps(dict(stages=[],outcome='INCOMPLETE')))
     elif state in ('not_started','missing_driver'):
         (run/'driver/manifest.json').unlink()
         if state=='not_started':(run/'manifest.json').write_text(json.dumps(dict(stages=[])))

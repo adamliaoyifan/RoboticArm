@@ -1,0 +1,17 @@
+[
+  "ros2",
+  "run",
+  "luggage_gazebo",
+  "joint_operation_sim_driver.py",
+  "--run-dir",
+  "/run",
+  "--evidence",
+  "/evidence",
+  "--start",
+  "--pickup-recovery-config",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_recovery_configuration_is3/test_recovery_configuration_is_frozen_and_only_forwarded_to_authorized_driver_True-2_/run/input_pickup_recovery.json",
+  "--failure-hold-s",
+  "25.0",
+  "--prepick-replans",
+  "0"
+]

@@ -1,0 +1,26 @@
+{
+  "records": [
+    {
+      "file": "config_original_bytes.json",
+      "bytes": 1382,
+      "sha256": "fc40a2aacf253e2902b55007b0cc6955eb5d63f86b74200e49fddaf8a5327309"
+    },
+    {
+      "file": "config_receipt.json",
+      "bytes": 453,
+      "sha256": "21661571932d1d6ed610b45ab6bfdd700f8abf7bb3b038563cc7c0ec1b519e58"
+    },
+    {
+      "file": "constructed_driver_command.json",
+      "bytes": 502,
+      "sha256": "8358b6762a79eafddaa081d00a065c6191ab79d9d807d3281c6e5a556b0e75e2"
+    },
+    {
+      "file": "operator_config.json",
+      "bytes": 29,
+      "sha256": "01c6c8657db23063fd22da5f8197ba8c5e99a51330ec894fd9ac2e869bb88729"
+    }
+  ],
+  "replay_possible": true,
+  "association_samples": 0
+}

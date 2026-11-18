@@ -1,0 +1,319 @@
+{
+  "schema": "gate-controls-result-v1",
+  "scope": "declared offline judge controls only",
+  "command": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+    "--run",
+    "{input}",
+    "--output",
+    "{output}"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "files_before": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/manifest.json": "dd5869c750a20d02568e5c8fd1f043fb8dd36b93831fc500ccfe56eda749752c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/manifest.json": "1703b20389797464bc6c66071ffca9d69b821b8255dd3331c1c267411fd19725",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/manifest.json": "11cd701f6a36dad5701de3fb7e420a51fb926d31f66bab05ad00e6453cf7a283",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls01.json": "aff18e8e40ad0fdfd0f7e8de0bcc7c8e24c9639c2c6da24db592bfa257078b8a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/sensor_window/window.db3": "12ec88fb430479c5e7e811b4284f23706493db5f5d6d7905e40483db3f7dae52",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/sensor_window/window.db3": "721b7462686923fa7c4bb1dfb9eb216b1238f9d2caa6c170366760dac403d3ca",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/sensor_window/window.db3": "fe924a4ab2b5d3f8a70d2582f95317523d047168594e0cad32c250134080031e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/sensor_window/window.db3": "1abdb7d61b2f93b7d2250eb58fbfea79d6f1eaf8fb4fa6713b594693c9085c59",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/metrics/trace.jsonl.gz": "df69720a3f19859df60dd9e403bb12d9ca0672d5beb08ba25b0b0069f00ed2bc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/driver/manifest.json": "17eed55d881c0dd5fe0935a98d89dd9e52d62aed941f3fb7d17bd490e5aa3e8f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py": "065ba0ac774f4cb9c9240e5f907562208f1b5d85a1b0401688f96ecf0e8e5200",
+    "/home/adamliao/work/elfin_humble_ws/scripts/validation/gate_controls.py": "2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b",
+    "/usr/bin/python3": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  },
+  "cases": [
+    {
+      "id": "test_official_window_cli_uses_0",
+      "kind": "healthy",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_0/judge.json"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      },
+      "problems": [],
+      "exit_code": 0,
+      "timed_out": false,
+      "verdict": "PASS",
+      "elapsed_wall_s": 0.03468330390751362,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_1",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_1/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_PRE_WINDOW_SHORT:/camera/color/image_raw"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.0345841059461236,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_2",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_2/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_POST_WINDOW_SHORT:/camera/color/image_raw"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.03452064469456673,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_3",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_3/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_WINDOW_GAP:/camera/color/image_raw"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.034744931384921074,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_4",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_4/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_TOPIC_MISSING:/camera/color/image_raw"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.034598663449287415,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_5",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_5/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_FAILURE_CLOCK_BRACKET_MISSING"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.03442189563065767,
+      "passed": true
+    },
+    {
+      "id": "test_official_window_cli_uses_6",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/test_official_window_cli_uses_6/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_INPUT_UNAVAILABLE:JSONDecodeError:Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.03499237447977066,
+      "passed": true
+    },
+    {
+      "id": "claude_g6-capacity-0",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/claude_g6-capacity-0/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_PRE_WINDOW_SHORT"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.7674422981217504,
+      "passed": true
+    },
+    {
+      "id": "claude_g6-capacity-1",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/claude_g6-capacity-1/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_PRE_WINDOW_SHORT"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.5175904827192426,
+      "passed": true
+    },
+    {
+      "id": "claude_g7-capacity-2",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py",
+        "--run",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/manifest.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result01/claude_g7-capacity-2/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "T2_PRE_WINDOW_SHORT"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "INCOMPLETE",
+      "elapsed_wall_s": 0.5180867649614811,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "files_after": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/manifest.json": "dd5869c750a20d02568e5c8fd1f043fb8dd36b93831fc500ccfe56eda749752c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/manifest.json": "1703b20389797464bc6c66071ffca9d69b821b8255dd3331c1c267411fd19725",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/manifest.json": "11cd701f6a36dad5701de3fb7e420a51fb926d31f66bab05ad00e6453cf7a283",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls01.json": "aff18e8e40ad0fdfd0f7e8de0bcc7c8e24c9639c2c6da24db592bfa257078b8a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_0/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_1/run/sensor_window/window.db3": "12ec88fb430479c5e7e811b4284f23706493db5f5d6d7905e40483db3f7dae52",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_2/run/sensor_window/window.db3": "721b7462686923fa7c4bb1dfb9eb216b1238f9d2caa6c170366760dac403d3ca",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_3/run/sensor_window/window.db3": "fe924a4ab2b5d3f8a70d2582f95317523d047168594e0cad32c250134080031e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_4/run/sensor_window/window.db3": "1abdb7d61b2f93b7d2250eb58fbfea79d6f1eaf8fb4fa6713b594693c9085c59",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/driver/manifest.json": "e6e6e8d59cb44982a896d6592061260898e2d9ffc18ffe1eb33b6b3433c5cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/metrics/trace.jsonl.gz": "df69720a3f19859df60dd9e403bb12d9ca0672d5beb08ba25b0b0069f00ed2bc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_5/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/driver/manifest.json": "17eed55d881c0dd5fe0935a98d89dd9e52d62aed941f3fb7d17bd490e5aa3e8f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/manifest.json": "710a5e3fa215039e8f4713b542e9cdcf3301c6768504b461bfc7db5f64912720",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/metrics/trace.jsonl.gz": "0a216a1827db01b280edc7bbbe0beccdfec62f5d9d37bb8c384726b8f8a95c37",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused01/test_official_window_cli_uses_6/run/sensor_window/window.db3": "831030d80797b38db9b7c649f4375900c51635518cfcd3f286aebd5b0515d80f",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/failure_window.py": "065ba0ac774f4cb9c9240e5f907562208f1b5d85a1b0401688f96ecf0e8e5200",
+    "/home/adamliao/work/elfin_humble_ws/scripts/validation/gate_controls.py": "2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b",
+    "/usr/bin/python3": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  }
+}

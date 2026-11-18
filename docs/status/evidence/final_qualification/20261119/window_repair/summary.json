@@ -1,0 +1,22 @@
+{
+  "scope": "runner failure sensor windows",
+  "verdict": "pass",
+  "code_revision": "8c73189b",
+  "product_source_changed": false,
+  "full_suite": {
+    "expected_count": 656,
+    "collected_count": 656,
+    "executed_count": 656,
+    "missing": [],
+    "extra": [],
+    "bad_elements": [],
+    "duplicates": 0,
+    "subtests": 153,
+    "exit_code": 0
+  },
+  "native_controls": true,
+  "final_audit_controls": true,
+  "new_product_runs": 0,
+  "historical_windows": "incomplete; never overwritten",
+  "next": "GEN8 fresh mixed seeds0,1,2"
+}

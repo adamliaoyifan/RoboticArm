@@ -1,0 +1,21 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795033507.514265774] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1795033507.515176092] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/native_controls_result01/real_delayed/judge.json.run/sensor_window/sensor_window_0.db3' for READ_WRITE.
+[INFO] [1795033507.515622304] [rosbag2_recorder]: Listening for topics...
+[INFO] [1795033507.515649165] [rosbag2_recorder]: Recording...
+[INFO] [1795033507.517459201] [rosbag2_recorder]: Event publisher thread: Starting
+[INFO] [1795033507.517482906] [rosbag2_recorder]: use_sim_time set, waiting for /clock before starting recording...
+[INFO] [1795033507.627673867] [rosbag2_recorder]: Sim time /clock found, starting recording.
+[INFO] [1795033507.629426052] [rosbag2_recorder]: Subscribed to topic '/camera/color/image_raw'
+[INFO] [1795033507.629783074] [rosbag2_recorder]: Subscribed to topic '/camera/depth/camera_info'
+[INFO] [1795033507.629987364] [rosbag2_recorder]: Subscribed to topic '/camera/depth/image_raw'
+[INFO] [1795033507.630182386] [rosbag2_recorder]: Subscribed to topic '/clock'
+[INFO] [1795033507.630693953] [rosbag2_recorder]: Subscribed to topic '/tf'
+[INFO] [1795033507.630937077] [rosbag2_recorder]: Subscribed to topic '/joint_states'
+[INFO] [1795033507.631332803] [rosbag2_recorder]: Subscribed to topic '/luggage/preprocessed/camera/color/image'
+[INFO] [1795033507.631571478] [rosbag2_recorder]: Subscribed to topic '/luggage/preprocessed/camera/depth/image'
+[INFO] [1795033507.631582970] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1795033551.706081157] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795033551.880064679] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/native_controls_result01/real_delayed/judge.json.run/sensor_window/sensor_window_1.db3' for READ_WRITE.
+[INFO] [1795033551.881994161] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795033551.882444571] [rosbag2_recorder]: Event publisher thread: Exiting
+[INFO] [1795033551.882507000] [rosbag2_recorder]: Recording stopped

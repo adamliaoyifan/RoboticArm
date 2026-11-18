@@ -1,0 +1,13 @@
+{
+  "capture_complete": true,
+  "errors": [],
+  "counts": {
+    "joints": 4452,
+    "resources": 44,
+    "gpu": 9,
+    "disk": 5
+  },
+  "uncompressed_bytes": 741002,
+  "loaded_control_libraries": {},
+  "clock": "host monotonic; sensor/feedback stamps preserved separately"
+}

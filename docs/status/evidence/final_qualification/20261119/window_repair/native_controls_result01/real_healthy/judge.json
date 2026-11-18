@@ -1,0 +1,110 @@
+{
+  "schema": "failure-window-v1",
+  "scope": "failure sensor window only",
+  "verdict": "PASS",
+  "reasons": [],
+  "topics": {
+    "/camera/color/image_raw": {
+      "unique_timestamps": 536,
+      "start_ns": 3086065988,
+      "end_ns": 44176065206,
+      "pre_failure_lower_bound_s": 14.02999271,
+      "post_failure_lower_bound_s": 27.049994006,
+      "maximum_window_gap_s": 0.230000327
+    },
+    "/camera/depth/image_raw": {
+      "unique_timestamps": 538,
+      "start_ns": 3016017341,
+      "end_ns": 44176065206,
+      "pre_failure_lower_bound_s": 14.100041357,
+      "post_failure_lower_bound_s": 27.049994006,
+      "maximum_window_gap_s": 0.230000327
+    },
+    "/camera/depth/camera_info": {
+      "unique_timestamps": 538,
+      "start_ns": 3016017341,
+      "end_ns": 44176065206,
+      "pre_failure_lower_bound_s": 14.100041357,
+      "post_failure_lower_bound_s": 27.049994006,
+      "maximum_window_gap_s": 0.230000327
+    },
+    "/joint_states": {
+      "unique_timestamps": 3697,
+      "start_ns": 3026016720,
+      "end_ns": 44186067614,
+      "pre_failure_lower_bound_s": 14.090041978,
+      "post_failure_lower_bound_s": 27.059996414,
+      "maximum_window_gap_s": 0.170011063
+    },
+    "/tf": {
+      "unique_timestamps": 675,
+      "start_ns": 3036021800,
+      "end_ns": 44166067026,
+      "pre_failure_lower_bound_s": 14.080036898,
+      "post_failure_lower_bound_s": 27.039995826,
+      "maximum_window_gap_s": 0.20999858
+    }
+  },
+  "minimum_pre_s": 10,
+  "minimum_post_s": 5,
+  "maximum_window_gap_s": 1,
+  "failure_stage": {
+    "stage": "box1_prepare",
+    "outcome": "refused",
+    "begin": 5645955.644601191,
+    "elapsed_s": 1.0
+  },
+  "failure_sim_bracket_ns": [
+    17116058698,
+    17126071200
+  ],
+  "clock_bracket_host_gap_s": 0.01010568,
+  "bag_files": [
+    {
+      "file": "sensor_window/sensor_window_0.db3",
+      "bytes": 537677824,
+      "sha256": "fbc5d12511d0a6343e2091e523e227ffdad58ebb3978047febf489a171213d9d"
+    },
+    {
+      "file": "sensor_window/sensor_window_1.db3",
+      "bytes": 171003904,
+      "sha256": "7c08fb2db718c7d486ab65ef6b510b2cdcea1f43a666b79f9b559681cd1a416b"
+    },
+    {
+      "file": "sensor_window/sensor_window_2.db3",
+      "bytes": 537681920,
+      "sha256": "9cc8e148600e8f2689953e57e4b9f77c10301c5d2bfe0ef0469231170e0d2aa1"
+    },
+    {
+      "file": "sensor_window/sensor_window_3.db3",
+      "bytes": 24576,
+      "sha256": "87189edb1fcdc04e7145d983528efdf451b322168583150bb813516ad052930d"
+    }
+  ],
+  "native_synthetic_control": "healthy",
+  "snapshot_receipts": {
+    "trigger": {
+      "stage": "box1_prepare",
+      "outcome": "refused",
+      "begin": 5645955.644601191,
+      "elapsed_s": 1.0
+    },
+    "post_clock_ns": 24266038988,
+    "receipts": [
+      {
+        "phase": "pre",
+        "success": true,
+        "reason": "SNAPSHOT_RESPONSE",
+        "elapsed_s": 0.16872840281575918
+      },
+      {
+        "phase": "post",
+        "success": true,
+        "reason": "SNAPSHOT_RESPONSE",
+        "elapsed_s": 0.05152165982872248
+      }
+    ],
+    "journal_read_errors": 81
+  },
+  "raw_run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/native_controls_result01/real_healthy/judge.json.run"
+}
