@@ -74,3 +74,5 @@ manifest. No synthetic frame or new observation filled the historical run.
   estimate was performed. Historical missing-frame cause and live overhead
   remain not_evaluated. Existing user-approved policy bounds are not a motion
   tolerance and must not be applied to production geometry joins.
+
+Final code commit: `d866c5c6fb5b37b353dd1a6e21f1c3cff11537c9`.
