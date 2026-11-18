@@ -1,6 +1,6 @@
 # 2026-11-18 -- Post-refactor O/RGB-D acceptance; Claude measures only, no source edits
 
-- status: open
+- status: superseded
 - to_role: test
 - to_agent: claude
 - to_model: glm-5.3
@@ -31,6 +31,7 @@ Use the actual generated thread filename in place of THREAD_FILENAME. Read its e
 ## Open
 
 - 按冻结计划执行 CP0-CP7 重构后验收；只记录指标、证据及可疑错误，禁止修改源码/测试/配置/阈值，失败停下留证。
+
 ## Claim -- test/claude -- 2026-11-18 11:15 -- claude-code/glm-5.3
 
 - started_at: 2026-11-18T11:15:43+08:00
@@ -46,3 +47,10 @@ Use the actual generated thread filename in place of THREAD_FILENAME. Read its e
 - evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt01/REPORT.md
 - evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt01/summary.json
 - evidence: docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
+
+## Superseded -- reviews/codex -- 2026-11-18 12:02 -- codex/gpt-6
+
+- transitioned_at: 2026-11-18T12:02:53+08:00
+- old_generation: 1
+- replacement: 2026-11-18_1201_post-refactor-acceptance-claude-g2.md
+- reason: Blocked attempt preserved; bounded F19/F24 repair passed at 81840996; generation 2 has new input binding and explicit reuse/retest matrix.

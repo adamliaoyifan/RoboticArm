@@ -31,6 +31,7 @@ Repair F19/F24 retired source pointers only; keep migration pending and qualify 
 - claimed_generation: 1
 - claimed_plan_revision: b71d1fb99bf3fa9420ad53fac938d16a4943adfd
 - claimed_dependencies: none
+
 ## Result -- eng/codex -- 2026-11-18 11:59 -- codex/gpt-6
 
 - outcome: pass

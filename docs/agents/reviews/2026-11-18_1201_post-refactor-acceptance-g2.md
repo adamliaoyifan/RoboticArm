@@ -39,8 +39,22 @@ migration stays pending. Dispatch read-only Claude gen2 with no runtime edits.
 - Shared-worktree changes can invalidate reuse or a frozen campaign.
 - Dispatch is file-based; no matching live session or receipt is presumed.
 
+## Verification
+
+- Repair passed at `81840996996382d166421e959d458425cb460efe`; exact gen2 plan
+  frozen at `fb0d0a9cbb8f6e6fc67aa6da805978f04f8f19f6`.
+- Gen2 mailbox is `Q-20261118-3`; gen1 is superseded with original blocked Result
+  preserved. Scheduler awaits Claude's stop acknowledgement before new claim.
+- Notification helper reused provisional Q2 after repair completion because it
+  scans OPEN only. Corrected that generated row's ID under the mailbox lock and
+  appended allocations to the ledger; no source-tool change made in this task.
+- Communication contract and whitespace checks pass. Dispatcher did not launch
+  simulation, hardware, or a new native campaign.
+
 ## Pointers
 
 - `docs/plans/POST_REFACTOR_ACCEPTANCE_G2_20261118.md`
 - `docs/status/reviews/FRAME_INVENTORY_RETIREMENT_REPAIR_20261118.md`
 - `docs/agents/eng/2026-11-18_1151_frame-inventory-retirement-repair.md`
+- `docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md`
+- `docs/status/evidence/post_refactor_acceptance/20261118/dispatch_g2.json`
