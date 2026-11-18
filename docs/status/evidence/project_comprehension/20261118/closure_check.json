@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-11-18T09:40:24.578685+08:00",
+  "command": [
+    "bash",
+    "scripts/check_agent_contract.sh"
+  ],
+  "exit_code": 0,
+  "output": "agent contract check passed\n",
+  "new_unrelated_status_rows": [],
+  "removed_unrelated_status_rows": []
+}
