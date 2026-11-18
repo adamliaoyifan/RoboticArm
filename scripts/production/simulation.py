@@ -39,10 +39,11 @@ def residuals():
     return found
 
 
-def stop(process,timeout=15.):
+def stop(process,timeout=15.,*,signal_group=True):
     if process is None:return
     if process.poll() is None:
-        os.killpg(process.pid,signal.SIGINT)
+        if signal_group:os.killpg(process.pid,signal.SIGINT)
+        else:process.send_signal(signal.SIGINT)
         try:process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid,signal.SIGTERM)
@@ -95,6 +96,35 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1):
         success='TWO_BOX_PASS' if box_count==2 else 'BOX_LIMIT_REACHED'
     return (success if result==0 else 'INCOMPLETE'),result
 
+
+
+def wait_owned_client(client, launch, metrics, physics, deadline):
+    """Observe owned process boundaries under the unchanged driver deadline."""
+    while True:
+        if client.poll() is not None:return 'client_exit'
+        if launch.poll() is not None:return 'launch_exit'
+        if time.monotonic()>=deadline:return 'client_deadline'
+        if metrics.poll() is not None:return 'runtime_metrics_exit'
+        if physics is not None and physics.poll() is not None:return 'reference_exit'
+        time.sleep(.2)
+
+
+def finish_reference_capture(folder, manifest, process_exit_code):
+    """Consume the official audit verdict; missing reference bytes veto capture."""
+    # Same official audit command used by healthy/negative CLI controls.
+    audit_command=['/usr/bin/python3',str(ROOT/'scripts/production/reference_capture_audit.py'),
+        '--run',str(folder),'--process-exit-code',str(process_exit_code),
+        '--output',str(folder/'reference_audit.json')]
+    manifest['reference_audit_command']=audit_command
+    try:
+        audit=subprocess.run(audit_command,capture_output=True,text=True,timeout=30.)
+        (folder/'reference_audit.log').write_text(audit.stdout+'\n'+audit.stderr)
+        manifest['reference_audit']=json.loads((folder/'reference_audit.json').read_text())
+        if audit.returncode!=0 or not manifest['reference_audit']['complete']:
+            raise ValueError('REFERENCE_AUDIT_INCOMPLETE')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['capture_complete']=False
+        manifest['missing'].append('physical reference: '+str(error))
 
 def runtime_metrics_ready(health, expected_libraries):
     """Alive is insufficient: prove received data and actual native loading."""
@@ -370,11 +400,11 @@ def main():
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
                             recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
                         if not start:deadline=min(deadline,startup_deadline)
-                        while client.poll() is None and launch.poll() is None and time.monotonic()<deadline:
-                            if metrics.poll() is not None:
-                                manifest['missing'].append('passive runtime metrics stopped before client')
-                                break
-                            time.sleep(.2)
+                        row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline)
+                        if row['wait_stop_reason']=='runtime_metrics_exit':
+                            manifest['missing'].append('passive runtime metrics stopped before client')
+                        elif row['wait_stop_reason']=='reference_exit':
+                            manifest['missing'].append('physical reference stopped before client')
                         if client.poll() is None:stop(client)
                     row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
                     write();return client.returncode
@@ -401,11 +431,27 @@ def main():
                     if args.capture_physics:
                         physics_command=['/usr/bin/python3',str(ROOT/'scripts/production/physics_reference.py'),
                             '--run-dir',str(folder/'runtime'),'--output',str(folder/'reference'),
-                            '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC']]
+                            '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC'],
+                            '--duration-s',str(client_timeout_s(start=args.start,three_box=args.three_box,
+                                prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
+                                box_count=args.box_count)+60.)]
                         manifest['physics_command']=physics_command;write()
                         with (folder/'physics.log').open('w') as physics_log:
                             physics=subprocess.Popen(physics_command,env=env,stdout=physics_log,
                                 stderr=subprocess.STDOUT,start_new_session=True)
+                        # First actual pose is available before a scored unit.
+                        # Contacts may legitimately begin only after box spawn.
+                        deadline=time.monotonic()+10.;reference_health={}
+                        while physics.poll() is None and time.monotonic()<deadline:
+                            try:reference_health=json.loads((folder/'reference/health.json').read_text())
+                            except (OSError,ValueError):reference_health={}
+                            if reference_health.get('error'):break
+                            if reference_health.get('pose_samples',0)>0 and not reference_health.get('finished'):break
+                            time.sleep(.1)
+                        if (physics.poll() is not None or reference_health.get('error')
+                                or not reference_health.get('pose_samples',0)):
+                            raise RuntimeError('REFERENCE_CAPTURE_HEALTH_REFUSED')
+                        manifest['reference_capture_health']=reference_health;write()
                     return run_client('driver',True) if args.start else 0
                 def record_startup_admission(admission):
                     (folder/'startup_admission.json').write_text(json.dumps(admission,indent=2)+'\n')
@@ -440,9 +486,13 @@ def main():
         result=1
         manifest['exception']=type(error).__name__+':'+str(error);write()
     finally:
-        stop(client);stop(bag);stop(physics)
+        stop(client);stop(bag)
+        # Recorder owns its native queries: finish a current<=3s read before
+        # terminating its stream. Group SIGINT could corrupt that final read.
+        stop(physics,signal_group=False)
         if physics is not None:
-            manifest['physics_exit_code']=physics.returncode
+            manifest['physics_exit_code']=physics.returncode;write()
+            finish_reference_capture(folder,manifest,physics.returncode)
         if args.capture_suction_inputs:
             try:
                 manifest['suction_input_capture']['audit'] = audit_selected_inputs(folder)

@@ -43,7 +43,7 @@ def test_recorder_main_distinguishes_requested_stop_from_lost_stream(case_archiv
     monkeypatch.setattr(module,'os',SimpleNamespace(set_blocking=lambda *a:None,read=read,environ={}))
     monkeypatch.setattr(module,'time',SimpleNamespace(monotonic=monotonic,time=lambda:clock[0]))
     monkeypatch.setattr(sys,'argv',['physics_reference.py','--run-dir',str(run),'--output',str(capture),
-        '--contact-topic','/fixture/contacts'])
+        '--contact-topic','/fixture/contacts','--duration-s','3600'])
     case_archive.save('reference_fixture',dict(stop_kind=stop_kind,pose_present=pose_present,
         source_sha256=hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest(),
         ports='Actual recorder main with controlled process/pipe/signal and pose payload; no physical capture claim'))
@@ -51,10 +51,11 @@ def test_recorder_main_distinguishes_requested_stop_from_lost_stream(case_archiv
     try:
         code=module.main(); summary=json.loads((capture/'summary.json').read_text())
         case_archive.save('reference_terminal_summary',summary)
-        assert code==(0 if stop_kind=='requested' else 1)
+        assert code==(0 if stop_kind=='requested' and pose_present else 1)
         assert summary['capture_complete']==(stop_kind=='requested' and pose_present)
-        assert summary['messages']==1
-        if stop_kind=='unexpected':assert summary['error']=='RuntimeError:CONTACT_STREAM_EXIT'
+        assert summary['messages']==(1 if pose_present else 0)
+        if not pose_present:assert summary['error']=='RuntimeError:REFERENCE_POSE_READ_FAILED'
+        elif stop_kind=='unexpected':assert summary['error']=='RuntimeError:CONTACT_STREAM_EXIT'
     finally:
         fake_stdout.close();case_archive.save('reference_boundary_events',dict(events=events,clock=clock[0],reads=reads[0]))
         for path in capture.glob('*'):

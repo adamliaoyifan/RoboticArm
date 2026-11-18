@@ -93,7 +93,13 @@ A bounded idempotent parameter read may retry within one steady-clock deadline;
 remove expired pending requests and keep terminal refusals distinct from retries.
 
 Check diagnostic budgets at their ownership boundary: request, box and campaign
-are different lifetimes. Preserve prior files when renewing a request allowance,
+are different lifetimes. Follow every owned child, not only the first failing
+collector: compare its time/cardinality/storage bounds with the maximum workload,
+and require its liveness, final summary and per-unit raw-byte coverage in the
+actual parent verdict. A clean exit or one early sample cannot prove whole-run
+coverage. The reference recorder's old3600s/300-pose/global256-pair limits were
+missed after the driver/request budget repair; the new official
+`reference_capture_audit.py` controls preserve that counterexample. Preserve prior files when renewing a request allowance,
 and classify capture exhaustion separately from product search or capacity.
 Exercise passive collectors with real ROS native array types and unavailable
 JointState values; preserve nonfinite measurements explicitly rather than

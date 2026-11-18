@@ -168,7 +168,24 @@ missing world topic cannot consume its first measurement timeout. The original
 failed startup capture remains evidence; its summary is never rewritten.
 The reference is never a sensor/geometry input. Report functional execution and
 sampled physical model coverage separately; capture absence is not proof of no
-physical contact. Recorder failures stay visible in its reference summary.
+physical contact. The recorder gets the existing global driver allowance plus60s
+for first-pose readiness and final snapshot;900s times box count is a global
+allowance, not an individual box watchdog. It samples every10s and on phase
+changes without a pose-count cutoff. Contact allowance is256 distinct pairs per
+phase; the message/tail buffers are16MiB, compressed files1GiB and reserved
+serialized metadata256MiB. Budget exhaustion is capture failure. Contact tail
+evictions are explicit. These bounds do not change product policy.
+
+Before scoring, require the recorder's first actual pose. During the driver,
+unexpected recorder exit stops capture; final teardown consumes the official
+`reference_capture_audit.py --run RUN --process-exit-code CODE --output NEW_JSON`
+verdict. Require owner-requested shutdown, error-free/nonempty stream, original
+pose/contact hashes, driver interval/cadence coverage and a post-release-stage
+pose for each independently enumerated completed plan. Pose cadence allowance14s
+comes from10s sampling +3s query +1s phase polling. Execution directory joins
+use a unique16-character plan prefix and retain that limited association scope.
+A sampled post-release pose does not by itself prove settled physical support.
+Missing bytes/coverage veto capture; clean child exit alone cannot pass.
 
 Sensor-window flush uses a typed Snapshot RPC from the runner's existing ROS
 discovery node. A missing or negative response stays an evidence failure even

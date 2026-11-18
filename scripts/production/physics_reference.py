@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Bounded Gazebo reference recorder; never provides online planning inputs.
+"""Owned, bounded offline Gazebo reference capture; never planning input.
 
-Contact examples retain original messages and phase IDs. Poses are sampled on
-phase transitions and every ten seconds. Contact absence proves only the capture
-scope, not physical collision freedom. Run as an owned child of simulation.py.
+Sample Pose_V on phase transitions and every ten seconds. Preserve original
+contact examples per phase/pair. Contact absence does not prove collision freedom.
+Only the owner may finish successfully; reaching a resource/time limit refuses.
 """
 import argparse
 from collections import deque
 import gzip
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -19,24 +20,61 @@ import subprocess
 import time
 
 
-class ContactLedger:
-    def __init__(self, output):
+def atomic_json(path, value):
+    temporary=path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(value,indent=2)+'\n')
+    temporary.replace(path)
+
+
+class CaptureStore:
+    """One campaign allowance shared by pose, contact and tail files."""
+    def __init__(self, output, byte_limit=1024**3, metadata_limit=256*1024**2):
         self.output=Path(output)
+        self.byte_limit=byte_limit
+        self.metadata_limit=metadata_limit
+        self.bytes=0
+        self.metadata_bytes=0
+
+    def write(self, name, raw):
+        packed=gzip.compress(raw,compresslevel=1,mtime=0)
+        if self.bytes+len(packed)>self.byte_limit:
+            raise ValueError('REFERENCE_STORAGE_LIMIT')
+        (self.output/name).write_bytes(packed)
+        self.bytes+=len(packed)
+
+    def reserve_record(self, record):
+        # Reserve counter growth as well as the complete variable-length names.
+        size=len(json.dumps(record).encode())+128
+        if self.metadata_bytes+size>self.metadata_limit:
+            raise ValueError('REFERENCE_METADATA_LIMIT')
+        self.metadata_bytes+=size
+
+
+class ContactLedger:
+    def __init__(self, output, store=None):
+        self.output=Path(output)
+        self.store=store or CaptureStore(output)
         self.buffer=b''
-        self.tail=deque(maxlen=100)
+        self.tail=deque()
+        self.tail_bytes=0
+        self.tail_evictions=0
         self.pairs={}
+        self.phase_pair_counts={}
         self.messages=0
         self.received_bytes=0
 
     def add(self, chunk, phase):
         self.received_bytes+=len(chunk)
         self.buffer+=chunk
-        if len(self.buffer)>16*1024*1024:raise ValueError('CONTACT_MESSAGE_BUFFER_LIMIT')
+        if len(self.buffer)>16*1024**2:
+            raise ValueError('CONTACT_MESSAGE_BUFFER_LIMIT')
         while b'\n\n' in self.buffer:
             raw,self.buffer=self.buffer.split(b'\n\n',1)
             if not raw.strip():continue
             self.messages+=1
-            self.tail.append(raw)
+            self.tail.append(raw);self.tail_bytes+=len(raw)
+            while len(self.tail)>100 or self.tail_bytes>16*1024**2:
+                self.tail_bytes-=len(self.tail.popleft());self.tail_evictions+=1
             text=raw.decode(errors='replace')
             stamp=re.search(r'stamp \{\s*sec: (\d+)(?:\s*nsec: (\d+))?',text)
             stamp_ns=int(stamp[1])*10**9+int(stamp[2] or 0) if stamp else None
@@ -44,19 +82,22 @@ class ContactLedger:
                 names=tuple(sorted(re.search(r'name: "([^"]+)"',x)[1] for x in (a,b)))
                 key=(phase,*names)
                 if key not in self.pairs:
-                    if len(self.pairs)>=256:raise ValueError('CONTACT_PAIR_PHASE_LIMIT')
-                    name=f'{len(self.pairs):03d}_contact.txt.gz'
-                    (self.output/name).write_bytes(gzip.compress(raw,compresslevel=1,mtime=0))
-                    self.pairs[key]=dict(phase=phase,objects=names,messages=0,
+                    count=self.phase_pair_counts.get(phase,0)
+                    if count>=256:raise ValueError('CONTACT_PAIR_PHASE_LIMIT')
+                    name=f'{len(self.pairs):06d}_contact.txt.gz'
+                    row=dict(phase=phase,objects=names,messages=0,
                         first_stamp_ns=stamp_ns,example=name,
                         example_sha256=hashlib.sha256(raw).hexdigest())
+                    self.store.reserve_record(row)
+                    self.store.write(name,raw)
+                    self.pairs[key]=row
+                    self.phase_pair_counts[phase]=count+1
                 row=self.pairs[key]
-                row['messages']+=1
-                row['last_stamp_ns']=stamp_ns
+                row['messages']+=1;row['last_stamp_ns']=stamp_ns
 
     def summary(self):
         return dict(messages=self.messages,received_bytes=self.received_bytes,
-                    pairs=list(self.pairs.values()))
+                    pairs=list(self.pairs.values()),tail_evictions=self.tail_evictions)
 
 
 def current_phase(run_dir):
@@ -80,56 +121,64 @@ def main():
     parser.add_argument('--run-dir',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--contact-topic',required=True)
+    parser.add_argument('--duration-s',type=float,required=True)
+    parser.add_argument('--byte-limit',type=int,default=1024**3)
+    parser.add_argument('--metadata-limit',type=int,default=256*1024**2)
     args=parser.parse_args()
+    if not math.isfinite(args.duration_s) or args.duration_s<=0 or min(args.byte_limit,args.metadata_limit)<=0:
+        parser.error('duration and budgets must be finite and positive')
     args.output.mkdir(parents=True,exist_ok=False)
-    ledger=ContactLedger(args.output)
-    rows=[]
-    stopped=False
+    store=CaptureStore(args.output,args.byte_limit,args.metadata_limit)
+    ledger=ContactLedger(args.output,store)
+    rows=[];stopped=False;error='';finished=False;tail_record=None
     def stop_requested(*_):
         nonlocal stopped
         stopped=True
-    signal.signal(signal.SIGINT,stop_requested)
-    signal.signal(signal.SIGTERM,stop_requested)
+    signal.signal(signal.SIGINT,stop_requested);signal.signal(signal.SIGTERM,stop_requested)
     command=['ign','topic','-e','-t',args.contact_topic]
-    error=''
-    started=time.time()
+    started=time.time();begin=time.monotonic()
+    deadline=begin+args.duration_s
     def flush():
-        value=dict(ledger.summary(),pose_samples=rows,error=error,started=started,
-            updated=time.time(),partition=os.environ.get('IGN_PARTITION',''),
-            command=command,scope=__doc__,requested_stop=stopped,
-            capture_complete=bool(ledger.messages and rows and not error
+        value=dict(ledger.summary(),schema='reference-capture-v2',pose_samples=rows,
+            error=error,tail_record=tail_record,started=started,started_monotonic_ns=int(begin*10**9),
+            updated=time.time(),updated_monotonic_ns=int(time.monotonic()*10**9),
+            partition=os.environ.get('IGN_PARTITION',''),command=command,scope=__doc__,
+            requested_stop=stopped,finished=finished,
+            duration_s=args.duration_s,compressed_bytes=store.bytes,
+            metadata_reserved_bytes=store.metadata_bytes,
+            limits=dict(compressed_bytes=store.byte_limit,metadata_bytes=store.metadata_limit,
+                pairs_per_phase=256,pose_period_s=10.,pose_timeout_s=3.,phase_poll_s=1.),
+            capture_complete=bool(finished and stopped and ledger.messages and rows and not error
                 and all(row.get('exit_code')==0 and row.get('bytes',0)>0 for row in rows)))
-        (args.output/'summary.json').write_text(json.dumps(value,indent=2)+'\n')
+        atomic_json(args.output/'summary.json',value)
+        atomic_json(args.output/'health.json',dict(pose_samples=len(rows),error=error,
+            updated_monotonic_ns=value['updated_monotonic_ns'],finished=finished))
     process=None
     try:
         with (args.output/'contact_stderr.log').open('wb') as log:
             process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=log)
             os.set_blocking(process.stdout.fileno(),False)
-            phase='startup'
-            last_phase=last_pose=last_flush=0.
-            sampled=set()
-            deadline=time.monotonic()+3600.
-            while not stopped and time.monotonic()<deadline:
+            phase='startup';last_phase=last_pose=last_flush=0.;sampled=set()
+            while not stopped:
                 now=time.monotonic()
+                if now>=deadline:raise RuntimeError('REFERENCE_DEADLINE_EXCEEDED')
                 if now-last_phase>=1.:
-                    phase=current_phase(args.run_dir)
-                    last_phase=now
-                if (phase not in sampled or now-last_pose>=10.) and len(rows)<300:
-                    sampled.add(phase)
-                    last_pose=now
-                    begin=time.time()
-                    try:
-                        result=subprocess.run(['ign','topic','-e','-t',
-                            '/world/airport_loading/pose/info','--num','1'],
-                            capture_output=True,timeout=3.)
-                        raw=result.stdout
-                        name=f'{len(rows):03d}_pose.txt.gz'
-                        (args.output/name).write_bytes(gzip.compress(raw,compresslevel=1,mtime=0))
-                        rows.append(dict(file=name,phase=phase,wall_started=begin,
-                            exit_code=result.returncode,bytes=len(raw),
-                            sha256=hashlib.sha256(raw).hexdigest()))
-                    except subprocess.TimeoutExpired:
-                        rows.append(dict(phase=phase,wall_started=begin,error='REFERENCE_TOPIC_TIMEOUT'))
+                    phase=current_phase(args.run_dir);last_phase=now
+                if phase not in sampled or now-last_pose>=10.:
+                    sampled.add(phase);last_pose=now
+                    sample_begin=time.monotonic();wall_begin=time.time()
+                    result=subprocess.run(['ign','topic','-e','-t',
+                        '/world/airport_loading/pose/info','--num','1'],capture_output=True,
+                        timeout=min(3.,max(.001,deadline-time.monotonic())))
+                    raw=result.stdout;name=f'{len(rows):06d}_pose.txt.gz'
+                    row=dict(file=name,phase=phase,wall_started=wall_begin,
+                        started_monotonic_ns=int(sample_begin*10**9),
+                        finished_monotonic_ns=int(time.monotonic()*10**9),
+                        exit_code=result.returncode,bytes=len(raw),
+                        sha256=hashlib.sha256(raw).hexdigest())
+                    store.reserve_record(row);store.write(name,raw);rows.append(row)
+                    if result.returncode or not raw:raise RuntimeError('REFERENCE_POSE_READ_FAILED')
+                    flush();last_flush=now
                 ready,_,_=select.select([process.stdout],[],[],.2)
                 if ready:
                     chunk=os.read(process.stdout.fileno(),262144)
@@ -139,17 +188,20 @@ def main():
                             raise RuntimeError('CONTACT_STREAM_EXIT')
                     else:ledger.add(chunk,phase)
                 if now-last_flush>=5.:flush();last_flush=now
+    except subprocess.TimeoutExpired:error='REFERENCE_POSE_READ_TIMEOUT'
     except Exception as exc:error=type(exc).__name__+':'+str(exc)
     finally:
         if process is not None:
             process.terminate()
             try:process.wait(timeout=3.)
             except subprocess.TimeoutExpired:process.kill();process.wait()
-        (args.output/'last_contacts.txt.gz').write_bytes(gzip.compress(
-            b'\n\n'.join(ledger.tail),compresslevel=1,mtime=0))
-        flush()
-    return 1 if error else 0
+        try:
+            raw=b'\n\n'.join(ledger.tail)
+            store.write('last_contacts.txt.gz',raw)
+            tail_record=dict(file='last_contacts.txt.gz',bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        except Exception as exc:error=error or type(exc).__name__+':'+str(exc)
+        finished=True;flush()
+    return 0 if stopped and not error and rows and ledger.messages else 1
 
 
-if __name__=='__main__':
-    raise SystemExit(main())
+if __name__=='__main__':raise SystemExit(main())
