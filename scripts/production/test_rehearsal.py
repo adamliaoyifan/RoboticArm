@@ -103,6 +103,7 @@ def test_cli_readiness_with_wall_budget_instead_of_attempt_cap(tmp_path, cases, 
     ({'probe_reason': 'UNRELATED'}, 'UNRELATED_STARTUP_FAILURE'),
     ({'log': 'connected to service!! Received URDF'}, 'UNRELATED_STARTUP_FAILURE'),
     ({'no_manifest': True}, 'INVALID_ATTEMPT_EVIDENCE'),
+    ({'log': 'connected to service!! URDF_READ outcome=URDF_RESPONSE_DEADLINE'}, 'URDF_READER_REFUSED'),
     ({'drift': True}, 'ARTIFACT_DRIFT'),
     ({'new_source': True}, 'ARTIFACT_DRIFT'),
 ])

@@ -22,7 +22,14 @@ find_package(controller_manager REQUIRED)
 find_package(hardware_interface REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcl_interfaces REQUIRED)
+find_package(urdf REQUIRED)
 find_package(yaml_cpp_vendor REQUIRED)
+option(GZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH
+  "Apply historical patch02 (production keeps measured stock gain behavior)" ON)
+if(GZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH)
+  add_compile_definitions(GZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH)
+endif()
 # VENDOR PATCH: recorder core (ROS/Gazebo-free) for boundary capture.
 find_package(joint_command_capture REQUIRED)
 
@@ -69,6 +76,8 @@ ament_target_dependencies(${PROJECT_NAME}-system
   rclcpp
   yaml_cpp_vendor
   rclcpp_lifecycle
+  rcl_interfaces
+  urdf
 )
 
 #########
@@ -118,7 +127,20 @@ ament_target_dependencies(ign_ros2_control-system
   rclcpp
   yaml_cpp_vendor
   rclcpp_lifecycle
+  rcl_interfaces
+  urdf
 )
+
+# Fault controls execute the exact ROS parameter reader used by Configure().
+# They certify this boundary; a separate live run proves Gazebo loaded it.
+add_executable(urdf_parameter_probe src/urdf_parameter_probe.cpp)
+ament_target_dependencies(urdf_parameter_probe rclcpp rcl_interfaces urdf)
+install(TARGETS urdf_parameter_probe DESTINATION lib/${PROJECT_NAME})
+# Match the deployed ELF bytes already at build time. Runtime dependencies come
+# from the same sourced colcon prefix, not a build-directory RPATH stripped by
+# installation (which otherwise defeats build/install hash qualification).
+set_target_properties(${PROJECT_NAME}-system ign_ros2_control-system
+  gz_hardware_plugins urdf_parameter_probe PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE)
 
 # Testing and linting
 if(BUILD_TESTING)

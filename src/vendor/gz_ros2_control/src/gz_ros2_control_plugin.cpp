@@ -57,6 +57,7 @@
 
 #include "gz_ros2_control/gz_ros2_control_plugin.hpp"
 #include "gz_ros2_control/gz_system.hpp"
+#include "gz_ros2_control/urdf_parameter_reader.hpp"
 
 namespace gz_ros2_control
 {
@@ -190,56 +191,7 @@ GazeboSimROS2ControlPluginPrivate::GetEnabledJoints(
 //////////////////////////////////////////////////
 std::string GazeboSimROS2ControlPluginPrivate::getURDF() const
 {
-  std::string urdf_string;
-
-  using namespace std::chrono_literals;
-  auto parameters_client = std::make_shared<rclcpp::AsyncParametersClient>(
-    node_, robot_description_node_);
-  while (!parameters_client->wait_for_service(0.5s)) {
-    if (!rclcpp::ok()) {
-      RCLCPP_ERROR(
-        node_->get_logger(), "Interrupted while waiting for %s service. Exiting.",
-        robot_description_node_.c_str());
-      return 0;
-    }
-    RCLCPP_ERROR(
-      node_->get_logger(), "%s service not available, waiting again...",
-      robot_description_node_.c_str());
-  }
-
-  RCLCPP_INFO(
-    node_->get_logger(), "connected to service!! %s asking for %s",
-    robot_description_node_.c_str(),
-    this->robot_description_.c_str());
-
-  // search and wait for robot_description on param server
-  while (urdf_string.empty()) {
-    RCLCPP_DEBUG(
-      node_->get_logger(), "param_name %s",
-      this->robot_description_.c_str());
-
-    try {
-      auto f = parameters_client->get_parameters({this->robot_description_});
-      f.wait();
-      std::vector<rclcpp::Parameter> values = f.get();
-      urdf_string = values[0].as_string();
-    } catch (const std::exception & e) {
-      RCLCPP_ERROR(node_->get_logger(), "%s", e.what());
-    }
-
-    if (!urdf_string.empty()) {
-      break;
-    } else {
-      RCLCPP_ERROR(
-        node_->get_logger(), "gz_ros2_control plugin is waiting for model"
-        " URDF in parameter [%s] on the ROS param server.",
-        this->robot_description_.c_str());
-    }
-    std::this_thread::sleep_for(std::chrono::microseconds(100000));
-  }
-  RCLCPP_INFO(node_->get_logger(), "Received URDF from param server");
-
-  return urdf_string;
+  return read_urdf_parameter(node_, robot_description_node_, robot_description_).xml;
 }
 
 //////////////////////////////////////////////////
@@ -251,8 +203,8 @@ GazeboSimROS2ControlPlugin::GazeboSimROS2ControlPlugin()
 //////////////////////////////////////////////////
 GazeboSimROS2ControlPlugin::~GazeboSimROS2ControlPlugin()
 {
-  this->dataPtr->executor_->cancel();
-  this->dataPtr->thread_executor_spin_.join();
+  if (this->dataPtr->executor_) {this->dataPtr->executor_->cancel();}
+  if (this->dataPtr->thread_executor_spin_.joinable()) {this->dataPtr->thread_executor_spin_.join();}
 }
 
 //////////////////////////////////////////////////
@@ -370,7 +322,9 @@ void GazeboSimROS2ControlPlugin::Configure(
   // later) keeps picking the context global arguments exactly as before.
   std::string node_name = "gz_ros2_control";
   rclcpp::NodeOptions node_options;
+#ifdef GZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH
   node_options.arguments(arguments);
+#endif
   this->dataPtr->node_ = rclcpp::Node::make_shared(node_name, ns, node_options);
   this->dataPtr->executor_ = std::make_shared<rclcpp::executors::MultiThreadedExecutor>();
   this->dataPtr->executor_->add_node(this->dataPtr->node_);

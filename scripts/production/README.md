@@ -1,5 +1,29 @@
 # Production build and runtime boundary
 
+The production closure also explicitly builds the existing
+`deployment_ws/src/elfin_trajectory_executor` on this host's Humble and the bounded
+URDF-reader vendor plugin. Neither starts hardware during simulation. No Jazzy
+overlay, manual install link or stub executor is required. The separate site
+workspace remains independently buildable on its declared distribution.
+Disabled executor/camera includes resolve optional packages only when visited.
+
+The builder and install checker compile installed Python in memory: colcon's
+copy-only success does not establish Python syntax validity. Install checks also
+reject `.pre_current_*` backup prefixes; rollback archives belong outside the
+active installation. Native control libraries must match build output bytes.
+
+`runtime_metrics.py` passively records all received joint states, actual FJT
+feedback UUIDs, host timestamps, ROS stamps, process CPU/RSS, GPU samples and
+real-time factor. `simulation.py` starts it before readiness and audits it after
+teardown. It sends no goal and feeds no perception or map data. MoveIt's
+ExecuteTrajectory goal UUID and its internally created FJT UUID are different:
+associate them only with an unambiguous observed execution interval and matching
+desired joint path, retaining both identities; ambiguity is not_evaluated.
+
+For the approved balanced workload use `freeze_capacity_workload.py --count 30
+--balanced-ids inch20 carryon inch28 standard large --seed 0` (then seeds1,2).
+This changes generator inputs only. Frozen future order is not planner input.
+
 The offline three-box O diagnosis is `diagnose_packing.py --run RUN --output OUT
 --archive-dir /tmp/o-packing-source`. Source ROS Humble and the matching production
 install first. It verifies captured hashes, imports deterministic placement kernels

@@ -268,6 +268,12 @@ class StrictOperationMotionPort:
             self._active = session
             # Even a synchronous send failure can mean transmission happened.
             try:
+                trajectory=goal.trajectory.joint_trajectory
+                self._record('motion_dispatch.json',json.dumps(dict(
+                    monotonic_ns=time.monotonic_ns(),deadline_monotonic_s=deadline,
+                    joint_names=list(trajectory.joint_names),
+                    planned_duration_ns=(trajectory.points[-1].time_from_start.sec*10**9+
+                        trajectory.points[-1].time_from_start.nanosec))).encode())
                 self.client.send_goal_async(goal).add_done_callback(
                     lambda future: self._accepted(session, future))
             except Exception as exc:

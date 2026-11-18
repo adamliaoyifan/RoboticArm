@@ -435,7 +435,20 @@ class RuntimeGraphIdentity(unittest.TestCase):
         except ImportError:
             self.skipTest("generated messages / ament index unavailable")
         import types
-        from luggage_description import runtime_readiness as ready_module
+        # NodeRuntime correctly rejects application artifacts outside install.
+        # Source-override test execution must load a real installed module for
+        # this installation-provenance fixture, rather than mislabel source bytes.
+        import importlib.util
+        import sys
+        from pathlib import Path
+        from ament_index_python.packages import get_package_prefix
+        candidates = list(Path(get_package_prefix("luggage_description")).glob(
+            "**/luggage_description/runtime_readiness.py"))
+        self.assertEqual(len(candidates), 1)
+        installed = candidates[0]
+        spec = importlib.util.spec_from_file_location("luggage_description._installed_readiness_fixture", installed)
+        ready_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ready_module)
         from luggage_description.ros_frame_bindings.runtime import NodeRuntime
         from luggage_description.runtime_graph import (
             endpoint_registry, identity_endpoints, resolve_peers)

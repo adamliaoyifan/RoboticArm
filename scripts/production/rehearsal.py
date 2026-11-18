@@ -95,6 +95,11 @@ def classify_attempt(folder, returncode):
         return 'UNRELATED_STARTUP_FAILURE'
     probe = read_json(folder / 'startup/controller_manager/result.json')
     log = (folder / 'launch.log').read_text(errors='replace')
+    # The repaired reader already shares bounded discovery/read retries. A
+    # terminal refusal is evidence to repair, not the historical unbounded
+    # future signature that could justify another unchanged-artifact launch.
+    if ('URDF_READ outcome=' in log and 'URDF_READ outcome=URDF_RECEIVED' not in log):
+        return 'URDF_READER_REFUSED'
     if (returncode != 0
             and probe.get('outcome', {}).get('reason') == 'CONTROLLER_MANAGER_SERVICE_UNAVAILABLE'
             and 'connected to service!!' in log and 'Received URDF' not in log):

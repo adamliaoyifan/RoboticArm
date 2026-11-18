@@ -96,6 +96,20 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1):
     return (success if result==0 else 'INCOMPLETE'),result
 
 
+def runtime_metrics_ready(health, expected_libraries):
+    """Alive is insufficient: prove received data and actual native loading."""
+    if health.get('errors') or health.get('last_sim_ns') is None:
+        return False
+    if health.get('counts',{}).get('joints',0)<1:
+        return False
+    loaded=health.get('loaded_control_libraries',{})
+    required={str(path) for path in expected_libraries
+              if Path(path).name in ('libign_ros2_control-system.so','libgz_hardware_plugins.so')}
+    return (required <= set(loaded) and
+            all(path in expected_libraries and expected_libraries[path]==digest
+                for path,digest in loaded.items()))
+
+
 def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
     if observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('observation_sources must be rgbd, lidar or rgbd_lidar')
@@ -210,6 +224,7 @@ def main():
     if args.capture_physics:env['ELFIN_BOX_CONTACT_TOPIC']='/loading/eval_contacts'
     suction_capture = configure_capture(env, folder, enabled=args.capture_suction_inputs)
     manifest = dict(started_at=datetime.now().astimezone().isoformat(),start_authorized=args.start,
+        started_monotonic_ns=time.monotonic_ns(),
         revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         dirty=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).splitlines(),
         environment={key:env.get(key) for key in ('ROS_DOMAIN_ID','AMENT_PREFIX_PATH','PYTHONPATH')},
@@ -298,13 +313,25 @@ def main():
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     box_count=3 if args.three_box else args.box_count,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
-    launch=bag=client=physics=None
+    launch=bag=client=physics=metrics=None
+    metrics_log=None
     result=1
     try:
         with (folder/'launch.log').open('w') as log:
             startup_deadline=time.monotonic()+180.
             launch=subprocess.Popen(command,env=env,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             pidfile.write_text(str(launch.pid)+'\n');manifest['launch_pid']=launch.pid;write()
+            # A passive, independently spinning observer retains full joint and
+            # FJT feedback traces while this orchestration thread waits. The
+            # readiness probe itself is intentionally not a second executor.
+            metrics_command=['/usr/bin/python3',str(ROOT/'scripts/production/runtime_metrics.py'),
+                '--output',str(folder/'metrics'),'--launch-pid',str(launch.pid),
+                '--run-root',str(folder),'--disk-limit-gib',
+                str(32 if args.box_count>1 else 8)]
+            manifest['metrics_command']=metrics_command;write()
+            metrics_log=(folder/'metrics.log').open('w')
+            metrics=subprocess.Popen(metrics_command,env=env,stdout=metrics_log,
+                                     stderr=subprocess.STDOUT,start_new_session=True)
             # Launch materializes the model/owner identity before starting nodes.
             # A client cannot read that identity until the file is complete.
             config_ready=False
@@ -344,6 +371,9 @@ def main():
                             recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
                         if not start:deadline=min(deadline,startup_deadline)
                         while client.poll() is None and launch.poll() is None and time.monotonic()<deadline:
+                            if metrics.poll() is not None:
+                                manifest['missing'].append('passive runtime metrics stopped before client')
+                                break
                             time.sleep(.2)
                         if client.poll() is None:stop(client)
                     row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
@@ -351,6 +381,21 @@ def main():
                 result=run_client('readiness')
                 def run_ready_work():
                     nonlocal physics
+                    control=ROOT/'install-production/gz_ros2_control/lib'
+                    capture=ROOT/'install-production/joint_command_capture/lib'
+                    expected={str(path):hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in [control/'libign_ros2_control-system.so',
+                                  control/'libgz_ros2_control-system.so',
+                                  control/'libgz_hardware_plugins.so',
+                                  capture/'libjoint_command_capture_core.so']}
+                    health_deadline=min(startup_deadline,time.monotonic()+10.)
+                    while metrics.poll() is None and time.monotonic()<health_deadline:
+                        try:health=json.loads((folder/'metrics/health.json').read_text())
+                        except (OSError,ValueError):health={}
+                        if runtime_metrics_ready(health,expected):break
+                        time.sleep(.1)
+                    else:raise RuntimeError('RUNTIME_METRICS_CAPTURE_HEALTH_REFUSED')
+                    manifest['metrics_capture_health']=health;write()
                     # Reference capture precedes cargo spawn/execution. It does
                     # not authorize a job without explicit --start.
                     if args.capture_physics:
@@ -409,10 +454,22 @@ def main():
                 manifest['capture_complete'] = False
                 manifest['missing'].append('selected suction input audit')
         finish_owned_launch(launch, pidfile, folder, manifest)
+        stop(metrics)
+        if metrics_log is not None:metrics_log.close()
+        if metrics is not None:
+            try:
+                manifest['runtime_metrics']=json.loads((folder/'metrics/summary.json').read_text())
+                if metrics.returncode!=0 or not manifest['runtime_metrics']['capture_complete']:
+                    raise ValueError('RUNTIME_METRICS_INCOMPLETE')
+            except (OSError,ValueError,KeyError) as error:
+                manifest['capture_complete']=False
+                manifest['missing'].append('runtime metrics: '+str(error))
+        if manifest['missing']:manifest['capture_complete']=False
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']
         manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,box_count=args.box_count)
-        manifest['finished_at']=datetime.now().astimezone().isoformat();write()
+        manifest['finished_at']=datetime.now().astimezone().isoformat()
+        manifest['finished_monotonic_ns']=time.monotonic_ns();write()
         probe.destroy_node();rclpy.shutdown()
     print(json.dumps({key:manifest[key] for key in ('outcome','capture_complete','residuals_after')}))
     return result or (1 if manifest['residuals_after'] else 0)

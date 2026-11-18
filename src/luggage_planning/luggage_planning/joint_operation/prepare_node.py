@@ -115,6 +115,7 @@ class JointOperationPrepareNode(Node):
         self._rpc_completions = {}
         self._evidence = str(param('evidence_dir',''))
         self._evidence_seq,self._evidence_bytes = 0,0
+        self._request_evidence_bytes=0
         self._evidence_lock = threading.Lock()
         if self._evidence: Path(self._evidence).mkdir(parents=True,exist_ok=False)
         def recorder(port): return lambda kind,value:self._record(port+'_'+kind,value)
@@ -224,15 +225,21 @@ class JointOperationPrepareNode(Node):
         with self._evidence_lock:
             self._record_owned(boundary,value)
 
+    def _begin_request_evidence(self):
+        # Only the admitted single preparation owner resets this allowance.
+        if self._evidence:
+            with self._evidence_lock:self._request_evidence_bytes=0
+
     def _record_owned(self,boundary,value):
         raw = value if isinstance(value,bytes) else serialize_message(value)
         # Full private scenes repeat at native boundaries. Lossless compression
         # keeps those exact replay inputs without spending the budget on copies
         # of the same mesh. Budget counts bytes actually retained on disk.
         stored = gzip.compress(raw,compresslevel=1,mtime=0)
-        if self._evidence_bytes+len(stored) > 256*1024*1024:
+        if self._request_evidence_bytes+len(stored) > 256*1024*1024:
             raise RuntimeError('OPERATION_EVIDENCE_BUDGET_EXHAUSTED')
         self._evidence_seq += 1;self._evidence_bytes += len(stored)
+        self._request_evidence_bytes+=len(stored)
         name = '%05d.cdr.gz'%self._evidence_seq
         (Path(self._evidence)/name).write_bytes(stored)
         with (Path(self._evidence)/'boundaries.jsonl').open('a') as stream:
@@ -431,6 +438,7 @@ class JointOperationPrepareNode(Node):
         response.trace_json,response.elapsed_s = '[]',0.
         if not self._active.acquire(blocking=False):
             response.reason = 'OPERATION_PREPARATION_BUSY';return response
+        self._begin_request_evidence()
         self.pickup_views.contexts.forget(request.request_id)
         budget_value = request.budget_s if math.isfinite(request.budget_s) else str(request.budget_s)
         root_trace = [('preparation_budget',budget_value,self.budget.max_budget_s,

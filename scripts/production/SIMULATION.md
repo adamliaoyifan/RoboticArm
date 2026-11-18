@@ -1,5 +1,19 @@
 # Complete-operation simulation entry
 
+Current production builds include the bounded URDF reader described in
+`src/vendor/gz_ros2_control/PROVENANCE.md`. Typed read attempts, response timeouts
+and terminal outcomes are logged; a30s overall read deadline cannot leave
+Configure waiting forever. A historical matching log signature alone still
+does not identify why a particular DDS request/reply failed.
+
+The runner now retains a passive `metrics/trace.jsonl.gz` plus summary: original
+joint winding, FJT feedback UUID/desired/actual/error, host monotonic and sensor
+stamps, process resources and sampled simulated time. Collector failure or a
+storage budget stop makes capture incomplete. The driver preserves its failure
+window separately from the runner's end-of-run snapshot, including raw RGB-D;
+the pre-trigger memory cap is512MiB and its summary reports actual coverage and
+memory evictions. Selected acquisitions remain durable outside either ring.
+
 Use Gazebo Fortress with the existing full S20, camera, suction panel, ULD meshes
 and controller. This is the integration baseline environment; sim success does
 not establish hardware contact/uncertainty performance. Sim vacuum uses measured

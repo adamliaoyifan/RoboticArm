@@ -21,6 +21,8 @@ class ObserverFailureCapture:
         self.lock = threading.Lock()
         self.stream = self.index = None
         self.written = self.dropped = 0
+        self.memory_evictions = 0
+        self.trigger_time = self.pre_begin = self.pre_end = None
         self.closed = False
 
     def add(self, topic, ros_type, raw, *, persistent=False):
@@ -38,8 +40,12 @@ class ObserverFailureCapture:
             else:
                 self.rows.append(row)
             self.memory_bytes += len(raw)
-            while self.rows and (row[0]-self.rows[0][0] > self.window_s
+            # Keep one sample crossing the time boundary, so a requested ten
+            # second window can actually contain its left edge. Memory pressure
+            # is a separate, observable reason for losing that edge.
+            while self.rows and ((len(self.rows)>1 and row[0]-self.rows[1][0] > self.window_s)
                                  or self.memory_bytes > self.memory_limit):
+                if self.memory_bytes > self.memory_limit:self.memory_evictions += 1
                 self.memory_bytes -= len(self.rows.popleft()[3])
             if self.memory_bytes > self.memory_limit:
                 self.static.clear();self.memory_bytes = 0
@@ -48,6 +54,9 @@ class ObserverFailureCapture:
     def trigger(self):
         with self.lock:
             if self.closed or self.stream is not None:return
+            self.trigger_time = self.clock()
+            if self.rows:
+                self.pre_begin,self.pre_end=self.rows[0][0],self.rows[-1][0]
             self.folder.mkdir(exist_ok=False)
             self.stream = (self.folder/'cdr.gzblocks').open('wb')
             self.index = (self.folder/'index.jsonl').open('w')
@@ -74,4 +83,8 @@ class ObserverFailureCapture:
             self.stream.close();self.index.close()
             (self.folder/'summary.json').write_text(json.dumps(dict(
                 stored_bytes=self.written, dropped_records=self.dropped,
-                complete=self.dropped == 0, window_s=self.window_s))+'\n')
+                complete=self.dropped == 0, window_s=self.window_s,
+                trigger_monotonic_s=self.trigger_time,
+                pre_begin_monotonic_s=self.pre_begin,pre_end_monotonic_s=self.pre_end,
+                close_monotonic_s=self.clock(),memory_evictions=self.memory_evictions,
+                retained_pre_span_s=(None if self.pre_begin is None else self.trigger_time-self.pre_begin)))+'\n')

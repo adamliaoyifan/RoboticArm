@@ -1,0 +1,103 @@
+"""Collector controls use real ROS publishers and the official passive CLI."""
+import gzip
+import importlib.util
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+import pytest
+
+
+def test_writer_limit_refuses_without_fabricating_a_record(tmp_path):
+    spec=importlib.util.spec_from_file_location('runtime_metrics',Path(__file__).with_name('runtime_metrics.py'))
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    writer=module.MetricsWriter(tmp_path/'metrics',limit_bytes=160)
+    writer.add('boundary',value=1)
+    with pytest.raises(ValueError,match='RUNTIME_METRICS_BYTE_LIMIT'):
+        writer.add('boundary',value='x'*200)
+    writer.errors.append('RUNTIME_METRICS_BYTE_LIMIT')
+    result=writer.close()
+    rows=[json.loads(row) for row in gzip.open(tmp_path/'metrics/trace.jsonl.gz','rt')]
+    assert len(rows)==1 and result['counts']=={'boundary':1}
+    assert result['capture_complete'] is False
+
+
+def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monkeypatch):
+    import rclpy
+    from rclpy.context import Context
+    from rclpy.qos import qos_profile_sensor_data
+    from sensor_msgs.msg import JointState
+    from rosgraph_msgs.msg import Clock
+    from control_msgs.action import FollowJointTrajectory
+    monkeypatch.setenv('ROS_LOCALHOST_ONLY','1')
+    monkeypatch.setenv('ROS_DOMAIN_ID','185')
+    context=Context();rclpy.init(context=context,domain_id=185)
+    node=rclpy.create_node('passive_metrics_fixture',context=context)
+    from rclpy.executors import SingleThreadedExecutor
+    executor=SingleThreadedExecutor(context=context);executor.add_node(node)
+    joint_pub=node.create_publisher(JointState,'/joint_states',qos_profile_sensor_data)
+    clock_pub=node.create_publisher(Clock,'/clock',qos_profile_sensor_data)
+    feedback_pub=node.create_publisher(FollowJointTrajectory.Impl.FeedbackMessage,
+        '/elfin_arm_controller/follow_joint_trajectory/_action/feedback',10)
+    output=tmp_path/'metrics'
+    command=[sys.executable,str(Path(__file__).with_name('runtime_metrics.py')),
+             '--output',str(output),'--launch-pid',str(os.getpid()),
+             '--run-root',str(tmp_path),'--disk-limit-gib','8']
+    env=dict(os.environ,ROS_DOMAIN_ID='185',ROS_LOCALHOST_ONLY='1')
+    with (tmp_path/'collector.log').open('w') as log:
+        process=subprocess.Popen(command,env=env,stdout=log,stderr=subprocess.STDOUT)
+        try:
+            end=time.monotonic()+12.
+            i=0
+            while time.monotonic()<end:
+                assert process.poll() is None,(tmp_path/'collector.log').read_text()
+                joint=JointState();joint.header.stamp.sec=17
+                joint.name=['raw_winding'];joint.position=[24.497];joint.velocity=[.2]
+                joint.effort=[float('nan')]
+                joint_pub.publish(joint)
+                clock=Clock();clock.clock.sec=i;clock_pub.publish(clock)
+                feedback=FollowJointTrajectory.Impl.FeedbackMessage()
+                feedback.goal_id.uuid=[7]*16;feedback.feedback.joint_names=['raw_winding']
+                feedback.feedback.actual.positions=[24.497]
+                feedback.feedback.desired.positions=[24.498]
+                feedback.feedback.error.positions=[.001]
+                feedback_pub.publish(feedback)
+                executor.spin_once(timeout_sec=.05)
+                i+=1
+                health=output/'health.json'
+                if health.exists():
+                    counts=json.loads(health.read_text())['counts']
+                    if counts.get('joints',0)>5 and counts.get('fjt_feedback',0)>5 and counts.get('resources',0)>1:
+                        break
+            process.send_signal(signal.SIGINT);assert process.wait(timeout=10)==0
+        finally:
+            if process.poll() is None:process.terminate();process.wait(timeout=10)
+            executor.shutdown();node.destroy_node();rclpy.shutdown(context=context)
+    result=json.loads((output/'summary.json').read_text())
+    assert result['capture_complete'] and result['counts']['joints']>5
+    assert result['counts']['fjt_feedback']>5 and result['counts']['resources']>1
+    rows=[json.loads(line) for line in gzip.open(output/'trace.jsonl.gz','rt')]
+    assert all(row['positions']==[24.497] and row['stamp_ns']==17_000_000_000
+               for row in rows if row['kind']=='joints')
+    assert all(row['effort']==[{'nonfinite_float':'nan'}] for row in rows if row['kind']=='joints')
+    assert all(row['goal_uuid']==[7]*16 for row in rows if row['kind']=='fjt_feedback')
+
+
+def test_readiness_requires_received_data_and_current_loaded_libraries():
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('metrics_runner',Path(__file__).with_name('simulation.py'))
+    runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
+    expected={'/production/libign_ros2_control-system.so':'one',
+              '/production/libgz_hardware_plugins.so':'two'}
+    healthy={'last_sim_ns':0,'counts':{'joints':1},'loaded_control_libraries':expected}
+    assert runner.runtime_metrics_ready(healthy,expected)
+    assert not runner.runtime_metrics_ready(dict(healthy,counts={}),expected)
+    assert not runner.runtime_metrics_ready(dict(healthy,last_sim_ns=None),expected)
+    assert not runner.runtime_metrics_ready(dict(healthy,errors=['storage']),expected)
+    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={}),expected)
+    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={
+        **expected,'/opt/ros/libign_ros2_control-system.so':'old'}),expected)

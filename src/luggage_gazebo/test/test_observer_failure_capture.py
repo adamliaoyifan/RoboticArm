@@ -24,7 +24,12 @@ def test_pretrigger_window_static_transforms_and_live_replay(tmp_path):
     rows = [json.loads(line) for line in (capture.folder/'index.jsonl').read_text().splitlines()]
     data = (capture.folder/'cdr.gzblocks').read_bytes()
     replay = [gzip.decompress(data[r['offset']:r['offset']+r['stored_bytes']]) for r in rows]
-    assert replay == [b'camera',b'lidar',b'new',b'current']
+    assert replay == [b'camera',b'lidar',b'old',b'new',b'current']
+    # Retain the left-bracketing sample; coverage is reported, never inferred
+    # from the configured window alone. Sparse input remains visible.
+    summary=json.loads((capture.folder/'summary.json').read_text())
+    assert summary['retained_pre_span_s']==12.
+    assert summary['memory_evictions']==0
     assert json.loads((capture.folder/'summary.json').read_text())['complete']
 
 

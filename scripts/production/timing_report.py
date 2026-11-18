@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Read-only host/ROS/trajectory timing ledger for successful or partial runs.
+
+This is a diagnostic, never a replacement product verdict. Missing terminal
+records stay open; nested intervals are unioned only within one clock domain.
+"""
+import argparse
+from collections import defaultdict
+import gzip
+import hashlib
+import json
+import math
+from pathlib import Path
+
+from packing_diagnosis.evidence import raw_record, driver_message, interval_union, decode
+
+
+def account(intervals, start, end):
+    if end < start:
+        raise ValueError('reversed accounting window')
+    clipped = [(max(start, a), min(end, b)) for a, b in intervals
+               if b >= start and a <= end]
+    if any(b < a for a, b in intervals):
+        raise ValueError('reversed interval')
+    covered = interval_union(clipped)
+    return dict(wall_s=end-start, covered_union_s=covered,
+                overlap_s=sum(b-a for a, b in clipped)-covered,
+                unassigned_s=max(0., end-start-covered))
+
+
+def measured_travel(rows):
+    """Do not wrap continuous joints or mix joint-name orders."""
+    previous = {}
+    travel = defaultdict(float)
+    for row in rows:
+        if row['kind'] != 'joints':
+            continue
+        names, positions = row['names'], row['positions']
+        if len(names) != len(positions) or len(set(names)) != len(names):
+            raise ValueError('invalid joint sample')
+        current = dict(zip(names, positions))
+        for name, value in current.items():
+            if isinstance(value,(int,float)) and math.isfinite(value) and name in previous and isinstance(previous[name],(int,float)) and math.isfinite(previous[name]):
+                travel[name] += abs(value-previous[name])
+        previous = current
+    return dict(travel)
+
+
+def analyze(run):
+    manifest = json.loads((run/'manifest.json').read_text())
+    result = dict(schema='operation-timing-v1', run=str(run),
+                  product_outcome=manifest.get('outcome'), missing=[], inputs=[],
+                  preparation=[], execution=[], native_boundaries=[])
+
+    def read(path):
+        raw = path.read_bytes()
+        result['inputs'].append(dict(file=str(path.relative_to(run)),
+                                    sha256=hashlib.sha256(raw).hexdigest()))
+        return json.loads(raw)
+
+    read(run/'manifest.json')
+    all_intervals = []
+    for stage in manifest.get('stages', []):
+        if 'begin' in stage and 'elapsed_s' in stage:
+            all_intervals.append((stage['begin'], stage['begin']+stage['elapsed_s']))
+    start, end = (manifest.get(key) for key in
+                  ('started_monotonic_ns', 'finished_monotonic_ns'))
+    if start is not None and end is not None:
+        result['run_host'] = account(all_intervals, start/1e9, end/1e9)
+    else:
+        result['missing'].append('run monotonic endpoints')
+
+    driver_path = run/'driver/manifest.json'
+    driver = read(driver_path) if driver_path.exists() else {'records': []}
+    for row in driver['records']:
+        raw_record(run/'driver', row)
+        result['inputs'].append(dict(file='driver/'+row['file'], sha256=row['sha256']))
+        if not row['file'].endswith('_prepare_response.cdr'):
+            continue
+        message = driver_message(run, row)
+        intervals = [dict(scope=r[1], stage=r[2], start_host_s=r[3],
+                          end_host_s=r[4], outcome=r[5], unit=r[6])
+                     for r in json.loads(message.trace_json or '[]') if r[0] == 'timing_interval']
+        item = dict(file=row['file'], success=message.success, reason=message.reason,
+                    intervals=intervals, trajectories=[])
+        if intervals:
+            item['host_account'] = account([(r['start_host_s'], r['end_host_s']) for r in intervals],
+                min(r['start_host_s'] for r in intervals), max(r['end_host_s'] for r in intervals))
+        else:
+            result['missing'].append(row['file']+': preparation intervals')
+        if message.success:
+            from packing_diagnosis.replay import trajectory_summary
+            item.update(request_id=message.plan.request_id, plan_digest=message.plan.plan_digest,
+                        trajectories=trajectory_summary(message.plan))
+        result['preparation'].append(item)
+
+    boundary = run/'runtime/prepare/boundaries.jsonl'
+    if boundary.exists():
+        from luggage_msgs.srv import (CheckGraspLocalPaths,PlanSnapshotJointPathV2,
+                                     RefineSnapshotToolTargetV2,ValidateRouteV2)
+        types=dict(local=CheckGraspLocalPaths,connection=PlanSnapshotJointPathV2,
+                   aperture_ik=RefineSnapshotToolTargetV2,atlas_ik=RefineSnapshotToolTargetV2,
+                   certification=ValidateRouteV2)
+        pending = {}
+        for line in boundary.read_text().splitlines():
+            row = json.loads(line)
+            raw=raw_record(boundary.parent, row)
+            result['inputs'].append(dict(file='runtime/prepare/'+row['file'], sha256=row['sha256']))
+            name, direction = row['boundary'].rsplit('_', 1)
+            if name not in types or direction not in ('request','response'):
+                continue
+            message=decode(raw,types[name].Request if direction=='request' else types[name].Response)
+            key=(name,message.request_id)
+            if direction == 'request':
+                if key in pending:raise ValueError('duplicate native request identity: '+str(key))
+                pending[key]=row
+            elif direction == 'response':
+                if key not in pending:
+                    result['missing'].append('unmatched native response: '+str(key))
+                    continue
+                request = pending.pop(key)
+                event=dict(kind=name,request_id=key[1],request=request['file'],response=row['file'],
+                           host_s=(row['monotonic_ns']-request['monotonic_ns'])/1e9)
+                for field in ('reason','elapsed_s','success','complete','all_valid','detail'):
+                    if hasattr(message,field):event[field]=getattr(message,field)
+                if hasattr(message,'diagnostics_json'):
+                    event['diagnostics']=json.loads(message.diagnostics_json or '{}')
+                result['native_boundaries'].append(event)
+        for (name,identity),row in pending.items():
+            result['native_boundaries'].append(dict(kind=name,request_id=identity,request=row['file'],
+                response=None,outcome='not_evaluated',start_monotonic_ns=row['monotonic_ns']))
+            result['missing'].append('native response missing: '+row['file'])
+    else:
+        result['missing'].append('preparation boundary journal')
+
+    for directory in sorted((run/'runtime/execution').glob('*')):
+        path = directory/'manifest.json'
+        if not path.exists():
+            continue
+        journal = read(path)
+        events, motions = [], []
+        pending_goal=None
+        active_motion=None
+        for row in journal['records']:
+            raw = raw_record(directory, row)
+            result['inputs'].append(dict(file=str(directory.relative_to(run)/row['file']), sha256=row['sha256']))
+            if row['file'].endswith(('_motion_goal.gz','_observation_motion_goal.gz')):
+                from moveit_msgs.action import ExecuteTrajectory
+                goal=decode(raw,ExecuteTrajectory.Goal)
+                trajectory=goal.trajectory.joint_trajectory
+                pending_goal=dict(names=list(trajectory.joint_names),
+                    end_positions=list(trajectory.points[-1].positions),goal_file=row['file'])
+            if '_motion_terminal' in row['file'] and active_motion is not None:
+                active_motion['end_host_ns']=row.get('monotonic_ns')
+                active_motion['terminal_file']=row['file']
+                active_motion=None
+            if '.json' in row['file'] or any('_'+suffix in row['file'] for suffix in
+                    ('motion_acceptance', 'motion_admission')):
+                try:
+                    value=json.loads(raw)
+                    events.append(dict(file=row['file'], host_ns=row.get('monotonic_ns'), value=value))
+                    if '_motion_dispatch.json' in row['file']:
+                        active_motion=dict(start_host_ns=value['monotonic_ns'],end_host_ns=None,
+                            planned_duration_s=value['planned_duration_ns']/1e9,
+                            goal=pending_goal,moveit_goal_uuid=None)
+                        motions.append(active_motion)
+                        pending_goal=None
+                    if '_motion_acceptance' in row['file'] and active_motion is not None:
+                        active_motion['moveit_goal_uuid']=value['goal_uuid']
+                        active_motion['accepted']=value['accepted']
+                except (ValueError, UnicodeError):
+                    result['missing'].append('invalid diagnostic JSON: '+row['file'])
+        stages = [e for e in events if e['file'].endswith('_stage.json.gz')]
+        stage_intervals = [dict(stage=a['value']['stage'], index=a['value']['index'],
+            host_s=(b['host_ns']-a['host_ns'])/1e9 if a['host_ns'] is not None and b['host_ns'] is not None else None,
+            ros_s=(b['value']['ros_stamp_ns']-a['value']['ros_stamp_ns'])/1e9)
+            for a, b in zip(stages, stages[1:])]
+        result['execution'].append(dict(directory=directory.name, events=events, stages=stage_intervals,motions=motions,
+            terminal_present=any('_execute_result' in r['file'] for r in journal['records'])))
+
+    trace = run/'metrics/trace.jsonl.gz'
+    if trace.exists():
+        def rows():
+            with gzip.open(trace,'rt') as stream:
+                for line in stream:yield json.loads(line)
+        result['measured_joint_travel_rad'] = measured_travel(rows())
+        result['resources'] = []
+        groups = {}
+        for row in rows():
+            if row['kind']=='resources':result['resources'].append(row)
+            if row['kind'] == 'fjt_feedback':
+                key=tuple(row['goal_uuid'])
+                if key not in groups:
+                    groups[key]=dict(goal_uuid=list(key),samples=0,start_host_ns=row['monotonic_ns'])
+                groups[key].update(samples=groups[key]['samples']+1,end_host_ns=row['monotonic_ns'],
+                                   names=row.get('names'),desired=row.get('desired'),actual=row.get('actual'))
+        result['fjt_goals'] = list(groups.values())
+        for execution in result['execution']:
+            for motion in execution['motions']:
+                if motion['end_host_ns'] is None or motion['goal'] is None:
+                    motion['fjt_join']='not_evaluated: missing goal or terminal'
+                    continue
+                motion['actual_host_s']=(motion['end_host_ns']-motion['start_host_ns'])/1e9
+                matches=[g for g in groups.values() if
+                    motion['start_host_ns']<=g['start_host_ns']<=motion['end_host_ns']
+                    and g['names']==motion['goal']['names']]
+                motion['fjt_join']='unique_temporal_and_joint_names' if len(matches)==1 else 'not_evaluated: ambiguous or absent'
+                motion['fjt_goal_uuids']=[g['goal_uuid'] for g in matches]
+                # Temporal correspondence is not an action-protocol identity
+                # proof. Retain both UUIDs and the actual terminal desired path.
+        result['motion_identity_join']='MoveIt and FJT UUIDs are distinct; joins state their observed temporal/name scope'
+    else:
+        result['missing'].append('passive runtime trace')
+    result['coverage'] = 'complete' if not result['missing'] else 'partial'
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    result = analyze(args.run.resolve())
+    with args.output.open('x') as stream:
+        json.dump(result, stream, indent=2, allow_nan=False)
+        stream.write('\n')
+    print(json.dumps(dict(coverage=result['coverage'], missing=result['missing'])))
+
+
+if __name__ == '__main__':
+    main()

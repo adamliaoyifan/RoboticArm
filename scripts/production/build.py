@@ -12,7 +12,8 @@ from module_layout import prune_relocated_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ('luggage_planning', 'luggage_packing', 'luggage_perception',
-           'uld_occ_observer', 'luggage_gazebo')
+           'uld_occ_observer', 'luggage_gazebo', 'elfin_trajectory_executor',
+           'gz_ros2_control')
 
 
 def source_hashes(package_paths):
@@ -32,7 +33,12 @@ def main():
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
-    selection = ['--base-paths', 'src', '--packages-up-to', *TARGETS]
+    # These two existing packages sit behind intentional recursive-discovery
+    # boundaries. Select their exact directories without enabling unrelated
+    # vendor/site workspaces or sourcing a different ROS distribution.
+    selection = ['--base-paths', 'src', '--paths',
+                 'deployment_ws/src/elfin_trajectory_executor',
+                 'src/vendor/gz_ros2_control', '--packages-up-to', *TARGETS]
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)
@@ -40,7 +46,8 @@ def main():
                '--build-base', 'build-production', '--install-base', 'install-production',
                *selection, '--executor', 'sequential', '--event-handlers', 'console_direct+',
                '--cmake-force-configure', '--cmake-args', '-DBUILD_TESTING=OFF',
-               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release']
+               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release',
+               '-DGZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH=OFF']
     manifest = {
         'stage': 'production_build', 'revision': subprocess.check_output(
             ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
@@ -71,6 +78,11 @@ def main():
             manifest['removed_relocated_modules'] = prune_relocated_modules(ROOT, ROOT/'install-production')
         except Exception as error:
             manifest['module_cleanup_error'] = type(error).__name__+': '+str(error)
+            result = 1
+    if result == 0:
+        from check_install import check_python_syntax
+        manifest['installed_python_syntax'] = check_python_syntax(ROOT/'install-production')
+        if not manifest['installed_python_syntax']['passed']:
             result = 1
     manifest.update(exit_code=result, elapsed_s=time.monotonic()-started,
                     source_after=after, concurrent_changes=changes,

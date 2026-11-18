@@ -15,6 +15,37 @@ def launch_module():
     return module
 
 
+@pytest.mark.parametrize('enabled',[False,True])
+def test_executor_package_resolves_only_for_enabled_include(monkeypatch,enabled):
+    from launch.actions import IncludeLaunchDescription
+    from launch_ros.substitutions import FindPackageShare
+    from ament_index_python.packages import PackageNotFoundError
+    module=launch_module()
+    original=FindPackageShare.perform
+    looked_up=[]
+    def resolve(self,context):
+        # A missing optional executor must not affect construction or a disabled
+        # launch path. Keep all other installed-package resolution real.
+        package=''.join(part.perform(context) for part in self.package)
+        if package=='elfin_trajectory_executor':
+            looked_up.append(package)
+            raise PackageNotFoundError(package)
+        return original(self,context)
+    monkeypatch.setattr(FindPackageShare,'perform',resolve)
+    description=module.generate_launch_description()
+    context=LaunchContext()
+    context.launch_configurations['start_executor']='true' if enabled else 'false'
+    include=next(action for action in description.entities
+                 if isinstance(action,IncludeLaunchDescription)
+                 and 'elfin_trajectory_executor' in action.launch_description_source.location)
+    assert not looked_up
+    assert include.condition.evaluate(context) is enabled
+    if enabled:
+        with pytest.raises(PackageNotFoundError):
+            include.launch_description_source.get_launch_description(context)
+        assert looked_up==['elfin_trajectory_executor']
+
+
 @pytest.mark.parametrize('plan_only,executor_enabled,backend,execute', [
     ('true',False,'stub',False),('false',True,'hardware',True)])
 def test_plan_only_gates_actual_node_parameters_and_executor_include(

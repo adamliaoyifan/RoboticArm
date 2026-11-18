@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from collections import Counter
 
 from luggage_gazebo.operation_workload import failure_classification
 
@@ -43,8 +44,29 @@ def test_capacity_command_budget_and_terminal_cap_have_same_count():
         start=True,three_box=False,box_count=64)==('BOX_LIMIT_REACHED',0)
 
 
+def test_balanced_campaign_has_same_mix_but_different_orders(tmp_path):
+    module=load('freeze_capacity_workload')
+    profile=tmp_path/'profile.yaml'
+    profile.write_text('runtime:\n  planning_pipeline: joint_operation\n')
+    ids=['inch20','carryon','inch28','standard','large']
+    manifests=[module.freeze_workload(profile,module.default_box_catalog_path(),
+        tmp_path/str(seed),seed=seed,count=30,balanced_ids=ids) for seed in range(3)]
+    orders=[tuple(row['catalog_id'] for row in m['boxes']) for m in manifests]
+    assert len(set(orders))==3
+    for order in orders:assert Counter(order)=={identifier:6 for identifier in ids}
+    repeated=module.freeze_workload(profile,module.default_box_catalog_path(),
+        tmp_path/'repeat',seed=0,count=30,balanced_ids=ids)
+    assert repeated['boxes']==manifests[0]['boxes']
+    for bad in (['missing'],['carryon','carryon'],ids[:4]):
+        with pytest.raises(ValueError):
+            module.freeze_workload(profile,module.default_box_catalog_path(),
+                tmp_path/'invalid',seed=0,count=30,balanced_ids=bad)
+
+
 @pytest.mark.parametrize('reason,expected',[
     ('PREPARE:SEARCH_INCOMPLETE','search_incomplete'),
+    ('OPERATION_EVIDENCE_BUDGET_EXHAUSTED','diagnostic_capture_exhausted'),
+    ('OBSERVATION_TIMEOUT','observation_insufficient'),
     ('EXECUTE:STOPPED:CURRENT_SOURCE_REFUSED','execution_failed'),
     ('PLACE_CANDIDATE_EXHAUSTED','unclassified_failure')])
 def test_failure_does_not_invent_geometric_capacity(reason,expected):

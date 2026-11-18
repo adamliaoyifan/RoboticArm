@@ -92,6 +92,11 @@ class OperationSimDriver(Node):
             if self.map_backend == 'observer' else (String, '/cargo_map/physical_input_status'))
         self.extra_views=load_diagnostic_views(args.view_poses,self.launch)
         self.records, self.stages, self.joint, self.domain = [], [], None, None
+        self._record_bytes=0
+        # Keep the existing single-case allowance across a declared multi-box
+        # workload. A lifetime256MiB cap would stop a long run on instrumentation
+        # size and could be mistaken for a packing capacity limit.
+        self.record_limit_bytes=256*1024*1024*workload_count(args)
         self._record_lock=threading.RLock()
         self.images = {}
         self.sensor_diagnostics = {}
@@ -118,6 +123,7 @@ class OperationSimDriver(Node):
                     lambda msg,t=topic,c=cls:self.capture_pickup_input(t,c,msg),qos_profile_sensor_data)
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
+                memory_limit=512*1024*1024,
                 disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if workload_count(args)>1 else 256))*1024*1024)
             for topic,cls in [('/joint_states',JointState),('/tf',TFMessage),
                     ('/tf_static',TFMessage),(map_receipt_topic,map_receipt_type),
@@ -125,7 +131,9 @@ class OperationSimDriver(Node):
                     ('/luggage/observation/lidar_points',PointCloud2),
                     ('/luggage/observation/optical_points_unmasked',PointCloud2),
                     ('/luggage/observation/lidar_points_unmasked',PointCloud2),
-                    ('/luggage/observation/self_mask_status',String)]:
+                    ('/luggage/observation/self_mask_status',String),
+                    ('/camera/color/image_raw',Image),('/camera/depth/image_raw',Image),
+                    ('/camera/depth/camera_info',CameraInfo)]:
                 qos = (QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
                        if topic=='/tf_static' else qos_profile_sensor_data)
                 self.create_subscription(cls,topic,lambda msg,t=topic,c=cls:self.capture_sensor(t,c,msg),qos)
@@ -199,7 +207,8 @@ class OperationSimDriver(Node):
         self.failure_capture.close()
         if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
         self._capture_number+=1
-        self.failure_capture=ObserverFailureCapture(self.folder/('observer_box'+str(self._capture_number)),disk_limit=384*1024*1024)
+        self.failure_capture=ObserverFailureCapture(self.folder/('observer_box'+str(self._capture_number)),
+            memory_limit=512*1024*1024,disk_limit=384*1024*1024)
         for key,(topic,kind,raw) in tuple(self._static_tf_blocks.items()):
             self.failure_capture.add(topic,kind,raw,persistent=key)
 
@@ -208,13 +217,14 @@ class OperationSimDriver(Node):
 
     def _record_locked(self, name, message):
         raw = message if isinstance(message,bytes) else serialize_message(message)
-        if sum(row['bytes'] for row in self.records)+len(raw)>256*1024*1024:
+        if self._record_bytes+len(raw)>self.record_limit_bytes:
             raise RuntimeError('DRIVER_CAPTURE_LIMIT')
         file = '%04d_%s.cdr'%(len(self.records),name)
         if name.startswith('physics_'):
             (self.folder/'reference').mkdir(exist_ok=True)
             file = 'reference/'+file
         (self.folder/file).write_bytes(raw)
+        self._record_bytes+=len(raw)
         self.records.append(dict(file=file,ros_type='raw_bytes' if isinstance(message,bytes) else type(message).__module__+'.'+type(message).__name__,
             bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),wall_monotonic=time.monotonic()))
         self.flush()

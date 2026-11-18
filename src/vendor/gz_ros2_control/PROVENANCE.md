@@ -1,5 +1,28 @@
 # PROVENANCE — vendored gz_ros2_control (instrumented)
 
+## Production URDF reader repair (2026-11-19)
+
+The production builder now explicitly selects this existing vendor package and
+joint_command_capture, rather than silently loading the distro binary. Patch03
+replaces the unbounded parameter future with the typed read-only
+`urdf_parameter_reader.hpp`: discovery/read share30s, each read at most5s,
+expired pending request IDs are removed before another read. Empty, malformed,
+wrong-type, absent and shutdown results refuse controller-manager construction.
+`urdf_parameter_probe` runs that same reader against actual ROS fault producers;
+it is component evidence, with live Gazebo loading proved separately.
+
+Historical patch02 changes gain delivery, a separate behavior. Its default is
+retained for existing research builds; production explicitly builds with
+`GZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH=OFF`. The prior GEN4 log measured0.1,
+not the YAML's0.8. This repair must retain that effective0.1 and the unchanged
+control loop. It does not claim that0.1 is optimal. Record actual loaded library
+hashes and effective gain on every new live qualification.
+
+Configure and destructor now safely handle an early refusal without assuming an
+executor thread exists. URDF events include attempt/request identity, elapsed
+time and terminal reason. A service read retry does not authorize retrying a
+physics mutation such as attachment injection.
+
 ## Upstream identity
 
 - Package: `gz_ros2_control` version **0.7.20**

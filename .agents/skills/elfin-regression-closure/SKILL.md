@@ -83,3 +83,22 @@ across nested producer stages within the caller's existing response budget.
 The demonstrated case is `docs/status/evidence/rigid_attachment_repair/20261118/`;
 its native fixed-joint controls establish finite coverage, not a population
 success rate or proof of the historical transport root cause.
+
+
+For production startup and long-run capture repairs, prove the installed native
+library actually mapped by the simulator; rebuilding a vendored source does not
+select it. Compare effective controller parameters with the previous qualified
+run: a URDF transport repair must not silently activate an unrelated gain patch.
+A bounded idempotent parameter read may retry within one steady-clock deadline;
+remove expired pending requests and keep terminal refusals distinct from retries.
+
+Check diagnostic budgets at their ownership boundary: request, box and campaign
+are different lifetimes. Preserve prior files when renewing a request allowance,
+and classify capture exhaustion separately from product search or capacity.
+Exercise passive collectors with real ROS native array types and unavailable
+JointState values; preserve nonfinite measurements explicitly rather than
+crashing or substituting zero. A live process alone does not prove capture: gate
+on received sensor/clock data and actual loaded-library identity. Production
+builds must compile installed Python in memory because colcon copy/install can
+exit zero with invalid Python. Controls and limits from the demonstrated case
+are in `docs/status/evidence/final_qualification/20261119/engineering/`.

@@ -154,6 +154,19 @@ def check_executable(prefix, package, name, *, source=None):
     return result
 
 
+def check_python_syntax(prefix):
+    """colcon may copy Python without compiling it; imports cover only a subset."""
+    errors=[]
+    files=sorted(prefix.rglob('*.py'))
+    for path in files:
+        try:
+            compile(path.read_bytes(),str(path),'exec')
+        except (SyntaxError,ValueError,OSError) as error:
+            errors.append(dict(path=str(path),reason=type(error).__name__+': '+str(error)))
+    return dict(name='installed_python_syntax',kind='python_syntax',
+                passed=not errors,files=len(files),errors=errors)
+
+
 def main():
     from module_layout import load_layout
     parser = argparse.ArgumentParser(description=__doc__)
@@ -164,6 +177,30 @@ def main():
         parser.error('output already exists; preserve previous result')
     prefix = args.prefix.resolve()
     checks = []
+    # Backup directories inside an ament prefix are not a rollback store. They
+    # can retain retired interfaces and become reachable after overlay edits.
+    # Archive them outside the active prefix before removing the exact entries.
+    backups = sorted(path.name for path in prefix.glob('*.pre_current_*'))
+    checks.append(dict(name='no_install_backup_prefixes', kind='install_hygiene',
+                       passed=not backups, unexpected=backups))
+    checks.append(check_python_syntax(prefix))
+    for package,relative,source in (
+        ('gz_ros2_control','lib/libign_ros2_control-system.so',
+         ROOT/'build-production/gz_ros2_control/libign_ros2_control-system.so'),
+        ('gz_ros2_control','lib/libgz_ros2_control-system.so',
+         ROOT/'build-production/gz_ros2_control/libgz_ros2_control-system.so'),
+        ('gz_ros2_control','lib/libgz_hardware_plugins.so',
+         ROOT/'build-production/gz_ros2_control/libgz_hardware_plugins.so'),
+    ):
+        installed=prefix/package/relative
+        checks.append(dict(name=package+'/'+relative,kind='native_library',
+            passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
+    for module_name,source_name in (
+        ('elfin_trajectory_executor.huayan_interface','huayan_interface.py'),
+        ('elfin_trajectory_executor.trajectory_executor_node','trajectory_executor_node.py'),
+    ):
+        checks.append(check_module(module_name,prefix,source=ROOT/
+            'deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor'/source_name))
     relocated = load_layout(ROOT)
     for name in dict.fromkeys((*MODULES, *relocated.values())):
         package = name.split('.')[0]

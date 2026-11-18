@@ -33,6 +33,7 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
+from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -529,7 +530,10 @@ def _move_group(context, *args, **kwargs):
 def _launch_description():
     desc_share = get_package_share_directory("luggage_description")
     perc_share = get_package_share_directory("luggage_perception")
-    exec_share = get_package_share_directory("elfin_trajectory_executor")
+    # Resolve only when an enabled include is visited. Launch introspection and
+    # plan-only/externally-owned hardware paths do not require this optional
+    # package; enabled execution still requires the real installed executor.
+    exec_share = FindPackageShare("elfin_trajectory_executor")
     planning_share = get_package_share_directory("luggage_planning")
     # ST09-PD: empty arguments select the installed deploy assets. Never
     # fall back to scene_tf.yaml[.example] -- that silent sim reuse is
@@ -727,7 +731,7 @@ def _launch_description():
             OpaqueFunction(function=_execution_gate),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
-                    os.path.join(exec_share, "launch", "jazzy_real.launch.py")
+                    [exec_share, "/launch/jazzy_real.launch.py"]
                 ),
                 launch_arguments={
                     "robot_ip": LaunchConfiguration("robot_ip"),
@@ -758,7 +762,7 @@ def _launch_description():
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
-                    os.path.join(exec_share, "launch", "d555_rgbd.launch.py")
+                    [exec_share, "/launch/d555_rgbd.launch.py"]
                 ),
                 launch_arguments={
                     "color_profile": LaunchConfiguration("color_profile"),

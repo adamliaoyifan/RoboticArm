@@ -556,6 +556,7 @@ class FrameMigrationPlacement(unittest.TestCase):
         stub = types_module.SimpleNamespace(
             _frame_scene_revision=SCENE if v2_mode else '',
             _v2_surface_mode=bool(v2_mode),
+            _allow_unbound_geometry=True,  # explicit legacy map-boundary fixture
             _geometry_hash=mapper.geometry_hash,
             _rejected_maps=0, _surface=None, _admitted_map_revision=None,
             _inner_size=(float(mapper.inner_l), float(mapper.inner_w),
@@ -777,7 +778,7 @@ class FrameMigrationPlacement(unittest.TestCase):
 
             handle = planner._handle_v2
             globals_ = handle.__globals__
-            original_solver = globals_['solve_placement']
+            original_solver = globals_['placement_query']
             calls = []
 
             def spy(*args, **kwargs):
@@ -786,7 +787,7 @@ class FrameMigrationPlacement(unittest.TestCase):
                         'message': 'spy'}
 
             try:
-                globals_['solve_placement'] = spy
+                globals_['placement_query'] = spy
                 # Matching request: the gate passes, the solver is
                 # entered, the response echoes the ADMITTED revision.
                 response = handle(stub, request(revision),
@@ -807,7 +808,7 @@ class FrameMigrationPlacement(unittest.TestCase):
                 observed.update(stale_solver_calls=0,
                                 stale_resulting=response.resulting_map_revision)
             finally:
-                globals_['solve_placement'] = original_solver
+                globals_['placement_query'] = original_solver
 
     def test_review_expected_map_revision_gate(self):
         # R4 regression, callback level: a request planned against a
@@ -820,7 +821,7 @@ class FrameMigrationPlacement(unittest.TestCase):
         planner = module['PlacementPlannerNode']
         handle = planner._handle_v2
         globals_ = handle.__globals__
-        original_solver = globals_['solve_placement']
+        original_solver = globals_['placement_query']
         calls = []
 
         def spy(*args, **kwargs):
@@ -833,6 +834,7 @@ class FrameMigrationPlacement(unittest.TestCase):
         def make_stub(active_revision):
             stub = types_module.SimpleNamespace(
                 _geometry_hash='hull', _v2_request_seq=0,
+                _allow_unbound_geometry=True,  # explicit legacy map-boundary fixture
                 _placed_aabbs_v2=lambda *a: [],
                 _active_surface=lambda: {'map_revision': active_revision},
                 _allowed_yaws=[0.0], _params={},
@@ -873,7 +875,7 @@ class FrameMigrationPlacement(unittest.TestCase):
                         case('review/map-revision-gate/' + name,
                              {'active': active,
                               'expected': expected}) as observed:
-                    globals_['solve_placement'] = spy
+                    globals_['placement_query'] = spy
                     calls.clear()
                     response = handle(make_stub(active), request(expected),
                                       ComputePlacementV2.Response())
@@ -889,7 +891,7 @@ class FrameMigrationPlacement(unittest.TestCase):
                     observed.update(solver_calls=len(calls),
                                     reason=response.reason_code)
         finally:
-            globals_['solve_placement'] = original_solver
+            globals_['placement_query'] = original_solver
 
 
 if __name__ == '__main__':
@@ -919,6 +921,7 @@ class PlacedLedgerSingleSource(unittest.TestCase):
                                measured_source='verify_placed_box')
         stub = types_module.SimpleNamespace(
             _frame_scene_revision=SCENE, _v2_surface_mode=True,
+            _allow_unbound_geometry=True,  # explicit legacy ledger-boundary fixture
             _geometry_hash=mapper.geometry_hash, _rejected_maps=0,
             _surface=None, _admitted_map_revision=None,
             _inner_size=(float(mapper.inner_l), float(mapper.inner_w),
@@ -975,7 +978,7 @@ class PlacedLedgerSingleSource(unittest.TestCase):
             return req
 
         handle = planner._handle_v2
-        original_solver = handle.__globals__['solve_placement']
+        original_solver = handle.__globals__['placement_query']
         calls = []
 
         def spy(*_args, **_kwargs):
@@ -984,7 +987,7 @@ class PlacedLedgerSingleSource(unittest.TestCase):
                     'message': 'spy'}
 
         try:
-            handle.__globals__['solve_placement'] = spy
+            handle.__globals__['placement_query'] = spy
             # witness-scale phantom copy: rejected at the gate.
             response = handle(stub, request([[0.75, 0.7, .53 + 0.16]]),
                               ComputePlacementV2.Response())
@@ -1003,7 +1006,7 @@ class PlacedLedgerSingleSource(unittest.TestCase):
                               ComputePlacementV2.Response())
             self.assertEqual(len(calls), 1)
         finally:
-            handle.__globals__['solve_placement'] = original_solver
+            handle.__globals__['placement_query'] = original_solver
 
         # Ledger-derived AABBs are floor-relative and sane.
         aabbs = stub._ledger_aabbs(stub._committed)
