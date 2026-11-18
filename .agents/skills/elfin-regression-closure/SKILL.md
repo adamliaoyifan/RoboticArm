@@ -137,3 +137,15 @@ atomic control file for future serial cases. Only that owner signals its child,
 at most once; original terminal outputs forbid restart. Control-file and repeated
 cancellation CLI tests exercise the boundary. They do not prove product reliability.
 Case/control evidence: `docs/status/evidence/final_qualification/20261119/evidence_repair/`.
+
+Measure time coverage from each required topic's actual retained timestamps;
+nonempty bytes and bag-wide duration cannot establish a pre/post failure window.
+GEN6/7's25s hold outlasted a~15s cache, and a latched static TF inflated metadata
+to334s despite missing every pre-failure camera frame. Earlier request/reference
+budget repairs did not enforce this final consumer. `failure_window.py` now
+consumes actual high-rate topic indexes and clock brackets in the parent verdict;
+runner-owned pre/post snapshots preserve the trigger window without changing
+product hold/actions. Real ROS short-cache positive/delayed-negative controls
+exercise the same parent polling/RPC boundary. Treat the new collector control
+pass separately from old incomplete runs; neither a written rule nor a fresh
+happy-path product pass covers a failure path it never reached.

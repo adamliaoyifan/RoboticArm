@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Freeze the existing sensor ring at failure, and audit each required topic.
+
+Snapshot ownership stays in simulation.py. Bag-wide duration is not coverage:
+latched /tf_static can predate every retained camera frame by many minutes.
+"""
+import argparse
+import bisect
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+
+REQUIRED_TOPICS = ('/camera/color/image_raw', '/camera/depth/image_raw',
+                   '/camera/depth/camera_info', '/joint_states', '/tf')
+PRE_NS = 10_000_000_000
+POST_NS = 5_000_000_000
+MAX_GAP_NS = 1_000_000_000  # Diagnostic missing-window bound, not sensor accuracy.
+
+
+def read_json(path):
+    return json.loads(path.read_text())
+
+
+class FailureSnapshots:
+    """One pre snapshot and one post snapshot, even with repeated journal polls."""
+    def __init__(self, run, flush):
+        self.run = Path(run)
+        self.flush = flush
+        self.trigger = None
+        self.post_clock_ns = None
+        self.receipts = []
+        self.journal_read_errors = 0
+
+    def _save(self):
+        value = dict(trigger=self.trigger, post_clock_ns=self.post_clock_ns,
+                     receipts=self.receipts, journal_read_errors=self.journal_read_errors)
+        temporary = self.run/'failure_snapshots.pending'
+        temporary.write_text(json.dumps(value, indent=2)+'\n')
+        temporary.replace(self.run/'failure_snapshots.json')
+
+    def _snapshot(self, phase):
+        # An unacknowledged mutation is not retried. The final byte audit is
+        # independent and a failed receipt remains a capture failure.
+        try:
+            result = self.flush()
+        except Exception as error:
+            result = dict(success=False, reason=type(error).__name__+':'+str(error))
+        self.receipts.append(dict(phase=phase, **result))
+        self._save()
+
+    def poll(self):
+        try:
+            driver = read_json(self.run/'driver/manifest.json')
+            stages = driver['stages']
+            hold = next((r for r in stages if r.get('stage') == 'failure_stationary_capture'), None)
+            refused = [r for r in stages if r.get('outcome') == 'refused']
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            self.journal_read_errors += 1
+            return
+        if self.trigger is None and hold is not None and refused:
+            self.trigger = refused[-1]
+            self._snapshot('pre')
+        if self.trigger is None:
+            return
+        try:
+            clock = read_json(self.run/'metrics/health.json')['last_sim_ns']
+            if type(clock) is not int:
+                return
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return
+        if self.post_clock_ns is None:
+            self.post_clock_ns = clock+POST_NS
+            self._save()
+        if clock >= self.post_clock_ns and len(self.receipts) == 1:
+            self._snapshot('post')
+
+
+def audit_window(run):
+    """Use closed bag timestamps and adjacent actual joint-clock observations."""
+    run = Path(run).resolve()
+    if run.name == 'manifest.json' and run.is_file():
+        run = run.parent
+    result = dict(schema='failure-window-v1', scope='failure sensor window only',
+                  verdict='INCOMPLETE', reasons=[], topics={}, minimum_pre_s=10,
+                  minimum_post_s=5, maximum_window_gap_s=1)
+    reasons = result['reasons']
+    try:
+        owner = read_json(run/'manifest.json')
+        if not (run/'driver/manifest.json').is_file():
+            if not any(r.get('stage') == 'driver' for r in owner['stages']):
+                result.update(verdict='not_evaluated', reasons=['PRODUCT_DRIVER_NOT_STARTED'])
+                return result
+        driver = read_json(run/'driver/manifest.json')
+        refused = [r for r in driver['stages'] if r.get('outcome') == 'refused']
+        if not refused:
+            if (driver.get('capture_complete') is True and driver.get('outcome') in
+                    ('FULL_CYCLE_PASS','TWO_BOX_PASS','THREE_BOX_PASS','BOX_LIMIT_REACHED')):
+                result.update(verdict='not_evaluated', reasons=['NO_REFUSED_STAGE_REACHED'])
+            else:
+                reasons.append('T2_FAILURE_STAGE_MISSING')
+            return result
+        failure = refused[-1]
+        host_ns = int((failure['begin']+failure['elapsed_s'])*1e9)
+        result['failure_stage'] = failure
+        before = after = None
+        trace = run/'metrics/trace.jsonl.gz'
+        with gzip.open(trace, 'rt') as stream:
+            for line in stream:
+                row = json.loads(line)
+                if row.get('kind') != 'joints':
+                    continue
+                if row['monotonic_ns'] <= host_ns:
+                    before = row
+                elif before is not None:
+                    after = row
+                    break
+        if before is None or after is None:
+            reasons.append('T2_FAILURE_CLOCK_BRACKET_MISSING')
+            return result
+        lower, upper = before['stamp_ns'], after['stamp_ns']
+        if (not 0 <= upper-lower <= MAX_GAP_NS
+                or not 0 <= after['monotonic_ns']-before['monotonic_ns'] <= MAX_GAP_NS):
+            reasons.append('T2_FAILURE_CLOCK_BRACKET_INVALID')
+            return result
+        result['failure_sim_bracket_ns'] = [lower, upper]
+        result['clock_bracket_host_gap_s'] = (after['monotonic_ns']-before['monotonic_ns'])/1e9
+        stamps = {name: [] for name in REQUIRED_TOPICS}
+        bags = sorted((run/'sensor_window').glob('*.db3'))
+        if not bags:
+            reasons.append('T2_BAG_MISSING')
+        result['bag_files'] = []
+        for path in bags:
+            with sqlite3.connect('file:'+str(path)+'?mode=ro', uri=True) as database:
+                for name in REQUIRED_TOPICS:
+                    stamps[name].extend(r[0] for r in database.execute(
+                        'select timestamp from messages join topics on messages.topic_id=topics.id '
+                        'where topics.name=? order by timestamp', (name,)))
+            result['bag_files'].append(dict(file=str(path.relative_to(run)), bytes=path.stat().st_size,
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+        for name, times in stamps.items():
+            times = sorted(set(times))
+            if not times:
+                reasons.append('T2_TOPIC_MISSING:'+name)
+                continue
+            pre = (lower-times[0])/1e9
+            post = (times[-1]-upper)/1e9
+            left = max(0, bisect.bisect_left(times, lower-PRE_NS)-1)
+            right = min(len(times), bisect.bisect_right(times, upper+POST_NS)+1)
+            window = times[left:right]
+            gap = max((b-a for a, b in zip(window, window[1:])), default=0)/1e9
+            result['topics'][name] = dict(unique_timestamps=len(times), start_ns=times[0], end_ns=times[-1],
+                pre_failure_lower_bound_s=pre, post_failure_lower_bound_s=post, maximum_window_gap_s=gap)
+            if pre < 10:
+                reasons.append('T2_PRE_WINDOW_SHORT:'+name)
+            if post < 5:
+                reasons.append('T2_POST_WINDOW_SHORT:'+name)
+            if gap > MAX_GAP_NS/1e9:
+                reasons.append('T2_WINDOW_GAP:'+name)
+        receipts = run/'failure_snapshots.json'
+        if receipts.is_file():
+            state = read_json(receipts)
+            if any(row.get('success') is not True for row in state['receipts']):
+                reasons.append('T2_SNAPSHOT_RPC_FAILED')
+        result['verdict'] = 'PASS' if not reasons else 'INCOMPLETE'
+    except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+        reasons.append('T2_INPUT_UNAVAILABLE:'+type(error).__name__+':'+str(error))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    result = audit_window(args.run)
+    with args.output.open('x') as stream:
+        stream.write(json.dumps(result, indent=2)+'\n')
+    print(json.dumps(result))
+    return 0 if result['verdict'] in ('PASS', 'not_evaluated') else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

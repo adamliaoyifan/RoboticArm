@@ -98,15 +98,31 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1):
 
 
 
-def wait_owned_client(client, launch, metrics, physics, deadline):
+def wait_owned_client(client, launch, metrics, physics, deadline, *, on_poll=None):
     """Observe owned process boundaries under the unchanged driver deadline."""
     while True:
+        if on_poll is not None:on_poll()
         if client.poll() is not None:return 'client_exit'
         if launch.poll() is not None:return 'launch_exit'
         if time.monotonic()>=deadline:return 'client_deadline'
         if metrics.poll() is not None:return 'runtime_metrics_exit'
         if physics is not None and physics.poll() is not None:return 'reference_exit'
         time.sleep(.2)
+
+
+def finish_failure_window(folder, manifest):
+    """Actual CLI verdict; missing/short windows veto parent capture."""
+    command=['/usr/bin/python3',str(ROOT/'scripts/production/failure_window.py'),
+             '--run',str(folder),'--output',str(folder/'failure_window.json')]
+    manifest['failure_window_command']=command
+    try:
+        checked=subprocess.run(command,capture_output=True,text=True,timeout=60.)
+        (folder/'failure_window.log').write_text(checked.stdout+'\n'+checked.stderr)
+        manifest['failure_window']=json.loads((folder/'failure_window.json').read_text())
+        if checked.returncode!=0 or manifest['failure_window']['verdict'] not in ('PASS','not_evaluated'):
+            manifest['missing'].append('required failure sensor window')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['missing'].append('failure sensor window audit: '+str(error))
 
 
 def finish_reference_capture(folder, manifest, process_exit_code):
@@ -400,7 +416,10 @@ def main():
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
                             recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
                         if not start:deadline=min(deadline,startup_deadline)
-                        row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline)
+                        from failure_window import FailureSnapshots
+                        failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
+                        row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline,
+                            on_poll=failure_snapshots.poll if failure_snapshots is not None else None)
                         if row['wait_stop_reason']=='runtime_metrics_exit':
                             manifest['missing'].append('passive runtime metrics stopped before client')
                         elif row['wait_stop_reason']=='reference_exit':
@@ -514,6 +533,7 @@ def main():
             except (OSError,ValueError,KeyError) as error:
                 manifest['capture_complete']=False
                 manifest['missing'].append('runtime metrics: '+str(error))
+        if args.start:finish_failure_window(folder,manifest)
         if manifest['missing']:manifest['capture_complete']=False
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']

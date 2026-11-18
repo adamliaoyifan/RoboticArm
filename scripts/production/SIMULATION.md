@@ -223,3 +223,24 @@ before/after each case and preserves original logs, partial manifests and exits.
 Its terminal output prevents reinvocation. Capture/execution/unknown failures
 stop the list; qualified bounded search/observation stops may finish a sequence.
 Owner PASS means the declared list finished, not that a ULD is physically full.
+
+Failure windows are measured per high-rate topic, not from bag-wide duration:
+latched `/tf_static` can inflate that duration while all camera frames precede
+or follow the failure. During the driver's existing25s stationary failure hold,
+the runner observes its journal and owns one immediate pre snapshot and one
+post snapshot after the observed metric clock advances5s. The normal final
+snapshot remains. Repeated journal polls cannot repeat those two RPCs. The live
+cache stays512MiB; up to3 snapshots retain1.5GiB within the existing case budget.
+No robot action, hold or client deadline changes.
+
+After writers close, `failure_window.py --run RUN --output NEW_JSON` binds the
+refused-stage host endpoint to adjacent actual joint-clock samples. It requires
+raw RGB, depth, camera info, joints and TF each cover at least10s before and5s
+after the failure. It reports counts and rejects a missing-window gap>1s inside
+that interval (a diagnostic coverage bound, not a sensor accuracy/latency bar).
+Missing clock brackets/topics/bytes, short windows or failed snapshot receipts
+veto parent capture. A verified successful product driver with no refusal, or
+an independently unstarted driver, is explicitly not_evaluated; a failed driver
+without its failure stage is incomplete. Old capture flags are not rewritten.
+The actual native ROS recorder short-cache controls and historical negatives are
+in `docs/status/evidence/final_qualification/20261119/window_repair/`.
