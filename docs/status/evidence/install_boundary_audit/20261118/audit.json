@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-11-18T11:00:19.463735+08:00",
+  "revision": "e0fd763b3a2f2f77b4dded9489d7f08646870ac3",
+  "scope": "Read-only existing install/source boundary audit; no build, nodes, simulation or dependency deployment",
+  "command": "scripts/production/run.sh python3 scripts/production/check_install.py --output docs/status/evidence/install_boundary_audit/20261118/check_install.json",
+  "prefixes": {
+    "install": {
+      "symlinks": 2182,
+      "external_symlinks": 2182,
+      "broken_symlinks": 149
+    },
+    "install-production": {
+      "symlinks": 2,
+      "external_symlinks": 0,
+      "broken_symlinks": 0
+    }
+  },
+  "inputs": {
+    "scripts/production/build.py": "1a799a36e1b7fe2b26fe9ef40e86b64bfa031a2f8289770f3c681eead074db06",
+    "scripts/production/run.sh": "0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639",
+    "scripts/production/check_install.py": "58564bc4a561da7cba0ee338dcb166664326e26986f236ff0ee19427c45a5bd0",
+    "scripts/production/simulation.py": "541652fa821bb6ad87a6815b8e2fbf15b550237a93dc76333d0f15daef433d5f",
+    "scripts/st09_i/deploy_python_deps.sh": "4eada14a2648f9d64e4c51c16497daadc6d6a24857ccc9ae3404d861277a4ef9",
+    "src/luggage_gazebo/launch/sim_world.launch.py": "7782ee9c0e1f677a8744b0406ad990255fdd26b779dde2c4174ae4a03e0009bf",
+    "src/luggage_perception/CMakeLists.txt": "cfaff7647b22a4fd0bfcb84bdac6e8b11a54ab3cf0e65e1508456275406eb6ae"
+  },
+  "check_result": {
+    "passed": false,
+    "checks": 261,
+    "failures": 9,
+    "runner_exit_code": 1
+  }
+}
