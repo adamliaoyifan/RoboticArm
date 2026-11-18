@@ -1,0 +1,76 @@
+{
+  "source_sha256": "97e00b300623b4b0265849e53a1c3aa70e707a49ceb69ace6ccdb9d17f3cce5a",
+  "source_equals_gen3_archive": true,
+  "cases": [
+    {
+      "case": "absent",
+      "wrapper_returned": "",
+      "stderr_preserved_in_return": false,
+      "original_cli_stderr": "Service call timed out\n",
+      "attach_error": "RIGID_PLUGIN_LOAD_UNCONFIRMED:",
+      "commands": [
+        [
+          "ign",
+          "model",
+          "-m",
+          "fixture_robot",
+          "--pose"
+        ],
+        [
+          "ign",
+          "service",
+          "-s",
+          "/world/attachment_rpc_control/entity/system/add",
+          "--reqtype",
+          "ignition.msgs.EntityPlugin_V",
+          "--reptype",
+          "ignition.msgs.Boolean",
+          "--timeout",
+          "2000",
+          "--req",
+          "entity {id: 1} plugins {name: \"ignition::gazebo::systems::DetachableJoint\" filename: \"ignition-gazebo-detachable-joint-system\" innerxml: \"<parent_link>elfin_link6</parent_link><child_model>fixture_box</child_model><child_link>suitcase_link</child_link><attach_topic>/luggage/physical_attachment/fixture_box/attach</attach_topic><detach_topic>/luggage/physical_attachment/fixture_box/detach</detach_topic><output_topic>/luggage/physical_attachment/fixture_box/state</output_topic>\"}"
+        ]
+      ],
+      "attached_model": null
+    },
+    {
+      "case": "healthy",
+      "wrapper_returned": "data: true\n\n",
+      "stderr_preserved_in_return": false,
+      "original_cli_stderr": ""
+    },
+    {
+      "case": "late_reply",
+      "wrapper_returned": "",
+      "stderr_preserved_in_return": false,
+      "original_cli_stderr": "Service call timed out\n",
+      "attach_error": "RIGID_PLUGIN_LOAD_UNCONFIRMED:",
+      "commands": [
+        [
+          "ign",
+          "model",
+          "-m",
+          "fixture_robot",
+          "--pose"
+        ],
+        [
+          "ign",
+          "service",
+          "-s",
+          "/world/attachment_rpc_control/entity/system/add",
+          "--reqtype",
+          "ignition.msgs.EntityPlugin_V",
+          "--reptype",
+          "ignition.msgs.Boolean",
+          "--timeout",
+          "2000",
+          "--req",
+          "entity {id: 1} plugins {name: \"ignition::gazebo::systems::DetachableJoint\" filename: \"ignition-gazebo-detachable-joint-system\" innerxml: \"<parent_link>elfin_link6</parent_link><child_model>fixture_box</child_model><child_link>suitcase_link</child_link><attach_topic>/luggage/physical_attachment/fixture_box/attach</attach_topic><detach_topic>/luggage/physical_attachment/fixture_box/detach</detach_topic><output_topic>/luggage/physical_attachment/fixture_box/state</output_topic>\"}"
+        ]
+      ],
+      "attached_model": null
+    }
+  ],
+  "both_failures_same_adapter_error": true,
+  "scope": "Actual adapter with recorded CLI results; no physical joint or recovery verification"
+}

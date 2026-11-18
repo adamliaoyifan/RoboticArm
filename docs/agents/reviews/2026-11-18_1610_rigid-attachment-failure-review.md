@@ -111,3 +111,49 @@ validation.md、debug-evidence.mdc 与 regression-closure skill 已要求测量�
 - `docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md`
 - `.agents/skills/elfin-regression-closure/SKILL.md`
 - `docs/architecture/validation.md`
+
+## Follow-up -- 2026-11-18 16:22 +08:00 -- 根因可识别性对照
+
+用户追问“能定位到根因吗”后，进一步读取原始 execution manifest：第二箱
+confirm_attachment 请求记录于 monotonic_ns=5595552929067480，应答记录于
+5595558169412240，间隔5.24034476秒。这是外层 ROS 请求记录区间，包含屏障、
+实体替换等阶段，不能反推内部 ign 请求的精确耗时。
+
+为检验旧错误能否唯一指认原因，在同机已安装的 ign CLI / transport11.4.2 /
+msgs8.7.1 上运行三种不同输入各一次。没有启动 ROS、Gazebo 或三箱战役；
+每例独立 IGN_PARTITION，受控 C++ 服务只写模拟效果标记，不加载真实插件。
+执行前 plan.json 冻结矩阵、身份、2000ms请求预算、3s进程预算和预期结果。
+
+| 输入 | CLI 实测耗时 | exit / stdout / stderr | 服务端模拟效果 |
+|---|---|---|---|
+| 服务不存在 | 2.04937s | 0 / 空 / Service call timed out | 无服务、无标记 |
+| 服务正常应答 | 0.24961s | 0 / data: true / 空 | 收到请求并写标记 |
+| 服务已写效果标记，应答延后3000ms | 2.04937s | 0 / 空 / Service call timed out | 请求及效果在客户端结束前已记录，回调在客户端超时后返回 |
+
+三种控制符合预先条件，两个超时控制的 **exit、stdout、stderr 完全相同**。
+自有服务进程全部正常退出并回收。总计8.35秒不是服务时延分布或成功率样本；
+它证明了两种不同服务端状态可产生同一客户端观测，并未复现真实 Gazebo 的加载根因。
+
+随后将保存的三份 CLI 结果重放到未改动的真实 FortressRigidAttachment._run；
+对两个失败结果还重放真实 attach 分支（仅 model 查询使用固定身份响应）。
+源码与 GEN3 归档的 SHA-256 相等。结果均为：_run 丢弃零退出码时的 stderr，
+attach 抛出完全相同的 RIGID_PLUGIN_LOAD_UNCONFIRMED:，未进入插件发现或状态对账，
+本地 attached_model 仍为 None。这个本地值不是原生世界无连接的证据。
+
+本轮确证的缺陷位置是 rigid_attachment.py:30–34 与 :66–70：
+CLI 的业务失败不能用进程退出码判定；当前调用者另验stdout并安全拒绝，但超时诊断被丢弃；请求可能有副作用时，
+没有保留待对账身份与结果未知状态。安全停机本身依然正确。
+stderr 即使完整保留也不能区分上述两种原因，真正缺少的是服务端/效果边界证据。
+只保留stderr能改善诊断，不能单独修复本次可用性失败，也不构成恢复能力验收。
+
+原案例的底层触发原因仍为 **not_evaluated**，不是“已证实长尾”。后续最小原生采集
+应在注入前订阅对应原生状态，记录 CLI 完整结果和时刻、当前箱/父子实体/实例身份；
+注入后查询实际插件/关节状态。system/info 只列库，不能替代实例查询。
+若仍无法区分未接收与未确认，需在 SystemManager 请求回调的进入、获取锁、入队、
+返回，以及队列处理/插件 Configure/PreUpdate 效果处记录同一请求身份；
+才能把发现/传输、锁等待、加载执行与应答失败逐段排除。
+采集属于新的非计分诊断版本，保留调试开销，不能改动或覆盖已经结束的 GEN3。
+
+本次只新增 rpc_controls 的源、冻结条件、原始输出和重放结果；受测实现未改。
+证据：`docs/status/evidence/post_refactor_acceptance/20261118/attach_review/rpc_controls/summary.json`、
+`docs/status/evidence/post_refactor_acceptance/20261118/attach_review/rpc_controls/adapter_replay.json`。

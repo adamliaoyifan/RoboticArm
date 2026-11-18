@@ -1,0 +1,30 @@
+{
+  "case": "absent",
+  "partition": "attachment-control-65cd277ee67349e8945c38739181de42",
+  "command": [
+    "ign",
+    "service",
+    "-s",
+    "/world/attachment_rpc_control/entity/system/add",
+    "--reqtype",
+    "ignition.msgs.EntityPlugin_V",
+    "--reptype",
+    "ignition.msgs.Boolean",
+    "--timeout",
+    "2000",
+    "--req",
+    "entity {id: 1} plugins {name: \"ignition::gazebo::systems::DetachableJoint\" filename: \"ignition-gazebo-detachable-joint-system\" innerxml: \"<parent_link>fixture_parent</parent_link>\"}"
+  ],
+  "peer_command": null,
+  "peer_binary_sha256": "fbf2eb2b8e1c6a199667fb7c339e0a767aed04a1719af54b7b303d08e76205c8",
+  "begin_ns": 5602451457932279,
+  "end_ns": 5602453507299176,
+  "elapsed_s": 2.049366897,
+  "returncode": 0,
+  "stdout": "",
+  "stderr": "Service call timed out\n",
+  "events": [],
+  "fixture_effect_observed": false,
+  "peer_exit_code": null,
+  "pass_control": true
+}

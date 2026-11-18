@@ -1,0 +1,3 @@
+{"stage":"request_received","monotonic_ns":5602453666552164}
+{"stage":"fixture_effect_committed","monotonic_ns":5602453666608060}
+{"stage":"reply_callback_returning","monotonic_ns":5602453666613109}
