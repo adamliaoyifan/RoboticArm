@@ -3,7 +3,7 @@ import json
 
 from luggage_description.container_geometry import cuboid_from_inner_size
 from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot
-from luggage_mapping.source import same_planning_content
+from luggage_mapping.source import same_planning_source_identity
 
 
 def snapshot(*, request_id='first', observed=2, stamp=10, occupied=False, unknown=False):
@@ -30,7 +30,7 @@ def test_independent_requests_share_content_but_keep_their_own_correlation():
 
 def test_repeated_observation_keeps_content_without_renewing_original_age():
     first,later = snapshot(),snapshot(request_id='later',observed=20,stamp=100)
-    assert same_planning_content(first.source,later.source)
+    assert same_planning_source_identity(first.source,later.source)
     assert first.source.last_integrated_stamp_ns==10
     assert later.source.last_integrated_stamp_ns==100
     assert first.surface.record()['stamp_ns']==10
@@ -38,5 +38,5 @@ def test_repeated_observation_keeps_content_without_renewing_original_age():
 
 def test_occupancy_and_known_space_changes_are_content_changes():
     first = snapshot()
-    assert not same_planning_content(first.source,snapshot(occupied=True).source)
-    assert not same_planning_content(first.source,snapshot(unknown=True).source)
+    assert not same_planning_source_identity(first.source,snapshot(occupied=True).source)
+    assert not same_planning_source_identity(first.source,snapshot(unknown=True).source)

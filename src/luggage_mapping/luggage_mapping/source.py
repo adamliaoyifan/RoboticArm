@@ -14,11 +14,17 @@ from luggage_mapping.admission import (
 PRODUCER_BACKENDS = {'observer': BACKEND_OBSERVER_O, 'grid_g': BACKEND_GRID_G}
 
 
-def same_planning_content(left, right):
-    """Match motion-relevant provenance without refreshing evidence age.
+def same_planning_source_identity(left, right):
+    """Compare planning identity fields of two OperationMapSource values.
 
-    Repeated observations may advance observation IDs/stamps. Comparing this
-    identity does not assert that any unobserved region became newer or known.
+    The explicit field list below includes map_revision and content_sha256,
+    but excludes observed_revision and last_integrated_stamp_ns. Repeated
+    observations can therefore match without renewing the retained evidence.
+    Both inputs must have the exact OperationMapSource type; otherwise False.
+
+    This is a provenance comparison, not a native volume/surface comparison or
+    a freshness check. Use snapshot.same_native_collision_content for native
+    content; callers still admit age and execution authority separately.
     """
     names = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'map_revision',
         'config_digest', 'clock_domain', 'validity_generation', 'content_sha256',

@@ -170,6 +170,7 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
         identity=SnapshotIdentity(**ident), validity=validity, stale=False, age_ns=0)
     port = object.__new__(ObserverSnapshotPort)
     port.config, port.max_age_ms = config, 1000
+    port.static_environment = False  # Match the constructor's default policy.
     port._pending_releases, port._release_lock, port._capture_fault = [], threading.Lock(), None
     port.recorder = None
     port.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface,

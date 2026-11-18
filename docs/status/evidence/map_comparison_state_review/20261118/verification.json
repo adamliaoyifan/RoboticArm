@@ -1,0 +1,22 @@
+{
+  "renamed_python_files": 12,
+  "executable_ast_preserved": true,
+  "fixture_delta": "Only constructor-default static_environment=False assignment",
+  "detector_unchanged": true,
+  "classified_attributes": 93,
+  "baseline_passes": 259,
+  "after_passes": 259,
+  "test_identity_and_outcomes_equal": true,
+  "initial_fixture_failures": 2,
+  "preserved_evidence_keywords": [
+    {
+      "path": "src/luggage_planning/test/test_joint_operation_observer_native.py",
+      "line": 194
+    },
+    {
+      "path": "src/luggage_planning/test/test_joint_operation_observer_native.py",
+      "line": 239
+    }
+  ],
+  "readme_local_links": "pass"
+}

@@ -1,0 +1,1668 @@
+{
+  "path": "src/luggage_perception/scripts/luggage_detector_node.py",
+  "sha256": "17d0cec903686069d61040915d16011792c4bec29ef787307d20234c694c6d66",
+  "total_written_attribute_names": 93,
+  "direct_methods": 67,
+  "if_statements": 183,
+  "conditional_expressions": 16,
+  "direct_create_client_calls": 0,
+  "categories": [
+    {
+      "id": "configuration_and_policy",
+      "label": "配置与策略参数",
+      "count": 22
+    },
+    {
+      "id": "algorithm_and_service_components",
+      "label": "算法与业务服务组件",
+      "count": 9
+    },
+    {
+      "id": "acquisition_and_cached_data",
+      "label": "采集、对齐队列与缓存数据",
+      "count": 15
+    },
+    {
+      "id": "identity_and_authorization",
+      "label": "当前身份、观测状态与授权关联",
+      "count": 9
+    },
+    {
+      "id": "ros_and_tf_handles",
+      "label": "ROS 与 TF 句柄",
+      "count": 11
+    },
+    {
+      "id": "threading_and_synchronization",
+      "label": "线程与同步",
+      "count": 9
+    },
+    {
+      "id": "diagnostics_and_capture",
+      "label": "诊断计数、失败信息与证据采集",
+      "count": 15
+    },
+    {
+      "id": "memory_maintenance",
+      "label": "内存维护",
+      "count": 3
+    }
+  ],
+  "attributes": [
+    {
+      "name": "_auth_reads",
+      "first_assignment_line": 654,
+      "assignment_lines": [
+        654,
+        1382
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_current_box"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_body_geometry_window",
+      "first_assignment_line": 1728,
+      "assignment_lines": [
+        1728
+      ],
+      "writing_methods": [
+        "_detected_from_result"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_box_epoch_seen",
+      "first_assignment_line": 651,
+      "assignment_lines": [
+        651,
+        1370
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_current_box"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_box_generation",
+      "first_assignment_line": 653,
+      "assignment_lines": [
+        653,
+        1380
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_current_box"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_box_id",
+      "first_assignment_line": 652,
+      "assignment_lines": [
+        652,
+        1371
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_current_box"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_cloud_data_frame",
+      "first_assignment_line": 454,
+      "assignment_lines": [
+        454
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_cloud_lock",
+      "first_assignment_line": 679,
+      "assignment_lines": [
+        679
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_cloud_max_age",
+      "first_assignment_line": 471,
+      "assignment_lines": [
+        471
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_component_config",
+      "first_assignment_line": 563,
+      "assignment_lines": [
+        563
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_detection_v2_pub",
+      "first_assignment_line": 758,
+      "assignment_lines": [
+        758,
+        761
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_diag_pub",
+      "first_assignment_line": 669,
+      "assignment_lines": [
+        669
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_directed_suction_ros_service",
+      "first_assignment_line": 735,
+      "assignment_lines": [
+        735
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_directed_suction_service",
+      "first_assignment_line": 576,
+      "assignment_lines": [
+        576,
+        734
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_dynamic_config",
+      "first_assignment_line": 564,
+      "assignment_lines": [
+        564
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_estimate_retry_count",
+      "first_assignment_line": 456,
+      "assignment_lines": [
+        456
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_estimate_retry_period",
+      "first_assignment_line": 458,
+      "assignment_lines": [
+        458
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_estimate_thread",
+      "first_assignment_line": 612,
+      "assignment_lines": [
+        612,
+        811
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_estimates",
+      "first_assignment_line": 609,
+      "assignment_lines": [
+        609
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_filter_stats",
+      "first_assignment_line": 650,
+      "assignment_lines": [
+        650,
+        1418
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_filter_stats"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_frame_capture",
+      "first_assignment_line": 1985,
+      "assignment_lines": [
+        1980,
+        1985
+      ],
+      "writing_methods": [
+        "_capture_store"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_frame_lock",
+      "first_assignment_line": 661,
+      "assignment_lines": [
+        661
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_frame_pub",
+      "first_assignment_line": 724,
+      "assignment_lines": [
+        724
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_frame_scene_revision",
+      "first_assignment_line": 756,
+      "assignment_lines": [
+        756
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_frame_seq",
+      "first_assignment_line": 660,
+      "assignment_lines": [
+        660,
+        1912
+      ],
+      "writing_methods": [
+        "__init__",
+        "_make_detection_frame"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_frame_window",
+      "first_assignment_line": 658,
+      "assignment_lines": [
+        658
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_frozen_suction_service",
+      "first_assignment_line": 739,
+      "assignment_lines": [
+        739
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_gc_on_epoch",
+      "first_assignment_line": 342,
+      "assignment_lines": [
+        342
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "memory_maintenance",
+      "category_label": "内存维护"
+    },
+    {
+      "name": "_gc_post_epoch_deadline",
+      "first_assignment_line": 343,
+      "assignment_lines": [
+        343,
+        949,
+        1379
+      ],
+      "writing_methods": [
+        "__init__",
+        "_emit_ready_joins",
+        "_on_current_box"
+      ],
+      "category": "memory_maintenance",
+      "category_label": "内存维护"
+    },
+    {
+      "name": "_geometry_gate",
+      "first_assignment_line": 640,
+      "assignment_lines": [
+        640
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_geometry_payload_attached",
+      "first_assignment_line": 786,
+      "assignment_lines": [
+        786,
+        1359
+      ],
+      "writing_methods": [
+        "__init__",
+        "_on_geometry_vacuum"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_group",
+      "first_assignment_line": 341,
+      "assignment_lines": [
+        341
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_instance_mask_buffer",
+      "first_assignment_line": 547,
+      "assignment_lines": [
+        547
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_instance_mask_counts",
+      "first_assignment_line": 548,
+      "assignment_lines": [
+        548
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_join",
+      "first_assignment_line": 656,
+      "assignment_lines": [
+        656
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_join_emit_lock",
+      "first_assignment_line": 608,
+      "assignment_lines": [
+        608
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_label_mask_buffer",
+      "first_assignment_line": 1954,
+      "assignment_lines": [
+        1954
+      ],
+      "writing_methods": [
+        "_label_mask_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_last_cloud_age_sec",
+      "first_assignment_line": 648,
+      "assignment_lines": [
+        648,
+        2299,
+        2319,
+        2398
+      ],
+      "writing_methods": [
+        "__init__",
+        "_estimate_from_cloud",
+        "_frame_to_detect",
+        "_mark_stale_cloud"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_cloud_stamp_sec",
+      "first_assignment_line": 647,
+      "assignment_lines": [
+        647,
+        2316,
+        2387,
+        2389
+      ],
+      "writing_methods": [
+        "__init__",
+        "_estimate_from_cloud",
+        "_frame_to_detect"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_failure_reason",
+      "first_assignment_line": 643,
+      "assignment_lines": [
+        643,
+        1480,
+        2300,
+        2325,
+        2328,
+        2334,
+        2337,
+        2339,
+        2361,
+        2393,
+        2404,
+        2408,
+        2545,
+        2557,
+        2583
+      ],
+      "writing_methods": [
+        "__init__",
+        "_detect_from_window_with_retries",
+        "_estimate_from_cloud",
+        "_frame_to_detect",
+        "_mark_stale_cloud",
+        "_wait_instance_ready",
+        "handle_detect"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_plane_detail",
+      "first_assignment_line": 645,
+      "assignment_lines": [
+        645,
+        1116,
+        1156
+      ],
+      "writing_methods": [
+        "__init__",
+        "_estimate_dynamic_top"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_raw_lookup",
+      "first_assignment_line": 635,
+      "assignment_lines": [
+        635,
+        1299,
+        1317
+      ],
+      "writing_methods": [
+        "__init__",
+        "_pop_raw_world_with_retry"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_selected_stamp",
+      "first_assignment_line": 655,
+      "assignment_lines": [
+        655,
+        1383,
+        2360,
+        2364
+      ],
+      "writing_methods": [
+        "__init__",
+        "_detect_from_window_with_retries",
+        "_on_current_box"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_last_suction_eval",
+      "first_assignment_line": 572,
+      "assignment_lines": [
+        572,
+        1799,
+        1805
+      ],
+      "writing_methods": [
+        "__init__",
+        "_pca_from_cloud_msg"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_last_support_diag",
+      "first_assignment_line": 1666,
+      "assignment_lines": [
+        1666
+      ],
+      "writing_methods": [
+        "_detected_from_result"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_tf_error",
+      "first_assignment_line": 644,
+      "assignment_lines": [
+        644,
+        1558,
+        1753
+      ],
+      "writing_methods": [
+        "__init__",
+        "_note_tf_failure",
+        "_pca_from_cloud_msg"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_last_warn_ns",
+      "first_assignment_line": 1584,
+      "assignment_lines": [
+        1584
+      ],
+      "writing_methods": [
+        "_warn_throttled"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_latest_cloud",
+      "first_assignment_line": 680,
+      "assignment_lines": [
+        680,
+        877
+      ],
+      "writing_methods": [
+        "__init__",
+        "_cloud_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_latest_frame",
+      "first_assignment_line": 682,
+      "assignment_lines": [
+        682,
+        879
+      ],
+      "writing_methods": [
+        "__init__",
+        "_cloud_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_latest_pub",
+      "first_assignment_line": 673,
+      "assignment_lines": [
+        673
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_latest_rgb",
+      "first_assignment_line": 468,
+      "assignment_lines": [
+        468,
+        1333
+      ],
+      "writing_methods": [
+        "__init__",
+        "_rgb_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_latest_stamp",
+      "first_assignment_line": 681,
+      "assignment_lines": [
+        681,
+        878
+      ],
+      "writing_methods": [
+        "__init__",
+        "_cloud_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_min_confidence",
+      "first_assignment_line": 473,
+      "assignment_lines": [
+        473
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_min_points",
+      "first_assignment_line": 472,
+      "assignment_lines": [
+        472
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_pending_joins",
+      "first_assignment_line": 606,
+      "assignment_lines": [
+        606
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_pickup_view_ros_service",
+      "first_assignment_line": 750,
+      "assignment_lines": [
+        750
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_pickup_view_service",
+      "first_assignment_line": 746,
+      "assignment_lines": [
+        746
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_pipeline",
+      "first_assignment_line": 506,
+      "assignment_lines": [
+        506
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_platform_z",
+      "first_assignment_line": 501,
+      "assignment_lines": [
+        501,
+        504
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_publish_observed_suction_domain",
+      "first_assignment_line": 573,
+      "assignment_lines": [
+        573
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_raw_buffer",
+      "first_assignment_line": 537,
+      "assignment_lines": [
+        537
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_raw_buffer_maxlen",
+      "first_assignment_line": 541,
+      "assignment_lines": [
+        541
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_raw_counts",
+      "first_assignment_line": 620,
+      "assignment_lines": [
+        620
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_raw_lock",
+      "first_assignment_line": 619,
+      "assignment_lines": [
+        619
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_ready_joins",
+      "first_assignment_line": 607,
+      "assignment_lines": [
+        607
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_rgb_by_stamp",
+      "first_assignment_line": 1339,
+      "assignment_lines": [
+        1339
+      ],
+      "writing_methods": [
+        "_rgb_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_roi_margin",
+      "first_assignment_line": 470,
+      "assignment_lines": [
+        470
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_scratch_buffers",
+      "first_assignment_line": 345,
+      "assignment_lines": [
+        345
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "memory_maintenance",
+      "category_label": "内存维护"
+    },
+    {
+      "name": "_scratch_lock",
+      "first_assignment_line": 344,
+      "assignment_lines": [
+        344
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_status",
+      "first_assignment_line": 649,
+      "assignment_lines": [
+        649
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "identity_and_authorization",
+      "category_label": "当前身份、观测状态与授权关联"
+    },
+    {
+      "name": "_stream_stats_pub",
+      "first_assignment_line": 671,
+      "assignment_lines": [
+        671
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_suction_evaluator",
+      "first_assignment_line": 571,
+      "assignment_lines": [
+        571,
+        589
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_suction_input_capture",
+      "first_assignment_line": 1149,
+      "assignment_lines": [
+        1149
+      ],
+      "writing_methods": [
+        "_estimate_dynamic_top"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_suction_top_domain_pub",
+      "first_assignment_line": 575,
+      "assignment_lines": [
+        575,
+        732
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_suction_v2_pub",
+      "first_assignment_line": 759,
+      "assignment_lines": [
+        759,
+        764
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_suitcase_update_timeout",
+      "first_assignment_line": 460,
+      "assignment_lines": [
+        460
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_support_failure_capture",
+      "first_assignment_line": 1842,
+      "assignment_lines": [
+        1842
+      ],
+      "writing_methods": [
+        "_pca_from_cloud_msg"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_support_gate_by_key",
+      "first_assignment_line": 646,
+      "assignment_lines": [
+        646
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_support_geometry_capture",
+      "first_assignment_line": 1829,
+      "assignment_lines": [
+        1829
+      ],
+      "writing_methods": [
+        "_pca_from_cloud_msg"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_support_info_lock",
+      "first_assignment_line": 618,
+      "assignment_lines": [
+        618
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_support_intrinsics",
+      "first_assignment_line": 617,
+      "assignment_lines": [
+        617,
+        1211
+      ],
+      "writing_methods": [
+        "__init__",
+        "_support_info_cb"
+      ],
+      "category": "acquisition_and_cached_data",
+      "category_label": "采集、对齐队列与缓存数据"
+    },
+    {
+      "name": "_support_mode",
+      "first_assignment_line": 505,
+      "assignment_lines": [
+        505
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_support_stride",
+      "first_assignment_line": 615,
+      "assignment_lines": [
+        615
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_support_wait_timeout",
+      "first_assignment_line": 613,
+      "assignment_lines": [
+        613
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_tf_buffer",
+      "first_assignment_line": 676,
+      "assignment_lines": [
+        676
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_tf_listener",
+      "first_assignment_line": 677,
+      "assignment_lines": [
+        677
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "ros_and_tf_handles",
+      "category_label": "ROS 与 TF 句柄"
+    },
+    {
+      "name": "_timing",
+      "first_assignment_line": 469,
+      "assignment_lines": [
+        469,
+        1752
+      ],
+      "writing_methods": [
+        "__init__",
+        "_pca_from_cloud_msg"
+      ],
+      "category": "diagnostics_and_capture",
+      "category_label": "诊断计数、失败信息与证据采集"
+    },
+    {
+      "name": "_top_surface_mode",
+      "first_assignment_line": 555,
+      "assignment_lines": [
+        555
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_use_instance_mask",
+      "first_assignment_line": 561,
+      "assignment_lines": [
+        561
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_use_semantic",
+      "first_assignment_line": 453,
+      "assignment_lines": [
+        453
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_view_lock",
+      "first_assignment_line": 467,
+      "assignment_lines": [
+        467
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "threading_and_synchronization",
+      "category_label": "线程与同步"
+    },
+    {
+      "name": "_view_wait",
+      "first_assignment_line": 462,
+      "assignment_lines": [
+        462
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "algorithm_and_service_components",
+      "category_label": "算法与业务服务组件"
+    },
+    {
+      "name": "_voxel_size",
+      "first_assignment_line": 455,
+      "assignment_lines": [
+        455
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    },
+    {
+      "name": "_world_frame",
+      "first_assignment_line": 452,
+      "assignment_lines": [
+        452
+      ],
+      "writing_methods": [
+        "__init__"
+      ],
+      "category": "configuration_and_policy",
+      "category_label": "配置与策略参数"
+    }
+  ],
+  "methods": [
+    {
+      "name": "__init__",
+      "line": 339,
+      "if_statements": 10,
+      "conditional_expressions": 3
+    },
+    {
+      "name": "destroy_node",
+      "line": 828,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_retain_measured_estimate",
+      "line": 837,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_estimate_worker",
+      "line": 863,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_cloud_cb",
+      "line": 875,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_yolo_cb",
+      "line": 890,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_maybe_emit_joined",
+      "line": 898,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_drain_pending_joins",
+      "line": 924,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_emit_ready_joins",
+      "line": 946,
+      "if_statements": 5,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_raw_depth_cb",
+      "line": 965,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_instance_mask_cb",
+      "line": 990,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_peek_instance_mask",
+      "line": 1014,
+      "if_statements": 4,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_pop_raw_depth",
+      "line": 1039,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_select_instance_bbox",
+      "line": 1058,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_estimate_dynamic_top",
+      "line": 1071,
+      "if_statements": 9,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_dynamic_plane_detail",
+      "line": 1161,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_suction_reject_summary",
+      "line": 1178,
+      "if_statements": 3,
+      "conditional_expressions": 2
+    },
+    {
+      "name": "_support_info_cb",
+      "line": 1202,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_support_scratch",
+      "line": 1213,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_pop_raw_world_with_retry",
+      "line": 1236,
+      "if_statements": 7,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_empty_yolo_for_cloud",
+      "line": 1320,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_rgb_cb",
+      "line": 1327,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_on_geometry_vacuum",
+      "line": 1353,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_on_current_box",
+      "line": 1361,
+      "if_statements": 6,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_current_directed_suction_context",
+      "line": 1402,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_on_filter_stats",
+      "line": 1410,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_on_status",
+      "line": 1420,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_status_data",
+      "line": 1434,
+      "if_statements": 1,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_instance_gate_reason",
+      "line": 1444,
+      "if_statements": 6,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_wait_instance_ready",
+      "line": 1467,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_wait_suitcase_view",
+      "line": 1486,
+      "if_statements": 4,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_cloud_stamp_key",
+      "line": 1514,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_wait_newer_cloud",
+      "line": 1521,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_estimate_with_retries",
+      "line": 1533,
+      "if_statements": 4,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_note_tf_failure",
+      "line": 1556,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_format_stream_warning",
+      "line": 1560,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_remember_support_gate",
+      "line": 1566,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_acquisition_unsettled",
+      "line": 1573,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_warn_throttled",
+      "line": 1578,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_pca_source_label",
+      "line": 1586,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_geometry_ok",
+      "line": 1596,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_evaluate_geometry_gate",
+      "line": 1606,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_support_fields",
+      "line": 1611,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_detected_from_result",
+      "line": 1646,
+      "if_statements": 4,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_pca_from_cloud_msg",
+      "line": 1739,
+      "if_statements": 12,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_support_fields_empty",
+      "line": 1879,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_make_detection_frame",
+      "line": 1903,
+      "if_statements": 2,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_label_mask_cb",
+      "line": 1946,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_instance_positive_pixels",
+      "line": 1959,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_capture_store",
+      "line": 1972,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_capture_consumed",
+      "line": 1988,
+      "if_statements": 14,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_emit_joined",
+      "line": 2087,
+      "if_statements": 3,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_publish_suction_top_domain",
+      "line": 2127,
+      "if_statements": 7,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_publish_frame_contracts_v2",
+      "line": 2177,
+      "if_statements": 3,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_publish_stream_stats",
+      "line": 2234,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_wait_newer_frame",
+      "line": 2283,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_stamp_age_sec",
+      "line": 2294,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_mark_stale_cloud",
+      "line": 2298,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_failure_message",
+      "line": 2305,
+      "if_statements": 1,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "_frame_to_detect",
+      "line": 2314,
+      "if_statements": 6,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_capture_selected_suction_input",
+      "line": 2342,
+      "if_statements": 2,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_detect_from_window_with_retries",
+      "line": 2353,
+      "if_statements": 5,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_estimate_from_cloud",
+      "line": 2379,
+      "if_statements": 6,
+      "conditional_expressions": 2
+    },
+    {
+      "name": "_frame_window_rows",
+      "line": 2437,
+      "if_statements": 0,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_note_auth_read",
+      "line": 2462,
+      "if_statements": 1,
+      "conditional_expressions": 0
+    },
+    {
+      "name": "_publish_diagnostics",
+      "line": 2474,
+      "if_statements": 2,
+      "conditional_expressions": 1
+    },
+    {
+      "name": "handle_detect",
+      "line": 2541,
+      "if_statements": 5,
+      "conditional_expressions": 0
+    }
+  ],
+  "limitations": [
+    "Manual primary-purpose groups, not proposed modules or immutable-state types.",
+    "self attribute assignments only; container/nested-object mutation and dynamic setattr are not counted.",
+    "Constructor-only assignment does not make the referenced object immutable.",
+    "183 syntax if statements are not 183 state-machine gates, nor proof of redundant defensive code.",
+    "Zero direct create_client calls says nothing about calls inside component implementations.",
+    "Conditional/lazy attributes need not all exist simultaneously."
+  ]
+}

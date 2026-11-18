@@ -10,7 +10,7 @@ import math
 from scipy.spatial.transform import Rotation
 
 from luggage_description.scene_tf_config_utils import world_transform
-from luggage_mapping.source import map_source_from_message, same_planning_content
+from luggage_mapping.source import map_source_from_message, same_planning_source_identity
 from luggage_planning.joint_operation.certification import EndpointModel
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.rpc import OperationRpc
@@ -58,7 +58,8 @@ class ReadOnlyPlanningContext:
         validity = self.rpc.call(self.validity, GetValidity.Request(), deadline, 'standalone_validity')
         captured = self.map.capture(scene_revision=scene_revision, request_id=request_id,
             expected_epoch=str(validity.epoch), expected_revision=None, deadline=deadline, require_latest=False)
-        if expected_source is not None and not same_planning_content(captured.source, expected_source):
+        # Bind the requested provenance; native-content equality is insufficient.
+        if expected_source is not None and not same_planning_source_identity(captured.source, expected_source):
             raise ValueError('INDEPENDENT_MAP_SOURCE_MISMATCH')
         query = GetPlanningScene.Request()
         query.components.components = (Components.SCENE_SETTINGS | Components.ROBOT_STATE |

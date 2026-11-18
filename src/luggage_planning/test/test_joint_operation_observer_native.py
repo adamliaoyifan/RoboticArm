@@ -178,7 +178,8 @@ def test_current_guard_detects_changed_map_instead_of_transition_time_validity(p
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,monkeypatch):
-    from luggage_mapping.observer import same_planning_content
+    # Keep historical JSON evidence keys below; rename only the Python API.
+    from luggage_mapping.observer import same_native_collision_content
     f=prepare_stack;original=f.root.observed_contacts.retain;changes=[]
     def advance(*args,**kwargs):
         result=original(*args,**kwargs)
@@ -190,10 +191,10 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             changes.append((before.source.map_revision,after.source.map_revision))
             (f.directory/'log_odds_only_change.json').write_text(json.dumps(dict(
-                revisions=changes[-1],same_planning_content=same_planning_content(before,after),
+                revisions=changes[-1],same_planning_content=same_native_collision_content(before,after),
                 occupancy_changed_keys=f.observer.last_receipt.occupancy_changed_keys)))
             assert latest.identity.map_revision>before.source.map_revision
-            assert same_planning_content(before,after)
+            assert same_native_collision_content(before,after)
         return result
     monkeypatch.setattr(f.root.observed_contacts,'retain',advance)
     try:
@@ -208,7 +209,7 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_changed_o_after_native_certification_requires_recertification_before_issuance(prepare_stack,monkeypatch):
-    from luggage_mapping.observer import same_planning_content
+    from luggage_mapping.observer import same_native_collision_content
     f=prepare_stack;f.state.scene_calls=0
     original=f.root.observed_contacts.retain
     changed=[];certified=[]
@@ -235,9 +236,9 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             (f.directory/'actual_content_change.json').write_text(json.dumps(dict(
                 revisions=[before.source.map_revision,after.source.map_revision],
-                same_planning_content=same_planning_content(before,after),
+                same_planning_content=same_native_collision_content(before,after),
                 occupancy_changed_keys_per_integration=hit_counts)))
-            assert hit_counts[-1]>0 and not same_planning_content(before,after),'classification change must trigger'
+            assert hit_counts[-1]>0 and not same_native_collision_content(before,after),'classification change must trigger'
             changed.append(latest.identity.map_revision)
         return result
     monkeypatch.setattr(f.root.observed_contacts,'retain',advance)

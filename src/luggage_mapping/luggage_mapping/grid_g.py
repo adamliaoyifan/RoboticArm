@@ -11,7 +11,7 @@ from luggage_mapping.admission import BACKEND_GRID_G, normalize_epoch
 from luggage_mapping.grid_g_snapshot import (
     GridGConfiguration, IDENTITY_FIELDS, assemble_snapshot, native_grid, query_identity,
 )
-from luggage_mapping.snapshot import same_planning_content
+from luggage_mapping.snapshot import same_native_collision_content
 from luggage_mapping.source import map_source_from_message
 from luggage_mapping.evidence_age import acquisition_age_admitted
 
@@ -239,4 +239,4 @@ class GridGSnapshotPort:
         current = self.capture(scene_revision=source.scene_revision,
             request_id=checked.surface.record()['request_id'], expected_epoch=source.epoch,
             expected_revision=None, deadline=deadline, require_latest=False)
-        return source_progress(source, current.source) and same_planning_content(checked, current)
+        return source_progress(source, current.source) and same_native_collision_content(checked, current)

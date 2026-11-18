@@ -9,7 +9,7 @@ from rclpy.serialization import serialize_message
 
 from luggage_mapping.grid_g import GridGSnapshotPort
 from luggage_mapping.grid_g_snapshot import GridGConfiguration
-from luggage_mapping.snapshot import MapSnapshot, MapVolume, same_planning_content
+from luggage_mapping.snapshot import MapSnapshot, MapVolume, same_native_collision_content
 from luggage_mapping.observer import ObserverSnapshot, ObserverVolume
 from luggage_perception.cargo_map_query_service import MapQueryService
 from test_cargo_map_query_service import Node, invoke
@@ -105,7 +105,7 @@ def test_actual_single_token_cdr_snapshot_preserves_surface_and_native_states(tm
         return original_call(client, request, deadline, stage, **kwargs)
     port.call = counted
     second = capture(port)
-    assert same_planning_content(result, second) and len(set(deadlines)) == 1
+    assert same_native_collision_content(result, second) and len(set(deadlines)) == 1
     assert_released(f, boundary)
 
 

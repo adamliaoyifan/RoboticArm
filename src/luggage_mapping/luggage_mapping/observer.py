@@ -22,7 +22,7 @@ from luggage_mapping.source import OperationMapSource
 from luggage_mapping.evidence_age import acquisition_age_admitted
 # Compatibility names; snapshot ownership is backend-neutral.
 from luggage_mapping.snapshot import (
-    MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_planning_content,
+    MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_native_collision_content,
 )
 from luggage_mapping.surface import ConfirmedSurface, freeze
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
@@ -408,4 +408,4 @@ class ObserverSnapshotPort:
         advances=('map_revision','observed_revision','last_integrated_stamp_ns')
         return (all(getattr(source,key)==getattr(current.source,key) for key in fixed)
             and all(getattr(source,key)<=getattr(current.source,key) for key in advances)
-            and same_planning_content(checked,current))
+            and same_native_collision_content(checked,current))

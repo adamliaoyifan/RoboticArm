@@ -1,0 +1,196 @@
+........................................................................ [ 27%]
+...............................................FF....................... [ 55%]
+........................................................................ [ 83%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+_________ test_complete_capture_uses_region_and_releases_lease[False] __________
+
+tmp_path = PosixPath('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/map_comparison_state_review/20261118/before/cases/test_complete_capture_uses_reg0')
+fail_cells = False
+
+    @pytest.mark.parametrize('fail_cells', [False, True])
+    def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
+        import threading
+        from concurrent.futures import Future
+        from test_joint_operation_observer import configuration, identity as fixture_identity, columns_for
+        from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReleaseSnapshot
+        config, _, _ = configuration(tmp_path)
+        ident = fixture_identity(config)
+        validity = ValidityStamp(state='VALID', epoch=1, generation=2)
+        lease = GetSnapshot.Response(status='OK', handle='frozen-lease',
+            identity=SnapshotIdentity(**ident), validity=validity, stale=False, age_ns=0)
+        port = object.__new__(ObserverSnapshotPort)
+        port.config, port.max_age_ms = config, 1000
+        port._pending_releases, port._release_lock, port._capture_fault = [], threading.Lock(), None
+        port.recorder = None
+        port.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface,
+                             read_cells=ReadCells, release_snapshot=ReleaseSnapshot)
+        released = []
+        def release(request):
+            released.append(request.handle)
+            future = Future();future.set_result(ReleaseSnapshot.Response(status='OK'))
+            return future
+        port.clients = dict(read_surface=object(), read_cells=object(),
+                            release_snapshot=SimpleNamespace(call_async=release))
+        port._get = lambda request, deadline: lease
+        states = [1]*64;states[-1] = 3
+        columns = columns_for(config, states)
+        requests = []
+        def call(client, request, deadline, stage):
+            requests.append(request)
+            if type(request) is ReadSurface.Request:
+                fields = ('x', 'y', 'active_count', 'known_count', 'has_occupied', 'top_z')
+                return ReadSurface.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
+                    next_cursor=16, done=True, **{f:[c[f] for c in columns] for f in fields})
+            assert tuple(request.begin) == (0, 0, 0) and tuple(request.end) == (4, 4, 4)
+            if fail_cells:raise TimeoutError('fixture cells failed')
+            return ReadCells.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
+                                      next_cursor=64, done=True, states=states)
+        port.call = call
+        def capture():
+            return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
+                expected_revision=7, deadline=123., require_latest=False)
+        if fail_cells:
+            with pytest.raises(TimeoutError):capture()
+        else:
+>           snapshot = capture()
+
+src/luggage_mapping/test/test_regions.py:205:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/luggage_mapping/test/test_regions.py:200: in capture
+    return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <luggage_mapping.observer.ObserverSnapshotPort object at 0x76ea9dde17e0>
+
+    def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
+                require_latest=True):
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        # The operation contract is string-based; O's native transport is uint64.
+        expected_epoch = int(epoch)
+        if self._capture_fault is not None:
+            raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
+        self._await_releases(deadline)
+        exact = expected_revision is not None
+        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
+            exact_revision=exact, expected_revision=expected_revision if exact else 0,
+>           max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
+E       AttributeError: 'ObserverSnapshotPort' object has no attribute 'static_environment'
+
+src/luggage_mapping/luggage_mapping/observer.py:296: AttributeError
+__________ test_complete_capture_uses_region_and_releases_lease[True] __________
+
+tmp_path = PosixPath('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/map_comparison_state_review/20261118/before/cases/test_complete_capture_uses_reg1')
+fail_cells = True
+
+    @pytest.mark.parametrize('fail_cells', [False, True])
+    def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
+        import threading
+        from concurrent.futures import Future
+        from test_joint_operation_observer import configuration, identity as fixture_identity, columns_for
+        from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReleaseSnapshot
+        config, _, _ = configuration(tmp_path)
+        ident = fixture_identity(config)
+        validity = ValidityStamp(state='VALID', epoch=1, generation=2)
+        lease = GetSnapshot.Response(status='OK', handle='frozen-lease',
+            identity=SnapshotIdentity(**ident), validity=validity, stale=False, age_ns=0)
+        port = object.__new__(ObserverSnapshotPort)
+        port.config, port.max_age_ms = config, 1000
+        port._pending_releases, port._release_lock, port._capture_fault = [], threading.Lock(), None
+        port.recorder = None
+        port.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface,
+                             read_cells=ReadCells, release_snapshot=ReleaseSnapshot)
+        released = []
+        def release(request):
+            released.append(request.handle)
+            future = Future();future.set_result(ReleaseSnapshot.Response(status='OK'))
+            return future
+        port.clients = dict(read_surface=object(), read_cells=object(),
+                            release_snapshot=SimpleNamespace(call_async=release))
+        port._get = lambda request, deadline: lease
+        states = [1]*64;states[-1] = 3
+        columns = columns_for(config, states)
+        requests = []
+        def call(client, request, deadline, stage):
+            requests.append(request)
+            if type(request) is ReadSurface.Request:
+                fields = ('x', 'y', 'active_count', 'known_count', 'has_occupied', 'top_z')
+                return ReadSurface.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
+                    next_cursor=16, done=True, **{f:[c[f] for c in columns] for f in fields})
+            assert tuple(request.begin) == (0, 0, 0) and tuple(request.end) == (4, 4, 4)
+            if fail_cells:raise TimeoutError('fixture cells failed')
+            return ReadCells.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
+                                      next_cursor=64, done=True, states=states)
+        port.call = call
+        def capture():
+            return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
+                expected_revision=7, deadline=123., require_latest=False)
+        if fail_cells:
+>           with pytest.raises(TimeoutError):capture()
+
+src/luggage_mapping/test/test_regions.py:203:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/luggage_mapping/test/test_regions.py:200: in capture
+    return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <luggage_mapping.observer.ObserverSnapshotPort object at 0x76ea9df9f190>
+
+    def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
+                require_latest=True):
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        # The operation contract is string-based; O's native transport is uint64.
+        expected_epoch = int(epoch)
+        if self._capture_fault is not None:
+            raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
+        self._await_releases(deadline)
+        exact = expected_revision is not None
+        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
+            exact_revision=exact, expected_revision=expected_revision if exact else 0,
+>           max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
+E       AttributeError: 'ObserverSnapshotPort' object has no attribute 'static_environment'
+
+src/luggage_mapping/luggage_mapping/observer.py:296: AttributeError
+=============================== warnings summary ===============================
+src/luggage_mapping/test/test_regions.py::test_full_one_cm_grid_requires_67_pages
+  src/luggage_mapping/test/test_regions.py:145: PytestWarning: record_property is incompatible with junit_family 'xunit2' (use 'legacy' or 'xunit1')
+    def test_full_one_cm_grid_requires_67_pages(record_property):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED src/luggage_mapping/test/test_regions.py::test_complete_capture_uses_region_and_releases_lease[False]
+FAILED src/luggage_mapping/test/test_regions.py::test_complete_capture_uses_region_and_releases_lease[True]
+2 failed, 257 passed, 1 warning in 1.75s
+{
+  "phase": "before",
+  "checked_at": "2026-11-18T10:32:06.736859+08:00",
+  "command": [
+    "-q",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_mapping/test",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_planning/test/test_standalone_planning.py",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_planning/test/test_runtime_constraint_reuse.py",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_perception/test/test_grid_g_snapshot_port.py",
+    "--basetemp=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/map_comparison_state_review/20261118/before/cases",
+    "--junitxml=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/map_comparison_state_review/20261118/before/tests.xml",
+    "-o",
+    "cache_dir=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/map_comparison_state_review/20261118/before/pytest_cache"
+  ],
+  "exit_code": 1,
+  "test_paths": [
+    "src/luggage_mapping/test",
+    "src/luggage_planning/test/test_standalone_planning.py",
+    "src/luggage_planning/test/test_runtime_constraint_reuse.py",
+    "src/luggage_perception/test/test_grid_g_snapshot_port.py"
+  ],
+  "source_modules": {
+    "luggage_mapping.source": "/home/adamliao/work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/source.py",
+    "luggage_mapping.snapshot": "/home/adamliao/work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/snapshot.py"
+  },
+  "source_share_override": true,
+  "plugin_autoload": false,
+  "scope": "Offline existing unit tests; no nodes, native-owner processes or simulator."
+}

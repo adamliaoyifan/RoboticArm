@@ -20,7 +20,7 @@ from luggage_planning.joint_operation.contracts import OperationIdentity, OPERAT
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh
 from luggage_planning.joint_operation.map_inputs import operation_map_port
-from luggage_mapping.snapshot import same_planning_content
+from luggage_mapping.snapshot import same_native_collision_content
 from luggage_mapping.constraint_reuse import compare_motion_constraints
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
 from luggage_planning.joint_operation.scenes import build_operation_scenes, _reset_payload_contacts
@@ -222,7 +222,8 @@ class OperationRuntimePorts:
 
     @staticmethod
     def same_collision_map(a,b):
-        return same_planning_content(a,b)
+        """Native collision data only; source/age admission stays with its owner."""
+        return same_native_collision_content(a,b)
 
     def source_current(self, snapshot, geometry):
         self.retryable_change=False

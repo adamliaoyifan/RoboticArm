@@ -7,7 +7,7 @@ from types import SimpleNamespace as NS
 import pytest
 from sensor_msgs.msg import JointState
 from luggage_msgs.srv import ProbeMotionSegmentV2
-from luggage_mapping.source import same_planning_content, map_source_to_message
+from luggage_mapping.source import same_planning_source_identity, map_source_to_message
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
 from luggage_planning.joint_operation.endpoints import endpoint_evidence
 from luggage_planning.placement_prior.contracts import Transform
@@ -26,11 +26,11 @@ from luggage_planning.place.place_service import _route_motion_messages
 def test_repeated_observation_preserves_content_identity_and_original_age():
     original = source(3)
     later = replace(original, observed_revision=99, last_integrated_stamp_ns=99*10**9)
-    assert same_planning_content(original, later)
+    assert same_planning_source_identity(original, later)
     assert original.last_integrated_stamp_ns == 3*10**9
     for changes in ({'map_revision':4}, {'epoch':'4'}, {'validity_generation':5},
                     {'content_sha256':'f'*64}, {'geometry_hash':'other'}):
-        assert not same_planning_content(original, replace(later, **changes))
+        assert not same_planning_source_identity(original, replace(later, **changes))
 
 
 def test_map_mismatch_refuses_before_scene_read_or_native_work():

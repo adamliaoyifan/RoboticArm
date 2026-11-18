@@ -1268,7 +1268,7 @@ class PlacementPlannerNode(Node):
         try:
             from luggage_description.payload_geometry.transport import geometry_from_message
             from luggage_packing.attachment_geometry_adapter import placement_geometry
-            from luggage_mapping.source import map_source_from_message, map_source_to_message, same_planning_content
+            from luggage_mapping.source import map_source_from_message, map_source_to_message, same_planning_source_identity
             from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
             wire = getattr(request,'geometry',None)
             if wire is not None and wire.geometry_digest:
@@ -1276,7 +1276,7 @@ class PlacementPlannerNode(Node):
                 if geometry.measured_dimensions_wdh != tuple(size):
                     raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
                 source = map_source_from_message(request.map_source)
-                if not same_planning_content(source, self._compute_source):
+                if not same_planning_source_identity(source, self._compute_source):
                     raise ValueError('PLACEMENT_MAP_SOURCE_MISMATCH')
                 response.map_source = map_source_to_message(self._compute_source)
                 response.geometry_digest = geometry.digest()
