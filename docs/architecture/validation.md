@@ -96,6 +96,17 @@ such; it cannot stand in for the official entry.
 
 ## Preserve identity and limit retesting
 
+Selected-acquisition simulation evidence uses the user-authorized
+`rgb-nearest-15hz-v1` policy (2026-11-18): RGB context may associate the nearest
+frame already retained at freeze within inclusive67ms, one15Hz period rounded
+up to milliseconds. Earlier wins equal distance. Preserve original bytes,
+stamp, optical frame and signed association offset; do not label associated
+context as the actual segmentation input. Depth, masks, cloud and selected
+instance/generation identity remain exact. This is a passive evidence exception,
+not permission to change production perception joins or motion admission.
+Missing/ambiguous/out-of-window RGB still refuses. Old verdicts remain frozen;
+rejudging under this policy writes a separately identified new result.
+
 Use the existing [production build/install checks](../../scripts/production/README.md)
 and [failure evidence rules](../../.cursor/rules/debug-evidence.mdc). Keep run,
 collector, judged artifact and judge identities distinct. A historical path or

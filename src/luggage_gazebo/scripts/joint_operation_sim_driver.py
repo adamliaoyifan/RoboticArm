@@ -53,7 +53,7 @@ JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
 
 
 from luggage_gazebo.operation_cycle import can_reprepare_before_pick,run_observed_cycle
-from luggage_gazebo.acquisition_capture import AcquisitionCapture
+from luggage_gazebo.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
 
 
 def load_diagnostic_views(path, launch):
@@ -105,12 +105,7 @@ class OperationSimDriver(Node):
         self.pickup_capture=AcquisitionCapture() if getattr(args,'start',False) else None
         self.pickup_capture_active=self.pickup_capture is not None
         self.pickup_capture_count=0
-        self.pickup_capture_required=(
-            '/luggage/preprocessed/camera/color/image',
-            '/luggage/preprocessed/camera/depth/image',
-            '/luggage/preprocessed/camera/depth/camera_info',
-            '/luggage/semantic/mask','/luggage/semantic/instance_mask',
-            '/luggage/semantic/cargo_points')
+        self.pickup_capture_required=SELECTED_INPUT_TOPICS
         if self.pickup_capture is not None:
             inputs=[(name,Image) for name in self.pickup_capture_required[:2]]
             inputs.extend([(self.pickup_capture_required[2],CameraInfo),

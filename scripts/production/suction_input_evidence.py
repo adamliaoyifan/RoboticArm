@@ -11,6 +11,10 @@ import json
 import re
 from pathlib import Path
 
+from luggage_gazebo.acquisition_capture import (
+    RGB_TOPIC, RGB_ASSOCIATION_POLICY, SELECTED_INPUT_TOPICS,
+    select_rgb_record, rgb_association)
+
 
 def configure_capture(environment, folder, *, enabled):
     """Change only the diagnostic root when explicitly requested by the caller."""
@@ -100,7 +104,44 @@ def _check_consumed_inputs(directory, manifest, frame, identity, captured):
                 inputs_bytes=arrays_path.stat().st_size)
 
 
-def audit_selected_inputs(folder):
+def _check_acquisition(directory, manifest, *, rgb_policy):
+    """Recompute coverage from saved records, including explicitly bounded RGB.
+
+    An old exact-only collector flag can be relaxed solely for its declared
+    missing RGB. Never change another incomplete reason or infer missing bytes.
+    """
+    from sensor_msgs.msg import Image
+    stamp = manifest['acquisition_stamp_ns']
+    records = manifest['records']
+    exact = {row['topic'] for row in records if row['acquisition_stamp_ns'] == stamp}
+    missing = sorted(set(SELECTED_INPUT_TOPICS)-exact)
+    if any(topic != RGB_TOPIC for topic in missing):
+        raise ValueError('SELECTED_ACQUISITION_INCOMPLETE')
+    row = select_rgb_record(records, stamp, policy=rgb_policy)
+    if row is None:
+        raise ValueError('SELECTED_RGB_OUTSIDE_WINDOW' if any(
+            item['topic'] == RGB_TOPIC for item in records) else 'SELECTED_RGB_MISSING')
+    legacy_rgb_only = (rgb_policy == RGB_ASSOCIATION_POLICY and missing == [RGB_TOPIC]
+                       and manifest.get('missing_at_acquisition') == [RGB_TOPIC])
+    if manifest['selected_acquisition_complete'] is not True and not legacy_rgb_only:
+        raise ValueError('SELECTED_ACQUISITION_INCOMPLETE')
+    image = _read_message(directory, row)
+    depth = _selected_message(directory, manifest, '/luggage/preprocessed/camera/depth/image')
+    if (not isinstance(image, Image) or not image.header.frame_id
+            or image.header.frame_id != depth.header.frame_id):
+        raise ValueError('SELECTED_RGB_FRAME_MISMATCH')
+    actual_stamp = int(image.header.stamp.sec)*10**9+int(image.header.stamp.nanosec)
+    if actual_stamp != row['acquisition_stamp_ns']:
+        raise ValueError('SELECTED_RGB_STAMP_MISMATCH')
+    if not image.width or not image.height or not image.step or len(image.data) != image.height*image.step:
+        raise ValueError('SELECTED_RGB_PAYLOAD_INVALID')
+    association = rgb_association(row, stamp, policy=rgb_policy)
+    association.update(frame_id=image.header.frame_id, encoding=image.encoding,
+                       sha256=row['sha256'])
+    return association
+
+
+def audit_selected_inputs(folder, *, rgb_policy=RGB_ASSOCIATION_POLICY):
     """Audit each receipt identity once; acquisition failures are not new cases.
 
     Missing/corrupt/orphan acquisition files remain errors, independently of
@@ -138,8 +179,7 @@ def audit_selected_inputs(folder):
                 raise ValueError('SELECTED_ACQUISITION_NOT_UNIQUE')
             directory, manifest, frame = windows[0]
             result['acquisition'] = str(directory.relative_to(folder))
-            if manifest['selected_acquisition_complete'] is not True:
-                raise ValueError('SELECTED_ACQUISITION_INCOMPLETE')
+            result['rgb_association'] = _check_acquisition(directory, manifest, rgb_policy=rgb_policy)
             result.update(_check_consumed_inputs(directory, manifest, frame, key, captured))
             result['case'] = str(result['case'].relative_to(folder))
         except Exception as error:
@@ -148,9 +188,9 @@ def audit_selected_inputs(folder):
     rows = list(selected.values())
     complete = not invalid and all(row['complete'] for row in rows)
     status = 'INCOMPLETE' if not complete else ('COMPLETE' if rows else 'NOT_EVALUATED')
-    return dict(status=status, complete=complete, selected_count=len(rows),
+    return dict(status=status, complete=complete, rgb_policy=rgb_policy, selected_count=len(rows),
                 captured_count=len(captured), selected=rows, invalid=invalid,
-                scope='selected input identity and depth parity; not domain replay or motion qualification')
+                scope='selected identity/depth parity and bounded RGB context; not exact RGB replay or motion qualification')
 
 
 def main(argv=None):
@@ -159,10 +199,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--rgb-policy', choices=('exact', RGB_ASSOCIATION_POLICY),
+                        default=RGB_ASSOCIATION_POLICY)
     args = parser.parse_args(argv)
     if not args.folder.is_dir():
         parser.error('run folder does not exist')
-    result = audit_selected_inputs(args.folder)
+    result = audit_selected_inputs(args.folder, rgb_policy=args.rgb_policy)
     encoded = json.dumps(result, indent=2)+'\n'
     if args.output:
         try:

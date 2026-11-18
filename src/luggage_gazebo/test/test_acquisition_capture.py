@@ -1,7 +1,8 @@
 import gzip
 import json
+import pytest
 
-from luggage_gazebo.acquisition_capture import AcquisitionCapture
+from luggage_gazebo.acquisition_capture import AcquisitionCapture, RGB_TOPIC
 
 
 def test_selected_acquisition_keeps_original_bytes_and_history(tmp_path):
@@ -72,3 +73,54 @@ def test_memory_and_time_eviction_have_separate_bounded_diagnostics(tmp_path):
         capture.add('/mask', 'Image', stamp, b'12345')
     result = capture.write(tmp_path/'bounded', 199, required_topics=('/mask',))
     assert len(result['capture_diagnostics']['recent_evictions']) == 64
+
+
+@pytest.mark.parametrize('offset,complete', [
+    (0, True), (-67_000_000, True), (67_000_000, True),
+    (-67_000_001, False), (67_000_001, False)])
+def test_rgb_context_uses_inclusive_rounded_15hz_period_only(tmp_path, offset, complete):
+    capture = AcquisitionCapture()
+    stamp = 1_000_000_000
+    capture.add(RGB_TOPIC, 'Image', stamp+offset, b'original-color')
+    capture.add('/depth', 'Image', stamp, b'exact-depth')
+    result = capture.write(tmp_path/'case', stamp, required_topics=(RGB_TOPIC, '/depth'))
+    assert result['selected_acquisition_complete'] == complete
+    assert result['missing_at_acquisition'] == ([] if offset == 0 else [RGB_TOPIC])
+    if complete:
+        association = result['rgb_association']
+        assert association['offset_ns'] == offset
+        assert association['rgb_stamp_ns'] == stamp+offset
+        assert gzip.decompress((tmp_path/'case'/association['file']).read_bytes()) == b'original-color'
+    else:
+        assert result['missing_required_inputs'] == [RGB_TOPIC]
+
+
+@pytest.mark.parametrize('offsets,chosen', [
+    ([-50_000_000, 20_000_000], 20_000_000),
+    ([-20_000_000, 20_000_000], -20_000_000),
+    ([-20_000_000, 0, 20_000_000], 0)])
+def test_rgb_nearest_tie_and_exact_preference(tmp_path, offsets, chosen):
+    capture = AcquisitionCapture()
+    for offset in offsets:
+        capture.add(RGB_TOPIC, 'Image', 1_000_000_000+offset, str(offset).encode())
+    result = capture.write(tmp_path/'case', 1_000_000_000, required_topics=(RGB_TOPIC,))
+    assert result['rgb_association']['offset_ns'] == chosen
+
+
+def test_duplicate_rgb_at_chosen_stamp_is_ambiguous(tmp_path):
+    capture = AcquisitionCapture()
+    for raw in (b'first', b'conflict'):
+        capture.add(RGB_TOPIC, 'Image', 1_000_000_000, raw)
+    with pytest.raises(ValueError, match='SELECTED_RGB_NOT_UNIQUE'):
+        capture.write(tmp_path/'case', 1_000_000_000, required_topics=(RGB_TOPIC,))
+
+
+def test_nearby_rgb_does_not_relax_exact_depth_and_late_rgb_cannot_upgrade_freeze(tmp_path):
+    capture = AcquisitionCapture()
+    capture.add(RGB_TOPIC, 'Image', 933_000_000, b'context')
+    capture.add('/depth', 'Image', 999_000_000, b'nearby-depth')
+    result = capture.write(tmp_path/'case', 1_000_000_000, required_topics=(RGB_TOPIC, '/depth'))
+    assert result['missing_required_inputs'] == ['/depth']
+    frozen = (tmp_path/'case/manifest.json').read_bytes()
+    capture.add(RGB_TOPIC, 'Image', 1_000_000_000, b'exact-later')
+    assert (tmp_path/'case/manifest.json').read_bytes() == frozen

@@ -13,11 +13,12 @@ import numpy as np
 import pytest
 from luggage_msgs.msg import DetectionFrame, SuctionTopDomainV2
 from rclpy.serialization import serialize_message
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, CameraInfo, PointCloud2
 
 from luggage_perception.suction_input_capture import SuctionInputCapture
 from test_suction_patch_evaluator import INTR, NadirRenderer, make_b1_case, make_model, run_evaluator
 from suction_input_evidence import configure_capture, audit_selected_inputs
+from luggage_gazebo.acquisition_capture import RGB_TOPIC, RGB_ASSOCIATION_POLICY
 
 
 def test_enabled_capture_reaches_actual_child_without_changing_other_environment(tmp_path):
@@ -58,8 +59,15 @@ def capture_fixture(tmp_path):
     directory = tmp_path/'driver/pickup_acquisition_1'
     directory.mkdir(parents=True)
     records = []
+    rgb = Image(header=image.header, height=image.height, width=image.width,
+        encoding='rgb8', step=image.width*3, data=bytes(image.height*image.width*3))
     for topic,message in (('/luggage/perception/detection_frame',frame),
-                          ('/luggage/preprocessed/camera/depth/image',image)):
+                          ('/luggage/preprocessed/camera/depth/image',image),
+                          (RGB_TOPIC,rgb),
+                          ('/luggage/preprocessed/camera/depth/camera_info',CameraInfo(header=image.header)),
+                          ('/luggage/semantic/mask',image),
+                          ('/luggage/semantic/instance_mask',image),
+                          ('/luggage/semantic/cargo_points',PointCloud2(header=image.header))):
         raw = bytes(serialize_message(message))
         name = f'{len(records):04d}.cdr.gz'
         (directory/name).write_bytes(gzip.compress(raw))
@@ -271,3 +279,60 @@ def test_offline_audit_cli_preserves_verdict_count_and_output(tmp_path, complete
     preserved = output.read_bytes()
     repeated = subprocess.run(command, capture_output=True, text=True)
     assert repeated.returncode == 2 and output.read_bytes() == preserved
+
+
+@pytest.mark.parametrize('condition,offset,reason', [
+    ('healthy', 0, None),
+    ('healthy', -67_000_000, None),
+    ('healthy', 67_000_000, None),
+    ('healthy', -67_000_001, 'SELECTED_RGB_OUTSIDE_WINDOW'),
+    ('healthy', 67_000_001, 'SELECTED_RGB_OUTSIDE_WINDOW'),
+    ('missing', 0, 'SELECTED_RGB_MISSING'),
+    ('frame', -67_000_000, 'SELECTED_RGB_FRAME_MISMATCH'),
+    ('stamp', -67_000_000, 'SELECTED_RGB_STAMP_MISMATCH'),
+    ('corrupt', -67_000_000, 'SELECTED_CDR_HASH_MISMATCH'),
+    ('duplicate', -67_000_000, 'SELECTED_RGB_NOT_UNIQUE'),
+    ('depth', -67_000_000, 'SELECTED_ACQUISITION_INCOMPLETE'),
+    ('mask', -67_000_000, 'SELECTED_ACQUISITION_INCOMPLETE'),
+    ('exact_policy', -67_000_000, 'SELECTED_RGB_OUTSIDE_WINDOW'),
+])
+def test_rgb_association_through_actual_audit_cli(tmp_path, condition, offset, reason):
+    from rclpy.serialization import deserialize_message
+    _, directory = capture_fixture(tmp_path)
+    path = directory/'manifest.json'
+    manifest = json.loads(path.read_text())
+    row = next(row for row in manifest['records'] if row['topic'] == RGB_TOPIC)
+    image = deserialize_message(gzip.decompress((directory/row['file']).read_bytes()), Image)
+    stamp = 1_000_000_000+offset
+    image.header.stamp.sec, image.header.stamp.nanosec = divmod(stamp, 10**9)
+    row['acquisition_stamp_ns'] = stamp
+    if condition == 'frame': image.header.frame_id = 'unrelated_optical_frame'
+    if condition == 'stamp': image.header.stamp.nanosec += 1
+    raw = bytes(serialize_message(image))
+    row['sha256'] = hashlib.sha256(raw).hexdigest()
+    (directory/row['file']).write_bytes(gzip.compress(b'corrupted' if condition == 'corrupt' else raw))
+    if offset:
+        manifest.update(selected_acquisition_complete=False, missing_at_acquisition=[RGB_TOPIC])
+    if condition == 'missing':
+        manifest['records'].remove(row)
+    elif condition == 'duplicate':
+        manifest['records'].append(dict(row))
+    elif condition in ('depth', 'mask'):
+        topic = ('/luggage/preprocessed/camera/depth/image' if condition == 'depth'
+                 else '/luggage/semantic/mask')
+        next(r for r in manifest['records'] if r['topic'] == topic)['acquisition_stamp_ns'] -= 1
+    path.write_text(json.dumps(manifest))
+    command = [sys.executable, str(Path(__file__).with_name('suction_input_evidence.py')),
+               str(tmp_path), '--output', str(tmp_path/'audit.json')]
+    if condition == 'exact_policy': command.extend(['--rgb-policy', 'exact'])
+    completed = subprocess.run(command, capture_output=True, text=True)
+    assert completed.returncode == (1 if reason else 0), completed.stderr
+    result = json.loads((tmp_path/'audit.json').read_text())
+    assert result['status'] == ('INCOMPLETE' if reason else 'COMPLETE')
+    if reason:
+        assert reason in result['selected'][0]['reason']
+    else:
+        association = result['selected'][0]['rgb_association']
+        assert association['offset_ns'] == offset
+        assert association['rgb_stamp_ns'] == stamp
+        assert association['policy'] == RGB_ASSOCIATION_POLICY

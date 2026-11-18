@@ -45,8 +45,14 @@ or overlay is needed. These simulator identities never feed planning geometry.
 
 ## Selected acquisition diagnostics
 
-`AcquisitionCapture` preserves the exact selected stamp; nearby frames are never
-substitutes. Each manifest adds `capture_diagnostics`: frozen monotonic time and
+`AcquisitionCapture` keeps geometry inputs at the exact selected stamp. RGB
+context uses `rgb-nearest-15hz-v1`: nearest already-retained color frame within
+inclusive67ms (one15Hz period rounded up to milliseconds), earlier on equal
+distance. It never waits, rewrites timestamps or claims that associated RGB was
+consumed by segmentation. `rgb_association` records the chosen file, actual stamp
+and signed offset. `missing_at_acquisition` still lists exact-stamp gaps;
+`missing_required_inputs` and completeness apply the RGB rule. Other inputs
+remain exact. Each manifest adds `capture_diagnostics`: frozen monotonic time and
 receive sequence, at most 32 topic counter records, and the latest 64 eviction
 records with memory/time reasons. This identifies receiver-side observations,
 not publisher/transport causes. The retention and byte limits are unchanged.
@@ -55,7 +61,7 @@ When an exact missing callback arrives after freeze, `post_freeze.jsonl` records
 its topic/stamp and receipt time once. At most 64 pending exact keys are tracked;
 inactive capture performs no raw serialization or export. These late records do
 not repair the frozen manifest or authorize a pass. Test controls cover eviction,
-late callback wiring, and unchanged incomplete outcomes; capture overhead under
+late callback wiring and bounded RGB association; capture overhead under
 live load remains unmeasured.
 
 ## Scene geometry

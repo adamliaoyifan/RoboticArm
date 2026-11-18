@@ -1,0 +1,611 @@
+{
+  "scope": "re-audit inputs and historical verdict files",
+  "checks": [
+    {
+      "file": "REPORT.md",
+      "sha256": "130b80d3a9c858ca21484a5c974a1c9f0c40df5659edb1b13a9d5c074ba1cb5b",
+      "match": true
+    },
+    {
+      "file": "summary.json",
+      "sha256": "171d0e8ba4f21c124f6adbeb3ff2e7f24a5422cbb4570d6744eb60269f9025fe",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/0029_top_domain.cdr",
+      "sha256": "496f9a6c198c4c746b1b194d7d296f51d0b1917e4702048e949b8b3c2cfd8523",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/0129_top_domain.cdr",
+      "sha256": "90478601c9de6cf507815353cc66aacff1e3cb0bc580f31b5413be7d09f86afc",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/0229_top_domain.cdr",
+      "sha256": "81cf0837ad63f289408bbcd87e642d121c3f577cbf8e4d307a1d2a796d6433c0",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/manifest.json",
+      "sha256": "66f833220e66709563da43167a265576ab1acf4fed0a6d26d9076a06c7b47a3c",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0005.cdr.gz",
+      "sha256": "f552767c467597344d4004d7238698dda0dd26c381662cbd6bdfbe214f6debdb",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0006.cdr.gz",
+      "sha256": "26d587cabcbe2f8f49ccfabf624f093efb22788baeaf82b75e67f46ea6bdcfd9",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0018.cdr.gz",
+      "sha256": "ec8706e7d6ec5fd3b63d5812c3aecb1e5e6113d0d96b952c9eb954c8b9893d6d",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0019.cdr.gz",
+      "sha256": "9c9206d11aad864fa1ab59bec53b752d8432a56981de973e68e857c472d7b910",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0033.cdr.gz",
+      "sha256": "d5f4184f2b372d71897f672c91fb02bc7dee423229dc07b7581b16358e9b5e12",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0034.cdr.gz",
+      "sha256": "b7f4b263bff79b9b9a138e3bc4a8c131ffc94d0f78ccaaf74ed2edf3fe5689a5",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0049.cdr.gz",
+      "sha256": "d33633683e65a4d8b59a777de0f713b451b597de5c56911bb602787195ad2aa6",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0050.cdr.gz",
+      "sha256": "8ef4c77cffdc7d3e148152f9353b85b3f60c475c0763349111d45f894da3f73e",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0063.cdr.gz",
+      "sha256": "4f09f85e95f9489cfb79e1812c3c7682ae2d60758ea3cb4fc6fbfb2be9a401ba",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0064.cdr.gz",
+      "sha256": "ca1797593688bef6cf9530840cb55505e0717b85f8089625fa8a0174c6559515",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0077.cdr.gz",
+      "sha256": "ae7bfa777700be6d825a8902d739cba8cff343eab58f90ce3eb0c5fa67d7be55",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0078.cdr.gz",
+      "sha256": "2ae1cb0999b2d25a826d7c49683173f5fa8002803f993f8386bb7afda6eeb576",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0092.cdr.gz",
+      "sha256": "79ca4dc4760fa014a732d2a4f0a7cb28c5f22dd0f0e826afa05e0c70dd75a30d",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0093.cdr.gz",
+      "sha256": "a2afacbd694745fda65c2cfe33659a304aa25c2ad202015fdc583a8935bcf8dd",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0109.cdr.gz",
+      "sha256": "5eee3b2daae7728560c31af812ae6c5a8b294c41b5e562b9b8b0ba8c974119bc",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0110.cdr.gz",
+      "sha256": "a6373b70bf9560e3fc693a445abc02fa392c44f51995211c5f5beef6e4267667",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0121.cdr.gz",
+      "sha256": "43f52503b8daefa192ce8e8ac48b27b60ca0cf005f6785d1fe7c3c479a3213dd",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0123.cdr.gz",
+      "sha256": "41977bce4b42d7e94bc2728b94078afcbd72a1e606cf0a21a468325f811876e7",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0124.cdr.gz",
+      "sha256": "f59d0dd776877a572ea5ea11d89c2988879c36034f2e4cfea8413b0a77a46b49",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0138.cdr.gz",
+      "sha256": "b75dc8f99216a81adc85fb67f77d45c44b288aab29c46aca8d49ee34dad0846b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0139.cdr.gz",
+      "sha256": "e7cda2fbbe5b55be75fb0a479488dc7cacbe12970e2dc41243ed68c7a2f4ee2f",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0154.cdr.gz",
+      "sha256": "d94054aae03d4c789f9b210172a11c622a4ffee73891379bb2dc76b5dc6cb119",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0155.cdr.gz",
+      "sha256": "6d6f0d42d4499e69319cceb9f362deb4a15a4e4d446ef60cb3c27c9d62bd21b9",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0168.cdr.gz",
+      "sha256": "b22642542ab62eff83de5325784f2deb1c7e2a7c843dbf5787c24255fb8160ae",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0169.cdr.gz",
+      "sha256": "84c304039954d71ca0e7285b9a5cae1250b0088a924671948d0a08657bf64b74",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0183.cdr.gz",
+      "sha256": "65ed9bd2ea20d21d48b79f5dac2a8dbc484ca26d8294cfa9dadf9cd192fba199",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0184.cdr.gz",
+      "sha256": "abd8053b6801526e05c904a7d6d5e14b0dbdf64e6edc346c47f8c3a2abf28581",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0198.cdr.gz",
+      "sha256": "963efede9a9df394f3eee6fe287e1f20ef98fb733ff820a7710a47855d19948b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0199.cdr.gz",
+      "sha256": "0446eb954cf388c62e6ac869214d33492230ff220596f1d6d17acee0e9f425aa",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0200.cdr.gz",
+      "sha256": "65d967fb382260b8c09f838318e5dcec241034ae7063633f75df22239c0bcbd2",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0214.cdr.gz",
+      "sha256": "8dfd24f6d218536cad9302e70dfe4c85066801f15cb3b8d6b8c4328dc31cd33b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0215.cdr.gz",
+      "sha256": "fcdd9ef80c5476c87567a4a6eb2dff0d5e21e614122011529bac4cf25a3b2d11",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0226.cdr.gz",
+      "sha256": "323d33454b085f6888b48bd6cc049d28a0724d0caa470dfdb2c161218829f29f",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0227.cdr.gz",
+      "sha256": "90e63e56b76f9051d10224e523d2126c5a835f669b9d707b3cba142d152511be",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0234.cdr.gz",
+      "sha256": "7bacdae9ea9ac63293cc22c1a3162be6ddf5700f6d1433c54c1b1ed34cf42229",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/0235.cdr.gz",
+      "sha256": "f312591603f0bca4652f0fc51f5efcdc5479c454f094cef2956d6169bbbb2298",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_1/manifest.json",
+      "sha256": "b91f920ad124c8a2afcee7c752e757836da5b8cc44301516989afd4a429dc0f4",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0005.cdr.gz",
+      "sha256": "2b94f96d13bff3df9da6b3f4bf1f1b2049fe4b92ca6e2c0b1f1a29f283549033",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0006.cdr.gz",
+      "sha256": "adb4900b7e5c655141254443101b27cc34e7a1d530d62411a1f9011a19d701a1",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0019.cdr.gz",
+      "sha256": "5e7c1583cae365610e58a135d1729035f7d7c9fe3538be4c19c8f19360808d14",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0020.cdr.gz",
+      "sha256": "d86a6c337235c82e2fea00aac9bfc01a96d7d0e354b8df4450d4d396227d1864",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0033.cdr.gz",
+      "sha256": "506b9cf989130828694b4c197c197076144fda3808ff96f1aaa36170d7d39710",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0034.cdr.gz",
+      "sha256": "fcf65494c20dd91a1b8ce034e45fb546dd49890337b5517fd4453d0110b69d66",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0049.cdr.gz",
+      "sha256": "7825efb52538c66ce96c19571dd3f3f5ca9f23c6c7f96f99c6026d46131e8c50",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0050.cdr.gz",
+      "sha256": "849bf0323a26e535d8845af80c97175b17817383be9b851c48ceceaee35bc822",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0064.cdr.gz",
+      "sha256": "90991da491d56d4aedc2f973222089bce14afae48198e052c00ae42ddaae975b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0065.cdr.gz",
+      "sha256": "cd52b5559c40a86fc8398f4979e22c687e28bdff14f9909289fb5b23c3b23e28",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0078.cdr.gz",
+      "sha256": "122b7a5fe9ad2797f7204559568bd1bd255535ff0d3431011981fd5cdace5004",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0079.cdr.gz",
+      "sha256": "c0cc4f60c9d13f7633dbe76e2517f9f968291cbf7fc26daeeae9e2a2234e8143",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0094.cdr.gz",
+      "sha256": "281359b5832efe2e5e1418ad675933d1b878466077e433924c24140948fde258",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0095.cdr.gz",
+      "sha256": "97e7dd0dddcb359c40b77fa15ee908ad4c05880360346fa14f4e17f6dac0359b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0108.cdr.gz",
+      "sha256": "ac16b4f2d28d4c460a37e093cc30018a6036b19a5cd70eddff56f2e875fedbec",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0109.cdr.gz",
+      "sha256": "2289e67c61c5150ff0a9d5c80500cc2f65866c9d54e86816d36e1d5525ae6553",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0119.cdr.gz",
+      "sha256": "c7dba5e64f775c5d8ca71a59205cba4b650e2b5b1547eff3b9dd53b202f50e08",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0124.cdr.gz",
+      "sha256": "77b34337efae15d6aa3efe7650c278305ca37fbd9edbec47aa6bfc0f5c462a24",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0126.cdr.gz",
+      "sha256": "a596ab38d77e588003db45c61c670906f0621b4b0a7d8600137c445879804844",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0140.cdr.gz",
+      "sha256": "65141180b6b00548d306903d26d6df0b3eba44a5c764dbea49b31f6ef47af4fd",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0153.cdr.gz",
+      "sha256": "09a1cacd95d4c56593292bdeb045349d53a3ba51f6976be0254ac441cefe6c01",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0154.cdr.gz",
+      "sha256": "86fa58a7d7cb10b34b3e06cfdb2978e908d4895e3652eef8c648e78ad9cd96c5",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0167.cdr.gz",
+      "sha256": "1471ab01c6f89f2daad23cfd353154d95bb5978ccf4cd1569184e5b682c2a0af",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0168.cdr.gz",
+      "sha256": "f2decd3654dcf6d215364688f4006a6ff4e1a36886d93db7feb087df3d3424ea",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0182.cdr.gz",
+      "sha256": "c8174d4acb207cc842f9c2984828ee7cbcd67f85ace0906845657beb0455cce7",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0183.cdr.gz",
+      "sha256": "1f5ca0f79820f104269066445ba4cfbd10240a33f23dbe66909551d9927fe77b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0191.cdr.gz",
+      "sha256": "c1605eb135d192c707c0f9620de0568c262edba9f8a1bcd5d11c2fcb07d61ae9",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0198.cdr.gz",
+      "sha256": "7214c75eeb3b425a7d244a3554b5c774c66527967dfa63a0130e927b9eafefd4",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0199.cdr.gz",
+      "sha256": "d3506732383b33e445b61ea0c06a6fef6cf8568a789e439012f4df6a01b5187b",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0210.cdr.gz",
+      "sha256": "26f47db4a795b6dd8159ce4405f37bd92434bc10b8009df35c38adf93f6aaa73",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0211.cdr.gz",
+      "sha256": "ebcd94ae3fdd014ec17baeb22dd299a50c73f1de84862e536dfa2465504e1cd6",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0222.cdr.gz",
+      "sha256": "907c9c5c97209ecc3c4ad18f3c5b6ae960e782f474a88d1fc65a7525007775b6",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0223.cdr.gz",
+      "sha256": "345af6cdb032f26f749f72a1729e5775ac190e9fb43f566727ac3520706f845e",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0230.cdr.gz",
+      "sha256": "6fb3bece32ea4ef8b8dde20e44dbb972404854b45fc3fdcc288fab012b91c81e",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/0231.cdr.gz",
+      "sha256": "7af9c37420f25533d7ff2405cf27daec01fb8fdba9f0146ce90438f640c16951",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_2/manifest.json",
+      "sha256": "330ddce58126909660d13ca8b27fdc1bdb18b4d53517ee680dd0a48129015b98",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0005.cdr.gz",
+      "sha256": "65c66838fc33d7a6141e8e3ee4b90a3c34a46a61ea9bfa6622aba421f61acd9a",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0006.cdr.gz",
+      "sha256": "78d7002df332e07573f640ec18c5426648a78b903207211fb5c60263d8bb045e",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0018.cdr.gz",
+      "sha256": "ff641849154d649cd0ed3c78a6fb7283ed951069e7732a43de7fd9ba89f8d311",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0019.cdr.gz",
+      "sha256": "c663553d3c4e6c6f0008c39ce1eaac29969ece524682bf368095b1f70bed71c5",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0035.cdr.gz",
+      "sha256": "747b3feff15aa357ffafa96a20cf062ebce61a305187ae6c75f6849cb3c455b0",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0036.cdr.gz",
+      "sha256": "ea68d24798a404fa81e70a4c214f6257cd6d018137202cd994abf7f9597c0d84",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0049.cdr.gz",
+      "sha256": "7d08b4d37127f8c922331a19ec66ee82defe345dffb0f3500e033ec93890fad8",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0050.cdr.gz",
+      "sha256": "a31ab2a402162dc1c8eba5b216c557092e1ea5e8b4cf65f10ce557c1dd6d8e6d",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0063.cdr.gz",
+      "sha256": "b187319d2e17f1777bd686c058d77d26ecd17ec9b9b532a0be244bf0dfce44c2",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0064.cdr.gz",
+      "sha256": "821b4ea5b6d26ebc7f96dc2c4c320f533c7d225fa6d4483beb12ef6c0e22f978",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0079.cdr.gz",
+      "sha256": "9cd5cfa1d0bea56ab2e279f69d9bd4de4aa2f3aebd8fdd14fab7279137c795b8",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0080.cdr.gz",
+      "sha256": "31e3680477d35b231e2b8b3ebd7d350cc92447e23880f87d43b5ef546f68e697",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0093.cdr.gz",
+      "sha256": "066091c9915e12e0de697f2659f3044c6495a7bc41fc7b565ccd68700d0aef83",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0094.cdr.gz",
+      "sha256": "46adf26da1639305f2c9e053153fd1b1ac0573cfb3d9a16f6163cb5b48c162b0",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0108.cdr.gz",
+      "sha256": "aa55fd9ac798ce9beb8dd0e45c07de57fe4135cf1659ca10feb874cad29d72f1",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0109.cdr.gz",
+      "sha256": "89d5a270f125298a507043bd24b6d4f9c338a389fef426ac0f49c499413713a7",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0124.cdr.gz",
+      "sha256": "c349bc1368575cfdf78476e0781dada0bd050f30780951e7f6a1313171c3a887",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0125.cdr.gz",
+      "sha256": "60a82ec5e0fe0b3fceb0ac1a1c27a6350fe44f814fe1bcc6d3162bf7a70728d8",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0128.cdr.gz",
+      "sha256": "941f74bf0790fda4975e5a5c50bc2ec74a204c573e496727cd5c1ef0260e2fef",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0140.cdr.gz",
+      "sha256": "53eaf004ce397e3d8e2586afe57fbdd2b90caf8b422870c1f07dd51566bfc393",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0141.cdr.gz",
+      "sha256": "6a88f05726d6cea1317ec83e22af806f61220dc0888d304a6bfc8be79ea38443",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0154.cdr.gz",
+      "sha256": "c7ec9c3676daaf5122b91b87ac5d97dc1337eb60b1ee69efae67bdf366f93863",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0155.cdr.gz",
+      "sha256": "d87a22941024ff9ef26561543d3940210fa40ffcc89e01874f9678a3f618d202",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0169.cdr.gz",
+      "sha256": "bd5a158332cfc0dd04e82b5ce3e1710c9c27039dc4af0c587f3b0ec93f561063",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0170.cdr.gz",
+      "sha256": "1df9b54bc50119ca7e2d22fbb9fef4f546d87c1a46925a802aab82a63cee7f00",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0184.cdr.gz",
+      "sha256": "db00f9e277d2a6df21e14b1acef8bb54205cba464fb8c1b2a53768d22df5373c",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0185.cdr.gz",
+      "sha256": "fad77da8b90d0e48e12dd7bf3c95e0b7fc7a9467a94b73e5ada1ae4d6f245056",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0199.cdr.gz",
+      "sha256": "1280aa3321dab155c4af9e3ff0b90740a583990923eb1c66aa4b9d0e21b7a5a9",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0200.cdr.gz",
+      "sha256": "f0ae21e192f079e13c9a692622693b29e95662a48da6b33286cd075efa74fa71",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0203.cdr.gz",
+      "sha256": "d1e81bdce0c5ebe9de4ff8482a4d6b51ccd7f2f59076a0be259672c05301301d",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0215.cdr.gz",
+      "sha256": "874697dd9cb247e3ed7c9e6414570b1aca865facc826347d10a6e81bd1c34883",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0216.cdr.gz",
+      "sha256": "60060f542d1d17ac41a3a063b47fba7ed6c34f6f5a0b97e0b52e8b411a1b6a86",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0226.cdr.gz",
+      "sha256": "7f5543ea7b85fc0c0e7a54ae14664850d8d55f9567c787599d049c5d5d96f041",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0233.cdr.gz",
+      "sha256": "1c8077202bc3062539c2e64785df38df9285f24abb989b02ef5a34dcd67de955",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/0234.cdr.gz",
+      "sha256": "0b726aebb483119e88a49c0112ceff47974e822ac3be5c2db612bd02775b1735",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/driver/pickup_acquisition_3/manifest.json",
+      "sha256": "ca04b59bda6d7302bebfdd10aef150fa0702b75c5ce0b130254d11f8ae739d35",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-000/inputs.npz",
+      "sha256": "277e5a3ae48125702a890cd5c1d1ac6b8926305d82556a7fe77bd4be9358c305",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-000/record.json",
+      "sha256": "30dd0a9d036a2077e39ee12f9a634b6e2e9fcec8e36e945387e8e26e2415e1c8",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-001/inputs.npz",
+      "sha256": "eb9b4b8d383548a46409df425a69d05abc3d95c14eed0d6efb7ede190b6a4a52",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-001/record.json",
+      "sha256": "7a9a3bb5be54197f4121340033748bdbcdcb9512faa1ca576fe81d96abe0ed28",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-002/inputs.npz",
+      "sha256": "15bdae24bd946fb50a149890ec502c2f42f500eceba06796272f987edec76202",
+      "match": true
+    },
+    {
+      "file": "three_box_start01/suction_inputs/case-002/record.json",
+      "sha256": "979141ec516ce8ac590cac1e09f94afc1620545a24fd2a56a8fd13fc28ad4f97",
+      "match": true
+    }
+  ],
+  "unchanged": true
+}

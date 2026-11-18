@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "src/luggage_gazebo/luggage_gazebo/acquisition_capture.py": "3a0f9ef6600666c49b7c5f74232d1675162e70aef054529dfb19a0c13aa1e22c",
+    "src/luggage_gazebo/scripts/joint_operation_sim_driver.py": "11565104643330a17a22b9d001107fde9ec1b34fa82a7ded18518837b20296cb",
+    "src/luggage_gazebo/test/test_acquisition_capture.py": "411a4ca66011283efa410e0d9057810b9b02a2e8991ac89ebb658a74a0a7c6a1",
+    "src/luggage_gazebo/test/test_operation_capture_wiring.py": "3d3dfdd27838e35a60ffdf077c315f840713819136f7e1aa77d9fa09c6e4cb25",
+    "scripts/production/suction_input_evidence.py": "04e4631c9c520d1b22fe04abd4ea59080bd066a1c911366b87687044303ffa62",
+    "scripts/production/test_suction_input_evidence.py": "fcb65bd80b9753dcdbe474a8e43c3afe7dceae5237b54083c830ddab6c677dd6"
+  },
+  "unchanged": true
+}

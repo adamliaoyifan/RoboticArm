@@ -103,9 +103,16 @@ identities for this audit. An incomplete acquisition contributes one failed
 selection, not another selected case; malformed, duplicate or orphan evidence
 still fails closed. The independent consumed-input case never replaces a missing
 raw acquisition. Receiver freeze/eviction counters and optional
-`post_freeze.jsonl` provide diagnostics without changing exact-input authority.
+`post_freeze.jsonl` provide diagnostics. RGB context alone may use the nearest
+retained frame within inclusive67ms under `rgb-nearest-15hz-v1`; ties prefer the
+earlier frame. The audit verifies the saved RGB bytes, original timestamp and
+optical frame, and records its signed offset. Depth/mask/cloud acquisition and
+consumed depth parity remain exact. Associated RGB is not proof of the precise
+RGB consumed by segmentation. No timestamp is rewritten or callback awaited.
 Offline re-audit writes a new result and refuses an existing output:
 `scripts/production/run.sh python3 scripts/production/suction_input_evidence.py RUN --output NEW.json`.
+Use `--rgb-policy exact` to audit the former exact-RGB policy. A new-policy audit
+of an old run is a separate result; it never rewrites that run's frozen verdict.
 Exit 0 means COMPLETE or explicitly NOT_EVALUATED; exit 1 is INCOMPLETE, exit 2
 is an invocation/output error. Historical campaign verdicts remain unchanged.
 Exact input slots are selected when planning successfully retains a frozen
