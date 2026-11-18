@@ -26,8 +26,12 @@ def test_each_authorized_mode_records_selected_inputs_and_readiness_does_not(tmp
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     _, geometry, config = configuration(tmp_path)
-    (tmp_path/'launch.json').write_text(json.dumps(dict(map_owner=dict(
-        geometry_file=str(geometry),config_file=str(config)))))
+    scene = Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml'
+    (tmp_path/'launch.json').write_text(json.dumps(dict(
+        map_owner=dict(backend='observer', resolution_m=.1,
+                       geometry_file=str(geometry), config_file=str(config)),
+        resolved=dict(scene_tf_config=str(scene)),
+        scene_revision=hashlib.sha256(scene.read_bytes()).hexdigest())))
     subscriptions = []
     original = Node.create_subscription
     def subscribe(self,kind,topic,callback,*args,**kwargs):
@@ -56,6 +60,18 @@ def test_each_authorized_mode_records_selected_inputs_and_readiness_does_not(tmp
             raw = gzip.decompress((tmp_path/'selected'/row['file']).read_bytes())
             assert hashlib.sha256(raw).hexdigest() == row['sha256']
             assert deserialize_message(raw, Image) == image
+            missing = node.pickup_capture.write(tmp_path/'missing-color', 17*10**9,
+                required_topics=('/luggage/preprocessed/camera/color/image',))
+            assert not missing['selected_acquisition_complete']
+            node.pickup_capture_active = False
+            color = Image()
+            color.header.stamp.sec = 17
+            for topic, callback in subscriptions:
+                if topic == '/luggage/preprocessed/camera/color/image':
+                    callback(color)
+            late = json.loads((tmp_path/'missing-color/post_freeze.jsonl').read_text())
+            assert late['reason'] == 'EXACT_CALLBACK_AFTER_FREEZE'
+            assert not json.loads((tmp_path/'missing-color/manifest.json').read_text())['selected_acquisition_complete']
         else:
             assert not node.pickup_capture_active
             assert not (tmp_path/'selected').exists()

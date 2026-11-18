@@ -109,6 +109,8 @@ def call_filter(monkeypatch, tmp_path, states):
     import threading
     from types import MethodType
     node._carry_transition_lock = threading.Lock()
+    from luggage_gazebo.carry_transition import CarryTransitionCoordinator
+    node._carry_transitions = CarryTransitionCoordinator(None)
     node._set_p04_carry_filter = MethodType(module.PickupBoxSpawner._set_p04_carry_filter, node)
     response = module.PickupBoxSpawner.handle_set_p04_carry_filter(
         node, SimpleNamespace(data=True), SimpleNamespace(success=False, message=''))

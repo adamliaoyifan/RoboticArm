@@ -76,8 +76,13 @@ class FortressRigidAttachment:
     def blocks_replacement(self, model):
         """Unresolved ownership also survives adapter/process reconstruction."""
         attempt = self.evidence_dir / model if model else None
-        return self.pending_model is not None or bool(
+        return self.pending_model is not None or self.attached_model is not None or bool(
             attempt and attempt.exists() and not (attempt/'released.json').exists())
+
+    def require_replaceable(self, model):
+        """One guard for clear, finalize and restoring collision masks."""
+        if self.blocks_replacement(model):
+            raise RuntimeError('RIGID_ATTACHMENT_ALREADY_OWNED')
 
     def record_replacement(self, report):
         (self._attempt/'replacement.json').write_text(json.dumps(report, indent=2))

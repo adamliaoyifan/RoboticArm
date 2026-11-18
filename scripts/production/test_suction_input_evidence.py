@@ -177,6 +177,10 @@ def test_real_runner_finally_tears_down_owned_stub_launch_when_audit_raises(tmp_
     spec.loader.exec_module(runner)
     root = tmp_path/'workspace'
     root.mkdir()
+    config = root/'config'
+    config.mkdir()
+    profile = config/'joint_operation.profile.yaml'
+    profile.write_text('operation_mode: joint_operation\n')
     semantic = tmp_path/'semantic'
     semantic.mkdir(); (semantic/'DEPLOYED.json').write_text('{}')
     receipt = tmp_path/'build.json'
@@ -205,7 +209,7 @@ def test_real_runner_finally_tears_down_owned_stub_launch_when_audit_raises(tmp_
     monkeypatch.setattr(runner.subprocess, 'run', teardown)
     monkeypatch.setattr(runner, 'audit_selected_inputs', lambda folder: (_ for _ in ()).throw(ValueError('audit fixture failure')))
     monkeypatch.setattr(sys, 'argv', ['simulation.py','--evidence',str(output),'--semantic-deps',str(semantic),
-        '--build-receipt',str(receipt),'--capture-suction-inputs'])
+        '--build-receipt',str(receipt),'--profile-config',str(profile),'--capture-suction-inputs'])
     assert runner.main() == 1
     result = json.loads((output/'manifest.json').read_text())
     assert result['suction_input_capture']['audit_error'] == 'ValueError:audit fixture failure'
@@ -213,3 +217,57 @@ def test_real_runner_finally_tears_down_owned_stub_launch_when_audit_raises(tmp_
     teardown_call = next(row for row in calls if isinstance(row, tuple) and row[0]=='teardown')
     assert teardown_call[1][teardown_call[1].index('--owned-pgid')+1] == '12345'
     assert result['teardown_exit_code'] == 0 and 'shutdown' in calls and 'destroy_node' in calls
+
+
+def test_incomplete_acquisition_is_one_selection_with_retained_failure(tmp_path):
+    _, directory = capture_fixture(tmp_path)
+    path = directory/'manifest.json'
+    manifest = json.loads(path.read_text())
+    manifest['selected_acquisition_complete'] = False
+    path.write_text(json.dumps(manifest))
+    result = audit_selected_inputs(tmp_path)
+    assert result['status'] == 'INCOMPLETE'
+    assert result['selected_count'] == 1
+    row, = result['selected']
+    assert row['instance_id'] == 'box-1' and row['generation'] == 7
+    assert row['reason'] == 'SELECTED_ACQUISITION_INCOMPLETE'
+
+
+def test_duplicate_acquisition_directories_do_not_create_extra_selections(tmp_path):
+    import shutil
+    _, directory = capture_fixture(tmp_path)
+    shutil.copytree(directory, directory.with_name('pickup_acquisition_2'))
+    result = audit_selected_inputs(tmp_path)
+    assert result['status'] == 'INCOMPLETE' and result['selected_count'] == 1
+    assert result['selected'][0]['reason'] == 'SELECTED_ACQUISITION_NOT_UNIQUE'
+
+
+def test_acquisition_without_receipt_inventory_cannot_claim_complete(tmp_path):
+    _, directory = capture_fixture(tmp_path)
+    (directory.parent/'manifest.json').unlink()
+    result = audit_selected_inputs(tmp_path)
+    assert result['status'] == 'INCOMPLETE' and result['selected_count'] == 0
+    assert any(row['reason'] == 'SELECTION_INVENTORY_MISSING' for row in result['invalid'])
+
+
+@pytest.mark.parametrize('complete', [True, False])
+def test_offline_audit_cli_preserves_verdict_count_and_output(tmp_path, complete):
+    _, directory = capture_fixture(tmp_path)
+    path = directory/'manifest.json'
+    manifest = json.loads(path.read_text())
+    manifest['selected_acquisition_complete'] = complete
+    path.write_text(json.dumps(manifest))
+    output = tmp_path/'new-audit.json'
+    command = [sys.executable, str(Path(__file__).with_name('suction_input_evidence.py')),
+               str(tmp_path), '--output', str(output)]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == (0 if complete else 1), result.stderr
+    audit = json.loads(output.read_text())
+    assert audit == json.loads(result.stdout)
+    assert audit['selected_count'] == 1
+    assert audit['status'] == ('COMPLETE' if complete else 'INCOMPLETE')
+    if not complete:
+        assert audit['selected'][0]['reason'] == 'SELECTED_ACQUISITION_INCOMPLETE'
+    preserved = output.read_bytes()
+    repeated = subprocess.run(command, capture_output=True, text=True)
+    assert repeated.returncode == 2 and output.read_bytes() == preserved

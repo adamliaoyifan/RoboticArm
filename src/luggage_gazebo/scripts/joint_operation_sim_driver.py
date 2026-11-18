@@ -190,8 +190,11 @@ class OperationSimDriver(Node):
                 stamp.sec*10**9+stamp.nanosec,raw)
 
     def capture_pickup_input(self,topic,cls,message):
-        if not self.pickup_capture_active:return
         stamp=message.header.stamp
+        if not self.pickup_capture_active:
+            if self.pickup_capture is not None:
+                self.pickup_capture.record_late_arrival(topic, stamp.sec*10**9+stamp.nanosec)
+            return
         self.pickup_capture.add(topic,cls.__module__+'.'+cls.__name__,
             stamp.sec*10**9+stamp.nanosec,serialize_message(message))
 

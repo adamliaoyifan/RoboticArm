@@ -80,6 +80,8 @@ MODULES = (
     'luggage_planning.joint_operation.view_continuation',
     'luggage_planning.joint_operation.pickup_recovery',
     'luggage_gazebo.rigid_attachment',
+    'luggage_gazebo.carry_transition',
+    'luggage_gazebo.acquisition_capture',
     'luggage_gazebo.operation_pickup',
     'luggage_gazebo.simulation_pickup_workspace',
     'luggage_gazebo.operation_motion',

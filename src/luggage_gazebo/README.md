@@ -30,11 +30,33 @@ internal bound, not a measured production latency SLA. Confirmed detach clears
 ownership; repeated attachment of the same model remains prohibited. A new run
 requires a fresh world and fresh `operation_run_dir`.
 
+`carry_transition.CarryTransitionCoordinator` owns carry/release ordering,
+shared deadlines and cached release outcomes; the spawner only supplies ROS
+actuator ports and serializes callbacks. Every destructive path, including
+restoring collision masks after adapter reconstruction, uses the attachment
+owner's persistent replacement guard. Node callbacks must not infer ownership
+from an in-memory pending field.
+
 `operation_run_dir/physical_attachment/<model>/` retains reservation identity,
 replacement report, native request, baseline/latest state snapshots, native stage
 timings, complete helper stdout/stderr and release identity. Missing confirmation
 fails closed. The helper is installed by colcon with the package; no manual link
 or overlay is needed. These simulator identities never feed planning geometry.
+
+## Selected acquisition diagnostics
+
+`AcquisitionCapture` preserves the exact selected stamp; nearby frames are never
+substitutes. Each manifest adds `capture_diagnostics`: frozen monotonic time and
+receive sequence, at most 32 topic counter records, and the latest 64 eviction
+records with memory/time reasons. This identifies receiver-side observations,
+not publisher/transport causes. The retention and byte limits are unchanged.
+
+When an exact missing callback arrives after freeze, `post_freeze.jsonl` records
+its topic/stamp and receipt time once. At most 64 pending exact keys are tracked;
+inactive capture performs no raw serialization or export. These late records do
+not repair the frozen manifest or authorize a pass. Test controls cover eviction,
+late callback wiring, and unchanged incomplete outcomes; capture overhead under
+live load remains unmeasured.
 
 ## Scene geometry
 

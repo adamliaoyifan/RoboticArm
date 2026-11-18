@@ -120,6 +120,7 @@ def test_restart_preserves_clear_fence_until_confirmed_release(monkeypatch, tmp_
     monkeypatch.setattr(subprocess,'run',lambda *a,**k:native_result())
     owner.attach('box');owner.detach('box')
     assert not adapter(tmp_path).blocks_replacement('box')
+    adapter(tmp_path).require_replaceable('box')
 
 
 def test_callback_rejects_duplicate_before_entity_replacement(monkeypatch,tmp_path):
@@ -132,6 +133,8 @@ def test_callback_rejects_duplicate_before_entity_replacement(monkeypatch,tmp_pa
     node=object.__new__(module.PickupBoxSpawner)
     node._carry_transition_lock=threading.Lock()
     node._rigid_attachment=adapter(tmp_path);node._rigid_attachment.reserve('box')
+    from luggage_gazebo.carry_transition import CarryTransitionCoordinator
+    node._carry_transitions=CarryTransitionCoordinator(node._rigid_attachment)
     node._current_model='box';node._spawn_size=[.3,.4,.2]
     node._spawn_mass=1;node._spawn_visual='mesh'
     node._box_sdf=lambda *a,**k:'<sdf><model name="box"><static>true</static><link name="suitcase_link"/></model></sdf>'
@@ -146,3 +149,35 @@ def test_callback_rejects_duplicate_before_entity_replacement(monkeypatch,tmp_pa
         response=node.handle_set_p04_carry_filter(SimpleNamespace(data=True),SimpleNamespace())
         assert not response.success and response.message=='CARRY_TRANSITION_IN_PROGRESS'
     finally:node._carry_transition_lock.release()
+
+
+@pytest.mark.parametrize('carrying', [True, False])
+def test_reconstructed_owner_blocks_both_mask_callbacks_before_replacement(monkeypatch, tmp_path, carrying):
+    import importlib.util
+    import threading
+    from pathlib import Path
+    from luggage_gazebo.carry_transition import CarryTransitionCoordinator
+    from luggage_gazebo import entity_replacement
+
+    adapter(tmp_path).reserve('box')
+    reconstructed = adapter(tmp_path)
+    path = Path(__file__).resolve().parents[1]/'scripts/pickup_box_spawner_node.py'
+    spec = importlib.util.spec_from_file_location('reconstructed_spawner', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    node = object.__new__(module.PickupBoxSpawner)
+    node._rigid_attachment = reconstructed
+    node._carry_transitions = CarryTransitionCoordinator(reconstructed)
+    node._carry_transition_lock = threading.Lock()
+    node._current_model = 'box'
+    node._spawn_size = [.3, .4, .2]
+    node._spawn_mass = 1
+    node._spawn_visual = 'mesh'
+    node._box_sdf = lambda *args, **kwargs: '<sdf><model><static>true</static></model></sdf>'
+    monkeypatch.setattr(entity_replacement, 'replace_entity',
+                        lambda **kwargs: pytest.fail('persistent ownership must prevent replacement'))
+    response = node.handle_set_p04_carry_filter(SimpleNamespace(data=carrying), SimpleNamespace())
+    assert not response.success
+    assert reconstructed.blocks_replacement('box')
+    assert not node.handle_clear(None, None).success
+    assert not node.handle_finalize(None, None).success

@@ -97,6 +97,17 @@ instance/generation/stamp and original depth bytes. Missing or mismatched select
 inputs make the diagnostic capture incomplete; an operation's own Action result
 remains separately retained. Startup without a selected pickup is
 `NOT_EVALUATED`. This optional capture has overhead and is not a timing benchmark.
+
+The driver's selected-domain receipts define unique instance/generation/stamp
+identities for this audit. An incomplete acquisition contributes one failed
+selection, not another selected case; malformed, duplicate or orphan evidence
+still fails closed. The independent consumed-input case never replaces a missing
+raw acquisition. Receiver freeze/eviction counters and optional
+`post_freeze.jsonl` provide diagnostics without changing exact-input authority.
+Offline re-audit writes a new result and refuses an existing output:
+`scripts/production/run.sh python3 scripts/production/suction_input_evidence.py RUN --output NEW.json`.
+Exit 0 means COMPLETE or explicitly NOT_EVALUATED; exit 1 is INCOMPLETE, exit 2
+is an invocation/output error. Historical campaign verdicts remain unchanged.
 Exact input slots are selected when planning successfully retains a frozen
 observation or reads an explicitly named pickup view. A post-view acquisition
 is therefore preserved even if subsequent association refuses. Read-only
