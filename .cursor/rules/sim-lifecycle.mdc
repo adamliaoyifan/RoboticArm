@@ -89,7 +89,13 @@ startup as its own deterministic subsystem with its own loop.
 - Do not poll readiness with `ros2 param get` / `ros2 node list` in a loop.
  Each call builds and destroys a node, costs seconds, and adds discovery churn
  to the window a startup race is already losing in.
-- The installed `gz_ros2_control` 0.7.20 fetches the model URDF with one
+- Current production builds explicitly install the vendored bounded URDF reader
+ (see `src/vendor/gz_ros2_control/PROVENANCE.md`): each read at most5s, discovery
+ and all reads together30s. A terminal `URDF_READ outcome=...` refusal returns
+ to engineering; do not relaunch it until green. Prove actual loaded libraries
+ and retain effective controller gain before scoring. This is distinct from
+ the historical stock-binary behavior below.
+- The stock/distro `gz_ros2_control` 0.7.20 fetches the model URDF with one
  parameter request and waits indefinitely for that future. One of twenty
  measured launches left the future incomplete; the transport/executor cause
  below that boundary was not isolated. The signature is

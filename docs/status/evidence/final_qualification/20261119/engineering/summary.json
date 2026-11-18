@@ -1,0 +1,37 @@
+{
+  "engineering": "pass_scoped",
+  "whole_project": "incomplete",
+  "frame_migration": {
+    "exit_code": 2,
+    "pending": 27
+  },
+  "offline": {
+    "parents": 557,
+    "subtests": 153,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frame_components": {
+    "parents": 181,
+    "subtests": 548
+  },
+  "native": {
+    "motion": 50,
+    "frozen_observation": 7,
+    "observer": 11
+  },
+  "install": {
+    "passed": 273,
+    "total": 273
+  },
+  "build_packages": 15,
+  "startup": {
+    "outcome": "STARTUP_READY",
+    "healthy": 1,
+    "failed_capture": 1,
+    "scored_units": 0
+  },
+  "three_box": "not_evaluated",
+  "capacity": "not_evaluated",
+  "initial_state_preserved": true
+}
