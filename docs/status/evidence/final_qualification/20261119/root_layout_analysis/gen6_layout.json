@@ -1,0 +1,293 @@
+{
+  "schema": "sampled-physical-layout-v1",
+  "run": "docs/status/evidence/final_qualification/20261119/claude_g6/three-box",
+  "reference_sample": {
+    "file": "000116_pose.txt.gz",
+    "phase": "5640259696227183_7e54bc6bae6f5109:COMPLETE:6",
+    "wall_started": 1795028085.1644304,
+    "started_monotonic_ns": 5640563310981200,
+    "finished_monotonic_ns": 5640563371650902,
+    "exit_code": 0,
+    "bytes": 11169,
+    "sha256": "696461c257eb293a075543a7db2f01f5458054dfd9acb58486d2e3d5f4edaf49"
+  },
+  "completed_count": 3,
+  "milestone_sample": false,
+  "first_planned_stack": 3,
+  "floor_polygon_xy_container": [
+    [
+      -0.745,
+      -0.985
+    ],
+    [
+      0.745,
+      -0.985
+    ],
+    [
+      0.745,
+      0.55
+    ],
+    [
+      -0.745,
+      0.55
+    ],
+    [
+      -0.745,
+      -0.985
+    ]
+  ],
+  "excluded_uncompleted_models": [],
+  "source_archive_sha256": "a120bc828217a0853a60b8b734464f6cf30513d7ea8dceeb9d50b34f4d2caa27",
+  "active_scene_sha256": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f",
+  "analysis_script_sha256": "2d1d8837071fd27add6728348d5b4b1b023f1ae9b307dd805347a01a11646a4c",
+  "frame": "container absolute; transform from frozen active scene, independently checked against actual Gazebo container model",
+  "container_transform_max_error": 3.3306690738754696e-16,
+  "boxes": [
+    {
+      "index": 1,
+      "model": "pickup_box_0001_carryon",
+      "plan_digest": "2253341d1646e87f11deaca1c5f04f8a2162be2fc67e216dba69a7f4e0fec52e",
+      "actual_model_container_xyz": [
+        0.009490123819781981,
+        0.016856387716612464,
+        0.6540032487144016
+      ],
+      "actual_collision_min_container": [
+        -0.26556386611582056,
+        -0.18321831193246632,
+        0.5290020172167758
+      ],
+      "actual_collision_max_container": [
+        0.2845441137553846,
+        0.2169310873620352,
+        0.7790034802120275
+      ],
+      "physical_footprint_xy_container": [
+        [
+          0.2844361138530094,
+          -0.18321831193246632
+        ],
+        [
+          -0.26556386609952676,
+          -0.18306981206670156
+        ],
+        [
+          -0.26556386611582056,
+          -0.18306889805531767
+        ],
+        [
+          -0.26545586621344536,
+          0.2169310873620352
+        ],
+        [
+          -0.09545587240993415,
+          0.2168851874035261
+        ],
+        [
+          0.11454411993557963,
+          0.21682848745477956
+        ],
+        [
+          0.2845441137390908,
+          0.21678258749627044
+        ],
+        [
+          0.2845441137399079,
+          0.21678254166042757
+        ],
+        [
+          0.2845441137553846,
+          0.21678167348488656
+        ],
+        [
+          0.2844361138530094,
+          -0.18321831193246632
+        ]
+      ],
+      "native_planned_support_z_floor_relative_m": -1.1102230246251565e-16,
+      "native_support_ratio": 1.0,
+      "observed_bottom_minus_floor_m": -0.0009979827832242716,
+      "sdf_sha256": "dcab9014ce410e9d8c98005409cd574dc4ddb6974c925aa535949d0916d31896"
+    },
+    {
+      "index": 2,
+      "model": "pickup_box_0002_carryon",
+      "plan_digest": "8d637463219ad38f468e3d73bdda562dde1873502650ffb1337bc68238c8ae40",
+      "actual_model_container_xyz": [
+        0.01471629784731987,
+        -0.5010296452215364,
+        0.6540056161079695
+      ],
+      "actual_collision_min_container": [
+        -0.26781586937320456,
+        -0.7115202004331392,
+        0.529004324707166
+      ],
+      "actual_collision_max_container": [
+        0.2972484650678929,
+        -0.29053909001363165,
+        0.779005907508773
+      ],
+      "physical_footprint_xy_container": [
+        [
+          0.2817723294539934,
+          -0.7115202004331392
+        ],
+        [
+          -0.26781585723106965,
+          -0.6902405139642717
+        ],
+        [
+          -0.2678158687643008,
+          -0.6902396357823556
+        ],
+        [
+          -0.26781586937320456,
+          -0.6902395894182202
+        ],
+        [
+          -0.2523397337593051,
+          -0.29053909001363165
+        ],
+        [
+          -0.08246702151119469,
+          -0.29711644764946343
+        ],
+        [
+          0.29724845292575797,
+          -0.3118187764824992
+        ],
+        [
+          0.2972484650678929,
+          -0.3118197010285507
+        ],
+        [
+          0.2817723294539934,
+          -0.7115202004331392
+        ]
+      ],
+      "native_planned_support_z_floor_relative_m": -1.1102230246251565e-16,
+      "native_support_ratio": 1.0,
+      "observed_bottom_minus_floor_m": -0.000995675292834064,
+      "sdf_sha256": "1797ec7c07b64e8df21d9bcba56a20fe34aae63d4f8439f730e6fc64f8f2e3ed"
+    },
+    {
+      "index": 3,
+      "model": "pickup_box_0003_carryon",
+      "plan_digest": "7e54bc6bae6f5109460619218b1fa4af5091bc8949fefc141cbfa68b0c402171",
+      "actual_model_container_xyz": [
+        0.18946644375958432,
+        -0.48486092752054066,
+        0.9040050825677552
+      ],
+      "actual_collision_min_container": [
+        -0.0855975460068733,
+        -0.68494937637238,
+        0.7790038388494154
+      ],
+      "actual_collision_max_container": [
+        0.4645304335260093,
+        -0.2847724786723767,
+        1.0290053262860952
+      ],
+      "physical_footprint_xy_container": [
+        [
+          0.46440242583333236,
+          -0.68494937637238
+        ],
+        [
+          -0.0855975460068733,
+          -0.6847733770177039
+        ],
+        [
+          -0.08546954647624694,
+          -0.2847733975002559
+        ],
+        [
+          -0.08546953872350688,
+          -0.28477252474975717
+        ],
+        [
+          -0.08546953831419635,
+          -0.2847724786723767
+        ],
+        [
+          0.29453044222994573,
+          -0.28489407822651647
+        ],
+        [
+          0.4645304335260093,
+          -0.2849484780270527
+        ],
+        [
+          0.46440243399538295,
+          -0.6849484575445008
+        ],
+        [
+          0.46440242583333236,
+          -0.68494937637238
+        ]
+      ],
+      "native_planned_support_z_floor_relative_m": 0.2599999999999999,
+      "native_support_ratio": 0.6208150055632637,
+      "observed_bottom_minus_floor_m": 0.24900383884941535,
+      "sdf_sha256": "adec87275f2d6e125abd29fc1dcfcf122284d61b1ca9dd3375fd2d9be33c1ef4"
+    }
+  ],
+  "floor_area_m2": 2.28715,
+  "observed_footprint_area_of_native_floor_units_m2": 0.44000102983132083,
+  "observed_footprint_fraction_of_native_floor_units": 0.19237961210734794,
+  "floor_pair_gaps": [
+    {
+      "boxes": [
+        1,
+        2
+      ],
+      "projected_horizontal_gap_m": 0.1074657035171776
+    }
+  ],
+  "inputs": [
+    {
+      "file": "driver/reference/0026_physics_spawn_response.cdr",
+      "sha256": "252231d82185f725fb823c0e9c5ab3b918ab6dc3e0abbb03010684056cdee0cc"
+    },
+    {
+      "file": "driver/0043_prepare_response.cdr",
+      "sha256": "4e67fd147b9298c2375b05a7695f85a59c47f31e64d2d091aa45f57bdd6770b9"
+    },
+    {
+      "file": "driver/reference/0048_physics_release_report.cdr",
+      "sha256": "937145aba68a9e552c389eef07b45d70ba4780a1454b50bdfd265e43f7b409ee"
+    },
+    {
+      "file": "driver/reference/0126_physics_spawn_response.cdr",
+      "sha256": "9ca525ade41a79597d4e776d6e4e265c5bb4fc9eed50a71914f765fa3cc065f7"
+    },
+    {
+      "file": "driver/0143_prepare_response.cdr",
+      "sha256": "4994b69d1f52ee2b585fde214a0cd61c403cca9abb9b71dd42cc219e23bc6871"
+    },
+    {
+      "file": "driver/reference/0148_physics_release_report.cdr",
+      "sha256": "2075a79cc91fc4c82ee03e19d59bf8e7fe6c534319d06d7e030c8d3eb0fe6d96"
+    },
+    {
+      "file": "driver/reference/0229_physics_spawn_response.cdr",
+      "sha256": "d1e20182e08e5e169a218f973b503aa788a5f64c97dc01a5b90f1ddb296fd286"
+    },
+    {
+      "file": "driver/0246_prepare_response.cdr",
+      "sha256": "496547b5db13ee396aa2191e12a42c8c44b842e46f1144c1d88be203f62d97e9"
+    },
+    {
+      "file": "driver/reference/0251_physics_release_report.cdr",
+      "sha256": "03b849f7bbcd2f13354859e3e1d110175937c9f56f4d48a591192916db26e272"
+    }
+  ],
+  "limitations": [
+    "Single sampled physical model state, not statistical stability or full-run motion clearance",
+    "Floor-unit membership is the recorded O planned-support layer; actual bottom-plane offsets reported separately",
+    "Collision-primitives XY convex projection is a footprint, not physical contact patch or support ratio",
+    "No GT pose/dimension is supplied to planning; no predicted target substitutes for observed occupancy"
+  ]
+}

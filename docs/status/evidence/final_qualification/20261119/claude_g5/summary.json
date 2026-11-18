@@ -1,0 +1,110 @@
+{
+  "generation": 5,
+  "owner": "test/claude/glm-5.3",
+  "cli": "claude-code",
+  "campaign": "blocked_incomplete",
+  "plan_revision": "3a49e1f28c2d6f64806d1917c4b540a7bcb26f8d",
+  "head": "3a49e1f28c2d6f64806d1917c4b540a7bcb26f8d",
+  "engineering_revision": "ecf5dad0",
+  "product_repair": "3866a2f7",
+  "source_binding": "engineering/build06/manifest.json keyset 2275; recheck at closure 2275/2275 byte-match",
+  "started_at": "2026-11-19T01:12:04+08:00",
+  "closed_at": "2026-11-19T02:09:27+08:00",
+  "checkpoints": {
+    "cp0_input_freeze": "pass",
+    "cp1_build_install": "pass",
+    "cp2_offline": "pass",
+    "cp3_native_reuse": "pass",
+    "cp4_frame_routes": "pass",
+    "cp5_rehearsal": "pass",
+    "cp6_three_box": "pass_scoped",
+    "cp7_capacity": "not_evaluated_engineering_preempted"
+  },
+  "cp2_exit_metadata": {
+    "evaluator_execute01": "unchanged; wrapper wrote literal exit=$?, exit0 inferred from summary+junit",
+    "root_recheck_owner": "reviews/codex/gpt-6",
+    "root_recheck": "root_cp2_metadata_recheck/command_result.json returncode=0, monotonic endpoints; identity_verification.json 557/557, zero failure/error/skip",
+    "root_recheck_counted_as": "second offline execution, 0 scored product units"
+  },
+  "three_box": {
+    "verdict": "THREE_BOX_PASS",
+    "driver_exit_code": 0,
+    "completed": 3,
+    "success": 3,
+    "plan_digests": [
+      "d06709704d4ff20ab10516050e86c79e19a9b1646edf2ea2316db6b49f7a3be4",
+      "a147cbf6203caa4163a3976d7a435ba9e3456f14373ea1d28d73bc6a1769bb4c",
+      "d9d1f4b50c8421912a19648c70d40df018fe354aade54769055b4e879a4dd91a"
+    ],
+    "map_revisions": [171, 284, 452],
+    "stages_pass": "14/14",
+    "capture_complete": true,
+    "replay_possible": true,
+    "residuals_after": [],
+    "observer_rings_complete": true,
+    "observer_dropped": 0,
+    "carry_planned_vs_dispatch_host_s": [[73.895395661, 73.957137252], [19.941830084, 20.021310519], [57.998438186, 62.411863381]],
+    "carry_sampled_rtf": [0.999566071, 0.99948942, 0.93031177],
+    "joint_travel_rad_J6": 33.66,
+    "run_wall_s": 788.8986842613667,
+    "run_assigned_union_s": 763.9969964716583,
+    "run_unassigned_s": 24.901687789708376,
+    "scope": "finite functional completeness; no population reliability estimate"
+  },
+  "capacity": {
+    "seed0": {
+      "attempt01": {
+        "started": true,
+        "completed_boxes": 3,
+        "all_completed_pass": true,
+        "stages_pass": 14,
+        "last_stage_at_stop": "return_pick_box4 (running normally)",
+        "stop": {
+          "owner": "reviews/codex/gpt-6",
+          "at": "2026-11-19T01:56:31.967322+08:00",
+          "reason": "REFERENCE_CAPTURE_LIFETIME_AND_COVERAGE_UNQUALIFIED",
+          "action": "SIGINT owned runner pid 1690936 after completed third box, empty-payload boundary, >=5s postwindow",
+          "product_failure_observed": false,
+          "may_have_payload": false,
+          "motion_owned": false,
+          "class": "engineering preemption for capture protocol; not a product execution failure, not a physical capacity stop, not a harness signal leak"
+        },
+        "source_established_defect": "physics_reference.py fixed 3600s lifetime / 300 pose samples / 256 contact-pair-phase keys vs long sequence 27000s / 30 boxes; simulation.py does not check reference summary or premature reference exit for capture completeness",
+        "teardown": "graceful; residuals 0; evidence preserved verbatim in capacity-0-attempt01-interrupted/",
+        "verdict": "not_evaluated_engineering_preempted"
+      },
+      "attempt02": {
+        "class": "forbidden retry by prior evaluator session; void",
+        "nodes_started": 0,
+        "rejection": "simulation.py mkdir(exist_ok=False) FileExistsError on pre-existing capacity-0/ before manifest/node creation (logs/cp7_capacity0_attempt02.log)",
+        "evaluator_cli_terminated_by": "reviews/codex/gpt-6 at 2026-11-19T02:04:16+08:00, CLI only, product processes signalled 0 (evaluator_stop_enforcement.json)"
+      }
+    },
+    "seed1": "not_started",
+    "seed2": "not_started"
+  },
+  "stop_narrative_correction": {
+    "unsupported_speculation": "INTERRUPTION_RECORD.json + 01:58 PROGRESS entry attributed SIGINT to evaluator-harness monitoring signal leak",
+    "correction_record": "INTERRUPTION_RECORD_CLARIFICATION.json + PROGRESS closure entries + REPORT.md + thread StopAck; originals preserved verbatim, no renames"
+  },
+  "freeze_integrity_at_closure": {
+    "evidence": "closure/freeze_recheck.json",
+    "src_keyset": "2275/2275 byte-match vs CP0/build06",
+    "inputs": "scripts/production 33/33, cursor rules 11/11, workload-0/1/2 12/12, profile, DEPLOYED.json all match; deps dist-infos 22/22 present",
+    "git_dirty_rows": 106,
+    "residual_processes": 0,
+    "free_gib": 810
+  },
+  "whole_project": "incomplete",
+  "frame_migration": {
+    "exit_code": 2,
+    "pending": 27
+  },
+  "maintainer_next": "Engineering qualifies child collector lifetimes/bounds and error propagation, freezes a new generation, then resumes the approved plan. No product work resumes under GEN5 identity.",
+  "evidence": {
+    "directory": "docs/status/evidence/final_qualification/20261119/claude_g5",
+    "files": 17088,
+    "size": "2.1GiB",
+    "manifest": "ARTIFACT_MANIFEST.sha256"
+  }
+}

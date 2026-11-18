@@ -1,0 +1,10 @@
+[
+  {
+    "pid": 1696788,
+    "command": [
+      "sleep",
+      "570"
+    ],
+    "reason": "Owned capacity runner is already stopped for captured engineering protocol defect"
+  }
+]

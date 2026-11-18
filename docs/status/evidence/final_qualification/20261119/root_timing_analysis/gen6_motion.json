@@ -1,0 +1,5184 @@
+{
+  "schema": "observed-motion-diagnostic-v1",
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box",
+  "timing_report_sha256": "1d2b270ea4d2c902848c12c96c29560534e685c8bd3929b34a7ad6a312cf65a5",
+  "trace_sha256": "cbf42ecbfe7376a5ad498b245f8fdea545e41b5188b03b6557fd534c1feb0c16",
+  "analysis_sha256": "a74eb3d5b99d45a5ae240708c9c414145134891f36275413f65c0172c77cb06b",
+  "mapped_control_libraries": [
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5639614064984821,
+      "pid": 1723905,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libgz_hardware_plugins.so",
+      "sha256": "4252fff481770006941b1712e00cae253b12e6b5e798e95cfec3fb46936789d8"
+    },
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5639614065548108,
+      "pid": 1723905,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libign_ros2_control-system.so",
+      "sha256": "5008f387ef25367dd7d30bf58e154c35713229a75384681cd3b2820632eecb09"
+    },
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5639614065844258,
+      "pid": 1723905,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/joint_command_capture/lib/libjoint_command_capture_core.so",
+      "sha256": "eb68c91ceb37e68cb0400bf15e528bcbd270a458a9b84f8a05892242d37c9888"
+    }
+  ],
+  "motions": [
+    {
+      "box": 1,
+      "motion_index": 0,
+      "role": "align",
+      "start_host_ns": 5639685417758000,
+      "end_host_ns": 5639689178373083,
+      "planned_duration_s": 3.714637597,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.7037719693416136,
+          -1.601137561869929,
+          -1.6270211951495912,
+          4.7981567827121445,
+          1.5643732010384146,
+          1.66807203410614
+        ],
+        "goal_file": "00266_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        172,
+        227,
+        135,
+        149,
+        186,
+        196,
+        76,
+        154,
+        149,
+        169,
+        2,
+        203,
+        122,
+        191,
+        226,
+        58
+      ],
+      "accepted": true,
+      "terminal_file": "00302_motion_terminal.gz",
+      "actual_host_s": 3.760615083,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          1,
+          96,
+          228,
+          70,
+          23,
+          195,
+          253,
+          53,
+          145,
+          95,
+          4,
+          65,
+          78,
+          5,
+          79,
+          249
+        ]
+      ],
+      "joint_samples": 376,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.17122295989690395,
+        "elfin_joint2": 0.17360637651504218,
+        "elfin_joint5": 0.20375942132369085,
+        "elfin_joint3": 0.5822605644440462,
+        "elfin_joint4": 0.35211797073155715,
+        "elfin_joint6": 0.17694934352499936
+      },
+      "fjt_samples": 74,
+      "resource_samples": 3,
+      "first_joint_host_ns": 5639685425394730,
+      "first_joint_ros_ns": 71110000000,
+      "last_joint_host_ns": 5639689177356257,
+      "last_joint_ros_ns": 74860000000,
+      "max_joint_host_gap_s": 0.021481725,
+      "first_fjt_host_ns": 5639685476359009,
+      "first_fjt_ros_ns": 71160000000,
+      "last_fjt_host_ns": 5639689126510421,
+      "last_fjt_ros_ns": 74800000000,
+      "last_fjt_desired_time_ns": 3680000000,
+      "observed_joint_rtf": 0.9994771995965619,
+      "observed_joint_span_host_s": 3.751961527,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.25
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.16000000000000014
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 1.1799999999999997
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.5299999999999994
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.8000000000000007
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.040000000000000036
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.5899999999999999
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 3.019999999999996
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.3599999999999994
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 2.7099999999999937
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.8200000000000003
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 1.0199999999999996
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.6699999999999946
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.6600000000000108
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.5799999999999983
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.7100000000000009
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.15000000000000036
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 1.0300000000000011
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.08000000000000007
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.07999999999999918
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 1.1599999999999966
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.0699999999999994
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.9299999999999997
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.020000000000000018
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.2400000000000002
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.8799999999999955
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 3.716580626851128
+    },
+    {
+      "box": 1,
+      "motion_index": 1,
+      "role": "pick_contact",
+      "start_host_ns": 5639695837135046,
+      "end_host_ns": 5639698597517696,
+      "planned_duration_s": 2.720251204,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.703713676992943,
+          -1.7091360185212872,
+          -1.9525366145855927,
+          5.2316710330106595,
+          1.5643731547297932,
+          1.6680137405731974
+        ],
+        "goal_file": "00433_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        119,
+        196,
+        191,
+        231,
+        119,
+        0,
+        69,
+        185,
+        137,
+        96,
+        129,
+        224,
+        239,
+        22,
+        74,
+        152
+      ],
+      "accepted": true,
+      "terminal_file": "00469_motion_terminal.gz",
+      "actual_host_s": 2.76038265,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          78,
+          203,
+          18,
+          118,
+          82,
+          179,
+          179,
+          130,
+          195,
+          204,
+          189,
+          164,
+          223,
+          209,
+          129,
+          249
+        ]
+      ],
+      "joint_samples": 276,
+      "joint_travel_rad": {
+        "elfin_joint1": 5.800833731695043e-05,
+        "elfin_joint2": 0.10709124656534108,
+        "elfin_joint5": 4.606339820689698e-08,
+        "elfin_joint3": 0.32423454195012646,
+        "elfin_joint4": 0.4313261608872967,
+        "elfin_joint6": 5.8009459005914366e-05
+      },
+      "fjt_samples": 54,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5639695844402136,
+      "first_joint_ros_ns": 81520000000,
+      "last_joint_host_ns": 5639698596026753,
+      "last_joint_ros_ns": 84270000000,
+      "max_joint_host_gap_s": 0.016745027,
+      "first_fjt_host_ns": 5639695895385324,
+      "first_fjt_ros_ns": 81570000000,
+      "last_fjt_host_ns": 5639698545355746,
+      "last_fjt_ros_ns": 84210000000,
+      "last_fjt_desired_time_ns": 2680000000,
+      "observed_joint_rtf": 0.999409578984734,
+      "observed_joint_span_host_s": 2.751624617,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.15000000000000036
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.09000000000000075
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.7000000000000028
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.3200000000000003
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.4700000000000024
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.030000000000000027
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.33999999999999986
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.3299999999999983
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.8200000000000003
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.240000000000009
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.490000000000002
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.6000000000000014
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.019999999999996
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.0799999999999983
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.8900000000000006
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.4200000000000017
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.08000000000000007
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.6199999999999974
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.04999999999999982
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.040000000000000924
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.7000000000000028
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.03999999999999915
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.5600000000000023
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.010000000000000009
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.15000000000000036
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.1199999999999974
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.7218582463091963
+    },
+    {
+      "box": 1,
+      "motion_index": 2,
+      "role": "pick_lift",
+      "start_host_ns": 5639716116300265,
+      "end_host_ns": 5639719227171214,
+      "planned_duration_s": 3.030015816,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.7037816841285367,
+          -1.598120754670103,
+          -1.5598097782662075,
+          4.7279284962645045,
+          1.564373208757746,
+          1.6680817490904283
+        ],
+        "goal_file": "00768_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        22,
+        230,
+        212,
+        170,
+        43,
+        201,
+        72,
+        214,
+        186,
+        56,
+        36,
+        69,
+        126,
+        14,
+        75,
+        168
+      ],
+      "accepted": true,
+      "terminal_file": "00804_motion_terminal.gz",
+      "actual_host_s": 3.110870949,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          235,
+          14,
+          118,
+          39,
+          252,
+          155,
+          197,
+          143,
+          165,
+          13,
+          254,
+          216,
+          242,
+          45,
+          7,
+          91
+        ]
+      ],
+      "joint_samples": 311,
+      "joint_travel_rad": {
+        "elfin_joint1": 6.783305523327954e-05,
+        "elfin_joint2": 0.11099142217523394,
+        "elfin_joint5": 5.3888015383307675e-08,
+        "elfin_joint3": 0.391492697877337,
+        "elfin_joint4": 0.502484555510164,
+        "elfin_joint6": 6.783442895308411e-05
+      },
+      "fjt_samples": 61,
+      "resource_samples": 4,
+      "first_joint_host_ns": 5639716124195645,
+      "first_joint_ros_ns": 101160000000,
+      "last_joint_host_ns": 5639719225849171,
+      "last_joint_ros_ns": 104260000000,
+      "max_joint_host_gap_s": 0.012206505,
+      "first_fjt_host_ns": 5639716175110719,
+      "first_fjt_ros_ns": 101210000000,
+      "last_fjt_host_ns": 5639719175093147,
+      "last_fjt_ros_ns": 104200000000,
+      "last_fjt_desired_time_ns": 3030000000,
+      "observed_joint_rtf": 0.9994668888751954,
+      "observed_joint_span_host_s": 3.101653526,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.2900000000000009
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.1800000000000006
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 1.3900000000000006
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.6099999999999994
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.9200000000000017
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.050000000000000266
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.6700000000000017
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 2.799999999999997
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.5800000000000054
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 2.6699999999999875
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.9400000000000048
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 1.1599999999999966
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.9399999999999835
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.269999999999996
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.710000000000008
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.8200000000000003
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.16999999999999993
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 1.1900000000000048
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.08000000000000007
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.08999999999999986
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 1.3500000000000085
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.09000000000000075
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 1.1200000000000045
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.010000000000000009
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.040000000000000036
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.2699999999999996
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 2.219999999999999
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 3.031632012752312
+    },
+    {
+      "box": 1,
+      "motion_index": 3,
+      "role": "carry",
+      "start_host_ns": 5639726222116789,
+      "end_host_ns": 5639804582460857,
+      "planned_duration_s": 78.299042459,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          -1.4297508560228556,
+          -1.874773395341378,
+          -1.956365354839241,
+          5.401083284684812,
+          1.5643803166715562,
+          1.6764002042050485
+        ],
+        "goal_file": "00937_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        187,
+        93,
+        248,
+        225,
+        179,
+        8,
+        72,
+        164,
+        191,
+        121,
+        237,
+        191,
+        22,
+        129,
+        144,
+        121
+      ],
+      "accepted": true,
+      "terminal_file": "00973_motion_terminal.gz",
+      "actual_host_s": 78.360344068,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          164,
+          188,
+          152,
+          103,
+          102,
+          60,
+          222,
+          189,
+          0,
+          38,
+          170,
+          108,
+          228,
+          108,
+          59,
+          100
+        ]
+      ],
+      "joint_samples": 7832,
+      "joint_travel_rad": {
+        "elfin_joint1": 9.322032540614389,
+        "elfin_joint2": 2.7838614226598075,
+        "elfin_joint5": 4.616305178667289,
+        "elfin_joint3": 3.8187108728337797,
+        "elfin_joint4": 4.682494026935401,
+        "elfin_joint6": 10.334706354667656
+      },
+      "fjt_samples": 1566,
+      "resource_samples": 71,
+      "first_joint_host_ns": 5639726229153354,
+      "first_joint_ros_ns": 111260000000,
+      "last_joint_host_ns": 5639804580937201,
+      "last_joint_ros_ns": 189570000000,
+      "max_joint_host_gap_s": 0.035111851,
+      "first_fjt_host_ns": 5639726279994580,
+      "first_fjt_ros_ns": 111310000000,
+      "last_fjt_host_ns": 5639804531427751,
+      "last_fjt_ros_ns": 189520000000,
+      "last_fjt_desired_time_ns": 78250000000,
+      "observed_joint_rtf": 0.9994667147964162,
+      "observed_joint_span_host_s": 78.351783847,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.010000000000000675
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 7.59
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 4.949999999999999
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 35.4
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 15.380000000000003
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 23.43
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 1.3299999999999996
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.030000000000000027
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 17.100000000000005
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 59.18000000000001
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 39.99000000000001
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 53.67
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 23.96999999999999
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 29.619999999999997
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 49.81999999999999
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 10.599999999999994
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 36.239999999999995
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 20.729999999999993
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 4.639999999999999
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 30.43
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 2.0500000000000007
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 2.200000000000001
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 34.730000000000004
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 2.160000000000001
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 28.459999999999994
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.030000000000000027
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.7199999999999998
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 6.93
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 60.05999999999999
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 78.34082045938761
+    },
+    {
+      "box": 1,
+      "motion_index": 4,
+      "role": "place_release",
+      "start_host_ns": 5639813774696182,
+      "end_host_ns": 5639815639986167,
+      "planned_duration_s": 1.801013484,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          -1.4297514060606353,
+          -2.0134229548203315,
+          -2.0333615080297247,
+          5.616729000881325,
+          1.5643803162050722,
+          1.676399654156143
+        ],
+        "goal_file": "01164_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        227,
+        25,
+        151,
+        242,
+        44,
+        134,
+        66,
+        187,
+        142,
+        111,
+        246,
+        223,
+        64,
+        129,
+        238,
+        191
+      ],
+      "accepted": true,
+      "terminal_file": "01200_motion_terminal.gz",
+      "actual_host_s": 1.865289985,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          70,
+          35,
+          70,
+          255,
+          1,
+          47,
+          36,
+          254,
+          39,
+          154,
+          94,
+          42,
+          178,
+          70,
+          2,
+          108
+        ]
+      ],
+      "joint_samples": 187,
+      "joint_travel_rad": {
+        "elfin_joint1": 5.459983147826364e-07,
+        "elfin_joint2": 0.13751810638454565,
+        "elfin_joint5": 4.616662607759281e-10,
+        "elfin_joint3": 0.0765632479277587,
+        "elfin_joint4": 0.21408135781203796,
+        "elfin_joint6": 5.460050338523814e-07
+      },
+      "fjt_samples": 36,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5639813778776500,
+      "first_joint_ros_ns": 198760000000,
+      "last_joint_host_ns": 5639815638809629,
+      "last_joint_ros_ns": 200620000000,
+      "max_joint_host_gap_s": 0.020119296,
+      "first_fjt_host_ns": 5639813829824486,
+      "first_fjt_ros_ns": 198810000000,
+      "last_fjt_host_ns": 5639815579864044,
+      "last_fjt_ros_ns": 200560000000,
+      "last_fjt_desired_time_ns": 1790000000,
+      "observed_joint_rtf": 0.9999821890269138,
+      "observed_joint_span_host_s": 1.860033129,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.14000000000000057
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.10000000000000142
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.6999999999999886
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.29999999999999716
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.45999999999999375
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.020000000000000018
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.3299999999999983
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.0800000000000125
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.789999999999992
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.089999999999975
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.46999999999999886
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.5799999999999841
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.9900000000000091
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.3299999999999983
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.8500000000000085
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.3999999999999986
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.0899999999999963
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.6000000000000085
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.04999999999999982
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.049999999999998934
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.6800000000000068
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.03999999999999915
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.5600000000000023
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.029999999999999805
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.14000000000000057
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.25
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 1.8010455623740385
+    },
+    {
+      "box": 1,
+      "motion_index": 5,
+      "role": "place_retreat",
+      "start_host_ns": 5639832216893548,
+      "end_host_ns": 5639834632197176,
+      "planned_duration_s": 2.366782375,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          -1.4297504309659184,
+          -1.8022636732086479,
+          -1.8845795093604676,
+          5.256787714347669,
+          1.5643803170320458,
+          1.6764006292705869
+        ],
+        "goal_file": "01474_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        156,
+        176,
+        201,
+        49,
+        123,
+        133,
+        79,
+        44,
+        140,
+        213,
+        211,
+        223,
+        16,
+        81,
+        21,
+        55
+      ],
+      "accepted": true,
+      "terminal_file": "01510_motion_terminal.gz",
+      "actual_host_s": 2.415303628,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          155,
+          199,
+          81,
+          217,
+          119,
+          64,
+          237,
+          167,
+          208,
+          4,
+          12,
+          57,
+          45,
+          80,
+          219,
+          239
+        ]
+      ],
+      "joint_samples": 242,
+      "joint_travel_rad": {
+        "elfin_joint1": 9.693534028798467e-07,
+        "elfin_joint2": 0.21020240683681535,
+        "elfin_joint5": 8.083751446008591e-10,
+        "elfin_joint3": 0.1476223066532849,
+        "elfin_joint4": 0.3578247196898161,
+        "elfin_joint6": 9.693162426049895e-07
+      },
+      "fjt_samples": 47,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5639832218749243,
+      "first_joint_ros_ns": 216760000000,
+      "last_joint_host_ns": 5639834630584893,
+      "last_joint_ros_ns": 219170000000,
+      "max_joint_host_gap_s": 0.011860425,
+      "first_fjt_host_ns": 5639832279752790,
+      "first_fjt_ros_ns": 216820000000,
+      "last_fjt_host_ns": 5639834579832933,
+      "last_fjt_ros_ns": 219110000000,
+      "last_fjt_desired_time_ns": 2330000000,
+      "observed_joint_rtf": 0.9992388992176975,
+      "observed_joint_span_host_s": 2.41183565,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.10000000000000142
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.05999999999999872
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.45000000000000284
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.20999999999999375
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.29999999999999716
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.23000000000000398
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 0.8299999999999841
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.5299999999999869
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 0.6599999999999966
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.3199999999999932
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.37999999999999545
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.6699999999999591
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.04000000000000625
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.6200000000000045
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.2700000000000031
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.05000000000000071
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.3999999999999915
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.02999999999999936
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.44999999999998863
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.02999999999999936
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.37000000000000455
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.010000000000000231
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.08999999999999986
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.1400000000000148
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.368585106977871
+    },
+    {
+      "box": 1,
+      "motion_index": 6,
+      "role": "post_place_view",
+      "start_host_ns": 5639841608345313,
+      "end_host_ns": 5639845868812988,
+      "planned_duration_s": 4.226736056,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          -1.6462156223087903,
+          -1.7743400667883409,
+          -1.8139392322179764,
+          5.3529191424199185,
+          2.2260750693887945,
+          1.9006753178523919
+        ],
+        "goal_file": "01647_observation_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        16,
+        41,
+        70,
+        149,
+        164,
+        246,
+        75,
+        87,
+        136,
+        115,
+        14,
+        139,
+        49,
+        186,
+        68,
+        171
+      ],
+      "accepted": true,
+      "terminal_file": "01683_motion_terminal.gz",
+      "actual_host_s": 4.260467675,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          233,
+          255,
+          145,
+          60,
+          140,
+          205,
+          34,
+          120,
+          99,
+          47,
+          198,
+          117,
+          225,
+          154,
+          50,
+          134
+        ]
+      ],
+      "joint_samples": 426,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.21609392821943985,
+        "elfin_joint2": 0.027875713952765224,
+        "elfin_joint5": 0.6605598677839459,
+        "elfin_joint3": 0.07051912088377832,
+        "elfin_joint4": 0.0959665513487904,
+        "elfin_joint6": 0.22389003112874817
+      },
+      "fjt_samples": 84,
+      "resource_samples": 4,
+      "first_joint_host_ns": 5639841615772140,
+      "first_joint_ros_ns": 226150000000,
+      "last_joint_host_ns": 5639845867695892,
+      "last_joint_ros_ns": 230400000000,
+      "max_joint_host_gap_s": 0.019338791,
+      "first_fjt_host_ns": 5639841667016414,
+      "first_fjt_ros_ns": 226200000000,
+      "last_fjt_host_ns": 5639845817105617,
+      "last_fjt_ros_ns": 230340000000,
+      "last_fjt_desired_time_ns": 4180000000,
+      "observed_joint_rtf": 0.9995475572676732,
+      "observed_joint_span_host_s": 4.251923752,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.35999999999999943
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.2400000000000002
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 1.6899999999999977
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.759999999999998
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 1.1400000000000006
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000028
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.8400000000000034
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 3.910000000000025
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.8900000000000006
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 2.9799999999999898
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 1.1700000000000017
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 1.4300000000000068
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 2.4000000000000057
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.6699999999999875
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 2.250000000000014
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 1.0
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.21000000000000085
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 1.4699999999999847
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.11000000000000121
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.10999999999999943
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 1.6600000000000108
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.09999999999999964
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 1.3699999999999903
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.040000000000000036
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.33000000000000185
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 4.0400000000000205
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 4.228649277633224
+    },
+    {
+      "box": 2,
+      "motion_index": 0,
+      "role": "align",
+      "start_host_ns": 5639957672523183,
+      "end_host_ns": 5639976283534533,
+      "planned_duration_s": 18.551943775,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313558027758066,
+          -1.5990794354622317,
+          -1.6294872702419094,
+          4.800334485886814,
+          1.5770668944277728,
+          4.905030764706496
+        ],
+        "goal_file": "00266_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        132,
+        35,
+        34,
+        77,
+        10,
+        24,
+        76,
+        103,
+        161,
+        68,
+        43,
+        199,
+        113,
+        35,
+        160,
+        128
+      ],
+      "accepted": true,
+      "terminal_file": "00302_motion_terminal.gz",
+      "actual_host_s": 18.61101135,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          169,
+          4,
+          15,
+          234,
+          206,
+          232,
+          6,
+          57,
+          51,
+          111,
+          64,
+          123,
+          175,
+          103,
+          126,
+          2
+        ]
+      ],
+      "joint_samples": 1860,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.043671990366504154,
+        "elfin_joint2": 0.1728397546746745,
+        "elfin_joint5": 0.18546484819883258,
+        "elfin_joint3": 0.5812918483446077,
+        "elfin_joint4": 0.35748888526705347,
+        "elfin_joint6": 3.052882673176067
+      },
+      "fjt_samples": 371,
+      "resource_samples": 16,
+      "first_joint_host_ns": 5639957680288825,
+      "first_joint_ros_ns": 342040000000,
+      "last_joint_host_ns": 5639976282100686,
+      "last_joint_ros_ns": 360630000000,
+      "max_joint_host_gap_s": 0.026367765,
+      "first_fjt_host_ns": 5639957731215606,
+      "first_fjt_ros_ns": 342090000000,
+      "last_fjt_host_ns": 5639976231689249,
+      "last_fjt_ros_ns": 360570000000,
+      "last_fjt_desired_time_ns": 18520000000,
+      "observed_joint_rtf": 0.9993650155647061,
+      "observed_joint_span_host_s": 18.601811861,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 1.6799999999999997
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 1.1000000000000014
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 7.710000000000008
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 3.4099999999999966
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 5.170000000000002
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.2999999999999998
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 3.8499999999999943
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 16.710000000000036
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 8.809999999999974
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 16.930000000000007
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 5.299999999999997
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 6.559999999999974
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 11.129999999999939
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 2.049999999999983
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 10.259999999999991
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 4.560000000000002
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.9399999999999977
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 6.719999999999999
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.47000000000000064
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.490000000000002
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 7.670000000000016
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.48999999999999844
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 6.280000000000001
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.16000000000000014
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 1.5600000000000023
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 17.650000000000034
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 18.56373145553524
+    },
+    {
+      "box": 2,
+      "motion_index": 1,
+      "role": "pick_contact",
+      "start_host_ns": 5639984654347277,
+      "end_host_ns": 5639987418090242,
+      "planned_duration_s": 2.72140118,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313914778467035,
+          -1.7073013277795501,
+          -1.9551025453193784,
+          5.234171877117675,
+          1.5770668596369715,
+          4.905066440461681
+        ],
+        "goal_file": "00433_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        94,
+        85,
+        33,
+        197,
+        108,
+        4,
+        64,
+        8,
+        165,
+        184,
+        157,
+        4,
+        2,
+        16,
+        23,
+        172
+      ],
+      "accepted": true,
+      "terminal_file": "00469_motion_terminal.gz",
+      "actual_host_s": 2.763742965,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          44,
+          176,
+          123,
+          88,
+          65,
+          150,
+          138,
+          31,
+          26,
+          99,
+          80,
+          71,
+          47,
+          44,
+          179,
+          130
+        ]
+      ],
+      "joint_samples": 277,
+      "joint_travel_rad": {
+        "elfin_joint1": 3.5499351582091165e-05,
+        "elfin_joint2": 0.10730281850838885,
+        "elfin_joint5": 3.459965358665329e-08,
+        "elfin_joint3": 0.3243195145962454,
+        "elfin_joint4": 0.4316225558223703,
+        "elfin_joint6": 3.549997562135587e-05
+      },
+      "fjt_samples": 54,
+      "resource_samples": 3,
+      "first_joint_host_ns": 5639984654450513,
+      "first_joint_ros_ns": 368940000000,
+      "last_joint_host_ns": 5639987416879067,
+      "last_joint_ros_ns": 371700000000,
+      "max_joint_host_gap_s": 0.011653408,
+      "first_fjt_host_ns": 5639984715205769,
+      "first_fjt_ros_ns": 369000000000,
+      "last_fjt_host_ns": 5639987365125315,
+      "last_fjt_ros_ns": 371640000000,
+      "last_fjt_desired_time_ns": 2680000000,
+      "observed_joint_rtf": 0.9991208626929071,
+      "observed_joint_span_host_s": 2.762428554,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.21000000000000796
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.13000000000000256
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.9400000000000261
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.4099999999999966
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.6099999999999994
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.040000000000000036
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.46000000000000796
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.5199999999999818
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.0599999999999739
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.670000000000016
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.6400000000000006
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.7800000000000011
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.32000000000005
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.6100000000000136
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.240000000000009
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.5400000000000063
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.11999999999999744
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.8000000000000114
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.05999999999999872
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.060000000000002274
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.9199999999999875
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.05999999999999872
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.75
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.020000000000000018
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.17999999999999972
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 2.1499999999999773
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.7237957704787297
+    },
+    {
+      "box": 2,
+      "motion_index": 2,
+      "role": "pick_lift",
+      "start_host_ns": 5640008540498127,
+      "end_host_ns": 5640011648050620,
+      "planned_duration_s": 3.031165267,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313498574685836,
+          -1.5960445913001944,
+          -1.5622855520347834,
+          4.730097886214908,
+          1.5770669002251065,
+          4.905024819285232
+        ],
+        "goal_file": "00766_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        84,
+        49,
+        204,
+        158,
+        88,
+        59,
+        73,
+        205,
+        132,
+        84,
+        68,
+        48,
+        158,
+        173,
+        96,
+        171
+      ],
+      "accepted": true,
+      "terminal_file": "00802_motion_terminal.gz",
+      "actual_host_s": 3.107552493,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          117,
+          12,
+          103,
+          57,
+          190,
+          170,
+          20,
+          83,
+          5,
+          101,
+          101,
+          113,
+          205,
+          160,
+          188,
+          92
+        ]
+      ],
+      "joint_samples": 311,
+      "joint_travel_rad": {
+        "elfin_joint1": 4.151253850159797e-05,
+        "elfin_joint2": 0.1112322819339735,
+        "elfin_joint5": 4.048145108015433e-08,
+        "elfin_joint3": 0.391567992647605,
+        "elfin_joint4": 0.5028005350432574,
+        "elfin_joint6": 4.151333033952653e-05
+      },
+      "fjt_samples": 61,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5640008544747188,
+      "first_joint_ros_ns": 392130000000,
+      "last_joint_host_ns": 5640011646764784,
+      "last_joint_ros_ns": 395230000000,
+      "max_joint_host_gap_s": 0.025367453,
+      "first_fjt_host_ns": 5640008595661643,
+      "first_fjt_ros_ns": 392180000000,
+      "last_fjt_host_ns": 5640011595792669,
+      "last_fjt_ros_ns": 395170000000,
+      "last_fjt_desired_time_ns": 3030000000,
+      "observed_joint_rtf": 0.9993495858944831,
+      "observed_joint_span_host_s": 3.102017596,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.10000000000000853
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000028
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.46999999999999886
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.21000000000000796
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.3100000000000023
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.009999999999999787
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.23000000000000398
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.1000000000000227
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.5300000000000011
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 0.7900000000000205
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.3299999999999983
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.4000000000000341
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.6700000000000159
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.060000000000002274
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.5900000000000034
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.269999999999996
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.04999999999999716
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.410000000000025
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.020000000000003126
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.03999999999999915
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.46000000000000796
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.029999999999997584
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.37999999999999545
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.009999999999999787
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.09000000000000341
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.0499999999999545
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 3.0331380627800124
+    },
+    {
+      "box": 2,
+      "motion_index": 3,
+      "role": "carry",
+      "start_host_ns": 5640020236823191,
+      "end_host_ns": 5640068905239203,
+      "planned_duration_s": 48.515186011,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          4.449071944382535,
+          -2.257160613098398,
+          -1.3192055474359752,
+          2.003495198339934,
+          4.706387797718593,
+          1.278235241365499
+        ],
+        "goal_file": "00935_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        144,
+        211,
+        230,
+        167,
+        169,
+        47,
+        64,
+        134,
+        137,
+        108,
+        150,
+        53,
+        27,
+        59,
+        17,
+        12
+      ],
+      "accepted": true,
+      "terminal_file": "00971_motion_terminal.gz",
+      "actual_host_s": 48.668416012,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          179,
+          199,
+          32,
+          164,
+          24,
+          60,
+          94,
+          113,
+          101,
+          215,
+          203,
+          132,
+          141,
+          105,
+          53,
+          196
+        ]
+      ],
+      "joint_samples": 4859,
+      "joint_travel_rad": {
+        "elfin_joint1": 2.617558011712422,
+        "elfin_joint2": 1.445190998020411,
+        "elfin_joint5": 3.6137244189239115,
+        "elfin_joint3": 2.3257053912655983,
+        "elfin_joint4": 2.75822333947424,
+        "elfin_joint6": 6.7231201855987335
+      },
+      "fjt_samples": 972,
+      "resource_samples": 43,
+      "first_joint_host_ns": 5640020244579536,
+      "first_joint_ros_ns": 403820000000,
+      "last_joint_host_ns": 5640068903868545,
+      "last_joint_ros_ns": 452400000000,
+      "max_joint_host_gap_s": 0.036917287,
+      "first_fjt_host_ns": 5640020295573473,
+      "first_fjt_ros_ns": 403870000000,
+      "last_fjt_host_ns": 5640068846437255,
+      "last_fjt_ros_ns": 452340000000,
+      "last_fjt_desired_time_ns": 48510000000,
+      "observed_joint_rtf": 0.9983705267665268,
+      "observed_joint_span_host_s": 48.659289009,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 4.729999999999997
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 3.080000000000002
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 21.840000000000003
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 9.52000000000001
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 14.399999999999991
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.8399999999999999
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.019999999999999796
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 10.659999999999997
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 38.30000000000001
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 24.650000000000006
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 32.41999999999996
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 14.890000000000015
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 18.690000000000026
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 31.159999999999968
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 6.589999999999975
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 22.289999999999992
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 12.75
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 4.3500000000000085
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 18.829999999999984
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 1.299999999999999
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 1.3900000000000006
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 21.45999999999998
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 1.3599999999999994
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 17.619999999999976
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.030000000000000027
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.40999999999999925
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 4.319999999999993
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 50.39999999999998
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 48.59436923496589
+    },
+    {
+      "box": 2,
+      "motion_index": 4,
+      "role": "place_release",
+      "start_host_ns": 5640079518529516,
+      "end_host_ns": 5640081492306979,
+      "planned_duration_s": 1.903799592,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          4.449071420666083,
+          -2.3461936876545866,
+          -1.39093313914035,
+          2.1642558614556284,
+          4.706387798799339,
+          1.2782347176407367
+        ],
+        "goal_file": "01162_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        127,
+        58,
+        14,
+        31,
+        97,
+        84,
+        66,
+        196,
+        138,
+        53,
+        121,
+        61,
+        250,
+        86,
+        243,
+        102
+      ],
+      "accepted": true,
+      "terminal_file": "01198_motion_terminal.gz",
+      "actual_host_s": 1.973777463,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          216,
+          255,
+          69,
+          250,
+          0,
+          54,
+          92,
+          10,
+          20,
+          141,
+          19,
+          237,
+          203,
+          181,
+          12,
+          101
+        ]
+      ],
+      "joint_samples": 198,
+      "joint_travel_rad": {
+        "elfin_joint1": 5.200239723279765e-07,
+        "elfin_joint2": 0.08832849883728189,
+        "elfin_joint5": 1.0718617104998884e-09,
+        "elfin_joint3": 0.0713504970161023,
+        "elfin_joint4": 0.15967899273013275,
+        "elfin_joint6": 5.200280521755474e-07
+      },
+      "fjt_samples": 38,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5640079520729805,
+      "first_joint_ros_ns": 463010000000,
+      "last_joint_host_ns": 5640081490471491,
+      "last_joint_ros_ns": 464980000000,
+      "max_joint_host_gap_s": 0.010387813,
+      "first_fjt_host_ns": 5640079581317999,
+      "first_fjt_ros_ns": 463070000000,
+      "last_fjt_host_ns": 5640081431331731,
+      "last_fjt_ros_ns": 464920000000,
+      "last_fjt_desired_time_ns": 1890000000,
+      "observed_joint_rtf": 1.000131141053589,
+      "observed_joint_span_host_s": 1.969741686,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.09999999999999432
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000384
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.45000000000001705
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.20000000000000284
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.30000000000001137
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.22999999999998977
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 0.9599999999999795
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.5300000000000011
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 0.660000000000025
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.3199999999999932
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.4000000000000057
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.6800000000000068
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.04999999999998295
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.5600000000000023
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.27000000000001023
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.03999999999999915
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.3900000000000148
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.46000000000000796
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.37999999999999545
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.0899999999999963
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.169999999999959
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 1.9035499584528892
+    },
+    {
+      "box": 2,
+      "motion_index": 5,
+      "role": "place_retreat",
+      "start_host_ns": 5640100938125665,
+      "end_host_ns": 5640103275754825,
+      "planned_duration_s": 2.033458769,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          4.449072298221129,
+          -2.2119961638941406,
+          -1.2489702979719757,
+          1.8880955017964445,
+          4.706387796988406,
+          1.278235595209715
+        ],
+        "goal_file": "01472_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        12,
+        211,
+        120,
+        132,
+        253,
+        11,
+        70,
+        183,
+        168,
+        179,
+        80,
+        214,
+        176,
+        105,
+        124,
+        205
+      ],
+      "accepted": true,
+      "terminal_file": "01508_motion_terminal.gz",
+      "actual_host_s": 2.33762916,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          242,
+          99,
+          76,
+          105,
+          74,
+          98,
+          201,
+          86,
+          118,
+          38,
+          250,
+          70,
+          236,
+          150,
+          204,
+          142
+        ]
+      ],
+      "joint_samples": 213,
+      "joint_travel_rad": {
+        "elfin_joint1": 8.736375907147931e-07,
+        "elfin_joint2": 0.13375403837431188,
+        "elfin_joint5": 1.7847661126779713e-09,
+        "elfin_joint3": 0.14108689948229025,
+        "elfin_joint4": 0.2748409326019754,
+        "elfin_joint6": 8.735921470659491e-07
+      },
+      "fjt_samples": 45,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5640100943751726,
+      "first_joint_ros_ns": 482100000000,
+      "last_joint_host_ns": 5640103274686611,
+      "last_joint_ros_ns": 484220000000,
+      "max_joint_host_gap_s": 0.013295402,
+      "first_fjt_host_ns": 5640101007944422,
+      "first_fjt_ros_ns": 482150000000,
+      "last_fjt_host_ns": 5640103207932961,
+      "last_fjt_ros_ns": 484150000000,
+      "last_fjt_desired_time_ns": 2030000000,
+      "observed_joint_rtf": 0.9095063159604306,
+      "observed_joint_span_host_s": 2.330934885,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.09000000000000341
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000028
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.4199999999999875
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.1799999999999926
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.28000000000000114
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.21000000000000796
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 0.8100000000000023
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.48999999999995225
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 0.7200000000000841
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.28000000000000114
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.3699999999999761
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.6099999999999568
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.05000000000001137
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.5799999999999841
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.25
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.04999999999999716
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.37000000000000455
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.03999999999999915
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.020000000000003126
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.410000000000025
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.36000000000001364
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.0899999999999963
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.2300000000000182
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.2357830103166307
+    },
+    {
+      "box": 2,
+      "motion_index": 6,
+      "role": "post_place_view",
+      "start_host_ns": 5640110048607848,
+      "end_host_ns": 5640114215657969,
+      "planned_duration_s": 3.66692204,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          4.630894898123093,
+          -2.148794618685086,
+          -1.1600478660861395,
+          2.0492045545768915,
+          5.27727887589485,
+          1.0483708459604502
+        ],
+        "goal_file": "01649_observation_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        231,
+        103,
+        212,
+        129,
+        163,
+        154,
+        65,
+        152,
+        184,
+        106,
+        208,
+        208,
+        228,
+        97,
+        249,
+        213
+      ],
+      "accepted": true,
+      "terminal_file": "01685_motion_terminal.gz",
+      "actual_host_s": 4.167050121,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          135,
+          31,
+          94,
+          200,
+          5,
+          156,
+          138,
+          253,
+          18,
+          178,
+          34,
+          221,
+          230,
+          87,
+          114,
+          91
+        ]
+      ],
+      "joint_samples": 370,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.1814767175580636,
+        "elfin_joint2": 0.06308131651231008,
+        "elfin_joint5": 0.5698050685369136,
+        "elfin_joint3": 0.08875327404252564,
+        "elfin_joint4": 0.16080257367681283,
+        "elfin_joint6": 0.22942747604276215
+      },
+      "fjt_samples": 82,
+      "resource_samples": 4,
+      "first_joint_host_ns": 5640110054475927,
+      "first_joint_ros_ns": 490360000000,
+      "last_joint_host_ns": 5640114214177674,
+      "last_joint_ros_ns": 494050000000,
+      "max_joint_host_gap_s": 0.03390713,
+      "first_fjt_host_ns": 5640110105475716,
+      "first_fjt_ros_ns": 490400000000,
+      "last_fjt_host_ns": 5640114155439010,
+      "last_fjt_ros_ns": 493990000000,
+      "last_fjt_desired_time_ns": 3620000000,
+      "observed_joint_rtf": 0.8870828305566014,
+      "observed_joint_span_host_s": 4.159701747,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.3499999999999943
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.23000000000000398
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 1.5100000000000193
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.6700000000000017
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.9899999999999807
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000028
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.7599999999999909
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 3.2600000000000477
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.759999999999991
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 3.0
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 1.0600000000000307
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 1.289999999999992
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 2.1899999999999977
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.5
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.9599999999999795
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.8700000000000045
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.22999999999999687
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 1.289999999999992
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.09999999999999787
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.10000000000000142
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 1.490000000000009
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.08999999999999986
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 1.25
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.03000000000000025
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.3199999999999932
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 4.3799999999999955
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 4.1336861831709495
+    },
+    {
+      "box": 3,
+      "motion_index": 0,
+      "role": "align",
+      "start_host_ns": 5640281647764224,
+      "end_host_ns": 5640300718036070,
+      "planned_duration_s": 18.707242891,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313615332380035,
+          -1.5990509320843762,
+          -1.629599336374715,
+          4.800743726971037,
+          1.5770112903849616,
+          4.932851715668378
+        ],
+        "goal_file": "00266_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        154,
+        55,
+        106,
+        157,
+        58,
+        215,
+        65,
+        28,
+        190,
+        217,
+        60,
+        133,
+        136,
+        22,
+        109,
+        57
+      ],
+      "accepted": true,
+      "terminal_file": "00302_motion_terminal.gz",
+      "actual_host_s": 19.070271846,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          146,
+          219,
+          187,
+          205,
+          60,
+          10,
+          54,
+          152,
+          66,
+          189,
+          53,
+          165,
+          225,
+          70,
+          6,
+          139
+        ]
+      ],
+      "joint_samples": 1878,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.05530325208420206,
+        "elfin_joint2": 0.16459982007601526,
+        "elfin_joint5": 0.1986497858773122,
+        "elfin_joint3": 0.5713931391522005,
+        "elfin_joint4": 0.3554095921643059,
+        "elfin_joint6": 3.0790035134804685
+      },
+      "fjt_samples": 380,
+      "resource_samples": 17,
+      "first_joint_host_ns": 5640281648921066,
+      "first_joint_ros_ns": 657040000000,
+      "last_joint_host_ns": 5640300716376254,
+      "last_joint_ros_ns": 675810000000,
+      "max_joint_host_gap_s": 0.022560337,
+      "first_fjt_host_ns": 5640281709585137,
+      "first_fjt_ros_ns": 657100000000,
+      "last_fjt_host_ns": 5640300659913163,
+      "last_fjt_ros_ns": 675750000000,
+      "last_fjt_desired_time_ns": 18690000000,
+      "observed_joint_rtf": 0.9843998485866534,
+      "observed_joint_span_host_s": 19.067455188,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 1.8400000000000034
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 1.1700000000000017
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 8.160000000000025
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 3.6399999999999864
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 5.390000000000015
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.3100000000000005
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.010000000000000009
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 4.1200000000000045
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 17.41999999999996
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 9.319999999999993
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 17.83000000000004
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 5.660000000000025
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 6.9599999999999795
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 11.589999999999975
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 2.819999999999993
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 10.830000000000041
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 4.739999999999981
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 1.0699999999999932
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 7.180000000000007
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.5
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.539999999999992
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 7.930000000000007
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.529999999999994
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 6.640000000000015
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.17000000000000082
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 1.6899999999999977
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 22.039999999999964
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 19.00370354369601
+    },
+    {
+      "box": 3,
+      "motion_index": 1,
+      "role": "pick_contact",
+      "start_host_ns": 5640310851960008,
+      "end_host_ns": 5640313671884559,
+      "planned_duration_s": 2.72129779,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313904054371275,
+          -1.7073583801093075,
+          -1.9551296735417094,
+          5.234581691710169,
+          1.577011252825989,
+          4.932880588400558
+        ],
+        "goal_file": "00433_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        77,
+        138,
+        230,
+        182,
+        245,
+        44,
+        65,
+        192,
+        172,
+        51,
+        218,
+        170,
+        132,
+        214,
+        249,
+        127
+      ],
+      "accepted": true,
+      "terminal_file": "00469_motion_terminal.gz",
+      "actual_host_s": 2.819924551,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          55,
+          81,
+          95,
+          104,
+          198,
+          243,
+          188,
+          75,
+          235,
+          44,
+          58,
+          9,
+          58,
+          75,
+          122,
+          152
+        ]
+      ],
+      "joint_samples": 278,
+      "joint_travel_rad": {
+        "elfin_joint1": 2.8757134682200203e-05,
+        "elfin_joint2": 0.10756345105251541,
+        "elfin_joint5": 3.7389428886314136e-08,
+        "elfin_joint3": 0.324482232645932,
+        "elfin_joint4": 0.432045862514407,
+        "elfin_joint6": 2.8757608682816738e-05
+      },
+      "fjt_samples": 55,
+      "resource_samples": 3,
+      "first_joint_host_ns": 5640310858146283,
+      "first_joint_ros_ns": 685790000000,
+      "last_joint_host_ns": 5640313669900649,
+      "last_joint_ros_ns": 688560000000,
+      "max_joint_host_gap_s": 0.011718159,
+      "first_fjt_host_ns": 5640310909134448,
+      "first_fjt_ros_ns": 685840000000,
+      "last_fjt_host_ns": 5640313609082784,
+      "last_fjt_ros_ns": 688490000000,
+      "last_fjt_desired_time_ns": 2690000000,
+      "observed_joint_rtf": 0.9851500662700491,
+      "observed_joint_span_host_s": 2.811754366,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.20000000000000284
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.13000000000000256
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.9200000000000159
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.4099999999999966
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.6000000000000227
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.44999999999998863
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.6600000000000819
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.0500000000000114
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.5699999999999363
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.6200000000000045
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.7799999999999727
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.2900000000000773
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.10000000000002274
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.1299999999999955
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.5199999999999818
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.09999999999999432
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.8000000000000114
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.04999999999999716
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.060000000000002274
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.9000000000000341
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.06999999999999318
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.7400000000000091
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.020000000000000462
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.18999999999999773
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 2.480000000000018
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.7623180296818237
+    },
+    {
+      "box": 3,
+      "motion_index": 2,
+      "role": "pick_lift",
+      "start_host_ns": 5640337811780900,
+      "end_host_ns": 5640340928280654,
+      "planned_duration_s": 3.031031862,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8313567213252895,
+          -1.5960018562311171,
+          -1.5624118719273867,
+          4.730507156746582,
+          1.5770112966442378,
+          4.932846903666821
+        ],
+        "goal_file": "00768_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        19,
+        8,
+        12,
+        41,
+        165,
+        217,
+        67,
+        223,
+        132,
+        238,
+        241,
+        93,
+        162,
+        201,
+        21,
+        81
+      ],
+      "accepted": true,
+      "terminal_file": "00804_motion_terminal.gz",
+      "actual_host_s": 3.116499754,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          212,
+          207,
+          184,
+          233,
+          214,
+          38,
+          192,
+          192,
+          58,
+          109,
+          156,
+          184,
+          136,
+          99,
+          103,
+          55
+        ]
+      ],
+      "joint_samples": 309,
+      "joint_travel_rad": {
+        "elfin_joint1": 3.357649665769458e-05,
+        "elfin_joint2": 0.11132605286936559,
+        "elfin_joint5": 4.367673711591635e-08,
+        "elfin_joint3": 0.39117815651516774,
+        "elfin_joint4": 0.5025044181858611,
+        "elfin_joint6": 3.3577112151128574e-05
+      },
+      "fjt_samples": 61,
+      "resource_samples": 3,
+      "first_joint_host_ns": 5640337821230590,
+      "first_joint_ros_ns": 711870000000,
+      "last_joint_host_ns": 5640340926359403,
+      "last_joint_ros_ns": 714950000000,
+      "max_joint_host_gap_s": 0.013083006,
+      "first_fjt_host_ns": 5640337871991577,
+      "first_fjt_ros_ns": 711910000000,
+      "last_fjt_host_ns": 5640340871913222,
+      "last_fjt_ros_ns": 714890000000,
+      "last_fjt_desired_time_ns": 3010000000,
+      "observed_joint_rtf": 0.9919073202712895,
+      "observed_joint_span_host_s": 3.105128813,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.19999999999998863
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.12999999999999545
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.910000000000025
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.39999999999997726
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.5999999999999943
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.44999999999998863
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.3199999999999363
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 1.0299999999999727
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.0499999999999545
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.6299999999999955
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.7800000000000296
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.2999999999999545
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.10000000000002274
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.1100000000000705
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.5200000000000102
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.10999999999999943
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.8000000000000114
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.060000000000002274
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.05999999999998806
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.8899999999999864
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.06000000000000938
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.75
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.010000000000000009
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.020000000000000462
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.18999999999999773
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 2.4699999999999136
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 3.0557611583822206
+    },
+    {
+      "box": 3,
+      "motion_index": 3,
+      "role": "carry",
+      "start_host_ns": 5640351102501284,
+      "end_host_ns": 5640475425142230,
+      "planned_duration_s": 116.168703797,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.0588446669724711,
+          -0.1280960870372385,
+          -0.6681083709712746,
+          2.370402395551072,
+          1.565429886817763,
+          1.0190408145949825
+        ],
+        "goal_file": "00937_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        209,
+        228,
+        67,
+        45,
+        75,
+        134,
+        70,
+        112,
+        178,
+        1,
+        36,
+        10,
+        247,
+        39,
+        170,
+        7
+      ],
+      "accepted": true,
+      "terminal_file": "00973_motion_terminal.gz",
+      "actual_host_s": 124.322640946,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          73,
+          12,
+          85,
+          94,
+          203,
+          154,
+          12,
+          46,
+          197,
+          2,
+          144,
+          156,
+          84,
+          78,
+          33,
+          65
+        ]
+      ],
+      "joint_samples": 11621,
+      "joint_travel_rad": {
+        "elfin_joint1": 12.43062756920881,
+        "elfin_joint2": 3.163133834945694,
+        "elfin_joint5": 6.36876812175977,
+        "elfin_joint3": 8.326168290856277,
+        "elfin_joint4": 5.12147951826862,
+        "elfin_joint6": 16.919181760455448
+      },
+      "fjt_samples": 2485,
+      "resource_samples": 110,
+      "first_joint_host_ns": 5640351108376499,
+      "first_joint_ros_ns": 725010000000,
+      "last_joint_host_ns": 5640475423884896,
+      "last_joint_ros_ns": 841210000000,
+      "max_joint_host_gap_s": 0.028639363,
+      "first_fjt_host_ns": 5640351159324431,
+      "first_fjt_ros_ns": 725050000000,
+      "last_fjt_host_ns": 5640475361632430,
+      "last_fjt_ros_ns": 841150000000,
+      "last_fjt_desired_time_ns": 116130000000,
+      "observed_joint_rtf": 0.934718455471515,
+      "observed_joint_span_host_s": 124.315508397,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.009999999999999787
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 11.820000000000007
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 7.659999999999997
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 53.49000000000001
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 23.5
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 34.620000000000005
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 2.039999999999999
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.040000000000000036
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 26.389999999999986
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 94.3599999999999
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 60.629999999999995
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 83.03000000000009
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 36.57000000000005
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 44.99999999999994
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 75.42999999999995
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 14.519999999999982
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 51.94999999999999
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 30.569999999999993
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 12.420000000000016
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 46.21999999999997
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 3.219999999999999
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 3.469999999999999
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 51.329999999999984
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 3.4199999999999946
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 43.19999999999999
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.050000000000000044
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 1.1399999999999997
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 10.800000000000011
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 150.05000000000007
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 124.28202644014252
+    },
+    {
+      "box": 3,
+      "motion_index": 4,
+      "role": "place_release",
+      "start_host_ns": 5640487569555218,
+      "end_host_ns": 5640489895800968,
+      "planned_duration_s": 2.002255199,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.0588450685383117,
+          0.05521056911162742,
+          -0.8624952361841568,
+          2.3814841951930275,
+          1.5654302059465266,
+          1.019037586723844
+        ],
+        "goal_file": "01164_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        25,
+        31,
+        59,
+        6,
+        137,
+        38,
+        67,
+        156,
+        170,
+        44,
+        164,
+        138,
+        208,
+        122,
+        44,
+        199
+      ],
+      "accepted": true,
+      "terminal_file": "01200_motion_terminal.gz",
+      "actual_host_s": 2.32624575,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          251,
+          134,
+          181,
+          248,
+          36,
+          221,
+          83,
+          73,
+          161,
+          58,
+          162,
+          74,
+          5,
+          163,
+          235,
+          241
+        ]
+      ],
+      "joint_samples": 205,
+      "joint_travel_rad": {
+        "elfin_joint1": 3.979440801327172e-07,
+        "elfin_joint2": 0.18167010283976057,
+        "elfin_joint5": 3.2229138335893026e-07,
+        "elfin_joint3": 0.1928852399131472,
+        "elfin_joint4": 0.01561902088269207,
+        "elfin_joint6": 3.312398512145265e-06
+      },
+      "fjt_samples": 45,
+      "resource_samples": 2,
+      "first_joint_host_ns": 5640487570089100,
+      "first_joint_ros_ns": 851770000000,
+      "last_joint_host_ns": 5640489894390374,
+      "last_joint_ros_ns": 853810000000,
+      "max_joint_host_gap_s": 0.023153958,
+      "first_fjt_host_ns": 5640487632765692,
+      "first_fjt_ros_ns": 851820000000,
+      "last_fjt_host_ns": 5640489832639778,
+      "last_fjt_ros_ns": 853750000000,
+      "last_fjt_desired_time_ns": 1960000000,
+      "observed_joint_rtf": 0.8776831225881778,
+      "observed_joint_span_host_s": 2.324301274,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.0899999999999892
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.07000000000000028
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.4300000000000068
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.18999999999999773
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.2699999999999818
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.02999999999999936
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.20000000000001705
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 0.9700000000000273
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.4800000000000182
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 0.7899999999999636
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.2799999999999727
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.34000000000003183
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 0.599999999999909
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.05000000000001137
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 0.44999999999998863
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.23999999999998067
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.04000000000000625
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.3599999999999568
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.39999999999997726
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.030000000000001137
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.3499999999999659
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.02000000000000135
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.06999999999999318
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 1.2300000000000182
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 2.2812962303474627
+    },
+    {
+      "box": 3,
+      "motion_index": 5,
+      "role": "place_retreat",
+      "start_host_ns": 5640510916572429,
+      "end_host_ns": 5640514786916938,
+      "planned_duration_s": 2.716698892,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.058844305215087,
+          -0.28115075331703665,
+          -0.4617391021740121,
+          2.3170893877048524,
+          1.5654302085470857,
+          1.0190368233940683
+        ],
+        "goal_file": "01477_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        63,
+        207,
+        181,
+        105,
+        213,
+        108,
+        73,
+        115,
+        139,
+        77,
+        132,
+        156,
+        94,
+        151,
+        246,
+        193
+      ],
+      "accepted": true,
+      "terminal_file": "01513_motion_terminal.gz",
+      "actual_host_s": 3.870344509,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          235,
+          136,
+          159,
+          38,
+          98,
+          24,
+          29,
+          33,
+          188,
+          171,
+          214,
+          63,
+          218,
+          224,
+          161,
+          233
+        ]
+      ],
+      "joint_samples": 277,
+      "joint_travel_rad": {
+        "elfin_joint1": 7.612496442099825e-07,
+        "elfin_joint2": 0.33516711287958895,
+        "elfin_joint5": 2.575493152079389e-09,
+        "elfin_joint3": 0.39899224211930123,
+        "elfin_joint4": 0.06860339824980155,
+        "elfin_joint6": 7.61197574528083e-07
+      },
+      "fjt_samples": 76,
+      "resource_samples": 3,
+      "first_joint_host_ns": 5640510921742469,
+      "first_joint_ros_ns": 868570000000,
+      "last_joint_host_ns": 5640514785512276,
+      "last_joint_ros_ns": 871330000000,
+      "max_joint_host_gap_s": 0.021776016,
+      "first_fjt_host_ns": 5640510972621539,
+      "first_fjt_ros_ns": 868600000000,
+      "last_fjt_host_ns": 5640514722575960,
+      "last_fjt_ros_ns": 871280000000,
+      "last_fjt_desired_time_ns": 2700000000,
+      "observed_joint_rtf": 0.7143282695050057,
+      "observed_joint_span_host_s": 3.863769807,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 0.18999999999999773
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 0.13999999999999346
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 0.8600000000000136
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 0.37000000000000455
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 0.5399999999999636
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.05000000000000071
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 0.4200000000000159
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 1.3799999999999955
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 0.9800000000000182
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 1.5499999999999545
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 0.5699999999999932
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 0.6999999999999886
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 1.17999999999995
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 0.0999999999999659
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 1.0600000000000023
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 0.47999999999998977
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 0.09000000000001762
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 0.7099999999999795
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.060000000000002274
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.05000000000001137
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 0.7900000000000205
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.04999999999999716
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 0.6700000000000159
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.019999999999999574
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 0.18000000000000682
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 2.9500000000000455
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 3.803151867253607
+    },
+    {
+      "box": 3,
+      "motion_index": 6,
+      "role": "post_place_view",
+      "start_host_ns": 5640526113379498,
+      "end_host_ns": 5640565229700776,
+      "planned_duration_s": 28.734079944,
+      "goal": {
+        "names": [
+          "elfin_joint1",
+          "elfin_joint2",
+          "elfin_joint3",
+          "elfin_joint4",
+          "elfin_joint5",
+          "elfin_joint6"
+        ],
+        "end_positions": [
+          1.8653392465651324,
+          -1.205126767066378,
+          1.7433390277510186,
+          3.836315700979327,
+          3.279763513691683,
+          -1.8968469684602978
+        ],
+        "goal_file": "01664_observation_motion_goal.gz"
+      },
+      "moveit_goal_uuid": [
+        134,
+        236,
+        54,
+        233,
+        216,
+        140,
+        64,
+        1,
+        129,
+        230,
+        202,
+        122,
+        188,
+        140,
+        171,
+        34
+      ],
+      "accepted": true,
+      "terminal_file": "01700_motion_terminal.gz",
+      "actual_host_s": 39.116321278,
+      "fjt_join": "unique_temporal_and_joint_names",
+      "fjt_goal_uuids": [
+        [
+          56,
+          217,
+          36,
+          78,
+          154,
+          131,
+          136,
+          119,
+          230,
+          192,
+          129,
+          31,
+          179,
+          99,
+          128,
+          99
+        ]
+      ],
+      "joint_samples": 2877,
+      "joint_travel_rad": {
+        "elfin_joint1": 0.8064016619001231,
+        "elfin_joint2": 0.9676371240985332,
+        "elfin_joint5": 1.902507108980282,
+        "elfin_joint3": 2.374778534323286,
+        "elfin_joint4": 1.5185547451532022,
+        "elfin_joint6": 2.9935941190316586
+      },
+      "fjt_samples": 781,
+      "resource_samples": 35,
+      "first_joint_host_ns": 5640526123123638,
+      "first_joint_ros_ns": 879400000000,
+      "last_joint_host_ns": 5640565227982389,
+      "last_joint_ros_ns": 908160000000,
+      "max_joint_host_gap_s": 0.031113827,
+      "first_fjt_host_ns": 5640526174051532,
+      "first_fjt_ros_ns": 879430000000,
+      "last_fjt_host_ns": 5640565174729626,
+      "last_fjt_ros_ns": 908120000000,
+      "last_fjt_desired_time_ns": 28710000000,
+      "observed_joint_rtf": 0.7354584805721754,
+      "observed_joint_span_host_s": 39.104858751,
+      "sampled_process_cpu_delta_s": [
+        {
+          "pid": 1723665,
+          "name": "ros2",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723903,
+          "name": "sh",
+          "cpu_s": 0.0
+        },
+        {
+          "pid": 1723906,
+          "name": "parameter_bridge",
+          "cpu_s": 3.049999999999997
+        },
+        {
+          "pid": 1723908,
+          "name": "parameter_bridge",
+          "cpu_s": 1.999999999999993
+        },
+        {
+          "pid": 1723910,
+          "name": "python3",
+          "cpu_s": 13.28000000000003
+        },
+        {
+          "pid": 1723912,
+          "name": "python3",
+          "cpu_s": 5.789999999999992
+        },
+        {
+          "pid": 1723914,
+          "name": "python3",
+          "cpu_s": 8.539999999999964
+        },
+        {
+          "pid": 1723916,
+          "name": "parameter_bridge",
+          "cpu_s": 0.6199999999999974
+        },
+        {
+          "pid": 1723918,
+          "name": "python3",
+          "cpu_s": 0.020000000000000018
+        },
+        {
+          "pid": 1723920,
+          "name": "python3",
+          "cpu_s": 6.510000000000019
+        },
+        {
+          "pid": 1723922,
+          "name": "python3",
+          "cpu_s": 23.300000000000068
+        },
+        {
+          "pid": 1723924,
+          "name": "python3",
+          "cpu_s": 15.159999999999968
+        },
+        {
+          "pid": 1723926,
+          "name": "python3",
+          "cpu_s": 21.620000000000005
+        },
+        {
+          "pid": 1723928,
+          "name": "python3",
+          "cpu_s": 8.970000000000027
+        },
+        {
+          "pid": 1723930,
+          "name": "python3",
+          "cpu_s": 10.970000000000027
+        },
+        {
+          "pid": 1723932,
+          "name": "python3",
+          "cpu_s": 18.709999999999923
+        },
+        {
+          "pid": 1723934,
+          "name": "observer_node",
+          "cpu_s": 3.5300000000000296
+        },
+        {
+          "pid": 1723936,
+          "name": "python3",
+          "cpu_s": 13.430000000000007
+        },
+        {
+          "pid": 1723972,
+          "name": "python3",
+          "cpu_s": 7.530000000000001
+        },
+        {
+          "pid": 1723974,
+          "name": "observer_self_mask_node",
+          "cpu_s": 4.63000000000001
+        },
+        {
+          "pid": 1723978,
+          "name": "python3",
+          "cpu_s": 11.28000000000003
+        },
+        {
+          "pid": 1723980,
+          "name": "grasp_local_check_node",
+          "cpu_s": 0.8099999999999987
+        },
+        {
+          "pid": 1723983,
+          "name": "snapshot_joint_path_node",
+          "cpu_s": 0.8699999999999903
+        },
+        {
+          "pid": 1723987,
+          "name": "python3",
+          "cpu_s": 12.54000000000002
+        },
+        {
+          "pid": 1723992,
+          "name": "validate_route_node",
+          "cpu_s": 0.8600000000000065
+        },
+        {
+          "pid": 1723994,
+          "name": "python3",
+          "cpu_s": 10.550000000000011
+        },
+        {
+          "pid": 1723996,
+          "name": "python3",
+          "cpu_s": 0.020000000000000018
+        },
+        {
+          "pid": 1723998,
+          "name": "robot_state_publisher",
+          "cpu_s": 0.3100000000000005
+        },
+        {
+          "pid": 1725287,
+          "name": "move_group",
+          "cpu_s": 2.6999999999999886
+        },
+        {
+          "pid": 1723905,
+          "name": "ruby",
+          "cpu_s": 45.280000000000086
+        }
+      ],
+      "planned_duration_at_observed_rtf_host_s": 39.06961535292288
+    }
+  ],
+  "limitations": [
+    "Dispatch-to-terminal includes action overhead; feedback intervals do not prove exact controller start/stop.",
+    "RTF is endpoint ROS-stamp/host-span ratio of actual JointState samples within each motion.",
+    "Joint travel sums raw named positions without angle wrapping; no geometric shortcut is proposed.",
+    "MoveIt-to-FJT join retains the original unique temporal/name scope, not protocol identity.",
+    "Process CPU deltas use only observed PIDs present in both resource samples."
+  ]
+}

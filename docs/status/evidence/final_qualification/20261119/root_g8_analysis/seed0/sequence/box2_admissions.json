@@ -1,0 +1,1106 @@
+[
+  {
+    "candidate_id": "c054_041_f1_h0:c054_041_f1_h0:heading-0:0:60d46c0e634509b1",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "5112db6ba91ccf34e66d9813afdfcd3dcded9214e205d69839355aed9c3b6ac9",
+    "release_conservative_center_container": [
+      0.5340839096440628,
+      0.07899769448889768,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.4713602725567737,
+      0.5921297084154208,
+      0.30670056707141213
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h0:c054_041_f1_h0:heading-1:0:166960c5a180058f",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "7edf3ebe27a537052f07463814425722dfede66d28bbc5fd39a689bf8735410a",
+    "release_conservative_center_container": [
+      0.5340839096440628,
+      0.0789976944888977,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.47136027255677354,
+      0.5921297084154208,
+      0.306700567071412
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h0:c054_041_f1_h0:heading-0:1:008364120e8124db",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "7c8e7e2e6685782330992b578737534fb46118048a80614056f6f7675797ce36",
+    "release_conservative_center_container": [
+      0.5148117691196145,
+      0.08995457569529713,
+      0.7035722841025676
+    ],
+    "conservative_dimensions_wdh": [
+      0.4728549281823289,
+      0.5920994125604992,
+      0.3065794826761524
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h0:c054_041_f1_h0:heading-1:1:7effa62b10a9be56",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "a4cca5119b57e50a1b9ccd92c1f7d0159402164b9dca37dbf9a200744a89e44a",
+    "release_conservative_center_container": [
+      0.5148117691196145,
+      0.08995457569529713,
+      0.7035722841025676
+    ],
+    "conservative_dimensions_wdh": [
+      0.472854928182329,
+      0.5920994125604995,
+      0.3065794826761524
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h1:c054_041_f1_h1:heading-0:0:0ece0b338f94af92",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "f7721695fbf80134a1c827af4366a4fcdb2117a234edda364087fa3e78877576",
+    "release_conservative_center_container": [
+      0.5351882314392797,
+      0.08004542432550289,
+      0.7035722841025651
+    ],
+    "conservative_dimensions_wdh": [
+      0.4728549281219794,
+      0.592099413280549,
+      0.3065794826761525
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h1:c054_041_f1_h1:heading-1:0:48a58031b6742725",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "b4b2ed03b4d25cf233df3f81a88038007db1af81b3dd54ed6388f75ff5ee5cd2",
+    "release_conservative_center_container": [
+      0.5351882314392796,
+      0.0800454243255029,
+      0.7035722841025651
+    ],
+    "conservative_dimensions_wdh": [
+      0.47285492812197927,
+      0.5920994132805488,
+      0.3065794826761524
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h1:c054_041_f1_h1:heading-0:1:4840a5b816490f56",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "4b81b82741497ecca3c46aa0d19a1e55d37bb85f679ab24fba761b7ebaeff74f",
+    "release_conservative_center_container": [
+      0.5159160903559374,
+      0.09100230551110244,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.47136027361505606,
+      0.5921297091353684,
+      0.306700567071412
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c054_041_f1_h1:c054_041_f1_h1:heading-1:1:a77783b281b6c7b6",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.5250000000000001,
+      0.08500000000000008,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465005,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "c72b43c9b79459177322fc3b8cddb85484478a16ca1706b921a1f9fc45e8a082",
+    "release_conservative_center_container": [
+      0.5159160903559374,
+      0.09100230551110246,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.4713602736150561,
+      0.5921297091353684,
+      0.306700567071412
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h0:c048_022_f0_h0:heading-0:0:e3b0316113152e00",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "19570b4fb00fcf0a8318f8cc5734531f9145dee391b2e6c3ac146df72e2586bb",
+    "release_conservative_center_container": [
+      0.4589976944888977,
+      -0.36408390964406256,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.5921293607324444,
+      0.47135976148258807,
+      0.30670056707141213
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h0:c048_022_f0_h0:heading-1:0:dc853fa5d6ac4ed9",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "f7f1fd3b4087465a271dfd667f4a9db5ff03389cd37484609c1211a752c47f44",
+    "release_conservative_center_container": [
+      0.4589976944888977,
+      -0.36408390964406256,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.5921293607324445,
+      0.47135976148258796,
+      0.30670056707141213
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h0:c048_022_f0_h0:heading-0:1:c3218d1572b3181d",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "6b4962f80b06ba3369feb6eb1d2b2b55772b66416b078b719001ff87b275eccf",
+    "release_conservative_center_container": [
+      0.46995458579646415,
+      -0.3448120405459126,
+      0.7035722841037471
+    ],
+    "conservative_dimensions_wdh": [
+      0.5920990628687579,
+      0.47285495749077383,
+      0.30657948267615237
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h0:c048_022_f0_h0:heading-1:1:cae01a365926d085",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "89edf2700c058a7c2533fa5de684d6785d67191026ca6aa4b97d0353c2e0d8a2",
+    "release_conservative_center_container": [
+      0.4699545857964641,
+      -0.3448120405459126,
+      0.7035722841037471
+    ],
+    "conservative_dimensions_wdh": [
+      0.5920990628687579,
+      0.47285495749077383,
+      0.30657948267615237
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h1:c048_022_f0_h1:heading-0:0:ceac749e4d071d62",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 3.141592653589793,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "24aa1c00dc89ddb24ecc251c8741c9877c9d49cc21cdd5d8c2b41b917812dfd2",
+    "release_conservative_center_container": [
+      0.46004543441143697,
+      -0.36518850244091183,
+      0.7035722841013876
+    ],
+    "conservative_dimensions_wdh": [
+      0.5920997624245461,
+      0.4728548988588653,
+      0.3065794826761524
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h1:c048_022_f0_h1:heading-1:0:bc61d66f07a7fd7d",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 3.141592653589793,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "835070586db66a2ebc407fc020aecf1c6a659ee9e5880fc2712340e0aedcbf28",
+    "release_conservative_center_container": [
+      0.46004543441143697,
+      -0.36518850244091183,
+      0.7035722841013876
+    ],
+    "conservative_dimensions_wdh": [
+      0.592099762424546,
+      0.4728548988588651,
+      0.3065794826761523
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h1:c048_022_f0_h1:heading-0:1:a7383c7bfd4b0e7e",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 3.141592653589793,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "7e6cd27684b31b67e1def028cf4c4bc12f781acf0d97b76ba6d34b2534bbc976",
+    "release_conservative_center_container": [
+      0.4710023055111025,
+      -0.3459160903559372,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.5921300601891935,
+      0.47136078964464023,
+      0.30670056707141197
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c048_022_f0_h1:c048_022_f0_h1:heading-1:1:e9629cfba045a632",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 3.141592653589793,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916464997,
+    "supported_area_m2": 0.18256704916464997,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "9667944ca404542292416dc70920dd5a46b3deec97f89d84cbaf7180dfdedf12",
+    "release_conservative_center_container": [
+      0.47100230551110245,
+      -0.3459160903559372,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.5921300601891935,
+      0.47136078964464034,
+      0.306700567071412
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_outside_hull"
+  },
+  {
+    "candidate_id": "c051_019_f1_h0:c051_019_f1_h0:heading-0:0:deed81a701d76f70",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "885af5b6b23cd6d6f96b03fa0da942c2e72c625a36c033a7c33789fbf1fae220",
+    "release_conservative_center_container": [
+      0.45477636846713715,
+      -0.36005212401186926,
+      0.7035725593332959
+    ],
+    "conservative_dimensions_wdh": [
+      0.4736722359135813,
+      0.5920988223604067,
+      0.3065836866273118
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c051_019_f1_h0:c051_019_f1_h0:heading-1:0:cf41ef720a8349c4",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "a741c097e312e09e7fb70b59f99ea97898cee7a4555c06f54f1205965f7e7b8a",
+    "release_conservative_center_container": [
+      0.4547763684671371,
+      -0.36005212401186926,
+      0.7035725593332959
+    ],
+    "conservative_dimensions_wdh": [
+      0.4736722359135813,
+      0.5920988223604065,
+      0.3065836866273118
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c051_019_f1_h0:c051_019_f1_h0:heading-0:1:cc53cddce7fe48f4",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "6c373845c4424f1b179a304e3f0ad89fd106acc81117ab72d1f09c1b00e6adaa",
+    "release_conservative_center_container": [
+      0.4745256089679265,
+      -0.3509765164582354,
+      0.7035730780698559
+    ],
+    "conservative_dimensions_wdh": [
+      0.4713502748080913,
+      0.592150231893381,
+      0.3067201250967583
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c051_019_f1_h0:c051_019_f1_h0:heading-1:1:5ff0814a1e102af2",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 1.5707963267948963,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "c12763482dc3ab495af9f006b19c5bbfc3ab1a31586c184fa175d938b3513fb4",
+    "release_conservative_center_container": [
+      0.47452560896792656,
+      -0.3509765164582354,
+      0.7035730780698559
+    ],
+    "conservative_dimensions_wdh": [
+      0.47135027480809133,
+      0.5921502318933811,
+      0.3067201250967583
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c051_019_f1_h1:c051_019_f1_h1:heading-0:0:5acecab0970e47ab",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "6661d0bbbf8d94013198f1e4e6e65abdd167595b0eaadae8e15b70bc72423bf2",
+    "release_conservative_center_container": [
+      0.45547439103207366,
+      -0.35902348354176433,
+      0.7035730780698559
+    ],
+    "conservative_dimensions_wdh": [
+      0.47135027586618816,
+      0.5921502326135063,
+      0.30672012509675833
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c051_019_f1_h1:c051_019_f1_h1:heading-1:0:9c438d7fc35898b0",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.4650000000000001,
+      -0.35499999999999987,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 4.71238898038469,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465002,
+    "supported_area_m2": 0.1825670491646499,
+    "support_ratio": 0.9999999999999993,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "5a69ec76bf54adfad573b630e811fefc02fe1c2792ed15b9319ca32b52080f68",
+    "release_conservative_center_container": [
+      0.45547439103207366,
+      -0.35902348354176433,
+      0.7035730780698559
+    ],
+    "conservative_dimensions_wdh": [
+      0.47135027586618805,
+      0.5921502326135061,
+      0.30672012509675833
+    ],
+    "release_gap_m": 0.05,
+    "accepted": false,
+    "reason": "release_envelope_volume_occupied"
+  },
+  {
+    "candidate_id": "c025_016_f0_h0:c025_016_f0_h0:heading-0:0:94bdae8ec505487c",
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.0050000000000001155,
+      -0.475,
+      0.6535723668559256
+    ],
+    "nominal_dimensions_wdh": [
+      0.4954542594494473,
+      0.36848416515284366,
+      0.2471447337118508
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.02,
+    "grid_origin_xy_container": [
+      -0.745,
+      -0.985
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": 1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.18256704916465,
+    "supported_area_m2": 0.18256704916465002,
+    "support_ratio": 1.0,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "19570b4fb00fcf0a8318f8cc5734531f9145dee391b2e6c3ac146df72e2586bb",
+    "release_conservative_center_container": [
+      -0.0010023055111022666,
+      -0.48408390964406267,
+      0.7035718680407586
+    ],
+    "conservative_dimensions_wdh": [
+      0.5921293607324444,
+      0.47135976148258807,
+      0.30670056707141213
+    ],
+    "release_gap_m": 0.05,
+    "accepted": true,
+    "reason": null
+  }
+]

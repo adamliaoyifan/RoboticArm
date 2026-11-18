@@ -1,0 +1,18 @@
+{
+  "pid": 1766319,
+  "argv": [
+    "/run/user/1000/fnm_multishells/2964859_1794732347255/bin/claude",
+    "-p",
+    "--model",
+    "opus",
+    "--dangerously-skip-permissions",
+    "--output-format",
+    "stream-json",
+    "--verbose"
+  ],
+  "thread": "2026-11-19_0406_final-qualification-claude-g7.md",
+  "plan_revision": "e43dba6b",
+  "source_revision": "67ebb75f",
+  "frozen_files": 2335,
+  "contract_sha256": "aa5b189838effeef65da9da056e8bd61fa34f882f0dc9a3b0e686626d04a25aa"
+}

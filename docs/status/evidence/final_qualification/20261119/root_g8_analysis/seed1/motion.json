@@ -1,0 +1,38 @@
+{
+  "schema": "observed-motion-diagnostic-v1",
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1",
+  "timing_report_sha256": "3821776258261d24ee30b3fab1422358c024de7b9755fc3f4603e563dc636a32",
+  "trace_sha256": "1481124289c75501b9fa4958a0408c611c52093a39d28c3db3b2ee79314c280f",
+  "analysis_sha256": "a74eb3d5b99d45a5ae240708c9c414145134891f36275413f65c0172c77cb06b",
+  "mapped_control_libraries": [
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5647601566065264,
+      "pid": 1790094,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libgz_hardware_plugins.so",
+      "sha256": "4252fff481770006941b1712e00cae253b12e6b5e798e95cfec3fb46936789d8"
+    },
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5647601566614830,
+      "pid": 1790094,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libign_ros2_control-system.so",
+      "sha256": "5008f387ef25367dd7d30bf58e154c35713229a75384681cd3b2820632eecb09"
+    },
+    {
+      "kind": "loaded_control_library",
+      "monotonic_ns": 5647601566890694,
+      "pid": 1790094,
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/joint_command_capture/lib/libjoint_command_capture_core.so",
+      "sha256": "eb68c91ceb37e68cb0400bf15e528bcbd270a458a9b84f8a05892242d37c9888"
+    }
+  ],
+  "motions": [],
+  "limitations": [
+    "Dispatch-to-terminal includes action overhead; feedback intervals do not prove exact controller start/stop.",
+    "RTF is endpoint ROS-stamp/host-span ratio of actual JointState samples within each motion.",
+    "Joint travel sums raw named positions without angle wrapping; no geometric shortcut is proposed.",
+    "MoveIt-to-FJT join retains the original unique temporal/name scope, not protocol identity.",
+    "Process CPU deltas use only observed PIDs present in both resource samples."
+  ]
+}

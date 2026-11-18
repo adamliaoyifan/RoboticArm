@@ -1,0 +1,1721 @@
+{
+  "scope": "Curated reports/analysis/receipts. Raw simulator/CDR/bag inventories are separately in claude_g6/g7/g8/artifact_inventory.json. Raw archives remain durable local evidence; no source archive was retroactively inserted.",
+  "files": [
+    {
+      "file": ".agents/skills/elfin-regression-closure/SKILL.md",
+      "bytes": 11535,
+      "sha256": "0ea50b09fe8d44cdf0d3080a5305bde976f1579c5e92efcc3510af2812f6eaeb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/2026-11-19_0109_final-qualification-claude-g5.md",
+      "bytes": 7580,
+      "sha256": "1df081f89c0db8d0bf197a80f083e55b2ab4495ddb4c41ae71662b218e188fa8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/2026-11-19_0224_final-qualification-claude-g6.md",
+      "bytes": 11346,
+      "sha256": "83626edf8a07bbf0e7c3663e432eca7fdbed0a1702656ccd406967196fb1a7eb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/2026-11-19_0406_final-qualification-claude-g7.md",
+      "bytes": 7485,
+      "sha256": "338841200a81e220e1ec9c11f9d7273925bcf6c6fec48e2a4699352e04b1c004",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/2026-11-19_0420_failure-window-repair.md",
+      "bytes": 1431,
+      "sha256": "e40a5666a7497c07ca32b681fdf2dae7a1604564cc16017bff81cb0de2e9d8a7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/2026-11-19_0434_final-qualification-claude-g8.md",
+      "bytes": 7686,
+      "sha256": "fc9e7f82218c984072d4824e1562d142b2c63c77696d66cc78cac629ee557b22",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/discuss/OPEN.md",
+      "bytes": 35172,
+      "sha256": "0c60c8452192f98c167d966518f1e4023d97ffaef4ab84aadb31909f4821d255",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/reviews/2026-11-19_0411_final-qualification-integration.md",
+      "bytes": 1378,
+      "sha256": "e397e9f7f2d49ad9b567444ed624ff57e34e756102f3c1ff276e898f30f96ae6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/test/2026-11-19_0210_final-qualification-claude-g5.md",
+      "bytes": 3823,
+      "sha256": "b779349a16317d6ea8398223f0be807d44d4e37f816c0284d82a53c63969a26c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/test/2026-11-19_0335_final-qualification-gen6-claude.md",
+      "bytes": 3459,
+      "sha256": "0d57c2bfb40e7a58b1b42925461033d90bd15fcd302515b544ba53ee370c245a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/test/2026-11-19_0416_final-qualification-gen7-claude.md",
+      "bytes": 4566,
+      "sha256": "3f0f59625121ecaed615a4682f691e3f0c20bdb1ccf6db1a1d1782b84719ae57",
+      "retention": "git"
+    },
+    {
+      "file": "docs/agents/test/2026-11-19_0518_final-qualification-gen8-claude.md",
+      "bytes": 2875,
+      "sha256": "75aedb2ef653a29d9675f8188e15a65764b0e56d4edd5cd1500591885d5e0033",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/FINAL_REPORT.md",
+      "bytes": 20075,
+      "sha256": "5fd0f12227bcde454d26a7f7e8b3926e209d098a45e1e17d894f505762b14010",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_critical_wire_identity.json",
+      "bytes": 6035,
+      "sha256": "e6e0c4a959bc4c850e3573f63c6eee9893d4d18941e16e9b8ee0a30f97bf1cdc",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/RECOVERY_AND_FINDINGS.md",
+      "bytes": 4394,
+      "sha256": "2691280520c612f5be63707ebca16a219c14f8dc012b3beea0c976189e76ab19",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1.png",
+      "bytes": 205401,
+      "sha256": "f2a380a8739dc0e19805aae9d046ed23f4e2ff7ed293db0e3fddcd07febebdba",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_admissions.json",
+      "bytes": 60289,
+      "sha256": "1f3015c98152dff00d938993b41bb2e7fb62e5624af8264bc76d58e72f62b5f4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_execution.json",
+      "bytes": 71572,
+      "sha256": "b86a66aca027af3a8094fd698b7a2abc9520060a83440b06183bdc941deacd5f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_floor_same_grasp.json",
+      "bytes": 1889657,
+      "sha256": "e80b45aaef0edd138dcbe7d8429d58edf9263ab99fbbf9bbcdfe2bd562e20390",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_native_events.json",
+      "bytes": 61390,
+      "sha256": "af3763df9fa944dfdc0bcf06a6656f582ca47350562db45bc3a26307399c8f92",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_surface.json",
+      "bytes": 449936,
+      "sha256": "9176e56d41da3095eec5572cab718c37ce8dbfcf964a84abbc3673ef721593a9",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_trace.json",
+      "bytes": 329030,
+      "sha256": "ed7a8febb2cb8920d94922a8121452aeb509551f67742452c32552600dc4ef45",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box1_volume.npz",
+      "bytes": 2263,
+      "sha256": "d060cec537d5fec50bd7c22b0641086779e9180688c7e61e2b496a8390eb173a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2.png",
+      "bytes": 216810,
+      "sha256": "b6aa95e83e4dd78d6a839c570929ae385b33a50f714663b0bd5031af602af08a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_admissions.json",
+      "bytes": 81372,
+      "sha256": "67cf9530a714ae32828731699d7fb439d363e0cd08971ba87f6058a0ecb31868",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_execution.json",
+      "bytes": 75613,
+      "sha256": "c0bf0e219807636a6549202fc8362415b2748bee5638021c6414920ffb608915",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_floor_same_grasp.json",
+      "bytes": 732182,
+      "sha256": "530edd3f8ec470c950952b714882337fc8d9f11bc4605b06faa56eaae97a5b2e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_native_events.json",
+      "bytes": 40938,
+      "sha256": "edd18309deba17d5f71e4fd8aab39ffca81a6d8add54d0e58fbbecc2cc3328a2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_surface.json",
+      "bytes": 449848,
+      "sha256": "a5eea3dd13f841651e012e09cc4903c2116f9438c56bbe87dfedea30647ad4b5",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_trace.json",
+      "bytes": 228330,
+      "sha256": "c66f8819bcb44bcfc3412007cf814b428b7395149c992d0b7f9f3d495efaa5ef",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box2_volume.npz",
+      "bytes": 2619,
+      "sha256": "a8652246395e9963b2c866d7a465002ebf2243bc7342c00eb6aea739027fde10",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3.png",
+      "bytes": 221653,
+      "sha256": "5d80912fe8a6affd892c4bcb0bc20ec04cf9b003d39c89f3a0183c165bad467b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_admissions.json",
+      "bytes": 53131,
+      "sha256": "d4c4ea2ddd02e35fff4de3041146a6222cb5baec8cf994776d077df1752f6fe2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_execution.json",
+      "bytes": 139351,
+      "sha256": "4d5245179b0e501b064c4f4099f0458fb0cac26bbb2e649b2863e2a39bbbbe7f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_floor_same_grasp.json",
+      "bytes": 155392,
+      "sha256": "1033a5b9766e7330a7ac2a99f93812f995be60e6d1c19e6d40f74ae64803db3f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_native_events.json",
+      "bytes": 64949,
+      "sha256": "2be40ebd5ccd0fe66c8812bb4fb0dc666dc08aa9bcf5cb8bfcc8d00c50d04842",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_surface.json",
+      "bytes": 449748,
+      "sha256": "474f2a50f76748533a28fc9da8fd6046906a1d836c416cd392cfe6d909d36c0c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_trace.json",
+      "bytes": 116202,
+      "sha256": "c04d662780fbcef31b8c0e2c2244ba5e75fb88ab19c9680fa800c0c0499658ef",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/box3_volume.npz",
+      "bytes": 2922,
+      "sha256": "339762d8f9c62f1907d3e4918d2cd85b0a5b583b73b8313ac68684a1edaff220",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/carry_paths.png",
+      "bytes": 250424,
+      "sha256": "20f8b65411ccce9f6f8e65769b7a3e92b83b2458c8d4e053d3a7a0debdb7804e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/replay_dependencies.json",
+      "bytes": 52525,
+      "sha256": "344aaa4065088d236024b89bc46d158035fe6fec281e4f0f5972cb0c7e16b83e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/retained_candidates/box1_candidates.json.gz",
+      "bytes": 175347,
+      "sha256": "93b7761ae2d82c064fb9e3466b9c8a001458a579159cae246165347f38d1f970",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/retained_candidates/box2_candidates.json.gz",
+      "bytes": 164757,
+      "sha256": "0434e7905bc32ab89e212ecb75500ffa8e8ee56e3892a26cb17a2d465f0f970e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/retained_candidates/box3_candidates.json.gz",
+      "bytes": 159889,
+      "sha256": "142fbaaf50d0d0c322da326ad3ef44952d5a118deafa6b03a0ed9c29b5141442",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/retained_candidates/manifest.json",
+      "bytes": 980,
+      "sha256": "3197ef5b449bcb23ddcccd72617f51d82f1eec886895abb4efc79b11737cf0d4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/source_binding.json",
+      "bytes": 774901,
+      "sha256": "a22b11197860fbb80eaa36526d75780eff070386265773859d39ae2fcdc3c592",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/statistics.json",
+      "bytes": 340433,
+      "sha256": "ae94b6bd2a9dfbc0fb81455674337c371a9117433ff19edeed49e08620f55600",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_packing/wall_timeline.png",
+      "bytes": 106604,
+      "sha256": "abae37f57673c50f82b6e54928e17098da631acea11c6cc164a35e9f3017b0b3",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_replay_identity.json",
+      "bytes": 723,
+      "sha256": "27a98a2a71da1caa809b9d1d4430dc9668dc6efb2db29faec61211ad2b16db30",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_recovered_build_sources.json",
+      "bytes": 852932,
+      "sha256": "b1f9d4d8fedbde47c8fcdfda85f59ab04041a74024586350417ae8a9285ac052",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_replay_wire_identity.json",
+      "bytes": 10537,
+      "sha256": "5a9d3394103cdd2a58a9d6e67c6e811474b98b8840cb3b816e441cd48b601c51",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/canonical_timing_rejudgment.json",
+      "bytes": 326494,
+      "sha256": "6bd13d545cf27e31fa7a53a1927bdafdf8bac9e5a403ee1e2e04f11986f61250",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/PROGRESS.md",
+      "bytes": 7165,
+      "sha256": "0b31951e06a69c890fa72004d075d08e9ea57e733eeb254709fa1a09851b8360",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/REPORT.md",
+      "bytes": 12015,
+      "sha256": "db79b0078fa0027c3d115decc4c090d4d821fd3f2361a830e14560018708efac",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/REVIEW_NOTES.md",
+      "bytes": 4519,
+      "sha256": "cc26a84758720c8f5d9c4a09fbde54d66ed55bb72bc3293ce762a123c347c9c7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/STOP_CAPACITY.md",
+      "bytes": 1111,
+      "sha256": "7051885a4ea2540dd47e17fcac03095899be728fed0e1fd903b67cb3fb8649d4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/call_routes.json",
+      "bytes": 172209,
+      "sha256": "46d7dc1b82e365a3d4c9fe33f58ce3baa54665341c4339e00c7a6bdb0471f4ee",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/cp1_gates.json",
+      "bytes": 913,
+      "sha256": "34c9d0fb1f3893304ce9a6a1b12b31a8c1352e199a319e910da6027c3938757b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/cp4_gates.json",
+      "bytes": 932,
+      "sha256": "853fee79c670b8a0a8fb88ecf56dd3aaf26b899203e372a0c1cf83375fecbaa7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/cp5_gates.json",
+      "bytes": 1036,
+      "sha256": "5ea3cde564f7188b4e1fc0838e852a9111f99327c9f487035741ef91eb41f871",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/cp6_gates.json",
+      "bytes": 1155,
+      "sha256": "96aa2982e06ec8cc369dd5654a92c44df0a3071018b55c3313210666c9c557fa",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/evaluator_stop_enforcement.json",
+      "bytes": 656,
+      "sha256": "6d953491284e51294803804c3896f10ecbc98b054f2c2141f94fc2a25212e353",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/install.json",
+      "bytes": 74523,
+      "sha256": "b616b879bbd0d03892c1bc97e9977653cae51fed26619cd0cf4de5aa8632b012",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/root_live_box1_snapshot.json",
+      "bytes": 111056,
+      "sha256": "79e2d2cda658294dcf77c49f7c52a2b2487fcd61f70fddc8f1ac9f929e117eeb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/root_monitor_wakeup.json",
+      "bytes": 406,
+      "sha256": "ff2cc98f44114a6289b8056c7c8f582c310c363a4c2856019d5a6416c023bc8d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/root_monitor_wakeup_after_stop.json",
+      "bytes": 181,
+      "sha256": "83599e564a7e61502b49e8e2819d7a43e79dcc8b46038bffa795ab0d3e10c997",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/root_three_box_timing_analysis.json",
+      "bytes": 6190,
+      "sha256": "d80b0ddba8065ae8beef9ba15a0b2156eacebe518baeb711fefa58bca217529e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/summary.json",
+      "bytes": 5267,
+      "sha256": "ced685e0e3a2e3be3b9cc31a4f6bc1393fdc2c1d9b99642f855b57f8b1cc40ed",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/three-box/driver/manifest.json",
+      "bytes": 84008,
+      "sha256": "2a4a9513bf99a94b6b0714a406f0b09b14cbf906fb2a4a81039b09d0bb4c2c52",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/three-box/manifest.json",
+      "bytes": 20768,
+      "sha256": "48cf9c26bb49e1fc3fed074d60b822e72566d1b77760cdd20f5be5b7c83f3547",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g5/timing-three-box.json",
+      "bytes": 5473861,
+      "sha256": "e5c6c655d7d94fe1f23d894d5f802c0936f10c4f33ba8a85af9d948ea08ea642",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP0.md",
+      "bytes": 1440,
+      "sha256": "e5265f0862644ae81ad8663f8276a0833c9f3ff73ab005aceefdd9a8d443fc42",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP1.md",
+      "bytes": 1320,
+      "sha256": "414138987753838b3f402645f425fc013778e06f0239d44ea9f93ca4c3d71dac",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP2.md",
+      "bytes": 1433,
+      "sha256": "e689055990ab1e6e414e406efc1e395757a1f0c7c478b2fa9c3692b934459b63",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP3.md",
+      "bytes": 1213,
+      "sha256": "acc228184b7835b6c48effdd22fcfd4393e0ab6701a11fee4f2dd6d6a47389fa",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP4.md",
+      "bytes": 1241,
+      "sha256": "f81c174886e66f89cbc943fd9f3d2c4ef1a16d383e8b13a82fd9ed08ab1249da",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP5.md",
+      "bytes": 1828,
+      "sha256": "f3acaf5247ab6061b279b050bed0276652aadcd455a802165a08b65f8d6c1018",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/CP6.md",
+      "bytes": 2613,
+      "sha256": "df86ab99100a26a4b7587764d44311ea48fa44b5962f846a1e227ebd9ec5fe4c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/REPORT.md",
+      "bytes": 9255,
+      "sha256": "790d8ef4710e5a093aa41fbb0d47450f964ac79559d2760b2849b5b5f4193ec3",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/STOP_ACK.md",
+      "bytes": 2264,
+      "sha256": "90a9bb896df738b99bb6ef6e03114c253af5dcd18edd65f551ca40674b781555",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/artifact_inventory.json",
+      "bytes": 3348620,
+      "sha256": "8faf6fc469de470c4efdbacc6fc9df4f9ba87eae14a2abb29494035900ff6045",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/call_routes.json",
+      "bytes": 172209,
+      "sha256": "931a847ab1702b8d0d4cb53fa4fc176f641d12fa8afb3552e5ce4914f4d4b422",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0-RESULT.md",
+      "bytes": 2043,
+      "sha256": "d7c25212402adeb4ca70fbb30983e754c8d6307e7ab4763f93a8b0e166052c98",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/driver/manifest.json",
+      "bytes": 84571,
+      "sha256": "88d1819636890cfff9d798bf1d4f5d7a41d59cf2a5de090ccabd43f4e77fca9b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/manifest.json",
+      "bytes": 23996,
+      "sha256": "dd5869c750a20d02568e5c8fd1f043fb8dd36b93831fc500ccfe56eda749752c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/reference_audit.json",
+      "bytes": 2326,
+      "sha256": "d677d17a9e47b32230cfe16f5ee63b028a64d36109ba5085f80434f0a8782e29",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1-RESULT.md",
+      "bytes": 2200,
+      "sha256": "90b1c40c42fbcd328c5c77ae665109044ede6b656e60f74b7292f67f3764342a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/driver/manifest.json",
+      "bytes": 25478,
+      "sha256": "6eaae7a5331f978b25a151319391945e50090dbb36eca728c6da535147904726",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/manifest.json",
+      "bytes": 19725,
+      "sha256": "1703b20389797464bc6c66071ffca9d69b821b8255dd3331c1c267411fd19725",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-1/reference_audit.json",
+      "bytes": 311,
+      "sha256": "d7ece804a8f61748333aea71b3fdba4356549e3e6bd0ce4d3ae12b9201d83899",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2-STOP-ACK.md",
+      "bytes": 1534,
+      "sha256": "99149ba215f5eebb4a5e8af3f6818c6455eacb5f72dac723685b58a38881f2ba",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2/driver/manifest.json",
+      "bytes": 13190,
+      "sha256": "ae037ca67b9de32a8a2e9a4b404ea8de78a3c8de400807319cf5615b1b84ae93",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2/engineering_stop.json",
+      "bytes": 30502,
+      "sha256": "a47dc70fd94d3252586fb53fc3cba71afe423dc310a16045e22d6d62acdf937c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2/manifest.json",
+      "bytes": 15524,
+      "sha256": "5611b6c8ad896b03a80e96b67a3a9d3e1fcdc14593086caf77cc043bf4946766",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2/reference_audit.json",
+      "bytes": 360,
+      "sha256": "b38ad9d4ca42e055552dbe9144e849013820490c504d7e2a602a70765ffa1895",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/capacity-2/root_cleanup_timeline_correction.json",
+      "bytes": 770,
+      "sha256": "b801d65a72407e970b72d4c2386ef519cefa4530a0866b89c38b132ff458e87c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/cp0_inputs.json",
+      "bytes": 324638,
+      "sha256": "159b7cb8f8e9cdfc8b494d79d8e6a6a71e62c9d316c119aaaa9f6ddc94212e38",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/cp2_stability.json",
+      "bytes": 127,
+      "sha256": "f2e0c10d1b4a9ae652a0e6be9970f1b597df17edc558013078a47d167a11135c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/cp3_native_identity_partial.json",
+      "bytes": 1100,
+      "sha256": "3f9674d8b9ae163758ab1ac9e037372b08941e6a6796c191e1d70824ab3f4be0",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/cp3_native_reuse.json",
+      "bytes": 1970,
+      "sha256": "e47d95fc7d493b20eae5698cb9e368a643403c8822d1a1405965ab428cdfcd7a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/cp3_shared_libs.json",
+      "bytes": 548,
+      "sha256": "f6139a6d925e2a874a9f9ce445a4e87ac79e1069d095f5834fa4536faa4cbfca",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/final_artifact_audit.json",
+      "bytes": 403,
+      "sha256": "cac8c3534527067c2c3b892edab76a313dfc0089f82dbc2b081f267c5278ea0d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/install.json",
+      "bytes": 74523,
+      "sha256": "b616b879bbd0d03892c1bc97e9977653cae51fed26619cd0cf4de5aa8632b012",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/per-box-records.json",
+      "bytes": 1411,
+      "sha256": "d097358ebbbac18001220e5aa0087b545da5dba0e63be2ebe0443338b9f1e68e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/retired_idl12.json",
+      "bytes": 1196,
+      "sha256": "d4e4d5f30837a793b569609c444ad17f015aa2b6655c9f53ed38c01009708ca9",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/summary.json",
+      "bytes": 3548,
+      "sha256": "b11ab580f96cda9a161b13cb3e77517777da751374570a343fbecf389d44be93",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/three-box/driver/manifest.json",
+      "bytes": 84021,
+      "sha256": "9097b9c1703db640380e84919c63a7557f0bef0f94eb736d40cf754891be9897",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/three-box/manifest.json",
+      "bytes": 23735,
+      "sha256": "33072cfa6e12583eaefff8518cb307cc8cc4b0586b0c6f3783a67bd1b14b0190",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/three-box/reference_audit.json",
+      "bytes": 2094,
+      "sha256": "e907726f70d2d389a68a06c5e36d2caab1a146ab05c9ce27e1aab6b8bccb4ceb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/timing-capacity-0.json",
+      "bytes": 5076480,
+      "sha256": "a40affbdf154cf0d2d403f8bdba9843919afc57ccb11865c31af3e63437e8b4b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/timing-capacity-1.json",
+      "bytes": 1956266,
+      "sha256": "14783ad1eaf760cb22e6ef6435ffef018a790eefaa2d412d832a46f3d077d087",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6/timing-three-box.json",
+      "bytes": 6267739,
+      "sha256": "1d2b270ea4d2c902848c12c96c29560534e685c8bd3929b34a7ad6a312cf65a5",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g6_cli.jsonl",
+      "bytes": 6166496,
+      "sha256": "5684db1600c92c71f2632e82b4f701455e57921527a26d42d1e7dff637ac55bc",
+      "retention": "durable_local_raw"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/REPORT.md",
+      "bytes": 13498,
+      "sha256": "ad670487b7310476ab34bb75dded82210daa7560f7e63ec6e5cbda16aa37fbf7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/STOP_ACK.md",
+      "bytes": 2573,
+      "sha256": "0b2a4938791b4ab24931c89903a613b4897c6840ae959c808b0bc2145de09f3a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/artifact_inventory.json",
+      "bytes": 509762,
+      "sha256": "0200de561a3f49c65cf277272ca3f994c5a5b416f4f278dcd8b7a0bce6357cf2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/campaign.json",
+      "bytes": 405989,
+      "sha256": "aa5b189838effeef65da9da056e8bd61fa34f882f0dc9a3b0e686626d04a25aa",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/driver/manifest.json",
+      "bytes": 50563,
+      "sha256": "9b68c70a9f22c712e3ca3ce13156e461ce8455cee5c7f02865d3ce011e489adb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/manifest.json",
+      "bytes": 20494,
+      "sha256": "11cd701f6a36dad5701de3fb7e420a51fb926d31f66bab05ad00e6453cf7a283",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2/reference_audit.json",
+      "bytes": 1081,
+      "sha256": "f50cf7a2c4cd52d83dc5b62be9c746ab51bbde5496ca798e501cd3ab24c1c0c1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/control.json",
+      "bytes": 66,
+      "sha256": "e7873414a6780e3157f8a8dea2b26b8da34c33c957282c031d3ddccaf2af5c23",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/owner_result.json",
+      "bytes": 1894,
+      "sha256": "26f43d351a85f431902cecaeee0c542f6a0ea67a7ee2a1b46c411cce0ba9da55",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/prelaunch_identity.json",
+      "bytes": 133,
+      "sha256": "533036786c13c3b405aad129fdb0eb756f6082a5df7d52c35b43fe6243960147",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/root_final_identity.json",
+      "bytes": 182,
+      "sha256": "b30ebb9959241a3552aafdcadd5df60ca0d9eeced3264348c75c223f0310c4b8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/summary.json",
+      "bytes": 7243,
+      "sha256": "766c1c83ca5944e01009f29871d5970358fa67454d86d020a245dfcf4253a19b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7/timing-capacity-2.json",
+      "bytes": 2163098,
+      "sha256": "54435e89e9c040a399977c408a49d3351d1c6c7f154ce6b10341da321efaf756",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7_cli.jsonl",
+      "bytes": 4672777,
+      "sha256": "64b06f912d46e4af11f1bb6c0b85ed7481008a37b91b4e5e20d8f3594a4f7830",
+      "retention": "durable_local_raw"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7_dispatch.json",
+      "bytes": 482,
+      "sha256": "b921d3dcc48813757a319a28169d9137abd2f8c7bf0e7b000eaefe4314ab2964",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g7_prompt.txt",
+      "bytes": 3489,
+      "sha256": "1aa61f3c1506fd20cbb1cf6d7a2c8515e8dfe9efd050f03ad835cc3f9d1629c4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/REPORT.md",
+      "bytes": 10575,
+      "sha256": "d6535dde202e563dfd8f7e7a6d7f593f7b557b1dacdc30a69028af7ff9c95b6c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/STOP_ACK.md",
+      "bytes": 2639,
+      "sha256": "bb12f07e2cb40fce3532bb723596e44308ea3d815b8149a75aba45c1e85e8c9f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/artifact_inventory.json",
+      "bytes": 2555537,
+      "sha256": "d2b0b6b1d04af93cd2300f3c4ad6bc73dc6e27bc86703fdb0e13b2b229625cb6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/campaign.json",
+      "bytes": 409044,
+      "sha256": "18237f8a20ceb481e44188bce2cf0db44dbc93fc8ad7ab8b803e9d5271a2b9a8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0/driver/manifest.json",
+      "bytes": 85415,
+      "sha256": "12a3ae899d10389be53ea4c9c3526992aa29d46e3748738f400d8a6435753f7e",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0/failure_window.json",
+      "bytes": 2487,
+      "sha256": "b60804f63759499c0af885b1abf5cbb77ff2ad5dd821e397b658fa780c549710",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0/manifest.json",
+      "bytes": 27356,
+      "sha256": "3aeda63d1fdd1f79c863c68edf1eb2bd2d5d9ac02dd876e8a859c9f8aa7c4ca6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0/reference_audit.json",
+      "bytes": 2501,
+      "sha256": "2d60462fbd3042c69f9e2d646f98a815327c433365cb0da45fb08bf809d7e1e9",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1/driver/manifest.json",
+      "bytes": 25482,
+      "sha256": "b00523ddb8d65786c6bb94cee62a229cdd780caa2f53d0f98bd7f78d53a4c47a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1/failure_window.json",
+      "bytes": 2487,
+      "sha256": "ef880f91069a63f287e220bc87c7013216e51e61685f7cdd8288918162e7307b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1/manifest.json",
+      "bytes": 23162,
+      "sha256": "f38a499459536fce8b1655a147a6fe0b601f53a32631a995c3fa2967c203ca48",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1/reference_audit.json",
+      "bytes": 494,
+      "sha256": "4c93c0a1cc383b8ee38c191b0caa7235f14b39cc76f47a9c46c2025b1b2a13e3",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2/driver/manifest.json",
+      "bytes": 85413,
+      "sha256": "e083b341728c3fcedee2618a3f723bd2f23f3bf16525ffd241114f4d8f40fe44",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2/failure_window.json",
+      "bytes": 2494,
+      "sha256": "ef0a514a1424efe089b8c9cdad1e99cad80cbe05d9cbacc0b33fa5a04ea44873",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2/manifest.json",
+      "bytes": 27980,
+      "sha256": "2bad472a504feadc85451d6b57f65fac70c36640bf67d9044975bc105a47e380",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2/reference_audit.json",
+      "bytes": 2951,
+      "sha256": "66107254bc91ed55f5653d4b5fe9a8b183f374e6fb7183b0514a7ab23905e84f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/control.json",
+      "bytes": 66,
+      "sha256": "f56dad2e9e4ac4943b6f33f5a2ea11919227cd4b598e709bd4fa10651fe6ae96",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/owner_result.json",
+      "bytes": 4875,
+      "sha256": "06f5286392d634abc3507569ab11e2e64a5b0c551f668159ee4069bb581218b9",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/prelaunch_identity.json",
+      "bytes": 114,
+      "sha256": "55709c174ea0a553107a5fe4bc7ca264b25936418253bb1be63442865c389d72",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/storage_preflight.json",
+      "bytes": 159,
+      "sha256": "118514466b7f8b3668fda7c85b6eca81b57a421b4468f58b6b3d53c9986b80f7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/summary.json",
+      "bytes": 6548,
+      "sha256": "4c3a169416ebc4c629e5e6e2c0f994ef95c27505efa03fec5a05cf04aa24d7f3",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/timing-capacity-0.json",
+      "bytes": 5444119,
+      "sha256": "bb93a4bdee6d271f542a84911d8af8c135e23450cf3994939872ab562b92acd7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/timing-capacity-1.json",
+      "bytes": 2380169,
+      "sha256": "3821776258261d24ee30b3fab1422358c024de7b9755fc3f4603e563dc636a32",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8/timing-capacity-2.json",
+      "bytes": 6014164,
+      "sha256": "e4a1e0eef98b1fe363275e8b2429e8a2133c86e62bd31616267f1f287c1704e4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8_cli.jsonl",
+      "bytes": 2669916,
+      "sha256": "c4d33f933c9cefbd9d9f746bea8e6e3cf5734fc52b53398c06930b45748e9e7c",
+      "retention": "durable_local_raw"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8_dispatch.json",
+      "bytes": 459,
+      "sha256": "0b1694b00b3442505f60be244e7f642029d24f73acba88dc91d72587a1e6167d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/claude_g8_prompt.txt",
+      "bytes": 3818,
+      "sha256": "2c9c9e5ba900abcf659a412aab7fd8c8589d57199703fcb2f62f9701f4ebae4b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/2026-11-19_0210_final-qualification-claude-g5.md",
+      "bytes": 3557,
+      "sha256": "8fff25310ecac8bb4e6eaa03623c60302b8d3ed471afe619e5ff2a8a828919be",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/2026-11-19_0335_final-qualification-gen6-claude.md",
+      "bytes": 3196,
+      "sha256": "6e338f1cc47d523d11e315239309fbd64ba33d6d08f96e8c7877778174924def",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/2026-11-19_0416_final-qualification-gen7-claude.md",
+      "bytes": 4120,
+      "sha256": "ca09316022594d0dd4af50e27ffd06e93cff7303125a290cdce91827930a676f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/2026-11-19_0518_final-qualification-gen8-claude.md",
+      "bytes": 2371,
+      "sha256": "646e524f276cf84d53047f1a35913d63920480acb9a090aedadcad27ff4128a1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/after.json",
+      "bytes": 71,
+      "sha256": "0bdb9e1ad66f5b32f1f6228678c1137b264dab2c15da72bb1990a53d6e88f25a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/after.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/before.json",
+      "bytes": 953,
+      "sha256": "30c422288b958af36718c264af0c8b3f24c4d0248432c63780009607980e4b09",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/before.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/gen6_thread_before_final_supersede.md",
+      "bytes": 10698,
+      "sha256": "1521f0d90d7bbeb0062f271c262117534562d532695d148232aa568303abef07",
+      "retention": "durable_local_raw; lossless gzip committed"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/gen6_thread_before_final_supersede.md.gz",
+      "sha256": "28011de3d425269b52d8b88af8ab4d64d478300c0e9f9d12314966d7a934f772",
+      "bytes": 4487,
+      "retention": "git_lossless_archive"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/mailbox_cleanup.json",
+      "bytes": 1747,
+      "sha256": "72d9ec5581014722bf453553eb8f15bbdc1375f2a10bf7cd400b050c32375943",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/role_normalization/summary.json",
+      "bytes": 1553,
+      "sha256": "21f0d5da359eb57d7927836e1910e471c0e9b2108aebba2c5890b2ce8d131778",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/analyze_case.py",
+      "bytes": 2698,
+      "sha256": "5e057fd9f7702a5475085981988ce8998c41a758d79d4f368992535d3278e2d0",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/final_checks.json",
+      "bytes": 1331,
+      "sha256": "3084a63a4697c79da488d518f790aaf87923edfbdd70d1d0e85b16955f19431d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/final_frozen_identity.json",
+      "bytes": 124,
+      "sha256": "5ab5c3d806176527f5cb2007bf667ec206e5ee85b4f5b5ca3cc86aa5e553238b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/final_install.json",
+      "bytes": 74523,
+      "sha256": "b616b879bbd0d03892c1bc97e9977653cae51fed26619cd0cf4de5aa8632b012",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/final_teardown.json",
+      "bytes": 159,
+      "sha256": "8db07eb681d6b89ad2e135023ab3eea3b36b7735504d43388af1d10fa2d50782",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/inspect_native_input.py",
+      "bytes": 618,
+      "sha256": "48e05e82402f4fd9a7161e7ca45be29f0e5142f49303ae4c796d0a431cdcb013",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/integrate.py",
+      "bytes": 4968,
+      "sha256": "af3ba29eb7a9671ba891da5db1a3d0707314378dc261e78c78241d591c2bf3ac",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/integration.json",
+      "bytes": 46474,
+      "sha256": "5caea50bb63d9a31114504d26fe1ca88ed571fbfe201061edfccdbbd26cc4565",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/integration_attempt02_failure.txt",
+      "bytes": 286,
+      "sha256": "bd89d8b3a03c66164407cf54dca8a5c7515c20eaf32dbc1b975093611b2ea2ab",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/layout_review_commands.json",
+      "bytes": 2633,
+      "sha256": "c7ac83c9550d03e0bb618e1d7f95f17f4cf909dc4628974b038065a73de99144",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/motion_commands.json",
+      "bytes": 559,
+      "sha256": "110689ea2532869e30593bd86cf8881ac5945d40d3b38bc7012316360139e419",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/profile_scene_copy.py",
+      "bytes": 2940,
+      "sha256": "b2733311e21b728fbd23265b5853e046c140084d82d12781f532a51734bdf346",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/profile_scene_copy_attempt01.failure.txt",
+      "bytes": 210,
+      "sha256": "153bb9c9db64d5928137d0311f0610b80cd9bbacff4300a943d8fbe2fe61b0b5",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/profile_scene_copy_attempt01.py",
+      "bytes": 2618,
+      "sha256": "90e2a0c7e7910f39fa0d5c0daab6a3ce479bf5f3d868b3f57b4968dc76c362d4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/render_layout.py",
+      "bytes": 1634,
+      "sha256": "860a82dc2564cd6207b5665bc227cd505c58c5193ebfe1f00bbd6ba78abd1820",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_copy_profile/profile.pstats",
+      "bytes": 20967,
+      "sha256": "d24e9ca32c336ee980574cb680095cad9020070bd87e7b13335c877bb3e69b61",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_copy_profile/profile.txt",
+      "bytes": 2886,
+      "sha256": "dc9ed041271aea43e413b4785c24e81d36d9239cfd1c425b1750185dabd3bc73",
+      "retention": "durable_local_raw; lossless gzip committed"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_copy_profile/profile.txt.gz",
+      "sha256": "38b9d08caf32f15cb968bc14c64a6d33e04242ddf2e089299c3f08c1e22b8924",
+      "bytes": 845,
+      "retention": "git_lossless_archive"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_copy_profile/summary.json",
+      "bytes": 1896,
+      "sha256": "a83ef0b1bd9a580a21a4e0c3f9ace2b14089a50fa5a3e47cb496286845dbc0b7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_history_0.txt",
+      "bytes": 490,
+      "sha256": "c6495fbc1275ea1a2fa36ee3404b86a44ce6cb88f43270b404309eb35e408e10",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_history_1.txt",
+      "bytes": 137,
+      "sha256": "01e21e68e6d8f779bf2dc44fa0566fce22b1f7ebe66c3c490b542dcc0dd00d31",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_history_2.txt",
+      "bytes": 8845,
+      "sha256": "cf1b364eba81f6cf72466f163313f44e00c1138bb123820c4894663ee98b99cb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/scene_history_commands.json",
+      "bytes": 674,
+      "sha256": "028b86296dfc27c996b81c2c97ce56e43da532d632e82a4da79833b856a2acd2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/commands.json",
+      "bytes": 1806,
+      "sha256": "a73c98f9d6a3bfbf686b5bb5b5eb805158f737e7e322619ae0beffedb0e4d4a5",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.json",
+      "bytes": 8458,
+      "sha256": "508ee999aca9d730c862db65512c5f521b25cef50e576bf9df273ccf099949de",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.png",
+      "bytes": 88290,
+      "sha256": "574500054d74a6b1e3c535930163cee8b60e539ddb841eb0a30e21109440242b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout_render.log",
+      "bytes": 377,
+      "sha256": "df0cfc13f95e97e39febd4442a8e9690cb737a42c9782b30fecce201d9c34839",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout_review.png",
+      "bytes": 89253,
+      "sha256": "d599e9d38b404e6d4b6f40bf14541f41f8b36c550f7cbe998124e3c417f82d4d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/motion.json",
+      "bytes": 83893,
+      "sha256": "95c0415a83441ed8fb388b3300b69c5f4a28008e30cbabe6aa33b6438f6e5c52",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence.log",
+      "bytes": 649,
+      "sha256": "8c8c67b4dbc2fdeb0a019a90d33a65c58a1e9ed4a95b056c6675306c71b4a64d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box1_admissions.json",
+      "bytes": 26332,
+      "sha256": "81df138c47fbfac8283a318ba7185b408fb6308b033095e0e3879455af08cd21",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box1_trace.json",
+      "bytes": 340921,
+      "sha256": "fcfb59bd8be6650a50db96a7ab3d45705cf81107a434b1043da579d547fcb3fb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box2_admissions.json",
+      "bytes": 35554,
+      "sha256": "b903ef101469fbfd64197cba1cfb425677a6efb7f8d602b09193b316d0096cdd",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box2_trace.json",
+      "bytes": 245110,
+      "sha256": "a8c612694b412e3ee553baad6311c2d74b35dea28f0a9c3965566325e4ebd1ce",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box3_admissions.json",
+      "bytes": 202863,
+      "sha256": "6a5789c91bf80e096f531f194b3c94194fe9cc54d95c86732f05565c327a50d4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/box3_trace.json",
+      "bytes": 561597,
+      "sha256": "954aa7452d11f3bdf736c98d9be8eed6e780e6a101d69f542a5e634aa8c19197",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence/ledger.json",
+      "bytes": 30050,
+      "sha256": "dac54ead1ff315760197ec62aa2ce8b5911e8933435fbf3abb76a8bd64cc6947",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/summary.json",
+      "bytes": 12723,
+      "sha256": "1e284e9c3b651450d596b5d93295242b014e36e1adc028201d19a3d8de8c3bd2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/commands.json",
+      "bytes": 2371,
+      "sha256": "dc4cc9ccfd2ee1cf37191c3ac8210bda79c7ec1ffcad9863a69598b27f0b7f8a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/layout.json",
+      "bytes": 2329,
+      "sha256": "7f990029be8caa4d8f1c62adda3df7d1a0ef86c730326780d027888bc19477b7",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/layout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/layout.png",
+      "bytes": 72244,
+      "sha256": "0ff21eff73583410ddd2400a98c49cc73ad55ada0de74a738645807a0e97c52d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/layout_render.log",
+      "bytes": 377,
+      "sha256": "df0cfc13f95e97e39febd4442a8e9690cb737a42c9782b30fecce201d9c34839",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/layout_review.png",
+      "bytes": 74285,
+      "sha256": "c4108d7402b23dfd082beac3e8c274d8ea9a12c29395afc0922315f66f515705",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/motion.json",
+      "bytes": 1975,
+      "sha256": "b4b9830be6679bdb101b93d2bc3ee1b27fd359fac8b7850a87b000f2aeff31c8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/motion.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/sequence.log",
+      "bytes": 290,
+      "sha256": "4d4abbe218a157a0d4fc26395a8401e690f62a2665e2b5ab2a6fdc0a477fe67b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/sequence/box1_admissions.json",
+      "bytes": 123672,
+      "sha256": "92439f05dde511e4d48597f406eb5adfc56a707f32e6158b4e74208d8fd334ec",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/sequence/box1_trace.json",
+      "bytes": 2463035,
+      "sha256": "5bb15fd58ffc125812912334b4ec3578fc72d67299265bc3940165892ba33dfd",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/sequence/ledger.json",
+      "bytes": 201060,
+      "sha256": "9c91ce251b3cdc83306f0818eefdeec1ef00adb47a0dfa74cb253b63242f31ec",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed1/summary.json",
+      "bytes": 6057,
+      "sha256": "334e2dd5ef537c6a01be93fd784816b34037b50e513e6fa6d46a831ee00ccd8a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/commands.json",
+      "bytes": 2371,
+      "sha256": "4543fef870bb070674c420f22f279e8658a8a062f5d4a5ac759b5d561faadfc8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/layout.json",
+      "bytes": 8546,
+      "sha256": "1dd6432e400ae5f962d7e25c6a8058a040698fbe509e7bbbea61e715384e5218",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/layout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/layout.png",
+      "bytes": 92129,
+      "sha256": "0dc88f789754e9a72125e0d21bd89f62b67715afd1b06663d599fde7bb63faff",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/layout_render.log",
+      "bytes": 377,
+      "sha256": "df0cfc13f95e97e39febd4442a8e9690cb737a42c9782b30fecce201d9c34839",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/layout_review.png",
+      "bytes": 92357,
+      "sha256": "f4bd7f58fa345725a7108876a31d715c4c498d8662a87e6fe9cb6d3e0f160fa2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/motion.json",
+      "bytes": 83989,
+      "sha256": "c84c9400459566d3b7eb480cfa67bcda329494456e4cbd0a28d1791c48ae39d5",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/motion.log",
+      "bytes": 130,
+      "sha256": "2b5137e58762a646563e8077718cd8dc40ed77c7cd3e0e94083a44785182a0e8",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence.log",
+      "bytes": 633,
+      "sha256": "afe6cec24afc49444e02b24f9bf53312579ac2191f1e36dd10c9275f7f5722a2",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box1_admissions.json",
+      "bytes": 26197,
+      "sha256": "398b125760e46ba4bc96b64512eab72e2c662c3923c50b605f13d7c01a97ef06",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box1_trace.json",
+      "bytes": 344858,
+      "sha256": "b5249d4b57c4c1b007be51c45fb9dec1ca66fefcaf838428c8826b12f140f047",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box2_admissions.json",
+      "bytes": 20066,
+      "sha256": "fab925a5d74b419a16809cb68009767bf4af5c46030cb340b832c2b86be5a036",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box2_trace.json",
+      "bytes": 312165,
+      "sha256": "ba9553314d59a593f41c0044bc12bf1484f7350027616641639c065236fa4cc3",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box3_admissions.json",
+      "bytes": 179722,
+      "sha256": "c796731d9c993358a19ac00c860e8cd3544c38f34be61d68315f44cb03080911",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/box3_trace.json",
+      "bytes": 554217,
+      "sha256": "f6f898099532dbc8f43dda9e81bed574e316fb0dfd9e87deb815184c5dea6524",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/sequence/ledger.json",
+      "bytes": 37968,
+      "sha256": "818496a859247c3904d13ba55bae6eb18e6dc07bdca16804f952909de64d5055",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed2/summary.json",
+      "bytes": 12498,
+      "sha256": "c318c8a1ab94ef4399c7ca23536da4bc71df9ce22a32c9e2f6bad91aa6f01486",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_g8_analysis/trace_ledger.py",
+      "bytes": 4098,
+      "sha256": "daeabc712c5f8ac3584e15d97e676bbb5d28b2f207f9b85086caf7834b3c559d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/gen5_after_box1.json",
+      "bytes": 4921,
+      "sha256": "1a90a62e96d946bb25d31fedf0d88499a14e35afd91c089dd0966931bc40c350",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/gen5_after_box2.json",
+      "bytes": 6822,
+      "sha256": "7295ba9ba9687056e2280d192ea44461aa51480cff72210c4b6e731bfdabf131",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/gen5_layout.json",
+      "bytes": 7694,
+      "sha256": "d364791e671471ea56dbb61d0ecb1b6499830fc1378e4df6fda24055db11c150",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/gen6_layout.json",
+      "bytes": 8489,
+      "sha256": "65b7855399e09be867016db68b09a563aebfc91c5b937f9410a5bdd7dd3041d6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/gen6_layout.png",
+      "bytes": 97111,
+      "sha256": "7472b180efaa9fd4501d528d4c58b201c377d1dd302c07f88c4152f5ba5692a1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/observed_layout.py",
+      "bytes": 11690,
+      "sha256": "64afbd0a3549fe6617cd0b2b88443131a7b9facbebc23dd109751e30669145d4",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/render_layout.py",
+      "bytes": 1632,
+      "sha256": "1ca8736cee961e7ce189f17c0a5c746eb82bdf9db56f9877f1f7fbf2487286dc",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/seed0_layout.json",
+      "bytes": 8453,
+      "sha256": "e8ef013fb707242660b6424beb83b8f4774c9f6e9e00fc8ad7aed80ae9f50c4b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/seed0_layout.png",
+      "bytes": 88197,
+      "sha256": "d5c90aacf184d3669133bed5edb671d8a48d084b30b59986437c1d21a7f7fccc",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/seed0_layout02.png",
+      "bytes": 88976,
+      "sha256": "b5117fc4cc26e9aa5f2da523831bb6f97b6f4e61758b627e6f3c5284f8e8a486",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/seed2_layout.json",
+      "bytes": 6070,
+      "sha256": "2b451a2a7c9a5c1d936e581da17b71427ccf98e6b4b31524dd8e6bfe3d028add",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_layout_analysis/seed2_layout.png",
+      "bytes": 81772,
+      "sha256": "6351d578f6dc81489cfb49d668f9c9d2a9e43986ba42739893849ffa64152f99",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0.log",
+      "bytes": 633,
+      "sha256": "bf74ec933a31f9ab2d8c6905f74a13dad259b6dca2c6b53b987896948e475e40",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box1_admissions.json",
+      "bytes": 26293,
+      "sha256": "517df016256ff6b329a6b7bb26ad18f1b0e61ddf76762bbc03eb989f3bea945d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box1_trace.json",
+      "bytes": 335606,
+      "sha256": "24c00d713661d999ca488eb62b4ba1bcf35958da8cbe1da476a5debeca0a7c87",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box2_admissions.json",
+      "bytes": 35780,
+      "sha256": "445952ce7f24a273d9b1712af26f79cc8f5d0f5e532564607e9ac0a865d1cbaf",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box2_trace.json",
+      "bytes": 249806,
+      "sha256": "29a443177793fa271e5ea83f26fca8d8fae63df14beb5812d25819c4301d6c93",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box3_admissions.json",
+      "bytes": 224506,
+      "sha256": "15c41c907d4b957136ced446b0b05e9ad7098174be03eca9330daf0a28542a84",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/box3_trace.json",
+      "bytes": 586660,
+      "sha256": "31dbad4342db9aab1f54c2cdfec39a99de9821e0fe309db0759f41b8e33b2e3f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed0/ledger.json",
+      "bytes": 27287,
+      "sha256": "2cf0f796855198ea9921070fe30c525863f6f541d2f53822f808fa81e12772f1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed1/box1_admissions.json",
+      "bytes": 153506,
+      "sha256": "7c93506ad9be5c89832dc9a93e2228b6ee3a5e01ea38653a61e51680778d7252",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed1/box1_trace.json",
+      "bytes": 2396178,
+      "sha256": "17985dea94e9b831107fbf0133b6bc81b6b7d4d872957e6ccf583412fed42c75",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed1/ledger.json",
+      "bytes": 194226,
+      "sha256": "81beb4430568e6abf45560ee35adf20578b1622ba19e98365b2d51906cfea220",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/box1_admissions.json",
+      "bytes": 26315,
+      "sha256": "685f91dbd7b596f51cb5492844826d25bd0143ccedf14fd6c65d8d24f8709d00",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/box1_trace.json",
+      "bytes": 335810,
+      "sha256": "23a59acaaf9567e84c460e05c1d60ade6c01f6b3163e4afede800515613cc7bb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/failure_rgb.png",
+      "bytes": 31092,
+      "sha256": "d9131f8e95f177d065a5bfd01f4aba96d9d84c968117eaad705e11be722effab",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/ledger.json",
+      "bytes": 6823,
+      "sha256": "6bfae0864e0917d3f935f45dcacd9f48822e486368c4ece515b2f0028fb148eb",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/observation_failure.json",
+      "bytes": 3650,
+      "sha256": "69bda17b4c69ced508be68f6eaf574cd98e3d84890f162ca59376bd2a5dc8ef6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/observation_failure.py",
+      "bytes": 828,
+      "sha256": "a6110bb3b0bc39279e1569f06bcf191a956d1a2e35efea1c30311b953cf1a199",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/seed2/render_observation.py",
+      "bytes": 923,
+      "sha256": "13ff889f8c3077a46f35050cfa709616f3a8cd9922dd9cdf25362e5fac6e62bf",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_sequence_analysis/trace_ledger.py",
+      "bytes": 4067,
+      "sha256": "47489eef2823fd48599c4baf8a5433142faf12034d4f05c74ab577e9a5e0be66",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/REPORT.md",
+      "bytes": 5509,
+      "sha256": "5fdc461b3bb072e647ebcd80234f241dcbcb5d1136ca4a9a07c338ac471a6849",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/canonical_timing_analysis.py",
+      "bytes": 3839,
+      "sha256": "69858c4d6aee913e6310ef8284c23ea01352b37399ee46a4b173569252b4ffa0",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/check_replay_wire_closure.py",
+      "bytes": 2394,
+      "sha256": "5eb407757f190ea800736e24b6675a9d7f3f54b156ef6031c69faaa789c0b2a6",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/failure_window_audit.py",
+      "bytes": 2598,
+      "sha256": "19f594685101ab0b19a563e5c3f9add3583ca9b1bc2634c4fe64640dbbf36172",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/gen6_motion.json",
+      "bytes": 125031,
+      "sha256": "ad49ada77b5f32b4c3f28367a37447ab9b1de9e87898050aab0dbaaeaf44574d",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/gen6_native_carry_search.json",
+      "bytes": 76196,
+      "sha256": "b1b6955f5dc84b1d8fbb3f09c6688079fe5bfd65d1a3b47bf5579f8f2b268692",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/observed_motion.py",
+      "bytes": 4685,
+      "sha256": "a74eb3d5b99d45a5ae240708c9c414145134891f36275413f65c0172c77cb06b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/observer_window_review.json",
+      "bytes": 7251,
+      "sha256": "da17bf11445864b10ba7405ac23898a29536332d45b385f114ec62b265c49ad1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/observer_window_review.py",
+      "bytes": 1577,
+      "sha256": "6791bac3ecf7b67e91de6d8388a73a719dc7e29d79e8d96312832e208dd1a57b",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/recover_receipted_sources.py",
+      "bytes": 2735,
+      "sha256": "46cefbb9eddd370455608c9ad56e64d2e6c666fbdce2bd8b8c8f77e757bfbc9a",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/seed0_failure_window.json",
+      "bytes": 3753,
+      "sha256": "7468ada9ae52ab831e8ae6d416e1dff8206f1820262631a71d083aff78b01abd",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/seed0_motion.json",
+      "bytes": 86010,
+      "sha256": "f54971d2492e77df67c3621ad6315f3f2646899f6319727dd7b42b19bf455a1c",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/seed1_failure_window.json",
+      "bytes": 3747,
+      "sha256": "e0913646f9a651b732bfc160cbd9d3af0f9c8e5cc78c056fcb3f1fca237bfb65",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/seed2_failure_window.json",
+      "bytes": 3769,
+      "sha256": "d673ed31a2ae603fad43d6a37c909c9c1d3857bad9795965d9adde3a1520f704",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/root_timing_analysis/seed2_motion.json",
+      "bytes": 44927,
+      "sha256": "5e572b566c4d543614437d5a593f62ce12af9405fac80d094b510a6abacde6f1",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/window_repair/REPORT.md",
+      "bytes": 5645,
+      "sha256": "0140c7fa37630126d320f36b0ec02af51124b3debb8d32b1f8cf05fb4342947f",
+      "retention": "git"
+    },
+    {
+      "file": "docs/status/evidence/final_qualification/20261119/window_repair/three_box_no_refusal_rejudgment.json",
+      "bytes": 249,
+      "sha256": "b2a7b9577c82e241d10f460d69fa30616126fc31ea7df6aff7d0cfc39b97c624",
+      "retention": "git"
+    }
+  ]
+}

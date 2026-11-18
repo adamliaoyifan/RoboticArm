@@ -149,3 +149,23 @@ product hold/actions. Real ROS short-cache positive/delayed-negative controls
 exercise the same parent polling/RPC boundary. Treat the new collector control
 pass separately from old incomplete runs; neither a written rule nor a fresh
 happy-path product pass covers a failure path it never reached.
+
+Check alternate evidence providers before generalizing one missing artifact to
+all upstream data. The GEN7 canonical sensor bag lacked its pre-window, while
+the per-box observer CDR ring retained most inputs (~9.94..10.02s by topic).
+Preserve each clock/trigger scope and check gaps; min/max over unrelated box
+windows can manufacture false coverage. Report missing canonical replay bytes
+separately from unavailable causal inputs, and append corrections explicitly.
+
+For slow preparation, distinguish contact proposals, candidate geometry/scene
+construction, native path search and trajectory time parameterization before
+calling the whole delay an optimizer timeout. GEN8 seed0/2 spent about279s
+constructing bound candidates, including private phase scenes before cheap
+placement admission; seed2's earlier box instead spent187s in carry connection.
+Profile recorded inputs offline after scored runs stop. Keep safety isolation
+and ownership checks; assess earlier rejection or immutable caching only with
+equivalent admission/scene behavior. A profiled subfunction is not an exact
+historical wall-time attribution. See `final_qualification/20261119/root_g8_analysis/`
+under `docs/status/evidence/`. Role-note metadata is another consumer boundary:
+run the existing scoped document validator before closure, keep lifecycle status
+separate from product verdict, and preserve originals when normalizing reports.

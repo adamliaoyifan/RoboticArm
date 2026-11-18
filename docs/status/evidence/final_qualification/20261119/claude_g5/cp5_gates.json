@@ -1,0 +1,35 @@
+{
+ "outcome": "STARTUP_READY",
+ "attempts": 1,
+ "ready_count": 1,
+ "failed_attempt_count": 0,
+ "scored_units": 0,
+ "attempt_elapsed_s": 33.63,
+ "rehearsal_exit_code": 0,
+ "typed_controllers": [
+  {
+   "name": "joint_state_broadcaster",
+   "type": "joint_state_broadcaster/JointStateBroadcaster",
+   "state": "active"
+  },
+  {
+   "name": "elfin_arm_controller",
+   "type": "joint_trajectory_controller/JointTrajectoryController",
+   "state": "active"
+  }
+ ],
+ "joint_samples_count": 603,
+ "clock_last_sim_ns": 6048000000,
+ "mapped_control_libraries": {
+  "libgz_hardware_plugins.so": "4252fff4... == installed",
+  "libign_ros2_control-system.so": "5008f387... == installed",
+  "libjoint_command_capture_core.so": "74bde222... == installed"
+ },
+ "effective_gain": {
+  "value": 0.1,
+  "source": "launch.log:119 gz_ros2_control position_proportional_gain set to 0.1"
+ },
+ "teardown": "stop_sim owned process group stopped; no global fallback; residuals after teardown = 0",
+ "verdict": "PASS",
+ "generated_at": "2026-11-19T01:24:31+08:00"
+}

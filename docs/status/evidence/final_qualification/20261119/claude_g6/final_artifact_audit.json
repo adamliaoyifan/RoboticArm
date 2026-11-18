@@ -1,0 +1,18 @@
+{
+ "stage": "final_unchanged_artifact_audit",
+ "at": "2026-11-19T03:31:31.418656+08:00",
+ "source_keyset": {
+  "expected": 2275,
+  "mismatch": []
+ },
+ "scripts_production": {
+  "expected": 62,
+  "unchanged": 62
+ },
+ "profile_unchanged": true,
+ "deployed_json_unchanged": true,
+ "workloads_unchanged": true,
+ "git_dirty_count_now": 106,
+ "git_dirty_count_claim": 106,
+ "native_binaries_unchanged": true
+}

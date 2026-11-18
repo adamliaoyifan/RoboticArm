@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-19T01:40:29.202590+08:00",
+  "actions": [
+    {
+      "pid": 1688593,
+      "parent": 1688591,
+      "command": [
+        "sleep",
+        "420"
+      ],
+      "action": "SIGTERM monitor sleep only",
+      "reason": "Product run already ended THREE_BOX_PASS with zero residuals; wake read-only monitoring shell to consume completed result"
+    }
+  ],
+  "product_processes_signaled": 0
+}

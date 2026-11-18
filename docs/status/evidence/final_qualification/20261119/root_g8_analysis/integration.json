@@ -1,0 +1,1180 @@
+{
+  "schema": "final-qualification-observed-integration-v1",
+  "frozen_revision": "485db91c",
+  "scoped_three_box": {
+    "verdict": "PASS",
+    "completed": 3,
+    "new_runs": 0,
+    "evidence_reused": true,
+    "source": "claude_g6/three-box/manifest.json"
+  },
+  "mixed_campaign_owner": {
+    "schema": "qualification-campaign-result-v1",
+    "campaign_id": "final-qualification-gen8-mixed",
+    "contract_sha256": "18237f8a20ceb481e44188bce2cf0db44dbc93fc8ad7ab8b803e9d5271a2b9a8",
+    "verdict": "PASS",
+    "scope": "serial_case_ownership",
+    "reason": "DECLARED_CASES_FINISHED",
+    "cases": [
+      {
+        "id": "additional-seed0",
+        "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0",
+        "argv": [
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+          "python3",
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/simulation.py",
+          "--evidence",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0",
+          "--semantic-deps",
+          "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+          "--build-receipt",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/build/manifest.json",
+          "--start",
+          "--box-count",
+          "30",
+          "--profile-config",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-0/profile.yaml",
+          "--capture-physics",
+          "--capture-suction-inputs",
+          "--domain",
+          "7",
+          "--occupancy-backend",
+          "observer",
+          "--observation-sources",
+          "rgbd"
+        ],
+        "started_monotonic_ns": 5646643766459788,
+        "signals_sent": 0,
+        "pid": 1781449,
+        "exit_code": 1,
+        "finished_monotonic_ns": 5647588936089151,
+        "classification": "bounded_sequence_stop",
+        "product_outcome": "INCOMPLETE",
+        "stop_classification": "search_incomplete",
+        "completed_boxes": 2
+      },
+      {
+        "id": "additional-seed1",
+        "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1",
+        "argv": [
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+          "python3",
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/simulation.py",
+          "--evidence",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1",
+          "--semantic-deps",
+          "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+          "--build-receipt",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/build/manifest.json",
+          "--start",
+          "--box-count",
+          "30",
+          "--profile-config",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-1/profile.yaml",
+          "--capture-physics",
+          "--capture-suction-inputs",
+          "--domain",
+          "7",
+          "--occupancy-backend",
+          "observer",
+          "--observation-sources",
+          "rgbd"
+        ],
+        "started_monotonic_ns": 5647590048969124,
+        "signals_sent": 0,
+        "pid": 1789744,
+        "exit_code": 1,
+        "finished_monotonic_ns": 5647958601637248,
+        "classification": "bounded_sequence_stop",
+        "product_outcome": "INCOMPLETE",
+        "stop_classification": "search_incomplete",
+        "completed_boxes": 0
+      },
+      {
+        "id": "additional-seed2",
+        "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2",
+        "argv": [
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+          "python3",
+          "/home/adamliao/work/elfin_humble_ws/scripts/production/simulation.py",
+          "--evidence",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2",
+          "--semantic-deps",
+          "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+          "--build-receipt",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/build/manifest.json",
+          "--start",
+          "--box-count",
+          "30",
+          "--profile-config",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-2/profile.yaml",
+          "--capture-physics",
+          "--capture-suction-inputs",
+          "--domain",
+          "7",
+          "--occupancy-backend",
+          "observer",
+          "--observation-sources",
+          "rgbd"
+        ],
+        "started_monotonic_ns": 5647959680336564,
+        "signals_sent": 0,
+        "pid": 1794206,
+        "exit_code": 1,
+        "finished_monotonic_ns": 5649003899755345,
+        "classification": "bounded_sequence_stop",
+        "product_outcome": "INCOMPLETE",
+        "stop_classification": "search_incomplete",
+        "completed_boxes": 2
+      }
+    ],
+    "started_monotonic_ns": 5646643226064473,
+    "finished_monotonic_ns": 5649004440920266
+  },
+  "cases": [
+    {
+      "seed": 0,
+      "completed_boxes": 2,
+      "spawned_boxes": [
+        {
+          "index": 1,
+          "box_id": "pickup_box_0001_inch20",
+          "measured_spawn_response_sha256": "d490205f173dbd58b02dc0515293e112484d9e872255637fc79892f061a9f8b2"
+        },
+        {
+          "index": 2,
+          "box_id": "pickup_box_0002_carryon",
+          "measured_spawn_response_sha256": "1e29323a20568698c7a4d9f1dac7746b90645db17f2237f6bd3d166412aeb598"
+        },
+        {
+          "index": 3,
+          "box_id": "pickup_box_0003_standard",
+          "measured_spawn_response_sha256": "8a070c69e05a49e1a1be215a7f54c90610d6272b022d41e65c56e4d7f325761b"
+        }
+      ],
+      "product_outcome": "INCOMPLETE",
+      "stop_classification": "search_incomplete",
+      "stages": [
+        {
+          "stage": "readiness",
+          "begin": 5646659.643541105,
+          "outcome": "pass",
+          "elapsed_s": 1.3423178791999817
+        },
+        {
+          "stage": "initialize_empty",
+          "begin": 5646660.987041926,
+          "outcome": "pass",
+          "elapsed_s": 0.03180868923664093
+        },
+        {
+          "stage": "return_pick_observe",
+          "begin": 5646661.018954242,
+          "outcome": "pass",
+          "elapsed_s": 1.573744616471231
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "begin": 5646662.594241935,
+          "outcome": "pass",
+          "elapsed_s": 2.6441065091639757
+        },
+        {
+          "stage": "box1_prepare",
+          "begin": 5646665.24539758,
+          "outcome": "pass",
+          "elapsed_s": 34.45948525797576
+        },
+        {
+          "stage": "box1_execute",
+          "begin": 5646699.705859998,
+          "outcome": "pass",
+          "elapsed_s": 236.47784277051687
+        },
+        {
+          "stage": "return_pick_box2",
+          "begin": 5646936.917956902,
+          "outcome": "pass",
+          "elapsed_s": 35.609587918035686
+        },
+        {
+          "stage": "box2_physics_spawn",
+          "begin": 5646972.52985777,
+          "outcome": "pass",
+          "elapsed_s": 2.5461665047332644
+        },
+        {
+          "stage": "box2_prepare",
+          "begin": 5646975.081344594,
+          "outcome": "pass",
+          "elapsed_s": 63.98432881105691
+        },
+        {
+          "stage": "box2_execute",
+          "begin": 5647039.067891523,
+          "outcome": "pass",
+          "elapsed_s": 176.89995775464922
+        },
+        {
+          "stage": "return_pick_box3",
+          "begin": 5647216.88228956,
+          "outcome": "pass",
+          "elapsed_s": 21.511647587642074
+        },
+        {
+          "stage": "box3_physics_spawn",
+          "begin": 5647238.397297117,
+          "outcome": "pass",
+          "elapsed_s": 2.5545498626306653
+        },
+        {
+          "stage": "box3_prepare",
+          "begin": 5647240.95721064,
+          "outcome": "refused",
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+          "elapsed_s": 299.9365043723956
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "begin": 5647543.171112147,
+          "outcome": "pass",
+          "elapsed_s": 25.02689809538424
+        }
+      ],
+      "preparation": [
+        {
+          "index": 1,
+          "spawn": {
+            "index": 1,
+            "box_id": "pickup_box_0001_inch20",
+            "measured_spawn_response_sha256": "d490205f173dbd58b02dc0515293e112484d9e872255637fc79892f061a9f8b2"
+          },
+          "success": true,
+          "reason": "PLAN_READY",
+          "distinct_attempt_count": 5,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 16,
+            "accepted": 1
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "44c44dc2ef690a4e8c85caad8d95f5fdbbf86f34652e19f6c96e27734894fd5d",
+              "supported_cells": 5404,
+              "unproven_cells": 1060,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 18,
+              "proposals_accepted": 18,
+              "centres_checked": 1552,
+              "quality_batches_complete": 9,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 18,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 1,
+              "proposal_reasons": {
+                "OBSERVED_FOOTPRINT_PROPOSAL": 18
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 9
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 18
+              },
+              "terminal_reason": "PLAN_READY",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 0.8739762054756284,
+            "candidate_preparation/contact_quality": 0.2685199733823538,
+            "candidate_preparation/bound_candidate": 18.093582564033568,
+            "candidate_preparation/bound_placement_admission": 0.06877882778644562,
+            "candidate_preparation/atlas_augmentation": 1.0006115967407823,
+            "native_planner/successful_path_lookup": 0.00014342274516820908,
+            "native_planner/local_paths": 0.1917736241593957,
+            "native_planner/align_connection": 0.28204059042036533,
+            "native_planner/carry_connection": 5.7477696388959885,
+            "native_planner/time_parameterization": 0.19454215746372938,
+            "native_planner/whole_chain_certification": 1.5524469455704093,
+            "candidate_preparation/latest_map_finalization": 0.6174344792962074,
+            "latest_map/frozen_observation_and_start": 0.010514169000089169,
+            "latest_map/baseline_read": 0.14367076568305492,
+            "latest_map/source_current": 0.3242660090327263,
+            "root/input_admission": 0.00015480443835258484,
+            "root/domain_admission": 0.0012579448521137238,
+            "root/frozen_observation": 0.005821138620376587,
+            "root/map_capture": 0.3272351427003741,
+            "root/base_scene": 0.0971535025164485,
+            "root/private_scene": 0.6086819004267454,
+            "root/placement_candidates": 1.9582929909229279,
+            "root/whole_preparation": 29.004546597599983,
+            "root/plan_issuance": 0.012613975442945957
+          }
+        },
+        {
+          "index": 2,
+          "spawn": {
+            "index": 2,
+            "box_id": "pickup_box_0002_carryon",
+            "measured_spawn_response_sha256": "1e29323a20568698c7a4d9f1dac7746b90645db17f2237f6bd3d166412aeb598"
+          },
+          "success": true,
+          "reason": "PLAN_READY",
+          "distinct_attempt_count": 7,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 16,
+            "release_envelope_volume_occupied": 6,
+            "accepted": 1
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "c02f04208406c9095ef1ace58b48d9a7d7fb36055294fab1c3347f0825673765",
+              "supported_cells": 6385,
+              "unproven_cells": 1115,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 26,
+              "proposals_accepted": 24,
+              "centres_checked": 2600,
+              "quality_batches_complete": 12,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 24,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 1,
+              "proposal_reasons": {
+                "CONTACT_CENTRE_SEARCH_INCOMPLETE": 2,
+                "OBSERVED_FOOTPRINT_PROPOSAL": 24
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 12
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 24
+              },
+              "terminal_reason": "PLAN_READY",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 1.5018382938578725,
+            "candidate_preparation/contact_quality": 0.44314298406243324,
+            "candidate_preparation/bound_candidate": 38.47084475122392,
+            "candidate_preparation/bound_placement_admission": 0.10798653960227966,
+            "candidate_preparation/atlas_augmentation": 1.0006535863503814,
+            "native_planner/successful_path_lookup": 0.00013778265565633774,
+            "native_planner/local_paths": 0.28758365381509066,
+            "native_planner/align_connection": 0.28087468165904284,
+            "native_planner/carry_connection": 14.525370627641678,
+            "native_planner/time_parameterization": 0.16021408885717392,
+            "native_planner/whole_chain_certification": 1.169709738343954,
+            "candidate_preparation/latest_map_finalization": 0.6775209605693817,
+            "latest_map/frozen_observation_and_start": 0.0571496719494462,
+            "latest_map/baseline_read": 0.129578516818583,
+            "latest_map/source_current": 0.2900176625698805,
+            "root/input_admission": 2.7612783014774323e-05,
+            "root/domain_admission": 0.0013114437460899353,
+            "root/frozen_observation": 0.0060889627784490585,
+            "root/map_capture": 0.3223807429894805,
+            "root/base_scene": 0.08935555256903172,
+            "root/private_scene": 0.8363804025575519,
+            "root/placement_candidates": 1.63674221560359,
+            "root/whole_preparation": 58.683892112225294,
+            "root/plan_issuance": 0.013002070598304272
+          }
+        },
+        {
+          "index": 3,
+          "spawn": {
+            "index": 3,
+            "box_id": "pickup_box_0003_standard",
+            "measured_spawn_response_sha256": "8a070c69e05a49e1a1be215a7f54c90610d6272b022d41e65c56e4d7f325761b"
+          },
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "distinct_attempt_count": 524,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 117,
+            "release_envelope_volume_occupied": 12,
+            "accepted": 2
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "02f4fe27d123c0ec3d71d58583c990c2629ebdf5c599f494b63a5494dc784a78",
+              "supported_cells": 9143,
+              "unproven_cells": 1525,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 180,
+              "proposals_accepted": 132,
+              "centres_checked": 17412,
+              "quality_batches_complete": 66,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 132,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 2,
+              "proposal_reasons": {
+                "CONTACT_CENTRE_SEARCH_INCOMPLETE": 48,
+                "OBSERVED_FOOTPRINT_PROPOSAL": 132
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 66
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 132
+              },
+              "terminal_reason": "SEARCH_INCOMPLETE",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 10.214988903142512,
+            "candidate_preparation/contact_quality": 2.562086488120258,
+            "candidate_preparation/bound_candidate": 278.8290700642392,
+            "candidate_preparation/bound_placement_admission": 0.46718908473849297,
+            "candidate_preparation/atlas_augmentation": 0.49207198433578014,
+            "native_planner/successful_path_lookup": 0.00035562552511692047,
+            "native_planner/local_paths": 1.7334930822253227,
+            "root/input_admission": 3.816001117229462e-05,
+            "root/domain_admission": 0.0017973044887185097,
+            "root/frozen_observation": 0.009093021042644978,
+            "root/map_capture": 0.3361608972772956,
+            "root/base_scene": 0.14517209213227034,
+            "root/private_scene": 1.0661353087052703,
+            "root/placement_candidates": 1.1154737928882241,
+            "root/whole_preparation": 294.33303164038807
+          }
+        }
+      ],
+      "native_carry_connections": [
+        {
+          "box": 1,
+          "calls": 4,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 4
+          },
+          "summed_service_elapsed_s": 5.334008626,
+          "scope": "nested service times, not physical controller executions"
+        },
+        {
+          "box": 2,
+          "calls": 7,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 5,
+            "DEADLINE": 2
+          },
+          "summed_service_elapsed_s": 12.521740955,
+          "scope": "nested service times, not physical controller executions"
+        },
+        {
+          "box": 3,
+          "verdict": "not_evaluated",
+          "reason": "timing preparation response lacks request_id; no inferred native join"
+        }
+      ],
+      "floor_footprint_fraction": 0.17347871652223112,
+      "first_planned_stack": null,
+      "floor_pair_gaps": [
+        {
+          "boxes": [
+            1,
+            2
+          ],
+          "projected_horizontal_gap_m": 0.080103812707467
+        }
+      ],
+      "support": [
+        {
+          "index": 1,
+          "native_support_ratio": 0.999999999999998,
+          "observed_bottom_minus_floor_m": -0.0010493380966085653
+        },
+        {
+          "index": 2,
+          "native_support_ratio": 1.0,
+          "observed_bottom_minus_floor_m": -0.0009962556469467199
+        }
+      ],
+      "run_host": {
+        "wall_s": 944.8621553489938,
+        "covered_union_s": 918.5746403569356,
+        "overlap_s": 0.0,
+        "unassigned_s": 26.287514992058277
+      },
+      "timing_coverage": "complete",
+      "carry": [
+        {
+          "box": 1,
+          "planned_duration_s": 132.090578413,
+          "actual_host_s": 132.218858951,
+          "observed_joint_rtf": 0.9995458429244428,
+          "joint_travel_rad": {
+            "elfin_joint1": 12.721370022447902,
+            "elfin_joint2": 3.270146104545298,
+            "elfin_joint5": 10.116915178586366,
+            "elfin_joint3": 5.6886973971686725,
+            "elfin_joint4": 16.26768661261583,
+            "elfin_joint6": 13.869730174040129
+          },
+          "planned_duration_at_observed_rtf_host_s": 132.15059554100404
+        },
+        {
+          "box": 2,
+          "planned_duration_s": 50.050493411,
+          "actual_host_s": 50.114362248,
+          "observed_joint_rtf": 0.9995008097386955,
+          "joint_travel_rad": {
+            "elfin_joint1": 2.647105784567166,
+            "elfin_joint2": 1.5992502317367714,
+            "elfin_joint5": 3.139392869516133,
+            "elfin_joint3": 3.6505492506322508,
+            "elfin_joint4": 2.7526893533644667,
+            "elfin_joint6": 6.094138625388473
+          },
+          "planned_duration_at_observed_rtf_host_s": 50.07549060824168
+        }
+      ],
+      "capture_complete": true,
+      "missing": [],
+      "reference_audit": "PASS",
+      "failure_window_verdict": "PASS",
+      "minimum_pre_failure_s": 12.784,
+      "minimum_post_failure_s": 28.015,
+      "maximum_required_window_gap_s": 0.278
+    },
+    {
+      "seed": 1,
+      "completed_boxes": 0,
+      "spawned_boxes": [
+        {
+          "index": 1,
+          "box_id": "pickup_box_0001_large",
+          "measured_spawn_response_sha256": "2029f3ab1a9a2cc52e3e54c6e508e507ac7c830e04824ffd23970127562d50a2"
+        }
+      ],
+      "product_outcome": "INCOMPLETE",
+      "stop_classification": "search_incomplete",
+      "stages": [
+        {
+          "stage": "readiness",
+          "begin": 5647605.407803717,
+          "outcome": "pass",
+          "elapsed_s": 2.1757020549848676
+        },
+        {
+          "stage": "initialize_empty",
+          "begin": 5647607.584595907,
+          "outcome": "pass",
+          "elapsed_s": 0.0972006544470787
+        },
+        {
+          "stage": "return_pick_observe",
+          "begin": 5647607.682826794,
+          "outcome": "pass",
+          "elapsed_s": 1.608601906336844
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "begin": 5647609.292062883,
+          "outcome": "pass",
+          "elapsed_s": 2.6624571420252323
+        },
+        {
+          "stage": "box1_prepare",
+          "begin": 5647611.955402472,
+          "outcome": "refused",
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+          "elapsed_s": 298.61324291676283
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "begin": 5647912.659968761,
+          "outcome": "pass",
+          "elapsed_s": 25.02604688704014
+        }
+      ],
+      "preparation": [
+        {
+          "index": 1,
+          "spawn": {
+            "index": 1,
+            "box_id": "pickup_box_0001_large",
+            "measured_spawn_response_sha256": "2029f3ab1a9a2cc52e3e54c6e508e507ac7c830e04824ffd23970127562d50a2"
+          },
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "distinct_attempt_count": 7444,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 70,
+            "accepted": 6,
+            "release_envelope_volume_unknown": 4
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "6293dbaa5cf106999818af841b8065a768ecfd6bb5ad6414a10de9d9b455461d",
+              "supported_cells": 11643,
+              "unproven_cells": 2567,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 1092,
+              "proposals_accepted": 82,
+              "centres_checked": 260370,
+              "quality_batches_complete": 40,
+              "quality_batches_incomplete": 1,
+              "quality_contacts_accepted": 80,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 6,
+              "proposal_reasons": {
+                "CONTACT_CENTRE_SEARCH_INCOMPLETE": 1010,
+                "OBSERVED_FOOTPRINT_PROPOSAL": 82
+              },
+              "quality_batch_reasons": {
+                "CANCELLED_OR_DEADLINE": 1,
+                "CONTACT_QUALITY_BATCH_VALID": 40
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 80
+              },
+              "terminal_reason": "SEARCH_INCOMPLETE",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 144.82734775915742,
+            "candidate_preparation/contact_quality": 1.7649809876456857,
+            "candidate_preparation/bound_candidate": 85.49494019336998,
+            "candidate_preparation/bound_placement_admission": 0.2540356609970331,
+            "candidate_preparation/atlas_augmentation": 4.420582255348563,
+            "native_planner/successful_path_lookup": 0.0009198421612381935,
+            "native_planner/local_paths": 1.957650595344603,
+            "native_planner/align_connection": 0.930639217607677,
+            "native_planner/carry_connection": 52.59867257345468,
+            "root/input_admission": 0.00016628019511699677,
+            "root/domain_admission": 0.0019949842244386673,
+            "root/frozen_observation": 0.04017833527177572,
+            "root/map_capture": 0.28155842889100313,
+            "root/base_scene": 0.0990946814417839,
+            "root/private_scene": 0.593272415921092,
+            "root/placement_candidates": 1.374174414202571,
+            "root/whole_preparation": 292.6116382079199
+          }
+        }
+      ],
+      "native_carry_connections": [
+        {
+          "box": 1,
+          "verdict": "not_evaluated",
+          "reason": "timing preparation response lacks request_id; no inferred native join"
+        }
+      ],
+      "floor_footprint_fraction": 0.0,
+      "first_planned_stack": null,
+      "floor_pair_gaps": [],
+      "support": [],
+      "run_host": {
+        "wall_s": 368.21354026068,
+        "covered_union_s": 341.86292919982225,
+        "overlap_s": 0.0,
+        "unassigned_s": 26.350611060857773
+      },
+      "timing_coverage": "complete",
+      "carry": [],
+      "capture_complete": true,
+      "missing": [],
+      "reference_audit": "PASS",
+      "failure_window_verdict": "PASS",
+      "minimum_pre_failure_s": 13.132,
+      "minimum_post_failure_s": 27.875,
+      "maximum_required_window_gap_s": 0.288
+    },
+    {
+      "seed": 2,
+      "completed_boxes": 2,
+      "spawned_boxes": [
+        {
+          "index": 1,
+          "box_id": "pickup_box_0001_inch20",
+          "measured_spawn_response_sha256": "d490205f173dbd58b02dc0515293e112484d9e872255637fc79892f061a9f8b2"
+        },
+        {
+          "index": 2,
+          "box_id": "pickup_box_0002_standard",
+          "measured_spawn_response_sha256": "0f07b2f5ce6adf828451e7a8e75d175c118524ab1200140ab5495894309e814b"
+        },
+        {
+          "index": 3,
+          "box_id": "pickup_box_0003_inch28",
+          "measured_spawn_response_sha256": "19c37d705c8e2fd80af753a3fada7e9562bf3f4af82236a9bef515482570fc2b"
+        }
+      ],
+      "product_outcome": "INCOMPLETE",
+      "stop_classification": "search_incomplete",
+      "stages": [
+        {
+          "stage": "readiness",
+          "begin": 5647975.075804385,
+          "outcome": "pass",
+          "elapsed_s": 1.1861206013709307
+        },
+        {
+          "stage": "initialize_empty",
+          "begin": 5647976.263131586,
+          "outcome": "pass",
+          "elapsed_s": 0.8842660058289766
+        },
+        {
+          "stage": "return_pick_observe",
+          "begin": 5647977.147689461,
+          "outcome": "pass",
+          "elapsed_s": 1.6209705425426364
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "begin": 5647978.768796109,
+          "outcome": "pass",
+          "elapsed_s": 2.662044847384095
+        },
+        {
+          "stage": "box1_prepare",
+          "begin": 5647981.436655562,
+          "outcome": "pass",
+          "elapsed_s": 48.94479019846767
+        },
+        {
+          "stage": "box1_execute",
+          "begin": 5648030.382804819,
+          "outcome": "pass",
+          "elapsed_s": 149.73166712280363
+        },
+        {
+          "stage": "return_pick_box2",
+          "begin": 5648180.838673868,
+          "outcome": "pass",
+          "elapsed_s": 33.23514352552593
+        },
+        {
+          "stage": "box2_physics_spawn",
+          "begin": 5648214.076055564,
+          "outcome": "pass",
+          "elapsed_s": 2.56806958373636
+        },
+        {
+          "stage": "box2_prepare",
+          "begin": 5648216.649971402,
+          "outcome": "pass",
+          "elapsed_s": 216.4820743612945
+        },
+        {
+          "stage": "box2_execute",
+          "begin": 5648433.133650083,
+          "outcome": "pass",
+          "elapsed_s": 194.65468438435346
+        },
+        {
+          "stage": "return_pick_box3",
+          "begin": 5648628.787773688,
+          "outcome": "pass",
+          "elapsed_s": 25.610885542817414
+        },
+        {
+          "stage": "box3_physics_spawn",
+          "begin": 5648654.401671806,
+          "outcome": "pass",
+          "elapsed_s": 2.5541431475430727
+        },
+        {
+          "stage": "box3_prepare",
+          "begin": 5648656.961890449,
+          "outcome": "refused",
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+          "elapsed_s": 298.80268332827836
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "begin": 5648958.129211853,
+          "outcome": "pass",
+          "elapsed_s": 25.02679979149252
+        }
+      ],
+      "preparation": [
+        {
+          "index": 1,
+          "spawn": {
+            "index": 1,
+            "box_id": "pickup_box_0001_inch20",
+            "measured_spawn_response_sha256": "d490205f173dbd58b02dc0515293e112484d9e872255637fc79892f061a9f8b2"
+          },
+          "success": true,
+          "reason": "PLAN_READY",
+          "distinct_attempt_count": 5,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 16,
+            "accepted": 1
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "28be1e2e7de85ddd04fb4776eaed1df0918d918cd5e47b8add6903930dd48f79",
+              "supported_cells": 5395,
+              "unproven_cells": 1069,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 18,
+              "proposals_accepted": 18,
+              "centres_checked": 1552,
+              "quality_batches_complete": 9,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 18,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 1,
+              "proposal_reasons": {
+                "OBSERVED_FOOTPRINT_PROPOSAL": 18
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 9
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 18
+              },
+              "terminal_reason": "PLAN_READY",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 0.9111179988831282,
+            "candidate_preparation/contact_quality": 0.26818315498530865,
+            "candidate_preparation/bound_candidate": 18.614079819992185,
+            "candidate_preparation/bound_placement_admission": 0.07310708332806826,
+            "candidate_preparation/atlas_augmentation": 1.0005716551095247,
+            "native_planner/successful_path_lookup": 0.00011705979704856873,
+            "native_planner/local_paths": 0.18949295207858086,
+            "native_planner/align_connection": 0.22074391692876816,
+            "native_planner/carry_connection": 20.135774791240692,
+            "native_planner/time_parameterization": 0.1570590129122138,
+            "native_planner/whole_chain_certification": 1.1496565295383334,
+            "candidate_preparation/latest_map_finalization": 0.6255925828590989,
+            "latest_map/frozen_observation_and_start": 0.04116280283778906,
+            "latest_map/baseline_read": 0.08058024197816849,
+            "latest_map/source_current": 0.3198226187378168,
+            "root/input_admission": 0.00016492139548063278,
+            "root/domain_admission": 0.0015741810202598572,
+            "root/frozen_observation": 0.007581248879432678,
+            "root/map_capture": 0.3211136218160391,
+            "root/base_scene": 0.1035480871796608,
+            "root/private_scene": 0.5972735928371549,
+            "root/placement_candidates": 2.1032347828149796,
+            "root/whole_preparation": 43.410769268870354,
+            "root/plan_issuance": 0.013227391988039017
+          }
+        },
+        {
+          "index": 2,
+          "spawn": {
+            "index": 2,
+            "box_id": "pickup_box_0002_standard",
+            "measured_spawn_response_sha256": "0f07b2f5ce6adf828451e7a8e75d175c118524ab1200140ab5495894309e814b"
+          },
+          "success": true,
+          "reason": "PLAN_READY",
+          "distinct_attempt_count": 7,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 10,
+            "release_envelope_volume_occupied": 2,
+            "accepted": 1
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "f25a6eb31d504b27f446b28be53a12cfad2478dc85c2741f15a605243f6e7d45",
+              "supported_cells": 9169,
+              "unproven_cells": 1499,
+              "furthest_stage": "NATIVE_CANDIDATE",
+              "proposals_checked": 22,
+              "proposals_accepted": 14,
+              "centres_checked": 3146,
+              "quality_batches_complete": 7,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 14,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 1,
+              "proposal_reasons": {
+                "CONTACT_CENTRE_SEARCH_INCOMPLETE": 8,
+                "OBSERVED_FOOTPRINT_PROPOSAL": 14
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 7
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 14
+              },
+              "terminal_reason": "PLAN_READY",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 1.8640245338901877,
+            "candidate_preparation/contact_quality": 0.10764457751065493,
+            "candidate_preparation/bound_candidate": 18.64196793641895,
+            "candidate_preparation/bound_placement_admission": 0.07288016565144062,
+            "candidate_preparation/atlas_augmentation": 1.000518910586834,
+            "native_planner/successful_path_lookup": 0.00010796356946229935,
+            "native_planner/local_paths": 0.30358181800693274,
+            "native_planner/align_connection": 0.299455258063972,
+            "native_planner/carry_connection": 186.64314168784767,
+            "native_planner/time_parameterization": 0.15929891727864742,
+            "native_planner/whole_chain_certification": 1.1939293518662453,
+            "candidate_preparation/latest_map_finalization": 0.7049659136682749,
+            "latest_map/frozen_observation_and_start": 0.0853161858394742,
+            "latest_map/baseline_read": 0.14523612335324287,
+            "latest_map/source_current": 0.2718491768464446,
+            "root/input_admission": 2.529844641685486e-05,
+            "root/domain_admission": 0.0018704663962125778,
+            "root/frozen_observation": 0.005889205262064934,
+            "root/map_capture": 0.32878372352570295,
+            "root/base_scene": 0.12353032175451517,
+            "root/private_scene": 0.7820248967036605,
+            "root/placement_candidates": 1.2969097029417753,
+            "root/whole_preparation": 211.04593140538782,
+            "root/plan_issuance": 0.013614561408758163
+          }
+        },
+        {
+          "index": 3,
+          "spawn": {
+            "index": 3,
+            "box_id": "pickup_box_0003_inch28",
+            "measured_spawn_response_sha256": "19c37d705c8e2fd80af753a3fada7e9562bf3f4af82236a9bef515482570fc2b"
+          },
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "distinct_attempt_count": 828,
+          "admission_reasons": {
+            "release_envelope_outside_hull": 108,
+            "release_envelope_volume_occupied": 8
+          },
+          "search_evidence": [
+            {
+              "schema": "preparation_search_evidence_v1",
+              "domain_sha256": "a964888ff7f8017330858e181b1262e8e33524eb64ebabe9034ad8a48cfbefe2",
+              "supported_cells": 9404,
+              "unproven_cells": 1584,
+              "furthest_stage": "DIRECTED_QUALITY",
+              "proposals_checked": 146,
+              "proposals_accepted": 116,
+              "centres_checked": 18556,
+              "quality_batches_complete": 58,
+              "quality_batches_incomplete": 0,
+              "quality_contacts_accepted": 116,
+              "quality_contacts_refused": 0,
+              "native_candidates_yielded": 0,
+              "proposal_reasons": {
+                "CONTACT_CENTRE_SEARCH_INCOMPLETE": 30,
+                "OBSERVED_FOOTPRINT_PROPOSAL": 116
+              },
+              "quality_batch_reasons": {
+                "CONTACT_QUALITY_BATCH_VALID": 58
+              },
+              "quality_contact_reasons": {
+                "DIRECTED_CONTACT_QUALITY_OK": 116
+              },
+              "terminal_reason": "SEARCH_INCOMPLETE",
+              "observation_deficiency": "NOT_ESTABLISHED"
+            }
+          ],
+          "timings_nested_s": {
+            "candidate_preparation/contact_proposal": 10.982811503112316,
+            "candidate_preparation/contact_quality": 2.0923473527655005,
+            "candidate_preparation/bound_candidate": 279.4873070484027,
+            "candidate_preparation/bound_placement_admission": 0.42732671182602644,
+            "root/input_admission": 2.85441055893898e-05,
+            "root/domain_admission": 0.0021630991250276566,
+            "root/frozen_observation": 0.008142652921378613,
+            "root/map_capture": 0.334835484623909,
+            "root/base_scene": 0.12802835926413536,
+            "root/private_scene": 1.0834322459995747,
+            "root/placement_candidates": 1.2639019042253494,
+            "root/whole_preparation": 293.02615820709616
+          }
+        }
+      ],
+      "native_carry_connections": [
+        {
+          "box": 1,
+          "calls": 10,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 7,
+            "DEADLINE": 3
+          },
+          "summed_service_elapsed_s": 17.702833843999997,
+          "scope": "nested service times, not physical controller executions"
+        },
+        {
+          "box": 2,
+          "calls": 65,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 39,
+            "DEADLINE": 26
+          },
+          "summed_service_elapsed_s": 169.09944554499998,
+          "scope": "nested service times, not physical controller executions"
+        },
+        {
+          "box": 3,
+          "verdict": "not_evaluated",
+          "reason": "timing preparation response lacks request_id; no inferred native join"
+        }
+      ],
+      "floor_footprint_fraction": 0.21501431732889506,
+      "first_planned_stack": null,
+      "floor_pair_gaps": [
+        {
+          "boxes": [
+            1,
+            2
+          ],
+          "projected_horizontal_gap_m": 0.0946744639529847
+        }
+      ],
+      "support": [
+        {
+          "index": 1,
+          "native_support_ratio": 1.0,
+          "observed_bottom_minus_floor_m": -0.00105687708000346
+        },
+        {
+          "index": 2,
+          "native_support_ratio": 0.9999999999999997,
+          "observed_bottom_minus_floor_m": -0.0009961741027266768
+        }
+      ],
+      "run_host": {
+        "wall_s": 1043.9252873798832,
+        "covered_union_s": 1017.8354838248342,
+        "overlap_s": 0.0,
+        "unassigned_s": 26.089803555049002
+      },
+      "timing_coverage": "complete",
+      "carry": [
+        {
+          "box": 1,
+          "planned_duration_s": 49.82565281,
+          "actual_host_s": 49.919186275,
+          "observed_joint_rtf": 0.9995212420094589,
+          "joint_travel_rad": {
+            "elfin_joint1": 4.086636709514464,
+            "elfin_joint2": 0.8914536942111433,
+            "elfin_joint5": 4.785508054285854,
+            "elfin_joint3": 4.097119941790199,
+            "elfin_joint4": 0.7591331809814346,
+            "elfin_joint6": 3.7766746219490286
+          },
+          "planned_duration_at_observed_rtf_host_s": 49.84951866538568
+        },
+        {
+          "box": 2,
+          "planned_duration_s": 64.556231222,
+          "actual_host_s": 64.665264168,
+          "observed_joint_rtf": 0.9994401478872769,
+          "joint_travel_rad": {
+            "elfin_joint1": 4.935896757826457,
+            "elfin_joint2": 1.0685829471167625,
+            "elfin_joint5": 4.0035730866443116,
+            "elfin_joint3": 5.347800725044685,
+            "elfin_joint4": 1.8052643992912456,
+            "elfin_joint6": 9.436690873918963
+          },
+          "planned_duration_at_observed_rtf_host_s": 64.59239340991638
+        }
+      ],
+      "capture_complete": true,
+      "missing": [],
+      "reference_audit": "PASS",
+      "failure_window_verdict": "PASS",
+      "minimum_pre_failure_s": 12.857,
+      "minimum_post_failure_s": 28.222,
+      "maximum_required_window_gap_s": 0.318
+    }
+  ],
+  "scene_copy_profile": {
+    "scope": "offline subfunction cost, three required phase copies from one actual recorded native scene",
+    "run": "docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0",
+    "input_request_file": "00329.cdr.gz",
+    "input_request_sha256": "fff3f85a6b66abf461160a30b42b4cb973f19af61d877091acf06e35ffcde951",
+    "scene_sha256": "7f05603bec1a88e73ea8372fe4b41b12722ac3da05511ab4a9282e5d53208833",
+    "scene_bytes": 1039305,
+    "world_collision_objects": 1425,
+    "mesh_vertices": 24000,
+    "durations": [
+      {
+        "phase": "pick",
+        "deepcopy_s": 0.7577656460925937,
+        "serialize_s": 0.03095197305083275
+      },
+      {
+        "phase": "carry",
+        "deepcopy_s": 0.7963662259280682,
+        "serialize_s": 0.030999884009361267
+      },
+      {
+        "phase": "retreat",
+        "deepcopy_s": 0.7759982729330659,
+        "serialize_s": 0.03161640092730522
+      }
+    ],
+    "copy_sum_s": 2.3301301449537277,
+    "serialize_sum_s": 0.09356825798749924,
+    "output_hashes": [
+      "3f35227fd64ecf3183a010050e00befc645d4e58ef80839adf07fbc93b265a7c",
+      "c0970ac06d26a07ab74e3f57b7cfc7e98889661ad2becdce956740173cb5dbb9",
+      "dcdde4477b56f0854603ab4e0f0e77d4558698f756abc1882430d9d1e67e23b1"
+    ],
+    "copied_message_semantic_equal": [
+      true,
+      true,
+      true
+    ],
+    "serialized_byte_equal": [
+      false,
+      false,
+      false
+    ],
+    "script_sha256": "b2733311e21b728fbd23265b5853e046c140084d82d12781f532a51734bdf346",
+    "limitations": [
+      "Native scene already has its phase payload; this is not an exact replay of every historical bound candidate.",
+      "CDR byte equality is not a semantic invariant: serialization padding may differ; exact raw hashes and message equality are recorded separately.",
+      "cProfile adds overhead; use to locate computation, not assign a historical wall-time fraction.",
+      "Live bound_candidate duration is measured independently in the original trace."
+    ]
+  },
+  "final_frozen_identity": {
+    "checked_at": "2026-11-19T05:25:43.257406+08:00",
+    "frozen_file_count": 2337,
+    "mismatches": [],
+    "verdict": "PASS"
+  },
+  "input_hashes": {
+    "claude_g8/campaign.json": "18237f8a20ceb481e44188bce2cf0db44dbc93fc8ad7ab8b803e9d5271a2b9a8",
+    "claude_g8/owner_result.json": "06f5286392d634abc3507569ab11e2e64a5b0c551f668159ee4069bb581218b9",
+    "claude_g8/capacity-0/manifest.json": "3aeda63d1fdd1f79c863c68edf1eb2bd2d5d9ac02dd876e8a859c9f8aa7c4ca6",
+    "claude_g8/capacity-0/driver/manifest.json": "12a3ae899d10389be53ea4c9c3526992aa29d46e3748738f400d8a6435753f7e",
+    "claude_g8/timing-capacity-0.json": "bb93a4bdee6d271f542a84911d8af8c135e23450cf3994939872ab562b92acd7",
+    "root_g8_analysis/seed0/summary.json": "1e284e9c3b651450d596b5d93295242b014e36e1adc028201d19a3d8de8c3bd2",
+    "root_g8_analysis/seed0/motion.json": "95c0415a83441ed8fb388b3300b69c5f4a28008e30cbabe6aa33b6438f6e5c52",
+    "claude_g8/capacity-1/manifest.json": "f38a499459536fce8b1655a147a6fe0b601f53a32631a995c3fa2967c203ca48",
+    "claude_g8/capacity-1/driver/manifest.json": "b00523ddb8d65786c6bb94cee62a229cdd780caa2f53d0f98bd7f78d53a4c47a",
+    "claude_g8/timing-capacity-1.json": "3821776258261d24ee30b3fab1422358c024de7b9755fc3f4603e563dc636a32",
+    "root_g8_analysis/seed1/summary.json": "334e2dd5ef537c6a01be93fd784816b34037b50e513e6fa6d46a831ee00ccd8a",
+    "root_g8_analysis/seed1/motion.json": "b4b9830be6679bdb101b93d2bc3ee1b27fd359fac8b7850a87b000f2aeff31c8",
+    "claude_g8/capacity-2/manifest.json": "2bad472a504feadc85451d6b57f65fac70c36640bf67d9044975bc105a47e380",
+    "claude_g8/capacity-2/driver/manifest.json": "e083b341728c3fcedee2618a3f723bd2f23f3bf16525ffd241114f4d8f40fe44",
+    "claude_g8/timing-capacity-2.json": "e4a1e0eef98b1fe363275e8b2429e8a2133c86e62bd31616267f1f287c1704e4",
+    "root_g8_analysis/seed2/summary.json": "c318c8a1ab94ef4399c7ca23536da4bc71df9ce22a32c9e2f6bad91aa6f01486",
+    "root_g8_analysis/seed2/motion.json": "c84c9400459566d3b7eb480cfa67bcda329494456e4cbd0a28d1791c48ae39d5"
+  },
+  "script_sha256": "af3ba29eb7a9671ba891da5db1a3d0707314378dc261e78c78241d591c2bf3ac",
+  "not_evaluated": [
+    "Physical maximum or packing-policy improvement; search stopped before cap30.",
+    "Population startup/execution reliability; finite cases only.",
+    "Native optimizer build/solve/simplification internal phases absent from telemetry.",
+    "Historical transport-service failure below the preserved client boundary.",
+    "Global27 frame migration, G/Livox/Atlas and physical hardware motion outside scope."
+  ]
+}

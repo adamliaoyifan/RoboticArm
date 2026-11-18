@@ -1,0 +1,16 @@
+{
+ "ldd_workspace_libs": {
+  "/opt/ros/humble/lib/x86_64-linux-gnu/liboctomap.so.1.9.8": {
+   "sha256": "f59768c1b7c8bb9448c495eb1bdcf4d6d8fb1e0d8f6a529543e9da3fac7e1564"
+  },
+  "/opt/ros/humble/lib/x86_64-linux-gnu/liboctomath.so.1.9.8": {
+   "sha256": "11a4485942f897e33b620f289817b525d9bc6ff7c15c5fe69b7a8e1bc23aaeca"
+  }
+ },
+ "matched_engineering": 0,
+ "mismatch": [],
+ "absent_from_checks": [
+  "../../../../opt/ros/humble/lib/x86_64-linux-gnu/liboctomap.so.1.9.8",
+  "../../../../opt/ros/humble/lib/x86_64-linux-gnu/liboctomath.so.1.9.8"
+ ]
+}

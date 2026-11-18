@@ -1,0 +1,40 @@
+[
+  {
+    "argv": [
+      "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_g8_analysis/trace_ledger.py",
+      "--run",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0",
+      "--output",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/sequence"
+    ],
+    "exit_code": 0
+  },
+  {
+    "argv": [
+      "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_layout_analysis/observed_layout.py",
+      "--run",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0",
+      "--archive-dir",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01",
+      "--output",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.json"
+    ],
+    "exit_code": 0
+  },
+  {
+    "argv": [
+      "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_layout_analysis/render_layout.py",
+      "--input",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.json",
+      "--output",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/root_g8_analysis/seed0/layout.png"
+    ],
+    "exit_code": 0
+  }
+]

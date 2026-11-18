@@ -1,0 +1,1 @@
+Offline invocation exited 1 at serialized-byte equality assertion after deepcopy. No product run or ROS RPC. Preserve attempt; inspect message semantic equality separately because CDR padding is not canonical.

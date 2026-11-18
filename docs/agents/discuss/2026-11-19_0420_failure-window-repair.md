@@ -1,6 +1,6 @@
 # 2026-11-19 -- failure-window-repair
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -31,3 +31,11 @@ Repair measured failure snapshot timing and consume actual timestamp coverage; q
 - claimed_generation: 1
 - claimed_plan_revision: 00aa301e
 - claimed_dependencies: ACCEPTANCE-EVIDENCE-REPAIR=1
+## Result -- eng/codex -- 2026-11-19 04:32 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-19T04:32:29+08:00
+- revision: 4e177cbc80614ce9c36e92b1a849e9c588e907b0
+- tests: 656 exact parents/153 subtests; native short-cache2 cases; final audit12; install273
+- summary: Failure-triggered snapshots and real per-topic coverage qualified; old windows incomplete, product bytes unchanged
+- evidence: docs/status/evidence/final_qualification/20261119/window_repair/REPORT.md

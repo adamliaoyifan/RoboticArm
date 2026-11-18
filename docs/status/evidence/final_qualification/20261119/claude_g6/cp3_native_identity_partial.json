@@ -1,0 +1,28 @@
+{
+ "frozen_native3": {
+  "local": {
+   "ref_sha256": "194f9af7f6cff8be688bbb3b2471886fbdf939a7432f834038f5ac291b75817f",
+   "current_path": "install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node",
+   "identical": true
+  },
+  "connection": {
+   "ref_sha256": "bfab421ca4e3fbe51bd43bb36a99a62608943e94004d84398768b0acb9f58071",
+   "current_path": "install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node",
+   "identical": true
+  },
+  "certification": {
+   "ref_sha256": "8ca8c20792bcdd7f279335681c3fc44bee3f97860db029fdd517a0c77e504824",
+   "current_path": "install-production/luggage_planning/lib/luggage_planning/validate_route_node",
+   "identical": true
+  }
+ },
+ "observer": {
+  "path": "install-production/uld_occ_observer/lib/uld_occ_observer/observer_node",
+  "current_sha256": "20620a2a6de4f9233a60ba36c747c91618e77d719bc619d771333966f84979ba",
+  "engineering_launch_sha256": "20620a2a6de4f9233a60ba36c747c91618e77d719bc619d771333966f84979ba",
+  "identical": true
+ },
+ "fixture_sources": {},
+ "consumer_sources": {},
+ "shared_libraries": {}
+}

@@ -1,0 +1,1 @@
+{"completed": 0, "outcome": "INCOMPLETE", "stop": "search_incomplete", "boxes": [{"index": 1, "success": false, "reason": "SEARCH_INCOMPLETE", "distinct_attempt_count": 7444, "admission_reasons": {"release_envelope_outside_hull": 70, "accepted": 6, "release_envelope_volume_unknown": 4}}]}

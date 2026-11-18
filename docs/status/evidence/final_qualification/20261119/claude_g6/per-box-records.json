@@ -1,0 +1,45 @@
+{
+ "note": "per-box completed-plan records; capacity-1 seed1: zero executions (SEARCH_INCOMPLETE box1); capacity-2 seed2: stopped by evaluator during startup per 03:26 terminal directive, no scored unit",
+ "boxes": [
+  {
+   "sequence": "three-box",
+   "box_index": 1,
+   "plan_digest16": "2253341d1646e87f",
+   "association_scope": "unique execution directory with exact16-character plan prefix",
+   "post_release_pose_files": 13,
+   "completed": true
+  },
+  {
+   "sequence": "three-box",
+   "box_index": 2,
+   "plan_digest16": "8d637463219ad38f",
+   "association_scope": "unique execution directory with exact16-character plan prefix",
+   "post_release_pose_files": 19,
+   "completed": true
+  },
+  {
+   "sequence": "three-box",
+   "box_index": 3,
+   "plan_digest16": "7e54bc6bae6f5109",
+   "association_scope": "unique execution directory with exact16-character plan prefix",
+   "post_release_pose_files": 8,
+   "completed": true
+  },
+  {
+   "sequence": "seed0",
+   "box_index": 1,
+   "plan_digest16": "5c4c45f76a6d67e7",
+   "association_scope": "unique execution directory with exact16-character plan prefix",
+   "post_release_pose_files": 16,
+   "completed": true
+  },
+  {
+   "sequence": "seed0",
+   "box_index": 2,
+   "plan_digest16": "a620bf9f984615bf",
+   "association_scope": "unique execution directory with exact16-character plan prefix",
+   "post_release_pose_files": 40,
+   "completed": true
+  }
+ ]
+}

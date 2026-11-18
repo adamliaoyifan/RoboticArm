@@ -1,0 +1,31 @@
+{
+ "build": {
+  "passed": true,
+  "exit_code": 0,
+  "concurrent_changes": [],
+  "source_before_equals_after": true,
+  "keyset_size": 2275,
+  "keyset_bytes_equal_build06": true
+ },
+ "install": {
+  "passed": true,
+  "checks": 273,
+  "identities_equal_E_install_build06": true,
+  "scope": "installed imports/bytes/lookup; no nodes or model qualification"
+ },
+ "hardware_and_plugin_checks": [
+  "gz_ros2_control/lib/libign_ros2_control-system.so",
+  "gz_ros2_control/lib/libgz_ros2_control-system.so",
+  "gz_ros2_control/lib/libgz_hardware_plugins.so",
+  "luggage_planning.deploy.hardware_packing_launch",
+  "luggage_planning/launch/hardware_pick.launch.py"
+ ],
+ "retired_idls": "12/12 zero install hits (cp1_retired_idl_checks.txt)",
+ "show_args": {
+  "hardware_pick": "exit0",
+  "hardware_packing": "exit0",
+  "joint_operation_prepare": "exit0"
+ },
+ "verdict": "PASS",
+ "generated_at": "2026-11-19T01:17:12+08:00"
+}

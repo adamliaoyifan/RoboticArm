@@ -1,0 +1,133 @@
+{
+  "scope": "Exact Git bytes matched frozen receipt, then normalized consumed wire closure matched current; no historical kernel replay proof",
+  "original_source_archive_present": false,
+  "files": [
+    {
+      "path": "src/luggage_msgs/action/ExecuteJointOperationV2.action",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "fa764f808c81c3ae0af368884f1f0dbb93311ba3489430382537a63db807d958",
+      "git_sha256": "fa764f808c81c3ae0af368884f1f0dbb93311ba3489430382537a63db807d958",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/OperationMapSourceV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "2cf83ba99c781c9621a608c5c8d5b4c5e72514dcea6d21f7de49cf6990f8877d",
+      "git_sha256": "2cf83ba99c781c9621a608c5c8d5b4c5e72514dcea6d21f7de49cf6990f8877d",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/SuctionTopDomainV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "eff60be47672b459f3f485937691dccfd62197803ada21a91c9ee52fb1654e32",
+      "git_sha256": "eff60be47672b459f3f485937691dccfd62197803ada21a91c9ee52fb1654e32",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/DetectedLuggage.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "1c99a4216af8bfa01a569093ff710cdeed0e819d6c8a44fe6b4bb0e7d2d6eaaa",
+      "git_sha256": "1c99a4216af8bfa01a569093ff710cdeed0e819d6c8a44fe6b4bb0e7d2d6eaaa",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/SuctionCandidate.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "ba98b8991d14c726ebd28abc2162ea37179a86224c8a08cb36a1594018bb379b",
+      "git_sha256": "ba98b8991d14c726ebd28abc2162ea37179a86224c8a08cb36a1594018bb379b",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/JointOperationPlanV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "65807b0296a7b957f636d0de7357152db349ffc8297556ea7548aaa92f4b558f",
+      "git_sha256": "65807b0296a7b957f636d0de7357152db349ffc8297556ea7548aaa92f4b558f",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/JointOperationBarrierV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "a15b44520c0a534331cfdfb712642def1f8c2a0605c9fb927291e3692c9a5f68",
+      "git_sha256": "a15b44520c0a534331cfdfb712642def1f8c2a0605c9fb927291e3692c9a5f68",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/JointOperationLegV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "b7e4434dddaa85618ebac2aa5b52222fcae9decc3d2c3fef146caaf440391e0b",
+      "git_sha256": "b7e4434dddaa85618ebac2aa5b52222fcae9decc3d2c3fef146caaf440391e0b",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/JointTrajectoryContractV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "75233b1ab3a3788a7b48697c9a74cab185de96956e1ec9458ac0b976372943e2",
+      "git_sha256": "75233b1ab3a3788a7b48697c9a74cab185de96956e1ec9458ac0b976372943e2",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/AttachmentGeometryV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "a3d82ac3ae8fbcf10eb3ead5023373f376128a7a59f3351841e8638bb6b548a7",
+      "git_sha256": "a3d82ac3ae8fbcf10eb3ead5023373f376128a7a59f3351841e8638bb6b548a7",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/srv/PrepareJointOperationV2.srv",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "bdf0d51c10f77f81d22f3ba8ca0236803139c7fc54052e418976e29065721ded",
+      "git_sha256": "bdf0d51c10f77f81d22f3ba8ca0236803139c7fc54052e418976e29065721ded",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/SuctionSupportProbeV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "2d503f015d7252a7cc346295c545bf7dc10496c777eb4f5c5c2ac65c5754d6ad",
+      "git_sha256": "2d503f015d7252a7cc346295c545bf7dc10496c777eb4f5c5c2ac65c5754d6ad",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/PoseContractV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "fcadb39f6bd31df8a92a6f23df1a7ddd0dcc412aefd6c83d508f894209d71936",
+      "git_sha256": "fcadb39f6bd31df8a92a6f23df1a7ddd0dcc412aefd6c83d508f894209d71936",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    },
+    {
+      "path": "src/luggage_msgs/msg/FrameIdentityV2.msg",
+      "revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+      "git_exit": 0,
+      "receipt_sha256": "151ac5d1db0e681848a5f241042b9b0842ed6b040cfbb93d0a8f420700fa3025",
+      "git_sha256": "151ac5d1db0e681848a5f241042b9b0842ed6b040cfbb93d0a8f420700fa3025",
+      "git_matches_receipt": true,
+      "normalized_matches_current": true
+    }
+  ],
+  "complete": true
+}

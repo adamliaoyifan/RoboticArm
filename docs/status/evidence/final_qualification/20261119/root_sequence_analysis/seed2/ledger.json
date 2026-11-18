@@ -1,0 +1,202 @@
+{
+  "schema": "recorded-sequence-ledger-v1",
+  "run": "docs/status/evidence/final_qualification/20261119/claude_g7/capacity-2",
+  "outcome": "INCOMPLETE",
+  "stop_classification": "observation_insufficient",
+  "completed_boxes": [
+    {
+      "index": 1,
+      "task_mode": null,
+      "plan_digest": "e23028286f765f2f9dd8e406cc21783be51fb6f06fa46f34ac9d4df95af726b3",
+      "map_epoch": "2",
+      "map_revision": 78,
+      "success": true
+    }
+  ],
+  "stages": [
+    {
+      "stage": "readiness",
+      "begin": 5645014.229521879,
+      "outcome": "pass",
+      "elapsed_s": 1.9123720591887832
+    },
+    {
+      "stage": "initialize_empty",
+      "begin": 5645016.142853747,
+      "outcome": "pass",
+      "elapsed_s": 0.08276909682899714
+    },
+    {
+      "stage": "return_pick_observe",
+      "begin": 5645016.226943628,
+      "outcome": "pass",
+      "elapsed_s": 1.6226764293387532
+    },
+    {
+      "stage": "box1_physics_spawn",
+      "begin": 5645017.850242627,
+      "outcome": "pass",
+      "elapsed_s": 2.6830075811594725
+    },
+    {
+      "stage": "box1_prepare",
+      "begin": 5645020.534363909,
+      "outcome": "pass",
+      "elapsed_s": 37.03393207862973
+    },
+    {
+      "stage": "box1_execute",
+      "begin": 5645057.570109104,
+      "outcome": "pass",
+      "elapsed_s": 171.9304124666378
+    },
+    {
+      "stage": "return_pick_box2",
+      "begin": 5645230.223830289,
+      "outcome": "pass",
+      "elapsed_s": 53.03412789013237
+    },
+    {
+      "stage": "box2_physics_spawn",
+      "begin": 5645283.259575757,
+      "outcome": "pass",
+      "elapsed_s": 2.5813175654038787
+    },
+    {
+      "stage": "box2_prepare",
+      "begin": 5645285.846865652,
+      "outcome": "refused",
+      "reason": "TimeoutError:COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE",
+      "elapsed_s": 30.002253759652376
+    },
+    {
+      "stage": "failure_stationary_capture",
+      "begin": 5645318.15094682,
+      "outcome": "pass",
+      "elapsed_s": 25.025063015520573
+    }
+  ],
+  "boxes": [
+    {
+      "index": 1,
+      "spawn": {
+        "index": 1,
+        "box_id": "pickup_box_0001_inch20",
+        "measured_spawn_response_sha256": "d490205f173dbd58b02dc0515293e112484d9e872255637fc79892f061a9f8b2"
+      },
+      "response_file": "0043_prepare_response.cdr",
+      "response_sha256": "d8c90a034f05486158a4ee7cc42a649f5d59f00965cde53727d4e85a7c1f7492",
+      "success": true,
+      "reason": "PLAN_READY",
+      "elapsed_s": 34.89430192299187,
+      "request": {
+        "request_file": "0042_prepare_request.cdr",
+        "request_sha256": "65f5aeb102ad55b329a99171927de6874bc5292b3b440f07f866f5592e494249",
+        "candidate_limit": 8,
+        "budget_s": 300.0,
+        "task_mode": "",
+        "measured_dimensions_wdh": [
+          0.5045903980273075,
+          0.3157696620730748,
+          0.21744868187051147
+        ],
+        "map_revision": 1
+      },
+      "plan_digest": "e23028286f765f2f9dd8e406cc21783be51fb6f06fa46f34ac9d4df95af726b3",
+      "pool_cardinalities": [
+        11132
+      ],
+      "attempt_event_count": 5,
+      "distinct_attempt_count": 5,
+      "attempted_candidate_ids": [
+        "c057_001_f1_h0",
+        "c057_001_f1_h1",
+        "c047_001_f0_h0",
+        "c047_001_f0_h1",
+        "c024_041_f0_h0"
+      ],
+      "admission_branch_count": 17,
+      "admission_reasons": {
+        "release_envelope_outside_hull": 16,
+        "accepted": 1
+      },
+      "admission_unique_candidate_identities": 5,
+      "search_evidence": [
+        {
+          "schema": "preparation_search_evidence_v1",
+          "domain_sha256": "ac03755a7186400836cdc98d91c9678c870d0c688db7e692b69313232d172d7c",
+          "supported_cells": 5398,
+          "unproven_cells": 1130,
+          "furthest_stage": "NATIVE_CANDIDATE",
+          "proposals_checked": 18,
+          "proposals_accepted": 18,
+          "centres_checked": 1706,
+          "quality_batches_complete": 9,
+          "quality_batches_incomplete": 0,
+          "quality_contacts_accepted": 18,
+          "quality_contacts_refused": 0,
+          "native_candidates_yielded": 1,
+          "proposal_reasons": {
+            "OBSERVED_FOOTPRINT_PROPOSAL": 18
+          },
+          "quality_batch_reasons": {
+            "CONTACT_QUALITY_BATCH_VALID": 9
+          },
+          "quality_contact_reasons": {
+            "DIRECTED_CONTACT_QUALITY_OK": 18
+          },
+          "terminal_reason": "PLAN_READY",
+          "observation_deficiency": "NOT_ESTABLISHED"
+        }
+      ],
+      "timings_nested_s": {
+        "candidate_preparation/contact_proposal": 0.9732748810201883,
+        "candidate_preparation/contact_quality": 0.22961182054132223,
+        "candidate_preparation/bound_candidate": 18.157605538144708,
+        "candidate_preparation/bound_placement_admission": 0.0691839586943388,
+        "candidate_preparation/atlas_augmentation": 1.0005721524357796,
+        "native_planner/successful_path_lookup": 0.00011030957102775574,
+        "native_planner/local_paths": 0.2742166295647621,
+        "native_planner/align_connection": 0.24436410702764988,
+        "native_planner/carry_connection": 8.739521107636392,
+        "native_planner/time_parameterization": 0.1606675609946251,
+        "native_planner/whole_chain_certification": 1.1557781752198935,
+        "candidate_preparation/latest_map_finalization": 0.6257082261145115,
+        "latest_map/frozen_observation_and_start": 0.012700543738901615,
+        "latest_map/baseline_read": 0.1319476244971156,
+        "latest_map/source_current": 0.34061539731919765,
+        "root/input_admission": 0.00015286076813936234,
+        "root/domain_admission": 0.0017555877566337585,
+        "root/frozen_observation": 0.005250210873782635,
+        "root/map_capture": 0.32429151982069016,
+        "root/base_scene": 0.07965652737766504,
+        "root/private_scene": 0.602819312363863,
+        "root/placement_candidates": 2.0241821985691786,
+        "root/whole_preparation": 31.694722576998174,
+        "root/plan_issuance": 0.01314190961420536
+      },
+      "branch_budget_records": [
+        [
+          "carry_branch_budget",
+          "c024_041_f0_h0:c024_041_f0_h0:heading-0:0:68b1b546f42686ea:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0",
+          2,
+          135.4350974392146,
+          5645317.654813429
+        ],
+        [
+          "preparation_budget",
+          300.0,
+          300.0,
+          "diagnostic_watchdog_not_latency_target"
+        ]
+      ]
+    }
+  ],
+  "analysis_sha256": "47489eef2823fd48599c4baf8a5433142faf12034d4f05c74ab577e9a5e0be66",
+  "limitations": [
+    "Counts are actual recorded events, not proof of untried reachability.",
+    "Scheduled placement batches are not attempted candidates.",
+    "Missing per-candidate branch history remains unknown.",
+    "A search budget stop is not a physical-capacity proof."
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "failure-window-v1",
+  "scope": "failure sensor window only",
+  "verdict": "PASS",
+  "reasons": [],
+  "topics": {
+    "/camera/color/image_raw": {
+      "unique_timestamps": 537,
+      "start_ns": 870346000000,
+      "end_ns": 911201000000,
+      "pre_failure_lower_bound_s": 12.784,
+      "post_failure_lower_bound_s": 28.061,
+      "maximum_window_gap_s": 0.263
+    },
+    "/camera/depth/image_raw": {
+      "unique_timestamps": 538,
+      "start_ns": 870302000000,
+      "end_ns": 911155000000,
+      "pre_failure_lower_bound_s": 12.828,
+      "post_failure_lower_bound_s": 28.015,
+      "maximum_window_gap_s": 0.251
+    },
+    "/camera/depth/camera_info": {
+      "unique_timestamps": 537,
+      "start_ns": 870342000000,
+      "end_ns": 911197000000,
+      "pre_failure_lower_bound_s": 12.788,
+      "post_failure_lower_bound_s": 28.057,
+      "maximum_window_gap_s": 0.278
+    },
+    "/joint_states": {
+      "unique_timestamps": 3536,
+      "start_ns": 870290000000,
+      "end_ns": 911210000000,
+      "pre_failure_lower_bound_s": 12.84,
+      "post_failure_lower_bound_s": 28.07,
+      "maximum_window_gap_s": 0.257
+    },
+    "/tf": {
+      "unique_timestamps": 709,
+      "start_ns": 870300000000,
+      "end_ns": 911200000000,
+      "pre_failure_lower_bound_s": 12.83,
+      "post_failure_lower_bound_s": 28.06,
+      "maximum_window_gap_s": 0.267
+    }
+  },
+  "minimum_pre_s": 10,
+  "minimum_post_s": 5,
+  "maximum_window_gap_s": 1,
+  "failure_stage": {
+    "stage": "box3_prepare",
+    "begin": 5647240.95721064,
+    "outcome": "refused",
+    "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+    "elapsed_s": 299.9365043723956
+  },
+  "failure_sim_bracket_ns": [
+    883130000000,
+    883140000000
+  ],
+  "clock_bracket_host_gap_s": 0.010097597,
+  "bag_files": [
+    {
+      "file": "sensor_window/sensor_window_0.db3",
+      "bytes": 538947584,
+      "sha256": "5b78064502683950e37c38404b08502ed52f847c3134cc58b78728a6dc54ce0a"
+    },
+    {
+      "file": "sensor_window/sensor_window_1.db3",
+      "bytes": 168542208,
+      "sha256": "36fe728640ca17689c32e893d38aae95b8bf889f6771e6150b2e44e5fbeb2a22"
+    },
+    {
+      "file": "sensor_window/sensor_window_2.db3",
+      "bytes": 538681344,
+      "sha256": "b06ca065864acf3215217e4c7a1f8d4e5fc7a3851d95967e6750d77bfb38abbe"
+    },
+    {
+      "file": "sensor_window/sensor_window_3.db3",
+      "bytes": 32768,
+      "sha256": "7dc1265e546b422e2fa22a79ae79c9c9e30bde84fc9089b44e54049e665626e1"
+    }
+  ]
+}

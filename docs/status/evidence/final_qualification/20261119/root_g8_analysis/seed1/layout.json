@@ -1,0 +1,67 @@
+{
+  "schema": "sampled-physical-layout-v1",
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1",
+  "reference_sample": {
+    "file": "000033_pose.txt.gz",
+    "phase": "startup",
+    "wall_started": 1795035459.6964867,
+    "started_monotonic_ns": 5647937843037531,
+    "finished_monotonic_ns": 5647937910402303,
+    "exit_code": 0,
+    "bytes": 10046,
+    "sha256": "7dbc4770434ab452f82850bce6c99ce699aa1a672bc7294188ead1ea937ef642"
+  },
+  "completed_count": 0,
+  "milestone_sample": false,
+  "first_planned_stack": null,
+  "floor_polygon_xy_container": [
+    [
+      -0.745,
+      -0.985
+    ],
+    [
+      0.745,
+      -0.985
+    ],
+    [
+      0.745,
+      0.55
+    ],
+    [
+      -0.745,
+      0.55
+    ],
+    [
+      -0.745,
+      -0.985
+    ]
+  ],
+  "excluded_uncompleted_models": [],
+  "source_archive_sha256": "abb1c486bc8c2683252c43382df032269094e472b28d93974d2102bb79308d82",
+  "active_scene_sha256": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f",
+  "analysis_script_sha256": "64afbd0a3549fe6617cd0b2b88443131a7b9facbebc23dd109751e30669145d4",
+  "frame": "container absolute; transform from frozen active scene, independently checked against actual Gazebo container model",
+  "container_transform_max_error": 3.3306690738754696e-16,
+  "boxes": [],
+  "floor_area_m2": 2.28715,
+  "observed_footprint_area_of_native_floor_units_m2": 0.0,
+  "observed_footprint_fraction_of_native_floor_units": 0.0,
+  "floor_pair_gaps": [],
+  "inputs": [
+    {
+      "file": "driver/reference/0026_physics_spawn_response.cdr",
+      "sha256": "2029f3ab1a9a2cc52e3e54c6e508e507ac7c830e04824ffd23970127562d50a2"
+    },
+    {
+      "file": "driver/0043_prepare_response.cdr",
+      "sha256": "7ade6c192b6c5ac1d9628e5b3be2ece66d1e7df69046f46e81d7025fd1da2533"
+    }
+  ],
+  "mesh_inputs": [],
+  "limitations": [
+    "Single sampled physical model state, not statistical stability or full-run motion clearance",
+    "Floor-unit membership is the recorded O planned-support layer; actual bottom-plane offsets reported separately",
+    "Declared collision-geometry XY convex projection is a footprint, not physical contact patch or support ratio",
+    "No GT pose/dimension is supplied to planning; no predicted target substitutes for observed occupancy"
+  ]
+}

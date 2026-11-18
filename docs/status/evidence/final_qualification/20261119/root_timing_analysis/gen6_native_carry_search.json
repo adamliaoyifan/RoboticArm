@@ -1,0 +1,1878 @@
+{
+  "schema": "native-carry-search-diagnostic-v1",
+  "scope": "Actual native RPCs whose recorded request ID shares the exact plan request prefix and :carry: segment; service sums nest within planner scopes and must not be added to them.",
+  "boxes": [
+    {
+      "box": 1,
+      "request_id": "observed-1795027159077920548",
+      "carry_connection_scope_s": 5.545132149942219,
+      "carry_label_service_groups": [
+        {
+          "kind": "aperture_ik",
+          "count": 36,
+          "host_service_sum_s": 1.5559155130000002,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 21,
+            "NO_VALID_IK": 15
+          }
+        },
+        {
+          "kind": "connection",
+          "count": 4,
+          "host_service_sum_s": 3.336442446,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 4
+          }
+        }
+      ],
+      "events": [
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:plane",
+          "request": "00071.cdr.gz",
+          "response": "00072.cdr.gz",
+          "host_s": 0.039608332,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026810792,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:outside",
+          "request": "00073.cdr.gz",
+          "response": "00074.cdr.gz",
+          "host_s": 0.071887328,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.069794916,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:inside",
+          "request": "00075.cdr.gz",
+          "response": "00076.cdr.gz",
+          "host_s": 0.021923949,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.019570504,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:plane",
+          "request": "00077.cdr.gz",
+          "response": "00078.cdr.gz",
+          "host_s": 0.021146438,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.019190825,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:outside",
+          "request": "00079.cdr.gz",
+          "response": "00080.cdr.gz",
+          "host_s": 0.070954582,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.06879327,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:inside",
+          "request": "00081.cdr.gz",
+          "response": "00082.cdr.gz",
+          "host_s": 0.020396318,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.01855482,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+          "request": "00083.cdr.gz",
+          "response": "00084.cdr.gz",
+          "host_s": 0.020048058,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018537658,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:outside",
+          "request": "00085.cdr.gz",
+          "response": "00086.cdr.gz",
+          "host_s": 0.071943395,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.069243372,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:inside",
+          "request": "00087.cdr.gz",
+          "response": "00088.cdr.gz",
+          "host_s": 0.0219873,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018730052,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:current-carry:plane",
+          "request": "00089.cdr.gz",
+          "response": "00090.cdr.gz",
+          "host_s": 0.070845736,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068602028,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:place-entry:plane",
+          "request": "00091.cdr.gz",
+          "response": "00092.cdr.gz",
+          "host_s": 0.073014652,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.070676696,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:3:0:2:plane",
+          "request": "00093.cdr.gz",
+          "response": "00094.cdr.gz",
+          "host_s": 0.070283742,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068391609,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:current-carry:plane",
+          "request": "00095.cdr.gz",
+          "response": "00096.cdr.gz",
+          "host_s": 0.070994868,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.069084982,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:place-entry:plane",
+          "request": "00097.cdr.gz",
+          "response": "00098.cdr.gz",
+          "host_s": 0.071374377,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.069392525,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link1 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:2:plane",
+          "request": "00099.cdr.gz",
+          "response": "00100.cdr.gz",
+          "host_s": 0.071149732,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068805143,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:plane",
+          "request": "00101.cdr.gz",
+          "response": "00102.cdr.gz",
+          "host_s": 0.021937686,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.019830136,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:outside",
+          "request": "00103.cdr.gz",
+          "response": "00104.cdr.gz",
+          "host_s": 0.070299061,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068483484,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link1 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:inside",
+          "request": "00105.cdr.gz",
+          "response": "00106.cdr.gz",
+          "host_s": 0.020356031,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018464921,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:plane",
+          "request": "00107.cdr.gz",
+          "response": "00108.cdr.gz",
+          "host_s": 0.020911283,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018912689,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:outside",
+          "request": "00109.cdr.gz",
+          "response": "00110.cdr.gz",
+          "host_s": 0.071817907,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.069297345,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_base / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:inside",
+          "request": "00111.cdr.gz",
+          "response": "00112.cdr.gz",
+          "host_s": 0.030899123,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018529342,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:plane",
+          "request": "00113.cdr.gz",
+          "response": "00114.cdr.gz",
+          "host_s": 0.023523338,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.021321229,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:outside",
+          "request": "00115.cdr.gz",
+          "response": "00116.cdr.gz",
+          "host_s": 0.074009797,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.07160271,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link1 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:inside",
+          "request": "00117.cdr.gz",
+          "response": "00118.cdr.gz",
+          "host_s": 0.031695491,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.019147053,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:plane",
+          "request": "00119.cdr.gz",
+          "response": "00120.cdr.gz",
+          "host_s": 0.022575884,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.019879469,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:outside",
+          "request": "00121.cdr.gz",
+          "response": "00122.cdr.gz",
+          "host_s": 0.069872985,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068257356,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:inside",
+          "request": "00123.cdr.gz",
+          "response": "00124.cdr.gz",
+          "host_s": 0.020173345,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018276645,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:plane",
+          "request": "00125.cdr.gz",
+          "response": "00126.cdr.gz",
+          "host_s": 0.02079887,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.01849107,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:outside",
+          "request": "00127.cdr.gz",
+          "response": "00128.cdr.gz",
+          "host_s": 0.070602446,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.068675518,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:inside",
+          "request": "00129.cdr.gz",
+          "response": "00130.cdr.gz",
+          "host_s": 0.021003257,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018614705,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+          "request": "00131.cdr.gz",
+          "response": "00132.cdr.gz",
+          "host_s": 0.025794418,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.023995322,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:outside",
+          "request": "00133.cdr.gz",
+          "response": "00134.cdr.gz",
+          "host_s": 0.069730195,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.067942139,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:inside",
+          "request": "00135.cdr.gz",
+          "response": "00136.cdr.gz",
+          "host_s": 0.020718397,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.01844878,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:plane",
+          "request": "00137.cdr.gz",
+          "response": "00138.cdr.gz",
+          "host_s": 0.020774755,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018425556,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:outside",
+          "request": "00139.cdr.gz",
+          "response": "00140.cdr.gz",
+          "host_s": 0.020193804,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018586802,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:inside",
+          "request": "00141.cdr.gz",
+          "response": "00142.cdr.gz",
+          "host_s": 0.020668633,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.018015029,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:0",
+          "request": "00143.cdr.gz",
+          "response": "00144.cdr.gz",
+          "host_s": 0.162497197,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.145986797,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:1",
+          "request": "00145.cdr.gz",
+          "response": "00146.cdr.gz",
+          "host_s": 0.278179286,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.274695379,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:2",
+          "request": "00147.cdr.gz",
+          "response": "00148.cdr.gz",
+          "host_s": 0.376858021,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.374198265,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:3:nominal",
+          "request": "00149.cdr.gz",
+          "response": "00150.cdr.gz",
+          "host_s": 2.518907942,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 2.49597975,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        }
+      ]
+    },
+    {
+      "box": 2,
+      "request_id": "observed-1795027411651426976",
+      "carry_connection_scope_s": 11.360570698976517,
+      "carry_label_service_groups": [
+        {
+          "kind": "aperture_ik",
+          "count": 18,
+          "host_service_sum_s": 0.8079191240000002,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 12,
+            "NO_VALID_IK": 6
+          }
+        },
+        {
+          "kind": "connection",
+          "count": 6,
+          "host_service_sum_s": 9.863667124000001,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 5,
+            "DEADLINE": 1
+          }
+        }
+      ],
+      "events": [
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:plane",
+          "request": "00248.cdr.gz",
+          "response": "00249.cdr.gz",
+          "host_s": 0.02769179,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025490048,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:outside",
+          "request": "00250.cdr.gz",
+          "response": "00251.cdr.gz",
+          "host_s": 0.076158535,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.073015872,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:inside",
+          "request": "00252.cdr.gz",
+          "response": "00253.cdr.gz",
+          "host_s": 0.027577393,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025616919,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:plane",
+          "request": "00254.cdr.gz",
+          "response": "00255.cdr.gz",
+          "host_s": 0.026094744,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.023351057,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:outside",
+          "request": "00256.cdr.gz",
+          "response": "00257.cdr.gz",
+          "host_s": 0.07677296,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.07391208,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:inside",
+          "request": "00258.cdr.gz",
+          "response": "00259.cdr.gz",
+          "host_s": 0.035993607,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.022731282,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+          "request": "00260.cdr.gz",
+          "response": "00261.cdr.gz",
+          "host_s": 0.035498038,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.023007065,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:outside",
+          "request": "00262.cdr.gz",
+          "response": "00263.cdr.gz",
+          "host_s": 0.07559123,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.07324207,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:inside",
+          "request": "00264.cdr.gz",
+          "response": "00265.cdr.gz",
+          "host_s": 0.024964924,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.022606877,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:plane",
+          "request": "00266.cdr.gz",
+          "response": "00267.cdr.gz",
+          "host_s": 0.075811318,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.072804592,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:plane",
+          "request": "00268.cdr.gz",
+          "response": "00269.cdr.gz",
+          "host_s": 0.078143246,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.075813663,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:3:2:0:plane",
+          "request": "00270.cdr.gz",
+          "response": "00271.cdr.gz",
+          "host_s": 0.076798578,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.074624049,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "pickup_box / robot_pedestal"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:plane",
+          "request": "00272.cdr.gz",
+          "response": "00273.cdr.gz",
+          "host_s": 0.037669202,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.035037516,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:outside",
+          "request": "00274.cdr.gz",
+          "response": "00275.cdr.gz",
+          "host_s": 0.029541844,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.02664121,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:inside",
+          "request": "00276.cdr.gz",
+          "response": "00277.cdr.gz",
+          "host_s": 0.026724497,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.024073706,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:0",
+          "request": "00278.cdr.gz",
+          "response": "00279.cdr.gz",
+          "host_s": 1.169152483,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 1.150989434,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:1",
+          "request": "00280.cdr.gz",
+          "response": "00281.cdr.gz",
+          "host_s": 5.026568025,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.014007931,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:plane",
+          "request": "00282.cdr.gz",
+          "response": "00283.cdr.gz",
+          "host_s": 0.024648114,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.022179778,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:outside",
+          "request": "00284.cdr.gz",
+          "response": "00285.cdr.gz",
+          "host_s": 0.02494121,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.022788892,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:inside",
+          "request": "00286.cdr.gz",
+          "response": "00287.cdr.gz",
+          "host_s": 0.027297894,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.02474099,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:0",
+          "request": "00288.cdr.gz",
+          "response": "00289.cdr.gz",
+          "host_s": 1.512341786,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 1.498739017,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:1",
+          "request": "00290.cdr.gz",
+          "response": "00291.cdr.gz",
+          "host_s": 0.888502495,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.884919298,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:2",
+          "request": "00292.cdr.gz",
+          "response": "00293.cdr.gz",
+          "host_s": 0.553275669,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.550139277,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027411651426976:c025_015_f0_h0:c025_015_f0_h0:heading-0:0:23b3934b495ff21e:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:3:nominal",
+          "request": "00294.cdr.gz",
+          "response": "00295.cdr.gz",
+          "host_s": 0.713826666,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.710592579,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        }
+      ]
+    },
+    {
+      "box": 3,
+      "request_id": "observed-1795027662809557636",
+      "carry_connection_scope_s": 72.53171131759882,
+      "carry_label_service_groups": [
+        {
+          "kind": "aperture_ik",
+          "count": 30,
+          "host_service_sum_s": 1.061446398,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 27,
+            "NO_VALID_IK": 3
+          }
+        },
+        {
+          "kind": "connection",
+          "count": 26,
+          "host_service_sum_s": 67.541111373,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 16,
+            "DEADLINE": 10
+          }
+        }
+      ],
+      "events": [
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:plane",
+          "request": "00393.cdr.gz",
+          "response": "00394.cdr.gz",
+          "host_s": 0.042938009,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.029346693,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:outside",
+          "request": "00395.cdr.gz",
+          "response": "00396.cdr.gz",
+          "host_s": 0.080471286,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.077614282,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:current-carry:inside",
+          "request": "00397.cdr.gz",
+          "response": "00398.cdr.gz",
+          "host_s": 0.029314032,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026744512,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:plane",
+          "request": "00399.cdr.gz",
+          "response": "00400.cdr.gz",
+          "host_s": 0.029900422,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027549377,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:outside",
+          "request": "00401.cdr.gz",
+          "response": "00402.cdr.gz",
+          "host_s": 0.081210868,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.078680342,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:place-entry:inside",
+          "request": "00403.cdr.gz",
+          "response": "00404.cdr.gz",
+          "host_s": 0.028135919,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025470348,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+          "request": "00405.cdr.gz",
+          "response": "00406.cdr.gz",
+          "host_s": 0.028745795,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025994961,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:outside",
+          "request": "00407.cdr.gz",
+          "response": "00408.cdr.gz",
+          "host_s": 0.080853691,
+          "reason": "NO_VALID_IK",
+          "elapsed_s": 0.077443569,
+          "success": false,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:inside",
+          "request": "00409.cdr.gz",
+          "response": "00410.cdr.gz",
+          "host_s": 0.026781913,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.024594117,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:plane",
+          "request": "00411.cdr.gz",
+          "response": "00412.cdr.gz",
+          "host_s": 0.029496477,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027120996,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:outside",
+          "request": "00413.cdr.gz",
+          "response": "00414.cdr.gz",
+          "host_s": 0.029998668,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027553365,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:inside",
+          "request": "00415.cdr.gz",
+          "response": "00416.cdr.gz",
+          "host_s": 0.02865358,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025690775,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:edge:0",
+          "request": "00417.cdr.gz",
+          "response": "00418.cdr.gz",
+          "host_s": 1.208845231,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 1.180978823,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:current-carry:edge:1",
+          "request": "00419.cdr.gz",
+          "response": "00420.cdr.gz",
+          "host_s": 5.068931932,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.065942397,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:plane",
+          "request": "00421.cdr.gz",
+          "response": "00422.cdr.gz",
+          "host_s": 0.028536388,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026059924,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:outside",
+          "request": "00423.cdr.gz",
+          "response": "00424.cdr.gz",
+          "host_s": 0.027858564,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025355129,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:inside",
+          "request": "00425.cdr.gz",
+          "response": "00426.cdr.gz",
+          "host_s": 0.028387074,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026105582,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:edge:0",
+          "request": "00427.cdr.gz",
+          "response": "00428.cdr.gz",
+          "host_s": 0.477628,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.471064642,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:edge:1",
+          "request": "00429.cdr.gz",
+          "response": "00430.cdr.gz",
+          "host_s": 0.48471487,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.47959095,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:edge:2",
+          "request": "00431.cdr.gz",
+          "response": "00432.cdr.gz",
+          "host_s": 0.515116354,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.510428169,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:edge:3:nominal",
+          "request": "00433.cdr.gz",
+          "response": "00434.cdr.gz",
+          "host_s": 7.312450282,
+          "reason": "DEADLINE",
+          "elapsed_s": 7.30937305,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:place-entry:edge:3:guide",
+          "request": "00435.cdr.gz",
+          "response": "00436.cdr.gz",
+          "host_s": 5.007573037,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.004988529,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+          "request": "00437.cdr.gz",
+          "response": "00438.cdr.gz",
+          "host_s": 0.030616451,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027818298,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:outside",
+          "request": "00439.cdr.gz",
+          "response": "00440.cdr.gz",
+          "host_s": 0.036224639,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.032881674,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:inside",
+          "request": "00441.cdr.gz",
+          "response": "00442.cdr.gz",
+          "host_s": 0.028226171,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025684614,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:edge:0",
+          "request": "00443.cdr.gz",
+          "response": "00444.cdr.gz",
+          "host_s": 1.900756795,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 1.876775368,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:edge:1",
+          "request": "00445.cdr.gz",
+          "response": "00446.cdr.gz",
+          "host_s": 5.00669649,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.003752641,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:plane",
+          "request": "00447.cdr.gz",
+          "response": "00448.cdr.gz",
+          "host_s": 0.031490547,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.028395172,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:outside",
+          "request": "00449.cdr.gz",
+          "response": "00450.cdr.gz",
+          "host_s": 0.031065021,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.028301604,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:inside",
+          "request": "00451.cdr.gz",
+          "response": "00452.cdr.gz",
+          "host_s": 0.03012509,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026937609,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:0",
+          "request": "00453.cdr.gz",
+          "response": "00454.cdr.gz",
+          "host_s": 0.513049225,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.507214859,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:1",
+          "request": "00455.cdr.gz",
+          "response": "00456.cdr.gz",
+          "host_s": 0.501784368,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.497804846,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:2",
+          "request": "00457.cdr.gz",
+          "response": "00458.cdr.gz",
+          "host_s": 0.753177773,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.748793624,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:3:nominal",
+          "request": "00459.cdr.gz",
+          "response": "00460.cdr.gz",
+          "host_s": 5.020441792,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.018046472,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:current-carry:edge:3:guide",
+          "request": "00461.cdr.gz",
+          "response": "00462.cdr.gz",
+          "host_s": 5.009188401,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.007243005,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:plane",
+          "request": "00463.cdr.gz",
+          "response": "00464.cdr.gz",
+          "host_s": 0.028139007,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025634801,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:outside",
+          "request": "00465.cdr.gz",
+          "response": "00466.cdr.gz",
+          "host_s": 0.029028432,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025642335,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:inside",
+          "request": "00467.cdr.gz",
+          "response": "00468.cdr.gz",
+          "host_s": 0.029895846,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.02646295,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:0",
+          "request": "00469.cdr.gz",
+          "response": "00470.cdr.gz",
+          "host_s": 0.531605793,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.526215738,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:1",
+          "request": "00471.cdr.gz",
+          "response": "00472.cdr.gz",
+          "host_s": 0.453153407,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.448296152,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:2",
+          "request": "00473.cdr.gz",
+          "response": "00474.cdr.gz",
+          "host_s": 0.433608107,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.429945626,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:3:nominal",
+          "request": "00475.cdr.gz",
+          "response": "00476.cdr.gz",
+          "host_s": 5.006384667,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.003435589,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:place-entry:edge:3:guide",
+          "request": "00477.cdr.gz",
+          "response": "00478.cdr.gz",
+          "host_s": 5.016471457,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.014327344,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+          "request": "00479.cdr.gz",
+          "response": "00480.cdr.gz",
+          "host_s": 0.031056706,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027493694,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:outside",
+          "request": "00481.cdr.gz",
+          "response": "00482.cdr.gz",
+          "host_s": 0.034806924,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.031852355,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": "elfin_link2 / pickup_box"
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:inside",
+          "request": "00483.cdr.gz",
+          "response": "00484.cdr.gz",
+          "host_s": 0.028480575,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.025883472,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:edge:0",
+          "request": "00485.cdr.gz",
+          "response": "00486.cdr.gz",
+          "host_s": 0.927781501,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.913078727,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:edge:1",
+          "request": "00487.cdr.gz",
+          "response": "00488.cdr.gz",
+          "host_s": 5.050346099,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.047342798,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:plane",
+          "request": "00489.cdr.gz",
+          "response": "00490.cdr.gz",
+          "host_s": 0.031095631,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.028544807,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:outside",
+          "request": "00491.cdr.gz",
+          "response": "00492.cdr.gz",
+          "host_s": 0.02938058,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.026568291,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "aperture_ik",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:inside",
+          "request": "00493.cdr.gz",
+          "response": "00494.cdr.gz",
+          "host_s": 0.030532092,
+          "reason": "EXACT_TARGET_CHECKED",
+          "elapsed_s": 0.027799655,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:edge:0",
+          "request": "00495.cdr.gz",
+          "response": "00496.cdr.gz",
+          "host_s": 0.50533372,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.499376761,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:edge:1",
+          "request": "00497.cdr.gz",
+          "response": "00498.cdr.gz",
+          "host_s": 0.257262089,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.2529989,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:edge:2",
+          "request": "00499.cdr.gz",
+          "response": "00500.cdr.gz",
+          "host_s": 0.558294209,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 0.554165634,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:edge:3:nominal",
+          "request": "00501.cdr.gz",
+          "response": "00502.cdr.gz",
+          "host_s": 5.020492116,
+          "reason": "DEADLINE",
+          "elapsed_s": 5.007185869,
+          "success": false,
+          "complete": false,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": -6,
+            "last_contact": ""
+          }
+        },
+        {
+          "kind": "connection",
+          "request_id": "observed-1795027662809557636:c034_015_f0_h0:c034_015_f0_h0:heading-0:0:8ac4c583babb71bc:pick:generic-0:place:generic-0:carry:aperture:0:3:current-carry:edge:3:guide",
+          "request": "00503.cdr.gz",
+          "response": "00504.cdr.gz",
+          "host_s": 5.000023658,
+          "reason": "CHECKED_GEOMETRIC_CONNECTION",
+          "elapsed_s": 4.966648938,
+          "success": true,
+          "complete": true,
+          "diagnostics": {
+            "joint_check_step_rad": 0.01,
+            "max_checked_states": 50000,
+            "planner_code": 1,
+            "last_contact": ""
+          }
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "claude_g6/timing-three-box.json": "1d2b270ea4d2c902848c12c96c29560534e685c8bd3929b34a7ad6a312cf65a5",
+    "root_live_g6_preparation03.json": "98ab95960ba00d92b6658db0509dc2412fcec1097ebfeb6324b247ee55cfea2e"
+  }
+}

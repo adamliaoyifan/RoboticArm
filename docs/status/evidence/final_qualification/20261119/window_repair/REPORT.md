@@ -26,3 +26,19 @@ Controls are one sample per distinct behavior, AND over their expected outcomes,
 ## Follow-up scope
 
 Freeze GEN8 with three fresh mixed30-cap sequences, same seeds/mix and no packing strategy change. Explicitly additional attempts because old required T2 windows cannot be recovered. No partial sequence splicing. Actual3box3/3 is identity-reused in unchanged product scope: the new failure-snapshot branch was not reached there; new failure capture is independently native-qualified. A fresh happy-path3box would not exercise this collector defect. Root must report new full-window workload results separately, not replace old ones. Global frame27 and physical maximum remain unestablished.
+
+
+### Scope correction after alternate-provider review
+
+The missing pre-window conclusion above is exact for `sensor_window` SQLite,
+not for every upstream provider. The existing per-box observer CDR rings also
+contain RGB/depth/info/joints/TF. `root_timing_analysis/observer_window_review.json`
+binds each to the actual failure host endpoint: relevant per-topic pre spans
+are9.9437..10.0153s, with post data retained. Thus most causal input remains;
+claims that all upstream pre-failure data was absent are too broad and are
+withdrawn. Earlier per-box providers cannot be joined by min/max alone because
+they have long gaps before the final failure. The old strict per-topic10s bar
+is still not demonstrated by every topic, and the canonical replay bag lacks
+the pre-window. New snapshot capture is an explicit stronger unified replay
+artifact, not evidence that the old observation/stop facts were false. Host
+observer-index spans and ROS bag spans are named separately, never added.

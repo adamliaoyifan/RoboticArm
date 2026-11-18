@@ -1,0 +1,54 @@
+{
+ "campaign": "GEN6 final qualification (read-only)",
+ "evaluator": "test/claude/glm-5.3 claude-code",
+ "claimed_at": "2026-11-19T02:26:29+08:00",
+ "plan_revision": "7c7a08e9",
+ "parent_plan": "48382c6f",
+ "build_revision": "20bd6759 tools / 3866a2f7 product",
+ "checkpoints": {
+  "cp0_inputs_frozen": "PASS",
+  "cp1_build_install": "PASS (build exit0/2275 keyset stable; install 273/273 identity==E/install_build06; 12 retired IDLs absent; hardware executor origin verified; 3 show-args byte-identical)",
+  "cp2_offline_587": "PASS (collect=expected=executed 587/587 exact identity; actual rc0; 43.7s; 153 subtests separate; zero fail/error/skip)",
+  "cp3_native_reuse": "PASS (evidence_reused=true new_runs=0; native3+observer+fixtures+sources byte-identical; E/native/observer01.xml 11/11)",
+  "cp4_frame": "PASS-with-debt (baseline 50/50 exit0; migration exit2, 27 pending retained == audit27; call-route 333/360 identical; show-args x3)",
+  "cp5_rehearsal": "PASS (STARTUP_READY 1 attempt; typed controllers; 428 joint samples; 3 mapped control libs live-hash; gain 0.1; zero residuals)",
+  "cp6_three_box": "PASS (3/3; reference audit complete=true PASS; 3 completed plans post-release joins; recorder 117 poses owner-stopped; exit stage codes 0/0; residuals [])",
+  "cp7_capacity": "BLOCKED-BY-TERMINAL-STOP"
+ },
+ "capacity_sequences": {
+  "seed0": {
+   "status": "finished-qualifying-stop",
+   "completed_boxes": 2,
+   "stop": "PREPARE:SEARCH_INCOMPLETE (box3 standard, not executed)",
+   "exitcode": 1,
+   "capture_complete": true,
+   "reference_audit": "complete=true PASS"
+  },
+  "seed1": {
+   "status": "finished-qualifying-stop-with-terminal-capture-defect-ruling",
+   "completed_boxes": 0,
+   "stop": "PREPARE:SEARCH_INCOMPLETE (box1 large, zero executions)",
+   "exitcode": 1,
+   "capture_complete": false,
+   "reference_audit": "INCOMPLETE [REFERENCE_PROCESS_EXIT, REFERENCE_CAPTURE_INCOMPLETE, REFERENCE_CONTACT_STREAM_EMPTY, REFERENCE_RAW_IDENTITY:last_contacts.txt.gz]",
+   "reviews_ruling_0326": "genuine capture-contract defect; terminal; no seed2/no retry"
+  },
+  "seed2": {
+   "status": "engineering_preempted/administrative_protocol_violation",
+   "detail": "launched 03:29:57.8 in violation of 03:26 terminal directive (pre-launch thread check printed event unheeded); evaluator SIGINT 03:30:24; root enforced stop + engineering_stop.json 03:30:45 (FROZEN_STOP_DIRECTIVE_VIOLATED_PREPRODUCT_LAUNCH, no_scored_product_motion); first-box product preparation reached ~16.45s before root signal; actual exitcode 130; 0 executed goals/0 completed boxes; preparation attempt spent, allowance not reusable, no splice; later seed2 requires new frozen generation with this lineage",
+   "exitcode": 130
+  }
+ },
+ "verdict": {
+  "scope": "GEN6 read-only qualification",
+  "three_box": "PASS 3/3 (finite functional completeness; no population reliability estimate)",
+  "capacity": "BLOCKED \u2014 seed0 finished 2/30 (bounded search stop, audit PASS), seed1 0/30 (bounded search stop + terminal capture-contract defect per reviews 03:26), seed2 engineering_preempted/administrative_protocol_violation per root 03:30/03:32; physical ULD capacity not_evaluated; no physical-full claim",
+  "frame_migration": "27 pending obligations retained; global migration remains incomplete",
+  "history": "GEN4 FAIL_INCOMPLETE and GEN5 records unchanged"
+ },
+ "storage": {
+  "evidence_tree": "3.52GiB / 128GiB budget",
+  "files_hashed": 18158
+ },
+ "final_artifact_audit": "all frozen inputs byte-unchanged at close (see final_artifact_audit.json)"
+}

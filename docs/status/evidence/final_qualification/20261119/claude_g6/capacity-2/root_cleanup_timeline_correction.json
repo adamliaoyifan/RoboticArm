@@ -1,0 +1,10 @@
+{
+  "schema": "administrative-stop-timeline-correction-v1",
+  "at": "2026-11-19T03:38:10.897270+08:00",
+  "prepare_begin": "2026-11-19T03:30:20.775062+08:00",
+  "first_signal_driver_stage_endpoint": "2026-11-19T03:30:37.222955+08:00",
+  "root_signal": "2026-11-19T03:30:45.715530+08:00",
+  "observed_preparation_before_first_signal_s": 16.447893710806966,
+  "conclusion": "Evaluator SIGINT preceded root SIGINT. Root sent the second signal during owned teardown, causing its KeyboardInterrupt. Earlier root prose attributing the second signal to evaluator is retracted.",
+  "limits": "Wall mapping uses the run paired wall/monotonic start; explicit tool timestamp03:30:37 corroborates driver endpoint. No scored motion occurred, but preparation attempt was consumed."
+}
