@@ -1,6 +1,6 @@
 # 2026-11-19 -- Long-run reference collector ownership and verdict repair
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -31,4 +31,13 @@ Implement frozen reference capture repair, qualify actual recorder/audit CLI, fu
 - claimed_generation: 1
 - claimed_plan_revision: 0da9beb8
 - claimed_dependencies: none
+
+## Result -- eng/codex -- 2026-11-19 02:23 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-19T02:23:37+08:00
+- revision: 433a4438ec7cea74710b17d61fc22aef019469f4
+- tests: 587 exact parents and153 subtests;9 official audit gates;26 CLI/parent controls;15-package build;273 install checks;skill valid.
+- summary: Workload-scoped reference capture/coverage and parent veto repaired;7-owner fanout audit; native source unchanged; no new product scoring; freeze GEN6 next.
+- evidence: docs/status/evidence/final_qualification/20261119/reference_repair/REPORT.md
 
