@@ -31,3 +31,18 @@ Use the actual generated thread filename in place of THREAD_FILENAME. Read its e
 ## Open
 
 - 按冻结计划执行 CP0-CP7 重构后验收；只记录指标、证据及可疑错误，禁止修改源码/测试/配置/阈值，失败停下留证。
+## Claim -- test/claude -- 2026-11-18 11:15 -- claude-code/glm-5.3
+
+- started_at: 2026-11-18T11:15:43+08:00
+- claimed_generation: 1
+- claimed_plan_revision: 4a5e2d087c42a232cf224645e1a57bfa92b5f25e
+- claimed_dependencies: none
+
+## Result -- test/claude -- 2026-11-18 11:44 -- claude-code/glm-5.3
+
+- outcome: blocked
+- completed_at: 2026-11-18T11:44:22+08:00
+- summary: 验收执行完成，产品未通过/未评估：CP0/CP1/CP3 过；CP2 离线门 fail（393 收集=执行，10 failed 全在 test_frame_contracts.py，根因 F19 invalid source pointer → 本分支删除的 VerifyPlacedBox.srv 未同步 frame inventory）；CP4 frame 两门 exit1 同根因 + hardware_pick show-args 缺 elfin_trajectory_executor（基线前遗留）；按计划 CP5 预演/CP6 三箱 not_evaluated（预算未消耗，样本 0/3）。零源码改动。CONFIRMED-1 待修复后新代重跑。
+- evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt01/REPORT.md
+- evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt01/summary.json
+- evidence: docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
