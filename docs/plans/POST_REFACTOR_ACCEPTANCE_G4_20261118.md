@@ -93,7 +93,7 @@ PickupReady, InspectContainer, VerifyPlacedBox, GetNextSlot, PlanNextCargoView,
 OperatorPrompt, LoadTaskStatus. Active stale artifacts stop with
 STALE_INSTALL_ARTIFACT; never clean them manually to make the gate pass.
 
-For CP0 compare the selected package sources to the 2,633 hashes in
+For CP0 compare the selected package sources to the exact frozen hash keyset in
 `docs/status/evidence/rigid_attachment_repair/20261118/build04/manifest.json`
 (`source_after`). The committed repair is the declared code delta from GEN3;
 never treat its intentional differences as unexpected drift or silently permit
