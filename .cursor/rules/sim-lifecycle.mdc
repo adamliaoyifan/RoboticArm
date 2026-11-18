@@ -78,9 +78,11 @@ the earlier slowdown was resource contention rather than lost weights.
 A launch that never reaches a ready stack has not tested the product. Treat
 startup as its own deterministic subsystem with its own loop.
 
-- Use `scripts/sim_startup_rehearsal.sh` to repeat launch, staged readiness and
- teardown without scoring anything. It writes no campaign verdict, so it is
- not bound by a one-scored-run budget.
+- For the production installed route use `scripts/production/rehearsal.py`
+ through `scripts/production/run.sh`; see `scripts/production/SIMULATION.md` for its
+ wall-clock budget, preserved failures and refusal conditions. The legacy
+ `scripts/sim_startup_rehearsal.sh` uses `install/` and is only for that legacy
+ environment. Neither rehearsal grants scored product retries.
 - Observe every stage with one persistent probe under one clock, measuring each
  stage's deadline from the moment its predecessor completed. Two probes on two
  clocks produce deadlines that expire against work the gate does not own.

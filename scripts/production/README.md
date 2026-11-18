@@ -69,6 +69,10 @@ replacement source and installed file to exist. The checker imports all relocate
 modules and requires their old paths to be unimportable; stale installed files
 cannot silently preserve an obsolete route implementation.
 
+For installed-route startup rehearsal with a wall-clock budget, use
+`rehearsal.py` as documented in [SIMULATION.md](SIMULATION.md). It invokes the
+same one-shot runner without motion and retains every failed startup.
+
 `simulation.py --occupancy-backend observer|grid_g` selects the map owner.
 Optional `--observation-sources rgbd|rgbd_lidar` forwards the existing
 `operation_o_sources` launch setting for either owner. Omission preserves the

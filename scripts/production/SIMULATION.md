@@ -91,6 +91,35 @@ scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
   --build-receipt /absolute/passing/build/manifest.json
 ```
 
+For a wall-clock-bounded rehearsal campaign of this same installed route:
+
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/rehearsal.py \
+  --evidence /absolute/fresh/startup-campaign \
+  --semantic-deps /absolute/frozen/semantic/dependencies \
+  --build-receipt /absolute/passing/build/manifest.json \
+  --profile-config /absolute/frozen/joint_operation.profile.yaml \
+  --wall-time-s 600 --cleanup-time-s 90 \
+  --domain 7 --occupancy-backend observer --observation-sources rgbd
+```
+
+The 600s example bounds startup work; interruption permits up to 90s extra for
+owned-runner cleanup. There is no attempt-count limit. Each attempt uses the
+existing `simulation.py` without motion flags, with exact suction-input capture.
+Only controller-manager service unavailability together with the documented
+URDF log symptom is retryable. Missing capture, residuals, source/input drift,
+scored activity and unrelated failures stop. A matching symptom does not prove
+the underlying race cause. Cleanup timeout stops with `CLEANUP_INCOMPLETE` and
+requires owner review of the retained pidfile before another launch.
+
+The coordinator preserves per-attempt evidence/logs, commands, durations and
+failed-attempt counts in its own `summary.json`. Its identity check covers build
+sources, production Python tools, profile, build receipt and DEPLOYED.json;
+the campaign still owns full install/library/dependency identity proof. This
+produces startup observations, never a product pass or reliability estimate.
+After readiness, use a separate frozen scored invocation with its own budget.
+The legacy `sim_startup_rehearsal.sh` sources `install/` and is not this route.
+
 The complete-operation entry defaults to `atlas_runtime_gazebo_operation.yaml`,
 whose unchanged empty-load seed arrays passed all12,098 FK/native state checks
 against the exact full Gazebo model. The hardware model retains its separate

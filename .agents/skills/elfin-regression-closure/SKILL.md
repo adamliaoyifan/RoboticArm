@@ -1,6 +1,6 @@
 ---
 name: elfin-regression-closure
-description: Diagnose recurring failures or multi-round rework in the elfin workspace, audit acceptance tools, and turn demonstrated common causes into verified prevention. Use for explicit retrospectives or recurring repair, rather than routine first-time edits.
+description: Diagnose recurring failures or multi-round rework in the elfin workspace, audit acceptance tools, and turn demonstrated common causes into verified prevention. Use for retrospectives, recurring repair, or reissuing acceptance after retirement/startup failures, rather than routine first-time edits.
 ---
 
 # Elfin regression closure
@@ -45,6 +45,26 @@ evidence. Keep collector identity separate from judge identity. Write a new
 rejudgment result; do not overwrite historical verdicts or substitute current
 hashes for missing original ones. New live cases require their existing
 rehearsal, capture-health and freeze gates, not merely this skill's controls.
+
+Before reissuing acceptance after retirement/startup failures, apply
+`docs/architecture/validation.md`'s current-consumer and scoring-scope rules:
+
+- Verify which repairs already exist. Retired IDL/tool references must disappear
+  from active inventories and tests in the same change, while historical evidence
+  remains untouched. PF-A1's old implementation-name assertions are a recorded
+  counterexample: retain supported-boundary behavior, not dead source structure.
+- Keep environment readiness separate from scored product units and unrelated
+  hardware/migration debt. Do not copy a one-product-run limit into rehearsal.
+  For the installed O/RGB-D route, use `scripts/production/rehearsal.py`; the
+  legacy `sim_startup_rehearsal.sh` sources a different install environment.
+  Read `scripts/production/SIMULATION.md` for the exact command and retry limits.
+- A matching URDF log signature identifies a symptom, not a proven root cause
+  or proof that a refactor is uninvolved. Retain attempt counts and elapsed time;
+  never retry scored failures or hide failed starts behind the final ready result.
+- Supersede the claimed generation with a frozen replacement plan. Qualify any
+  changed coordinator through its real CLI with synthetic healthy and negative
+  producers before assigning a read-only evaluator; these controls do not prove
+  live simulation success. Record the evaluator's no-edit constraint explicitly.
 
 Finish with a case-to-cause-to-prevention ledger, actual command results,
 remaining `not_evaluated` items, and a role note. A scoped tool or finite
