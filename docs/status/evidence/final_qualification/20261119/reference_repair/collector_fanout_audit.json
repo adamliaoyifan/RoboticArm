@@ -1,0 +1,62 @@
+{
+  "schema": "collector-lifetime-audit-v1",
+  "owners": [
+    {
+      "owner": "runtime metrics",
+      "lifetime": "owned until parent teardown; no independent deadline",
+      "cardinality": "4GiB uncompressed per run",
+      "parent_consumer": "initial joint+clock/library gate; liveness during client; final summary/exit veto",
+      "observation": {
+        "bytes": 52446229,
+        "host_s": 788.898684261,
+        "bytes_per_host_s": 66480.30988811821
+      },
+      "limit_inference": "Linear extrapolation only; changed rate can exhaust budget; named capture stop, never physical full"
+    },
+    {
+      "owner": "reference",
+      "lifetime": "global existing client deadline+60s",
+      "cardinality": "no pose count cutoff;256 pairs per phase;1GiB compressed;256MiB serialized metadata;16MiB buffer/tail",
+      "parent_consumer": "first pose health; child liveness; official final hash/interval/completed-box audit"
+    },
+    {
+      "owner": "driver raw records",
+      "lifetime": "campaign",
+      "cardinality": "256MiB times declared workload_count",
+      "parent_consumer": "record refusal preserved as CAPTURE_BUDGET_EXHAUSTED"
+    },
+    {
+      "owner": "prepare request records",
+      "lifetime": "one admitted request; prior files retained",
+      "cardinality": "256MiB per request",
+      "parent_consumer": "explicit request evidence refusal, no reused lifetime counter"
+    },
+    {
+      "owner": "driver failure ring",
+      "lifetime": "current box bounded pre/post window, renewed between boxes",
+      "cardinality": "512MiB retained across topic rotation; eviction counters",
+      "parent_consumer": "actual timestamp span and exact selected-acquisition audit"
+    },
+    {
+      "owner": "rosbag snapshot",
+      "lifetime": "owned by parent; no independent timeout",
+      "cardinality": "512MiB snapshot cache; typed snapshot RPC; per-run/campaign disk limits",
+      "parent_consumer": "snapshot success, nonempty actual metadata, parent teardown"
+    },
+    {
+      "owner": "disk campaign guard",
+      "lifetime": "resource sample every10ticks",
+      "cardinality": "8GiB three-box/32GiB capacity/128GiB campaign/20GiB free reserve",
+      "parent_consumer": "metrics explicit storage budget failure veto, not capacity"
+    }
+  ],
+  "source_sha256": {
+    "scripts/production/physics_reference.py": "96a9d96db2db328accf7f67ff8438ea6371fc4013b8012cb58befa710047dbfe",
+    "scripts/production/reference_capture_audit.py": "c1f987f0443ec21cf21e5b30ce8bab5eab2b8794f700be995631b9fa8bb635e8",
+    "scripts/production/simulation.py": "5672ca7caca27c996b7fe7f89e09a53ea827a5ef27ec92824f0a82c02cdf62da",
+    "scripts/production/runtime_metrics.py": "f23927decd3cdf6c4fa16bdc923e2f1611908be69e7b10eb60006bb51635af0f",
+    "src/luggage_gazebo/scripts/joint_operation_sim_driver.py": "180cc4cf26e03ced5ec0b5caa4f8912f70c08989f031630041db682323f89235",
+    "src/luggage_planning/luggage_planning/joint_operation/prepare_node.py": "83d7e082bcac32ea38e75c1927ed5e398dff7f742cf5fdade74afd53b5217423"
+  },
+  "limitations": "source-established bounds and one observed three-box byte rate; not long-run success or disk-rate guarantee"
+}

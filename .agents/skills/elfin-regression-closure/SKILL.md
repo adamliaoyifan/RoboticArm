@@ -108,3 +108,9 @@ on received sensor/clock data and actual loaded-library identity. Production
 builds must compile installed Python in memory because colcon copy/install can
 exit zero with invalid Python. Controls and limits from the demonstrated case
 are in `docs/status/evidence/final_qualification/20261119/engineering/`.
+
+When an evaluator sees an unexpected signal or child exit, reread its authoritative
+thread and stop record before classifying it or launching again. The GEN5
+reference-capture engineering stop was wrongly called a harness signal leak;
+its attempted restart was rejected before node creation. Preserve the original
+observation, append the correction, and honor the frozen no-retry scope.
