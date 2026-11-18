@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/lib/luggage_gazebo/rigid_attachment_probe",
+    "attach",
+    "delayed",
+    "robot",
+    "elfin_link6",
+    "late",
+    "11.99999925866723",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/rigid_attachment_repair/20261118/native/attempts/late/attach"
+  ],
+  "started_monotonic_ns": 5610872281536440,
+  "stdout": "{\"reason\":\"BASELINE_UNAVAILABLE\",\"elapsed_sec\":1.095227168,\"success\":false}\n",
+  "stderr": "",
+  "returncode": 1,
+  "finished_monotonic_ns": 5610873400026132
+}

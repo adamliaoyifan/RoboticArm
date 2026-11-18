@@ -1,0 +1,71 @@
+{
+  "success": true,
+  "reason": "READY",
+  "elapsed_s": 1.9154016124084592,
+  "trace": [
+    {
+      "returncode": 0,
+      "output": "\nRequesting state for world [attachment_fixture]...\n\nModel: [10]\n  - Name: late_callback\n  - Pose [ XYZ (m) ] [ RPY (rad) ]:\n    [0.000000 -0.600000 1.000000]\n    [0.000000 -0.000000 0.000000]\n",
+      "status": "present",
+      "pose": [
+        0.0,
+        -0.6,
+        1.0,
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "stage": "before_delete",
+      "elapsed_s": 0.33246593084186316
+    },
+    {
+      "stage": "delete_ack",
+      "error": null,
+      "elapsed_s": 0.5846137953922153
+    },
+    {
+      "returncode": 0,
+      "output": "\nRequesting state for world [attachment_fixture]...\n\nNo model named <late_callback> was found\n",
+      "status": "absent",
+      "stage": "after_delete",
+      "elapsed_s": 0.9055412793532014
+    },
+    {
+      "stage": "create_ack",
+      "error": null,
+      "elapsed_s": 1.1553207775577903
+    },
+    {
+      "returncode": 0,
+      "output": "\nRequesting state for world [attachment_fixture]...\n\nModel: [23]\n  - Name: late_callback\n  - Pose [ XYZ (m) ] [ RPY (rad) ]:\n    [0.000000 -0.600000 1.000000]\n    [0.000000 -0.000000 0.000000]\n",
+      "status": "present",
+      "pose": [
+        0.0,
+        -0.6,
+        1.0,
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "stage": "after_create",
+      "elapsed_s": 1.4839030168950558
+    },
+    {
+      "returncode": 0,
+      "output": "\nRequesting state for world [attachment_fixture]...\n\nModel: [23]\n  - Name: late_callback\n  - Pose [ XYZ (m) ] [ RPY (rad) ]:\n    [0.000000 -0.600000 1.000000]\n    [0.000000 -0.000000 0.000000]\n",
+      "status": "present",
+      "pose": [
+        0.0,
+        -0.6,
+        1.0,
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "stage": "after_create",
+      "elapsed_s": 1.9153389940038323
+    }
+  ],
+  "model": "late_callback",
+  "collide_bitmask": 254
+}

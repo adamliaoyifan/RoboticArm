@@ -1,0 +1,4 @@
+{"detail":"baseline","stage":"snapshot","elapsed_sec":0.201564383}
+{"detail":"one publication","stage":"detach_submit","elapsed_sec":0.268956432}
+{"elapsed_sec":0.269754994,"detail":"latest","stage":"snapshot"}
+{"stage":"snapshot","elapsed_sec":0.408400612,"detail":"latest"}

@@ -69,3 +69,17 @@ Before reissuing acceptance after retirement/startup failures, apply
 Finish with a case-to-cause-to-prevention ledger, actual command results,
 remaining `not_evaluated` items, and a role note. A scoped tool or finite
 regression pass must retain its scope in the task Result and user report.
+
+
+For an ambiguous simulator/control RPC, separate transport acknowledgement from
+receiver state. An exit-zero CLI can still report a timeout on stderr: retain
+both streams and timings. Test absent, acknowledged and applied-with-delayed-
+reply controls through the actual adapter. Topic absence does not prove
+nonexecution, and a StringMsg lacks entity/attempt identity. Reconcile the
+actual receiver state against frozen entity IDs; keep unknown ownership across
+exceptions, outer timeouts and duplicate callbacks. Do not resend a mutation
+without proven nonexecution or receiver-side deduplication. Share a deadline
+across nested producer stages within the caller's existing response budget.
+The demonstrated case is `docs/status/evidence/rigid_attachment_repair/20261118/`;
+its native fixed-joint controls establish finite coverage, not a population
+success rate or proof of the historical transport root cause.

@@ -79,6 +79,7 @@ MODULES = (
     'luggage_planning.joint_operation.view_reprepare',
     'luggage_planning.joint_operation.view_continuation',
     'luggage_planning.joint_operation.pickup_recovery',
+    'luggage_gazebo.rigid_attachment',
     'luggage_gazebo.operation_pickup',
     'luggage_gazebo.simulation_pickup_workspace',
     'luggage_gazebo.operation_motion',
@@ -112,7 +113,7 @@ EXECUTABLES = {
     'luggage_packing': ('placement_planner_node.py',),
     'luggage_perception': ('cargo_volume_mapper_node.py','observer_depth_node.py','observer_lidar_node.py',
                            'observer_self_mask_node'),
-    'luggage_gazebo': ('joint_operation_sim_driver.py','wait_controller_manager.py','depth_image_republisher.py'),
+    'luggage_gazebo': ('joint_operation_sim_driver.py','wait_controller_manager.py','depth_image_republisher.py', 'pickup_box_spawner_node.py', 'rigid_attachment_probe'),
     'uld_occ_observer': ('observer_node',),
 }
 
@@ -184,6 +185,8 @@ def main():
     for package, names in EXECUTABLES.items():
         for name in names:
             source = ROOT/'src'/package/'scripts'/name if name.endswith('.py') else None
+            if name == 'rigid_attachment_probe':
+                source = ROOT/'build-production/luggage_gazebo/rigid_attachment_probe'
             checks.append(check_executable(prefix, package, name, source=source))
     try:
         from ament_index_python.packages import get_package_prefix, get_package_share_directory

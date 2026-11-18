@@ -979,6 +979,7 @@ def _launch_setup(context):
             "visual_settle_sec": 2.0,
             "render_asset_root": os.path.join(cfg["operation_run_dir"],"render_assets") if complete_operation else "",
             "rigid_carry_attachment": complete_operation,
+            "attachment_evidence_dir": os.path.join(cfg["operation_run_dir"], "physical_attachment") if complete_operation else "",
             "physics_robot_model": ET.fromstring(robot_xml).get('name') if complete_operation else "",
             "yaw_mode": cfg["yaw_mode"],
             "yaw_range": _csv_floats(cfg["yaw_range"], (0.0, 0.0)),

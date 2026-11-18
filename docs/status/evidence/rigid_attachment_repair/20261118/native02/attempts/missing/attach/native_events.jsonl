@@ -1,0 +1,17 @@
+{"elapsed_sec":0.201476872,"detail":"baseline","stage":"snapshot"}
+{"elapsed_sec":0.251494365,"detail":"one submission; ambiguous outcome must not be retried","stage":"injection_submit"}
+{"elapsed_sec":2.335669675,"detail":"timeout_or_unavailable","stage":"injection_response"}
+{"detail":"latest","stage":"snapshot","elapsed_sec":2.336097049}
+{"elapsed_sec":2.47243742,"detail":"latest","stage":"snapshot"}
+{"elapsed_sec":2.607322036,"detail":"latest","stage":"snapshot"}
+{"elapsed_sec":2.741102085,"detail":"latest","stage":"snapshot"}
+{"detail":"latest","stage":"snapshot","elapsed_sec":2.875280154}
+{"detail":"latest","stage":"snapshot","elapsed_sec":3.010129381}
+{"detail":"latest","stage":"snapshot","elapsed_sec":3.144216295}
+{"elapsed_sec":3.278047993,"detail":"latest","stage":"snapshot"}
+{"elapsed_sec":3.428239733,"detail":"latest","stage":"snapshot"}
+{"detail":"latest","stage":"snapshot","elapsed_sec":3.563065476}
+{"detail":"latest","stage":"snapshot","elapsed_sec":3.699403981}
+{"elapsed_sec":3.834897956,"detail":"latest","stage":"snapshot"}
+{"elapsed_sec":3.968953239,"detail":"latest","stage":"snapshot"}
+{"elapsed_sec":4.007098632,"detail":"RECONCILIATION_DEADLINE","stage":"refused"}

@@ -1,0 +1,5 @@
+{"elapsed_sec":0.202552932,"detail":"baseline","stage":"snapshot"}
+{"elapsed_sec":0.251370682,"detail":"one submission; ambiguous outcome must not be retried","stage":"injection_submit"}
+{"elapsed_sec":0.251734175,"detail":"data: true\n","stage":"injection_response"}
+{"elapsed_sec":0.253330798,"detail":"latest","stage":"snapshot"}
+{"stage":"snapshot","elapsed_sec":0.390343815,"detail":"latest"}

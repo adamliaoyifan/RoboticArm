@@ -20,7 +20,7 @@ def dynamic_release_sdf(sdf,model):
     return ET.tostring(root,encoding='unicode')
 
 
-def release_model(*,model,generation,identity,sdf,probe,delete,create):
+def release_model(*,model,generation,identity,sdf,probe,delete,create,timeout=10.):
     """One bounded replacement, no duplicate destructive command on uncertainty.
 
     Presence of the dynamic body confirms actuator handover only. Gravity and
@@ -37,7 +37,7 @@ def release_model(*,model,generation,identity,sdf,probe,delete,create):
         return call
     report=replace_entity(probe=probe,delete=guarded(delete),
         create=guarded(lambda pose,budget:create(pose,dynamic,budget)),
-        pose_matches=lambda actual,expected:True,persistence=0.)
+        pose_matches=lambda actual,expected:True,persistence=0.,timeout=timeout)
     if identity()!=expected:
         report.update(success=False,reason='RELEASE_INSTANCE_CHANGED')
     report.update(model=model,generation=generation,

@@ -106,6 +106,10 @@ def call_filter(monkeypatch, tmp_path, states):
         _pose_mismatch=lambda actual, expected: None,
         _delete_model=lambda model, **kw: operations.append(('delete', model)),
         _spawn_model=lambda model, pose, **kw: operations.append(('create', pose)))
+    import threading
+    from types import MethodType
+    node._carry_transition_lock = threading.Lock()
+    node._set_p04_carry_filter = MethodType(module.PickupBoxSpawner._set_p04_carry_filter, node)
     response = module.PickupBoxSpawner.handle_set_p04_carry_filter(
         node, SimpleNamespace(data=True), SimpleNamespace(success=False, message=''))
     return response, node, operations, json.loads(trace.read_text())

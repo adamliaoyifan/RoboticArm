@@ -1,0 +1,5 @@
+{
+  "stage": "fixture schema, before injection",
+  "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 8, in <module>\n  File \"/home/adamliao/work/elfin_humble_ws/src/luggage_gazebo/luggage_gazebo/rigid_attachment.py\", line 17, in dynamic_carry_sdf\n    root.find('model/static').text = 'false'\nAttributeError: 'NoneType' object has no attribute 'text'\n",
+  "root_cause": "fixture omitted model/static required by production box SDF"
+}

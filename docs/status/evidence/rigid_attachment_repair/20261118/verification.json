@@ -1,0 +1,49 @@
+{
+  "scope": "rigid attachment repair only; full O/RGB-D acceptance pending",
+  "historical_transport_cause": "not_evaluated: no server-side trace from GEN3",
+  "cp2": {
+    "parents": 515,
+    "identity_equal": true,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "subtests": 153
+  },
+  "install": {
+    "passed": true,
+    "checks": 264
+  },
+  "native_callback": [
+    {
+      "case": "carry_callback",
+      "passed": true,
+      "elapsed_sec": 2.3693477073684335,
+      "rpc_received": true,
+      "release_elapsed_sec": 1.899566039443016,
+      "relative_pose_error_m": 0.0,
+      "detached_child_motion_m": 0.0
+    },
+    {
+      "case": "late_callback",
+      "passed": true,
+      "elapsed_sec": 5.769783936440945,
+      "rpc_received": false,
+      "release_elapsed_sec": 2.041688964702189,
+      "relative_pose_error_m": 0.0,
+      "detached_child_motion_m": 0.0
+    }
+  ],
+  "absent_endpoint": {
+    "case": "absent_endpoint",
+    "passed": true,
+    "elapsed_sec": 4.0320969093590975,
+    "reason": "RIGID_ATTACH_UNCONFIRMED:RECONCILIATION_DEADLINE:evidence=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/rigid_attachment_repair/20261118/native02/attempts/missing/attach"
+  },
+  "failed_controls": [
+    "native01: delayed proxy baseline unavailable; no delayed injection",
+    "native03: fixture omitted model/static; before injection"
+  ],
+  "residuals": [],
+  "whole_workflow": "not_evaluated",
+  "population_reliability": "not_evaluated"
+}

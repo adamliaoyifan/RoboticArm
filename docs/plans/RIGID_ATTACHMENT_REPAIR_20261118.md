@@ -36,3 +36,16 @@ report not_evaluated, never infer pass. Native fixture is not full O acceptance.
 After controls, freeze implementation and fresh CP2 identities and dispatch GEN4
 to Claude read-only using the GEN3 procedure with explicit repair/identity deltas.
 No evaluator source/config/test/threshold edits; no retry of ended GEN3 campaign.
+
+
+## Implementation refinement after call-chain measurement
+
+The three-second reserve is newly allocated overhead inside existing consumer
+waits, not a pre-existing named guard. Carry retains its 15s caller wait with a
+12s shared producer deadline. SimPhysicalReleaseClient's existing 12s wait also
+requires a shared producer deadline: nine seconds for detach plus replacement.
+No outer timeout is enlarged. Native02 demonstrated 0.459s acknowledged attach,
+3.864s reconciled delayed acknowledgement and 4.032s fail-closed absent endpoint
+with a 4s helper control budget (process overhead included). New offline controls
+exercise the installed helper with synthetic ECS; they do not establish physics.
+Native01's proxy failed before delayed injection; preserve it and its diagnosis.

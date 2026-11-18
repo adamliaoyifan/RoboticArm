@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/lib/luggage_gazebo/rigid_attachment_probe",
+    "attach",
+    "absent",
+    "robot",
+    "elfin_link6",
+    "missing",
+    "3.999997515231371",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/rigid_attachment_repair/20261118/native02/attempts/missing/attach"
+  ],
+  "started_monotonic_ns": 5611025506291743,
+  "stdout": "{\"reason\":\"RECONCILIATION_DEADLINE\",\"parent_link_id\":\"5\",\"rpc_accepted\":false,\"parent_model_id\":\"4\",\"child_model_id\":\"13\",\"rpc_data\":false,\"rpc_received\":false,\"elapsed_sec\":4.007157605,\"success\":false,\"child_link_id\":\"14\"}\n",
+  "stderr": "",
+  "returncode": 1,
+  "finished_monotonic_ns": 5611029538191627
+}

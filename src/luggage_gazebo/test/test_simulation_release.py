@@ -29,3 +29,10 @@ def test_mismatched_instance_never_probes_or_deletes():
     result=release_model(model='box',generation=4,identity=lambda:('box',5),sdf=SDF,
         probe=forbidden,delete=forbidden,create=forbidden)
     assert not result['success'] and result['reason']=='RELEASE_INSTANCE_MISMATCH'
+
+
+def test_expired_handover_budget_never_deletes_or_creates():
+    def forbidden(*a):raise AssertionError('expired release mutated the entity')
+    report=release_model(model='box',generation=4,identity=lambda:('box',4),sdf=SDF,
+        probe=lambda budget:dict(status='unavailable'),delete=forbidden,create=forbidden,timeout=0.)
+    assert not report['success']

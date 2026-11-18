@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/lib/luggage_gazebo/rigid_attachment_probe",
+    "detach",
+    "attachment_fixture",
+    "robot",
+    "elfin_link6",
+    "carry_callback",
+    "8.999985673464835",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/rigid_attachment_repair/20261118/native04/attempts/carry_callback/detach",
+    "4",
+    "5",
+    "16",
+    "17"
+  ],
+  "started_monotonic_ns": 5611642279960032,
+  "stdout": "{\"elapsed_sec\":0.321009583,\"success\":true,\"child_link_id\":\"17\",\"reason\":\"NATIVE_JOINT_detach_CONFIRMED\",\"parent_link_id\":\"5\",\"parent_model_id\":\"4\",\"child_model_id\":\"16\"}\n",
+  "stderr": "",
+  "returncode": 0,
+  "finished_monotonic_ns": 5611642625588642
+}

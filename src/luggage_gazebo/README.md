@@ -12,6 +12,30 @@ An empty profile path exposes the built-in `legacy_segments` fallback.
 and the [production build/run guide](../../scripts/production/README.md).
 Launch starts the graph; a cycle still requires explicit operator/client start.
 
+## Physical attachment confirmation
+
+The complete-operation profile reserves each cargo attempt before replacement
+and injects the native DetachableJoint plugin at most once. The installed
+`rigid_attachment_probe` uses typed ignition-transport requests and full world
+state to confirm exactly one fixed joint between the current parent/child link
+IDs. A service acknowledgement or `attached` topic alone cannot authorize carry.
+A timed-out acknowledgement is reconciled within the same deadline; it never
+triggers another injection. Unknown outcomes block carry, duplicate replacement,
+clear and finalize, including adapter reconstruction in the same run.
+
+Carry replacement plus attachment share 12 seconds within the existing 15-second
+client wait. Detach plus physical release replacement share nine seconds within
+the existing 12-second release wait. The three-second overhead reserve is an
+internal bound, not a measured production latency SLA. Confirmed detach clears
+ownership; repeated attachment of the same model remains prohibited. A new run
+requires a fresh world and fresh `operation_run_dir`.
+
+`operation_run_dir/physical_attachment/<model>/` retains reservation identity,
+replacement report, native request, baseline/latest state snapshots, native stage
+timings, complete helper stdout/stderr and release identity. Missing confirmation
+fails closed. The helper is installed by colcon with the package; no manual link
+or overlay is needed. These simulator identities never feed planning geometry.
+
 ## Scene geometry
 
 `sim_world.launch.py` spawns the pickup platform using the selected

@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(native_attachment_controls LANGUAGES CXX)
+find_package(ignition-gazebo6 REQUIRED)
+add_executable(attachment_control_peer peer.cpp)
+target_compile_features(attachment_control_peer PRIVATE cxx_std_17)
+target_link_libraries(attachment_control_peer ignition-gazebo6::ignition-gazebo6)
