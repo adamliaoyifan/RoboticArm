@@ -1,0 +1,19 @@
+{
+  "plan_revision": "4a5e2d087c42a232cf224645e1a57bfa92b5f25e",
+  "scheduler": {
+    "mailbox_id": "Q-20261118-1",
+    "thread": "2026-11-18_1111_post-refactor-acceptance-claude-g1.md",
+    "parent": "POST-REFACTOR-ACCEPTANCE-20261118",
+    "subtask": "O-RGBD-INTEGRATION",
+    "kind": "integration",
+    "owner": "claude/glm-5.3",
+    "cli": "n/a",
+    "session": "n/a",
+    "worktree": "n/a",
+    "action": "file-only",
+    "reason": "no registered matching session"
+  },
+  "source_changes_by_dispatcher": 0,
+  "tests_executed_by_dispatcher": false,
+  "status": "queued_file_only_not_claimed"
+}

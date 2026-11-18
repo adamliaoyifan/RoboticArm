@@ -40,8 +40,22 @@ are reported without repairs, threshold changes or automatic reruns.
   or execution. Actual Claim identifies the accepting worker.
 - Concrete Claude route uses registered glm-5.3; no different model is assumed.
 
+## Verification
+
+- `git diff --check`: pass.
+- `bash scripts/check_agent_contract.sh`: pass before and after dispatch.
+- Fixed offline test inputs: all 14 declared paths exist; tests were not executed
+  by the dispatcher. Acceptance execution belongs to Claude.
+- Plan frozen at `4a5e2d087c42a232cf224645e1a57bfa92b5f25e`.
+- `scripts/agent_notify.sh`: queued `Q-20261118-1`, integration generation 1,
+  dispatch_ready=yes, to test/claude/glm-5.3.
+- `python3 scripts/agent_scheduler.py --json`: this row is file-only, reason
+  `no registered matching session`; no execution or receipt is claimed.
+
 ## Pointers
 
 - `docs/plans/POST_REFACTOR_ACCEPTANCE_20261118.md`
 - `docs/agents/reviews/2026-11-18_1103_install-boundary-audit.md`
 - `docs/status/evidence/install_boundary_audit/20261118/check_install.json`
+- `docs/agents/discuss/2026-11-18_1111_post-refactor-acceptance-claude-g1.md`
+- `docs/status/evidence/post_refactor_acceptance/20261118/dispatch.json`
