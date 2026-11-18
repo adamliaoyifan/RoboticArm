@@ -1,0 +1,86 @@
+{
+  "product_source": {
+    "count": 2275,
+    "mismatch": []
+  },
+  "offline_script_changes": [
+    "scripts/production/README.md",
+    "scripts/production/SIMULATION.md",
+    "scripts/production/diagnose_packing.py",
+    "scripts/production/reference_capture_audit.py",
+    "scripts/production/test_reference_capture_cli.py",
+    "scripts/production/packing_diagnosis/render.py",
+    "scripts/production/packing_diagnosis/replay.py",
+    "scripts/production/packing_diagnosis/__pycache__/render.cpython-310.pyc",
+    "scripts/production/packing_diagnosis/__pycache__/replay.cpython-310.pyc",
+    "scripts/production/__pycache__/test_reference_capture_cli.cpython-310-pytest-9.0.3.pyc"
+  ],
+  "producer_scripts": {
+    "scripts/production/build.py": "ac4c79d3a53e1f6690d722ace03df4b264195b9ef2e5a2e44b6a64abf8d40b7f",
+    "scripts/production/build.sh": "f730feaec34fb0dce27c2c824abc6ee95dc6463c93a63a4f8e17c61596f48dca",
+    "scripts/production/check_depth_cadence.py": "c6bd0ef8198aa2d2c363535c2a95262cd849939136cc93f5b859f3011a1ab386",
+    "scripts/production/check_install.py": "7df39495d7bb906a493a239b8c824cb96f7fc9a6ca76f82bce1d37aef7f08ed9",
+    "scripts/production/depth_dropout_diagnostic.py": "8955013b726303e734cea7fb6d10eaa440b3c536f84e5fecd5c3333a87f1d5db",
+    "scripts/production/freeze_capacity_workload.py": "c6c52cdb37873540057470b6fd8c81c7f16dbbdfcd6102275bbda632861d9b79",
+    "scripts/production/module_layout.py": "2b581825e899fd344663d1db1c887084b5b5f5c75ce3bd266e7d07edb0089668",
+    "scripts/production/physics_reference.py": "96a9d96db2db328accf7f67ff8438ea6371fc4013b8012cb58befa710047dbfe",
+    "scripts/production/rehearsal.py": "0868d57dccffcc0d225fcb7f751c6bf1a58dac7c5583b2aaae241f2416e40f2c",
+    "scripts/production/run.sh": "0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639",
+    "scripts/production/runtime_metrics.py": "f23927decd3cdf6c4fa16bdc923e2f1611908be69e7b10eb60006bb51635af0f",
+    "scripts/production/simulation.py": "5672ca7caca27c996b7fe7f89e09a53ea827a5ef27ec92824f0a82c02cdf62da",
+    "scripts/production/suction_input_evidence.py": "04e4631c9c520d1b22fe04abd4ea59080bd066a1c911366b87687044303ffa62",
+    "scripts/production/test_capacity_workload.py": "07f66c9e2500a6738a61b383d261aee24e553c361deeb99716483f847bd2bb6c",
+    "scripts/production/test_depth_dropout_diagnostic.py": "3d56e0d0059c656cf45fd8bfed24c3e531f8207baf979270599bfec4600d5ace",
+    "scripts/production/test_module_layout.py": "41000dd0a292b0f04c09c1e65451c8063a797126ce797cdfe09927fa3330325f",
+    "scripts/production/test_observation_source_selection.py": "0ee7d514d4ee5122e9022001a0a6ecd24816d3c47788bc53cf87232241ef36ad",
+    "scripts/production/test_packing_diagnosis.py": "f4b2e5de79527d64ca85afaacde71f820047306fbb94e84c394d73f5a5932e86",
+    "scripts/production/test_physics_reference_lifecycle.py": "2c0c7c05b584778e582d1caef62c686f31378a4e9367beb0770e8bc03dbbd6d8",
+    "scripts/production/test_rehearsal.py": "3524d38e897ce622864f91143a1aaabdc3b79219eb98f1cd16cd690be928b659",
+    "scripts/production/test_runtime_metrics.py": "0b8e2b34a0391763327329c8cb81d3b1f38a809c9bcce77e80e54c64e21b4405",
+    "scripts/production/test_simulation.py": "c4d87c274dca0b097e98be28ae3be738c43e1e8f4388b78a2ac2c9465f379057",
+    "scripts/production/test_source.py": "b86e7c348968b6e08015d98a1debbe5d24252b85c05cbb3bd59915e2bdeb4852",
+    "scripts/production/test_suction_input_evidence.py": "fcb65bd80b9753dcdbe474a8e43c3afe7dceae5237b54083c830ddab6c677dd6",
+    "scripts/production/test_timing_report.py": "4cb24017311947d78320c6e8e9948e0931b268b62db52410aa2521ce8a8385cd",
+    "scripts/production/timing_report.py": "a3cc09d28fb7b7316aa2a4d89a919e425f5b10d4d3b160e3705d35748f08f0a9",
+    "scripts/production/packing_diagnosis/__init__.py": "659d98799e056584a3f5f1b296a200a96800530c7e57dea6361a05b884cc3b91",
+    "scripts/production/packing_diagnosis/evidence.py": "badf409153b21797decf6a9c2d3de0b4b4f4b556b098b3f6f1fb484653d78e38"
+  },
+  "workloads": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-0/catalog.yaml": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-0/manifest.json": "2b08da527c169be95807383ac7d8aef184b1d05c326a5dedca4210661ada6ff8",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-0/original_profile.yaml": "6c005a9c81e99f1e64e8caf62aa67819a1e3270d6bde5af231cf6c3cd2fa649c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-0/profile.yaml": "7d84cc66ef67c177c1d2d1fbb3327fd02050a4d2581404b312315bba85469e9c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-1/catalog.yaml": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-1/manifest.json": "519218e08ebdc95bd6105a146943b3346a3e0a92a16a5d882d17d9d88cd4a244",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-1/original_profile.yaml": "6c005a9c81e99f1e64e8caf62aa67819a1e3270d6bde5af231cf6c3cd2fa649c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-1/profile.yaml": "e4ce89cbc0f34eabbf11200b7e313bdfe23ace1464d8314eb65ba914296f5c1a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-2/catalog.yaml": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-2/manifest.json": "26c108fa67fce37f26558abd2c952edd6e71f1101b89651193b6addb7187b2cf",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-2/original_profile.yaml": "6c005a9c81e99f1e64e8caf62aa67819a1e3270d6bde5af231cf6c3cd2fa649c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/workload-2/profile.yaml": "0e6359ea1209c51cfef6f35cec23b4e8c5ecfec105e36f96924d602cdfac0c2f"
+  },
+  "profile": {
+    "path": "install-production/luggage_gazebo/share/luggage_gazebo/config/joint_operation.profile.yaml",
+    "sha256": "6c005a9c81e99f1e64e8caf62aa67819a1e3270d6bde5af231cf6c3cd2fa649c"
+  },
+  "deployed_json": {
+    "path": "pydeps-frozen/DEPLOYED.json",
+    "sha256": "3b1106476a1fe0e32a898ae63a5c81b244fabfa17bb46f7f02e13fecc3bc7b48"
+  },
+  "native": {
+    "install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node": "194f9af7f6cff8be688bbb3b2471886fbdf939a7432f834038f5ac291b75817f",
+    "install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node": "bfab421ca4e3fbe51bd43bb36a99a62608943e94004d84398768b0acb9f58071",
+    "install-production/luggage_planning/lib/luggage_planning/validate_route_node": "8ca8c20792bcdd7f279335681c3fc44bee3f97860db029fdd517a0c77e504824",
+    "install-production/uld_occ_observer/lib/uld_occ_observer/observer_node": "20620a2a6de4f9233a60ba36c747c91618e77d719bc619d771333966f84979ba"
+  },
+  "build_receipt": {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/build/manifest.json",
+    "sha256": "c3804f990c160410316180819ded31399319cfe316140fabaf281510d6944f6b"
+  },
+  "passed": true,
+  "mapped_native_libraries": {
+    "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libgz_hardware_plugins.so": "4252fff481770006941b1712e00cae253b12e6b5e798e95cfec3fb46936789d8",
+    "/home/adamliao/work/elfin_humble_ws/install-production/gz_ros2_control/lib/libign_ros2_control-system.so": "5008f387ef25367dd7d30bf58e154c35713229a75384681cd3b2820632eecb09",
+    "/home/adamliao/work/elfin_humble_ws/install-production/joint_command_capture/lib/libjoint_command_capture_core.so": "eb68c91ceb37e68cb0400bf15e528bcbd270a458a9b84f8a05892242d37c9888"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schema": "gate-controls-v1",
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "command": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/reference_capture_audit.py",
+    "--run",
+    "{input}",
+    "--process-exit-code",
+    "0",
+    "--output",
+    "{output}"
+  ],
+  "tracked_files": [
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/driver/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/manifest.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/reference/0_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/reference/1_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/reference/2_pose.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/reference/summary.json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/reference/tail.txt.gz",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/reference_capture_audit.py"
+  ],
+  "cases": [
+    {
+      "id": "healthy",
+      "kind": "healthy",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_0/run/manifest.json",
+      "expect": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "id": "deadline",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_2/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_CAPTURE_ERROR"
+      }
+    },
+    {
+      "id": "early",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_3/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_OWNER_STOP_MISSING"
+      }
+    },
+    {
+      "id": "missing",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_4/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_RAW_MISSING_OR_INVALID"
+      }
+    },
+    {
+      "id": "modified",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_5/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_RAW_IDENTITY"
+      }
+    },
+    {
+      "id": "join",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_6/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_COMPLETED_BOX_POSE_MISSING"
+      }
+    },
+    {
+      "id": "short",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_7/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_OWNER_INTERVAL_SHORT"
+      }
+    },
+    {
+      "id": "cadence",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_8/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_POSE_CADENCE_GAP"
+      }
+    },
+    {
+      "id": "empty",
+      "kind": "negative",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/reference_repair/pytest03/test_official_reference_audit_9/run/manifest.json",
+      "expect": {
+        "exit_code": 1,
+        "verdict": "INCOMPLETE",
+        "reason_contains": "REFERENCE_CONTACT_STREAM_EMPTY"
+      }
+    },
+    {
+      "id": "actual_three-box",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box/manifest.json",
+      "kind": "healthy",
+      "expect": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "id": "actual_capacity-0",
+      "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/capacity-0/manifest.json",
+      "kind": "healthy",
+      "expect": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      }
+    }
+  ],
+  "verdict_pointer": "/verdict",
+  "reason_pointer": "/reasons",
+  "timeout_s": 15
+}

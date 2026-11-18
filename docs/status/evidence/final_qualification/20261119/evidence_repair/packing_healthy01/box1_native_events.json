@@ -1,0 +1,989 @@
+[
+  {
+    "kind": "atlas_ik",
+    "request_id": "observed-1795027159077920548:atlas-ik:1",
+    "request_file": "00051.cdr.gz",
+    "response_file": "00052.cdr.gz",
+    "start_monotonic_s": 5639659.4662841,
+    "end_monotonic_s": 5639659.843493995,
+    "elapsed_host_s": 0.377209895,
+    "reason": "DEADLINE_OR_CHECK_CAP",
+    "complete": false,
+    "success": false,
+    "elapsed_s": 0.364407486,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "atlas_ik",
+    "request_id": "observed-1795027159077920548:atlas-ik:2",
+    "request_file": "00053.cdr.gz",
+    "response_file": "00054.cdr.gz",
+    "start_monotonic_s": 5639659.855460712,
+    "end_monotonic_s": 5639659.875679233,
+    "elapsed_host_s": 0.020218521,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018106382,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "atlas_ik",
+    "request_id": "observed-1795027159077920548:atlas-ik:3",
+    "request_file": "00055.cdr.gz",
+    "response_file": "00056.cdr.gz",
+    "start_monotonic_s": 5639659.889496804,
+    "end_monotonic_s": 5639659.910256189,
+    "elapsed_host_s": 0.020759385,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018550983,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "local",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-0:0:a4f9b7909d1a6de6",
+    "request_file": "00058.cdr.gz",
+    "response_file": "00059.cdr.gz",
+    "start_monotonic_s": 5639660.513653735,
+    "end_monotonic_s": 5639660.628391302,
+    "elapsed_host_s": 0.114737567,
+    "reason": "LOCAL_PATHS_VALID",
+    "complete": true,
+    "elapsed_s": 0.086541662,
+    "diagnostics": {
+      "ik_attempts": 430,
+      "collision_checks": 1295,
+      "collision_rejections": 5,
+      "joint_jump_rejections": 0,
+      "seed_limit": 8,
+      "branches_per_end": 2,
+      "translation_step_m": 0.005,
+      "joint_step_rad": 0.01,
+      "last_contact": "elfin_link2 / prior-local-box",
+      "pickup_support_rejections": 0,
+      "last_pickup_support_reason": "",
+      "pick_hint_count": 0,
+      "place_hint_count": 0,
+      "collision_samples": [
+        {
+          "phase": "pick_entry",
+          "pair": "elfin_link2 / prior-local-box",
+          "depth_m": 0.00289183,
+          "contact_world": [
+            0.444616,
+            0.570202,
+            1.13435
+          ],
+          "tcp_world": [
+            0.447507,
+            0.537457,
+            1.40725
+          ],
+          "joints": [
+            -4.58108,
+            -3.02901,
+            1.22368,
+            0.234934,
+            4.7063,
+            -4.61679
+          ]
+        }
+      ],
+      "phase_counts": {
+        "pick_contact.checks": 363,
+        "pick_contact.ik_attempts": 121,
+        "pick_departure.checks": 428,
+        "pick_departure.ik_attempts": 142,
+        "pick_entry.checks": 9,
+        "pick_entry.collision_rejections": 5,
+        "pick_entry.ik_attempts": 2,
+        "place_contact.checks": 183,
+        "place_contact.ik_attempts": 61,
+        "place_departure.checks": 308,
+        "place_departure.ik_attempts": 102,
+        "place_entry.checks": 4,
+        "place_entry.ik_attempts": 2
+      },
+      "seed_outcomes": []
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:atlas-pair:3",
+    "request_file": "00057.cdr.gz",
+    "response_file": "00060.cdr.gz",
+    "start_monotonic_s": 5639659.962540601,
+    "end_monotonic_s": 5639660.971127098,
+    "elapsed_host_s": 1.008586497,
+    "reason": "DEADLINE",
+    "complete": false,
+    "success": false,
+    "elapsed_s": 0.848048374,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "atlas_ik",
+    "request_id": "observed-1795027159077920548:atlas-ik:1",
+    "request_file": "00061.cdr.gz",
+    "response_file": "00062.cdr.gz",
+    "start_monotonic_s": 5639661.752097605,
+    "end_monotonic_s": 5639661.771259144,
+    "elapsed_host_s": 0.019161539,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.017410034,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "atlas_ik",
+    "request_id": "observed-1795027159077920548:atlas-ik:2",
+    "request_file": "00063.cdr.gz",
+    "response_file": "00064.cdr.gz",
+    "start_monotonic_s": 5639661.783530488,
+    "end_monotonic_s": 5639661.803796328,
+    "elapsed_host_s": 0.02026584,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.017731141,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:atlas-pair:2",
+    "request_file": "00065.cdr.gz",
+    "response_file": "00066.cdr.gz",
+    "start_monotonic_s": 5639661.846883267,
+    "end_monotonic_s": 5639662.845535204,
+    "elapsed_host_s": 0.998651937,
+    "reason": "DEADLINE",
+    "complete": false,
+    "success": false,
+    "elapsed_s": 0.898019315,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": -6,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "local",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1",
+    "request_file": "00067.cdr.gz",
+    "response_file": "00068.cdr.gz",
+    "start_monotonic_s": 5639662.864109482,
+    "end_monotonic_s": 5639662.971047273,
+    "elapsed_host_s": 0.106937791,
+    "reason": "LOCAL_PATHS_VALID",
+    "complete": true,
+    "elapsed_s": 0.083058429,
+    "diagnostics": {
+      "ik_attempts": 428,
+      "collision_checks": 1286,
+      "collision_rejections": 2,
+      "joint_jump_rejections": 0,
+      "seed_limit": 8,
+      "branches_per_end": 2,
+      "translation_step_m": 0.005,
+      "joint_step_rad": 0.01,
+      "last_contact": "elfin_link2 / prior-local-box",
+      "pickup_support_rejections": 0,
+      "last_pickup_support_reason": "",
+      "pick_hint_count": 0,
+      "place_hint_count": 0,
+      "collision_samples": [
+        {
+          "phase": "pick_entry",
+          "pair": "elfin_link2 / prior-local-box",
+          "depth_m": 0.0630867,
+          "contact_world": [
+            0.469202,
+            0.49771,
+            1.07785
+          ],
+          "tcp_world": [
+            0.447507,
+            0.537457,
+            1.40725
+          ],
+          "joints": [
+            -1.84225,
+            -0.0994039,
+            -1.62749,
+            0.15429,
+            4.70618,
+            -5.01955
+          ]
+        }
+      ],
+      "phase_counts": {
+        "pick_contact.checks": 360,
+        "pick_contact.ik_attempts": 120,
+        "pick_departure.checks": 428,
+        "pick_departure.ik_attempts": 142,
+        "pick_entry.checks": 6,
+        "pick_entry.collision_rejections": 2,
+        "pick_entry.ik_attempts": 2,
+        "place_contact.checks": 180,
+        "place_contact.ik_attempts": 60,
+        "place_departure.checks": 308,
+        "place_departure.ik_attempts": 102,
+        "place_entry.checks": 4,
+        "place_entry.ik_attempts": 2
+      },
+      "seed_outcomes": []
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:align",
+    "request_file": "00069.cdr.gz",
+    "response_file": "00070.cdr.gz",
+    "start_monotonic_s": 5639663.023102491,
+    "end_monotonic_s": 5639663.25988286,
+    "elapsed_host_s": 0.236780369,
+    "reason": "CHECKED_GEOMETRIC_CONNECTION",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.232931772,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:plane",
+    "request_file": "00071.cdr.gz",
+    "response_file": "00072.cdr.gz",
+    "start_monotonic_s": 5639663.274006612,
+    "end_monotonic_s": 5639663.313614944,
+    "elapsed_host_s": 0.039608332,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.026810792,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:outside",
+    "request_file": "00073.cdr.gz",
+    "response_file": "00074.cdr.gz",
+    "start_monotonic_s": 5639663.325967973,
+    "end_monotonic_s": 5639663.397855301,
+    "elapsed_host_s": 0.071887328,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.069794916,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:current-carry:inside",
+    "request_file": "00075.cdr.gz",
+    "response_file": "00076.cdr.gz",
+    "start_monotonic_s": 5639663.410237115,
+    "end_monotonic_s": 5639663.432161064,
+    "elapsed_host_s": 0.021923949,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.019570504,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:plane",
+    "request_file": "00077.cdr.gz",
+    "response_file": "00078.cdr.gz",
+    "start_monotonic_s": 5639663.444942384,
+    "end_monotonic_s": 5639663.466088822,
+    "elapsed_host_s": 0.021146438,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.019190825,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:outside",
+    "request_file": "00079.cdr.gz",
+    "response_file": "00080.cdr.gz",
+    "start_monotonic_s": 5639663.479074128,
+    "end_monotonic_s": 5639663.55002871,
+    "elapsed_host_s": 0.070954582,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.06879327,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:place-entry:inside",
+    "request_file": "00081.cdr.gz",
+    "response_file": "00082.cdr.gz",
+    "start_monotonic_s": 5639663.563624842,
+    "end_monotonic_s": 5639663.58402116,
+    "elapsed_host_s": 0.020396318,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.01855482,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+    "request_file": "00083.cdr.gz",
+    "response_file": "00084.cdr.gz",
+    "start_monotonic_s": 5639663.596076725,
+    "end_monotonic_s": 5639663.616124783,
+    "elapsed_host_s": 0.020048058,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018537658,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:outside",
+    "request_file": "00085.cdr.gz",
+    "response_file": "00086.cdr.gz",
+    "start_monotonic_s": 5639663.629173679,
+    "end_monotonic_s": 5639663.701117074,
+    "elapsed_host_s": 0.071943395,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.069243372,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:inside",
+    "request_file": "00087.cdr.gz",
+    "response_file": "00088.cdr.gz",
+    "start_monotonic_s": 5639663.714216526,
+    "end_monotonic_s": 5639663.736203826,
+    "elapsed_host_s": 0.0219873,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018730052,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:current-carry:plane",
+    "request_file": "00089.cdr.gz",
+    "response_file": "00090.cdr.gz",
+    "start_monotonic_s": 5639663.748162718,
+    "end_monotonic_s": 5639663.819008454,
+    "elapsed_host_s": 0.070845736,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068602028,
+    "diagnostics": {
+      "last_contact": "pickup_box / robot_pedestal"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:place-entry:plane",
+    "request_file": "00091.cdr.gz",
+    "response_file": "00092.cdr.gz",
+    "start_monotonic_s": 5639663.831307381,
+    "end_monotonic_s": 5639663.904322033,
+    "elapsed_host_s": 0.073014652,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.070676696,
+    "diagnostics": {
+      "last_contact": "pickup_box / robot_pedestal"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:3:0:2:plane",
+    "request_file": "00093.cdr.gz",
+    "response_file": "00094.cdr.gz",
+    "start_monotonic_s": 5639663.915921325,
+    "end_monotonic_s": 5639663.986205067,
+    "elapsed_host_s": 0.070283742,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068391609,
+    "diagnostics": {
+      "last_contact": "pickup_box / robot_pedestal"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:current-carry:plane",
+    "request_file": "00095.cdr.gz",
+    "response_file": "00096.cdr.gz",
+    "start_monotonic_s": 5639663.998049493,
+    "end_monotonic_s": 5639664.069044361,
+    "elapsed_host_s": 0.070994868,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.069084982,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:place-entry:plane",
+    "request_file": "00097.cdr.gz",
+    "response_file": "00098.cdr.gz",
+    "start_monotonic_s": 5639664.081955377,
+    "end_monotonic_s": 5639664.153329754,
+    "elapsed_host_s": 0.071374377,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.069392525,
+    "diagnostics": {
+      "last_contact": "elfin_link1 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:2:plane",
+    "request_file": "00099.cdr.gz",
+    "response_file": "00100.cdr.gz",
+    "start_monotonic_s": 5639664.165143862,
+    "end_monotonic_s": 5639664.236293594,
+    "elapsed_host_s": 0.071149732,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068805143,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:plane",
+    "request_file": "00101.cdr.gz",
+    "response_file": "00102.cdr.gz",
+    "start_monotonic_s": 5639664.249240558,
+    "end_monotonic_s": 5639664.271178244,
+    "elapsed_host_s": 0.021937686,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.019830136,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:outside",
+    "request_file": "00103.cdr.gz",
+    "response_file": "00104.cdr.gz",
+    "start_monotonic_s": 5639664.283205075,
+    "end_monotonic_s": 5639664.353504136,
+    "elapsed_host_s": 0.070299061,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068483484,
+    "diagnostics": {
+      "last_contact": "elfin_link1 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:current-carry:inside",
+    "request_file": "00105.cdr.gz",
+    "response_file": "00106.cdr.gz",
+    "start_monotonic_s": 5639664.368196825,
+    "end_monotonic_s": 5639664.388552856,
+    "elapsed_host_s": 0.020356031,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018464921,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:plane",
+    "request_file": "00107.cdr.gz",
+    "response_file": "00108.cdr.gz",
+    "start_monotonic_s": 5639664.403358689,
+    "end_monotonic_s": 5639664.424269972,
+    "elapsed_host_s": 0.020911283,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018912689,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:outside",
+    "request_file": "00109.cdr.gz",
+    "response_file": "00110.cdr.gz",
+    "start_monotonic_s": 5639664.438316637,
+    "end_monotonic_s": 5639664.510134544,
+    "elapsed_host_s": 0.071817907,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.069297345,
+    "diagnostics": {
+      "last_contact": "elfin_base / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:place-entry:inside",
+    "request_file": "00111.cdr.gz",
+    "response_file": "00112.cdr.gz",
+    "start_monotonic_s": 5639664.521313911,
+    "end_monotonic_s": 5639664.552213034,
+    "elapsed_host_s": 0.030899123,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018529342,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:plane",
+    "request_file": "00113.cdr.gz",
+    "response_file": "00114.cdr.gz",
+    "start_monotonic_s": 5639664.565522514,
+    "end_monotonic_s": 5639664.589045852,
+    "elapsed_host_s": 0.023523338,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.021321229,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:outside",
+    "request_file": "00115.cdr.gz",
+    "response_file": "00116.cdr.gz",
+    "start_monotonic_s": 5639664.602539821,
+    "end_monotonic_s": 5639664.676549618,
+    "elapsed_host_s": 0.074009797,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.07160271,
+    "diagnostics": {
+      "last_contact": "elfin_link1 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:inside",
+    "request_file": "00117.cdr.gz",
+    "response_file": "00118.cdr.gz",
+    "start_monotonic_s": 5639664.687579852,
+    "end_monotonic_s": 5639664.719275343,
+    "elapsed_host_s": 0.031695491,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.019147053,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:plane",
+    "request_file": "00119.cdr.gz",
+    "response_file": "00120.cdr.gz",
+    "start_monotonic_s": 5639664.733252447,
+    "end_monotonic_s": 5639664.755828331,
+    "elapsed_host_s": 0.022575884,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.019879469,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:outside",
+    "request_file": "00121.cdr.gz",
+    "response_file": "00122.cdr.gz",
+    "start_monotonic_s": 5639664.76811246,
+    "end_monotonic_s": 5639664.837985445,
+    "elapsed_host_s": 0.069872985,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068257356,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:current-carry:inside",
+    "request_file": "00123.cdr.gz",
+    "response_file": "00124.cdr.gz",
+    "start_monotonic_s": 5639664.849041959,
+    "end_monotonic_s": 5639664.869215304,
+    "elapsed_host_s": 0.020173345,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018276645,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:plane",
+    "request_file": "00125.cdr.gz",
+    "response_file": "00126.cdr.gz",
+    "start_monotonic_s": 5639664.88376399,
+    "end_monotonic_s": 5639664.90456286,
+    "elapsed_host_s": 0.02079887,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.01849107,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:outside",
+    "request_file": "00127.cdr.gz",
+    "response_file": "00128.cdr.gz",
+    "start_monotonic_s": 5639664.917141125,
+    "end_monotonic_s": 5639664.987743571,
+    "elapsed_host_s": 0.070602446,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.068675518,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:place-entry:inside",
+    "request_file": "00129.cdr.gz",
+    "response_file": "00130.cdr.gz",
+    "start_monotonic_s": 5639664.999638502,
+    "end_monotonic_s": 5639665.020641759,
+    "elapsed_host_s": 0.021003257,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018614705,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+    "request_file": "00131.cdr.gz",
+    "response_file": "00132.cdr.gz",
+    "start_monotonic_s": 5639665.033752222,
+    "end_monotonic_s": 5639665.05954664,
+    "elapsed_host_s": 0.025794418,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.023995322,
+    "diagnostics": {
+      "last_contact": "elfin_link2 / pickup_box"
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:outside",
+    "request_file": "00133.cdr.gz",
+    "response_file": "00134.cdr.gz",
+    "start_monotonic_s": 5639665.072553847,
+    "end_monotonic_s": 5639665.142284042,
+    "elapsed_host_s": 0.069730195,
+    "reason": "NO_VALID_IK",
+    "complete": true,
+    "success": false,
+    "elapsed_s": 0.067942139,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:inside",
+    "request_file": "00135.cdr.gz",
+    "response_file": "00136.cdr.gz",
+    "start_monotonic_s": 5639665.154133157,
+    "end_monotonic_s": 5639665.174851554,
+    "elapsed_host_s": 0.020718397,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.01844878,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:plane",
+    "request_file": "00137.cdr.gz",
+    "response_file": "00138.cdr.gz",
+    "start_monotonic_s": 5639665.187463513,
+    "end_monotonic_s": 5639665.208238268,
+    "elapsed_host_s": 0.020774755,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018425556,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:outside",
+    "request_file": "00139.cdr.gz",
+    "response_file": "00140.cdr.gz",
+    "start_monotonic_s": 5639665.222252762,
+    "end_monotonic_s": 5639665.242446566,
+    "elapsed_host_s": 0.020193804,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018586802,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "aperture_ik",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:inside",
+    "request_file": "00141.cdr.gz",
+    "response_file": "00142.cdr.gz",
+    "start_monotonic_s": 5639665.255402216,
+    "end_monotonic_s": 5639665.276070849,
+    "elapsed_host_s": 0.020668633,
+    "reason": "EXACT_TARGET_CHECKED",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.018015029,
+    "diagnostics": {
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:0",
+    "request_file": "00143.cdr.gz",
+    "response_file": "00144.cdr.gz",
+    "start_monotonic_s": 5639665.322463337,
+    "end_monotonic_s": 5639665.484960534,
+    "elapsed_host_s": 0.162497197,
+    "reason": "CHECKED_GEOMETRIC_CONNECTION",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.145986797,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:1",
+    "request_file": "00145.cdr.gz",
+    "response_file": "00146.cdr.gz",
+    "start_monotonic_s": 5639665.533218684,
+    "end_monotonic_s": 5639665.81139797,
+    "elapsed_host_s": 0.278179286,
+    "reason": "CHECKED_GEOMETRIC_CONNECTION",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.274695379,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:2",
+    "request_file": "00147.cdr.gz",
+    "response_file": "00148.cdr.gz",
+    "start_monotonic_s": 5639665.856600916,
+    "end_monotonic_s": 5639666.233458937,
+    "elapsed_host_s": 0.376858021,
+    "reason": "CHECKED_GEOMETRIC_CONNECTION",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 0.374198265,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "connection",
+    "request_id": "observed-1795027159077920548:c025_040_f0_h0:c025_040_f0_h0:heading-1:0:98645546ad9de7d1:pick:generic-0:place:generic-0:turns:-1,0,0,0,0,0:carry:aperture:0:5:current-carry:edge:3:nominal",
+    "request_file": "00149.cdr.gz",
+    "response_file": "00150.cdr.gz",
+    "start_monotonic_s": 5639666.277346692,
+    "end_monotonic_s": 5639668.796254634,
+    "elapsed_host_s": 2.518907942,
+    "reason": "CHECKED_GEOMETRIC_CONNECTION",
+    "complete": true,
+    "success": true,
+    "elapsed_s": 2.49597975,
+    "diagnostics": {
+      "joint_check_step_rad": 0.01,
+      "max_checked_states": 50000,
+      "planner_code": 1,
+      "last_contact": ""
+    }
+  },
+  {
+    "kind": "certification",
+    "request_id": "observed-1795027159077920548",
+    "request_file": "00151.cdr.gz",
+    "response_file": "00152.cdr.gz",
+    "start_monotonic_s": 5639669.290874309,
+    "end_monotonic_s": 5639670.233390026,
+    "elapsed_host_s": 0.942515717,
+    "all_valid": true,
+    "result": 0,
+    "detail": "",
+    "leg_results": [
+      {
+        "edge_id": "align",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 374,
+        "n_samples": 374
+      },
+      {
+        "edge_id": "pick_contact",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 291,
+        "n_samples": 291
+      },
+      {
+        "edge_id": "pick_lift",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 324,
+        "n_samples": 324
+      },
+      {
+        "edge_id": "carry",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 7836,
+        "n_samples": 7836
+      },
+      {
+        "edge_id": "place_release",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 198,
+        "n_samples": 198
+      },
+      {
+        "edge_id": "place_retreat",
+        "valid": true,
+        "reason": "",
+        "detail": "",
+        "first_invalid_sample": 259,
+        "n_samples": 259
+      }
+    ]
+  }
+]

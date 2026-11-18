@@ -1,0 +1,6 @@
+{
+  "pose_samples": 1,
+  "error": "RuntimeError:CONTACT_STREAM_EXIT",
+  "updated_monotonic_ns": 5644360884772035,
+  "finished": true
+}

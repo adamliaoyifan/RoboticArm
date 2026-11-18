@@ -1,0 +1,4863 @@
+{
+  "messages": 400,
+  "received_bytes": 34980,
+  "pairs": [
+    {
+      "phase": "startup",
+      "objects": [
+        "box0",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000000_contact.txt.gz",
+      "example_sha256": "2a83ed136b0694e064826eea3be51899422e75a45cb4f645aa6f7068fc83167c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box1",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000001_contact.txt.gz",
+      "example_sha256": "fbfbcff1ae2453332f32dc6a444a19dcbc0242f5a8d5928436c3070e8edb9d17",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box2",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000002_contact.txt.gz",
+      "example_sha256": "c5625140a4a0ec61aa333217edccbc14ac6bb211c45de231fd8e455c09b3d3ac",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box3",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000003_contact.txt.gz",
+      "example_sha256": "1d96dd56e87c95fce932f856a63768321b133f13688f40960974f413ee453dc2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box4",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000004_contact.txt.gz",
+      "example_sha256": "5848ea4d4675e868ef34f4d0062ccdc6283885c31140b67f4bd235792dc9446b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box5",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000005_contact.txt.gz",
+      "example_sha256": "a093e95b77673f76da77f23350c908c7e03f1a1bfdd594abc552b1095d7f7312",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box6",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000006_contact.txt.gz",
+      "example_sha256": "d131f1c1a3ef8171a665abda92c25622a0afc258fd5a6b0bedc40d6ed773b05d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box7",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000007_contact.txt.gz",
+      "example_sha256": "99c757d6587f80a4a600ce21069de5e4c8a6a4e48746408d5ac34a5cbb7e063d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box8",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000008_contact.txt.gz",
+      "example_sha256": "aece87ac25918d000227dd1e14073a47248531f25c8ad40c31a6126741de477c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box9",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000009_contact.txt.gz",
+      "example_sha256": "7419a24ec444833ec12acaf19dbc64982bbedb178e497227d41007cfe8add27e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box10",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000010_contact.txt.gz",
+      "example_sha256": "66b0124fef7ba13e46a9b6ba7973f2fcef2c6597e54b43f8680b82c1449a1d0f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box11",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000011_contact.txt.gz",
+      "example_sha256": "77dc71d9a8094454ed3e01ca9d59788aae45b44630dbc6812351a55c45547fc3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box12",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000012_contact.txt.gz",
+      "example_sha256": "4c960313a46ee1dc42ecf4fa3cbdd9b9805c29d588869d2002c274864f273908",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box13",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000013_contact.txt.gz",
+      "example_sha256": "44d5638329e8afde4315c5f4da7862e0631716752ef2c355ae53dfb58519d47a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box14",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000014_contact.txt.gz",
+      "example_sha256": "1f8f929bac76e92e48a584e2102b6d86f906f1b4a2cc3907dce92121dd034463",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box15",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000015_contact.txt.gz",
+      "example_sha256": "bb115909f8f0f7019859409d78bfd9aedb2b83b5842321b4db4ae75e35e6049f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box16",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000016_contact.txt.gz",
+      "example_sha256": "e7b40aba0bbb62612c2e611e43f811d18196dc7ece549bcff46ab5785b159b71",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box17",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000017_contact.txt.gz",
+      "example_sha256": "644b154bb640cf0bb0603a1119691d668b0aaeb637835bc6bc07a3744c73d732",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box18",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000018_contact.txt.gz",
+      "example_sha256": "f9321181a23b63e49a46e4e67a786822a44f05b3e51961a6b9e7f044be374dad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box19",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000019_contact.txt.gz",
+      "example_sha256": "b6e21cbfeb2ed97652a75e229a75e349ead82e6538234a729303c3e71939d773",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box20",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000020_contact.txt.gz",
+      "example_sha256": "7c66e2fbb5287a7723f4d0e1a17d43b729895ef71752352ea4acc7ac6bcc73c5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box21",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000021_contact.txt.gz",
+      "example_sha256": "8166d32d73d89950974f198e81333bfb75e21ec4e284f189cdf886ae8f11d5b7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box22",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000022_contact.txt.gz",
+      "example_sha256": "766c0966917b0db2d2dac72e60746e499383ee854cfe98a33f7514a3373f2366",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box23",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000023_contact.txt.gz",
+      "example_sha256": "ef91dcc89a179de473f477fb7420d7095cb335815054eb2946d3a4ed7916f258",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box24",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000024_contact.txt.gz",
+      "example_sha256": "cce574afbdd6f24313b819e4bed7c02d064f0287af33588d45260259a699ce51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box25",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000025_contact.txt.gz",
+      "example_sha256": "1e209596d5a82e95f8ea24073d111709514bd54fbb4c46ed6044254ee2ea7de2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box26",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000026_contact.txt.gz",
+      "example_sha256": "b8f49bb29cc59272c6d3e262f5469b9757d8eb3bdcaf73e6a930169c059ef723",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box27",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000027_contact.txt.gz",
+      "example_sha256": "2f8ff81f56581fb330a6b3980e2f0e02000433e5913161a77166a8acfdee2ef9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box28",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000028_contact.txt.gz",
+      "example_sha256": "ab53930b1e0bb087138ede2d00c2abd6838dd58e586fc1ddce1a1358bcc6fdee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box29",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000029_contact.txt.gz",
+      "example_sha256": "d8aeb14bc43a3e9549b8d69d06320ad7ef6afd23f0ef975ce81e550ec1e4fe1c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box30",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000030_contact.txt.gz",
+      "example_sha256": "8b1b5f9978225ba2c3a26c8d01a5f927622f3475c4852727aaf46b2ba31290b2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box31",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000031_contact.txt.gz",
+      "example_sha256": "b8e3506cf02966de34a2ba3b30a9a9d763c18ac14a8412e158f46b9a5844e41b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box32",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000032_contact.txt.gz",
+      "example_sha256": "b30082aae204b6db669dd65426385c6baf251eb218b46fe03507254e6b2b0a18",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box33",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000033_contact.txt.gz",
+      "example_sha256": "67e627f8e028ac7b907753325d1186b06a2a11cef6125334b164cc6bfd63d035",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box34",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000034_contact.txt.gz",
+      "example_sha256": "77f4a5c350bc38ad0878d39963abcc8868467d2ca996d97352d56aef7236508b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box35",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000035_contact.txt.gz",
+      "example_sha256": "3ec5bf9580269c4c595fd4d415f0c2c7699d15963e10d1ad040dc71cb4aa72c3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box36",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000036_contact.txt.gz",
+      "example_sha256": "709a1d7271293f38b272d216a06bdae892c151c1e439f3e0faa4b328c0778d2c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box37",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000037_contact.txt.gz",
+      "example_sha256": "07597d6bbcd700de76a4ad0b83107a7626edde53dcc399592a4a5be0b0cde376",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box38",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000038_contact.txt.gz",
+      "example_sha256": "3f382fe5d16c280f3407786980dc396ea612cd86f262888d7d4d16694112367a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box39",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000039_contact.txt.gz",
+      "example_sha256": "d05b10fd0abf81051b52e2e42cd98751652f1cd50abc44b6c42cd41fe6cfeb47",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box40",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000040_contact.txt.gz",
+      "example_sha256": "4bb8aaf497f84a887552e0bef4c309df0d84f14b6d380cb7f241295cf83960be",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box41",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000041_contact.txt.gz",
+      "example_sha256": "51710b9c4dddf2909f56ab4349067a515813b1e29eba17c4700a6604e08fe191",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box42",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000042_contact.txt.gz",
+      "example_sha256": "fcdaf8e8be00187f46a5e9607d070cd119d0415292978afca95c15ac6a834010",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box43",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000043_contact.txt.gz",
+      "example_sha256": "fd397e731959afbdfbee83d5c0a05237cf725c3de34c0206776ca96716d7765e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box44",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000044_contact.txt.gz",
+      "example_sha256": "a0112b21987c3152ba287298db7ae2e9f0576a0deb148bd7cc71f2a1a8ce7f64",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box45",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000045_contact.txt.gz",
+      "example_sha256": "a83d1780b4c6685334ca82621e92ed2b9b4638582b125693444985b568e5a91d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box46",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000046_contact.txt.gz",
+      "example_sha256": "1f0fef80f8c8e5c22f06331058415fb42fc5e4a9b868ef221e5a3a3a759aa7d8",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box47",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000047_contact.txt.gz",
+      "example_sha256": "3829650c5aa5f1b9b607fac04ea6256ddad594a3f599d04d6826cb20388bc7bd",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box48",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000048_contact.txt.gz",
+      "example_sha256": "d889e7d5b10f0f6e069b2a57172f6503969cbab2699e65665be608d39711033f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box49",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000049_contact.txt.gz",
+      "example_sha256": "805cd1292f22e704d1dda102dcfabe4cbf509ce276ac657f3d8b99e18d807ff1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box50",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000050_contact.txt.gz",
+      "example_sha256": "663bac896dc60d568585ca4a7106acde7a04c8f7d5a16d99733c44589b9cb196",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box51",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000051_contact.txt.gz",
+      "example_sha256": "1137bea900a63fa9f58d2b398dbb42f12d5716bcee537749edfa6fbe180a75e6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box52",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000052_contact.txt.gz",
+      "example_sha256": "27e87f2353df20aae476bc4b29eeaa5ec5ff4c8fef388df191ca0a6042bd85ae",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box53",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000053_contact.txt.gz",
+      "example_sha256": "90fd5277545ac6b163a890b274896e3ee1a296e76cf5114bab1abc734e603851",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box54",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000054_contact.txt.gz",
+      "example_sha256": "133e774bc8152ec0682e13fd2d3f0760de4496cf0a60982a503fbf34d50e9a82",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box55",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000055_contact.txt.gz",
+      "example_sha256": "5dc2157181226b6fbd58be694dcbce9712d7db8b7dea6ac85c117ae4a3a088aa",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box56",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000056_contact.txt.gz",
+      "example_sha256": "e352ed3f9d485bbd3bbcd4a252fb1df69da22de294252ee1ee2b3f505aab5e8b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box57",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000057_contact.txt.gz",
+      "example_sha256": "fafaac058737166f00ba4dc27860ce7dc8a92619699c574c4ca9409cf6f21054",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box58",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000058_contact.txt.gz",
+      "example_sha256": "5c81f40f0f89e3c88195649d7bb26081ed68b493fa0cbdfd0040fcede1c657bf",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box59",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000059_contact.txt.gz",
+      "example_sha256": "169f95262ef82e655acbb545c42c12aa24d81b0d85b72ef3f20f21c0cb1162d3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box60",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000060_contact.txt.gz",
+      "example_sha256": "1dca7f836e19b1025c946492b7e85bd1c53e785cd70e8ed44247190d5ebe8236",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box61",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000061_contact.txt.gz",
+      "example_sha256": "615c9eafb009324928d5c3d5a44c9123cdab0bc42db2b57105ea34b5ac4d6ea6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box62",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000062_contact.txt.gz",
+      "example_sha256": "d5a460983ebb8389af25dc74af2a4e9b4c0de12597600f0716d3b677254adad9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box63",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000063_contact.txt.gz",
+      "example_sha256": "e211a49719102b1670d743fd26f85add343d1224a47e315eb141c1a6ae001603",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box64",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000064_contact.txt.gz",
+      "example_sha256": "376564a321becc3f2d62a2b386bf346fcb694a2aa3304e5454b85a7972c73e34",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box65",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000065_contact.txt.gz",
+      "example_sha256": "991a3d0ff67b1c9613afb20af0494c66f5ad2c3c8b593177d29629d8b3330174",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box66",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000066_contact.txt.gz",
+      "example_sha256": "52edc31e43bc92da468d429b84215e19cb96aaec04058c9d7c2aa7d7e28ce3c0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box67",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000067_contact.txt.gz",
+      "example_sha256": "c2eb515ba6712197e969511c4aef69c5a8a52c43c5f2236799bee65f37ab27ab",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box68",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000068_contact.txt.gz",
+      "example_sha256": "b86a1e18dfebc5a8e98c65ab46253fe600e48135361cbc86b578d6a3e5a74bd2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box69",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000069_contact.txt.gz",
+      "example_sha256": "992e7773475d8b13f6b7cb5d7f432993edfc2c99e10435ddef9d010aa84636db",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box70",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000070_contact.txt.gz",
+      "example_sha256": "84657fdb754d55afb17e23f553684f901ee13bd53649fa562d2c065461f33330",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box71",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000071_contact.txt.gz",
+      "example_sha256": "c2cf4ac25b692524c8d3234e184ca7f0e019038aa1a751cea7668dfe898c247b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box72",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000072_contact.txt.gz",
+      "example_sha256": "ee40b58e75c79b53bcb40b8265c50d2cfbb13a66b59783dbddc9c71217082fb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box73",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000073_contact.txt.gz",
+      "example_sha256": "47728a5abea230623f667813d30572e3b8deb1cbb392efeb874e4fe5a16a0290",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box74",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000074_contact.txt.gz",
+      "example_sha256": "fb7cdb6ace650a65a3f931a8b6ecd7cf177691df961efee2e122843bed976eb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box75",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000075_contact.txt.gz",
+      "example_sha256": "7a2fb0dd591b1c188a71ca6325a379a8e2f36d50316279cfabca1076ca9e683f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box76",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000076_contact.txt.gz",
+      "example_sha256": "1d34fc2fe4f849c3eb66da2dc2350a172d0de8b69e1e73033aebdb3a4ffbbc81",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box77",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000077_contact.txt.gz",
+      "example_sha256": "1f01664fa127586c6ab22b750fed5a46d3adb8969ae8c7451720446dd64fce67",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box78",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000078_contact.txt.gz",
+      "example_sha256": "844829806f8d314bbfa7cafd9ba21d4567def52ba28287f0e37d4799b9d41e31",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box79",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000079_contact.txt.gz",
+      "example_sha256": "6de5fdb644ac4bba515fde288c16ce9f36e3a4df81c9541a34de609a9ae29f93",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box80",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000080_contact.txt.gz",
+      "example_sha256": "775034bebcfb1f732bda93c8904f4638d8cc4d84dc5a56804e84e88a377cd78f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box81",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000081_contact.txt.gz",
+      "example_sha256": "5f691f2d429f6e2936dd95f43c9e63590b9dc9125793f2abf8f09607fd379c76",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box82",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000082_contact.txt.gz",
+      "example_sha256": "84d15e5452219601d071a8958b4fcc7e9cf67e416cd5ecb0e4404c5f30ddefb2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box83",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000083_contact.txt.gz",
+      "example_sha256": "d90d4100a944382afbc4785a1c2780a2d7d303707badce1c300fc8a5daaa3b1c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box84",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000084_contact.txt.gz",
+      "example_sha256": "0f8e6ebd5d6496332a581cfafbd26a575e24aba353b2ba898775f4470dc75250",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box85",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000085_contact.txt.gz",
+      "example_sha256": "83de2399af7ba37544d21f0466ffcf160e11848a1b0be6d557d663e62e2cbf22",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box86",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000086_contact.txt.gz",
+      "example_sha256": "91a09e1ba076c26b8a8e63cf45c9f637e6518f098493102a0975ff3a1c0d4d0f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box87",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000087_contact.txt.gz",
+      "example_sha256": "16fc12f14bd59aa9517ae5090a5f8fb9d7154adefb6f39c23d8e24741acce264",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box88",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000088_contact.txt.gz",
+      "example_sha256": "482dcd185bc13602930fb5d5f5859220c58aa112160fb8d2f8ecbb3066ef2c67",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box89",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000089_contact.txt.gz",
+      "example_sha256": "82286b3dae5567f1f53a89283b0a0b7895304b82b12510d8b80f8b7c661caaf9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box90",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000090_contact.txt.gz",
+      "example_sha256": "d01a53f206ed7f12f3d3fe7a244fc3ce831cef31f6a37c5cd4fb0e6615dec845",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box91",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000091_contact.txt.gz",
+      "example_sha256": "7c7fc1d1ee61aaef5dd2462f183c93b2e1749ce924c0a9739058d9d49d4c8265",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box92",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000092_contact.txt.gz",
+      "example_sha256": "d74bc91e9258a6b99d8497fe70f5c0f40d1ba1c812d21acfa3eb394bf3186654",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box93",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000093_contact.txt.gz",
+      "example_sha256": "e46d0117e9b8c1920317ff9f760a38828b72e9408b739dcb345c90e20a03506f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box94",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000094_contact.txt.gz",
+      "example_sha256": "3eee157eb095553128f29d484799e04bfbca7314b02285b1335ba7ddb512d561",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box95",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000095_contact.txt.gz",
+      "example_sha256": "bd9707c654d7d18051c83b0490758f912408e0b02b450881f2d21429018b9d09",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box96",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000096_contact.txt.gz",
+      "example_sha256": "638149ff81e09921623ac58e97845140d998c939b5802a57d9d52fc582094dc3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box97",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000097_contact.txt.gz",
+      "example_sha256": "c05d1d95f30f6bf8eeae9f25ffeb5d50e60cd9b601f4254fd8b3abbd6820b432",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box98",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000098_contact.txt.gz",
+      "example_sha256": "f9a6e044fd277bcb6bb12d37adef552ebc22e5ca211818c996786084a9651ca1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box99",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000099_contact.txt.gz",
+      "example_sha256": "cb9147bc67535cf34111505dd268cd93a48261fbbe95ad6b4f090b2622041966",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box100",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000100_contact.txt.gz",
+      "example_sha256": "6cb8777da18b841e38e20e80fb32b48cfdd5fb93e309173247e245083bc02d24",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box101",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000101_contact.txt.gz",
+      "example_sha256": "c98fd68af63117eba5d707b88b92f13b8495494151d88b07671b495525d3c883",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box102",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000102_contact.txt.gz",
+      "example_sha256": "5d621d8b013cb9047c6b49e3c008ab0dc5321b294df981c595541306e0259760",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box103",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000103_contact.txt.gz",
+      "example_sha256": "dabe5a19fe7c623b3d7fab14760e327e9f7b5860b170f5e38b0dd33646dfb5c7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box104",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000104_contact.txt.gz",
+      "example_sha256": "cc738d1a8384f7fdfb43a54555164879f59875c69ade40288fd217e722a78dad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box105",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000105_contact.txt.gz",
+      "example_sha256": "893a57acedb3720652b7efdcefdbad65765cd74372063a2e80dbb8de7783b588",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box106",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000106_contact.txt.gz",
+      "example_sha256": "e02388b33d28e7ebe262f89d4bf0d9def0c11461b382252947b94b534d8df112",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box107",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000107_contact.txt.gz",
+      "example_sha256": "e2312c081d94e995bec1badfacce109b093e68a1475dca31472770e170bb8cf1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box108",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000108_contact.txt.gz",
+      "example_sha256": "d8edbafb2a7a7dd90297f80f5b2c077e41b2b04a72aa8132584bf400bd0af540",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box109",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000109_contact.txt.gz",
+      "example_sha256": "367c4983d167411c00d65ac64a56ced78b3b21dff4bac76c16cd6bf3831a9787",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box110",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000110_contact.txt.gz",
+      "example_sha256": "153a73e7a3b5ad147f580c4e0be9c4bc1bd314a3cf1119ac8d74182002b620fc",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box111",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000111_contact.txt.gz",
+      "example_sha256": "c8c476f896215720dced9f751cc8d13b6fc133afda4210465b5f89192b4a5db7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box112",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000112_contact.txt.gz",
+      "example_sha256": "3955784cb06682cebd75bd4c6b1914caacafc7c74a50b379cb19aadb6bebd814",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box113",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000113_contact.txt.gz",
+      "example_sha256": "6bd2ec838e3e9a33864f835224a09955a147af9fcdc454e2f079d7ea03da00c0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box114",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000114_contact.txt.gz",
+      "example_sha256": "c1b644fb03f58adfda738bc3bd97e1164e6fd07fd83cb0096054ec68bf6721b5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box115",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000115_contact.txt.gz",
+      "example_sha256": "0e3a8676e5dc808be68a0b9925b485dda57261e6b37f5e2a7a784b0c6785ace4",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box116",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000116_contact.txt.gz",
+      "example_sha256": "dde0d0fc470f48af6ebe03f0c90826e0c4cb2a4943e93e0e84719f147ad8ae51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box117",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000117_contact.txt.gz",
+      "example_sha256": "390fec18109953305b8cb37dfac33c078814dae8a3d126a453e03f4f62043c51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box118",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000118_contact.txt.gz",
+      "example_sha256": "8ada33d29af806d87e49dfa5fe938fcf5b631a0771d25e116943cbc77d897dac",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box119",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000119_contact.txt.gz",
+      "example_sha256": "0d5cf126d1ef4a8348cd2b64b16024492da38483ad665bda06254d29aa09afa9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box120",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000120_contact.txt.gz",
+      "example_sha256": "bc04175d320e31aa9477daae1179b23ddb47ec45c0089a24669a39d057889eff",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box121",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000121_contact.txt.gz",
+      "example_sha256": "05ee3148c8f1f09be659fc744053031a48c77d60dbbb8683d9291783cfc88b04",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box122",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000122_contact.txt.gz",
+      "example_sha256": "44aa05d4269487cc258e4ddd612d30134237632b9a29a09726cf73f15f10c910",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box123",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000123_contact.txt.gz",
+      "example_sha256": "bbf03fa89355e5968a07b18bd73643c6b23626082af406a34b187933eb02b179",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box124",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000124_contact.txt.gz",
+      "example_sha256": "3e6b8b4f3ce5066f95cc811fb89e73771f23a07cd3a454670f4122b429b8d99e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box125",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000125_contact.txt.gz",
+      "example_sha256": "3be779489867625b78b2641f70ecbb8dc3ae0b01701010d6fc6b8398737d064c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box126",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000126_contact.txt.gz",
+      "example_sha256": "1daa9a5b3a69974b65c44cf36415d14b482abc60ff8ac8a8061412d0fff47f5e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box127",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000127_contact.txt.gz",
+      "example_sha256": "ba3acb71beae75e6aa5b6059391b816c8429497d74b1e3c0e6ea879813ee14f0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box128",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000128_contact.txt.gz",
+      "example_sha256": "00ceaa076fd79807a6d67f23ed1ea71b30798bee170c6fd54af8efe955372f2d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box129",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000129_contact.txt.gz",
+      "example_sha256": "09a328081a171ff0f9945e9a9bd92b1793a2754e3df8bae23f75497955d70415",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box130",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000130_contact.txt.gz",
+      "example_sha256": "cfe825e31911d47cad30cf43ca9cf95585de10c727bc40ff586f1cededf26e6f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box131",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000131_contact.txt.gz",
+      "example_sha256": "d8de0ce9ed89e634dbc84c3674934830c5b8fb8659d7870d4ce00abfa3800e5c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box132",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000132_contact.txt.gz",
+      "example_sha256": "60d17991155fc01d46ea493d176b9f7c29201e54ced8d8a0b6073e84e1bd6e42",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box133",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000133_contact.txt.gz",
+      "example_sha256": "d9c114081718da6b8bfeeeed64acbbfa3e655c6f32943e432c7492b9d2d9f26d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box134",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000134_contact.txt.gz",
+      "example_sha256": "784fb92ab923df5a458169b181afe2163393a73d646f33247f061e53ebf7d25e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box135",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000135_contact.txt.gz",
+      "example_sha256": "d21bafc0264d0238e247df7b7f8d38a38639b2fb626eb351cb4913ee05fd4242",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box136",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000136_contact.txt.gz",
+      "example_sha256": "a964dd2a0a02330ee9643f69201443e15a9832e993f49c816c87991d061f6956",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box137",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000137_contact.txt.gz",
+      "example_sha256": "6968705b04289ed60771655b2fdfc44922e8869b2cdd0c6d5a80c1d888c37e94",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box138",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000138_contact.txt.gz",
+      "example_sha256": "a3cbf917141664e04e46dc02b5b15f57261d5344c02df03824270b23dcab12f3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box139",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000139_contact.txt.gz",
+      "example_sha256": "e0f683501b1abc034717aa6d5a8586cb02e024b7d7b917e3c036eafe5e2b69a5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box140",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000140_contact.txt.gz",
+      "example_sha256": "41396317a235ddfa8cd70c0f0e7ee4d3b9608e53e5f8d84fef6286c25b469596",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box141",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000141_contact.txt.gz",
+      "example_sha256": "114c817b88aa373ca806aad41b3acb4854a739ec387d23a911de10174dfbd336",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box142",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000142_contact.txt.gz",
+      "example_sha256": "2e66702a0174afe87297092cfcfff46b2e460fa5be63ded7385cc84e0b58649e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box143",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000143_contact.txt.gz",
+      "example_sha256": "23ef2d10ac095af2daa8a581c3a14b14fa88f7b7c9349468b7e510e4f4d908d6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box144",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000144_contact.txt.gz",
+      "example_sha256": "ce99a257b5fabb8489da26534028c85f5604ae2f0fe0bed5bef07579d8685e0d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box145",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000145_contact.txt.gz",
+      "example_sha256": "9c64612beb4a8b0225fda5cb023ed801f765dbbe681c86bd9e6af97dae0d145e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box146",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000146_contact.txt.gz",
+      "example_sha256": "cac79049c75b30788e82e36799756c9455a0cce9ba29d980b36df476b847281c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box147",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000147_contact.txt.gz",
+      "example_sha256": "b3afae434ffeeb175a9cb4c57a3fea113d4b62371d279d47b36e7361346323b3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box148",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000148_contact.txt.gz",
+      "example_sha256": "83eacb8c2a502cf082a6fa6bfb11d8bab5399baddfbe10289f31b751de6abdc2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box149",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000149_contact.txt.gz",
+      "example_sha256": "fff9c02d96d88d836f9ad59d3996ebdd69499442715c4e0dd4ae117f69008733",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box150",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000150_contact.txt.gz",
+      "example_sha256": "1f1f5ff03972c9ccbeed0c0d86cde439d2db9dc167ba57579b0f93091e6b360b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box151",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000151_contact.txt.gz",
+      "example_sha256": "0287d246711990fbb5f8e49ab8d66bd663e2405d3dc2062f90787a63e88b3943",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box152",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000152_contact.txt.gz",
+      "example_sha256": "05f0036ffbd3dadc3df4b9015a0b1e8debca224d17df347098f73579490d2982",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box153",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000153_contact.txt.gz",
+      "example_sha256": "bfec3c3db1d94aec6a5ab1342d92e5e03c71b1c567375b4193c8442b79859697",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box154",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000154_contact.txt.gz",
+      "example_sha256": "eb21e638cfb06c37d954c8d51b1a042bbaee53c4391625a3299ee42c39135913",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box155",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000155_contact.txt.gz",
+      "example_sha256": "3f772213eaa68a3046409c519a22d3bcde19beb8ef39ade3be6623e6737c5d0b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box156",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000156_contact.txt.gz",
+      "example_sha256": "cb3aef3cbf1a16edc1ecb4162263e54bb57f01fadd0ca082e30112d0e32e8c2b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box157",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000157_contact.txt.gz",
+      "example_sha256": "34667a70c3c2179e0b4855e812fce55ad680c367f5feeb31d255dffe8ecc477d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box158",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000158_contact.txt.gz",
+      "example_sha256": "7d12ea1cd8b034f7d8e5673407af00c3e450319e51e5cccf063fe7124a16adb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box159",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000159_contact.txt.gz",
+      "example_sha256": "d3245bd880ff55255e5e78a1834959c0b5049746b2200d5ae80d1c6636446eee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box160",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000160_contact.txt.gz",
+      "example_sha256": "e1c7b43e0ffa20260fa3b2c0a43523637a58649023b23313615704d7ce7756ae",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box161",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000161_contact.txt.gz",
+      "example_sha256": "507b507750997d37b85bdaeed4032ff0edb4e36da91d79d0b742e266045e03da",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box162",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000162_contact.txt.gz",
+      "example_sha256": "c3c0d9ad47ad19f11ba4bc7d34bc203bab1480d5e6290de7f928f13827e847d8",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box163",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000163_contact.txt.gz",
+      "example_sha256": "b15eb7bc5e6845017491a0e324756c1834d7f6acfc853711a7a66190db3e51ad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box164",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000164_contact.txt.gz",
+      "example_sha256": "61dfd914cb4b29c08f459dea188501def24e129969089b6f5e49f523ecb67506",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box165",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000165_contact.txt.gz",
+      "example_sha256": "3f7e57bbe9d23a4a81c6a675389d3f27637a09b0ca90206e3fca2e8896891e26",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box166",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000166_contact.txt.gz",
+      "example_sha256": "4e231a2aab10631ca0ec7cc4ef0cb92e4124d8f1f0b2cea0901e2f7c46431202",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box167",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000167_contact.txt.gz",
+      "example_sha256": "1d546acc59ffaafe8dae5e69680a0385f8455c6830aded7c9b51946bf0e714aa",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box168",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000168_contact.txt.gz",
+      "example_sha256": "2b3eaf97b37a666bcc58b0856b242a2b3626062cbf81d9a4d7a7327f5b192322",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box169",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000169_contact.txt.gz",
+      "example_sha256": "10da78b4e5d19150e8a8d612c3cee3d690d378353c5c15b4252b8b56f0e7d810",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box170",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000170_contact.txt.gz",
+      "example_sha256": "70612f93671d0ceed16f36fa8667cedc965f744e357d78e40d432c0ff0c6753c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box171",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000171_contact.txt.gz",
+      "example_sha256": "489c296a9ba1310014c2adae39e6a1a5e10d5c913bafd1761d824362c0a4983a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box172",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000172_contact.txt.gz",
+      "example_sha256": "5f5508761989256f0c8e034c4ed85167fdf67e6a7c263f6f826951597b8de5c3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box173",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000173_contact.txt.gz",
+      "example_sha256": "4a5f9d97e879a8258792829a5b2ad85414a273e7154b64e32666a6fb918c4df3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box174",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000174_contact.txt.gz",
+      "example_sha256": "83cf79e4fdb6a891cc2af054d2f7b9dace49d5cedd6ce738fb2441d5b98d71e2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box175",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000175_contact.txt.gz",
+      "example_sha256": "649dddaf0990e70e38b14794fd89f3a4bb270aa7053d7afefdaf354264358b1f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box176",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000176_contact.txt.gz",
+      "example_sha256": "306def5ebf5967a2045ed4b2ed48c96a5e6ec4be2b164276e9ca1937868fabe3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box177",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000177_contact.txt.gz",
+      "example_sha256": "5d4c0d21b5c555bc90ce05ae47ab3ea0e6173c6ecc4a4b3c8819c42c6c749e9f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box178",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000178_contact.txt.gz",
+      "example_sha256": "3374567135f2287b0137463cecc58a9b6f83284494eeb8d4e8841a318f026bfd",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box179",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000179_contact.txt.gz",
+      "example_sha256": "d83b1c30e14825b355f36add89b482089e65abb845906ae31867e2bdfb72a45a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box180",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000180_contact.txt.gz",
+      "example_sha256": "1002fc1ebc9b41e10c86db9c0c8694454889f810fe9b9fe1410aa51b7469e0c4",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box181",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000181_contact.txt.gz",
+      "example_sha256": "c1de423b9bc4c31f1cfcc09b946ed104bc068c30878fe5cc6b53c94ed21dd464",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box182",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000182_contact.txt.gz",
+      "example_sha256": "f831e3fedc8dc0a190a31ec15f93b07571f7569c93a1d03f202563c98f8cecea",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box183",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000183_contact.txt.gz",
+      "example_sha256": "b3ca2e051d4094c561312803203ba825971ca3541def464f303d08395983a36f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box184",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000184_contact.txt.gz",
+      "example_sha256": "7b4c07d37dc0a18e4c39aec3747b5527834e9707b170966edefd1e00f1fa2f82",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box185",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000185_contact.txt.gz",
+      "example_sha256": "f4bd4f63e3657909f585c13899f550ad71086d22a6ed3ce8bddcc8d081234534",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box186",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000186_contact.txt.gz",
+      "example_sha256": "95a4c56615e82cc062afd8bff4a6d9dfd52f4e08cde245df1828dbe3185bdb92",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box187",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000187_contact.txt.gz",
+      "example_sha256": "590e5c01d37a70a306d398f0043b810f06aceffa045f4c7d0b559cfccdd4985e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box188",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000188_contact.txt.gz",
+      "example_sha256": "5b7546c82adbaf8c71c4ed600a2464899e744859c26ffe7a1ff3893cddf1e3ee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box189",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000189_contact.txt.gz",
+      "example_sha256": "b61f1a8ddcd01eaed296e2c813f898d5f294d9b77e43a6f08ae467ea7572b022",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box190",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000190_contact.txt.gz",
+      "example_sha256": "3e510379cf34a24b64d14b1150c37228d3f5c034b4a1c1003daea2094efd37ec",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box191",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000191_contact.txt.gz",
+      "example_sha256": "1dca11876e1ef15f475d99217ab1f35d62a56f5e8ab8eb2cc80b2d0ba8db4fb6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box192",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000192_contact.txt.gz",
+      "example_sha256": "973c5673f3658fe59e0d6fd53de1b9281bb9fd570b629c585d7f0970e2ba90db",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box193",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000193_contact.txt.gz",
+      "example_sha256": "c3f1f44692f5a5bbd28982262836bd36fb2ec9cc851e5a05ccd77d4d9bbaa79b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box194",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000194_contact.txt.gz",
+      "example_sha256": "64c3c8816df893fbe01e42b2fccdb5fa1b84fa49ff9a5236dc8b77d8bc4e4e23",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box195",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000195_contact.txt.gz",
+      "example_sha256": "4f6b25d0ebb11f89f99068ae55bc63d86e2fdc0c7bf5538e3bd2d9e4d025ab00",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box196",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000196_contact.txt.gz",
+      "example_sha256": "b8f2df88a75f65f4eb61302acced1ffe7a7623a7f766b6149ab29001d577ec3a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box197",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000197_contact.txt.gz",
+      "example_sha256": "2ba1a22f53d2bae1245619630becd4d142965d74a370bf18793c49e6316cceab",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box198",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000198_contact.txt.gz",
+      "example_sha256": "2278591b55794cd0ecdd573aa42f9081ba3595a97a3db69cda2c7a5e3e0cfc07",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "startup",
+      "objects": [
+        "box199",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000199_contact.txt.gz",
+      "example_sha256": "56ed9307f4ed79c745aae372b0d1f36394826b68007fca9ee976f47c43e12cd8",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box0",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000200_contact.txt.gz",
+      "example_sha256": "2a83ed136b0694e064826eea3be51899422e75a45cb4f645aa6f7068fc83167c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box1",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000201_contact.txt.gz",
+      "example_sha256": "fbfbcff1ae2453332f32dc6a444a19dcbc0242f5a8d5928436c3070e8edb9d17",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box2",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000202_contact.txt.gz",
+      "example_sha256": "c5625140a4a0ec61aa333217edccbc14ac6bb211c45de231fd8e455c09b3d3ac",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box3",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000203_contact.txt.gz",
+      "example_sha256": "1d96dd56e87c95fce932f856a63768321b133f13688f40960974f413ee453dc2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box4",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000204_contact.txt.gz",
+      "example_sha256": "5848ea4d4675e868ef34f4d0062ccdc6283885c31140b67f4bd235792dc9446b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box5",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000205_contact.txt.gz",
+      "example_sha256": "a093e95b77673f76da77f23350c908c7e03f1a1bfdd594abc552b1095d7f7312",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box6",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000206_contact.txt.gz",
+      "example_sha256": "d131f1c1a3ef8171a665abda92c25622a0afc258fd5a6b0bedc40d6ed773b05d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box7",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000207_contact.txt.gz",
+      "example_sha256": "99c757d6587f80a4a600ce21069de5e4c8a6a4e48746408d5ac34a5cbb7e063d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box8",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000208_contact.txt.gz",
+      "example_sha256": "aece87ac25918d000227dd1e14073a47248531f25c8ad40c31a6126741de477c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box9",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000209_contact.txt.gz",
+      "example_sha256": "7419a24ec444833ec12acaf19dbc64982bbedb178e497227d41007cfe8add27e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box10",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000210_contact.txt.gz",
+      "example_sha256": "66b0124fef7ba13e46a9b6ba7973f2fcef2c6597e54b43f8680b82c1449a1d0f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box11",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000211_contact.txt.gz",
+      "example_sha256": "77dc71d9a8094454ed3e01ca9d59788aae45b44630dbc6812351a55c45547fc3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box12",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000212_contact.txt.gz",
+      "example_sha256": "4c960313a46ee1dc42ecf4fa3cbdd9b9805c29d588869d2002c274864f273908",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box13",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000213_contact.txt.gz",
+      "example_sha256": "44d5638329e8afde4315c5f4da7862e0631716752ef2c355ae53dfb58519d47a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box14",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000214_contact.txt.gz",
+      "example_sha256": "1f8f929bac76e92e48a584e2102b6d86f906f1b4a2cc3907dce92121dd034463",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box15",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000215_contact.txt.gz",
+      "example_sha256": "bb115909f8f0f7019859409d78bfd9aedb2b83b5842321b4db4ae75e35e6049f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box16",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000216_contact.txt.gz",
+      "example_sha256": "e7b40aba0bbb62612c2e611e43f811d18196dc7ece549bcff46ab5785b159b71",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box17",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000217_contact.txt.gz",
+      "example_sha256": "644b154bb640cf0bb0603a1119691d668b0aaeb637835bc6bc07a3744c73d732",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box18",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000218_contact.txt.gz",
+      "example_sha256": "f9321181a23b63e49a46e4e67a786822a44f05b3e51961a6b9e7f044be374dad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box19",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000219_contact.txt.gz",
+      "example_sha256": "b6e21cbfeb2ed97652a75e229a75e349ead82e6538234a729303c3e71939d773",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box20",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000220_contact.txt.gz",
+      "example_sha256": "7c66e2fbb5287a7723f4d0e1a17d43b729895ef71752352ea4acc7ac6bcc73c5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box21",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000221_contact.txt.gz",
+      "example_sha256": "8166d32d73d89950974f198e81333bfb75e21ec4e284f189cdf886ae8f11d5b7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box22",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000222_contact.txt.gz",
+      "example_sha256": "766c0966917b0db2d2dac72e60746e499383ee854cfe98a33f7514a3373f2366",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box23",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000223_contact.txt.gz",
+      "example_sha256": "ef91dcc89a179de473f477fb7420d7095cb335815054eb2946d3a4ed7916f258",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box24",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000224_contact.txt.gz",
+      "example_sha256": "cce574afbdd6f24313b819e4bed7c02d064f0287af33588d45260259a699ce51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box25",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000225_contact.txt.gz",
+      "example_sha256": "1e209596d5a82e95f8ea24073d111709514bd54fbb4c46ed6044254ee2ea7de2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box26",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000226_contact.txt.gz",
+      "example_sha256": "b8f49bb29cc59272c6d3e262f5469b9757d8eb3bdcaf73e6a930169c059ef723",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box27",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000227_contact.txt.gz",
+      "example_sha256": "2f8ff81f56581fb330a6b3980e2f0e02000433e5913161a77166a8acfdee2ef9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box28",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000228_contact.txt.gz",
+      "example_sha256": "ab53930b1e0bb087138ede2d00c2abd6838dd58e586fc1ddce1a1358bcc6fdee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box29",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000229_contact.txt.gz",
+      "example_sha256": "d8aeb14bc43a3e9549b8d69d06320ad7ef6afd23f0ef975ce81e550ec1e4fe1c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box30",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000230_contact.txt.gz",
+      "example_sha256": "8b1b5f9978225ba2c3a26c8d01a5f927622f3475c4852727aaf46b2ba31290b2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box31",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000231_contact.txt.gz",
+      "example_sha256": "b8e3506cf02966de34a2ba3b30a9a9d763c18ac14a8412e158f46b9a5844e41b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box32",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000232_contact.txt.gz",
+      "example_sha256": "b30082aae204b6db669dd65426385c6baf251eb218b46fe03507254e6b2b0a18",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box33",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000233_contact.txt.gz",
+      "example_sha256": "67e627f8e028ac7b907753325d1186b06a2a11cef6125334b164cc6bfd63d035",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box34",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000234_contact.txt.gz",
+      "example_sha256": "77f4a5c350bc38ad0878d39963abcc8868467d2ca996d97352d56aef7236508b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box35",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000235_contact.txt.gz",
+      "example_sha256": "3ec5bf9580269c4c595fd4d415f0c2c7699d15963e10d1ad040dc71cb4aa72c3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box36",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000236_contact.txt.gz",
+      "example_sha256": "709a1d7271293f38b272d216a06bdae892c151c1e439f3e0faa4b328c0778d2c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box37",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000237_contact.txt.gz",
+      "example_sha256": "07597d6bbcd700de76a4ad0b83107a7626edde53dcc399592a4a5be0b0cde376",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box38",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000238_contact.txt.gz",
+      "example_sha256": "3f382fe5d16c280f3407786980dc396ea612cd86f262888d7d4d16694112367a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box39",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000239_contact.txt.gz",
+      "example_sha256": "d05b10fd0abf81051b52e2e42cd98751652f1cd50abc44b6c42cd41fe6cfeb47",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box40",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000240_contact.txt.gz",
+      "example_sha256": "4bb8aaf497f84a887552e0bef4c309df0d84f14b6d380cb7f241295cf83960be",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box41",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000241_contact.txt.gz",
+      "example_sha256": "51710b9c4dddf2909f56ab4349067a515813b1e29eba17c4700a6604e08fe191",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box42",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000242_contact.txt.gz",
+      "example_sha256": "fcdaf8e8be00187f46a5e9607d070cd119d0415292978afca95c15ac6a834010",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box43",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000243_contact.txt.gz",
+      "example_sha256": "fd397e731959afbdfbee83d5c0a05237cf725c3de34c0206776ca96716d7765e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box44",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000244_contact.txt.gz",
+      "example_sha256": "a0112b21987c3152ba287298db7ae2e9f0576a0deb148bd7cc71f2a1a8ce7f64",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box45",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000245_contact.txt.gz",
+      "example_sha256": "a83d1780b4c6685334ca82621e92ed2b9b4638582b125693444985b568e5a91d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box46",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000246_contact.txt.gz",
+      "example_sha256": "1f0fef80f8c8e5c22f06331058415fb42fc5e4a9b868ef221e5a3a3a759aa7d8",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box47",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000247_contact.txt.gz",
+      "example_sha256": "3829650c5aa5f1b9b607fac04ea6256ddad594a3f599d04d6826cb20388bc7bd",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box48",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000248_contact.txt.gz",
+      "example_sha256": "d889e7d5b10f0f6e069b2a57172f6503969cbab2699e65665be608d39711033f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box49",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000249_contact.txt.gz",
+      "example_sha256": "805cd1292f22e704d1dda102dcfabe4cbf509ce276ac657f3d8b99e18d807ff1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box50",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000250_contact.txt.gz",
+      "example_sha256": "663bac896dc60d568585ca4a7106acde7a04c8f7d5a16d99733c44589b9cb196",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box51",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000251_contact.txt.gz",
+      "example_sha256": "1137bea900a63fa9f58d2b398dbb42f12d5716bcee537749edfa6fbe180a75e6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box52",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000252_contact.txt.gz",
+      "example_sha256": "27e87f2353df20aae476bc4b29eeaa5ec5ff4c8fef388df191ca0a6042bd85ae",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box53",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000253_contact.txt.gz",
+      "example_sha256": "90fd5277545ac6b163a890b274896e3ee1a296e76cf5114bab1abc734e603851",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box54",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000254_contact.txt.gz",
+      "example_sha256": "133e774bc8152ec0682e13fd2d3f0760de4496cf0a60982a503fbf34d50e9a82",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box55",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000255_contact.txt.gz",
+      "example_sha256": "5dc2157181226b6fbd58be694dcbce9712d7db8b7dea6ac85c117ae4a3a088aa",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box56",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000256_contact.txt.gz",
+      "example_sha256": "e352ed3f9d485bbd3bbcd4a252fb1df69da22de294252ee1ee2b3f505aab5e8b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box57",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000257_contact.txt.gz",
+      "example_sha256": "fafaac058737166f00ba4dc27860ce7dc8a92619699c574c4ca9409cf6f21054",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box58",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000258_contact.txt.gz",
+      "example_sha256": "5c81f40f0f89e3c88195649d7bb26081ed68b493fa0cbdfd0040fcede1c657bf",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box59",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000259_contact.txt.gz",
+      "example_sha256": "169f95262ef82e655acbb545c42c12aa24d81b0d85b72ef3f20f21c0cb1162d3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box60",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000260_contact.txt.gz",
+      "example_sha256": "1dca7f836e19b1025c946492b7e85bd1c53e785cd70e8ed44247190d5ebe8236",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box61",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000261_contact.txt.gz",
+      "example_sha256": "615c9eafb009324928d5c3d5a44c9123cdab0bc42db2b57105ea34b5ac4d6ea6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box62",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000262_contact.txt.gz",
+      "example_sha256": "d5a460983ebb8389af25dc74af2a4e9b4c0de12597600f0716d3b677254adad9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box63",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000263_contact.txt.gz",
+      "example_sha256": "e211a49719102b1670d743fd26f85add343d1224a47e315eb141c1a6ae001603",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box64",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000264_contact.txt.gz",
+      "example_sha256": "376564a321becc3f2d62a2b386bf346fcb694a2aa3304e5454b85a7972c73e34",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box65",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000265_contact.txt.gz",
+      "example_sha256": "991a3d0ff67b1c9613afb20af0494c66f5ad2c3c8b593177d29629d8b3330174",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box66",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000266_contact.txt.gz",
+      "example_sha256": "52edc31e43bc92da468d429b84215e19cb96aaec04058c9d7c2aa7d7e28ce3c0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box67",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000267_contact.txt.gz",
+      "example_sha256": "c2eb515ba6712197e969511c4aef69c5a8a52c43c5f2236799bee65f37ab27ab",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box68",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000268_contact.txt.gz",
+      "example_sha256": "b86a1e18dfebc5a8e98c65ab46253fe600e48135361cbc86b578d6a3e5a74bd2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box69",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000269_contact.txt.gz",
+      "example_sha256": "992e7773475d8b13f6b7cb5d7f432993edfc2c99e10435ddef9d010aa84636db",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box70",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000270_contact.txt.gz",
+      "example_sha256": "84657fdb754d55afb17e23f553684f901ee13bd53649fa562d2c065461f33330",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box71",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000271_contact.txt.gz",
+      "example_sha256": "c2cf4ac25b692524c8d3234e184ca7f0e019038aa1a751cea7668dfe898c247b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box72",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000272_contact.txt.gz",
+      "example_sha256": "ee40b58e75c79b53bcb40b8265c50d2cfbb13a66b59783dbddc9c71217082fb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box73",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000273_contact.txt.gz",
+      "example_sha256": "47728a5abea230623f667813d30572e3b8deb1cbb392efeb874e4fe5a16a0290",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box74",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000274_contact.txt.gz",
+      "example_sha256": "fb7cdb6ace650a65a3f931a8b6ecd7cf177691df961efee2e122843bed976eb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box75",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000275_contact.txt.gz",
+      "example_sha256": "7a2fb0dd591b1c188a71ca6325a379a8e2f36d50316279cfabca1076ca9e683f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box76",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000276_contact.txt.gz",
+      "example_sha256": "1d34fc2fe4f849c3eb66da2dc2350a172d0de8b69e1e73033aebdb3a4ffbbc81",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box77",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000277_contact.txt.gz",
+      "example_sha256": "1f01664fa127586c6ab22b750fed5a46d3adb8969ae8c7451720446dd64fce67",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box78",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000278_contact.txt.gz",
+      "example_sha256": "844829806f8d314bbfa7cafd9ba21d4567def52ba28287f0e37d4799b9d41e31",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box79",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000279_contact.txt.gz",
+      "example_sha256": "6de5fdb644ac4bba515fde288c16ce9f36e3a4df81c9541a34de609a9ae29f93",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box80",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000280_contact.txt.gz",
+      "example_sha256": "775034bebcfb1f732bda93c8904f4638d8cc4d84dc5a56804e84e88a377cd78f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box81",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000281_contact.txt.gz",
+      "example_sha256": "5f691f2d429f6e2936dd95f43c9e63590b9dc9125793f2abf8f09607fd379c76",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box82",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000282_contact.txt.gz",
+      "example_sha256": "84d15e5452219601d071a8958b4fcc7e9cf67e416cd5ecb0e4404c5f30ddefb2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box83",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000283_contact.txt.gz",
+      "example_sha256": "d90d4100a944382afbc4785a1c2780a2d7d303707badce1c300fc8a5daaa3b1c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box84",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000284_contact.txt.gz",
+      "example_sha256": "0f8e6ebd5d6496332a581cfafbd26a575e24aba353b2ba898775f4470dc75250",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box85",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000285_contact.txt.gz",
+      "example_sha256": "83de2399af7ba37544d21f0466ffcf160e11848a1b0be6d557d663e62e2cbf22",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box86",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000286_contact.txt.gz",
+      "example_sha256": "91a09e1ba076c26b8a8e63cf45c9f637e6518f098493102a0975ff3a1c0d4d0f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box87",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000287_contact.txt.gz",
+      "example_sha256": "16fc12f14bd59aa9517ae5090a5f8fb9d7154adefb6f39c23d8e24741acce264",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box88",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000288_contact.txt.gz",
+      "example_sha256": "482dcd185bc13602930fb5d5f5859220c58aa112160fb8d2f8ecbb3066ef2c67",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box89",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000289_contact.txt.gz",
+      "example_sha256": "82286b3dae5567f1f53a89283b0a0b7895304b82b12510d8b80f8b7c661caaf9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box90",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000290_contact.txt.gz",
+      "example_sha256": "d01a53f206ed7f12f3d3fe7a244fc3ce831cef31f6a37c5cd4fb0e6615dec845",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box91",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000291_contact.txt.gz",
+      "example_sha256": "7c7fc1d1ee61aaef5dd2462f183c93b2e1749ce924c0a9739058d9d49d4c8265",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box92",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000292_contact.txt.gz",
+      "example_sha256": "d74bc91e9258a6b99d8497fe70f5c0f40d1ba1c812d21acfa3eb394bf3186654",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box93",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000293_contact.txt.gz",
+      "example_sha256": "e46d0117e9b8c1920317ff9f760a38828b72e9408b739dcb345c90e20a03506f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box94",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000294_contact.txt.gz",
+      "example_sha256": "3eee157eb095553128f29d484799e04bfbca7314b02285b1335ba7ddb512d561",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box95",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000295_contact.txt.gz",
+      "example_sha256": "bd9707c654d7d18051c83b0490758f912408e0b02b450881f2d21429018b9d09",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box96",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000296_contact.txt.gz",
+      "example_sha256": "638149ff81e09921623ac58e97845140d998c939b5802a57d9d52fc582094dc3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box97",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000297_contact.txt.gz",
+      "example_sha256": "c05d1d95f30f6bf8eeae9f25ffeb5d50e60cd9b601f4254fd8b3abbd6820b432",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box98",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000298_contact.txt.gz",
+      "example_sha256": "f9a6e044fd277bcb6bb12d37adef552ebc22e5ca211818c996786084a9651ca1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box99",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000299_contact.txt.gz",
+      "example_sha256": "cb9147bc67535cf34111505dd268cd93a48261fbbe95ad6b4f090b2622041966",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box100",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000300_contact.txt.gz",
+      "example_sha256": "6cb8777da18b841e38e20e80fb32b48cfdd5fb93e309173247e245083bc02d24",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box101",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000301_contact.txt.gz",
+      "example_sha256": "c98fd68af63117eba5d707b88b92f13b8495494151d88b07671b495525d3c883",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box102",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000302_contact.txt.gz",
+      "example_sha256": "5d621d8b013cb9047c6b49e3c008ab0dc5321b294df981c595541306e0259760",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box103",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000303_contact.txt.gz",
+      "example_sha256": "dabe5a19fe7c623b3d7fab14760e327e9f7b5860b170f5e38b0dd33646dfb5c7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box104",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000304_contact.txt.gz",
+      "example_sha256": "cc738d1a8384f7fdfb43a54555164879f59875c69ade40288fd217e722a78dad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box105",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000305_contact.txt.gz",
+      "example_sha256": "893a57acedb3720652b7efdcefdbad65765cd74372063a2e80dbb8de7783b588",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box106",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000306_contact.txt.gz",
+      "example_sha256": "e02388b33d28e7ebe262f89d4bf0d9def0c11461b382252947b94b534d8df112",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box107",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000307_contact.txt.gz",
+      "example_sha256": "e2312c081d94e995bec1badfacce109b093e68a1475dca31472770e170bb8cf1",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box108",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000308_contact.txt.gz",
+      "example_sha256": "d8edbafb2a7a7dd90297f80f5b2c077e41b2b04a72aa8132584bf400bd0af540",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box109",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000309_contact.txt.gz",
+      "example_sha256": "367c4983d167411c00d65ac64a56ced78b3b21dff4bac76c16cd6bf3831a9787",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box110",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000310_contact.txt.gz",
+      "example_sha256": "153a73e7a3b5ad147f580c4e0be9c4bc1bd314a3cf1119ac8d74182002b620fc",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box111",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000311_contact.txt.gz",
+      "example_sha256": "c8c476f896215720dced9f751cc8d13b6fc133afda4210465b5f89192b4a5db7",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box112",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000312_contact.txt.gz",
+      "example_sha256": "3955784cb06682cebd75bd4c6b1914caacafc7c74a50b379cb19aadb6bebd814",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box113",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000313_contact.txt.gz",
+      "example_sha256": "6bd2ec838e3e9a33864f835224a09955a147af9fcdc454e2f079d7ea03da00c0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box114",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000314_contact.txt.gz",
+      "example_sha256": "c1b644fb03f58adfda738bc3bd97e1164e6fd07fd83cb0096054ec68bf6721b5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box115",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000315_contact.txt.gz",
+      "example_sha256": "0e3a8676e5dc808be68a0b9925b485dda57261e6b37f5e2a7a784b0c6785ace4",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box116",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000316_contact.txt.gz",
+      "example_sha256": "dde0d0fc470f48af6ebe03f0c90826e0c4cb2a4943e93e0e84719f147ad8ae51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box117",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000317_contact.txt.gz",
+      "example_sha256": "390fec18109953305b8cb37dfac33c078814dae8a3d126a453e03f4f62043c51",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box118",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000318_contact.txt.gz",
+      "example_sha256": "8ada33d29af806d87e49dfa5fe938fcf5b631a0771d25e116943cbc77d897dac",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box119",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000319_contact.txt.gz",
+      "example_sha256": "0d5cf126d1ef4a8348cd2b64b16024492da38483ad665bda06254d29aa09afa9",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box120",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000320_contact.txt.gz",
+      "example_sha256": "bc04175d320e31aa9477daae1179b23ddb47ec45c0089a24669a39d057889eff",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box121",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000321_contact.txt.gz",
+      "example_sha256": "05ee3148c8f1f09be659fc744053031a48c77d60dbbb8683d9291783cfc88b04",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box122",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000322_contact.txt.gz",
+      "example_sha256": "44aa05d4269487cc258e4ddd612d30134237632b9a29a09726cf73f15f10c910",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box123",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000323_contact.txt.gz",
+      "example_sha256": "bbf03fa89355e5968a07b18bd73643c6b23626082af406a34b187933eb02b179",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box124",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000324_contact.txt.gz",
+      "example_sha256": "3e6b8b4f3ce5066f95cc811fb89e73771f23a07cd3a454670f4122b429b8d99e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box125",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000325_contact.txt.gz",
+      "example_sha256": "3be779489867625b78b2641f70ecbb8dc3ae0b01701010d6fc6b8398737d064c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box126",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000326_contact.txt.gz",
+      "example_sha256": "1daa9a5b3a69974b65c44cf36415d14b482abc60ff8ac8a8061412d0fff47f5e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box127",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000327_contact.txt.gz",
+      "example_sha256": "ba3acb71beae75e6aa5b6059391b816c8429497d74b1e3c0e6ea879813ee14f0",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box128",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000328_contact.txt.gz",
+      "example_sha256": "00ceaa076fd79807a6d67f23ed1ea71b30798bee170c6fd54af8efe955372f2d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box129",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000329_contact.txt.gz",
+      "example_sha256": "09a328081a171ff0f9945e9a9bd92b1793a2754e3df8bae23f75497955d70415",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box130",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000330_contact.txt.gz",
+      "example_sha256": "cfe825e31911d47cad30cf43ca9cf95585de10c727bc40ff586f1cededf26e6f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box131",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000331_contact.txt.gz",
+      "example_sha256": "d8de0ce9ed89e634dbc84c3674934830c5b8fb8659d7870d4ce00abfa3800e5c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box132",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000332_contact.txt.gz",
+      "example_sha256": "60d17991155fc01d46ea493d176b9f7c29201e54ced8d8a0b6073e84e1bd6e42",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box133",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000333_contact.txt.gz",
+      "example_sha256": "d9c114081718da6b8bfeeeed64acbbfa3e655c6f32943e432c7492b9d2d9f26d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box134",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000334_contact.txt.gz",
+      "example_sha256": "784fb92ab923df5a458169b181afe2163393a73d646f33247f061e53ebf7d25e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box135",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000335_contact.txt.gz",
+      "example_sha256": "d21bafc0264d0238e247df7b7f8d38a38639b2fb626eb351cb4913ee05fd4242",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box136",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000336_contact.txt.gz",
+      "example_sha256": "a964dd2a0a02330ee9643f69201443e15a9832e993f49c816c87991d061f6956",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box137",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000337_contact.txt.gz",
+      "example_sha256": "6968705b04289ed60771655b2fdfc44922e8869b2cdd0c6d5a80c1d888c37e94",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box138",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000338_contact.txt.gz",
+      "example_sha256": "a3cbf917141664e04e46dc02b5b15f57261d5344c02df03824270b23dcab12f3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box139",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000339_contact.txt.gz",
+      "example_sha256": "e0f683501b1abc034717aa6d5a8586cb02e024b7d7b917e3c036eafe5e2b69a5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box140",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000340_contact.txt.gz",
+      "example_sha256": "41396317a235ddfa8cd70c0f0e7ee4d3b9608e53e5f8d84fef6286c25b469596",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box141",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000341_contact.txt.gz",
+      "example_sha256": "114c817b88aa373ca806aad41b3acb4854a739ec387d23a911de10174dfbd336",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box142",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000342_contact.txt.gz",
+      "example_sha256": "2e66702a0174afe87297092cfcfff46b2e460fa5be63ded7385cc84e0b58649e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box143",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000343_contact.txt.gz",
+      "example_sha256": "23ef2d10ac095af2daa8a581c3a14b14fa88f7b7c9349468b7e510e4f4d908d6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box144",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000344_contact.txt.gz",
+      "example_sha256": "ce99a257b5fabb8489da26534028c85f5604ae2f0fe0bed5bef07579d8685e0d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box145",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000345_contact.txt.gz",
+      "example_sha256": "9c64612beb4a8b0225fda5cb023ed801f765dbbe681c86bd9e6af97dae0d145e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box146",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000346_contact.txt.gz",
+      "example_sha256": "cac79049c75b30788e82e36799756c9455a0cce9ba29d980b36df476b847281c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box147",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000347_contact.txt.gz",
+      "example_sha256": "b3afae434ffeeb175a9cb4c57a3fea113d4b62371d279d47b36e7361346323b3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box148",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000348_contact.txt.gz",
+      "example_sha256": "83eacb8c2a502cf082a6fa6bfb11d8bab5399baddfbe10289f31b751de6abdc2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box149",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000349_contact.txt.gz",
+      "example_sha256": "fff9c02d96d88d836f9ad59d3996ebdd69499442715c4e0dd4ae117f69008733",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box150",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000350_contact.txt.gz",
+      "example_sha256": "1f1f5ff03972c9ccbeed0c0d86cde439d2db9dc167ba57579b0f93091e6b360b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box151",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000351_contact.txt.gz",
+      "example_sha256": "0287d246711990fbb5f8e49ab8d66bd663e2405d3dc2062f90787a63e88b3943",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box152",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000352_contact.txt.gz",
+      "example_sha256": "05f0036ffbd3dadc3df4b9015a0b1e8debca224d17df347098f73579490d2982",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box153",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000353_contact.txt.gz",
+      "example_sha256": "bfec3c3db1d94aec6a5ab1342d92e5e03c71b1c567375b4193c8442b79859697",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box154",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000354_contact.txt.gz",
+      "example_sha256": "eb21e638cfb06c37d954c8d51b1a042bbaee53c4391625a3299ee42c39135913",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box155",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000355_contact.txt.gz",
+      "example_sha256": "3f772213eaa68a3046409c519a22d3bcde19beb8ef39ade3be6623e6737c5d0b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box156",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000356_contact.txt.gz",
+      "example_sha256": "cb3aef3cbf1a16edc1ecb4162263e54bb57f01fadd0ca082e30112d0e32e8c2b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box157",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000357_contact.txt.gz",
+      "example_sha256": "34667a70c3c2179e0b4855e812fce55ad680c367f5feeb31d255dffe8ecc477d",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box158",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000358_contact.txt.gz",
+      "example_sha256": "7d12ea1cd8b034f7d8e5673407af00c3e450319e51e5cccf063fe7124a16adb5",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box159",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000359_contact.txt.gz",
+      "example_sha256": "d3245bd880ff55255e5e78a1834959c0b5049746b2200d5ae80d1c6636446eee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box160",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000360_contact.txt.gz",
+      "example_sha256": "e1c7b43e0ffa20260fa3b2c0a43523637a58649023b23313615704d7ce7756ae",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box161",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000361_contact.txt.gz",
+      "example_sha256": "507b507750997d37b85bdaeed4032ff0edb4e36da91d79d0b742e266045e03da",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box162",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000362_contact.txt.gz",
+      "example_sha256": "c3c0d9ad47ad19f11ba4bc7d34bc203bab1480d5e6290de7f928f13827e847d8",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box163",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000363_contact.txt.gz",
+      "example_sha256": "b15eb7bc5e6845017491a0e324756c1834d7f6acfc853711a7a66190db3e51ad",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box164",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000364_contact.txt.gz",
+      "example_sha256": "61dfd914cb4b29c08f459dea188501def24e129969089b6f5e49f523ecb67506",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box165",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000365_contact.txt.gz",
+      "example_sha256": "3f7e57bbe9d23a4a81c6a675389d3f27637a09b0ca90206e3fca2e8896891e26",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box166",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000366_contact.txt.gz",
+      "example_sha256": "4e231a2aab10631ca0ec7cc4ef0cb92e4124d8f1f0b2cea0901e2f7c46431202",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box167",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000367_contact.txt.gz",
+      "example_sha256": "1d546acc59ffaafe8dae5e69680a0385f8455c6830aded7c9b51946bf0e714aa",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box168",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000368_contact.txt.gz",
+      "example_sha256": "2b3eaf97b37a666bcc58b0856b242a2b3626062cbf81d9a4d7a7327f5b192322",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box169",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000369_contact.txt.gz",
+      "example_sha256": "10da78b4e5d19150e8a8d612c3cee3d690d378353c5c15b4252b8b56f0e7d810",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box170",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000370_contact.txt.gz",
+      "example_sha256": "70612f93671d0ceed16f36fa8667cedc965f744e357d78e40d432c0ff0c6753c",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box171",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000371_contact.txt.gz",
+      "example_sha256": "489c296a9ba1310014c2adae39e6a1a5e10d5c913bafd1761d824362c0a4983a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box172",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000372_contact.txt.gz",
+      "example_sha256": "5f5508761989256f0c8e034c4ed85167fdf67e6a7c263f6f826951597b8de5c3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box173",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000373_contact.txt.gz",
+      "example_sha256": "4a5f9d97e879a8258792829a5b2ad85414a273e7154b64e32666a6fb918c4df3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box174",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000374_contact.txt.gz",
+      "example_sha256": "83cf79e4fdb6a891cc2af054d2f7b9dace49d5cedd6ce738fb2441d5b98d71e2",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box175",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000375_contact.txt.gz",
+      "example_sha256": "649dddaf0990e70e38b14794fd89f3a4bb270aa7053d7afefdaf354264358b1f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box176",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000376_contact.txt.gz",
+      "example_sha256": "306def5ebf5967a2045ed4b2ed48c96a5e6ec4be2b164276e9ca1937868fabe3",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box177",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000377_contact.txt.gz",
+      "example_sha256": "5d4c0d21b5c555bc90ce05ae47ab3ea0e6173c6ecc4a4b3c8819c42c6c749e9f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box178",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000378_contact.txt.gz",
+      "example_sha256": "3374567135f2287b0137463cecc58a9b6f83284494eeb8d4e8841a318f026bfd",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box179",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000379_contact.txt.gz",
+      "example_sha256": "d83b1c30e14825b355f36add89b482089e65abb845906ae31867e2bdfb72a45a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box180",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000380_contact.txt.gz",
+      "example_sha256": "1002fc1ebc9b41e10c86db9c0c8694454889f810fe9b9fe1410aa51b7469e0c4",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box181",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000381_contact.txt.gz",
+      "example_sha256": "c1de423b9bc4c31f1cfcc09b946ed104bc068c30878fe5cc6b53c94ed21dd464",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box182",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000382_contact.txt.gz",
+      "example_sha256": "f831e3fedc8dc0a190a31ec15f93b07571f7569c93a1d03f202563c98f8cecea",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box183",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000383_contact.txt.gz",
+      "example_sha256": "b3ca2e051d4094c561312803203ba825971ca3541def464f303d08395983a36f",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box184",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000384_contact.txt.gz",
+      "example_sha256": "7b4c07d37dc0a18e4c39aec3747b5527834e9707b170966edefd1e00f1fa2f82",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box185",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000385_contact.txt.gz",
+      "example_sha256": "f4bd4f63e3657909f585c13899f550ad71086d22a6ed3ce8bddcc8d081234534",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box186",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000386_contact.txt.gz",
+      "example_sha256": "95a4c56615e82cc062afd8bff4a6d9dfd52f4e08cde245df1828dbe3185bdb92",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box187",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000387_contact.txt.gz",
+      "example_sha256": "590e5c01d37a70a306d398f0043b810f06aceffa045f4c7d0b559cfccdd4985e",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box188",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000388_contact.txt.gz",
+      "example_sha256": "5b7546c82adbaf8c71c4ed600a2464899e744859c26ffe7a1ff3893cddf1e3ee",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box189",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000389_contact.txt.gz",
+      "example_sha256": "b61f1a8ddcd01eaed296e2c813f898d5f294d9b77e43a6f08ae467ea7572b022",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box190",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000390_contact.txt.gz",
+      "example_sha256": "3e510379cf34a24b64d14b1150c37228d3f5c034b4a1c1003daea2094efd37ec",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box191",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000391_contact.txt.gz",
+      "example_sha256": "1dca11876e1ef15f475d99217ab1f35d62a56f5e8ab8eb2cc80b2d0ba8db4fb6",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box192",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000392_contact.txt.gz",
+      "example_sha256": "973c5673f3658fe59e0d6fd53de1b9281bb9fd570b629c585d7f0970e2ba90db",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box193",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000393_contact.txt.gz",
+      "example_sha256": "c3f1f44692f5a5bbd28982262836bd36fb2ec9cc851e5a05ccd77d4d9bbaa79b",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box194",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000394_contact.txt.gz",
+      "example_sha256": "64c3c8816df893fbe01e42b2fccdb5fa1b84fa49ff9a5236dc8b77d8bc4e4e23",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box195",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000395_contact.txt.gz",
+      "example_sha256": "4f6b25d0ebb11f89f99068ae55bc63d86e2fdc0c7bf5538e3bd2d9e4d025ab00",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box196",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000396_contact.txt.gz",
+      "example_sha256": "b8f2df88a75f65f4eb61302acced1ffe7a7623a7f766b6149ab29001d577ec3a",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box197",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000397_contact.txt.gz",
+      "example_sha256": "2ba1a22f53d2bae1245619630becd4d142965d74a370bf18793c49e6316cceab",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box198",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000398_contact.txt.gz",
+      "example_sha256": "2278591b55794cd0ecdd573aa42f9081ba3595a97a3db69cda2c7a5e3e0cfc07",
+      "last_stamp_ns": 7000000000
+    },
+    {
+      "phase": "operation:EXECUTING",
+      "objects": [
+        "box199",
+        "floor"
+      ],
+      "messages": 1,
+      "first_stamp_ns": 7000000000,
+      "example": "000399_contact.txt.gz",
+      "example_sha256": "56ed9307f4ed79c745aae372b0d1f36394826b68007fca9ee976f47c43e12cd8",
+      "last_stamp_ns": 7000000000
+    }
+  ],
+  "tail_evictions": 300,
+  "schema": "reference-capture-v2",
+  "pose_samples": [
+    {
+      "file": "000000_pose.txt.gz",
+      "phase": "startup",
+      "wall_started": 1795031886.4911294,
+      "started_monotonic_ns": 5644364637680663,
+      "finished_monotonic_ns": 5644364652037506,
+      "exit_code": 0,
+      "bytes": 31,
+      "sha256": "d9482a4ed56d020efccf12607d9e14efa7eda9f1ca6895f9abead123fcbf5683"
+    },
+    {
+      "file": "000001_pose.txt.gz",
+      "phase": "operation:EXECUTING",
+      "wall_started": 1795031887.5151157,
+      "started_monotonic_ns": 5644365661666785,
+      "finished_monotonic_ns": 5644365676493868,
+      "exit_code": 0,
+      "bytes": 31,
+      "sha256": "d9482a4ed56d020efccf12607d9e14efa7eda9f1ca6895f9abead123fcbf5683"
+    }
+  ],
+  "error": "",
+  "tail_record": {
+    "file": "last_contacts.txt.gz",
+    "bytes": 8798,
+    "sha256": "125c43b6d07a7b6a24693739bb5431e470d501411df910cc4e56a8fa687813c7"
+  },
+  "started": 1795031886.4908664,
+  "started_monotonic_ns": 5644364637419438,
+  "updated": 1795031893.022498,
+  "updated_monotonic_ns": 5644371169049567,
+  "partition": "",
+  "command": [
+    "ign",
+    "topic",
+    "-e",
+    "-t",
+    "/controlled/contacts"
+  ],
+  "scope": "Owned, bounded offline Gazebo reference capture; never planning input.\n\nSample Pose_V on phase transitions and every ten seconds. Preserve original\ncontact examples per phase/pair. Contact absence does not prove collision freedom.\nOnly the owner may finish successfully; reaching a resource/time limit refuses.\n",
+  "requested_stop": true,
+  "finished": true,
+  "duration_s": 20.0,
+  "compressed_bytes": 33433,
+  "metadata_reserved_bytes": 141804,
+  "limits": {
+    "compressed_bytes": 1073741824,
+    "metadata_bytes": 268435456,
+    "pairs_per_phase": 256,
+    "pose_period_s": 10.0,
+    "pose_timeout_s": 3.0,
+    "phase_poll_s": 1.0
+  },
+  "capture_complete": true
+}

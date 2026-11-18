@@ -1,0 +1,7 @@
+{
+  "verdict": "pass",
+  "scope": "offline_three_box_deterministic_replay",
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box",
+  "reason": "RECORDED_CANDIDATE_PREFIXES_MATCH",
+  "matched_cases": 3
+}

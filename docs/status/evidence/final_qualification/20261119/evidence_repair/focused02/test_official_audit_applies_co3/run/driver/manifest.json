@@ -1,0 +1,1 @@
+{"capture_complete": true, "outcome": "INCOMPLETE", "completed_boxes": [], "records": [], "stages": [{"stage": "box1_prepare", "outcome": "refused", "reason": "PREPARE:SEARCH_INCOMPLETE"}, {"stage": "box1_execute", "outcome": "running"}]}

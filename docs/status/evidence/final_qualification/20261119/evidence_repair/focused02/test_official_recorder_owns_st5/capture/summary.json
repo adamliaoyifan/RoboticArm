@@ -1,0 +1,41 @@
+{
+  "messages": 0,
+  "received_bytes": 0,
+  "pairs": [],
+  "tail_evictions": 0,
+  "schema": "reference-capture-v2",
+  "pose_samples": [],
+  "error": "ValueError:REFERENCE_METADATA_LIMIT",
+  "tail_record": {
+    "file": "last_contacts.txt.gz",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "started": 1795031882.8903995,
+  "started_monotonic_ns": 5644361036952089,
+  "updated": 1795031882.9021306,
+  "updated_monotonic_ns": 5644361048682339,
+  "partition": "",
+  "command": [
+    "ign",
+    "topic",
+    "-e",
+    "-t",
+    "/controlled/contacts"
+  ],
+  "scope": "Owned, bounded offline Gazebo reference capture; never planning input.\n\nSample Pose_V on phase transitions and every ten seconds. Preserve original\ncontact examples per phase/pair. Contact absence does not prove collision freedom.\nOnly the owner may finish successfully; reaching a resource/time limit refuses.\n",
+  "requested_stop": false,
+  "finished": true,
+  "duration_s": 20.0,
+  "compressed_bytes": 20,
+  "metadata_reserved_bytes": 0,
+  "limits": {
+    "compressed_bytes": 1073741824,
+    "metadata_bytes": 1,
+    "pairs_per_phase": 256,
+    "pose_period_s": 10.0,
+    "pose_timeout_s": 3.0,
+    "phase_poll_s": 1.0
+  },
+  "capture_complete": false
+}

@@ -1,0 +1,402 @@
+{
+  "schema": "gate-controls-result-v1",
+  "scope": "declared offline judge controls only",
+  "command": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+    "--contract",
+    "{input}",
+    "--control",
+    "{input}.control.json",
+    "--output",
+    "{output}.owner",
+    "--result-json",
+    "{output}"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "files_before": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls.json": "22ad245b2377c6cc7591ed43fe193ce38d46ab4e0081248bbe53f828570d2c77",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/contract.json": "0a36433fc4b0ac982a0225d2d91374e4832b0561393fdf1ddeb0a102e2481a01",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/contract.json": "798f8b72f037d6659bd98fa0bf5efdb61f25a21e05d9fe8b21f694a2df69f7f7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/child.py": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/contract.json": "a2381c092b704949d0be693da601ea5dbad7cf4bff81436cdb6ab2a766dca98e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/contract.json": "7000b275be0651d8c0ed7830c7da76a642863cdb0ca7be609238fee290cb52ea",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/contract.json": "bd0fe3a0597f74f82d50e67aea3d9f69010f398cd21a60da0fc06f2c3579eb97",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/contract.json": "b1373ed3788e81de73613b62556571d30c7b2787fa3b445b977a99af57e5601a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/contract.json": "b37473ca8d844d304f3b41cfc6d5aa6aeb5cc24e6d721a279fd81893d5fcbc1b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/contract.json": "6ad559244004afb61975da94bb76bfd83808be57f7f3ab488a4da0abd8a25346",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/contract.json": "d09f3b653fb085b1194b7c28ec681995050b6b4a5d4e79b047339e21fa466567",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/contract.json": "397e10a9c75a6d44a549cee607458628348a2b857f6bdc6a5cc2b949ff49d377",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/contract.json": "1fc40dea2caccbe822bd55052bb183bed142ab4a2fcbb8d35ed83a116b865794",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/contract.json": "63860eb9101bde7306f74bfddc33ff1eea3cec5ff25a05bc27bff67f48d10622",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py": "8ab0faf39d61d3a650738925fccbbda95eae79a815ed3b3cc5ccbd5970ae7e27",
+    "/home/adamliao/work/elfin_humble_ws/scripts/validation/gate_controls.py": "2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b",
+    "/usr/bin/python3": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  },
+  "cases": [
+    {
+      "id": "healthy",
+      "kind": "healthy",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/healthy/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/healthy/judge.json"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      },
+      "problems": [],
+      "exit_code": 0,
+      "timed_out": false,
+      "verdict": "PASS",
+      "elapsed_wall_s": 0.2670556018128991,
+      "passed": true
+    },
+    {
+      "id": "search",
+      "kind": "healthy",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/search/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/search/judge.json"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "verdict": "PASS"
+      },
+      "problems": [],
+      "exit_code": 0,
+      "timed_out": false,
+      "verdict": "PASS",
+      "elapsed_wall_s": 0.26676761731505394,
+      "passed": true
+    },
+    {
+      "id": "capture",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/capture/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/capture/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CASE_CAPTURE_INCOMPLETE"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.1666803853586316,
+      "passed": true
+    },
+    {
+      "id": "execute",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/execute/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/execute/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CASE_EXECUTION_FAILED"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.16668849997222424,
+      "passed": true
+    },
+    {
+      "id": "unknown",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/unknown/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/unknown/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CASE_UNCLASSIFIED_STOP"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.166668183170259,
+      "passed": true
+    },
+    {
+      "id": "missing",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/missing/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/missing/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CASE_MANIFEST_UNAVAILABLE"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.16662820614874363,
+      "passed": true
+    },
+    {
+      "id": "stopped",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/stopped/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/stopped/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CAMPAIGN_STOP_REQUESTED"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.03448238130658865,
+      "passed": true
+    },
+    {
+      "id": "bad_control",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/bad_control/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/bad_control/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CAMPAIGN_CONTROL_UNAVAILABLE"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.03433837927877903,
+      "passed": true
+    },
+    {
+      "id": "missing_control",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/missing_control/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/missing_control/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CAMPAIGN_CONTROL_UNAVAILABLE"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.03434297814965248,
+      "passed": true
+    },
+    {
+      "id": "wrong_id",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/wrong_id/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/wrong_id/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CAMPAIGN_CONTROL_INVALID"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.034326717257499695,
+      "passed": true
+    },
+    {
+      "id": "drift",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/drift/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/drift/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CAMPAIGN_INPUT_DRIFT"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.03428921569138765,
+      "passed": true
+    },
+    {
+      "id": "existing",
+      "kind": "negative",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+        "--contract",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/contract.json",
+        "--control",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/contract.json.control.json",
+        "--output",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/existing/judge.json.owner",
+        "--result-json",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls_result01/existing/judge.json"
+      ],
+      "expected": {
+        "exit_code": 1,
+        "verdict": "BLOCKED",
+        "reason_contains": "CASE_ALREADY_EXISTS"
+      },
+      "problems": [],
+      "exit_code": 1,
+      "timed_out": false,
+      "verdict": "BLOCKED",
+      "elapsed_wall_s": 0.03432599548250437,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "files_after": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_controls.json": "22ad245b2377c6cc7591ed43fe193ce38d46ab4e0081248bbe53f828570d2c77",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/bad_control/contract.json": "0a36433fc4b0ac982a0225d2d91374e4832b0561393fdf1ddeb0a102e2481a01",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/capture/contract.json": "798f8b72f037d6659bd98fa0bf5efdb61f25a21e05d9fe8b21f694a2df69f7f7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/child.py": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/drift/contract.json": "a2381c092b704949d0be693da601ea5dbad7cf4bff81436cdb6ab2a766dca98e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/execute/contract.json": "7000b275be0651d8c0ed7830c7da76a642863cdb0ca7be609238fee290cb52ea",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/existing/contract.json": "bd0fe3a0597f74f82d50e67aea3d9f69010f398cd21a60da0fc06f2c3579eb97",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/healthy/contract.json": "b1373ed3788e81de73613b62556571d30c7b2787fa3b445b977a99af57e5601a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing/contract.json": "b37473ca8d844d304f3b41cfc6d5aa6aeb5cc24e6d721a279fd81893d5fcbc1b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/missing_control/contract.json": "6ad559244004afb61975da94bb76bfd83808be57f7f3ab488a4da0abd8a25346",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/search/contract.json": "d09f3b653fb085b1194b7c28ec681995050b6b4a5d4e79b047339e21fa466567",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/stopped/contract.json": "397e10a9c75a6d44a549cee607458628348a2b857f6bdc6a5cc2b949ff49d377",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/unknown/contract.json": "1fc40dea2caccbe822bd55052bb183bed142ab4a2fcbb8d35ed83a116b865794",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/child.py": "12a831a54353355e90f6a19656d6648a0a20bc718992be7b0ab1668fba92cc58",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/campaign_fixture/wrong_id/contract.json": "63860eb9101bde7306f74bfddc33ff1eea3cec5ff25a05bc27bff67f48d10622",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py": "8ab0faf39d61d3a650738925fccbbda95eae79a815ed3b3cc5ccbd5970ae7e27",
+    "/home/adamliao/work/elfin_humble_ws/scripts/validation/gate_controls.py": "2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b",
+    "/usr/bin/python3": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae"
+  }
+}

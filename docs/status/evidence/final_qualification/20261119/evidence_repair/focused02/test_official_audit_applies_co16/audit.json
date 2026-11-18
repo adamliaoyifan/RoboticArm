@@ -1,0 +1,20 @@
+{
+  "schema": "reference-audit-v1",
+  "complete": false,
+  "verdict": "INCOMPLETE",
+  "reasons": [
+    "REFERENCE_RAW_MISSING_OR_INVALID:tail.txt.gz"
+  ],
+  "completed_boxes": [],
+  "checked_raw_files": 3,
+  "process_exit_code": 1,
+  "reported_capture_complete": false,
+  "contact_evidence": {
+    "status": "not_evaluated",
+    "reason": "execution_stage_not_reached",
+    "minimum_messages": 1,
+    "observed_messages": 0,
+    "proves_collision_freedom": false
+  },
+  "process_exit_classification": "v2_empty_contact_minimum_sample_before_execution"
+}

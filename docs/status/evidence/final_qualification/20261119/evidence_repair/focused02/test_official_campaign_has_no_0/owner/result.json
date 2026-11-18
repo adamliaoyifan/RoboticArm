@@ -1,0 +1,58 @@
+{
+  "schema": "qualification-campaign-result-v1",
+  "campaign_id": "fixture",
+  "contract_sha256": "a6e049e03f1f9120793e239702c0973143340eff291c544e346e0cac5c7edc5e",
+  "verdict": "PASS",
+  "scope": "serial_case_ownership",
+  "reason": "DECLARED_CASES_FINISHED",
+  "cases": [
+    {
+      "id": "case0",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/case0",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/child.py",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/case0",
+        "--mode",
+        "healthy",
+        "--counter",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/starts.txt"
+      ],
+      "started_monotonic_ns": 5644371761486135,
+      "signals_sent": 0,
+      "pid": 1761375,
+      "exit_code": 0,
+      "finished_monotonic_ns": 5644371861953663,
+      "classification": "product_success",
+      "product_outcome": "BOX_LIMIT_REACHED",
+      "stop_classification": "experiment_limit",
+      "completed_boxes": 1
+    },
+    {
+      "id": "case1",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/case1",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/child.py",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/case1",
+        "--mode",
+        "healthy",
+        "--counter",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_0/starts.txt"
+      ],
+      "started_monotonic_ns": 5644371862475742,
+      "signals_sent": 0,
+      "pid": 1761376,
+      "exit_code": 0,
+      "finished_monotonic_ns": 5644371963124824,
+      "classification": "product_success",
+      "product_outcome": "BOX_LIMIT_REACHED",
+      "stop_classification": "experiment_limit",
+      "completed_boxes": 1
+    }
+  ],
+  "started_monotonic_ns": 5644371761022697,
+  "finished_monotonic_ns": 5644371964831005
+}

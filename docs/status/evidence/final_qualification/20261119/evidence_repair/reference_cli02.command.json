@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "scripts/production/run.sh",
+    "python3",
+    "scripts/production/test_source.py",
+    "scripts/production/test_reference_capture_cli.py",
+    "-k",
+    "applies_contact_minimum or refuses_each_missing_obligation",
+    "--basetemp",
+    "docs/status/evidence/final_qualification/20261119/evidence_repair/reference_cli02",
+    "--junitxml",
+    "docs/status/evidence/final_qualification/20261119/evidence_repair/reference_cli02.xml",
+    "-q"
+  ],
+  "exit_code": 0
+}

@@ -1,0 +1,63 @@
+{
+  "scope": "offline evidence applicability, recorded parameters and serial-case ownership",
+  "verdict": "pass",
+  "product_source_changed": false,
+  "offline": {
+    "expected_count": 639,
+    "collected_count": 639,
+    "executed_count": 639,
+    "missing": [],
+    "extra": [],
+    "bad_elements": [],
+    "duplicates": 0,
+    "subtests": 153,
+    "exit_code": 0
+  },
+  "controls": {
+    "reference_preexec_controls_result01": {
+      "passed": true,
+      "cases": 19
+    },
+    "reference_executed_controls_result01": {
+      "passed": true,
+      "cases": 11
+    },
+    "packing_controls_result01": {
+      "passed": true,
+      "cases": 13
+    },
+    "campaign_controls_result01": {
+      "passed": true,
+      "cases": 12
+    },
+    "packing_gap_controls_result02": {
+      "passed": true,
+      "cases": 2
+    }
+  },
+  "install_checks": 273,
+  "seed1_rejudgment": {
+    "schema": "reference-audit-v1",
+    "complete": true,
+    "verdict": "PASS",
+    "reasons": [],
+    "completed_boxes": [],
+    "checked_raw_files": 35,
+    "process_exit_code": 1,
+    "reported_capture_complete": false,
+    "contact_evidence": {
+      "status": "not_evaluated",
+      "reason": "execution_stage_not_reached",
+      "minimum_messages": 1,
+      "observed_messages": 0,
+      "proves_collision_freedom": false
+    },
+    "process_exit_classification": "v2_empty_contact_minimum_sample_before_execution"
+  },
+  "remaining": [
+    "GEN7 one explicitly additional seed2 run",
+    "27 global frame migration obligations",
+    "physical packing maximum not established",
+    "density behavior changes require root-cause review"
+  ]
+}

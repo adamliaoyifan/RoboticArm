@@ -1,0 +1,11 @@
+{
+  "schema": "qualification-campaign-result-v1",
+  "campaign_id": "fixture",
+  "contract_sha256": "16a15c7255d8deef8a6eaf0bb0789a1d2982249eb8d8e6a5687188213e9ef216",
+  "verdict": "BLOCKED",
+  "scope": "serial_case_ownership",
+  "reason": "CAMPAIGN_INPUT_DRIFT:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_has_no_10/child.py",
+  "cases": [],
+  "started_monotonic_ns": 5644372798789622,
+  "finished_monotonic_ns": 5644372799165824
+}

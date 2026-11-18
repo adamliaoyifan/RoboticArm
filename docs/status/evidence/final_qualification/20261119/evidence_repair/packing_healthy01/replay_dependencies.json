@@ -1,0 +1,837 @@
+{
+  "kernels": [
+    {
+      "module": "luggage_description",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/__init__.py",
+      "sha256": "d7f6663741f5398bbaaec91cc0cde7c901cf6435db10e027dcd7598f15e5aa21",
+      "archived": true
+    },
+    {
+      "module": "luggage_description._share",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/_share.py",
+      "sha256": "fb1989279d79ed561f6cc2e1ac6032d85d5ff270bd5a01583c2f6b190556ffc8",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.cargo_grid_contract",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/cargo_grid_contract.py",
+      "sha256": "f672eab5097ba5a9a97c3afaecbb6cf47b63fe05ef6ba214f5d564ec582c84d6",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.cargo_grid_parameters",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/cargo_grid_parameters.py",
+      "sha256": "794de69c8efabdea1dec3d0e08537b3274d3032c73ad221c85f870b0ef08d1e4",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.container_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/container_geometry.py",
+      "sha256": "01d36ab9b4a14c2486b399545ad8ddfe222e2fab5f26c13610a364e609f57028",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.frame_contracts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/frame_contracts.py",
+      "sha256": "c282d410364489934094a9da4a6bb1c67efdab026251e7c77c428faa39db26ea",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.frame_diagnostics",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/frame_diagnostics.py",
+      "sha256": "274f200281cf3daaf6284cc58137482de68db1c5bdbceff7eaf44aa3d7a644cc",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.frame_sequence_contracts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/frame_sequence_contracts.py",
+      "sha256": "b671d10495de967152f035f4d9bac175d4d742ddd0548281eee8c7b78cdc7c86",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.frame_transforms",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/frame_transforms.py",
+      "sha256": "c1d9add5c3fb8159b999ff996ad74b7292b6d57a88b43d2fe648eb0b3cd4c26c",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/__init__.py",
+      "sha256": "b18cf4491d6d9dc342888bf1c8bef62fd91c4854fbfebeb6f6321985ef6dc52b",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry._base",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/_base.py",
+      "sha256": "03705bf14a28971cc3873ce96c73e462baf97a3c7d45e200e239f7abcfd043ed",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry.attachment_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py",
+      "sha256": "6cda1bab6cd19104d5f61485ef31f4b2761af6b51427b3c9905a61d0d718b1ca",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry.payload_envelope",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/payload_envelope.py",
+      "sha256": "551659ee562f1de24e96a3479b4b585cfcb7ce3751d2f0d5228a00429d4fd140",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry.phases",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/phases.py",
+      "sha256": "1192937d6524e15ca18d0338df64e0142af61e8df1e69ff99ef7dabf2f649c19",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry.transforms",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/transforms.py",
+      "sha256": "3d223f4ed46bd492505849d36ee2a4c55ab1613f58a67a989948ebca778e4a6f",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.payload_geometry.transport",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/payload_geometry/transport.py",
+      "sha256": "db303e296b28ca6ea5cd25cc662cc93f23ce5569859a3f4d07d424c22f5518fe",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.ros_frame_bindings",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/ros_frame_bindings/__init__.py",
+      "sha256": "c8c0f2de56fd275045c68aade01df0a3fe59887613072b8b4d8c77024c5ed6bf",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.ros_frame_bindings.identity",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/ros_frame_bindings/identity.py",
+      "sha256": "56044f71c9be421b38721f9e9245aca3c567483f09de8719e393715df4312893",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.ros_frame_bindings.joints",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/ros_frame_bindings/joints.py",
+      "sha256": "cec39ebb3e1dbde0589ad07fae6642f5234285338569eb17d3feaad0c61c3510",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.ros_frame_bindings.poses",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/ros_frame_bindings/poses.py",
+      "sha256": "2e3bc09b8da960bcd05cd491c45d8d0f0d799a5258c9b727a269cb76e7ecbd49",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.ros_frame_bindings.surfaces",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/ros_frame_bindings/surfaces.py",
+      "sha256": "14f50434251c313ff83fa80d26fd5851adacc5959b04b1bde73da3b4e8e0dde3",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.scene_mesh_utils",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/scene_mesh_utils.py",
+      "sha256": "fc89db3567343778e555f425fa0fabc95b22b4de5502582e15a00fea4265451e",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.scene_tf_config_utils",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/scene_tf_config_utils.py",
+      "sha256": "681e836cc263917bfcdd4c4908fc91ebb4660c8c8c219ee92a6eee70d6013dd0",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.stl_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/stl_geometry.py",
+      "sha256": "dcf1d17bde6455570a4fd7f3512748672887c12e3f3e908467eeffa7f78f2e92",
+      "archived": true
+    },
+    {
+      "module": "luggage_description.suction_contact_model",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_description/luggage_description/suction_contact_model.py",
+      "sha256": "c7a490336881b962c75f486a4a4e31fd2ff2548b02cf87ee506ae02ced7aca88",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/__init__.py",
+      "sha256": "1ec4cd22c706ac6a4c8475fc42f95d1cfd8c9ba305544c9ffc1e08b8c6d5f089",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.admission",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/admission.py",
+      "sha256": "b242b77eb40b005c36dd731c8d261df8d804d99f2edf657267f750ce15ccf386",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.evidence_age",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/evidence_age.py",
+      "sha256": "2696d539a72df154612bda485c5c31107c9647f1946f4cbffbcf08f7c133f1ee",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.grid_g",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/grid_g.py",
+      "sha256": "03c0da45d8f8923adc7a5737c95a6cea713f3609ed7502567b0b4a2ee2eea4fd",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.grid_g_snapshot",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/grid_g_snapshot.py",
+      "sha256": "5008dbd5ae4e53ca40ae9134d3489599277fafd4acc77772eb0df008349dfba3",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.observer",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/observer.py",
+      "sha256": "c9ff6c63745b96bfd48a4dcc8bda9cc09e2fe8c7d6178d15f44ea9d271af51af",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.regions",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/regions.py",
+      "sha256": "3f657310b8779ff6d2519268657ce13420d139db5e0116d27360e66ff286b724",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.snapshot",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/snapshot.py",
+      "sha256": "3c2cdaaa633158ae782f6c85a48a5874fab95e8774d9df62f27f762a00cfed5e",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.source",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/source.py",
+      "sha256": "95a43814412e66aac71d41ee2403380040ed5f0c757c93345c4615a170b254a7",
+      "archived": true
+    },
+    {
+      "module": "luggage_mapping.surface",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_mapping/luggage_mapping/surface.py",
+      "sha256": "dfdae4337e9df98ded0f6a181265fc7d8d0f34299b4beedc51bde0f2de99e82a",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/__init__.py",
+      "sha256": "e29be7f8cf2d57e4d34a7a613b79936a6af78f3f058784bfe57d50afcbb0a996",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.attachment_geometry_adapter",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/attachment_geometry_adapter.py",
+      "sha256": "72895aafdd52895be9910fcb710d827121c13795fb2a88d16c7fa6b63dcfc076",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.horizontal_contact_support",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/horizontal_contact_support.py",
+      "sha256": "9317eaec772ec08d9b9165a8fc1fe8a2a4aacfba49eb31861c7a5529319d4c99",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.insertion_corridor",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/insertion_corridor.py",
+      "sha256": "5dc32c28c46af655656d815a63e15dae3b045fecf5cceec33b8f9d5a917cd600",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_geometry.py",
+      "sha256": "5c818d4f08df6d062a6eddc1eaecc12025654919a9689b9d436d355f1078b442",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_layout",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_layout.py",
+      "sha256": "68d80ffd41c8d54d3bbc255960f399d5f0d6374157c2193b6ddd97f983b88fcf",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_legacy_v1",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_legacy_v1.py",
+      "sha256": "7402fbb25bfcec9d7ba13ce342f5857f0915af14cbc6c948b5f972ce1979269e",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_query",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_query.py",
+      "sha256": "1983a3dd983875452977fb4cbac19b8ebf3047fa3152eae0e691c5a911ce2e5f",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_recheck",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_recheck.py",
+      "sha256": "ebfa60d4b7a71f1fa2fc2cd9232d94661de715b245cfd141bf28bde4ea1d15fb",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_solver",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_solver.py",
+      "sha256": "f3769a0017f113c7238cb44d50f6e1c5a82f1ec7915c46ff77124d58db34fea9",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.placement_volume_query",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/placement_volume_query.py",
+      "sha256": "6c67a1f4b1a1b906a9480171dccfcd0411b77754cde39f83e29a0df398640931",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.selected_pose_admission",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/selected_pose_admission.py",
+      "sha256": "3d7b4844a27ae87a44b70535fee19f87b71d56aecaae5734b32a0eaf3029cb60",
+      "archived": true
+    },
+    {
+      "module": "luggage_packing.surface_grid",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_packing/luggage_packing/surface_grid.py",
+      "sha256": "e8ce4248575f104d1bbf180462e9a651c2f01a4343b9e26886f386ee06649ae5",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/__init__.py",
+      "sha256": "853bc9c61b3ffda01d878e3a8dabd842773a389f490d4285cfe7ff533a2112f5",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.box_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/box_geometry.py",
+      "sha256": "d3a431189358d713bfcdc0d6201795fa7b7f8c565f04f18bd81cbec0af2c7786",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.depth_deprojection",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/depth_deprojection.py",
+      "sha256": "3bbde3222b92d67e0aaf141386a47a42db8ae97642705c62189ef277f590ffde",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.directed_suction_quality",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/directed_suction_quality.py",
+      "sha256": "974105f9d1b6a4bbbb234cabe20216a8291110dbed28dd8c807de7b61b63bc19",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.dynamic_top_surface",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/dynamic_top_surface.py",
+      "sha256": "b60c21656691143ebbdf4eaab4bbb56c66331d1eff01541a20577eb580af38fa",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.frozen_suction_observation",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/frozen_suction_observation.py",
+      "sha256": "7e195ab008532a5c250034f94c8e83707cc33daa36d8775ba0239a7f463b0427",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.frozen_suction_service",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/frozen_suction_service.py",
+      "sha256": "c5e4a197c5ccdbcb0db6eae07864a01da8a2b76c1441dcea76d9442eafb55d51",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.instance_depth_component",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/instance_depth_component.py",
+      "sha256": "bfa1c7bf9b54e23fca43eb2f1782b38ea07c3f0636af7e5f0e47f17ac08b0b77",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.luggage_box_estimator",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/luggage_box_estimator.py",
+      "sha256": "6d1995eb5fa35cb6c193477e7af4aa5f3a60596927499f3004a60780f4e7ef18",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.observed_contact_footprint",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/observed_contact_footprint.py",
+      "sha256": "fe9d68aa54ef6f70dae8b916131a4aa1615ef8d0f959d13e2cf4ca196a9614bf",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.observed_suction_domain",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/observed_suction_domain.py",
+      "sha256": "282ac1a28b227105d0f833334305f9ac53816c46beda3f564c3f87d7b4a233b1",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.ros_suction_domain",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/ros_suction_domain.py",
+      "sha256": "bcd638884e896a64132be713a1bff8e59488ffd5f0b3b0d1e10403b90d7c1b64",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.suction_acquisition_history",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/suction_acquisition_history.py",
+      "sha256": "9de48880fc02019473fb2d9588986c1340b133fa052d0494099019b119f336fb",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.suction_footprint_containment",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/suction_footprint_containment.py",
+      "sha256": "5cb942ed1494c1f5a2d06922a93041e64a2629b82709d20e647eb7bb18bff024",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.suction_height_map",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/suction_height_map.py",
+      "sha256": "fd9f44f38c5314307cb8f263d23260eb113777b7d494897b3f02f83a4fcfdee3",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.suction_patch_evaluator",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/suction_patch_evaluator.py",
+      "sha256": "95db090365a4836bb989d4f3d239abfa1fdf9e4df3cb270b8a3c747a6aaa4c13",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.suction_top_domain",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/suction_top_domain.py",
+      "sha256": "7980810ca5fed5eb29007695fb3a5e805dcfc0a030c0b9ace2bbebac5ee9aaeb",
+      "archived": true
+    },
+    {
+      "module": "luggage_perception.top_support_estimator",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_perception/luggage_perception/top_support_estimator.py",
+      "sha256": "0885a5f3c0558020fd9f5f458d27aa61812d201ff36efe60b31b2a5ee6321413",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/__init__.py",
+      "sha256": "07c6b9557cbcc807b90b16e91b7ca403f9f89f0e70d3f328f029a3682ac26200",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.atlas",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/atlas/__init__.py",
+      "sha256": "a152001ebba3953f5dcacd8a8c4f10a4e9f7bf6fcd8f5540f5a3fb22fd5147f1",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.atlas.frame_contracts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/atlas/frame_contracts.py",
+      "sha256": "20d8f7089e4a276219da1fb9e2063da13afcd1860318c690f81ea2e399df7403",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.atlas.proposals",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/atlas/proposals.py",
+      "sha256": "848eb006b597626c3e765584d2e49d74965c5fa131741b27a1b966f3a92c2957",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.attachment",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/attachment/__init__.py",
+      "sha256": "a923d4e2e11b1674698646f840a5cfafe3cd71647efc182abf7b21bd8f01dc0a",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.attachment.attachment_geometry_policy",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/attachment/attachment_geometry_policy.py",
+      "sha256": "713d440937bb6d977f84431c2663fb30171c56528d7bbebd92f3b7e0cde73c8d",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.attachment.attachment_geometry_transport",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/attachment/attachment_geometry_transport.py",
+      "sha256": "d6fe8028fb9a8aab3c334fb8af6bad04154f4251807fd095877a16ea189b21d0",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/geometry/__init__.py",
+      "sha256": "e3be6e88fb1543762deb8a60f32b7c599abeb4635e4ee5633441ee3376c3922e",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.geometry.pose",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/geometry/pose.py",
+      "sha256": "4c9ccee371f9af7648a54038642c1b895801e9c365444cb49c901af2ec7b08e3",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/__init__.py",
+      "sha256": "2b6a8a33d9e6e31a1c21cbaa348a2fbc467fbeabfa92d7a20b2d761681a99bfe",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.actual_contact",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/actual_contact.py",
+      "sha256": "2a98fce98324bc2d35c770bff60d8cee2969d7ca83e6e7d013bf8add5258fbdd",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.adapters",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/adapters.py",
+      "sha256": "3f37edc7e34198fd04418f4d7152269f63ce2a445427eca2ce6d5937505d3786",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.aperture",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/aperture.py",
+      "sha256": "c7b57da805bcdcad484bfd7e9ab0008dcc138e6e48e14024aae4a4efba080034",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.aperture_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/aperture_geometry.py",
+      "sha256": "c6f11d273428a2a823e4195c50e0a83ab2ede998e68b802bd128b926707e26fc",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.atlas",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/atlas.py",
+      "sha256": "e75e9708b473e0a5138a92a813f7ac8db5494079ac05ae60eb9f210d2ac096ee",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.candidates",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/candidates.py",
+      "sha256": "b5fbd360ac10a0728cdc8d3d5fffd4f8b443ea586b43fad8ef269341378fcb1a",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.certification",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/certification.py",
+      "sha256": "a6b48cd24baa665df29c8cf75cc45ba09c01662182de47acfbfe0fe116c3a615",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.connection",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/connection.py",
+      "sha256": "0919b8b43d850b062aed12e59918d0481b2caace7055c2eb5c408a13cea1efa0",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.connection_guidance",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/connection_guidance.py",
+      "sha256": "30ef74e43789f222bd0cec1c172bbeda12aaec7a95f4d96224f8b9496009daa1",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.connection_repair",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/connection_repair.py",
+      "sha256": "4da155c628e2b66943a039ee48cace96391b4f1ac0489c0f367a88bb8bac1738",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.contact_observation",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/contact_observation.py",
+      "sha256": "4a77720d54058d6d7362bd7522e70567d972e8c800a67f11cec90e5f96d42e18",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.contacts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/contacts.py",
+      "sha256": "8fa5589cf261aef7d1965af79f1c96fceca7951863fe8b51c4b3b72abb7dbbe3",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.contracts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/contracts.py",
+      "sha256": "68b4412afdf9eb966ce4bca31c73b079e92602406f49eae40e37442b6f3d29c4",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.endpoints",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/endpoints.py",
+      "sha256": "28c85a125fe0d123ba870ee3c8197d6cb1b4e73d10660e049f344dbfe66dbedf",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.geometric_check",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/geometric_check.py",
+      "sha256": "e981a3c07a1350f751a9769226561689824a2d90ddb0367668866a2840d0c907",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.ik",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/ik.py",
+      "sha256": "b82aec7d0aa612eb01c3ab574d49cebf9c80f4b2310eebad11112919a18ae96b",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.issuance",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/issuance.py",
+      "sha256": "704b41a908858fda268f4e62cb30ee22f73f0969e995c4ce8ac59abd03bd8a86",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.local_branch_search",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/local_branch_search.py",
+      "sha256": "37ae206a8bddadef6be02ff144d7fc9245ea7659e80e58a65c80da82485882ce",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.map_inputs",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/map_inputs.py",
+      "sha256": "b9606794b5be4857b385230e7bef3a287581958bb4a9ce30f775a6e76c27efd9",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.map_source",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/map_source.py",
+      "sha256": "312238eaff5736445bcda53b0cccd9cef68a5174aef7f6f7b2e73003bf9be348",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.placement_batches",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/placement_batches.py",
+      "sha256": "c1e4d312e48bf52f6f382ecca697cd960bc7d19d25c07f3e9008966d8272a8d0",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.planner",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/planner.py",
+      "sha256": "920615614b9eeab6c351e5ae18e421343dca4bb30e16b58a4464d2720eb8eb7f",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.preparation",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/preparation.py",
+      "sha256": "1a2fbabb7d094494291a5e3d96d9567314ef361e14c82300be7a1af6860da66e",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.preparation_profile",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/preparation_profile.py",
+      "sha256": "c152c32f1d4d3fa3035a7ecd2cbd089c51c44344c796076436b7be3581b6f91e",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.preparation_refresh",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/preparation_refresh.py",
+      "sha256": "f12c4dc4bbfce3bf8aa0c32dc9b5eb111064adfca54c5422804f75104b17ffc2",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.prepare_node",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py",
+      "sha256": "83d7e082bcac32ea38e75c1927ed5e398dff7f742cf5fdade74afd53b5217423",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.scene_admission",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/scene_admission.py",
+      "sha256": "fed3ecfb81e3db7d9511b054e1a77c4a4435bf6175cd74016f598f3317f6b11c",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.scenes",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/scenes.py",
+      "sha256": "d46fcf16f31b76586b217318f9e3d6d4ed03c5aa6b98a1c87eb332700521c91b",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.joint_operation.search_evidence",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/joint_operation/search_evidence.py",
+      "sha256": "6f9c41bc0c7add9f2b5bd73a2cf6d65c9211aad5884e1f6207586bac9a6417e9",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/__init__.py",
+      "sha256": "28266c6cb40a6e552c63b02cf1b3ccc1fe8d7b7b4d729f1afa5a01db9693776f",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.moveit_state_validity",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/moveit_state_validity.py",
+      "sha256": "05129f46dec6749a36528ca3d10b3d2c211f2178edb7acedfbf792ef1cdfd287",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.moveit_validity_adapter",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/moveit_validity_adapter.py",
+      "sha256": "3000259ed03df133956bad6421e5de838ccf9303bafdcd08de07c585ba203aa1",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.offline_ik",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/offline_ik.py",
+      "sha256": "a38885ec63cef555f32e331e27fa85dfbf4f033d747390526a5e46e8cce28d9b",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.planning_scene_client",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/planning_scene_client.py",
+      "sha256": "0c580eb7195e81e19a1ef6561ea293ffcf6b6f340178897760320d0a5f001422",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.static_workspace",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/static_workspace.py",
+      "sha256": "44ad86beec94c7c280559477921c3df7121175e3eaae958a521d13c1f44584a8",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.trajectory_certifier",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/trajectory_certifier.py",
+      "sha256": "fa2a74bcc8d2813e1207a2fa299fc2a7248c92d6ede3425c18a7ed7c5e17397c",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.motion.trajectory_timing",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/motion/trajectory_timing.py",
+      "sha256": "49773fb9ad6e7f92cac98beac9ddb3c14992158c6e423449680d97d47f8bbcfa",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.pick",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/pick/__init__.py",
+      "sha256": "fc42fa8b1078f6c82ddfaa6b2cd628606b1863e257bf0fcbbc47e25bce7d487e",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.pick.pick_authorization",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/pick/pick_authorization.py",
+      "sha256": "7c9035c4ed7758c26c9b91e23007cf0ea9e398fc05ec3380cf3fe4576d8cd6de",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.pick.pickup_collision",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/pick/pickup_collision.py",
+      "sha256": "d03178f5d16a817fcd59e5daeaa044c8791414318e6d3952a1b6eaf56bd9e673",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.pick.suction_candidate_waypoints",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/pick/suction_candidate_waypoints.py",
+      "sha256": "01d3f326b30781a0334688edb3bd7428b3eec71d76feafda487de0abd68ee6df",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.place",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/place/__init__.py",
+      "sha256": "8c31bce84066dd5f1a36d15890e3786b31e43e495f914983e7aeb3a49e80f6cf",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.place.occupancy_place_paths",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/place/occupancy_place_paths.py",
+      "sha256": "a1aea7b414ca981c367cc4ada05938801d636079f508cda0756c23f9d1d62000",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.place.waypoint_generator",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/place/waypoint_generator.py",
+      "sha256": "f6470c6a6e4907630f340b723f0556dca9258482f41ce63bce89e64db105b0f8",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/__init__.py",
+      "sha256": "eb61d1cd18481789c7eae9cc4b828fc9396188d4f80ed0c140f1235bd90d6234",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.clearance_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/clearance_geometry.py",
+      "sha256": "add61e2679bc47cfb0af92f7015c8f726d63b9613b946f91f79e443e32344fdb",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.contracts",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/contracts.py",
+      "sha256": "f35b0d8d81972628b2a8c8980bd85ded8f6a0c54c9a7d47001c57225468b8b79",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.pick",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/pick.py",
+      "sha256": "9f5c01483b2597c64d8407158fad5a78e4cd2dcad09a10999ab905d471c15b74",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.ranking",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/ranking.py",
+      "sha256": "261535b2b30fa31ff86778d982151b4462b542d04562841a260fee8605814704",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.requests",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/requests.py",
+      "sha256": "7e7d768f9f43e310ea9f06034d426a0d50ed30695582e22b0bcd248259653f28",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.snapshot",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/snapshot.py",
+      "sha256": "a2a1c118182172313043e835cbed2d0affb086606c47d0498ceb3088972cdb0d",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.placement_prior.volume",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/placement_prior/volume.py",
+      "sha256": "50748933d5b3715caf3df291be6ea1eae9ace22463c8bc9fd590a30136f7fee6",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/__init__.py",
+      "sha256": "244c05c756cef7b9e3d93e1c19d45468778081d23da79a89e9c0b40b53f660d7",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract._base",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/_base.py",
+      "sha256": "a5cb1ca1c998c5093af27bb407d8b37c84ccc868b99440a8ab4f03188498dfb4",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.attachment",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/attachment.py",
+      "sha256": "57e324863f2c2e062f0055f865aa9062a450e932b5a036e2a2bec5869d1f2588",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.attachment_geometry",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/attachment_geometry.py",
+      "sha256": "72e242b7124824cb7555c1854b94c050993a546d3d0e45703d72500220536ea2",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.certification",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/certification.py",
+      "sha256": "148e5770ababcb046a0ae68715e8ccd5bc768de4ef5e9753fd52952c9e020dce",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.graph",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/graph.py",
+      "sha256": "5595b043ee9dbad2f3f1600170d31e0cebe40e257d20163008b80cefe9081c62",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.payload_envelope",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/payload_envelope.py",
+      "sha256": "21f2756247a0bfbb33f089a0d2806fdf4e43090347e13fd77dc0e0ac5a0234ff",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.planning",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/planning.py",
+      "sha256": "1c36275be862560dbccb7bf25c2983c95c605f0405f400076e3f09c0a6f44b88",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.protocols",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/protocols.py",
+      "sha256": "6b46fac46da41197da3d1b85c1ed3c39022f42890f31df457877ff87297a9682",
+      "archived": true
+    },
+    {
+      "module": "luggage_planning.planning_contract.reasons",
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01/src/luggage_planning/luggage_planning/planning_contract/reasons.py",
+      "sha256": "2363d5bc853f2a415757cc88996e59dec71b8862e27f558967e697b20258e9a2",
+      "archived": true
+    }
+  ],
+  "installed_bridge": {
+    "path": "/home/adamliao/work/elfin_humble_ws/install-production/uld_occ_observer/lib/uld_occ_observer/occ_surface_bridge.py",
+    "sha256": "05dd01dc20cab4d4c33f1ca9316ab469a0dbddfa0f6edf3980eaa491e24fe4ac",
+    "archive_match": true
+  }
+}

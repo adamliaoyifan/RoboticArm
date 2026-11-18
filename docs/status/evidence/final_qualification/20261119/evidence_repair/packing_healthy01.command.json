@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "scripts/production/run.sh",
+    "python3",
+    "scripts/production/diagnose_packing.py",
+    "--run",
+    "docs/status/evidence/final_qualification/20261119/claude_g6/three-box",
+    "--output",
+    "docs/status/evidence/final_qualification/20261119/evidence_repair/packing_healthy01",
+    "--archive-dir",
+    "docs/status/evidence/final_qualification/20261119/evidence_repair/packing_kernel01",
+    "--result-json",
+    "docs/status/evidence/final_qualification/20261119/evidence_repair/packing_healthy01.result.json",
+    "--render"
+  ],
+  "exit_code": 0
+}

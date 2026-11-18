@@ -1,0 +1,31 @@
+{
+  "schema": "qualification-campaign-result-v1",
+  "campaign_id": "fixture",
+  "contract_sha256": "146658ead217ad91367a07b36d98c150d5dfa4d6f7a93c0d5ecc75bd28c5720d",
+  "verdict": "BLOCKED",
+  "scope": "serial_case_ownership",
+  "reason": "CAMPAIGN_STOP_REQUESTED",
+  "cases": [
+    {
+      "id": "case0",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_sends_o0/case0",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_sends_o0/child.py",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_sends_o0/case0",
+        "--mode",
+        "wait",
+        "--counter",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_campaign_sends_o0/starts.txt"
+      ],
+      "started_monotonic_ns": 5644372988416458,
+      "signals_sent": 1,
+      "pid": 1761400,
+      "exit_code": 0,
+      "finished_monotonic_ns": 5644373489762507
+    }
+  ],
+  "started_monotonic_ns": 5644372988101221,
+  "finished_monotonic_ns": 5644373490064899
+}

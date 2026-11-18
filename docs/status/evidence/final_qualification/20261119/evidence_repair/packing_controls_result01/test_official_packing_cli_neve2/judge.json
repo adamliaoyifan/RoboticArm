@@ -1,0 +1,8 @@
+{
+  "verdict": "not_evaluated",
+  "scope": "offline_three_box_deterministic_replay",
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/focused02/test_official_packing_cli_neve2/run",
+  "reason": "RECORDED_COLLISION_POLICY_MISSING",
+  "matched_cases": 0,
+  "detail": "RECORDED_COLLISION_POLICY_MISSING"
+}

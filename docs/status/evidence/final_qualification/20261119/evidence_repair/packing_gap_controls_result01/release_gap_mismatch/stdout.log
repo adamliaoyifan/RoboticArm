@@ -1,0 +1,4 @@
+box1: pool=10776 attempts=5 selected=c025_040_f0_h0; {'release_envelope_outside_hull': 16, 'accepted': 2}
+box2: pool=5132 attempts=5 selected=c025_015_f0_h0; {'release_envelope_outside_hull': 16, 'accepted': 1}
+box3: pool=2070 attempts=5 selected=c034_015_f0_h0; {'release_envelope_outside_hull': 8, 'release_envelope_volume_occupied': 8, 'accepted': 1}
+{"verdict": "pass", "scope": "offline_three_box_deterministic_replay", "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box", "reason": "RECORDED_CANDIDATE_PREFIXES_MATCH", "matched_cases": 3}

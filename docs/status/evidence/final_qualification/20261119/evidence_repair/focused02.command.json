@@ -1,0 +1,1 @@
+{"argv": ["scripts/production/run.sh", "python3", "scripts/production/test_source.py", "scripts/production/test_reference_capture_cli.py", "scripts/production/test_packing_diagnosis_parameters.py", "scripts/production/test_qualification_campaign.py", "-q", "--basetemp", "docs/status/evidence/final_qualification/20261119/evidence_repair/focused02"], "exit_code": 0}

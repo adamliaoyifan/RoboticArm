@@ -1,0 +1,28 @@
+{
+  "schema": "reference-audit-v1",
+  "complete": true,
+  "verdict": "PASS",
+  "reasons": [],
+  "completed_boxes": [
+    {
+      "index": 1,
+      "plan_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "association": "unique execution directory with exact16-character plan prefix",
+      "post_release_pose_files": [
+        "0_pose.txt.gz",
+        "1_pose.txt.gz",
+        "2_pose.txt.gz"
+      ]
+    }
+  ],
+  "checked_raw_files": 4,
+  "process_exit_code": 0,
+  "reported_capture_complete": true,
+  "contact_evidence": {
+    "status": "observed",
+    "reason": "",
+    "minimum_messages": 1,
+    "observed_messages": 1,
+    "proves_collision_freedom": false
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "qualification-campaign-result-v1",
+  "campaign_id": "fixture",
+  "contract_sha256": "84a72d98aab95297c10d7dbc03d0df2e90c4624aecf2ecfeafa3438c9058910d",
+  "verdict": "BLOCKED",
+  "scope": "serial_case_ownership",
+  "reason": "CAMPAIGN_CONTROL_UNAVAILABLE",
+  "cases": [],
+  "started_monotonic_ns": 5644372733172730,
+  "finished_monotonic_ns": 5644372733459363
+}
