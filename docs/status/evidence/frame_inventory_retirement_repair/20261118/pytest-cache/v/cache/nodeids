@@ -1,0 +1,19 @@
+[
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_bad_case_exception_cannot_match_an_error_oracle",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_cli_baseline_and_migration_have_different_verdicts",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_deleting_a_pending_boundary_cannot_make_inventory_pass",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_duplicate_keys_and_nonfinite_json_refused",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_each_interface_has_sources_and_known_cases",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_empty_or_duplicate_cases_never_pass",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_independent_golden_cases",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_inventory_typo_or_missing_pointer_fails",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_malformed_suite_reports_incomplete_not_success",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_marking_verified_without_proof_does_not_clear_gate",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_nonfinite_boolean_and_wrong_length_coordinates_rejected",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_official_cli_rejects_retired_inventory_sources",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_offline_or_stale_proof_cannot_clear_runtime_gate",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_proof_must_match_current_contract_as_well_as_sources",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_unexpected_failure_is_durable_and_replayable",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_verified_labels_without_runtime_proofs_leave_every_boundary_pending",
+  "src/luggage_description/test/test_frame_contracts.py::FrameContractTests::test_wrong_numeric_oracle_is_a_failure_not_roundtrip_success"
+]

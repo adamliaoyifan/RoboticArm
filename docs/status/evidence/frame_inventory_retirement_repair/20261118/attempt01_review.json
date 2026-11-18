@@ -1,0 +1,34 @@
+{
+  "original_evidence_unchanged": true,
+  "parent_cases": 393,
+  "parents_with_failure": 8,
+  "failure_elements": 10,
+  "parents_without_failure": 385,
+  "note": "Pytest subtest aggregate is a different unit; do not add it to collected parents.",
+  "cp4_original_cases": {
+    "baseline": {
+      "case_count_in_summary": 50,
+      "retained_cases": 50,
+      "case_statuses": {
+        "pass": 50,
+        "fail": 0
+      },
+      "errors": [
+        "ValueError: F19: invalid source pointer src/luggage_msgs/srv/VerifyPlacedBox.srv"
+      ],
+      "note": "Cases run before inventory_report; the overall gate still refuses. 0/50 executed in report is incorrect."
+    },
+    "migration": {
+      "case_count_in_summary": 50,
+      "retained_cases": 50,
+      "case_statuses": {
+        "pass": 50,
+        "fail": 0
+      },
+      "errors": [
+        "ValueError: F19: invalid source pointer src/luggage_msgs/srv/VerifyPlacedBox.srv"
+      ],
+      "note": "Cases run before inventory_report; the overall gate still refuses. 0/50 executed in report is incorrect."
+    }
+  }
+}

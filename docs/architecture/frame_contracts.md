@@ -65,8 +65,8 @@ Invalid or unavailable bindings return an inactive result without an old witness
 
 The F24 legacy bringup files named by historical isolation evidence are absent
 from the cleaned workspace. That receipt cannot certify the current state.
-The obligation remains pending, with pointers to the remaining ROS1 packing
-reference and current install declarations; restoring legacy execution requires
+The obligation remains pending, with pointers to current installation declarations
+and historical context for the archived ROS1 packing reference; restoring legacy execution requires
 fresh isolation or migration evidence. An offline geometry pass does not close
 that obligation or certify any live integration.
 
@@ -246,7 +246,8 @@ status=pass, command, nonempty observations, positive sample_count, and a
 source_sha256 entries matching **every** row source and both shared contract/
 transform modules (`CONTRACT_SOURCES` in the checker), `contract_version=2`, and
 `interface_contract_sha256` matching the checker-computed row contract digest.
-Inventory v1 requires all F01–F24 rows; deleting a pending row is an error.
+Inventory v1 requires all F01–F26 rows; additional reviewed rows remain in the
+inventory. Deleting a required pending row is an error.
 Isolation requires
 kind=isolation_check and scope=legacy. Missing or stale proof remains pending.
 Proof references are not cryptographic attestations; the implementation owner
@@ -258,6 +259,15 @@ can find every dynamically constructed caller. New producers/consumers require
 new rows or updates. Actual runtime package paths, message versions, profiles,
 and branch coverage must be captured during integration, not inferred from a
 source-tree pass.
+
+When retiring an IDL or archiving a source, update every affected inventory row
+in the same change. Keep its required boundary ID and name the current consumer
+and installation authority; do not restore retired code to satisfy a pointer.
+Changed sources or contracts require fresh runtime evidence, so keep their
+adoption pending until that evidence exists. Run both CLI modes below and the
+focused tests after cleanup: baseline must exit 0; migration exit 2 must remain
+visible when runtime obligations are pending. Official-CLI negative controls
+must still reject a restored obsolete pointer at the named boundary.
 
 ## Run and interpret the gates
 

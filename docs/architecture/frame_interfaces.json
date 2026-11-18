@@ -458,14 +458,15 @@
       "id": "F19",
       "producer": "verified placed observation / remove request",
       "consumer": "cargo map ledger / scene manager / next placement",
-      "transport": "AddPlacedBox / RemovePlacedBox / VerifyPlacedBox",
+      "transport": "AddPlacedBox / RemovePlacedBox (legacy); AddPlacedBoxV2 / RemovePlacedBoxV2 (explicit frame)",
       "scope": "production",
-      "current": "world SlotSpec at commit; mapper already subtracts container yaw explicitly",
+      "current": "legacy world SlotSpec and explicit container-frame V2 ledger requests normalize in the mapper; VerifyPlacedBox IDL retired",
       "target": "explicit frame and measured source; same normalization for add/remove/readback; map revision checks",
       "sources": [
         "src/luggage_msgs/srv/AddPlacedBox.srv",
         "src/luggage_msgs/srv/RemovePlacedBox.srv",
-        "src/luggage_msgs/srv/VerifyPlacedBox.srv",
+        "src/luggage_msgs/srv/AddPlacedBoxV2.srv",
+        "src/luggage_msgs/srv/RemovePlacedBoxV2.srv",
         "src/luggage_perception/scripts/cargo_volume_mapper_node.py"
       ],
       "checks": [
@@ -474,7 +475,7 @@
         "surface_unverified_commit",
         "surface_dual_conflict"
       ],
-      "migration_state": "verified",
+      "migration_state": "pending",
       "runtime_evidence": "docs/status/evidence/frame_migration/ST09-g4-foundation/runtime_F19.json"
     },
     {
@@ -580,14 +581,13 @@
     },
     {
       "id": "F24",
-      "producer": "retired ROS1 bringup / remaining ROS1 packing reference",
+      "producer": "retired ROS1 bringup / archived ROS1 packing reference",
       "consumer": "future restored integration",
       "transport": "legacy services and scripts",
       "scope": "legacy",
-      "current": "former bringup source absent after deployment cleanup; historical isolation receipt stale; remaining packing reference is not a Humble runtime",
+      "current": "ROS1 packing reference archived under docs/archive/code/ros1_reference_20261116; current CMake installation declarations remain the active authority; historical isolation receipt stale",
       "target": "explicit isolation proof or full migration before enabling; never counted as tested live",
       "sources": [
-        "src/luggage_packing/scripts/ros1_reference/placement_planner_node.py",
         "src/luggage_packing/CMakeLists.txt",
         "src/luggage_planning/CMakeLists.txt"
       ],
