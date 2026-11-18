@@ -1,0 +1,90 @@
+{
+  "status": "pass",
+  "checked_at": "2026-11-18T01:38:44.070831+00:00",
+  "checks": {
+    "independent_inventory": {
+      "passed": true,
+      "detail": {
+        "files": 1523,
+        "totals": {
+          "launch:.py": 23,
+          "runtime:.srv": 76,
+          "test:.cpp": 21,
+          "test:.py": 639,
+          "test:.hpp": 7,
+          "runtime:.py": 629,
+          "runtime:.cpp": 35,
+          "runtime:.msg": 53,
+          "runtime:.hpp": 33,
+          "runtime:.h": 2,
+          "runtime:.action": 5
+        }
+      }
+    },
+    "parse_failures": {
+      "passed": true,
+      "detail": []
+    },
+    "derived_counts": {
+      "passed": true,
+      "detail": "Raw=1523; derived ownership exclusions explicit; runtime Python=604."
+    },
+    "archive_digest": {
+      "passed": true,
+      "detail": "e2df5cfdfad2e374a82a2fa5ab1efaa593c21e4db5d4f75a336e43647b7a021a"
+    },
+    "archived_source_bytes": {
+      "passed": true,
+      "detail": {
+        "files": 1548,
+        "mismatches": []
+      }
+    },
+    "live_source_drift": {
+      "passed": true,
+      "detail": []
+    },
+    "census_bound_to_archive": {
+      "passed": true,
+      "detail": []
+    },
+    "findings_evidence": {
+      "passed": true,
+      "detail": {
+        "findings": 10,
+        "anchors": 37,
+        "errors": []
+      }
+    },
+    "report_local_links": {
+      "passed": true,
+      "detail": {
+        "links": 50,
+        "missing": [],
+        "limitation": "Checks file targets, not rendered heading anchors."
+      }
+    },
+    "report_finding_ids": {
+      "passed": true,
+      "detail": "C01-C10 present."
+    },
+    "reviewed_structural_examples": {
+      "passed": true,
+      "detail": {
+        "LuggageDetector": {
+          "methods": 67,
+          "written_attributes": 93
+        },
+        "OperationRuntimePorts": {
+          "methods": 18,
+          "written_attributes": 51
+        }
+      }
+    }
+  },
+  "failures": [],
+  "limitations": [
+    "Static audit only; no runtime, human-onboarding or safety/reliability gain evaluated.",
+    "Contract/whitespace command results are recorded separately."
+  ]
+}
