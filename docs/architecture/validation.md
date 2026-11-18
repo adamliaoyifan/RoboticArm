@@ -6,6 +6,37 @@ geometry, safety and timing policies remain defined by their existing owners.
 The motivating cases and evidence are in
 [the monthly review](../status/reviews/MONTHLY_REWORK_REVIEW_20261117.md).
 
+## Keep checks tied to current consumers
+
+A blocking check must protect a named invariant for a current consumer in the
+declared acceptance scope. State that relationship in the owning contract or
+plan; do not create a second registry. Public entry points and installation
+paths can be contracts. Private method names and historical file layouts are
+not substitutes for behavior at a supported boundary.
+
+When retiring an interface or tool, update its active tests, inventory pointers
+and documentation in the same change. Remove a compatibility path or workaround
+only after checking its consumers and the condition that required it. Preserve
+historical evidence as history; it cannot require retired source to remain live.
+Replace obsolete assertions with coverage of the surviving invariant where one
+exists, rather than retaining dead code to satisfy the assertion.
+
+Keep selected-path product checks, environment readiness and out-of-scope
+migration/hardware debt distinct in the result. Unrelated debt stays visible
+without vetoing a scoped result or being counted as a pass. A selected-path
+safety failure or unresolved dependency still blocks that scope; a scoped pass
+does not establish whole-project qualification.
+
+## Separate rehearsal from product scoring
+
+Use the existing [startup rehearsal policy](../../.cursor/rules/sim-lifecycle.mdc#rehearse-startup-before-spending-a-scored-slot)
+when defining a campaign budget. Bound pre-scoring startup by wall time, keeping
+every failed attempt and its duration visible; do not inherit the product's
+single-run limit as a one-attempt environment budget. Its unchanged-artifact,
+capture, teardown and zero-scored-case conditions still apply. Once scoring
+starts, the frozen product retry policy applies. Supersede an already claimed
+plan prospectively; never reinterpret an archived failure as a pass.
+
 ## Repair the failed boundary
 
 State the violated invariant and the first differing boundary, then test the
