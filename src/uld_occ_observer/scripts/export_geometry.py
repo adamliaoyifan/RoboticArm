@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Export normalized authority data once; runtime has no Python geometry dependency.
 
-Use the frozen b33 luggage_description on PYTHONPATH, never duplicate its hash.
+Use the luggage_description authority from the tested source/build and its
+active scene configuration; never duplicate or hand-edit its geometry hash.
 """
 import argparse
 import hashlib

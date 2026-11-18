@@ -1,0 +1,132 @@
+....                                                                     [100%]
+4 passed, 32 deselected in 0.15s
+{
+  "status": "pass",
+  "checked_at": "2026-11-18T01:54:27.687163+00:00",
+  "checks": [
+    {
+      "name": "preserved_inputs",
+      "passed": true,
+      "detail": "Before archive agrees with original target hashes; unrelated dirty source not staged."
+    },
+    {
+      "name": "executable_ast:src/luggage_packing/scripts/placement_planner_node.py",
+      "passed": true,
+      "detail": "Docstrings removed; executable AST identical."
+    },
+    {
+      "name": "executable_ast:src/uld_occ_observer/scripts/export_geometry.py",
+      "passed": true,
+      "detail": "Docstrings removed; executable AST identical."
+    },
+    {
+      "name": "new_local_links",
+      "passed": true,
+      "detail": {
+        "count": 22,
+        "missing": [],
+        "limitation": "File targets only; not a rendered heading-anchor check."
+      }
+    },
+    {
+      "name": "active_scene_height",
+      "passed": true,
+      "detail": {
+        "floor_z_container": 0.53,
+        "ceiling_z_container": 2.01,
+        "usable_height": 1.4799999999999998
+      }
+    },
+    {
+      "name": "profile_resolution:default_profile",
+      "passed": true,
+      "detail": {
+        "expected": "joint_operation",
+        "actual": "joint_operation"
+      }
+    },
+    {
+      "name": "profile_resolution:empty_profile",
+      "passed": true,
+      "detail": {
+        "expected": "legacy_segments",
+        "actual": "legacy_segments"
+      }
+    },
+    {
+      "name": "profile_resolution:explicit_cli",
+      "passed": true,
+      "detail": {
+        "expected": "legacy_segments",
+        "actual": "legacy_segments"
+      }
+    },
+    {
+      "name": "existing_profile_tests",
+      "passed": true,
+      "detail": {
+        "args": [
+          "-q",
+          "/home/adamliao/work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_launch.py",
+          "-k",
+          "every_default_can_actually_resolve_from_declared_launch_arguments or explicit_old_pipeline_retains_compatibility",
+          "--junitxml=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/project_readme_alignment/20261118/profile_tests.xml",
+          "-o",
+          "cache_dir=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/project_readme_alignment/20261118/pytest_cache"
+        ],
+        "exit_code": 0,
+        "source_share_override": true
+      }
+    },
+    {
+      "name": "documented_geometry_export",
+      "passed": true,
+      "detail": {
+        "command": [
+          "/usr/bin/python3",
+          "/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/scripts/export_geometry.py",
+          "--scene-config",
+          "/home/adamliao/work/elfin_humble_ws/src/luggage_description/config/scene_tf_deploy_update.yaml",
+          "--out",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/project_readme_alignment/20261118/geometry.yaml"
+        ],
+        "exit_code": 0,
+        "note": "Only output path substituted with this evidence directory; no live process."
+      }
+    },
+    {
+      "name": "export_descriptor_binding",
+      "passed": true,
+      "detail": {
+        "descriptor_sha256": "dec2b8f4de9cfeb9aa9cbbac124af33f5b19a579566d39cffebd2629f1aa565b"
+      }
+    }
+  ],
+  "target_after": {
+    "README.md": "7e1190de422b91bed82eb2765eee01c093ade3dc8f22d01f42df805434477897",
+    "docs/README.md": "058698b803cf10480ed0b3426f21287ee7cca7cf7a80b99099ca2e8b11ac9a17",
+    "docs/CONTEXT.md": "90a79a654cd39d676fa0affb32050bd8e3713df3384980eca1086aa4939375b1",
+    "docs/architecture/container_geometry.md": "e1d967c63914b754535f97f6a408af9afe4f46d96df3980ea78ea06bfa721c0d",
+    "src/luggage_planning/README.md": "02a3f5a33ac1f5fe01e0af364ac5dccc6295f656cf25a606382081022a105dc7",
+    "src/uld_occ_observer/README.md": "6cee61ad545d52c66b907d80ef9d38b57ef54b5445edd8026e53791bbfe6b8d8",
+    "deployment_ws/README.md": "b07ef130ca7b31eb9c101d76525e4cb901a13981bb13d902c1aed24a44d98298",
+    "src/luggage_packing/scripts/placement_planner_node.py": "64afdb424ef71e81488f9627fea2f4e6c9b8e7094186af6bf20b76899275a2aa",
+    "src/uld_occ_observer/scripts/export_geometry.py": "22c8df58c22bfc9c8b6f47545577acbac33d4b8a48caab8e79d61c6a34969ed9",
+    "src/luggage_gazebo/README.md": "e6294945ab2ee0bbd5c170c1dc106a7f266cebc7c0b57a61b4b7272bec2f94cf"
+  },
+  "authority_inputs": {
+    "src/luggage_gazebo/launch/sim_world.launch.py": "7782ee9c0e1f677a8744b0406ad990255fdd26b779dde2c4174ae4a03e0009bf",
+    "src/luggage_gazebo/config/joint_operation.profile.yaml": "6c005a9c81e99f1e64e8caf62aa67819a1e3270d6bde5af231cf6c3cd2fa649c",
+    "src/luggage_gazebo/luggage_gazebo/operation_map_launch.py": "2cf8c796a863cd774c89d52ab4d3658ffade2b6dc16034dbf0c7c2ab69db2004",
+    "src/luggage_planning/luggage_planning/joint_operation/map_inputs.py": "b9606794b5be4857b385230e7bef3a287581958bb4a9ce30f775a6e76c27efd9",
+    "src/luggage_description/luggage_description/runtime_profile.py": "883638189efcb6dc7ec4ec4a8d502fb59c65dd5f300e1c25a99f4a2af34beaef",
+    "src/luggage_description/luggage_description/scene_tf_config_utils.py": "681e836cc263917bfcdd4c4908fc91ebb4660c8c8c219ee92a6eee70d6013dd0",
+    "src/luggage_description/config/scene_tf_deploy_update.yaml": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f",
+    "scripts/occ_compat/v1_states.py": "87aeba4a4ff9ee56d18375e6645421fa6ba0aa398a5360542855db51df8d77f8",
+    "scripts/occ_compat/oracle.py": "ba4595f115d7a040b15981cc1a3543d90bccfb578a3ec2112576cc885955f77c"
+  },
+  "limits": [
+    "No runtime refactor; live qualification and human onboarding not_evaluated.",
+    "Profile resolution/pytest use explicit source shares, not installed-peer qualification."
+  ]
+}

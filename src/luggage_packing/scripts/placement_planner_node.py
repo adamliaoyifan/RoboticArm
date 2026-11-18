@@ -522,11 +522,13 @@ class PlacementPlannerNode(Node):
 
     def _inner_dimensions(self):
         """[FRAME MAP] inner_size[2] is the interior HEIGHT
-        (ceiling_z - floor_z = 1.48), and every z in the solver chain is
-        FLOOR-RELATIVE container z (0 at the inner floor). This is a
-        DIFFERENT convention from the oracle pair, whose
-        hull.inner_size[2] is read as the container-ABSOLUTE ceiling
-        (2.01) — see v1_states._k01_hull and AGENTS.md "ULD frames"."""
+        (ceiling_z - floor_z; 1.48 m in the active deployment). Solver
+        positions use FLOOR-RELATIVE container z (0 at the inner floor).
+        The current oracle hull (schema v4) also stores HEIGHT in
+        inner_size[2]; its ceiling_z_container is a separate ABSOLUTE
+        coordinate (2.01 m in this deployment). Only the legacy v3
+        archive reader interprets inner_size[2] as an absolute ceiling.
+        See v1_states._k01_hull and AGENTS.md "ULD interior frames"."""
         inner = container_inner_dimensions(self._scene)
         floor_z = container_inner_floor_z(self._scene)
         ceiling_z = container_inner_ceiling_z(self._scene)

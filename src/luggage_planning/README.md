@@ -162,15 +162,22 @@ stored bytes and still refuses when full.
 
 `luggage_gazebo` selects the route with `planning_pipeline`: `joint_operation`
 uses the complete-operation flow; `legacy_segments` uses the segmented flow.
-The grouped [joint-operation profile](../luggage_gazebo/config/joint_operation.profile.yaml)
-selects `joint_operation`. The bare simulation launch still defaults to
-`legacy_segments`; this directory migration does not change that default.
+The bare simulation launch loads the grouped
+[joint-operation profile](../luggage_gazebo/config/joint_operation.profile.yaml)
+by default, so its effective route is `joint_operation`. CLI settings override
+the profile, which overrides built-in fallbacks. An empty `profile_config`
+retains the built-in `legacy_segments` fallback; selecting that route explicitly
+is a compatibility choice. Read the resolved run `launch.json`, not just
+`_default_launch_values`, to identify a complete-operation run's settings.
 `frame_runtime` is a separate compatibility setting, not the route selector.
-The explicit profile currently integrates RGB-D only (`operation_o_sources=rgbd`)
+The default profile currently integrates RGB-D only (`operation_o_sources=rgbd`)
 after measured simulated LiDAR floor returns generated a false support cell.
 The full LiDAR model and point outputs remain available; `rgbd_lidar` explicitly
 restores both measured inputs after source qualification. No O cells are erased
 and all native collision/unknown-space gates remain unchanged.
+`occupancy_backend=observer|grid_g` selects exactly one map owner; the default is
+O/`observer`. Prepare and execution receive matching `map_backend` parameters.
+This implementation choice does not establish G or mixed-sensor qualification.
 See [production orchestration](../../docs/architecture/production_orchestration.md)
 for authorization and map-owner rules.
 

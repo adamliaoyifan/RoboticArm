@@ -1,5 +1,19 @@
 # Gazebo scene geometry
 
+## Packing entry and configuration
+
+`sim_world.launch.py` defaults `profile_config` to
+[joint_operation.profile.yaml](config/joint_operation.profile.yaml), selecting
+complete-operation packing with O/`observer` and RGB-D observations. Explicit
+CLI arguments override that profile; the profile overrides built-in fallbacks.
+An empty profile path exposes the built-in `legacy_segments` fallback.
+`frame_runtime` is a separate compatibility option. See
+[planning route ownership](../luggage_planning/README.md#selecting-the-route)
+and the [production build/run guide](../../scripts/production/README.md).
+Launch starts the graph; a cycle still requires explicit operator/client start.
+
+## Scene geometry
+
 `sim_world.launch.py` spawns the pickup platform using the selected
 `scene_tf_config` dimensions. `luggage_gazebo.platform_model.platform_sdf`
 copies the stock SDF and sets both visual and collision box sizes and their
@@ -22,12 +36,13 @@ The prior rehearsal starts its launch in a private session and tears down with
 replacement launch or uses a foreign pidfile. Keep the one-simulation rule;
 private teardown scope does not authorize concurrent worlds.
 
-The explicit `joint_operation.profile.yaml` selects observed, retained whole-chain
+The default `joint_operation.profile.yaml` selects observed, retained whole-chain
 planning. `operation_source_refresh_attempts` bounds full suffix recertifications
 after a source-change refusal before controller submission; every retry retains
 the original action deadline and all O/static-model collision checks. The profile
-uses three attempts after diagnostic20 measured both sensors converging just
-after the second capture. Other launches retain the two-attempt default.
+sets `operation_source_refresh_attempts: 8`; the current diagnostic rationale is
+recorded next to that value in the profile. The built-in fallback is two.
+These are bounded diagnostic retry settings, not a production latency target.
 
 For source-change diagnosis, `joint_operation_sim_driver.py --failure-hold-s 25`
 retains ten seconds of mapper input clouds, TF, joints and O receipts, then records

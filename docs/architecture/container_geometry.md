@@ -3,8 +3,9 @@
 Container usable space is defined by one ROS-free geometry authority:
 `luggage_description.container_geometry`.
 
-The current non-box geometry is the convex seven-face inner hull from
-`scene_tf.yaml`: an axis-aligned cuboid with the lower `positive_y` triangular
+The current non-box geometry is the convex seven-face inner hull from the
+active scene configuration (default `scene_tf_deploy_update.yaml`): an
+axis-aligned cuboid with the lower `positive_y` triangular
 prism removed. A missing chamfer describes a cuboid fallback. Arbitrary meshes,
 non-convex hulls, and platform tilt are out of scope for this contract.
 

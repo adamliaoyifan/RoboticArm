@@ -1,9 +1,11 @@
 # Independent ULD occupancy observer
 
-This package adds an isolated OctoMap observation backend. It does not publish a
-production cargo map, attach payloads, choose placements, run lease logic or infer
-box instances. Its implementation base is b33dda91. Acceptance is separate from
-implementation; see the delegated Cursor task and frozen plan for O0--O9.
+This package owns the O OctoMap observation backend used by the selected
+complete-operation map reader. It integrates measured observations and serves
+immutable snapshots with bounded leases. It does not choose placements, infer
+box instances, attach payloads or authorize robot execution. Map evidence and
+snapshot leases are not execution permission. Acceptance remains separate from
+implementation and is bound to each run's source/configuration receipt.
 
 ## Ownership and data flow
 
@@ -34,7 +36,9 @@ Grid resolution defaults to 0.01 m. The origin is (-length/2,-width/2,floor_z).
 Cells use the legacy nominal-center active rule, including chamfer boundaries.
 `configuration.cpp` reads the Python authority's exported descriptor and checks
 its artifact digest; it does not invent another geometry hash. Export is offline;
-the running node has no mapper, planner, lease or Python geometry dependency.
+the running node has no external cargo mapper, planner or Python geometry
+dependency. Its own `SnapshotRepository` manages snapshot leases; no planning
+or motion authority is delegated to those handles.
 
 Snapshots share immutable 8x8x8 blocks. An acquisition copies the block registry,
 not the tree. Repeated acquisitions reuse the current snapshot. Surface is lazy
@@ -63,11 +67,15 @@ The CMake contract pins `/opt/ros/humble/share/octomap`, exactly 1.9.8; verify
 ROS-free build: `cmake -S src/uld_occ_observer -B /tmp/observer-core -DOBSERVER_WITH_ROS=OFF`
 then `cmake --build /tmp/observer-core -j2`.
 
-Export the geometry with the frozen workspace authority:
+Export the geometry with the same workspace authority and active scene used by
+the planning consumers. From the workspace root, the default deployment is:
 
 ```bash
-PYTHONPATH=src/luggage_description python3 src/uld_occ_observer/scripts/export_geometry.py --scene-config src/luggage_description/config/scene_tf.yaml --out /tmp/observer-geometry.yaml
+PYTHONPATH=src/luggage_description python3 src/uld_occ_observer/scripts/export_geometry.py --scene-config src/luggage_description/config/scene_tf_deploy_update.yaml --out /tmp/observer-geometry.yaml
 ```
+
+For a non-default scene, pass its actual configured path instead. Reusing an
+export from another scene/revision does not establish matching geometry.
 
 `config/observer.yaml` is the single configuration input for resolution, optical
 Z limits and clock domain. It is frozen on startup; changing it starts a new
