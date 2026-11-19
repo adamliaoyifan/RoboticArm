@@ -113,26 +113,40 @@ def test_changed_target_reuses_geometry_but_keeps_target_order():
 @pytest.mark.parametrize('cached', [False, True])
 def test_interrupted_scan_reports_actual_attempts_and_can_resume(cached, monkeypatch):
     domain, model = domain_case('hole')
+    args = arguments()
+    args['max_center_checks'] = 8
+    args['desired_world_from_tool'] = Transform((.7, -.85, 1.), (1., 0., 0., 0.))
+    expected = tuple(propose_contacts(domain, model, **args))
     calls = []
     original = contact_search.check_observed_contact_footprint
     def counted(*args):
-        calls.append(1)
+        calls.append(args[2].tobytes())
         return original(*args)
     monkeypatch.setattr(contact_search, 'check_observed_contact_footprint', counted)
     from luggage_planning.joint_operation import candidates
     monkeypatch.setattr(candidates, 'check_observed_contact_footprint', counted)
     cache = ContactSearchCache() if cached else None
-    # Stop after the first attempted predicate, even when it was rejected.
-    args = arguments()
-    args['desired_world_from_tool'] = Transform((.7, -.85, 1.), (1., 0., 0., 0.))
-    interrupted = tuple(propose_contacts(domain, model, search_cache=cache,
-        stop_requested=lambda: bool(calls), **args))
-    assert len(interrupted) == 1  # The first check was rejected, not a successful yield.
-    assert interrupted[-1].reason == 'CONTACT_SEARCH_INTERRUPTED'
-    assert sum(p.checked_centres for p in interrupted) == 1
-    assert interrupted[-1].unresolved_probe is None
-    resumed = tuple(propose_contacts(domain, model, search_cache=cache, **args))
-    assert resumed == tuple(propose_contacts(domain, model, **args))
+    # Both first checks are rejected: pause must not require successful output.
+    resumed = False
+    stream = propose_contacts(domain, model, search_cache=cache,
+        stop_requested=lambda: len(calls) >= 2 and not resumed, **args)
+    interrupted = next(stream)
+    assert interrupted.reason == 'CONTACT_SEARCH_INTERRUPTED'
+    assert interrupted.checked_centres == 2
+    assert interrupted.unresolved_probe is None
+    still_paused = next(stream)
+    assert still_paused.reason == 'CONTACT_SEARCH_INTERRUPTED'
+    assert still_paused.checked_centres == 0
+    assert len(calls) == 2
+    resumed = True
+    remaining = tuple(stream)
+    assert len(calls) == 8
+    assert len(set(calls)) == 8  # Uncached arm proves no restarted centre scans.
+    assert sum(p.checked_centres for p in remaining)+2 == args['max_center_checks']
+    assert (replace(remaining[0], checked_centres=remaining[0].checked_centres+2),)+remaining[1:] == expected
+    if cached:
+        assert cache.stats()['projection_computations'] == 1
+        assert cache.stats()['projection_hits'] == 0  # Ordering/geometry cursor retained too.
 
 
 def run_large_replay(output):

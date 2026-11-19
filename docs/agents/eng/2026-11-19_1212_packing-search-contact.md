@@ -16,6 +16,9 @@
 Request-local cache reuses immutable observed grid geometry, exact-yaw projected
 footprints and exact-centre containment. Target-specific ordering, logical
 checked-centre budgets and current-query unresolved probes remain unchanged.
+Paused multi-contact iterators retain the ordered centre list, current index and
+best unknown probe. Progress and final yields report newly checked centres so
+resuming does not double-count or restart prior work.
 
 ## Requirement
 
@@ -30,7 +33,7 @@ search reports incomplete status and cannot establish infeasibility.
 
 - `src/luggage_planning/luggage_planning/joint_operation/contact_search.py`: exact request-owned cache, model snapshots, immutable arrays and detached computation counters.
 - `src/luggage_planning/luggage_planning/joint_operation/candidates.py`: optional `search_cache` and `stop_requested`; proposal functions only. Root commits the shared file with its independent candidate-construction edits.
-- `src/luggage_planning/test/test_joint_operation_contact_search.py`: behavioral parity matrix, exact identity/mutation controls, rejected-work interruption and fixed-work large replay.
+- `src/luggage_planning/test/test_joint_operation_contact_search.py`: behavioral parity matrix, exact identity/mutation controls, rejected-work interruption/resumption and fixed-work large replay. Cached and uncached arms pause after two rejected centres, remain paused for one explicit zero-work yield, then resume six distinct remaining centres with no geometry rebind.
 
 ## Verification
 
@@ -40,6 +43,8 @@ search reports incomplete status and cannot establish infeasibility.
 - Historical full proposal ordering: `not_evaluated`; archived frozen query requests omit the original target/hint and ordering inputs. The historical replay above measures only the exact retained predicates.
 - Initial test fixture mutation attempted tuple item assignment: 1 failed / 78 passed; corrected to attribute replacement and rerun. No production failure was observed.
 - No simulation, motion or production scoring performed.
+- Resumable scan follow-up reran the same suite: 79 passed in 1.63 s, zero failed/errors/skips (`tests_resumable.txt`). Repeated the large fixed-work benchmark after this behavior change: median 0.449556 s uncached versus 0.292703 s cached, ratio 0.651094 (`large_replay_resumable/summary.json`).
+- CONTACT-scoped `git diff --check`: pass. Global check retains pre-existing blank EOF findings in `docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md:78` and `docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md:87`. Initial `scripts/check_agent_contract.sh` found the parent's review note `docs/agents/reviews/2026-11-19_1201_packing-search-okr.md` missing a valid `status` field; owner notified.
 
 ## Result
 

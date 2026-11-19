@@ -68,6 +68,8 @@ class ContactSearchCache:
     stats() is a detached dictionary; counts describe actual cached work. They
     must not replace ContactProposal.checked_centres, which counts attempts
     against the existing logical search budget even when a predicate is reused.
+    projection_* counts the relative footprint prepared at the plane origin;
+    each predicate miss still includes the original checker's pose projection.
     Single-owner use matches the preparation generator; no global cache exists.
     """
     def __init__(self):

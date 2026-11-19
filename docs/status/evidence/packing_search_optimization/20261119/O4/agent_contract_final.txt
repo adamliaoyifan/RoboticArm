@@ -1,0 +1,2 @@
+FAIL: docs/agents/reviews/2026-11-19_1201_packing-search-okr.md is missing '- status: done|open'
+agent contract check failed: 1 issue(s)
