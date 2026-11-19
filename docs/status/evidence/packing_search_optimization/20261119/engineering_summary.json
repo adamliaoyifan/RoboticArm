@@ -1,0 +1,30 @@
+{
+  "status": "ENGINEERING_PASS_EVAL_PENDING",
+  "artifact_revision": "d8f60324d7a7f03f431f64711a574e5ca7583183",
+  "offline": {
+    "collected": 1057,
+    "executed": 1057,
+    "bad": [],
+    "missing": [],
+    "extra": [],
+    "duplicate_execution": 0,
+    "complete": true
+  },
+  "subtests_passed": 153,
+  "build_packages": 15,
+  "install_checks": 279,
+  "native_prepare_fixture": "pass; synthetic robot, no deployment claim",
+  "native_deep": "pass; actual archived S20 accepted contact, new deep target, six-leg certification",
+  "startup": "STARTUP_READY; one unscored attempt,35.335s",
+  "historical_full_prepare_ablation": {
+    "status": "not_evaluated",
+    "reason": "Seven archives lack complete original rejected-branch transforms and ordering/predicate inputs; fixture or accepted-contact replay does not substitute."
+  },
+  "product_gates": {
+    "original3": "pending",
+    "seed0_first3": "pending",
+    "seed1_first3": "pending",
+    "seed2_first3": "pending"
+  },
+  "capacity": "not_evaluated"
+}

@@ -1,0 +1,9 @@
+{
+  "artifact_revision": "d8f60324d7a7f03f431f64711a574e5ca7583183",
+  "contract_sha256": "80766075ba6f60333726c99dbf4b41ba96feebdb7682573efe2174be5a7562c8",
+  "frozen_file_count": 7439,
+  "source_files": 2711,
+  "startup_outcome": "STARTUP_READY",
+  "native_deep_pass": true,
+  "source_drift": []
+}
