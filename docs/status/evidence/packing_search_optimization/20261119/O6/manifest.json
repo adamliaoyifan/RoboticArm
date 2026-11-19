@@ -1,0 +1,34 @@
+{
+  "schema": "packing-search-eval-contract-engineering-v1",
+  "revision": "6a313f3dde12d635118f47e6b2cf22bede872877",
+  "base_revision": "2e45cc64",
+  "dirty_count": 109,
+  "scope": "offline report qualification and read-only evaluator draft only",
+  "tests": [
+    {
+      "command": "/usr/bin/python3 -m pytest -q scripts/production/test_packing_search_report.py scripts/production/test_qualification_campaign.py",
+      "exit_code": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "/usr/bin/python3 scripts/validation/gate_controls.py --config docs/status/evidence/packing_search_optimization/20261119/O6/controls-input/controls.json --output docs/status/evidence/packing_search_optimization/20261119/O6/controls-result-final",
+      "exit_code": 0,
+      "controls_passed": 9
+    }
+  ],
+  "not_evaluated": [
+    "new build/install freeze",
+    "startup rehearsal",
+    "fresh original3",
+    "fresh mixed seed0/1/2",
+    "live timeout branch",
+    "physical capacity"
+  ],
+  "source_sha256": {
+    "scripts/production/packing_search_report.py": "798dad4cd9b5650bbc85a28cbf3d49ff84e3f19e3f94d4e116b151c43e921486",
+    "scripts/production/test_packing_search_report.py": "88e3c271f0ee00d5461cc07d66dbe5611d2ce715b0df2f294e004393ca6a955c",
+    "docs/plans/PACKING_SEARCH_EVALUATION_DRAFT_20261119.md": "dd7e274c49292d93fb3331041ae5ea1dab4c7d3f8bcf4498543558ecd59112e1"
+  }
+}
