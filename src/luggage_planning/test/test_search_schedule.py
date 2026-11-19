@@ -62,3 +62,35 @@ def test_expired_native_floor_slice_does_not_consume_upper_global_budget():
     assert [row[1]['deadline'] for row in endpoints.calls] == [12.,14.8]
     assert len(certifier.calls) == 1
     assert certifier.calls[0][2]['deadline'] == 15.
+
+
+def test_pair_contact_groups_preserve_all_work_across_outer_placement_rounds():
+    from luggage_planning.joint_operation.search_schedule import CandidateWorkGroup, interleave_work
+    def stream(slot):
+        for pair in range(3):
+            yield CandidateWorkGroup(iter((slot,pair,contact,target)
+                for contact in ('a','b') for target in ('boundary','interior')))
+    result=list(interleave_work([stream(slot) for slot in range(4)]))
+    assert len(result)==48 and len(set(result))==48
+    for offset in range(0,len(result),4):
+        group=result[offset:offset+4]
+        assert len({row[:2] for row in group})==1
+        assert [row[2:] for row in group]==[
+            ('a','boundary'),('a','interior'),('b','boundary'),('b','interior')]
+
+
+def test_phase_handoff_suspends_inside_atomic_contact_group_without_losing_branch():
+    from luggage_planning.joint_operation.search_schedule import CandidateWorkGroup, SearchSchedule
+    now=[0.]
+    schedule=SearchSchedule(began=0.,planning_deadline=10.,clock=lambda:now[0],
+        cancelled=lambda:False,trace=[])
+    def pair():
+        yield 'a-boundary'
+        now[0]=8.1
+        yield None
+        yield 'a-interior'
+        yield 'b-boundary'
+        yield 'b-interior'
+    actual=list(schedule.candidates([iter([CandidateWorkGroup(pair())])],[iter(['upper'])]))
+    assert actual==['a-boundary','upper','a-interior','b-boundary','b-interior']
+    assert not schedule.floor_search_incomplete

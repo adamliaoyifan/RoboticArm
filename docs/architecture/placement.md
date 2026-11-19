@@ -84,7 +84,10 @@ Production preparation binds measured contact geometry before constructing the
 three private phase scenes. The same selected-pose admission consumes that geometry;
 a refused branch builds no phase scene. Accepted branches retain complete scene
 isolation, foreign objects and collision permissions. Geometry binding, admission
-and scene construction have distinct timing events. Admission replay stores the
+and scene construction have distinct timing events. A request-owned immutable
+`CandidateBindingContext` validates the pickup association once, before pure binds;
+standalone binding still validates and every new request revalidates. No mutable
+scene or unchecked ownership token is shared. Admission replay stores the
 actual transform, observed hull/map identity, effective predicate parameters and
 settled/release poses; missing archived fields remain unavailable, not defaults.
 
@@ -96,6 +99,15 @@ and observed-neighbor contact, then use occupied bounding-box expansion and stab
 ties. These values rank proposals, never certify robot reachability. Actual
 contact-bound hull erosion adds boundary/neighbor proposals without deleting the
 original finite pool or excluding alternate grasps. Centre is an ordinary candidate.
+The exact-geometry/layer frontier owns a resumable producer cursor. Producer work
+and admission are bounded per yield;128 checks form a ranking window, never an
+exhaustion claim. Cached accepted pairs, pending window and pair dedup belong to
+that same cursor, so multiple placement consumers cannot split or lose a window.
+Raw proposal order is support layer/depth region/descending X/stable identity;
+compactness orders accepted proposals within each128 window, not the ungenerated
+whole domain. Nearby original interior targets remain paired with boundaries;
+standalone nominal fallback waits for the unchecked frontier suffix. A cap or
+expired deadline reports incomplete search instead of skipping directly to centre.
 
 After retaining the existing certification reserve, floor search receives80% of
 the remaining search time and upper fallback20%. Early stream exhaustion can hand
@@ -619,13 +631,17 @@ Preparation consumes one immutable admitted pool through a bounded cursor.
 and traceability; it does not enlarge the request's candidate_limit, global native
 candidate/branch limits or deadline. Each batch records offsets and pinned-map
 scope; each placement attempt records rank and why later fallback was reached.
-Automatic diversity retention uses the effective request placement budget, rather
-than retaining256 then consuming only its adjacent leading8. Within that set,
-the first pass offers both directed contacts per position in packing order;
-additional eccentric contacts resume only after every retained position has had
-that pass. This prevents contact multiplicity from starving interior fallback
-under the unchanged native candidate cap. The trace records deferred alternatives;
-a shallow success is not proof that all deeper contacts were exhausted.
+For the bound-admission production route, each ranked boundary/interior target
+pair offers its already verified contact alternatives before another target pair
+uses native work. The outer placement scheduler keeps that work group together;
+phase handoff can suspend inside it without losing a pending branch. Every
+contact/target bind still receives independent exact admission. The other
+contact's geometry-specific frontier and all original placements remain pending;
+finite caps need not reach them. Eccentric contact refinement follows the initial
+verified-contact round. Standalone fixtures without bound admission retain the
+original two-contact placement interleaver. These are search opportunities, not
+a guarantee that both contacts or every target fit within native/global budgets;
+a shallow success is not proof that deeper work was exhausted.
 Truncation or exhausted search budgets remain SEARCH_INCOMPLETE, not physical
 unreachability or a full bin. This bounded search does not prove every deeper
 point has been considered.

@@ -4,6 +4,17 @@ None is a completed work step without a native candidate. It still yields the
 scheduler to another slot; it is not exhaustion or geometric infeasibility.
 """
 from collections import deque
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class CandidateWorkGroup:
+    """One ranked target pair across its verified contacts.
+
+    Placement round-robin cannot split the group, but None yields still permit
+    deadline checks and floor/upper suspension. Native caps remain authoritative.
+    """
+    candidates: object
 
 
 def interleave_work(streams, chunk_size=2):
@@ -15,7 +26,10 @@ def interleave_work(streams, chunk_size=2):
                 value = next(stream)
             except StopIteration:
                 break
-            yield value
+            if isinstance(value, CandidateWorkGroup):
+                yield from value.candidates
+            else:
+                yield value
         else:
             pending.append(stream)
 

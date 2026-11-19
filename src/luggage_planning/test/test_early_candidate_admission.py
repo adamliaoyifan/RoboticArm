@@ -109,9 +109,8 @@ def test_admitted_floor_branch_survives_slice_expiry_before_materialization(monk
         world_from_reference_tool=Transform((0.,-.8,1.),(1.,0.,0.,0.)))
     # No extra frontier targets: exercise a pending admitted branch at the
     # preparation/scheduler boundary, with real measured contacts/admission.
-    monkeypatch.setattr(core,'bound_frontier',lambda *args,**kwargs:SimpleNamespace(
-        new_placements=(),proposed_count=0,rejected_count=0,region_width_m=1.,search_incomplete=False))
-    monkeypatch.setattr(core,'pair_boundary_continuations',lambda *args,**kwargs:())
+    monkeypatch.setattr(core,'FrontierCursor',lambda *args,**kwargs:SimpleNamespace(
+        exhausted=True,admission_count=0))
     native=[]
     def consume(identity,joints,candidates,**kwargs):
         native.extend(candidates)

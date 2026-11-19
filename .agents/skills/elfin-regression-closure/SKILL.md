@@ -183,3 +183,26 @@ Missing historical transforms or predicate inputs are `not_evaluated`, even when
 today's fixture replay passes. Evidence and executable controls:
 `docs/status/evidence/packing_search_optimization/20261119/` and
 `src/luggage_planning/test/test_early_candidate_admission.py`.
+
+
+When a bounded search still spends its budget before native work, measure the
+producer as well as the consumer. A post-materialization prefix cap does not bound
+Cartesian generation; test generated-object counts and exact pause/resume order.
+Profile the dependency closure of a supposedly pure bind: G1 still decoded the
+entire immutable scene for every association check. Own that validation once per
+request and test fresh-request rejection, standalone compatibility and identical
+outputs before caching it. Preserve full scene isolation for accepted branches.
+
+Test opportunity fairness at the actual consuming cap with nested schedulers.
+Two locally fair generators can still spend all eight native opportunities on
+one grasp when the outer placement iterator slices each inner stream after two
+yields. Keep the ranked boundary/interior pair across its verified contacts as
+one scheduling group, while retaining deadline yields and pending work. The
+counterexample must fail on the archived implementation and pass through the
+production preparation/planner, not only through a helper iterator. Component
+benchmarks and controlled native refusals prove these mechanisms; they do not
+turn a failed product campaign into a pass or grant another scored-run budget.
+Verified controls and paired measurements: `test_preparation_contact_opportunities.py`,
+`test_candidate_binding_context.py`, `test_frontier_cursor.py` under
+`src/luggage_planning/test/`, and `packing_search_optimization/20261119/repair_g2/`
+under `docs/status/evidence/`.

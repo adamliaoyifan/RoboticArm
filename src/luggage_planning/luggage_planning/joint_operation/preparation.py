@@ -8,16 +8,16 @@ import time
 from luggage_perception.ros_suction_domain import require_matching_detection
 from luggage_planning.joint_operation.adapters import operation_plan_to_message
 from luggage_planning.joint_operation.candidates import (
-    bind_candidate_geometry, group_placement_positions, propose_contacts,
+    CandidateBindingContext, group_placement_positions, propose_contacts,
 )
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.contact_search import ContactSearchCache
-from luggage_planning.joint_operation.search_schedule import SearchSchedule
+from luggage_planning.joint_operation.search_schedule import SearchSchedule, CandidateWorkGroup
 from luggage_planning.joint_operation.search_accounting import SearchAccounting
 from luggage_planning.joint_operation.placement_frontier import (
-    bound_frontier, rank_placements, is_floor_placement, FrontierRanking,
-    pair_boundary_continuations,
+    FrontierCursor, rank_placements, is_floor_placement, FrontierRanking,
+    pair_boundary_groups,
 )
 from luggage_planning.joint_operation.contracts import OperationIdentity, MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS
 from luggage_perception.observed_suction_domain import ObservedSuctionDomain
@@ -114,6 +114,9 @@ class JointOperationPreparation:
                 snapshot.model_hash,snapshot.map_revision,request.observation_id,domain.stamp_ns,
                 int(request.robot_state_stamp_ns),domain.box_id,domain.generation,domain.contact_model_hash)
             planning_deadline = deadline-self.planner.reserve_s
+            timing.unit = request.request_id
+            binding = timing.call('pickup_association', CandidateBindingContext,
+                snapshot, domain, self.limits, inputs.pickup_object_id, request.observation_id)
             selected = None
             admitted_slots = set()
             schedule = SearchSchedule(began=began, planning_deadline=planning_deadline,
@@ -148,52 +151,82 @@ class JointOperationPreparation:
             def check_stop():
                 return stopped() or schedule.stopped()
             def bind(contact, placement, rank):
-                return timing.call('candidate_geometry',bind_candidate_geometry,
-                    snapshot,domain,contact,placement,self.limits,
-                    pickup_object_id=inputs.pickup_object_id,
-                    observation_id=request.observation_id,rank=rank)
-            def admitted_candidates(contact, placement, rank):
-                nonlocal selected
-                candidate = bind(contact, placement, rank)
-                original_candidate = candidate
-                geometry = candidate.predicted_attachment
+                timing.unit = placement.slot_id
+                return timing.call('candidate_geometry',binding.bind,
+                    contact, placement, rank=rank)
+            def target_groups(contact, placement, rank):
+                """Replay cached pairs, then resume this geometry's exact suffix.
+
+                128 remains the historical ranking window, not a search cutoff.
+                Producer slices yield even when all checked targets are refused.
+                Retained interior targets remain paired with boundaries; a standalone
+                nominal fallback waits for the frontier suffix to be checked.
+                """
+                geometry = bind(contact, placement, rank).predicted_attachment
                 is_floor = floor(placement)
                 key = (geometry.digest(), is_floor)
-                targets = (placement,)
-                if inputs.placement_admission is not None:
-                    if key not in frontier_cache:
-                        layer_slots = floor_slots if is_floor else upper_slots
-                        result = timing.call('placement_frontier', bound_frontier,
-                            layer_slots, geometry, inputs.placement_admission,
-                            ranking=frontier_ranking, include_retained_ranking=False,
-                            stop_requested=check_stop)
-                        frontier_cache[key] = timing.call('frontier_continuations',
-                            pair_boundary_continuations,result.new_placements,layer_slots,
-                            geometry,inputs.placement_admission,ranking=frontier_ranking,
-                            stop_requested=check_stop)
-                        for target in frontier_cache[key]:register(target)
-                        trace.append(('placement_frontier', geometry.digest(), is_floor,
-                            result.proposed_count, result.rejected_count, result.region_width_m,
-                            result.search_incomplete, [p.slot_id for p in result.new_placements]))
-                        if is_floor and result.search_incomplete:
-                            schedule.floor_work_limited = True
-                    # Rebind the same measured contact to proposed targets. This
-                    # changes a target, never the observed suction evidence.
-                    targets = frontier_cache[key]+(placement,)
+                layer_slots = floor_slots if is_floor else upper_slots
+                if key not in frontier_cache:
+                    frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
+                        inputs.placement_admission, ranking=frontier_ranking), groups=[],
+                        accepted=[], checked=0, paired_poses=set())
+                state = frontier_cache[key]
+                cursor, groups = state['cursor'], state['groups']
+                index, nominal_pending = 0, True
+                while True:
+                    while index < len(groups):
+                        yield groups[index]
+                        index += 1
+                    if nominal_pending and cursor.exhausted:
+                        nominal_pending = False
+                        yield (placement,)
+                    if cursor.exhausted:return
+                    if len(admitted_slots) >= request.candidate_limit:
+                        if is_floor:schedule.floor_work_limited = True
+                        return
+                    if stopped() or self.clock() >= planning_deadline:return
+                    batch = timing.call('placement_frontier',cursor.advance,
+                        128-state['checked'],stop_requested=check_stop)
+                    state['accepted'].extend(batch.new_placements)
+                    state['checked'] += batch.proposed_count
+                    trace.append(('placement_frontier_progress',geometry.digest(),is_floor,
+                        dict(proposed=batch.proposed_count,rejected=batch.rejected_count,
+                            raw_generated=batch.raw_generated_count,admission_checks=batch.admission_count,
+                            pending=batch.pending_count,buffered=batch.buffered_count,
+                            exhausted=batch.exhausted)))
+                    if state['checked'] >= 128 or cursor.exhausted:
+                        ordered = rank_placements(state['accepted'],domain.box_wdh,ranking_surface,
+                            ranking=frontier_ranking)
+                        new_groups = timing.call('frontier_continuations',pair_boundary_groups,
+                            ordered,layer_slots,geometry,inputs.placement_admission,
+                            ranking=frontier_ranking,stop_requested=stopped,seen_poses=state['paired_poses'])
+                        for group in new_groups:
+                            for target in group:register(target)
+                        groups.extend(new_groups)
+                        trace.append(('placement_frontier',geometry.digest(),is_floor,state['checked'],
+                            state['checked']-len(state['accepted']),cursor.ranking.region_width,
+                            not cursor.exhausted,[p.slot_id for p in ordered]))
+                        state['accepted'],state['checked'] = [],0
+                    # Shared pending window belongs to the cursor, not a consumer:
+                    # another placement stream may resume it after this yield.
+                    yield None
+
+            def admitted_candidates(contact, targets, rank):
+                nonlocal selected
                 for target in targets:
                     if stopped() or self.clock() >= planning_deadline:return
+                    is_floor = floor(target)
                     if (inputs.placement_admission is not None
                             and len(admitted_slots) >= request.candidate_limit
                             and target.slot_id not in admitted_slots):
                         if is_floor:schedule.floor_work_limited = True
                         return
-                    bound_key = (geometry.digest(), contact.quality.evidence_sha256,
+                    candidate = bind(contact,target,rank)
+                    bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
                                  target.container_from_box)
                     if inputs.placement_admission is not None and bound_key in tried_bound:
                         continue
                     tried_bound.add(bound_key)
-                    if target is not placement:candidate = bind(contact,target,rank)
-                    else:candidate = original_candidate
                     if inputs.placement_admission is not None:
                         verdict = timing.call('bound_placement_admission',inputs.placement_admission,candidate)
                         trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
@@ -209,6 +242,7 @@ class JointOperationPreparation:
                     while check_stop():
                         if stopped() or self.clock() >= planning_deadline:return
                         yield None
+                    timing.unit = target.slot_id
                     candidate = timing.call('candidate_scenes',materialize_candidate,
                         snapshot,candidate,pickup_object_id=inputs.pickup_object_id)
                     if self.atlas is not None:
@@ -283,10 +317,23 @@ class JointOperationPreparation:
                     if not evidence.complete:
                         yield None
                         continue
+                    if inputs.placement_admission is None:
+                        for rank,contact in enumerate(evidence.contacts):
+                            yield from admitted_candidates(contact,(placement,),rank)
+                        continue
+                    def pair_work(targets):
+                        # Preserve a boundary/interior pair for each exact contact.
+                        # The outer placement scheduler must not split this group
+                        # after two yields and starve the second verified contact.
+                        for rank,contact in enumerate(evidence.contacts):
+                            yield from admitted_candidates(contact,targets,rank)
                     for rank,contact in enumerate(evidence.contacts):
-                        timing.unit = placement.slot_id
-                        if stopped() or self.clock() >= planning_deadline:return
-                        yield from admitted_candidates(contact,placement,rank)
+                        for targets in target_groups(contact,placement,rank):
+                            if stopped() or self.clock() >= planning_deadline:return
+                            if targets is None:
+                                yield None
+                            else:
+                                yield CandidateWorkGroup(pair_work(targets))
             def streams(rows):
                 return [candidates_for_placement(placement,index+1)
                     for index,placement in enumerate(placement_stream(rows,

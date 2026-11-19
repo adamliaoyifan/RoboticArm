@@ -11,7 +11,7 @@ PREPARATION_STAGES = {
     'map': {'map_capture','source_current','latest_map_finalization'},
     'proposal': {'placement_candidates','placement_frontier','frontier_continuations','contact_proposal'},
     'contact': {'contact_quality'},
-    'geometry': {'candidate_geometry'},
+    'geometry': {'candidate_geometry','pickup_association'},
     'admission': {'bound_placement_admission'},
     'scene': {'candidate_scenes','base_scene','private_scene'},
     'local': {'local_paths'},

@@ -240,14 +240,56 @@ def bind_candidate_geometry(snapshot, domain, contact, placement, limits, *,
                           pickup_object_id, observation_id, rank,
                           pick_clearances=None, corridor_surface_max=None,
                           pick_entry_seeds=(), place_entry_seeds=()):
-    """Compose a candidate, not a motion permission or an OCC slot admission.
+    """Standalone binding with pickup ownership validation on every call.
 
-    placement must already have passed the caller's OCC/hull/stacking admission.
-    Exact box targets are preserved; native checks see the frozen full envelope.
+    The nominal placement is only a proposal. Its actual bound envelope still
+    requires admission before scene materialization and native motion checks.
+    Production uses CandidateBindingContext to validate its immutable inputs once.
     """
     if type(placement) is not PlacementCandidate:
         raise ValueError('exact admitted placement required')
     admit_pickup_association(snapshot,domain,pickup_object_id)
+    return _bind_associated_geometry(snapshot, domain, contact, placement, limits,
+        pickup_object_id=pickup_object_id, observation_id=observation_id, rank=rank,
+        pick_clearances=pick_clearances, corridor_surface_max=corridor_surface_max,
+        pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
+
+
+@dataclass(frozen=True)
+class CandidateBindingContext:
+    """One request's validated immutable scene/domain/pickup association.
+
+    No scene object is cached or shared with native consumers. A new snapshot or
+    observed domain requires a new context and revalidation. Callers cannot pass
+    an unchecked flag into binding; this constructor owns the association check.
+    """
+    snapshot: object
+    domain: object
+    limits: object
+    pickup_object_id: str
+    observation_id: str
+
+    def __post_init__(self):
+        from luggage_perception.observed_suction_domain import ObservedSuctionDomain
+        from luggage_planning.placement_prior.contracts import Snapshot
+        if type(self.snapshot) is not Snapshot or type(self.domain) is not ObservedSuctionDomain:
+            raise ValueError('immutable pinned binding inputs required')
+        admit_pickup_association(self.snapshot, self.domain, self.pickup_object_id)
+
+    def bind(self, contact, placement, *, rank, pick_clearances=None,
+             corridor_surface_max=None, pick_entry_seeds=(), place_entry_seeds=()):
+        return _bind_associated_geometry(self.snapshot, self.domain, contact, placement,
+            self.limits, pickup_object_id=self.pickup_object_id,
+            observation_id=self.observation_id, rank=rank, pick_clearances=pick_clearances,
+            corridor_surface_max=corridor_surface_max, pick_entry_seeds=pick_entry_seeds,
+            place_entry_seeds=place_entry_seeds)
+
+
+def _bind_associated_geometry(snapshot, domain, contact, placement, limits, *,
+        pickup_object_id, observation_id, rank, pick_clearances,
+        corridor_surface_max, pick_entry_seeds, place_entry_seeds):
+    if type(placement) is not PlacementCandidate:
+        raise ValueError('exact admitted placement required')
     grasp = grasp_for_contact(domain,contact,observation_id=observation_id,rank=rank,
                               pick_clearances=pick_clearances)
     tool_box = grasp.box_from_tcp.inverse()
