@@ -14,8 +14,6 @@ from luggage_perception.observed_contact_footprint import (
 )
 from luggage_planning.joint_operation.contacts import grasp_for_contact
 from luggage_planning.joint_operation.contact_observation import contact_matrix as _contact_matrix, unresolved_probe
-from luggage_planning.joint_operation.planner import OperationCandidate
-from luggage_planning.joint_operation.scenes import build_operation_scenes
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
 from luggage_description.frame_transforms import rotate_vector
 from luggage_planning.place.waypoint_generator import (
@@ -56,20 +54,24 @@ def centered_ranking_geometry(domain, limits):
 
 
 def propose_contact(domain, model, *, query_id, world_from_place_box,
-                    desired_world_from_tool, max_center_checks):
+                    desired_world_from_tool, max_center_checks, search_cache=None, stop_requested=None):
     """Return the original target-guided primary proposal."""
     return _propose_contact(domain,model,query_id=query_id,
         world_from_place_box=world_from_place_box,desired_world_from_tool=desired_world_from_tool,
-        max_center_checks=max_center_checks)
+        max_center_checks=max_center_checks,search_cache=search_cache,stop_requested=stop_requested)
 
 
 def propose_contacts(domain, model, *, query_id, world_from_place_box,
-                     desired_world_from_tool, max_center_checks, max_proposals):
+                     desired_world_from_tool, max_center_checks, max_proposals, search_cache=None,
+                     stop_requested=None):
     """Lazily try distinct observed contacts under one geometric work budget.
 
     The primary retains the target hint. Alternatives maximize separation from
     selected centres using only the measured grid; separation is a search order,
     not a permitted offset, error bound or substitute for full-footprint quality.
+    A stopped scan yields CONTACT_SEARCH_INTERRUPTED and retains its cursor.
+    Resume this same iterator when the caller's phase is active again; checked
+    counts on progress and final results are deltas, never cumulative duplicates.
     """
     if type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096:
         raise ValueError('bounded geometric centre checks required')
@@ -79,13 +81,17 @@ def propose_contacts(domain, model, *, query_id, world_from_place_box,
     for index in range(max_proposals):
         remaining = max_center_checks-checked
         if remaining <= 0:return
-        proposal = _propose_contact(domain,model,query_id=query_id+':'+str(index),
+        proposals = _scan_contact(domain,model,query_id=query_id+':'+str(index),
             world_from_place_box=world_from_place_box,desired_world_from_tool=desired_world_from_tool,
-            max_center_checks=remaining,previous_centres=previous)
-        checked += proposal.checked_centres
-        yield proposal
-        if proposal.reason != 'OBSERVED_FOOTPRINT_PROPOSAL':return
-        previous.append(proposal.center_uv_top_m)
+            max_center_checks=remaining,previous_centres=previous,search_cache=search_cache,
+            stop_requested=stop_requested)
+        for proposal in proposals:
+            checked += proposal.checked_centres
+            yield proposal
+            if proposal.reason == 'CONTACT_SEARCH_INTERRUPTED':
+                continue
+            if proposal.reason != 'OBSERVED_FOOTPRINT_PROPOSAL':return
+            previous.append(proposal.center_uv_top_m)
 
 
 def group_placement_positions(placements):
@@ -101,11 +107,25 @@ def group_placement_positions(placements):
 
 
 def _propose_contact(domain, model, *, query_id, world_from_place_box,
-                     desired_world_from_tool, max_center_checks, previous_centres=()):
+                     desired_world_from_tool, max_center_checks, previous_centres=(), search_cache=None,
+                     stop_requested=None):
+    """One-shot compatibility: an interruption returns without retaining work."""
+    return next(_scan_contact(domain,model,query_id=query_id,
+        world_from_place_box=world_from_place_box,desired_world_from_tool=desired_world_from_tool,
+        max_center_checks=max_center_checks,previous_centres=previous_centres,
+        search_cache=search_cache,stop_requested=stop_requested))
+
+
+def _scan_contact(domain, model, *, query_id, world_from_place_box,
+                  desired_world_from_tool, max_center_checks, previous_centres=(), search_cache=None,
+                  stop_requested=None):
     """Back-project a target-side tool hint into an actual observed pick face.
 
     max_center_checks bounds geometric work, not permitted missing depth.
     No quality score or IK permission is fabricated, including on success.
+    Pauses retain ordered centres, position and the best unresolved probe.
+    Each yield reports newly checked centres only; summing progress and the
+    final proposal preserves the original logical budget without double count.
     """
     if (not query_id or type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096
             or type(world_from_place_box) is not Transform or type(desired_world_from_tool) is not Transform):
@@ -116,27 +136,38 @@ def _propose_contact(domain, model, *, query_id, world_from_place_box,
     desired_uv = basis @ predicted_pick_tool.translation
     direction = basis @ np.asarray(_rotation_x(predicted_pick_tool))
     if np.linalg.norm(direction) <= 1e-12:
-        return ContactProposal(query_id,(),0.,0,'TOOL_HINT_DIRECTION_DEGENERATE')
+        yield ContactProposal(query_id,(),0.,0,'TOOL_HINT_DIRECTION_DEGENERATE')
+        return
     yaw = math.atan2(direction[1],direction[0])
+    while stop_requested is not None and stop_requested():
+        yield ContactProposal(query_id,(),yaw,0,'CONTACT_SEARCH_INTERRUPTED')
     # Relative footprint extents in the observed plane. This includes the
     # configured physical margin, not any fitted or inferred missing support.
-    vertices = project_contact_footprint(domain,model,_contact_matrix(domain,(0.,0.),yaw))
+    geometry = search_cache.bind(domain,model,yaw) if search_cache is not None else None
+    vertices = (geometry.vertices if geometry is not None else
+        project_contact_footprint(domain,model,_contact_matrix(domain,(0.,0.),yaw)))
     if vertices is None:
-        return ContactProposal(query_id,(),yaw,0,'FOOTPRINT_PROJECTION_DEGENERATE')
-    lower = np.asarray(domain.origin_uv_top_m)-vertices.min(axis=0)
-    upper = (np.asarray(domain.origin_uv_top_m)+np.asarray(domain.shape)*domain.cell_size_m
-             -vertices.max(axis=0))
+        yield ContactProposal(query_id,(),yaw,0,'FOOTPRINT_PROJECTION_DEGENERATE')
+        return
+    lower = (geometry.lower if geometry is not None else
+        np.asarray(domain.origin_uv_top_m)-vertices.min(axis=0))
+    upper = (geometry.upper if geometry is not None else
+        np.asarray(domain.origin_uv_top_m)+np.asarray(domain.shape)*domain.cell_size_m-vertices.max(axis=0))
     if np.any(lower > upper):
         center = np.asarray(domain.origin_uv_top_m)+np.asarray(domain.shape)*domain.cell_size_m/2
         probe = unresolved_probe(domain,model,query_id,center,yaw,vertices+center)
-        return ContactProposal(query_id,(),yaw,0,'FOOTPRINT_LARGER_THAN_OBSERVED_GRID',probe)
+        yield ContactProposal(query_id,(),yaw,0,'FOOTPRINT_LARGER_THAN_OBSERVED_GRID',probe)
+        return
     preferred = np.clip(desired_uv,lower,upper)
-    centres = np.argwhere(domain.cells())
-    uv = np.asarray(domain.origin_uv_top_m)+(centres+.5)*domain.cell_size_m
     # Do not spend the bounded containment budget on centres whose physical
     # footprint cannot fit even the observed grid bounds. The exact observed
     # cell gate below still rejects holes and irregular boundaries.
-    uv = uv[np.all((uv >= lower) & (uv <= upper), axis=1)]
+    if geometry is not None:
+        uv = geometry.centres
+    else:
+        centres = np.argwhere(domain.cells())
+        uv = np.asarray(domain.origin_uv_top_m)+(centres+.5)*domain.cell_size_m
+        uv = uv[np.all((uv >= lower) & (uv <= upper), axis=1)]
     if previous_centres:
         separation = np.min(np.sum((uv[:,None,:]-np.asarray(previous_centres))**2,axis=2),axis=1)
         uv,separation = uv[separation>0],separation[separation>0]
@@ -151,18 +182,24 @@ def _propose_contact(domain, model, *, query_id, world_from_place_box,
     else:
         proposals = [] if previous_centres else [preferred]
     checked = 0
+    reported = 0
     best = None
     for point in proposals[:max_center_checks]:
+        while stop_requested is not None and stop_requested():
+            yield ContactProposal(query_id,(),yaw,checked-reported,'CONTACT_SEARCH_INTERRUPTED')
+            reported = checked
         checked += 1
-        coverage = check_observed_contact_footprint(domain,model,_contact_matrix(domain,point,yaw))
+        coverage = (geometry.coverage(point) if geometry is not None else
+            check_observed_contact_footprint(domain,model,_contact_matrix(domain,point,yaw)))
         if coverage.contained:
-            return ContactProposal(query_id,tuple(float(v) for v in point),yaw,checked,
-                                   'OBSERVED_FOOTPRINT_PROPOSAL')
+            yield ContactProposal(query_id,tuple(float(v) for v in point),yaw,checked-reported,
+                                  'OBSERVED_FOOTPRINT_PROPOSAL')
+            return
         if coverage.invalid_cell_count and (best is None or coverage.invalid_cell_count < best[0]):
             best = (coverage.invalid_cell_count,point)
     probe = (unresolved_probe(domain,model,query_id,best[1],yaw,vertices+best[1])
              if best is not None else None)
-    return ContactProposal(query_id,(),yaw,checked,'CONTACT_CENTRE_SEARCH_INCOMPLETE',probe)
+    yield ContactProposal(query_id,(),yaw,checked-reported,'CONTACT_CENTRE_SEARCH_INCOMPLETE',probe)
 
 
 def _rotation_x(transform):
@@ -199,7 +236,7 @@ def admit_pickup_association(snapshot, domain, pickup_object_id):
         raise ValueError('PICKUP_OBJECT_ASSOCIATION_CONFLICT')
 
 
-def candidate_for_contact(snapshot, domain, contact, placement, limits, *,
+def bind_candidate_geometry(snapshot, domain, contact, placement, limits, *,
                           pickup_object_id, observation_id, rank,
                           pick_clearances=None, corridor_surface_max=None,
                           pick_entry_seeds=(), place_entry_seeds=()):
@@ -220,11 +257,17 @@ def candidate_for_contact(snapshot, domain, contact, placement, limits, *,
     settled,released,release_tool,entry,retreat = placement_waypoints(
         snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
         measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max)
-    scenes = build_operation_scenes(snapshot,pickup_object_id=pickup_object_id,geometry=geometry,
-        world_from_pick_box=pick_box,world_from_settled_box=settled)
     material = (snapshot.identity,placement,contact.quality.evidence_sha256,geometry.digest(),
                 grasp.pick_references,entry,retreat,pickup_object_id)
     identifier = placement.slot_id+':'+contact.query_id+':'+hashlib.sha256(repr(material).encode()).hexdigest()[:16]
-    return OperationCandidate(identifier,pick_box,contact.world_from_contact,released,release_tool,settled,
-        geometry,scenes,grasp.pick_references[0],grasp.pick_references[3],entry,retreat,
+    from luggage_planning.joint_operation.candidate_geometry import BoundCandidateGeometry
+    return BoundCandidateGeometry(identifier,pick_box,contact.world_from_contact,released,release_tool,settled,
+        geometry,grasp.pick_references[0],grasp.pick_references[3],entry,retreat,
         pick_entry_seeds,place_entry_seeds)
+
+
+def candidate_for_contact(snapshot, domain, contact, placement, limits, **kwargs):
+    """Standalone composition; production preparation admits geometry first."""
+    from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
+    bound = bind_candidate_geometry(snapshot, domain, contact, placement, limits, **kwargs)
+    return materialize_candidate(snapshot, bound, pickup_object_id=kwargs['pickup_object_id'])
