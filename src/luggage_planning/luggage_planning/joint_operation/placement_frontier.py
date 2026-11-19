@@ -278,3 +278,77 @@ def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranki
                 if include_retained_ranking and not stopped else (*placements, *new))
     return FrontierResult(combined, new, len(attempted), len(attempted)-len(new),
                           ranker.region_width, stopped or len(ordered) > len(attempted))
+
+
+def pair_boundary_continuations(new_placements, old_placements, geometry, admission,
+                                *, ranking=None, stop_requested=None):
+    """Offer a retained interior target immediately after each new boundary.
+
+    Boundary tangency is legal to hull admission, while native mesh collision
+    still owns contact decisions. Pairing makes one existing interior sample
+    available before another boundary consumes a native-candidate opportunity.
+    It adds no clearance margin and never removes targets from the caller's old
+    pool. The nearest candidate is measured in squared native-grid distances,
+    with original input order breaking ties. Every returned old target keeps its
+    identity and passes this exact grasp/map's production admission.
+    """
+    from luggage_packing.placement_solver import _default_params, _resolved_hull_margin
+
+    stop_requested = stop_requested or (lambda: False)
+    surface, hull = _surface(admission.surface if admission.surface is not None else admission.confirmed)
+    dimensions = geometry.measured_dimensions_wdh
+    if ranking is not None and (ranking.surface is not surface or ranking.dimensions != dimensions):
+        raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
+    resolution = float(surface['resolution'])
+    region_width = common_region_width(dimensions)
+    margin = _resolved_hull_margin(_default_params(), resolution)
+    old = tuple(old_placements)
+    eligible_slices, verdicts = {}, {}
+    output, seen = [], set()
+    for boundary in new_placements:
+        if stop_requested(): break
+        pose = boundary.container_from_box
+        if pose in seen: continue
+        output.append(boundary); seen.add(pose)
+        z = pose.translation[2]
+        yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
+        region = math.floor((hull.half_x-pose.translation[0])/region_width+1e-9)
+        slice_key = (z, pose.quaternion_xyzw)
+        if slice_key not in eligible_slices:
+            bounds = eroded_xy_bounds(surface['geometry_descriptor'], geometry, yaw, z,
+                                      admission.release_gap_m, nominal_hull_margin_m=margin)
+            eligible = []
+            if bounds is not None:
+                low, high = bounds
+                for index, candidate in enumerate(old):
+                    if stop_requested(): break
+                    candidate_pose = candidate.container_from_box
+                    x, y, candidate_z = candidate_pose.translation
+                    candidate_yaw = 2*math.atan2(candidate_pose.quaternion_xyzw[2],
+                                               candidate_pose.quaternion_xyzw[3])
+                    if (abs(candidate_z-z) > 1e-9
+                            or abs(math.remainder(candidate_yaw-yaw, 2*math.pi)) > 1e-9):
+                        continue
+                    # Strict interior on BOTH axes prevents substituting a
+                    # side-wall tangent for the rejected back-wall tangent.
+                    if not (low[0] < x < high[0] and low[1] < y < high[1]):
+                        continue
+                    candidate_region = math.floor((hull.half_x-x)/region_width+1e-9)
+                    eligible.append((index, candidate, candidate_region))
+            eligible_slices[slice_key] = eligible
+        if stop_requested(): break
+        nearest = sorted((
+            (sum(((a-b)/resolution)**2 for a, b in zip(
+                candidate.container_from_box.translation[:2],pose.translation[:2])), index, candidate)
+            for index, candidate, candidate_region in eligible_slices[slice_key]
+            if candidate_region == region and candidate.container_from_box not in seen))
+        for _, _, candidate in nearest:
+            if stop_requested(): break
+            candidate_pose = candidate.container_from_box
+            if candidate_pose not in verdicts:
+                verdicts[candidate_pose] = admission.check(geometry, candidate_pose,
+                    candidate_id=candidate.slot_id)['accepted']
+            if verdicts[candidate_pose]:
+                output.append(candidate); seen.add(candidate_pose)
+                break
+    return tuple(output)

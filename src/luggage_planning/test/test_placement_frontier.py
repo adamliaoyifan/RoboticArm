@@ -234,3 +234,92 @@ def test_stop_during_admission_preserves_completed_work_and_continuation():
     assert len(calls) == result.proposed_count == 1
     assert result.search_incomplete and result.new_placements
     assert result.placements[0] is originals[0]
+
+
+def test_boundary_native_rejection_gets_admitted_interior_within_two_attempts():
+    from luggage_planning.joint_operation.placement_frontier import pair_boundary_continuations
+    surface, admission = fixture(resolution=.02)
+    bound = geometry()
+    old = (slot('old-deep',(.34,0.,.59)),slot('old-centre',(0.,0.,.59)))
+    proposals = bound_frontier(old,bound,admission).new_placements
+    targets = pair_boundary_continuations(proposals,old,bound,admission)
+    assert targets[0] in proposals and targets[1] is old[0]
+    measured = placement_geometry(bound)
+    attempted = []
+    # Controlled native authority: exact enclosure tangency fails, strict hull
+    # interior passes. This proves scheduling opportunity, not FCL parity.
+    for candidate in targets[:2]:
+        pose = candidate.container_from_box
+        center, axes = measured.at_release(pose.translation,pose.quaternion_xyzw,admission.release_gap_m)
+        corners = box_corners(center,measured.conservative_dimensions_wdh,axes)
+        native_accepts = max(corners[:,0]) < .5-1e-9
+        attempted.append((candidate.slot_id,native_accepts))
+        if native_accepts: break
+    assert attempted == [(targets[0].slot_id,False),('old-deep',True)]
+    assert all(admission.check(bound,p.container_from_box)['accepted'] for p in targets)
+
+
+def test_continuation_is_strict_xy_same_layer_heading_region_and_preserves_identity():
+    from luggage_planning.joint_operation.placement_frontier import pair_boundary_continuations
+    surface, admission = fixture(resolution=.02)
+    bound = geometry()
+    bounds = eroded_xy_bounds(surface['geometry_descriptor'],bound,0.,.59,.04,
+                              nominal_hull_margin_m=.02)
+    low, high = bounds
+    boundary = slot('edge',(high[0],high[1],.59))
+    tangent = slot('side-tangent',(high[0]-.01,high[1],.59))
+    wrong_heading = slot('heading',(high[0]-.01,high[1]-.01,.59),math.pi)
+    wrong_layer = slot('layer',(high[0]-.01,high[1]-.01,.61))
+    wrong_region = slot('region',(0.,0.,.59))
+    inside = slot('inside',(.34,.28,.59))
+    duplicate = slot('duplicate',inside.container_from_box.translation)
+    originals = (tangent,wrong_heading,wrong_layer,wrong_region,inside,duplicate)
+    result = pair_boundary_continuations((boundary,boundary),originals,bound,admission)
+    assert result == (boundary,inside)
+    assert result[1] is inside and originals[-1] is duplicate
+    assert len({p.container_from_box for p in result}) == len(result)
+
+
+def test_continuation_rechecks_geometry_and_map_without_excluding_alternate_grasps():
+    from luggage_planning.joint_operation.placement_frontier import pair_boundary_continuations
+    _, admission = fixture(resolution=.02)
+    originals = (slot('interior',(.34,0.,.59)),)
+    good = geometry()
+    boundary = bound_frontier(originals,good,admission).new_placements[0]
+    assert pair_boundary_continuations((boundary,),originals,good,admission)[1] is originals[0]
+    bad = geometry(3.,yaw_uncertainty=80.)
+    assert pair_boundary_continuations((boundary,),originals,bad,admission) == (boundary,)
+    assert pair_boundary_continuations((boundary,),originals,good,admission)[1] is originals[0]
+    admission.volume = KnownFreeVolume(None)
+    admission._geometry_digest = None
+    assert pair_boundary_continuations((boundary,),originals,good,admission) == (boundary,)
+    assert originals[0].slot_id == 'interior'
+
+
+def test_continuation_cancellation_never_manufactures_targets():
+    from luggage_planning.joint_operation.placement_frontier import pair_boundary_continuations
+    _, admission = fixture(resolution=.02)
+    originals = (slot('interior',(.34,0.,.59)),)
+    boundary = bound_frontier(originals,geometry(),admission).new_placements[0]
+    assert pair_boundary_continuations((boundary,),originals,geometry(),admission,
+                                       stop_requested=lambda: True) == ()
+
+
+def test_continuation_skips_nearest_unknown_volume_for_next_admitted_original():
+    from luggage_planning.joint_operation.placement_frontier import pair_boundary_continuations
+    surface, admission = fixture(resolution=.02)
+    bound = geometry()
+    low, high = eroded_xy_bounds(surface['geometry_descriptor'],bound,0.,.59,.04,
+                                 nominal_hull_margin_m=.02)
+    boundary = slot('boundary',(high[0],-.11,.59))
+    nearest = slot('unknown-nearest',(.34,-.05,.59))
+    farther = slot('known-next',(.34,-.2,.59))
+    evidence = dict(admission._volume_evidence)
+    states = np.asarray(evidence['states']).reshape(evidence['nz'],evidence['ny'],evidence['nx'])
+    states[:,evidence['ny']//2:,:] = 0
+    evidence['states'] = states.ravel().tolist()
+    admission._volume_evidence = evidence
+    admission.volume = KnownFreeVolume(evidence)
+    assert admission.check(bound,boundary.container_from_box)['accepted']
+    assert not admission.check(bound,nearest.container_from_box)['accepted']
+    assert pair_boundary_continuations((boundary,),(nearest,farther),bound,admission) == (boundary,farther)
