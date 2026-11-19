@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "scope": "FRONTIER generation3 / R2 only; no integration/live claim",
+  "plan_revision": "9fd6fa0bca571cf2f02cc2eee5edcbde3ebab7c4",
+  "commits": [
+    "93e0fe8b98390b6ce13974179c44a778ce94e448",
+    "475d8377b4fbeaf9fd213042c7beca59277affa2"
+  ],
+  "tests": "69 passed in 0.88s",
+  "test_output": "pytest_seen.txt",
+  "benchmark": {
+    "path": "attempt01/summary.json",
+    "tested_core_revision": "93e0fe8b",
+    "first128_parity": true,
+    "repeats": 3,
+    "reference_transform_constructions": 51238,
+    "changed_transform_constructions": 129,
+    "median_ratio": 0.3716134322777336,
+    "median_reference_s": 0.5470271846279502,
+    "median_changed_s": 0.20328264962881804,
+    "qualification": "Same128 admitted/refused checks; recorder disabled in both timed arms; no whole-pipeline attribution"
+  },
+  "no_build_install_native_sim": true,
+  "worktree_status_sha256": "dcfc56ffe702d088c1aec6128e2d4c84fe9075ecacf4a03bcf691f9759438ae0"
+}

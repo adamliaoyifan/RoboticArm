@@ -4,60 +4,66 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: INTEGRATION
 - base_revision: 163db8e8
 - started_at: 2026-11-19T12:04:17+08:00
-- completed_at: pending
+- completed_at: 2026-11-19T14:30:27+08:00
 - generation: 1
 - plan_revision: 7ae8f6a51619b4027149c0b85188592ef1fdf284
 
 ## Summary
 
-Integrated measured bound geometry admission before private scenes, actual-envelope
-frontier/interior continuation, request-local contact caching, resumable80/20
-floor/upper scheduling and separate position/pose/branch accounting. Existing
-safety parameters and global preparation/native caps remain unchanged. Admission
-replay inputs now persist through the production node. Evaluation is pending;
-this note does not claim product success or capacity improvement.
+Implemented O1–O6 and ran independent read-only G1 once. Engineering checks pass;
+G1 product acceptance fails0/4 (original3=2, seeds0/1/2=2/0/1 completed boxes).
+Measured repair then fixes repeated scene association, eager/discarded frontier
+prefix and nested contact starvation. New artifact passes engineering; current
+product efficacy/capacity remain not_evaluated. Integration outcome is blocked
+on unmet product gates and an explicit next-generation scored-budget decision.
 
 ## Requirement
 
-Implement the approved O1–O6 plan, preserve current safety and total preparation
-budget, and report fresh original/mixed-case outcomes after independent read-only
-evaluation. Integration remains active until its required evidence is consolidated.
+Execute approved7ae8f6a5 without changing physical safety or using future cargo;
+freeze evidence, obtain independent evaluation, diagnose failures, preserve
+no-retry budget, and consolidate results. Repair scope follows9fd6fa0b.
 
 ## Changed
 
-Native endpoint/alignment/carry calls receive the current search slice deadline;
-certification retains its original global reserve. A candidate admitted at slice
-expiration stays pending for continuation instead of being lost to deduplication.
-Installation checks include all six new runtime modules. README, placement
-architecture, height consumer map and regression-closure skill describe the
-implemented boundaries. Existing unrelated dirty work is preserved.
+Geometry admission precedes scene construction; request-owned contact and binding
+contexts, lazy resumable frontier, actual-geometry boundary/interior pairing,
+80/20 floor/upper scheduling, exact replay evidence, candidate/branch accounting
+and full timing ledger. Current correctionbfd0007d preserves pair/contact work
+through the outer scheduler. Architecture and existing regression-closure skill
+carry behavioral counterexamples. Unrelated dirty work remains untouched.
 
 ## Verification
 
-- 1,046 offline parent tests and153 subtests pass; exact collected/executed parent
-  IDs match after correcting the reporting script's class-path normalization.
-- Native generated preparation RPC passes through actual native backends using
-  the explicitly synthetic full-pose fixture; not S20 deployment qualification.
-- Recorded1425-object scene plus a labelled synthetic refusal fixture: three
-  alternating timing pairs, median1.562861s archived scene-first vs0.115816s
-  geometry-first; identical decision, refused scene constructions1→0. No claim
-  that this microbenchmark reproduces complete historical requests.
-- Production builds01/02 pass. Final frozen parity/rehearsal/evaluation follow.
+- G1 artifactd8f60324:1,057 parents+153 subtests; build15/install279;
+  independent campaign original3 2/3, mixedfirst3 2/3,0/3,1/3, allcompletecaptures.
+  Final7,439-file audit drift0; evaluator StopAck received; no G1 retry/rescore.
+- Repairedbfd0007d actual bytes:1,083 collected=executed parents+153 subtests,
+  0fail/error/skip;15-package build no concurrentchanges;279/279 install parity.
+- Exact component inputs,3alternatingpairs: binding decode8→1/medianratio.139;
+  frontier first128 identical/constructions51,238→129/medianratio.372.
+- Same production preparation/planner opportunity counterexample fails on G1,
+  passes repair with unchanged cap8. Phase handoff and cap2 pair preserved.
+- Measured S20 accepted-contact deep branch certifies six legs15.132s,
+  complete native CDR audit/clean children. This is not full prepare/execution.
+- One unscored startup43.905s passes; final protectedfiles7,442/drift0.
 
 ## Result
 
-Implementation and stated offline checks pass at `346cf676`. Overall integration
-and product gates are pending; no completion timestamp has been asserted.
+Blocked for overall product acceptance, despite passing engineering repairs.
+G1 product result remains FAIL; new artifact product gate, fullpipeline speedup,
+capacity and incomplete historical full-request ablation are not_evaluated.
+No runnable generation2 evaluator dispatched; its complete proposal is ready.
 
 ## Pointers
 
 - `docs/plans/PACKING_SEARCH_OPTIMIZATION_20261119.md`
-- `docs/agents/discuss/2026-11-19_1203_packing-search-integration.md`
-- `docs/status/evidence/packing_search_optimization/20261119/offline02/identity_summary.json`
-- `docs/status/evidence/packing_search_optimization/20261119/O2/early_admission_benchmark.json`
-- `docs/status/evidence/packing_search_optimization/20261119/native01/`
+- `docs/plans/PACKING_SEARCH_REPAIR_20261119.md`
+- `docs/plans/PACKING_SEARCH_EVALUATION_G2_PROPOSAL_20261119.md`
+- `docs/status/evidence/packing_search_optimization/20261119/REPORT.md`
+- `docs/status/evidence/packing_search_optimization/20261119/repair_g2/REPORT.md`
+- `docs/status/evidence/packing_search_optimization/20261119/repair_g2/summary.json`

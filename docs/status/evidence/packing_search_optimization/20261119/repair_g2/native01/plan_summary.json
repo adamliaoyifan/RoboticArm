@@ -1,0 +1,18 @@
+{
+  "candidate_id": "c055_032_f1_h1:archived-contact",
+  "certificate_id": "dcf365a6a08c44800856689cf5e2f247675aea48a3d04d44aa64ccab5d375914",
+  "plan_digest": "aca53eb3885542049af442e1189a269bf384b3e2a8d89234e4485963d947d536",
+  "settled": {
+    "translation": [
+      0.5149999999999999,
+      -0.09499999999999997,
+      0.6387333900993991
+    ],
+    "quaternion_xyzw": [
+      0.0,
+      0.0,
+      0.7071067811865477,
+      -0.7071067811865475
+    ]
+  }
+}
