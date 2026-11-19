@@ -8,6 +8,7 @@ import argparse
 import hashlib
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -80,8 +81,13 @@ def freeze_pickup_recovery_config(source, folder):
         total_recovery_budget_s=settings.total_recovery_budget_s)
 
 
-def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None, box_count=1):
+def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None,
+                     box_count=1, driver_timeout_s=None):
     # Diagnostic action budgets, not a production latency requirement.
+    if driver_timeout_s is not None:
+        if not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0:
+            raise ValueError("FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED")
+        if start:return driver_timeout_s
     recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
                 recovery_receipt['max_extra_view_motions'] > 0 else 0.)
     return (3 if three_box else box_count)*(900.+650.*prepick_replans+recovery) if start else 180.
@@ -237,6 +243,8 @@ def main():
     parser.add_argument('--start',action='store_true')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
+    parser.add_argument('--driver-timeout-s',type=float,
+        help='Explicit campaign driver wall allowance; leaves per-request and readiness budgets unchanged')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
@@ -257,6 +265,10 @@ def main():
     if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
     if args.three_box and args.box_count!=1:parser.error('--three-box sets its own count')
     if args.box_count>1 and not args.start:parser.error('--box-count requires --start')
+    if args.driver_timeout_s is not None:
+        if not args.start:parser.error('--driver-timeout-s requires --start')
+        try:client_timeout_s(start=True,driver_timeout_s=args.driver_timeout_s)
+        except ValueError as error:parser.error(str(error))
     try:
         validate_fixture_options(enabled=args.depth_dropout_fixture is not None,
             start=args.start, capture_suction_inputs=args.capture_suction_inputs)
@@ -412,9 +424,12 @@ def main():
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
-                        deadline=time.monotonic()+client_timeout_s(start=start,
+                        row['wall_budget_s']=client_timeout_s(start=start,
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
-                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
+                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count,
+                            driver_timeout_s=args.driver_timeout_s)
+                        write()
+                        deadline=time.monotonic()+row['wall_budget_s']
                         if not start:deadline=min(deadline,startup_deadline)
                         from failure_window import FailureSnapshots
                         failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
@@ -453,7 +468,7 @@ def main():
                             '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC'],
                             '--duration-s',str(client_timeout_s(start=args.start,three_box=args.three_box,
                                 prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
-                                box_count=args.box_count)+60.)]
+                                box_count=args.box_count,driver_timeout_s=args.driver_timeout_s)+60.)]
                         manifest['physics_command']=physics_command;write()
                         with (folder/'physics.log').open('w') as physics_log:
                             physics=subprocess.Popen(physics_command,env=env,stdout=physics_log,

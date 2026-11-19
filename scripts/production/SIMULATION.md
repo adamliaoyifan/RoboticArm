@@ -23,6 +23,12 @@ Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
 only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
 are not this entry. Check installed hashes with `check_install.py`.
 
+For a campaign whose wall allowance is independent of its box cap, pass
+`--driver-timeout-s <seconds>` to `simulation.py --start`. The runner records the
+actual client allowance and gives the reference collector the same allowance plus
+its existing60s flush headroom. Readiness and per-box preparation budgets stay
+unchanged; omitting the option retains the existing count-scaled default.
+
 Select explicitly:
 
 ```bash

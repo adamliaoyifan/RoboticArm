@@ -133,3 +133,17 @@ def test_invalid_recovery_policy_never_freezes_an_implicit_production_default(ca
     folder=case_archive.directory/'run';folder.mkdir();case_archive.save('invalid_input',record)
     with pytest.raises((KeyError,TypeError,ValueError)):runner.freeze_pickup_recovery_config(source,folder)
     assert not (folder/'input_pickup_recovery.json').exists()
+
+
+def test_explicit_campaign_wall_allowance_does_not_scale_with_box_cap():
+    runner=module('simulation')
+    assert runner.client_timeout_s(start=True,box_count=10,driver_timeout_s=27000.)==27000.
+    assert runner.client_timeout_s(start=True,box_count=3,driver_timeout_s=27000.)==27000.
+    assert runner.client_timeout_s(start=False,driver_timeout_s=27000.)==180.
+    assert runner.client_timeout_s(start=True,box_count=10)==9000.
+
+
+@pytest.mark.parametrize('value',[0.,-1.,float('inf'),float('nan')])
+def test_campaign_wall_allowance_requires_finite_positive_value(value):
+    with pytest.raises(ValueError,match='FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED'):
+        module('simulation').client_timeout_s(start=True,driver_timeout_s=value)
