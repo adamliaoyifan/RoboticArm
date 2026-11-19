@@ -1,0 +1,28 @@
+{
+  "status": "engineering_pass_acceptance_pending",
+  "artifact_revision": "a8dccff710644a38f7387839914190b1696d58f0",
+  "build_pass": true,
+  "build_elapsed_s": 10.07655122783035,
+  "build_concurrent_changes": [],
+  "install_checks": 282,
+  "install_pass": true,
+  "offline_parents": 1214,
+  "offline_subtests": 153,
+  "offline_identity_complete": true,
+  "native_cases": 8,
+  "native_scope": "synthetic ROS/generated prepare and native kinematics/planning/certification; no Gazebo",
+  "scored_runs_started": 0,
+  "historical_original3": "FAIL 0/3 unchanged",
+  "remaining": "Claude read-only original3 then mixed prefixes per new frozen contract",
+  "preserved_failures": [
+    "baseline",
+    "check01",
+    "check02",
+    "incumbent01",
+    "check04",
+    "install01.json",
+    "final_focus",
+    "offline_final",
+    "offline_verified"
+  ]
+}
