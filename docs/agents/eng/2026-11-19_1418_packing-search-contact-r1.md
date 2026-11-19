@@ -4,12 +4,12 @@
 - agent: codex-contact
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: CONTACT
 - base_revision: 9fd6fa0bca571cf2f02cc2eee5edcbde3ebab7c4
 - started_at: 2026-11-19T14:10:35+08:00
-- completed_at: n/a
+- completed_at: 2026-11-19T14:21:43+08:00
 
 ## Summary
 
@@ -39,10 +39,15 @@ finite component acceptance gate, not a population reliability estimate.
 - Median standalone 1.016226 s; request context 0.140915 s; ratio 0.138665. Every baseline arm decoded eight times; every context arm decoded once. Whole-pipeline speedup is `not_evaluated`.
 - Initial test-fixture issues are preserved: untyped seed tuples (`tests_initial.txt`), followed by overly strict raw CDR byte comparison (`tests.txt`). Corrected to public `JointSeedHint` and the plan's semantic scene/ACM equality; compressed actual/reference CDR retained. No production defect was observed in these controls.
 
+- Closure `scripts/check_agent_contract.sh`: pass. Scoped diff check: pass. Global `git diff --check` retains pre-existing extra blank EOFs in `docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md:78` and `docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md:87`; unchanged by this task.
+
 ## Result
 
-Offline checks pass against the root's current implementation. Awaiting its
-committed product revision before closing the runnable task.
+Pass at `bfd0007d44c63d4b8534193106c858e6cb3dad13`. Independent validation is committed in
+`b9584c6b`; the passing revision contains the root-owned product implementation.
+CONTACT generation 2 closed with `scripts/agent_complete.sh`. No product changes
+or additional runs during closure. Component timing evidence remains scoped to
+the eight-bind workload; whole-pipeline speedup is `not_evaluated`.
 
 ## Pointers
 

@@ -1,6 +1,6 @@
 # 2026-11-19 -- packing-search-contact-r1
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex-contact
 - to_model: gpt-6
@@ -33,4 +33,13 @@ Root authorized higher-generation CONTACT continuation. Acceptance is PACKING_SE
 - claimed_generation: 2
 - claimed_plan_revision: 9fd6fa0b
 - claimed_dependencies: none
+
+## Result -- eng/codex-contact -- 2026-11-19 14:21 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-19T14:21:43+08:00
+- revision: bfd0007d44c63d4b8534193106c858e6cb3dad13
+- tests: 37 focused and affected tests passed; actual profile03 eight binds per arm in three alternating paired repetitions: equal outcomes, source immutable, decode counts8 versus1, median ratio0.138665
+- summary: R1 request-owned association validation accepted at committed implementation; component-only timing evidence, whole-pipeline speedup not_evaluated
+- evidence: docs/status/evidence/packing_search_optimization/20261119/repair_g2/binding/
 
