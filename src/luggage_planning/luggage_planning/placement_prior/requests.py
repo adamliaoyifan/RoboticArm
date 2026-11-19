@@ -65,25 +65,15 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
         release_gap_m=release_gap_m,obstacle_margin_xyz=obstacle_margin_xyz)
     accepted = []
     for index, target in enumerate(targets):
-        detail = dict(schema='selected_pose_admission_v1', target_index=index,
+        detail = dict(schema='selected_pose_admission_v2', target_index=index,
             center_container=list(target.translation),
             nominal_dimensions_wdh=list(box_wdh),
             quaternion_xyzw_container=list(target.quaternion_xyzw)) if on_verdict is not None else None
-        x,y,z,w = target.quaternion_xyzw
-        if abs(x) > 1e-8 or abs(y) > 1e-8:
-            reason = 'nonhorizontal_placement_target'
-        else:
-            try:
-                candidate = admission.candidate(target.translation, 2*math.atan2(z,w))
-                if detail is not None:
-                    detail.update(admission.explain(candidate))
-                    reason = detail['reason']
-                else:
-                    reason = admission(candidate)
-            except (ValueError, TypeError) as error:
-                reason = 'invalid_placement_target'
-                if detail is not None:
-                    detail['error_type'] = type(error).__name__
+        verdict = admission.pose_verdict(target.translation, target.quaternion_xyzw,
+                                         diagnostics=detail is not None)
+        reason = verdict['reason']
+        if detail is not None:
+            detail.update(verdict)
         accepted.append(reason is None)
         if detail is not None:
             detail.update(accepted=reason is None, reason=reason)

@@ -88,7 +88,18 @@ class OperationRuntimePorts:
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,
             start_tolerance_rad=self.start_tolerance,recorder=record)
         self.deadline, self.cancelled = 0., lambda:False
+        self._reset_goal_state()
+
+    def _reset_goal_state(self):
+        """Reset request data only after runtime admits exclusive new-goal ownership.
+
+        This never resets RPC transport, motion ownership or durable journals.
+        Unresolved prior sessions are refused by execute() before open().
+        """
         self.plan = self.message = self.observation = self.original_source = None
+        self.provider = self.attachment = self.detection = None
+        self.snapshot = self.refresh = self.released_target = None
+        self.backup_owned_objects = []
         self.geometry = self.last_map = self.validated = self._last_scene = None
         self.owned_payload = False
         self.released = False
@@ -106,6 +117,10 @@ class OperationRuntimePorts:
         return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0)
 
     def check_issued(self, plan):
+        # Native suffix revalidation keeps the issued plan; only map evidence
+        # changes. Never certify a different argument using our retained wire.
+        if self.plan is None or plan != self.plan:
+            return False
         result = self.rpc.call(self.check_client,self.check_type.Request(plan=self.message),
                                self.deadline,'check_prepared')
         return (result.current is True and map_source_from_message(result.map_source)==self.original_source
@@ -114,6 +129,7 @@ class OperationRuntimePorts:
     def open(self, goal, *, deadline, cancelled):
         from luggage_perception.ros_suction_domain import domain_from_message, require_matching_detection
         from luggage_perception.frozen_suction_service import binding_from_message
+        self._reset_goal_state()
         self.deadline,self.cancelled = deadline,cancelled
         self.rpc.cancelled = cancelled
         self.message = copy.deepcopy(goal.plan)
@@ -171,9 +187,6 @@ class OperationRuntimePorts:
         self.attachment = StationaryOperationAttachmentPort(self.provider,self.contacts,
             certificate_current=self.check_issued,now_ns=lambda:self.node.get_clock().now().nanoseconds,
             recorder=self.record)
-        self.geometry = self.last_map = self.validated = self._last_scene = None
-        self.owned_payload,self.released,self.finalized = False,False,False
-        self.backup_owned_objects = []
         if not self.observation_current():raise ValueError('ORIGINAL_OPERATION_OBSERVATION_REFUSED')
         self.capture()
         from luggage_planning.joint_operation.candidates import admit_pickup_association

@@ -166,12 +166,7 @@ def replay_record(record, snapshot):
             volume_verifier=KnownFreeVolume(snapshot['volume']), params=inputs['solver_params'],
             geometry=placement_geometry(geometry), release_gap_m=inputs['release_gap_m'],
             obstacle_margin_xyz=inputs['obstacle_margin_xyz'])
-        x,y,z,w = target.quaternion_xyzw
-        if abs(x)>1e-8 or abs(y)>1e-8:
-            actual = dict(accepted=False, reason='nonhorizontal_placement_target')
-        else:
-            import math
-            actual = gate.explain(gate.candidate(target.translation,2*math.atan2(z,w)))
+        actual = gate.pose_verdict(target.translation, target.quaternion_xyzw)
         parity = all(actual[key]==record['expected'][key] for key in ('accepted','reason'))
         return dict(status='pass' if parity else 'fail', parity=parity,
             accepted=actual['accepted'], reason=actual['reason'], missing=[])

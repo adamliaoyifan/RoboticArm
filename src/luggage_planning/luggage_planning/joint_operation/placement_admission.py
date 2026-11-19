@@ -1,6 +1,5 @@
 """Concrete grasp admission before native-search budgets, over a pinned map."""
 import json
-import math
 from dataclasses import asdict
 
 from luggage_packing.attachment_geometry_adapter import placement_geometry
@@ -42,12 +41,7 @@ class BoundPlacementAdmission:
                 volume_verifier=self.volume,geometry=placement_geometry(geometry),
                 release_gap_m=self.release_gap_m,obstacle_margin_xyz=self.margin)
             self._geometry_digest=geometry.digest()
-        x,y,z,w=target.quaternion_xyzw
-        if abs(x)>1e-8 or abs(y)>1e-8:
-            detail = dict(accepted=False,reason='nonhorizontal_placement_target',
-                geometry_digest=geometry.digest())
-        else:
-            detail = self._admission.explain(self._admission.candidate(target.translation,2*math.atan2(z,w)))
+        detail = self._admission.pose_verdict(target.translation, target.quaternion_xyzw)
         # Capture inputs even when an early hull/support check bypassed release.
         # Capture exceptions propagate; a successful admission is not proof that
         # its evidence was retained. No geometry is rebuilt from current defaults.

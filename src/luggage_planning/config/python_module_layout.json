@@ -72,6 +72,7 @@
     "luggage_planning.route_producer_factory": "luggage_planning.routing.factory",
     "luggage_planning.seed_chain": "luggage_planning.atlas.seed_chain",
     "luggage_planning.staging_candidates": "luggage_planning.routing.staging_candidates",
-    "luggage_planning.target_ladder": "luggage_planning.routing.target_ladder"
+    "luggage_planning.target_ladder": "luggage_planning.routing.target_ladder",
+    "luggage_gazebo.typed_driver_adapter": "luggage_planning.deploy.typed_driver_adapter"
   }
 }

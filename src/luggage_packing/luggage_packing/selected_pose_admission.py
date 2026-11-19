@@ -43,6 +43,29 @@ class SelectedPoseAdmission:
         return dict(center_container=center, size=self.size, footprint=footprint,
                     heading_theta=yaw, box_yaw=yaw, detail={})
 
+    def pose_verdict(self, center, quaternion_xyzw, *, diagnostics=True):
+        """Decode a container pose, then run the shared predicate.
+
+        Only malformed pose input becomes a refusal. Predicate and evidence
+        failures propagate; they must not masquerade as geometric rejection.
+        Keep quaternion tilt tolerance separate from candidate's yaw tolerance.
+        """
+        try:
+            x, y, z, w = map(float, quaternion_xyzw)
+            if not all(map(math.isfinite, (x, y, z, w))):
+                raise ValueError('finite quaternion required')
+            if abs(x) > 1e-8 or abs(y) > 1e-8:
+                return dict(schema='selected_pose_admission_v2', accepted=False,
+                            reason='nonhorizontal_placement_target')
+            candidate = self.candidate(center, 2*math.atan2(z, w))
+        except (ValueError, TypeError) as error:
+            return dict(schema='selected_pose_admission_v2', accepted=False,
+                        reason='invalid_placement_target', error_type=type(error).__name__)
+        if diagnostics:
+            return self.explain(candidate)
+        reason = self(candidate)
+        return dict(schema='selected_pose_admission_v2', accepted=reason is None, reason=reason)
+
     def __call__(self, candidate):
         return self._check(candidate)
 

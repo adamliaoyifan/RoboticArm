@@ -280,3 +280,13 @@ proposals remain plan inputs; the executor receives joint paths only.
 `enable_legacy_interfaces` defaults false on service/action providers. A legacy
 fixture must select compatibility explicitly; packing motion ownership and
 legacy behavioural endpoints cannot be combined. G remains frozen.
+
+### Runtime goal and pose-admission boundaries
+
+Runtime admits exclusive ownership before opening a new goal. Opening resets
+request-local state, never unresolved RPCs, physical ownership or the durable
+journal. Certificate checks bind their argument to the retained issued plan;
+native suffix revalidation changes map evidence while retaining that plan.
+`SelectedPoseAdmission.pose_verdict` is shared by standalone, bound and replay
+consumers: malformed pose input is a refusal; predicate/storage failures remain
+errors. Quaternion tilt and directed-yaw tolerances retain distinct meanings.

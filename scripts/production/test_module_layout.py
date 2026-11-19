@@ -58,3 +58,20 @@ def test_invalid_module_path_refuses_before_filesystem_mutation(layout):
     with pytest.raises(ValueError):
         load_layout(root)
     assert (install/'old_route.py').exists()
+
+
+def test_cross_package_shim_cleanup_preserves_shared_destination(layout):
+    root, _, planning, config = layout
+    record = json.loads((config/'python_module_layout.json').read_text())
+    record['modules']['luggage_gazebo.old_shim'] = 'luggage_planning.routing.producer'
+    (config/'python_module_layout.json').write_text(json.dumps(record))
+    gazebo = root/'install/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo'
+    gazebo.mkdir(parents=True)
+    (gazebo/'old_shim.py').write_text('from luggage_planning.routing.producer import *')
+    (gazebo/'__pycache__').mkdir()
+    (gazebo/'__pycache__/old_shim.cpython-310.pyc').write_bytes(b'old')
+    prune_relocated_modules(root,root/'install')
+    assert not (gazebo/'old_shim.py').exists()
+    assert not list((gazebo/'__pycache__').iterdir())
+    assert (planning/'routing/producer.py').is_file()
+    assert prune_relocated_modules(root,root/'install') == []
