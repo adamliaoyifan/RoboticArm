@@ -167,7 +167,7 @@ class TestMirroredDeployZoneClassification(unittest.TestCase):
             load_scene_tf_config)
         scene_path = os.path.join(
             _SCRIPTS, "..", "..", "luggage_description", "config",
-            "scene_tf_deploy.yaml")
+            "scene_tf_deploy_update.yaml")
         cls.scene = load_scene_tf_config(scene_path)
 
     def zone(self, suction):

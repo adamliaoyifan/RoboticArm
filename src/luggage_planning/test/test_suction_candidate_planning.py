@@ -493,12 +493,12 @@ class TestMessageAdapters(unittest.TestCase):
                 MotionSegment,
                 SuctionCandidate,
             )
-            from luggage_msgs.srv import BuildMotionSequence
+            from luggage_msgs.srv import BuildMotionSequenceV2
         except ImportError:
             self.skipTest("luggage_msgs not built")
         self.DetectedLuggage = DetectedLuggage
         self.MotionSegmentMsg = MotionSegment
-        self.BuildMotionSequence = BuildMotionSequence
+        self.BuildMotionSequenceV2 = BuildMotionSequenceV2
         self.SuctionCandidate = SuctionCandidate
         from luggage_planning.adapters import ros_message_adapters as adapters
         self.adapters = adapters
@@ -565,9 +565,19 @@ class TestMessageAdapters(unittest.TestCase):
         legacy = self.adapters.segment_from_msg(self.MotionSegmentMsg())
         self.assertEqual(legacy.required_cartesian_fraction, 0.0)
 
-    def test_build_request_carries_candidate_id_default_empty(self):
-        request = self.BuildMotionSequence.Request()
-        self.assertEqual(request.suction_candidate_id, "")
+    def test_pick_build_v2_preserves_measured_candidate_selection(self):
+        from rclpy.serialization import deserialize_message, serialize_message
+
+        detected, candidate = self._detected()
+        request = self.BuildMotionSequenceV2.Request(
+            phase="pick", request_id="pick-box-1", scene_revision="measured-scene",
+            pick=detected, suction_candidate_id=candidate.candidate_id, budget_s=30.0)
+        restored = deserialize_message(serialize_message(request), type(request))
+        self.assertEqual(restored, request)
+        self.assertEqual(restored.phase, "pick")
+        self.assertEqual(restored.suction_candidate_id, "C001_001")
+        self.assertEqual(restored.pick.suction_candidates[0], candidate)
+        self.assertEqual(restored.pick.header, detected.header)
 
 
 class TestWiring(unittest.TestCase):
@@ -601,7 +611,7 @@ class TestWiring(unittest.TestCase):
         self.assertIn("probe_motion_segment", source)
         self.assertIn("probe_segment", source)
 
-    def test_waypoint_node_refuses_candidate_requests(self):
+    def test_build_refuses_retired_place_phase(self):
         from luggage_msgs.srv import BuildMotionSequenceV2
         from luggage_planning.place.place_service import handle_build_v2
         request = BuildMotionSequenceV2.Request(phase='place')

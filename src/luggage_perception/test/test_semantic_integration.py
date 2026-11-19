@@ -16,7 +16,7 @@ import numpy as np
 
 from luggage_perception.luggage_box_estimator import estimate_box, match_catalog  # noqa: E402
 
-# Scene parameters matching scene_tf.yaml.example.
+# Scene parameters matching scene_tf_deploy_update.yaml.
 PLATFORM_Z = 0.86
 PICKUP_SOURCE_XY = (-1.0, 0.0)
 

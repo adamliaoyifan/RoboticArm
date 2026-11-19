@@ -14,8 +14,10 @@ luggage_msgs/PoseContractV2 grasp
 bool success
 string message
 luggage_msgs/BoundaryDiagnosticV2 diagnostic
-# Successful enable returns the exact admitted measured attachment. A planned
-# prior grasp is not an attachment observation. Disable/failure leaves false.
+# Successful physical enable re-reads TCP after seal and returns its own stamp.
+# success=true with has_measured_attachment=false means a sealed load whose
+# postseal measurement failed: hold payload, refuse carry, never auto-detach.
+# A planned prior grasp is not an attachment observation. Disable leaves false.
 bool has_measured_attachment
 luggage_msgs/PoseContractV2 measured_grasp
 float64[3] attached_box_wdh

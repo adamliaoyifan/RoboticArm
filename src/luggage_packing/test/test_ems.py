@@ -106,7 +106,7 @@ class TestEMSHullClip(unittest.TestCase):
     def test_empty_scene_example_matches_checked_in_volume(self):
         desc_root = os.path.join(
             os.path.dirname(PKG_ROOT), "luggage_description")
-        path = os.path.join(desc_root, "config", "scene_tf.yaml.example")
+        path = os.path.join(desc_root, "config", "scene_tf_deploy_update.yaml")
         with open(path, "r", encoding="utf-8") as handle:
             hull = descriptor_from_scene_config(yaml.safe_load(handle))
         inner = (hull.length, hull.width, hull.height)

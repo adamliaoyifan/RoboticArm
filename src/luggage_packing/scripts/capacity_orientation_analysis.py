@@ -23,7 +23,7 @@ Production parity is the point: solve_placement + make_atlas_annotate +
 placement_constraint_verdict are wired exactly like placement_planner_node
 (floor 0.53 container-frame into the hook while the surface map stays
 floor-relative; floor-prior surface map; validator closure). The scene
-config is scene_tf.yaml.example because its md5 matches the atlas meta
+config is scene_tf_deploy_update.yaml (site cell)
 scene_tf_hash (the non-example file differs only in comments but hashes
 differently).
 
@@ -92,7 +92,7 @@ from packing_sequences import (  # noqa: E402
 )
 
 DEFAULT_SCENE_CONFIG = os.path.join(
-    _REPO, "src", "luggage_description", "config", "scene_tf.yaml.example")
+    _REPO, "src", "luggage_description", "config", "scene_tf_deploy_update.yaml")
 DEFAULT_ATLAS_CONFIG = os.path.join(
     _REPO, "src", "luggage_planning", "config", "atlas_runtime.yaml")
 

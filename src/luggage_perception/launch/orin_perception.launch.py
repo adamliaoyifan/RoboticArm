@@ -149,10 +149,8 @@ def generate_launch_description():
     repo = _repo_root()
     perc_share = get_package_share_directory("luggage_perception")
     desc_share = get_package_share_directory("luggage_description")
-    default_scene = os.path.join(desc_share, "config", "scene_tf.yaml")
-    if not os.path.isfile(default_scene):
-        default_scene = os.path.join(
-            desc_share, "config", "scene_tf.yaml.example")
+    default_scene = os.path.join(
+        desc_share, "config", "scene_tf_deploy_update.yaml")
     orin_pp = os.path.join(perc_share, "config", "preprocessor_d555_orin.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
     base_pp = os.path.join(perc_share, "config", "sensor_preprocessor.yaml")

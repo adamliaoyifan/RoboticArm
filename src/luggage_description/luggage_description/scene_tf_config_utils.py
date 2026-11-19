@@ -18,7 +18,7 @@ from luggage_description.container_geometry import (
 
 
 def default_scene_tf_config_path():
-    return description_config_path("scene_tf.yaml.example")
+    return description_config_path("scene_tf_deploy_update.yaml")
 
 
 def load_scene_tf_config(path=None):

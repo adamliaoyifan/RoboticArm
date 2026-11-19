@@ -13,7 +13,8 @@ Design notes:
   - BinPackerStrategy replicates bin_packer_node geometry (DBLF first-feasible)
     in floor-relative packing coordinates; atlas queries are converted to
     container_link contact-frame Z using metadata ``floor_z``.
-  - B0 models the *current* system: bin_packer returns ONE first-geometry
+  - B0 models the pre-refactor system (bin_packer, deleted in the 2026-11
+    call-route retirement): it returned ONE first-geometry
     candidate; if the atlas says it is not reachable the box is lost (no
     no-good retry loop -- that is P3). ``retry=True`` switches to reachable-set
     DBLF (try next candidate) for comparison.

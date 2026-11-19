@@ -1171,9 +1171,10 @@ def _launch_setup(context):
             }, atlas_params, operation_runtime],
             condition=IfCondition(_bool_text(cfg["use_motion"])),
         ),
-        # SelectPlacePath provider (production path). The motion_occ driver
-        # still selects in-process; this node runs alongside so the service
-        # surface boots with the stack and stays covered by the smokes.
+        # SelectPlacePathV2 provider for the legacy_segments route only; the
+        # joint_operation profile does not start it (see the condition below).
+        # The motion_occ eval driver consumes this service — in-process
+        # selection was deleted.
         Node(
             package="luggage_planning",
             executable="trajectory_selector_node.py",

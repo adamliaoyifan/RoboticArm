@@ -16,7 +16,7 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config  # no
 
 
 def _example_scene_path():
-    return os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
+    return os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
 
 
 class TestSceneMeshUtils(unittest.TestCase):

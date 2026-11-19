@@ -1,0 +1,107 @@
+{
+  "base_revision": "cb3513fd8e810dbc5d20a03b1b2e6148841acae5",
+  "files": [
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/container_inspector_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/container_inspector_node.py.txt",
+      "sha256": "0b36287ff892517733a072d5c05c17c93f650e44e5584524e0e401741e0cf1c2",
+      "bytes": 12915
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/container_opening_estimator_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/container_opening_estimator_node.py.txt",
+      "sha256": "60b4e84c7900dc0a24549e9179cc8cc78aa0b898627abf6b6746f61d2db62d42",
+      "bytes": 13929
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/continuous_size_matrix.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/continuous_size_matrix.py.txt",
+      "sha256": "3f8f37bb89891d4358c2da74ceec5ed56288b5d0b4ce8b359cbbdaa99b0faf9f",
+      "bytes": 8351
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/detect_overlay_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/detect_overlay_node.py.txt",
+      "sha256": "2fb286aaadde23cb16a13517d91358ae460391a1e74d7f51e652b720e2ed5003",
+      "bytes": 13677
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/luggage_detector_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/luggage_detector_node.py.txt",
+      "sha256": "ddaea8bce54b46321de130d625b1e6b23e49d4524e4fd13bfbef0f851c792eba",
+      "bytes": 15507
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/motion_gated_pointcloud_relay_node.py.txt",
+      "sha256": "67053d8287981e03399e7efbce36e40cd513fa16bb9006ee217a5eed05534a66",
+      "bytes": 8531
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/pickup_box_pointcloud_filter_node.py.txt",
+      "sha256": "9623b7d743416031b01382425edbf523817ef3b68e9b2089e7f254fef000dc1f",
+      "bytes": 9386
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/pickup_detection_matrix.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/pickup_detection_matrix.py.txt",
+      "sha256": "b992526885a88b4aa313781b8f35a51cf2d89013ff1bd5a661aa9156d7d6a2f5",
+      "bytes": 4572
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/placed_pose_verifier_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/placed_pose_verifier_node.py.txt",
+      "sha256": "7393f04f72e60d32c6775e7f41166aa242fe9fe2b73c989222728f327359b149",
+      "bytes": 11393
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/semantic_point_filter_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/semantic_point_filter_node.py.txt",
+      "sha256": "3cbc3a6c6f2d8c57a9e88ad03d603f5c0ecda01b43af34d1a56cefc5b8703d00",
+      "bytes": 12439
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/semantic_segmenter_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/semantic_segmenter_node.py.txt",
+      "sha256": "dee6cb2c65fa5eb88d4983c9dc57df7b0607c7cef332dcd8c18bbfdf3a58001d",
+      "bytes": 10897
+    },
+    {
+      "original_path": "src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_perception/scripts/ros1_reference/world_scene_mapper_node.py.txt",
+      "sha256": "b22c0cbc5d5b195929fa85a06c1fb3ba0941d9c382ef776a4b0c842b87449a52",
+      "bytes": 23370
+    },
+    {
+      "original_path": "src/luggage_packing/scripts/ros1_reference/placement_planner_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_packing/scripts/ros1_reference/placement_planner_node.py.txt",
+      "sha256": "bac6c981ac6d5e26c17be5bfd668983adf863ad6b500f85260eaa3d51b0c1ba4",
+      "bytes": 25229
+    },
+    {
+      "original_path": "src/luggage_packing/scripts/bin_packer_node.py",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_packing/scripts/bin_packer_node.py.txt",
+      "sha256": "650c2b10332c59225d4c54cbad920b627fea15217986d8750093b80ce43a4488",
+      "bytes": 14145
+    },
+    {
+      "original_path": "src/luggage_msgs/srv/InspectContainer.srv",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_msgs/srv/InspectContainer.srv",
+      "sha256": "b31689fe13adf2cc20d7a24b2e40f06ee5ea0405ddb6db59e5d1b9d424e67683",
+      "bytes": 165
+    },
+    {
+      "original_path": "src/luggage_msgs/srv/VerifyPlacedBox.srv",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_msgs/srv/VerifyPlacedBox.srv",
+      "sha256": "05b10f6f6f4f80aefe0b56a846e7e0183ce1b52f5a3872ac7cd13e1ac384a38b",
+      "bytes": 483
+    },
+    {
+      "original_path": "src/luggage_msgs/srv/GetNextSlot.srv",
+      "archive_path": "docs/archive/code/ros1_reference_20261116/src/luggage_msgs/srv/GetNextSlot.srv",
+      "sha256": "120dbe3833adf4e432f2648d7e7ba4c081197244397846a25b190a0510e48d4b",
+      "bytes": 64
+    }
+  ]
+}

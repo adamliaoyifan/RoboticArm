@@ -32,9 +32,11 @@ from luggage_gazebo.place_metrics import PlaceTrial  # noqa: E402
 
 _SCENE = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "..", "..", "luggage_description", "config", "scene_tf_deploy.yaml"))
+    "..", "..", "luggage_description", "config", "scene_tf_deploy_update.yaml"))
 # Slot 656 from g2 run15b: accepted inside the deploy inner box.
-_BASE = (0.5850054914376829, 1.5049977409687083, -0.20642825678177834)
+# Same container-anchored slot as run15b, re-expressed in the update
+# cell base frame (robot at [-0.441, 0.6] yaw pi; 2026-11-11).
+_BASE = (0.0149883118612603, -1.0640000550337443, -0.2064282567817783)
 _WORLD = (-1.5049998898037118, 0.5849999632683536, 0.6535717432182216)
 
 

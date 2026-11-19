@@ -141,7 +141,7 @@ class TestLyingSpawnPose(unittest.TestCase):
 
     def test_scene_tf_platform_is_flat_identity(self):
         scene = load_scene_tf_config(
-            os.path.join(PKG_ROOT, "config", "scene_tf.yaml"))
+            os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml"))
         src_xyz, src_rpy = pickup_source_in_world(scene)
         top_xyz, _ = pickup_platform_top_in_world(scene)
         self.assertAlmostEqual(src_xyz[2], top_xyz[2], places=6)

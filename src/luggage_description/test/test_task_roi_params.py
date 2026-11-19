@@ -16,7 +16,7 @@ from luggage_description.scene_tf_config_utils import (
 )
 
 CONFIG = os.path.abspath(os.path.join(
-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
+    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
 
 
 def _derive(scene_config):

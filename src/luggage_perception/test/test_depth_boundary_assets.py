@@ -8,7 +8,7 @@ from luggage_description.stl_geometry import stl_arrays_from_bytes
 from luggage_perception.depth_boundary_assets import load_boundary_assets
 
 ROOT=Path(__file__).resolve().parents[2]
-SCENE=ROOT/'luggage_description/config/scene_tf.yaml.example'
+SCENE=ROOT/'luggage_description/config/scene_tf_deploy_update.yaml'
 MESH=ROOT/'luggage_gazebo/models/airport_container_real/meshes/container_collision.stl'
 
 

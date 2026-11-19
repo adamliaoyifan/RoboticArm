@@ -5,7 +5,7 @@ Covers the plan's required focused tests: fixture construction, perfect
 descriptor isolation, no-pick/no-detect guard logic, commit
 ordering/idempotency, occupancy diff scoring, P3/P4 failure classification,
 and dump completeness. Pure Python; the container hull matches the
-calibrated ``scene_tf.yaml.example`` container section.
+calibrated ``scene_tf_deploy_update.yaml`` container section.
 """
 
 from __future__ import division

@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """PlanMotion action server + GoToRobotPose (ROS 2 Humble port).
 
+With ``enable_joint_operation:=true`` this node instead hosts
+``JointOperationRuntime`` (the ``/joint_operation/execute`` action server,
+joint_operation/runtime.py) — the joint-operation v2 production route.
+The PlanMotion/GoToRobotPose/probe servers below exist only under
+``enable_legacy_interfaces:=true`` (legacy_segments/eval boots); the two
+modes are mutually exclusive.
+
 One segment per PlanMotion goal; the eval driver loops the four pick
 segments itself. Feedback walks planning -> executing -> settling
 (``settle_criterion.SettleTracker`` on /joint_states) so the caller can

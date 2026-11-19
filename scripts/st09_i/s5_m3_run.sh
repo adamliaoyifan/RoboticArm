@@ -45,7 +45,7 @@ log() { echo "{\"stage\": \"$1\", \"ts\": \"$(date -Is)\"$2}" >> "$OUT/lifecycle
 unset COLCON_PREFIX_PATH AMENT_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONPATH || true
 set +u
 source /opt/ros/humble/setup.bash
-source "$WS/install-st09/setup.bash"
+source "$WS/install-mo/setup.bash"
 set -u
 # NO src-tree PYTHONPATH: the whole session (stack AND driver) must
 # resolve from the install overlay — a src-resolved module reports
@@ -90,10 +90,10 @@ mkdir -p "$OUT"
 pydeps_dists=$(python3 -c "import json;print(len(json.load(open('$M3_PYDEPS/DEPLOYED.json'))['distributions']))")
 log semantic_assets ", \"vendor\": \"$M3_CLIP_VENDOR\", \"vendor_tree_sha256\": \"$vendor_sha\", \"weights\": \"$M3_YOLO_WEIGHTS\", \"weights_sha256\": \"$weights_sha\", \"pydeps\": \"$M3_PYDEPS\", \"pydeps_dists\": $pydeps_dists"
 export M3_REPO="$WS"
-export M3_SCENE_TF="$WS/install-st09/luggage_description/share/luggage_description/config/scene_tf_deploy.yaml"
-export M3_ATLAS_DIR="$WS/src/luggage_planning/data/reachability_atlas_deploy_sim"
-export ATLAS_RUNTIME_CONFIG="$WS/install-st09/luggage_planning/share/luggage_planning/config/atlas_runtime_deploy_sim.yaml"
-POSES="$WS/install-st09/luggage_description/share/luggage_description/config/robot_poses.sim_deploy.yaml"
+export M3_SCENE_TF="$WS/install-mo/luggage_description/share/luggage_description/config/scene_tf_deploy_update.yaml"
+export M3_ATLAS_DIR="$WS/src/luggage_planning/data/reachability_atlas_deploy_update"
+export ATLAS_RUNTIME_CONFIG="$WS/install-mo/luggage_planning/share/luggage_planning/config/atlas_runtime_deploy_update.yaml"
+POSES="$WS/install-mo/luggage_description/share/luggage_description/config/robot_poses.sim_deploy_update.yaml"
 mkdir -p "$OUT"
 
 # -- exclusive slot ------------------------------------------------------
