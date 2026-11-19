@@ -24,5 +24,11 @@
     "final_focus",
     "offline_final",
     "offline_verified"
-  ]
+  ],
+  "frozen_files": 7443,
+  "frozen_missing": 0,
+  "frozen_drift": 0,
+  "evaluation_plan_revision": "9fb6c5bf4a9cf0579d60ba5eadffeaa2e1bc30d2",
+  "dispatch_thread": "docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md",
+  "dispatch_transport": "file mailbox; no fresh live Claude session"
 }
