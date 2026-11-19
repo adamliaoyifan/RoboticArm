@@ -186,3 +186,23 @@ def test_explicit_groups_flatten_without_changing_pair_identity():
     assert tuple(p for group in groups for p in group)==frontier.pair_boundary_continuations(new,old,box,admission)
     assert all(len(group) in (1,2) for group in groups)
     assert any(len(group)==2 and group[1] is old[0] for group in groups)
+
+
+def test_pairs_share_seen_across_windows_and_keep_next_untried_interior():
+    surface,admission=fixture(resolution=.02)
+    box=geometry()
+    bounds=frontier.eroded_xy_bounds(surface['geometry_descriptor'],box,0.,.59,.04,
+                                    nominal_hull_margin_m=.02)
+    x=bounds[1][0]
+    boundaries=(slot('first-boundary',(x,0.,.59)),slot('next-boundary',(x,.01,.59)))
+    old=(slot('nearest',(.34,0.,.59)),slot('next-nearest',(.32,.01,.59)))
+    assert all(admission.check(box,p.container_from_box)['accepted'] for p in (*boundaries,*old))
+    seen=set()
+    first=frontier.pair_boundary_groups(boundaries[:1],old,box,admission,seen_poses=seen)
+    second=frontier.pair_boundary_groups(boundaries[1:],old,box,admission,seen_poses=seen)
+    assert first==((boundaries[0],old[0]),)
+    assert second==((boundaries[1],old[1]),)
+    assert frontier.pair_boundary_groups(boundaries,old,box,admission,seen_poses=seen)==()
+    assert seen=={p.container_from_box for p in (*boundaries,*old)}
+    # Default independent calls retain historical behavior, without this cursor.
+    assert frontier.pair_boundary_groups(boundaries[1:],old,box,admission)==((boundaries[1],old[0]),)

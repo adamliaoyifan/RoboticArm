@@ -427,7 +427,7 @@ def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranki
 
 
 def pair_boundary_groups(new_placements, old_placements, geometry, admission,
-                                *, ranking=None, stop_requested=None):
+                         *, ranking=None, stop_requested=None, seen_poses=None):
     """Offer a retained interior target immediately after each new boundary.
 
     Boundary tangency is legal to hull admission, while native mesh collision
@@ -450,7 +450,10 @@ def pair_boundary_groups(new_placements, old_placements, geometry, admission,
     margin = _resolved_hull_margin(_default_params(), resolution)
     old = tuple(old_placements)
     eligible_slices, verdicts = {}, {}
-    groups, seen = [], set()
+    # A caller may own this set across ranking windows of ONE exact geometry
+    # and pinned request. Sharing it across grasps would prune valid alternatives.
+    groups = []
+    seen = set() if seen_poses is None else seen_poses
     for boundary in new_placements:
         if stop_requested(): break
         pose = boundary.container_from_box
