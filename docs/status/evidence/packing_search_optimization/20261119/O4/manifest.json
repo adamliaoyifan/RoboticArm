@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-11-19T12:09:38.438064+08:00",
+  "revision": "7ae8f6a51619b4027149c0b85188592ef1fdf284",
+  "dirty_count": 122,
+  "source_hashes": {
+    "src/luggage_planning/luggage_planning/joint_operation/contact_search.py": "7f040ae2809b4b47048c0b20106c04869d8adfad4751df6bf03b64f7f27a64af",
+    "src/luggage_planning/luggage_planning/joint_operation/candidates.py": "479adbbeab44716d3ec135b61d3c4b94ff5c64b615f6da8faf0b36c7addb48cc",
+    "src/luggage_planning/test/test_joint_operation_contact_search.py": "8fbb98b633aa0a24aed964c2e0a153695154214d72197b3ea4978c0230f10b60"
+  },
+  "environment": "scripts/production/run.sh; explicit source packages and perception/planning test paths prepended to PYTHONPATH; /usr/bin/python3",
+  "fixture": "synthetic immutable observed domain; not historical reconstruction",
+  "profile": "offline ROS message imports only; no Gazebo or motion",
+  "tests_expected": 79,
+  "benchmark_repetitions": 3,
+  "benchmark_scans_per_arm": 8,
+  "capture_complete": true,
+  "replay_possible": true,
+  "teardown": "no processes started",
+  "scoring": "not live product scoring",
+  "initial_failure": "1 test failed and 78 passed: test attempted item assignment on model footprint tuple; corrected by assigning the model attribute; no production failure or pipeline input lost"
+}

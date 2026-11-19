@@ -1,0 +1,122 @@
+{
+  "workload": "synthetic directly observed 600x600 grid, identical target, 8 scans",
+  "paired_repetitions": 3,
+  "results": [
+    {
+      "repetition": 0,
+      "cached": false,
+      "elapsed_s": 0.4462138647213578,
+      "checked_centres": 32,
+      "cache_stats": null
+    },
+    {
+      "repetition": 0,
+      "cached": true,
+      "elapsed_s": 0.2929322514683008,
+      "checked_centres": 32,
+      "cache_stats": {
+        "grid_computations": 1,
+        "grid_hits": 0,
+        "projection_computations": 1,
+        "projection_hits": 31,
+        "predicate_computations": 4,
+        "predicate_hits": 28
+      }
+    },
+    {
+      "repetition": 1,
+      "cached": true,
+      "elapsed_s": 0.29104805272072554,
+      "checked_centres": 32,
+      "cache_stats": {
+        "grid_computations": 1,
+        "grid_hits": 0,
+        "projection_computations": 1,
+        "projection_hits": 31,
+        "predicate_computations": 4,
+        "predicate_hits": 28
+      }
+    },
+    {
+      "repetition": 1,
+      "cached": false,
+      "elapsed_s": 0.43977617006748915,
+      "checked_centres": 32,
+      "cache_stats": null
+    },
+    {
+      "repetition": 2,
+      "cached": false,
+      "elapsed_s": 0.44329503178596497,
+      "checked_centres": 32,
+      "cache_stats": null
+    },
+    {
+      "repetition": 2,
+      "cached": true,
+      "elapsed_s": 0.29295544512569904,
+      "checked_centres": 32,
+      "cache_stats": {
+        "grid_computations": 1,
+        "grid_hits": 0,
+        "projection_computations": 1,
+        "projection_hits": 31,
+        "predicate_computations": 4,
+        "predicate_hits": 28
+      }
+    }
+  ],
+  "median_seconds": {
+    "False": 0.44329503178596497,
+    "True": 0.2929322514683008
+  },
+  "ratio": 0.6608065294305769,
+  "proposal_parity": true,
+  "proposals": [
+    {
+      "query_id": "search:0",
+      "center_uv_top_m": [
+        -0.4369692632672213,
+        0.09815207201945231
+      ],
+      "yaw_rad": -0.12300000000000001,
+      "checked_centres": 1,
+      "reason": "OBSERVED_FOOTPRINT_PROPOSAL",
+      "unresolved_probe": null
+    },
+    {
+      "query_id": "search:1",
+      "center_uv_top_m": [
+        0.43499999999999994,
+        -0.505
+      ],
+      "yaw_rad": -0.12300000000000001,
+      "checked_centres": 1,
+      "reason": "OBSERVED_FOOTPRINT_PROPOSAL",
+      "unresolved_probe": null
+    },
+    {
+      "query_id": "search:2",
+      "center_uv_top_m": [
+        0.43499999999999994,
+        0.505
+      ],
+      "yaw_rad": -0.12300000000000001,
+      "checked_centres": 1,
+      "reason": "OBSERVED_FOOTPRINT_PROPOSAL",
+      "unresolved_probe": null
+    },
+    {
+      "query_id": "search:3",
+      "center_uv_top_m": [
+        -0.21099999999999997,
+        -0.505
+      ],
+      "yaw_rad": -0.12300000000000001,
+      "checked_centres": 1,
+      "reason": "OBSERVED_FOOTPRINT_PROPOSAL",
+      "unresolved_probe": null
+    }
+  ],
+  "historical_replay": "not_evaluated: no archived inputs supplied"
+}
