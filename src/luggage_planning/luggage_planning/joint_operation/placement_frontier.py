@@ -7,6 +7,7 @@ existing bound admission. Old finite-domain targets survive every geometry.
 """
 from dataclasses import dataclass
 import hashlib
+import heapq
 import math
 
 import numpy as np
@@ -194,93 +195,238 @@ def rank_placements(placements, measured_dimensions, surface, *, ranking=None):
     return tuple(p for _, p in sorted((ranker.key(p, i), p) for i, p in enumerate(placements)))
 
 
+@dataclass(frozen=True)
+class FrontierBatch:
+    """One resumable work slice, not a new finite-domain or native budget.
+
+    Check/rejection counts describe this batch. Generation/admission/work counts
+    are cumulative. pending_count includes UNGENERATED proposals once axes are
+    known, and is None before then; buffered_count counts constructed unchecked
+    proposals. Only exhausted proves the finite proposal stream has ended.
+    new_placements has the existing compactness order WITHIN this batch; batches
+    themselves retain the historical raw prefix order, not global compactness.
+    """
+    new_placements: tuple
+    checked_placements: tuple
+    proposed_count: int
+    rejected_count: int
+    raw_generated_count: int
+    admission_count: int
+    work_count: int
+    pending_count: int | None
+    buffered_count: int
+    exhausted: bool
+    region_width_m: float
+
+    @property
+    def search_incomplete(self):
+        return not self.exhausted
+
+
+class FrontierCursor:
+    """Exact historical raw order, with at most one tied X row materialized.
+
+    The immutable admission snapshot, geometry and supplied layer membership
+    own this cursor. It cannot be rebound to another request/map. Array contents
+    follow the existing pinned-snapshot immutability contract; replacing arrays,
+    map identity, geometry or policy is explicitly refused on every advance.
+
+    Original order is (support height, common depth region, -x, slot hash).
+    Heap merging descending X axes preserves that order across directed slices.
+    A tied row must finish hashing before any member can be selected; that work
+    is resumable too. There is no full Cartesian list or sort.
+    """
+    def __init__(self, placements, geometry, admission, *, ranking=None):
+        self.placements = tuple(placements)
+        self.geometry, self.admission = geometry, admission
+        self.surface, self.hull = _surface(
+            admission.surface if admission.surface is not None else admission.confirmed)
+        if admission.surface is None:
+            admission.surface = self.surface
+        self.dimensions = geometry.measured_dimensions_wdh
+        self.geometry_digest = geometry.digest()
+        self.ranking = ranking if ranking is not None else FrontierRanking(self.dimensions, self.surface)
+        if self.ranking.surface is not self.surface or self.ranking.dimensions != self.dimensions:
+            raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
+        self._binding = self._snapshot_binding()
+        self.raw_generated_count = self.admission_count = self.work_count = 0
+        self.buffered_count = 0
+        self._total_proposals = None
+        self._next_check = None
+        self._producer = self._events()
+        self.exhausted = False
+
+    def _snapshot_binding(self):
+        admission, surface = self.admission, self.surface
+        return (id(admission.confirmed), repr(admission.confirmed.identity),
+                id(admission.surface), id(surface['height']), id(surface['state']),
+                repr(surface['geometry_descriptor']), repr(surface.get('origin_local')),
+                repr(surface.get('origin_xy')), float(surface['resolution']),
+                id(admission.volume), admission.container, admission.release_gap_m,
+                tuple(admission.margin), self.geometry.digest())
+
+    def _priority(self, z, x):
+        return (round(z-self.dimensions[2]/2-self.hull.floor_z, 9),
+                math.floor((self.hull.half_x-x)/self.ranking.region_width+1e-9), -x)
+
+    def _events(self):
+        # Each old-pose / occupied-cell / Cartesian-point visit is a work event.
+        # Sorting native coordinate axes and one tied row is bounded by axis
+        # cardinality, never by the Cartesian product cardinality.
+        existing, transverse, slices = set(), set(), {}
+        for placement in self.placements:
+            pose = placement.container_from_box
+            existing.add(pose)
+            transverse.add(pose.translation[1])
+            slices.setdefault((pose.translation[2], pose.quaternion_xyzw), set()).add(pose.translation[:2])
+            yield 'work', None
+        occupied = np.argwhere((self.ranking.states != 'unknown') & (self.ranking.heights > 1e-9))
+        bound = placement_geometry(self.geometry)
+        axes, total = [], 0
+        for (z, quaternion), old_xy in sorted(slices.items()):
+            yaw = 2*math.atan2(quaternion[2], quaternion[3])
+            bounds = eroded_xy_bounds(self.surface['geometry_descriptor'], self.geometry, yaw, z,
+                self.admission.release_gap_m, nominal_hull_margin_m=self.ranking.resolution)
+            yield 'work', None
+            if bounds is None:
+                continue
+            low, high = bounds
+            center, rotation_axes = bound.at_release((0., 0., z), quaternion, self.admission.release_gap_m)
+            corners = box_corners(center, bound.conservative_dimensions_wdh, rotation_axes)
+            envelope_low, envelope_high = corners.min(axis=0), corners.max(axis=0)
+            ys = {low[1], high[1], (low[1]+high[1])/2}
+            ys.update(transverse)
+            xs = {low[0], high[0]}
+            for ix, iy in occupied:
+                if self.ranking.heights[ix,iy]+self.hull.floor_z > z-self.dimensions[2]/2+1e-9:
+                    cell_low = self.ranking.origin+np.array((ix, iy))*self.ranking.resolution
+                    cell_high = cell_low+self.ranking.resolution
+                    xs.add(float(cell_low[0]-envelope_high[0]-self.admission.margin[0]))
+                    xs.add(float(cell_high[0]-envelope_low[0]+self.admission.margin[0]))
+                    ys.add(float(cell_low[1]-envelope_high[1]-self.admission.margin[1]))
+                    ys.add(float(cell_high[1]-envelope_low[1]+self.admission.margin[1]))
+                yield 'work', None
+            # Negated out-of-bound tests exactly match the historical tolerance.
+            xs = sorted(x for x in xs if not (x < low[0]-1e-9 or x > high[0]+1e-9))
+            ys = sorted(y for y in ys if not (y < low[1]-1e-9 or y > high[1]+1e-9))
+            x_members, y_members = set(xs), set(ys)
+            removed = 0
+            for x, y in old_xy:
+                removed += x in x_members and y in y_members
+                yield 'work', None
+            total += len(xs)*len(ys)-removed
+            if xs and ys:
+                axes.append((z, quaternion, tuple(reversed(xs)), tuple(ys)))
+        self._total_proposals = total
+        heap = []
+        for index, (z, quaternion, xs, ys) in enumerate(axes):
+            heapq.heappush(heap, (self._priority(z, xs[0]), index, 0))
+        while heap:
+            priority = heap[0][0]
+            row = []
+            while heap and heap[0][0] == priority:
+                _, index, column = heapq.heappop(heap)
+                z, quaternion, xs, ys = axes[index]
+                x = xs[column]
+                for y in ys:
+                    pose = Transform((x, y, z), quaternion)
+                    candidate = None
+                    if pose not in existing:
+                        identity = hashlib.sha256(repr((self.geometry_digest, pose)).encode()).hexdigest()[:20]
+                        candidate = PlacementCandidate('frontier-'+identity, pose)
+                        row.append(candidate)
+                    yield 'raw', candidate
+                if column+1 < len(xs):
+                    heapq.heappush(heap, (self._priority(z, xs[column+1]), index, column+1))
+            # Python's stable hash tie sorting is the old raw dictionary order:
+            # equal-priority slices were inserted in sorted (z, quaternion) order.
+            row.sort(key=lambda p: p.slot_id)
+            for candidate in row:
+                yield 'ready', candidate
+
+    def advance(self, proposal_limit=128, *, work_limit=None, stop_requested=None):
+        """Advance bounded work; an empty interrupted batch is not exhaustion.
+
+        work_limit defaults to proposal_limit and is ONLY a yielding quantum.
+        Neither limit discards a suffix or increases the caller's search budget.
+        The caller resumes the same cursor after work or layer handoffs.
+        """
+        work_limit = proposal_limit if work_limit is None else work_limit
+        if type(proposal_limit) is not int or proposal_limit < 1:
+            raise ValueError('POSITIVE_FRONTIER_PROPOSAL_LIMIT_REQUIRED')
+        if type(work_limit) is not int or work_limit < 1:
+            raise ValueError('POSITIVE_FRONTIER_WORK_LIMIT_REQUIRED')
+        if self._snapshot_binding() != self._binding:
+            raise ValueError('FRONTIER_CURSOR_SNAPSHOT_MISMATCH')
+        stop_requested = stop_requested or (lambda: False)
+        checked, accepted = [], []
+        begin_work = self.work_count
+        while not self.exhausted and len(checked) < proposal_limit:
+            if stop_requested() or self.work_count-begin_work >= work_limit:
+                break
+            if self._next_check is None:
+                try:
+                    kind, candidate = next(self._producer)
+                except StopIteration:
+                    self.exhausted = True
+                    break
+                self.work_count += 1
+                if kind == 'raw':
+                    self.raw_generated_count += 1
+                    self.buffered_count += candidate is not None
+                if kind != 'ready':
+                    continue
+                self._next_check = candidate
+            # Keep this exact ready target if cancellation arrives after pop.
+            if stop_requested():
+                break
+            candidate = self._next_check
+            verdict = self.admission.check(self.geometry, candidate.container_from_box,
+                                           candidate_id=candidate.slot_id)
+            self._next_check = None
+            self.admission_count += 1
+            self.buffered_count -= 1
+            checked.append(candidate)
+            if verdict['accepted']:
+                accepted.append(candidate)
+            self.exhausted = self.admission_count == self._total_proposals
+        pending = (None if self._total_proposals is None else self._total_proposals-self.admission_count)
+        if pending == 0:
+            self.exhausted = True
+        new = rank_placements(accepted, self.dimensions, self.surface, ranking=self.ranking)
+        return FrontierBatch(new, tuple(checked), len(checked), len(checked)-len(new),
+            self.raw_generated_count, self.admission_count, self.work_count, pending,
+            self.buffered_count, self.exhausted, self.ranking.region_width)
+
+
 def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranking=None,
                    include_retained_ranking=True, stop_requested=None):
-    """Augment a finite pool once per actual geometry in the pinned request.
+    """Compatibility prefix wrapper; use FrontierCursor to resume the suffix.
 
-    ``proposal_limit`` bounds NEW admission checks only. Unchecked proposals
-    explicitly report incomplete search; all old targets and identities survive.
-    Existing obstacle/support/free checks and native certification stay final.
-    With ``include_retained_ranking=False``, ``placements`` is the untouched old
-    sequence followed by the ordered additions. This avoids reranking a pool
-    that the caller already ordered. ``stop_requested`` shares its deadline.
+    This wrapper preserves the old single-call admission limit and final ordering.
+    Unlike advance(), it consumes as many work quanta as needed for that prefix.
+    Original targets/identities survive refusals, interruption and truncation.
     """
     if type(proposal_limit) is not int or proposal_limit < 1:
         raise ValueError('POSITIVE_FRONTIER_PROPOSAL_LIMIT_REQUIRED')
-    placements = tuple(placements)
+    cursor = FrontierCursor(placements, geometry, admission, ranking=ranking)
     stop_requested = stop_requested or (lambda: False)
-    stopped = False
-    surface, hull = _surface(admission.surface if admission.surface is not None else admission.confirmed)
-    dimensions = geometry.measured_dimensions_wdh
-    geometry_digest = geometry.digest()
-    ranker = ranking if ranking is not None else FrontierRanking(dimensions, surface)
-    if ranker.surface is not surface or tuple(dimensions) != ranker.dimensions:
-        raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
-    bounds_geometry = placement_geometry(geometry)
-    existing = {p.container_from_box for p in placements}
-    raw = {}
-    occupied = np.argwhere((ranker.states != 'unknown') & (ranker.heights > 1e-9))
-    # Distinct (height, heading) slices retain directed alternatives.
-    slices = {(p.container_from_box.translation[2], p.container_from_box.quaternion_xyzw)
-              for p in placements}
-    for z, quaternion in sorted(slices):
-        if stop_requested(): stopped = True; break
-        yaw = 2*math.atan2(quaternion[2], quaternion[3])
-        bounds = eroded_xy_bounds(surface['geometry_descriptor'], geometry, yaw, z,
-            admission.release_gap_m, nominal_hull_margin_m=ranker.resolution)
-        if bounds is None: continue
-        low, high = bounds
-        center, axes = bounds_geometry.at_release((0., 0., z), quaternion, admission.release_gap_m)
-        corners = box_corners(center, bounds_geometry.conservative_dimensions_wdh, axes)
-        envelope_low, envelope_high = corners.min(axis=0), corners.max(axis=0)
-        # Hull edges, original transverse coordinates, and observed neighbor
-        # edges make continuous proposals without changing lattice continuation.
-        ys = {low[1], high[1], (low[1]+high[1])/2}
-        ys.update(p.container_from_box.translation[1] for p in placements)
-        xs = {low[0], high[0]}
-        for ix, iy in occupied:
-            if stop_requested(): stopped = True; break
-            if ranker.heights[ix,iy]+hull.floor_z <= z-dimensions[2]/2+1e-9: continue
-            cell_low = ranker.origin+np.array((ix, iy))*ranker.resolution
-            cell_high = cell_low+ranker.resolution
-            xs.add(float(cell_low[0]-envelope_high[0]-admission.margin[0]))
-            xs.add(float(cell_high[0]-envelope_low[0]+admission.margin[0]))
-            ys.add(float(cell_low[1]-envelope_high[1]-admission.margin[1]))
-            ys.add(float(cell_high[1]-envelope_low[1]+admission.margin[1]))
-        if stopped: break
-        for x in sorted(xs):
-            if stop_requested(): stopped = True; break
-            if x < low[0]-1e-9 or x > high[0]+1e-9: continue
-            for y in sorted(ys):
-                if stop_requested(): stopped = True; break
-                if y < low[1]-1e-9 or y > high[1]+1e-9: continue
-                pose = Transform((x, y, z), quaternion)
-                if pose in existing: continue
-                identity = hashlib.sha256(repr((geometry_digest, pose)).encode()).hexdigest()[:20]
-                raw[pose] = PlacementCandidate('frontier-'+identity, pose)
-    # Cheap first-stage order bounds expensive topology/admission work. Native
-    # resolution chooses support strata; common measured width chooses regions.
-    ordered = sorted(raw.values(), key=lambda p: (
-        round(p.container_from_box.translation[2]-dimensions[2]/2-hull.floor_z, 9),
-        math.floor((hull.half_x-p.container_from_box.translation[0])/ranker.region_width+1e-9),
-        -p.container_from_box.translation[0], p.slot_id))
-    attempted, accepted = [], []
-    for placement in ordered[:proposal_limit]:
-        if stop_requested(): stopped = True; break
-        attempted.append(placement)
-        if admission.check(geometry, placement.container_from_box,
-                           candidate_id=placement.slot_id)['accepted']:
-            accepted.append(placement)
-    new = rank_placements(accepted, dimensions, surface, ranking=ranker)
-    # Avoid recomputing full-pool topology in callers: this result is request/
-    # geometry scoped and must be cached, never rebuilt for each native branch.
-    combined = (rank_placements((*placements, *new), dimensions, surface, ranking=ranker)
-                if include_retained_ranking and not stopped else (*placements, *new))
-    return FrontierResult(combined, new, len(attempted), len(attempted)-len(new),
-                          ranker.region_width, stopped or len(ordered) > len(attempted))
+    accepted, proposed, rejected = [], 0, 0
+    while proposed < proposal_limit and not cursor.exhausted and not stop_requested():
+        batch = cursor.advance(proposal_limit-proposed, stop_requested=stop_requested)
+        accepted.extend(batch.new_placements)
+        proposed += batch.proposed_count
+        rejected += batch.rejected_count
+    new = rank_placements(accepted, cursor.dimensions, cursor.surface, ranking=cursor.ranking)
+    stopped = stop_requested()
+    combined = (rank_placements((*cursor.placements, *new), cursor.dimensions, cursor.surface,
+                               ranking=cursor.ranking)
+                if include_retained_ranking and not stopped else (*cursor.placements, *new))
+    return FrontierResult(combined, new, proposed, rejected,
+                          cursor.ranking.region_width, not cursor.exhausted)
 
 
-def pair_boundary_continuations(new_placements, old_placements, geometry, admission,
+def pair_boundary_groups(new_placements, old_placements, geometry, admission,
                                 *, ranking=None, stop_requested=None):
     """Offer a retained interior target immediately after each new boundary.
 
@@ -304,12 +450,12 @@ def pair_boundary_continuations(new_placements, old_placements, geometry, admiss
     margin = _resolved_hull_margin(_default_params(), resolution)
     old = tuple(old_placements)
     eligible_slices, verdicts = {}, {}
-    output, seen = [], set()
+    groups, seen = [], set()
     for boundary in new_placements:
         if stop_requested(): break
         pose = boundary.container_from_box
         if pose in seen: continue
-        output.append(boundary); seen.add(pose)
+        groups.append([boundary]); seen.add(pose)
         z = pose.translation[2]
         yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
         region = math.floor((hull.half_x-pose.translation[0])/region_width+1e-9)
@@ -349,6 +495,14 @@ def pair_boundary_continuations(new_placements, old_placements, geometry, admiss
                 verdicts[candidate_pose] = admission.check(geometry, candidate_pose,
                     candidate_id=candidate.slot_id)['accepted']
             if verdicts[candidate_pose]:
-                output.append(candidate); seen.add(candidate_pose)
+                groups[-1].append(candidate); seen.add(candidate_pose)
                 break
-    return tuple(output)
+    return tuple(tuple(group) for group in groups)
+
+
+def pair_boundary_continuations(new_placements, old_placements, geometry, admission,
+                                *, ranking=None, stop_requested=None):
+    """Compatibility flattening of explicit boundary/interior work groups."""
+    groups = pair_boundary_groups(new_placements, old_placements, geometry, admission,
+                                 ranking=ranking, stop_requested=stop_requested)
+    return tuple(placement for group in groups for placement in group)
