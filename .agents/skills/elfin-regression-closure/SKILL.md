@@ -169,3 +169,17 @@ historical wall-time attribution. See `final_qualification/20261119/root_g8_anal
 under `docs/status/evidence/`. Role-note metadata is another consumer boundary:
 run the existing scoped document validator before closure, keep lifecycle status
 separate from product verdict, and preserve originals when normalizing reports.
+
+For layered packing search, test rejected work and time-slice expiration through
+the scheduler, not only successful candidate yields. Keep the exact paused
+contact/candidate cursor: consuming its dedup key before a handoff and then
+advancing loses an untried branch. Validate boundary proposals together with
+nearby retained interior candidates under the native candidate cap; hull equality
+does not prove positive native mesh clearance. The 2026-11-19 packing-search
+controls demonstrate these scheduling properties, not live packing capacity.
+Early-admission benchmarks must compare identical decisions and accepted private
+scenes; cache benchmarks must compare identical proposals and complete work.
+Missing historical transforms or predicate inputs are `not_evaluated`, even when
+today's fixture replay passes. Evidence and executable controls:
+`docs/status/evidence/packing_search_optimization/20261119/` and
+`src/luggage_planning/test/test_early_candidate_admission.py`.

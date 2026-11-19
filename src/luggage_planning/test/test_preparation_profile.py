@@ -58,7 +58,7 @@ def test_real_root_callback_budget_gate_timing_and_unlock(budget, cap, accepted,
         raise ValueError('DOMAIN_ADMISSION_PROBE')
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(cap),
         model=SimpleNamespace(model_sha256=request.expected_model_sha256), _current=domain,
-        _record=record,
+        _record=record, _begin_request_evidence=lambda:None,
         pickup_views=SimpleNamespace(contexts=SimpleNamespace(forget=forgotten.append),
             remember=lambda *args:remembered.append(args[0].request_id)),
         get_logger=lambda:SimpleNamespace(error=lambda text:None))
@@ -193,7 +193,7 @@ def test_candidate_stage_profile_runs_actual_proposal_quality_and_binding():
         deadline=40., revalidate=lambda *args:True)
     assert response.reason == 'SEARCH_INCOMPLETE' and consumed and not response.plan.plan_digest
     times = [r for r in json.loads(response.trace_json) if r[0] == 'timing']
-    assert {'contact_proposal', 'contact_quality', 'bound_candidate'} <= {r[2] for r in times}
+    assert {'contact_proposal', 'contact_quality', 'candidate_geometry', 'candidate_scenes'} <= {r[2] for r in times}
     assert all(r[4:] == ['completed', 'profile-slot'] for r in times)
 
 

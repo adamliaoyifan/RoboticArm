@@ -4,7 +4,7 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: in_progress
+- status: open
 
 ## Summary
 

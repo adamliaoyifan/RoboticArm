@@ -495,7 +495,10 @@ class JointOperationPrepareNode(Node):
             from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
             bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
                 release_gap_m=PLACE_RELEASE_GAP_M,
-                obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))
+                obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin),
+                replay_store=(Path(self._evidence)/'admission'/hashlib.sha256(
+                    request.request_id.encode()).hexdigest() if self._evidence else None),
+                request_id=request.request_id)
             inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed,bound_admission)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):

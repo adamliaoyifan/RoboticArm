@@ -48,7 +48,8 @@ evaluators and replay tests; this retirement does not remove their wires.
 ```text
 joint_operation_prepare_node.py
   → joint_operation.prepare_node
-  → preparation / candidates
+  → preparation / measured contact search
+  → bound geometry → placement admission → private phase scenes
   → planner → aperture / ik / connection
   → certification / issuance
   → retained complete plan
@@ -81,12 +82,34 @@ service becomes unavailable. Explicit reset, changed identity/model, malformed
 scope and conflicting exact acquisitions still revoke affected evidence. The
 latest rejected domain and before/after history are captured at request boundaries.
 
-Preparation keeps the existing position priority and groups already-admitted
-headings with exactly the same XYZ. At each target it tries the primary measured
-contact for both directed tool headings before requesting alternate centres.
+Preparation groups directed headings at the same XYZ and orders observed targets
+by floor, depth region, then compactness. One common region width comes from the
+current measured box's larger horizontal dimension. After binding a measured
+contact, `placement_frontier` adds targets along the actual conservative envelope's
+feasible hull boundary, with nearby admitted original interior targets retained
+for native search. A geometric boundary point is not proof of a collision-free
+trajectory. Centre targets participate in the same ordering.
+
+`candidate_geometry` binds contact, attachment and waypoints before expensive
+private scene construction. The existing placement admission predicate first
+checks this geometry against the observed hull/support/volume. Rejected branches
+build no phase scenes; admitted branches still require native complete-model
+planning and final certification. `admission_replay` preserves the exact map,
+geometry and predicate inputs; `search_accounting` separates positions, directed
+poses and branches, including work not attempted.
+
+At each target preparation tries the primary measured contact for both directed
+tool headings before requesting alternate centres. Exact immutable contact
+predicates share a request-local `ContactSearchCache`. `search_schedule` gives
+floor work 80% of the search interval after the existing certification reserve,
+then upper fallback; unused fallback time resumes the same floor cursors.
+Without upper work, floor search uses the whole interval. An upper plan adopted
+with pending floor work records `floor_search_incomplete`; finite stream or cap
+exhaustion never establishes that the physical floor is full.
 `max_contact_proposals_per_direction` (1..4, default2) controls that search; the
 simulation option is `operation_max_contact_proposals_per_direction`. Alternatives
-spread across the measured feasible support rather than shifting the placement.
+spread across the measured feasible support; frontier targets separately reuse
+the same measured contact without manufacturing new quality evidence.
 Each heading shares the existing `max_center_checks` geometric budget, and native
 candidate/branch caps and the global deadline remain unchanged. These are work
 bounds, not error tolerances or reachability boundaries. All contacts require

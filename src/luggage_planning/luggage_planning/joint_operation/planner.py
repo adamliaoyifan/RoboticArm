@@ -208,7 +208,7 @@ class JointOperationPlanner:
         self.clock = clock
 
     def prepare(self, identity, start_joints, candidates, *, budget_s, cancelled=lambda: False,
-                absolute_deadline=None):
+                absolute_deadline=None, candidate_deadline=None):
         if not isinstance(identity, OperationIdentity) or not math.isfinite(budget_s) or budget_s <= 0:
             raise ValueError("operation identity and finite positive budget required")
         start = finite_tuple(start_joints, 6, "actual planning start")
@@ -236,6 +236,15 @@ class JointOperationPlanner:
             if candidate_index >= self.max_candidates:
                 trace.append(("budget", "CANDIDATE_CAP"))
                 break
+            work_deadline = planning_deadline
+            if candidate_deadline is not None:
+                limit = candidate_deadline(candidate)
+                if not math.isfinite(limit):
+                    raise ValueError('FINITE_CANDIDATE_DEADLINE_REQUIRED')
+                work_deadline = min(work_deadline, limit)
+            if stopped(work_deadline):
+                trace.append((candidate.candidate_id, 'CANDIDATE_SLICE_EXPIRED'))
+                continue
             if not self._candidate_matches(candidate, identity):
                 trace.append((getattr(candidate, 'candidate_id', '<invalid>'), "CANDIDATE_IDENTITY_MISMATCH"))
                 continue
@@ -258,9 +267,12 @@ class JointOperationPlanner:
                 else:
                     trace.append((candidate.candidate_id,'SUCCESSFUL_PATH_MISS'))
             evidence = timing.call('local_paths',self.endpoints.solve,candidate, request_id=identity.request_id,
-                deadline=planning_deadline, cancelled=cancelled)
+                deadline=work_deadline, cancelled=cancelled)
             if stopped(planning_deadline):
                 return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+            if stopped(work_deadline):
+                trace.append((candidate.candidate_id, 'CANDIDATE_SLICE_EXPIRED'))
+                continue
             if not self._evidence_matches(evidence, candidate, identity):
                 trace.append((candidate.candidate_id, "LOCAL_EVIDENCE_REFUSED",
                               getattr(evidence, 'reason', 'INVALID_EVIDENCE_TYPE')))
@@ -273,7 +285,9 @@ class JointOperationPlanner:
                 if self.branch_search is not None else evidence.place_branches)
                 for pick in evidence.pick_branches)
             for pick_index, (pick, places) in enumerate(branch_sets):
+                if stopped(work_deadline):break
                 for place_index, place in enumerate(places):
+                    if stopped(work_deadline):break
                     if (self.candidate_branch_cap < self.max_branch_attempts
                             and candidate_attempts >= self.candidate_branch_cap):
                         break
@@ -287,7 +301,7 @@ class JointOperationPlanner:
                         response = timing.call('align_connection',self.connections.connect,
                             candidate.scenes.pick, start, pick.incoming[0],
                             request_id=identity.request_id+":"+branch_id+":align",
-                            deadline=planning_deadline, cancelled=cancelled)
+                            deadline=work_deadline, cancelled=cancelled)
                         alignment[pick.branch_id] = _connection_rows(response, start, pick.incoming[0])
                     align = alignment[pick.branch_id]
                     if stopped(planning_deadline):
@@ -297,13 +311,14 @@ class JointOperationPlanner:
                         # Place alternatives cannot repair this pick approach.
                         # Preserve the remaining budget for another pick branch.
                         break
+                    if stopped(work_deadline):break
                     known_remaining = len(places)-place_index+sum(len(rows) for _,rows in branch_sets[pick_index+1:])
                     available_attempts = min(known_remaining,self.max_branch_attempts-attempts+1,
                                              self.candidate_branch_cap-candidate_attempts+1)
                     now = self.clock()
-                    carry_deadline = now+(planning_deadline-now)/available_attempts
+                    carry_deadline = now+(work_deadline-now)/available_attempts
                     trace.append(('carry_branch_budget',branch_id,available_attempts,
-                                  max(0.,carry_deadline-now),planning_deadline))
+                                  max(0.,carry_deadline-now),work_deadline))
                     carry_kwargs = dict(request_id=identity.request_id+":"+branch_id+":carry",
                         deadline=carry_deadline, cancelled=cancelled)
                     if self.aperture_router is None:

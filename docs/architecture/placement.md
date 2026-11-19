@@ -80,6 +80,33 @@ settled pose), the complete conservative oriented box must fit the hull and
 known-free volume. This phase distinction was confirmed by the user on
 2026-11-16; downward uncertainty is not a physical support footprint.
 
+Production preparation binds measured contact geometry before constructing the
+three private phase scenes. The same selected-pose admission consumes that geometry;
+a refused branch builds no phase scene. Accepted branches retain complete scene
+isolation, foreign objects and collision permissions. Geometry binding, admission
+and scene construction have distinct timing events. Admission replay stores the
+actual transform, observed hull/map identity, effective predicate parameters and
+settled/release poses; missing archived fields remain unavailable, not defaults.
+
+Within one pinned request, proposals are ordered by floor/support height, then a
+common depth region of width equal to the maximum current measured horizontal
+projection across the two horizontal orientations. Within a region preserve the
+largest connected known-free remainder, minimize fragment count, favor boundary
+and observed-neighbor contact, then use occupied bounding-box expansion and stable
+ties. These values rank proposals, never certify robot reachability. Actual
+contact-bound hull erosion adds boundary/neighbor proposals without deleting the
+original finite pool or excluding alternate grasps. Centre is an ordinary candidate.
+
+After retaining the existing certification reserve, floor search receives80% of
+the remaining search time and upper fallback20%. Early stream exhaustion can hand
+off earlier; unused upper time resumes the same floor cursors. Search scheduling
+counts completed rejected work as well as successful candidates. Native child
+requests receive the current slice deadline within the unchanged global budget.
+Upper adoption with pending floor work explicitly records floor_search_incomplete;
+finite candidate/branch caps and unknown/timeouts never mean container-full.
+Contact geometry uses request-local exact-input caches; no yaw quantization,
+quality-evidence reuse without identity, or future cargo knowledge is introduced.
+
 Nominal search results are proposals until the actual grasp geometry has
 passed this admission. An envelope bound to a provisional centered grasp
 cannot exclude an eccentric grasp. Proposal truncation cannot be presented
