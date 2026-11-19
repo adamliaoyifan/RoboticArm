@@ -41,7 +41,8 @@ def test_combined_budget_stop_and_bundled_timer_do_not_prove_timeout_or_geometry
     assert measurement_coverage(report)['actual_timeout_count']==1
 
 
-def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path):
+@pytest.mark.parametrize('has_incumbent', [False, True])
+def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path, has_incumbent):
     from rclpy.serialization import serialize_message
     from luggage_msgs.srv import PrepareJointOperationV2
     from moveit_msgs.action import ExecuteTrajectory
@@ -57,8 +58,14 @@ def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path):
         if ros_type:row['ros_type']=ros_type
         return row
     request=PrepareJointOperationV2.Request(request_id='exact-failed-request',budget_s=3.)
-    response=PrepareJointOperationV2.Response(success=False,reason='SEARCH_INCOMPLETE',
-        trace_json=json.dumps([['timing_interval','root','candidate_geometry',3.,5.,'ok','s']]))
+    trace = [['timing_interval','root','candidate_geometry',3.,5.,'ok','s']]
+    if has_incumbent:
+        trace += [['incumbent', 'candidate', [0, 1], 4.], ['search_finished', 5.5, 'PLAN_READY', 1],
+                  ['search_completion', {'terminal_reason':'IMPROVEMENT_LIMIT'}],
+                  ['outstanding_rpc_at_response', []]]
+    response=PrepareJointOperationV2.Response(success=False,
+        reason='PREPARATION_SNAPSHOT_CHANGED' if has_incumbent else 'SEARCH_INCOMPLETE',
+        trace_json=json.dumps(trace))
     rows=[save(driver,'000_prepare_request.cdr',serialize_message(request),2.,'luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Request'),
           save(driver,'001_prepare_response.cdr',serialize_message(response),7.,'luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Response')]
     (driver/'manifest.json').write_text(json.dumps(dict(records=rows,stages=[])))
@@ -80,6 +87,9 @@ def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path):
     assert prep['configured_budget_s']==3
     assert prep['driver_host_account']['wall_s']==5
     assert prep['driver_host_account']['unassigned_s']==3
+    assert prep['search']['first_solution_s'] == (2. if has_incumbent else None)
+    assert prep['search']['improvement_s'] == (1.5 if has_incumbent else None)
+    assert prep['search']['outstanding_rpc_at_response'] == ([] if has_incumbent else None)
     motion=report['execution'][0]['motions'][0]
     assert motion['planned_duration_s']==4 and motion['actual_host_s']==6
     assert motion['goal']['planned_joint_travel_rad']==[14.]

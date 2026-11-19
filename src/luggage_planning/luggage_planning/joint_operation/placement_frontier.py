@@ -129,6 +129,33 @@ class FrontierRanking:
             self.origin+occupied.min(axis=0)*self.resolution,
             self.origin+(occupied.max(axis=0)+1)*self.resolution)
 
+    def solution_key(self, placement):
+        """Compare certified solutions only; no prediction writes to the map.
+
+        Container opening is the -X face of this packing coordinate contract.
+        Opening connectivity is a 2D geometry preference, not an arm path proof.
+        Cell counts are comparable within this immutable snapshot/resolution.
+        """
+        from luggage_planning.joint_operation.remaining_space import remaining_space_quality
+        key = self.key(placement, 0)
+        x, y, z = placement.container_from_box.translation
+        q = placement.container_from_box.quaternion_xyzw
+        yaw = 2 * math.atan2(q[2], q[3])
+        c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
+        w, d, h = self.dimensions
+        half = np.array((c*w+s*d, s*w+c*d))/2
+        low, high = np.array((x, y))-half, np.array((x, y))+half
+        first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, self.heights.shape)
+        stop = np.clip(np.ceil((high-self.origin)/self.resolution-1e-9).astype(int), 0, self.heights.shape)
+        free = ((self.states != 'unknown') &
+                (self.heights <= z-h/2-self.hull.floor_z+1e-9))
+        free[first[0]:stop[0], first[1]:stop[1]] = False
+        rectangle, opening_area = remaining_space_quality(free)
+        # Replace connected-component size with rectangle/opening preferences;
+        # retain fragmentation/contact/expansion and omit the exact-X tie.
+        score = (*key[:3], -rectangle, -opening_area, *key[4:8])
+        return tuple(value.item() if isinstance(value, np.generic) else value for value in score)
+
     def key(self, placement, index):
         pose = placement.container_from_box
         x, y, z = pose.translation
@@ -236,9 +263,10 @@ class FrontierCursor:
     A tied row must finish hashing before any member can be selected; that work
     is resumable too. There is no full Cartesian list or sort.
     """
-    def __init__(self, placements, geometry, admission, *, ranking=None):
+    def __init__(self, placements, geometry, admission, *, ranking=None, region=None):
         self.placements = tuple(placements)
         self.geometry, self.admission = geometry, admission
+        self.region = region
         self.surface, self.hull = _surface(
             admission.surface if admission.surface is not None else admission.confirmed)
         if admission.surface is None:
@@ -297,6 +325,11 @@ class FrontierCursor:
             ys = {low[1], high[1], (low[1]+high[1])/2}
             ys.update(transverse)
             xs = {low[0], high[0]}
+            if self.region is not None:
+                region_low = self.hull.half_x-(self.region+1)*self.ranking.region_width
+                region_high = self.hull.half_x-self.region*self.ranking.region_width
+                # Region faces are search proposals, not new physical margins.
+                xs.update((max(low[0], region_low), min(high[0], region_high)))
             for ix, iy in occupied:
                 if self.ranking.heights[ix,iy]+self.hull.floor_z > z-self.dimensions[2]/2+1e-9:
                     cell_low = self.ranking.origin+np.array((ix, iy))*self.ranking.resolution
@@ -309,6 +342,8 @@ class FrontierCursor:
             # Negated out-of-bound tests exactly match the historical tolerance.
             xs = sorted(x for x in xs if not (x < low[0]-1e-9 or x > high[0]+1e-9))
             ys = sorted(y for y in ys if not (y < low[1]-1e-9 or y > high[1]+1e-9))
+            if self.region is not None:
+                xs = [x for x in xs if self._priority(z, x)[1] == self.region]
             x_members, y_members = set(xs), set(ys)
             removed = 0
             for x, y in old_xy:

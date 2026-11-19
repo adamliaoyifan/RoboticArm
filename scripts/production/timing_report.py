@@ -47,6 +47,20 @@ def measured_travel(rows):
     return dict(travel)
 
 
+def search_summary(trace, began):
+    """Additive diagnostics; absent historical fields stay unavailable."""
+    solutions = [row for row in trace if row[0] == 'incumbent']
+    ended = next((row[1] for row in reversed(trace) if row[0] == 'search_finished'), None)
+    first = solutions[0][3] if solutions else None
+    def last(name):
+        return next((row[1] for row in reversed(trace) if row[0] == name), None)
+    return dict(first_solution_s=first-began if first is not None and began is not None else None,
+        improvement_s=max(0., ended-first) if first is not None and ended is not None else None,
+        incumbent_updates=len(solutions), search_completion=last('search_completion'),
+        outstanding_rpc_at_response=last('outstanding_rpc_at_response'),
+        unavailable_reason=None if first is not None else 'NO_RECORDED_CERTIFIED_SOLUTION')
+
+
 def analyze(run):
     manifest = json.loads((run/'manifest.json').read_text())
     result = dict(schema='operation-timing-v1', run=str(run),
@@ -90,6 +104,8 @@ def analyze(run):
                      for r in json.loads(message.trace_json or '[]') if r[0] == 'timing_interval']
         item = dict(file=row['file'], success=message.success, reason=message.reason,
                     intervals=intervals, trajectories=[])
+        item['search'] = search_summary(json.loads(message.trace_json or '[]'),
+            pending_prepare[0]['wall_monotonic'] if pending_prepare is not None else None)
         if intervals:
             item['host_account'] = account([(r['start_host_s'], r['end_host_s']) for r in intervals],
                 min(r['start_host_s'] for r in intervals), max(r['end_host_s'] for r in intervals))

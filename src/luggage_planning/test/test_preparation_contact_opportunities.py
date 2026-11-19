@@ -54,24 +54,16 @@ def test_alternate_verified_contact_reaches_native_before_eight_branch_cap(nativ
         deadline=40.,revalidate=lambda *args:True)
     assert response.reason=='SEARCH_INCOMPLETE',response.reason
     assert len(local)<=native_cap and len(carries)<=8
-    assert local[0][3] and not local[1][3],local
-    if native_cap==2:
-        assert len(local)==2 and len(carries)==2
-        return
-    assert len({row[1] for row in local})>=2,local
-    # First pair remains adjacent for each contact, and the other verified
-    # contact gets this same pair before a lower-ranked pair consumes the cap.
-    assert len(local)>=4,local
-    assert local[0][3] and not local[1][3],local
-    assert local[2][3] and not local[3][3],local
-    assert local[0][2]==local[2][2] and local[1][2]==local[3][2]
-    assert local[0][1]==local[1][1] != local[2][1]==local[3][1]
+    # Original measured target is eligible immediately. Alternate contact
+    # remains available without requiring an atomic boundary/interior group.
+    assert local and not local[0][3], local
+    assert len({row[1] for row in local}) >= 2, local
+    assert len(carries) <= 8
     trace=json.loads(response.trace_json)
-    assert any(row[0]=='placement_frontier' and len(row[-1])>8 for row in trace)
     assert sum(row[0]=='timing' and row[2]=='pickup_association' for row in trace)==1
 
 
-def test_shared_frontier_resumes_rejected_windows_before_nominal_centre(monkeypatch):
+def test_nominal_centre_does_not_wait_for_rejected_frontier_suffix(monkeypatch):
     import luggage_planning.joint_operation.preparation as core
     request,context,inputs=query_and_inputs(30.)
     _,admission=fixture(size=(2.,2.,1.),origin=(-1.,-1.),resolution=.1)
@@ -82,7 +74,7 @@ def test_shared_frontier_resumes_rejected_windows_before_nominal_centre(monkeypa
     # windows must not be interpreted as exhaustion or a centre fallback.
     created=[]
     class Cursor:
-        def __init__(self,placements,geometry,admission,*,ranking):
+        def __init__(self,placements,geometry,admission,*,ranking,region=None):
             self.admission_count=0
             self.exhausted=False
             self.ranking=ranking
@@ -114,10 +106,8 @@ def test_shared_frontier_resumes_rejected_windows_before_nominal_centre(monkeypa
     response=owner.prepare(request,PrepareJointOperationV2.Response(),inputs,
         deadline=40.,revalidate=lambda *args:True)
     assert response.reason=='SEARCH_INCOMPLETE',response.reason
-    assert native[0].candidate_id.startswith('continued-deep:')
-    assert len(created)==1
-    assert created[0].calls==[(0,128),(128,128),(256,1)]
+    assert native[0].candidate_id.startswith('nominal-')
+    # First nominal candidate is reached without scanning the refused suffix.
+    assert not created
     trace=json.loads(response.trace_json)
-    progress=[row[3] for row in trace if row[0]=='placement_frontier_progress']
-    assert [row['pending'] for row in progress]==[129,1,0]
-    assert [row['exhausted'] for row in progress]==[False,False,True]
+    assert not any(row[0]=='placement_frontier_progress' for row in trace)

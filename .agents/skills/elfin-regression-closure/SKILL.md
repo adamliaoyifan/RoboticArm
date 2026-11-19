@@ -193,16 +193,30 @@ entire immutable scene for every association check. Own that validation once per
 request and test fresh-request rejection, standalone compatibility and identical
 outputs before caching it. Preserve full scene isolation for accepted branches.
 
-Test opportunity fairness at the actual consuming cap with nested schedulers.
-Two locally fair generators can still spend all eight native opportunities on
-one grasp when the outer placement iterator slices each inner stream after two
-yields. Keep the ranked boundary/interior pair across its verified contacts as
-one scheduling group, while retaining deadline yields and pending work. The
-counterexample must fail on the archived implementation and pass through the
-production preparation/planner, not only through a helper iterator. Component
-benchmarks and controlled native refusals prove these mechanisms; they do not
-turn a failed product campaign into a pass or grant another scored-run budget.
-Verified controls and paired measurements: `test_preparation_contact_opportunities.py`,
-`test_candidate_binding_context.py`, `test_frontier_cursor.py` under
-`src/luggage_planning/test/`, and `packing_search_optimization/20261119/repair_g2/`
-under `docs/status/evidence/`.
+Test opportunity fairness at the actual consuming cap across regions AND grasps.
+The earlier repair made boundary/interior/contact groups atomic to preserve grasp
+alternatives; original3 then spent all eight placement credits in one deep band.
+Neither local round-robin nor an associated group proves whole-search coverage.
+Keep associations as evidence, but permit branch-level preemption and retain
+nominal targets without waiting for a frontier suffix. Protect both properties
+through the production preparation/native boundary, with deep-refusal/shallow-
+success and alternate-contact controls, not private iterator spelling.
+
+Audit every independent stop bound (placement, native, branch, wall clock) before
+calling an early return a timeout. Original3 had eight admitted slot names,
+16 native branches and no native-cap event: the old-source control reproduces
+closed generators with pending frontier work and ineffective floor continuation.
+Remaining wall allowance does not prove an orphan worker; record outstanding RPCs
+at response and distinguish unavailable historical server traces. Check native
+credits before pulling an expensive candidate, not after materialization.
+
+Anytime search must retain the selected plan together with its own candidate,
+scene identity and receipt. Test later refusal, equal score, cancellation, late
+certification, and latest-map rejection; the last yielded candidate is not the
+incumbent. Suspended regional producers retain geometry, not full phase scenes.
+Shape metrics run only for certified alternatives and serialize native numeric
+types; unknown cells and zero Atlas seeds must not become false safety proofs.
+Controls: `test_search_coverage.py`, `test_search_incumbent.py`,
+`test_search_schedule.py` under `src/luggage_planning/test/`. Old failures and
+new measurements: `docs/status/evidence/packing_search_coverage/20261119/`.
+These are mechanism controls, not product/capacity/reliability qualification.

@@ -103,19 +103,26 @@ The exact-geometry/layer frontier owns a resumable producer cursor. Producer wor
 and admission are bounded per yield;128 checks form a ranking window, never an
 exhaustion claim. Cached accepted pairs, pending window and pair dedup belong to
 that same cursor, so multiple placement consumers cannot split or lose a window.
-Raw proposal order is support layer/depth region/descending X/stable identity;
-compactness orders accepted proposals within each128 window, not the ungenerated
-whole domain. Nearby original interior targets remain paired with boundaries;
-standalone nominal fallback waits for the unchecked frontier suffix. A cap or
-expired deadline reports incomplete search instead of skipping directly to centre.
+Raw proposal order inside a regional cursor is support height/descending X/stable
+identity. A request-level schedule gives every nonempty depth region one bounded
+work turn, deep to shallow, before revisiting a region. Boundary/interior/contact
+associations do not make an atomic execution group. Retained nominal targets are
+eligible immediately, without waiting for the frontier suffix. Pending/paused
+work and exhausted work have distinct diagnostics; a quota never proves bin-full.
 
-After retaining the existing certification reserve, floor search receives80% of
-the remaining search time and upper fallback20%. Early stream exhaustion can hand
-off earlier; unused upper time resumes the same floor cursors. Search scheduling
-counts completed rejected work as well as successful candidates. Native child
-requests receive the current slice deadline within the unchanged global budget.
-Upper adoption with pending floor work explicitly records floor_search_incomplete;
-finite candidate/branch caps and unknown/timeouts never mean container-full.
+After reserving final validation time, floor receives80% and upper20% of search
+and discrete credits when upper work exists (upper credits rounded up). Unused
+shares transfer without resetting consumed counts. Native caps are checked before
+pulling/materializing another candidate. Pose identity, not proposal name, charges
+placement credits. Request-local region/pose/branch progress is observable.
+An optional certified incumbent retains its own candidate and exact scene identity.
+Production continues at most one regional sweep and half the remaining search
+time after first certification; a failed improvement cannot erase that solution.
+Cancellation or latest-map/observation refusal still forbids issuance. Certified
+solutions rank by floor/support/depth region, largest known-free rectangle,
+opening-connected free area, fragmentation and adjacency/expansion. These are soft
+geometry preferences, never reachability or future-capacity certificates. Atlas
+missing/zero seeds do not reject candidates; exact native checks remain decisive.
 Contact geometry uses request-local exact-input caches; no yaw quantization,
 quality-evidence reuse without identity, or future cargo knowledge is introduced.
 

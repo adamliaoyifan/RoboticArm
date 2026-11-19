@@ -227,7 +227,7 @@ def test_branch_budget_bounds_failed_connections_and_alignment_is_cached():
     result = prepare(bundle)
     assert result.plan is None
     assert len(connection.calls) == 3  # one cached alignment, two carrying attempts
-    assert result.trace[-1][1] == 'BRANCH_CAP_OR_DEADLINE'
+    assert any(row[1] == 'BRANCH_CAP_OR_DEADLINE' for row in result.trace)
 
 
 def test_release_world_obstacle_failure_from_certifier_refuses_entire_plan():

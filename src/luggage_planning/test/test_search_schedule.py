@@ -12,7 +12,7 @@ def test_refused_work_gets_no_successful_yield_monopoly():
             visited.append((name,i))
             yield None if name == 'refused' else (name,i)
     result = list(interleave_work([stream('refused'),stream('accepted')]))
-    assert visited[:4] == [('refused',0),('refused',1),('accepted',0),('accepted',1)]
+    assert visited[:4] == [('refused',0),('accepted',0),('refused',1),('accepted',1)]
     assert sum(row is None for row in result) == 4
 
 
@@ -65,22 +65,23 @@ def test_expired_native_floor_slice_does_not_consume_upper_global_budget():
 
 
 def test_pair_contact_groups_preserve_all_work_across_outer_placement_rounds():
-    from luggage_planning.joint_operation.search_schedule import CandidateWorkGroup, interleave_work
+    from luggage_planning.joint_operation.search_schedule import interleave_work
     def stream(slot):
         for pair in range(3):
-            yield CandidateWorkGroup(iter((slot,pair,contact,target)
-                for contact in ('a','b') for target in ('boundary','interior')))
+            yield from ((slot,pair,contact,target)
+                for contact in ('a','b') for target in ('boundary','interior'))
     result=list(interleave_work([stream(slot) for slot in range(4)]))
     assert len(result)==48 and len(set(result))==48
-    for offset in range(0,len(result),4):
-        group=result[offset:offset+4]
-        assert len({row[:2] for row in group})==1
-        assert [row[2:] for row in group]==[
-            ('a','boundary'),('a','interior'),('b','boundary'),('b','interior')]
+    # Associations survive, but no group monopolizes the next native slots.
+    assert [row[0] for row in result[:4]] == [0, 1, 2, 3]
+    for slot in range(4):
+        own = [row[1:] for row in result if row[0] == slot]
+        assert own == [(pair, contact, target) for pair in range(3)
+                       for contact in ('a', 'b') for target in ('boundary', 'interior')]
 
 
-def test_phase_handoff_suspends_inside_atomic_contact_group_without_losing_branch():
-    from luggage_planning.joint_operation.search_schedule import CandidateWorkGroup, SearchSchedule
+def test_phase_handoff_suspends_associated_contacts_without_losing_branch():
+    from luggage_planning.joint_operation.search_schedule import SearchSchedule
     now=[0.]
     schedule=SearchSchedule(began=0.,planning_deadline=10.,clock=lambda:now[0],
         cancelled=lambda:False,trace=[])
@@ -91,6 +92,21 @@ def test_phase_handoff_suspends_inside_atomic_contact_group_without_losing_branc
         yield 'a-interior'
         yield 'b-boundary'
         yield 'b-interior'
-    actual=list(schedule.candidates([iter([CandidateWorkGroup(pair())])],[iter(['upper'])]))
+    actual=list(schedule.candidates([pair()],[iter(['upper'])]))
     assert actual==['a-boundary','upper','a-interior','b-boundary','b-interior']
     assert not schedule.floor_search_incomplete
+
+
+def test_closing_schedule_closes_retained_external_producers():
+    closed = []
+    def stream(name):
+        try:
+            yield name
+            yield name
+        finally:closed.append(name)
+    a, b = stream('a'), stream('b')
+    owner = interleave_work([a, b])
+    assert next(owner) == 'a'
+    assert next(owner) == 'b'
+    owner.close()
+    assert sorted(closed) == ['a', 'b']

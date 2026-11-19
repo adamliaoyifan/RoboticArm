@@ -549,6 +549,13 @@ class JointOperationPrepareNode(Node):
             response.reason = 'PREPARATION_REFUSED:'+type(error).__name__+':'+str(error)
         finally:
             core_trace = json.loads(response.trace_json)
+            outstanding = [dict(service=getattr(client, 'srv_name', type(client).__name__),
+                future_done=future.done(), cleanup_complete=(
+                    self._rpc_completions.get(client) is None or self._rpc_completions[client].is_set()))
+                for client, future in getattr(self, '_inflight', {}).items()
+                if not future.done() or (self._rpc_completions.get(client) is not None
+                                        and not self._rpc_completions[client].is_set())]
+            root_trace.append(('outstanding_rpc_at_response', outstanding))
             sync_trace()
             try: self._record('prepare_response',response)
             except Exception as error:

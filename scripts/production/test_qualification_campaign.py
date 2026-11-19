@@ -52,6 +52,22 @@ def command(folder,contract,control):
         '--control',str(control),'--output',str(folder/'owner')]
 
 
+@pytest.mark.parametrize('mode,required,code,starts', [
+    ('healthy', 1, 0, 2), ('search', 1, 1, 1), ('healthy', 2, 1, 1)])
+def test_required_product_checkpoint_gates_next_case_through_official_cli(tmp_path, mode, required, code, starts):
+    contract, control, counter, value = fixture_contract(tmp_path, [mode, 'healthy'])
+    value['cases'][0]['required_completed_boxes'] = required
+    contract.write_text(json.dumps(value))
+    cmd = command(tmp_path, contract, control)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+    (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=cmd,
+        exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)))
+    report = json.loads(result.stdout)
+    assert result.returncode == code
+    assert report['reason'] == ('DECLARED_CASES_FINISHED' if code == 0 else 'CASE_PRODUCT_GATE_FAILED:case0')
+    assert len(counter.read_text().splitlines()) == starts
+
+
 @pytest.mark.parametrize('kind,modes,expected,reason,starts',[
     ('healthy',['healthy','healthy'],0,'DECLARED_CASES_FINISHED',2),
     ('search',['search','healthy'],0,'DECLARED_CASES_FINISHED',2),

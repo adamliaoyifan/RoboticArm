@@ -85,6 +85,9 @@ def run_campaign(contract_path,control,output):
                 or type(limit) not in (int,float) or not math.isfinite(limit) or limit<=0):
             raise CampaignError('CAMPAIGN_CONTRACT_INVALID')
         identifiers.add(name)
+        required = case.get('required_completed_boxes')
+        if required is not None and (type(required) is not int or required < 1):
+            raise CampaignError('CAMPAIGN_PRODUCT_GATE_INVALID')
         if not isinstance(case.get('evidence'),str):raise CampaignError('CAMPAIGN_EVIDENCE_BINDING_INVALID')
         evidence=Path(case['evidence'])
         if (not evidence.is_absolute() or argv.count('--evidence')!=1
@@ -147,6 +150,10 @@ def run_campaign(contract_path,control,output):
             if stop_reason:raise CampaignError(stop_reason)
             read_control(control,identity);verify_inputs(contract.get('frozen_files'))
             row.update(classify_case(evidence,child.returncode));write()
+            required = case.get('required_completed_boxes')
+            if required is not None and (row['classification'] != 'product_success'
+                                         or row['completed_boxes'] != required):
+                raise CampaignError('CASE_PRODUCT_GATE_FAILED:'+case['id'])
         result.update(verdict='PASS',reason='DECLARED_CASES_FINISHED')
     except (CampaignError,OSError,ValueError,KeyError,TypeError) as error:
         result.update(reason=str(error))

@@ -1,5 +1,6 @@
 """Whole-operation preparation callback core; no execution or map-write effects."""
 from dataclasses import dataclass
+from collections import deque
 import hashlib
 import json
 import math
@@ -13,7 +14,7 @@ from luggage_planning.joint_operation.candidates import (
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.contact_search import ContactSearchCache
-from luggage_planning.joint_operation.search_schedule import SearchSchedule, CandidateWorkGroup
+from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
 from luggage_planning.joint_operation.search_accounting import SearchAccounting
 from luggage_planning.joint_operation.placement_frontier import (
     FrontierCursor, rank_placements, is_floor_placement, FrontierRanking,
@@ -94,8 +95,7 @@ class JointOperationPreparation:
             trace.append(('candidate_accounting', accounting.record(
                 adopted=response.plan.candidate_id if response.success else None)))
             if schedule is not None:
-                trace.append(('search_completion', dict(phase=schedule.phase,
-                    floor_search_incomplete=schedule.floor_search_incomplete)))
+                trace.append(('search_completion', schedule.record()))
             response.trace_json = json.dumps(trace,separators=(',',':'),allow_nan=False)
             response.elapsed_s = max(0.,self.clock()-began)
             return response
@@ -118,7 +118,7 @@ class JointOperationPreparation:
             binding = timing.call('pickup_association', CandidateBindingContext,
                 snapshot, domain, self.limits, inputs.pickup_object_id, request.observation_id)
             selected = None
-            admitted_slots = set()
+
             schedule = SearchSchedule(began=began, planning_deadline=planning_deadline,
                 clock=self.clock, cancelled=cancelled, trace=trace)
             placements = group_placement_positions(inputs.placements)
@@ -147,7 +147,16 @@ class JointOperationPreparation:
                     placement, domain.box_wdh, ranking_surface)
             floor_slots = tuple(p for p in placements if floor(p))
             upper_slots = tuple(p for p in placements if not floor(p))
-            for placement in placements:register(placement)
+            schedule.configure(slots=request.candidate_limit,
+                native=getattr(self.planner, 'max_candidates', 16),
+                branches=getattr(self.planner, 'max_branch_attempts', 8),
+                upper_present=bool(upper_slots))
+            def region(placement):
+                return (frontier_ranking.key(placement, 0)[:3] if frontier_ranking is not None
+                        else (False, 0, 0))
+            for placement in placements:
+                register(placement)
+                schedule.regions.add(region(placement))
             def check_stop():
                 return stopped() or schedule.stopped()
             def bind(contact, placement, rank):
@@ -155,35 +164,26 @@ class JointOperationPreparation:
                 return timing.call('candidate_geometry',binding.bind,
                     contact, placement, rank=rank)
             def target_groups(contact, placement, rank):
-                """Replay cached pairs, then resume this geometry's exact suffix.
-
-                128 remains the historical ranking window, not a search cutoff.
-                Producer slices yield even when all checked targets are refused.
-                Retained interior targets remain paired with boundaries; a standalone
-                nominal fallback waits for the frontier suffix to be checked.
-                """
+                """Original target is immediately eligible; region frontier resumes later."""
+                yield (placement,)
                 geometry = bind(contact, placement, rank).predicted_attachment
                 is_floor = floor(placement)
-                key = (geometry.digest(), is_floor)
-                layer_slots = floor_slots if is_floor else upper_slots
+                region_key = region(placement)
+                key = (geometry.digest(), region_key)
+                layer_slots = tuple(p for p in (floor_slots if is_floor else upper_slots)
+                                    if region(p) == region_key)
                 if key not in frontier_cache:
                     frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
-                        inputs.placement_admission, ranking=frontier_ranking), groups=[],
+                        inputs.placement_admission, ranking=frontier_ranking, region=region_key[2]), groups=[],
                         accepted=[], checked=0, paired_poses=set())
                 state = frontier_cache[key]
                 cursor, groups = state['cursor'], state['groups']
-                index, nominal_pending = 0, True
+                index = 0
                 while True:
                     while index < len(groups):
                         yield groups[index]
                         index += 1
-                    if nominal_pending and cursor.exhausted:
-                        nominal_pending = False
-                        yield (placement,)
                     if cursor.exhausted:return
-                    if len(admitted_slots) >= request.candidate_limit:
-                        if is_floor:schedule.floor_work_limited = True
-                        return
                     if stopped() or self.clock() >= planning_deadline:return
                     batch = timing.call('placement_frontier',cursor.advance,
                         128-state['checked'],stop_requested=check_stop)
@@ -216,11 +216,6 @@ class JointOperationPreparation:
                 for target in targets:
                     if stopped() or self.clock() >= planning_deadline:return
                     is_floor = floor(target)
-                    if (inputs.placement_admission is not None
-                            and len(admitted_slots) >= request.candidate_limit
-                            and target.slot_id not in admitted_slots):
-                        if is_floor:schedule.floor_work_limited = True
-                        return
                     candidate = bind(contact,target,rank)
                     bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
                                  target.container_from_box)
@@ -235,33 +230,21 @@ class JointOperationPreparation:
                         if not verdict['accepted']:
                             yield None
                             continue
-                        admitted_slots.add(target.slot_id)
+                        while not schedule.admit_pose(target.container_from_box):
+                            schedule.floor_work_limited |= is_floor
+                            yield None
+                            if schedule.phase == 'floor_continuation' or stopped():
+                                return
                     # Suspend this exact admitted branch across the layer handoff.
                     # Advancing to the next target here would lose it: its dedup
                     # key has already been consumed, but no native work ran.
                     while check_stop():
                         if stopped() or self.clock() >= planning_deadline:return
                         yield None
-                    timing.unit = target.slot_id
-                    candidate = timing.call('candidate_scenes',materialize_candidate,
-                        snapshot,candidate,pickup_object_id=inputs.pickup_object_id)
-                    if self.atlas is not None:
-                        candidate,atlas_trace = timing.call('atlas_augmentation',self.atlas.augment,
-                            candidate,request_id=request.request_id,
-                            deadline=schedule.active_deadline,cancelled=cancelled,clock=self.clock)
-                        trace.extend(atlas_trace)
-                    selected = candidate
-                    accounting.branch(candidate,target,status='native_candidate')
-                    search_evidence.candidate_yielded()
-                    trace.append(('candidate_scheduled',candidate.candidate_id,
-                        'floor' if is_floor else 'upper',schedule.active_deadline))
-                    yield candidate
+                    # Regional cursors retain lightweight geometry only.
+                    yield candidate, target
             def candidates_for_placement(placement, groups):
                 nonlocal selected
-                if (inputs.placement_admission is not None and len(admitted_slots)>=request.candidate_limit
-                        and placement.slot_id not in admitted_slots):
-                    if floor(placement):schedule.floor_work_limited = True
-                    return
                 timing.unit = placement.slot_id
                 accounting.attempt(placement)
                 trace.append(('placement_attempt', groups, placement.slot_id,
@@ -321,40 +304,103 @@ class JointOperationPreparation:
                         for rank,contact in enumerate(evidence.contacts):
                             yield from admitted_candidates(contact,(placement,),rank)
                         continue
-                    def pair_work(targets):
-                        # Preserve a boundary/interior pair for each exact contact.
-                        # The outer placement scheduler must not split this group
-                        # after two yields and starve the second verified contact.
-                        for rank,contact in enumerate(evidence.contacts):
-                            yield from admitted_candidates(contact,targets,rank)
-                    for rank,contact in enumerate(evidence.contacts):
-                        for targets in target_groups(contact,placement,rank):
+                    # Contact and target associations never make atomic work groups.
+                    def contact_work(contact, rank):
+                        for targets in target_groups(contact, placement, rank):
                             if stopped() or self.clock() >= planning_deadline:return
                             if targets is None:
                                 yield None
                             else:
-                                yield CandidateWorkGroup(pair_work(targets))
+                                yield from admitted_candidates(contact, targets, rank)
+                    from luggage_planning.joint_operation.search_schedule import interleave_work
+                    yield from interleave_work(contact_work(contact, rank)
+                        for rank, contact in enumerate(evidence.contacts))
             def streams(rows):
-                return [candidates_for_placement(placement,index+1)
-                    for index,placement in enumerate(placement_stream(rows,
-                        min(request.candidate_limit,self.placement_batch_size),trace))]
+                # At most two active placement producers per region. Membership
+                # is immutable; constructing a stream does not scan contacts.
+                buckets = {}
+                for placement in rows:
+                    buckets.setdefault(region(placement), []).append(placement)
+                def regional_work(members):
+                    def category(placement):
+                        pose = placement.container_from_box
+                        transverse = min(2, max(0, int(3 * (pose.translation[1] +
+                            frontier_ranking.hull.half_y) / (2 * frontier_ranking.hull.half_y))))
+                        return pose_key(pose)[3:], transverse
+                    remaining = iter(diverse_members(members, category))
+                    pending = deque()
+                    exhausted = False
+                    try:
+                        while pending or not exhausted:
+                            if len(pending) < 2 and not exhausted:
+                                placement = next(remaining, None)
+                                if placement is None:
+                                    exhausted = True
+                                else:
+                                    pending.append(candidates_for_placement(placement, 1))
+                            if not pending:continue
+                            stream = pending.popleft()
+                            try:
+                                value = next(stream)
+                            except StopIteration:
+                                continue
+                            pending.append(stream)
+                            yield value
+                    finally:
+                        for stream in pending:stream.close()
+                return [regional_work(buckets[key]) for key in sorted(buckets)]
             def candidates():
+                nonlocal selected
                 if inputs.placement_admission is None:
-                    # Existing standalone fixture path has no layer contract.
-                    yield from (candidate for candidate in interleave_candidate_streams(
-                        streams(placements),len(DIRECTED_CONTACT_REVERSALS),trace)
-                        if candidate is not None)
+                    work = (item for item in interleave_candidate_streams(
+                        (candidates_for_placement(p, i+1) for i, p in enumerate(placement_stream(
+                            placements, min(request.candidate_limit, self.placement_batch_size), trace))),
+                        len(DIRECTED_CONTACT_REVERSALS), trace) if item is not None)
                 else:
-                    yield from schedule.candidates(streams(floor_slots),streams(upper_slots))
+                    work = schedule.candidates(streams(floor_slots), streams(upper_slots))
+                try:
+                    for bound, target in work:
+                        if inputs.placement_admission is not None and not schedule.take('native'):
+                            schedule.terminal_reason = 'NATIVE_CAP'
+                            return
+                        timing.unit = target.slot_id
+                        candidate = timing.call('candidate_scenes', materialize_candidate,
+                            snapshot, bound, pickup_object_id=inputs.pickup_object_id)
+                        if self.atlas is not None:
+                            candidate, atlas_trace = timing.call('atlas_augmentation', self.atlas.augment,
+                                candidate, request_id=request.request_id,
+                                deadline=min(schedule.current_candidate_deadline, schedule.improvement_deadline),
+                                cancelled=cancelled, clock=self.clock)
+                            trace.extend(atlas_trace)
+                        selected = candidate
+                        accounting.branch(candidate, target, status='native_candidate')
+                        schedule.native_regions.add(region(target))
+                        search_evidence.candidate_yielded()
+                        trace.append(('candidate_scheduled', candidate.candidate_id,
+                            'floor' if floor(target) else 'upper',
+                            min(schedule.current_candidate_deadline, schedule.improvement_deadline)))
+                        trace.append(('candidate_region', candidate.candidate_id, region(target),
+                                      pose_key(target.container_from_box)))
+                        yield candidate
+                        candidate = selected = None
+                finally:
+                    close = getattr(work, 'close', None)
+                    if close is not None:close()
+            def solution_score(candidate):
+                pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
+                return frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
-                candidate_deadline=lambda candidate:schedule.active_deadline)
+                candidate_deadline=lambda candidate:min(schedule.current_candidate_deadline, schedule.improvement_deadline),
+                **(dict(schedule=schedule, solution_score=solution_score)
+                   if frontier_ranking is not None else {}))
             trace.extend(result.trace)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
             if result.status != 'PLAN_READY' or result.plan is None:
                 return finish(result.status)
             final_plan = result.plan
+            selected = getattr(result, 'candidate', None) or selected
             if finalize is not None:
                 if selected is None or selected.candidate_id != final_plan.candidate_id:
                     return finish('PREPARATION_SELECTED_CANDIDATE_MISMATCH')

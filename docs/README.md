@@ -16,6 +16,12 @@ pick/carry/place plan, then executes that retained plan through the existing
 motion owner with fresh-map/native revalidation. Proposal ranking never grants
 motion permission. Launch alone does not authorize a loading cycle.
 
+Preparation gives depth regions bounded turns from deep to shallow, with separate
+placement/native/branch credits. A certified solution can be retained while a
+bounded extra sweep looks for a better layout; latest-state validation still gates
+issuance. Search exhaustion is distinct from container capacity. See the
+[placement policy](architecture/placement.md) for ownership and budget semantics.
+
 | Need | Current entry / owner | Read next |
 |---|---|---|
 | Simulation packing | `luggage_gazebo/sim_world.launch.py`; default profile selects `joint_operation`, O/`observer`, RGB-D | [Simulation package](../src/luggage_gazebo/README.md), [profile](../src/luggage_gazebo/config/joint_operation.profile.yaml) |
