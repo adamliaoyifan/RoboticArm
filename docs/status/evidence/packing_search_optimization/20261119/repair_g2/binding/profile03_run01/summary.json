@@ -1,0 +1,83 @@
+{
+  "scope": "Exact profile03 inputs; component-only binding comparison, no native work.",
+  "request_id": "observed-1795065038265172154",
+  "profile": "docs/status/evidence/packing_search_optimization/20261119/analysis/profile03/summary.json",
+  "profile_sha256": "bb81cf805c028099601cab0f3b4aba087975156fbbcc19feb1e149ca74aa64ed",
+  "profile_attachment_digest": "6f9fea72ece27016e99657ce94d649308b9ea4b2b494fbbb2ff2fae35dccea74",
+  "private_scene_bytes": 1056641,
+  "scene_sha256": "d60b46f8d5501cffde751c964ff5f51b1f9cf33004a51d2812dcabe360b255dd",
+  "model_sha256": "e3e7f14aaf1ce10ea1ec3b4d72af525590114b6cfac47449b4f99fc07e71786b",
+  "association_path": "absent",
+  "revision": "93e0fe8b98390b6ce13974179c44a778ce94e448",
+  "dirty_count": 117,
+  "source_sha256": {
+    "src/luggage_planning/luggage_planning/joint_operation/candidates.py": "f83d1aad044caaa222695bb3cda678d9907f6254a25548d617919fdaca387ca0",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_search_optimization/20261119/repair_g2/binding/replay_binding.py": "8f49c08c18bdd50afb48bff7a90aefa8b8f5305cd3a4f21d11effad50c77ed3b"
+  },
+  "paired_repetitions": 3,
+  "results": [
+    {
+      "repetition": 0,
+      "request_context": false,
+      "elapsed_s": 1.0162255028262734,
+      "binds": 8,
+      "scene_deserializations": 8,
+      "same_outcomes": true,
+      "source_immutable": true
+    },
+    {
+      "repetition": 0,
+      "request_context": true,
+      "elapsed_s": 0.14091463293880224,
+      "binds": 8,
+      "scene_deserializations": 1,
+      "same_outcomes": true,
+      "source_immutable": true
+    },
+    {
+      "repetition": 1,
+      "request_context": true,
+      "elapsed_s": 0.13980304449796677,
+      "binds": 8,
+      "scene_deserializations": 1,
+      "same_outcomes": true,
+      "source_immutable": true
+    },
+    {
+      "repetition": 1,
+      "request_context": false,
+      "elapsed_s": 1.015038751065731,
+      "binds": 8,
+      "scene_deserializations": 8,
+      "same_outcomes": true,
+      "source_immutable": true
+    },
+    {
+      "repetition": 2,
+      "request_context": false,
+      "elapsed_s": 1.0387631626799703,
+      "binds": 8,
+      "scene_deserializations": 8,
+      "same_outcomes": true,
+      "source_immutable": true
+    },
+    {
+      "repetition": 2,
+      "request_context": true,
+      "elapsed_s": 0.15028756204992533,
+      "binds": 8,
+      "scene_deserializations": 1,
+      "same_outcomes": true,
+      "source_immutable": true
+    }
+  ],
+  "median_seconds": {
+    "False": 1.0162255028262734,
+    "True": 0.14091463293880224
+  },
+  "ratio": 0.13866472800269017,
+  "parity": true,
+  "source_immutable": true,
+  "missing": [],
+  "whole_pipeline_speedup": "not_evaluated"
+}

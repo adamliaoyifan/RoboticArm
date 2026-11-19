@@ -1,0 +1,106 @@
+FFF..................................                                    [100%]
+=================================== FAILURES ===================================
+____ test_one_decode_for_all_binds_and_exact_output_scene_ownership[absent] ____
+
+association = 'absent'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x792665909e70>
+
+    @pytest.mark.parametrize('association', ['absent', 'matching', 'other_id'])
+    def test_one_decode_for_all_binds_and_exact_output_scene_ownership(association, monkeypatch):
+        request, domain, snapshot, slots, contact = binding_fixture(association)
+        before = (snapshot.scene_cdr, snapshot.surface_cdr, snapshot.identity, domain.digest(), contact)
+        kwargs = dict(pickup_object_id='pickup_box', observation_id=request.observation_id)
+        seeds = dict(pick_entry_seeds=(JointSeedHint('pick', (.1,)*6),),
+            place_entry_seeds=(JointSeedHint('place', (.2,)*6),))
+        expected = tuple(bind_candidate_geometry(snapshot, domain, contact, slot, LIMITS,
+            rank=index, **kwargs, **seeds) for index, slot in enumerate(slots))
+        with monkeypatch.context() as patch:
+            calls = count_deserializations(patch)
+            context = CandidateBindingContext(snapshot, domain, LIMITS, **kwargs)
+            actual = tuple(context.bind(contact, slot, rank=index, **seeds) for index, slot in enumerate(slots))
+            assert len(calls) == 1
+            assert calls[0] == (snapshot.scene_cdr, PlanningScene)
+            assert actual == expected
+        for bound, reference in zip(actual, expected):
+            result = materialize_candidate(snapshot, bound, pickup_object_id='pickup_box')
+            baseline = materialize_candidate(snapshot, reference, pickup_object_id='pickup_box')
+            assert result.candidate_id == baseline.candidate_id
+            for phase in ('pick', 'carry', 'retreat'):
+>               assert result.scenes.for_phase(phase).scene_cdr == baseline.scenes.for_phase(phase).scene_cdr
+E               AssertionError: assert b'\x00\x01\x0...y\x00\x00\x10' == b'\x00\x01\x0...y\x00\x00\x10'
+E                 
+E                 At index 45 diff: b'\xff' != b'y'
+E                 Use -v to get more diff
+
+src/luggage_planning/test/test_candidate_binding_context.py:86: AssertionError
+___ test_one_decode_for_all_binds_and_exact_output_scene_ownership[matching] ___
+
+association = 'matching'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79263e8cd810>
+
+    @pytest.mark.parametrize('association', ['absent', 'matching', 'other_id'])
+    def test_one_decode_for_all_binds_and_exact_output_scene_ownership(association, monkeypatch):
+        request, domain, snapshot, slots, contact = binding_fixture(association)
+        before = (snapshot.scene_cdr, snapshot.surface_cdr, snapshot.identity, domain.digest(), contact)
+        kwargs = dict(pickup_object_id='pickup_box', observation_id=request.observation_id)
+        seeds = dict(pick_entry_seeds=(JointSeedHint('pick', (.1,)*6),),
+            place_entry_seeds=(JointSeedHint('place', (.2,)*6),))
+        expected = tuple(bind_candidate_geometry(snapshot, domain, contact, slot, LIMITS,
+            rank=index, **kwargs, **seeds) for index, slot in enumerate(slots))
+        with monkeypatch.context() as patch:
+            calls = count_deserializations(patch)
+            context = CandidateBindingContext(snapshot, domain, LIMITS, **kwargs)
+            actual = tuple(context.bind(contact, slot, rank=index, **seeds) for index, slot in enumerate(slots))
+            assert len(calls) == 1
+            assert calls[0] == (snapshot.scene_cdr, PlanningScene)
+            assert actual == expected
+        for bound, reference in zip(actual, expected):
+            result = materialize_candidate(snapshot, bound, pickup_object_id='pickup_box')
+            baseline = materialize_candidate(snapshot, reference, pickup_object_id='pickup_box')
+            assert result.candidate_id == baseline.candidate_id
+            for phase in ('pick', 'carry', 'retreat'):
+>               assert result.scenes.for_phase(phase).scene_cdr == baseline.scenes.for_phase(phase).scene_cdr
+E               AssertionError: assert b'\x00\x01\x0...y\x00\x00\xf0' == b'\x00\x01\x0...y\x00\x00\x00'
+E                 
+E                 At index 154 diff: b'f' != b's'
+E                 Use -v to get more diff
+
+src/luggage_planning/test/test_candidate_binding_context.py:86: AssertionError
+___ test_one_decode_for_all_binds_and_exact_output_scene_ownership[other_id] ___
+
+association = 'other_id'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79263c50ee90>
+
+    @pytest.mark.parametrize('association', ['absent', 'matching', 'other_id'])
+    def test_one_decode_for_all_binds_and_exact_output_scene_ownership(association, monkeypatch):
+        request, domain, snapshot, slots, contact = binding_fixture(association)
+        before = (snapshot.scene_cdr, snapshot.surface_cdr, snapshot.identity, domain.digest(), contact)
+        kwargs = dict(pickup_object_id='pickup_box', observation_id=request.observation_id)
+        seeds = dict(pick_entry_seeds=(JointSeedHint('pick', (.1,)*6),),
+            place_entry_seeds=(JointSeedHint('place', (.2,)*6),))
+        expected = tuple(bind_candidate_geometry(snapshot, domain, contact, slot, LIMITS,
+            rank=index, **kwargs, **seeds) for index, slot in enumerate(slots))
+        with monkeypatch.context() as patch:
+            calls = count_deserializations(patch)
+            context = CandidateBindingContext(snapshot, domain, LIMITS, **kwargs)
+            actual = tuple(context.bind(contact, slot, rank=index, **seeds) for index, slot in enumerate(slots))
+            assert len(calls) == 1
+            assert calls[0] == (snapshot.scene_cdr, PlanningScene)
+            assert actual == expected
+        for bound, reference in zip(actual, expected):
+            result = materialize_candidate(snapshot, bound, pickup_object_id='pickup_box')
+            baseline = materialize_candidate(snapshot, reference, pickup_object_id='pickup_box')
+            assert result.candidate_id == baseline.candidate_id
+            for phase in ('pick', 'carry', 'retreat'):
+>               assert result.scenes.for_phase(phase).scene_cdr == baseline.scenes.for_phase(phase).scene_cdr
+E               AssertionError: assert b'\x00\x01\x0...y\x00\x00\xc0' == b'\x00\x01\x0...y\x00\x00\x00'
+E                 
+E                 At index 139 diff: b'<' != b'>'
+E                 Use -v to get more diff
+
+src/luggage_planning/test/test_candidate_binding_context.py:86: AssertionError
+=========================== short test summary info ============================
+FAILED src/luggage_planning/test/test_candidate_binding_context.py::test_one_decode_for_all_binds_and_exact_output_scene_ownership[absent]
+FAILED src/luggage_planning/test/test_candidate_binding_context.py::test_one_decode_for_all_binds_and_exact_output_scene_ownership[matching]
+FAILED src/luggage_planning/test/test_candidate_binding_context.py::test_one_decode_for_all_binds_and_exact_output_scene_ownership[other_id]
+3 failed, 34 passed in 1.21s
