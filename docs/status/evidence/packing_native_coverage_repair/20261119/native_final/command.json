@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "scripts/production/run.sh",
+    "python3",
+    "scripts/production/test_source.py",
+    "-q",
+    "src/luggage_planning/test/test_joint_operation_preparation_native.py",
+    "-k",
+    "generated_prepare_rpc_returns_whole_certified_plan or final_scene_changes_require_current_full_certification or busy_prepare_refuses_second_rpc or one_short_global_deadline",
+    "--junitxml",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_native_coverage_repair/20261119/native_final/junit.xml"
+  ],
+  "env": {
+    "JOINT_NATIVE_ENDPOINT_EXECUTABLE": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node",
+    "JOINT_NATIVE_CONNECTOR_EXECUTABLE": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node",
+    "JOINT_NATIVE_CERTIFIER_EXECUTABLE": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_planning/lib/luggage_planning/validate_route_node",
+    "JOINT_ENDPOINT_EVIDENCE_DIR": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_native_coverage_repair/20261119/native_final/stack"
+  },
+  "exit_code": 0,
+  "elapsed_s": 11.597044882364571
+}
