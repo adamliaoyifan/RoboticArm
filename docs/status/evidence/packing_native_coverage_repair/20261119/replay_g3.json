@@ -1,0 +1,314 @@
+{
+  "scope": "exact g3 admission parity plus current-map progressive existing-pose probe",
+  "trace_sha256": "c705acebfdfaf804a341d2e337f96b575c3823977ed11e1b7be0380864a7cc85",
+  "parity": [
+    {
+      "branch": "c048_043_f0_h1:c048_043_f0_h1:heading-0:0:0168327f29685797",
+      "replay_sha256": "d032c601c8dc4c8c761eb28070ff334233611ff08907e47cced47019010fc4a6",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c033_004_f1_h0:c033_004_f1_h0:heading-0:0:75e4ab312b27558a",
+      "replay_sha256": "12bab9da24ac69fa08118de272f0f06f3b9254e66fa42cad89fe7fa46d864dc3",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied",
+      "missing": []
+    },
+    {
+      "branch": "c001_020_f0_h1:c001_020_f0_h1:heading-0:0:dae14f9a9f1f946b",
+      "replay_sha256": "6f9fda684d2ee3bc118756b58c71763c9c9e435b2599b395f5810f00299727c3",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_043_f0_h1:c048_043_f0_h1:heading-1:0:5076716ba4cb51eb",
+      "replay_sha256": "b9581589c506090bbc287e1a648f0715eee30e478716e03b4ab2d6c82cfddc77",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c033_004_f1_h0:c033_004_f1_h0:heading-1:0:292007b1a1811e87",
+      "replay_sha256": "0b419798a4a273c7da154b3e35095b24fe74277ffbc4821ca7310cd58bf658bd",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied",
+      "missing": []
+    },
+    {
+      "branch": "c001_020_f0_h1:c001_020_f0_h1:heading-1:0:319714a58596bd4c",
+      "replay_sha256": "93bd31904437e84933ca6ce858b50461d050b089f3ccedb894dd083b8fd16412",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_043_f0_h0:c048_043_f0_h0:heading-0:0:19a95b20793c118d",
+      "replay_sha256": "faf15232798f8b9c4726bb8d9888902eb6845cd06696c8e657b2b900c2541bc7",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c033_004_f1_h1:c033_004_f1_h1:heading-0:0:60a293694a30acc1",
+      "replay_sha256": "6e27c8b7b72b283859b042c49a462bf0bf0168edda957bdf497d2b6734744c5d",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied",
+      "missing": []
+    },
+    {
+      "branch": "c001_024_f0_h1:c001_024_f0_h1:heading-0:0:67307f2f46c287b8",
+      "replay_sha256": "c60f9e5e5b44819cf623e69f6860cf3897e35300bd9bdb5bb8c9ff07893f0d0c",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_043_f0_h0:c048_043_f0_h0:heading-1:0:2a53618d17392950",
+      "replay_sha256": "679108f9bb67301661db457d2025142a2c90da156749750a28fec0bd198119c1",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c033_004_f1_h1:c033_004_f1_h1:heading-1:0:3236b26f8d80b374",
+      "replay_sha256": "cddd0cd12dc294cee60d828e6d093df80ff0e8ca1d76d63709d3f9f8de872727",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied",
+      "missing": []
+    },
+    {
+      "branch": "c001_024_f0_h1:c001_024_f0_h1:heading-1:0:bc3d8f222608414d",
+      "replay_sha256": "bf8113f1d0684a98864a767bc8ea4ed4d8f568ea44626d46ab3ea4feac2e503d",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "frontier-e06f3625197c1116d885:c048_043_f0_h1:heading-0:0:798226eb8457f5c1",
+      "replay_sha256": "900570b733ad34ae798e8436ae2470991bf01d4c1d37abd2f31a722c51400389",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "frontier-9b5d6321f7ea6621fbd7:c048_043_f0_h1:heading-1:0:c683464d2de11f7f",
+      "replay_sha256": "b6dc1a91ec046eb3bceeb25a756143f5281cfe6dfa036751a12d2fd6e54d536f",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "frontier-61fdb171e8e307412370:c048_043_f0_h0:heading-0:0:7a9912c15b2d5e4d",
+      "replay_sha256": "e679729a4912ea89b8d9b8daf3819f7a0e2e32240bad998a690358b8849d4009",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "c050_047_f1_h0:c048_043_f0_h1:heading-0:0:a35e529d8e132ccc",
+      "replay_sha256": "f9350a200be4a603cb0902e2a27352c2bb6f5bc16c4ad8199fe651fa5222db0e",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "frontier-7ef7b91b2ca9bcadcd94:c048_043_f0_h0:heading-1:0:5d362d8b3e905ee0",
+      "replay_sha256": "7dbbaecd3eef0943f827978958de4aea95c6874d9c1c96bcaaf3e8f5f511a7ff",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "c050_047_f1_h0:c048_043_f0_h1:heading-1:0:e8f98678a078bc58",
+      "replay_sha256": "f36c5e797896f55d460acaa674efa73921d101532a4fb6398e73f750e77b4268",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "c050_047_f1_h1:c048_043_f0_h0:heading-0:0:2cf65f8480f02bfb",
+      "replay_sha256": "61678248daabcef184ca5b0a2d108f8724dc8645b1466c61641246fa12c0c79b",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "frontier-99e4899683d5fd17386d:c048_043_f0_h1:heading-0:0:f4866b2c60303de0",
+      "replay_sha256": "5cdcf270d7e28a3740a26e0670b8241c62d303cc1d138e6f6ada073a80526e9a",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "c048_021_f0_h1:c048_021_f0_h1:heading-0:0:d08d75899ad5c205",
+      "replay_sha256": "4cfefb1f37af7b9e4b4366b8f4c6e8c6bf64c6ef43a9b525a7944573809fa093",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_021_f0_h1:c048_021_f0_h1:heading-1:0:bb79765d98d3cc33",
+      "replay_sha256": "3a4a5b33789cd6821f55c204a4b75f180fac51392c9d42bcfebdbf4320eed967",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_021_f0_h0:c048_021_f0_h0:heading-0:0:e1608c605792a990",
+      "replay_sha256": "86a3229ba9080811914f797248d37d7bba3aaae960d928831fe0b3f623eb4c76",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "c048_021_f0_h0:c048_021_f0_h0:heading-1:0:6cf15af191895aa3",
+      "replay_sha256": "b91b985a8b04139c829eabf998af2d90fd19c6f9110ce946e2da1429ea0ebb7f",
+      "status": "pass",
+      "parity": true,
+      "accepted": false,
+      "reason": "release_envelope_outside_hull",
+      "missing": []
+    },
+    {
+      "branch": "frontier-160ad7879bafd296877d:c048_021_f0_h1:heading-0:0:23698b517958d935",
+      "replay_sha256": "fe8ab803286301b534eeaf879159632e4db38c2342f457c2704026553d1c80b2",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    },
+    {
+      "branch": "frontier-13ac6d07a28cbaea6c2c:c048_021_f0_h1:heading-1:0:e5784b5cf8a9789d",
+      "replay_sha256": "cd76deff3cb6e4506224af14dcb7aade65ef8dd043ef17a224c8d6cb0535a7ed",
+      "status": "pass",
+      "parity": true,
+      "accepted": true,
+      "reason": null,
+      "missing": []
+    }
+  ],
+  "probes": [
+    {
+      "region": 0,
+      "geometry_sha256": "6f52a7647d770ea1c458b62f3ba6dc990c030a25a4b3383da705ce89a2651842",
+      "snapshot_sha256": "77898909fe693d2bb56aaf2563f1c821cd250e83a0d52a7dff4b2aa0a60f5873",
+      "existing_pose_count": 546,
+      "order_s": 0.003017112612724304,
+      "checked": [
+        {
+          "slot": "c044_049_f0_h1",
+          "position": [
+            0.3850000000000001,
+            0.18499999999999994,
+            0.6535731238476071
+          ],
+          "accepted": true,
+          "reason": null
+        }
+      ],
+      "admitted": true
+    },
+    {
+      "region": 1,
+      "geometry_sha256": "cdd29c9fc704437231c4a9a2633e7d31c26033a06d404a08c1c6249a8361a439",
+      "snapshot_sha256": "77898909fe693d2bb56aaf2563f1c821cd250e83a0d52a7dff4b2aa0a60f5873",
+      "existing_pose_count": 3778,
+      "order_s": 0.026246563531458378,
+      "checked": [
+        {
+          "slot": "c025_028_f0_h1",
+          "position": [
+            0.0050000000000000044,
+            -0.235,
+            0.6535731238476071
+          ],
+          "accepted": false,
+          "reason": "release_envelope_volume_occupied"
+        },
+        {
+          "slot": "c024_013_f1_h1",
+          "position": [
+            -0.07499999999999996,
+            -0.475,
+            0.6535731238476071
+          ],
+          "accepted": true,
+          "reason": null
+        }
+      ],
+      "admitted": true
+    },
+    {
+      "region": 2,
+      "geometry_sha256": "9d2420c9ed20e9531757be547b5dcab3d608078806e482b068e4b344d90b8114",
+      "snapshot_sha256": "77898909fe693d2bb56aaf2563f1c821cd250e83a0d52a7dff4b2aa0a60f5873",
+      "existing_pose_count": 2844,
+      "order_s": 0.01971348747611046,
+      "checked": [
+        {
+          "slot": "c005_028_f0_h0",
+          "position": [
+            -0.39499999999999996,
+            -0.235,
+            0.6535731238476071
+          ],
+          "accepted": true,
+          "reason": null
+        }
+      ],
+      "admitted": true
+    }
+  ],
+  "native_motion": "not_evaluated",
+  "limits": "No native IK/path replay, no full preparation replay, no GEN6 target substitution or capacity claim."
+}
