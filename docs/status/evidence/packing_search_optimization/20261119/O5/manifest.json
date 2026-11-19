@@ -1,0 +1,70 @@
+{
+  "artifacts": [
+    {
+      "bytes": 5444119,
+      "path": "baseline_seed0.json",
+      "sha256": "bb93a4bdee6d271f542a84911d8af8c135e23450cf3994939872ab562b92acd7"
+    },
+    {
+      "bytes": 40,
+      "path": "baseline_seed0.log",
+      "sha256": "694f31556bd77944ae234807476022027ee73a64cb3100e0c615f7d21a083bad"
+    },
+    {
+      "bytes": 5485477,
+      "path": "seed0.json",
+      "sha256": "93c5535e1c540161168e654aec4387acfdaff14a032a5e3eb9ed5f9e48429a26"
+    },
+    {
+      "bytes": 40,
+      "path": "seed0.log",
+      "sha256": "694f31556bd77944ae234807476022027ee73a64cb3100e0c615f7d21a083bad"
+    },
+    {
+      "bytes": 2457208,
+      "path": "seed1.json",
+      "sha256": "c1aed3a0d50b6d6771bae2d84dd40d6c3427a81a9753ef0874c191985fc48399"
+    },
+    {
+      "bytes": 40,
+      "path": "seed1.log",
+      "sha256": "694f31556bd77944ae234807476022027ee73a64cb3100e0c615f7d21a083bad"
+    },
+    {
+      "bytes": 6097789,
+      "path": "seed2.json",
+      "sha256": "b0b4a6dfa3b7164f616497ac94b73cc7c752ef5955164d6f18c4cee4ab00bb2e"
+    },
+    {
+      "bytes": 40,
+      "path": "seed2.log",
+      "sha256": "694f31556bd77944ae234807476022027ee73a64cb3100e0c615f7d21a083bad"
+    },
+    {
+      "bytes": 5862,
+      "path": "summary.json",
+      "sha256": "9c0bfdb456646edebf7ca6e14347ee6cb2a61f6d8f8fe05756f2d925fba82603"
+    },
+    {
+      "bytes": 98,
+      "path": "tests.log",
+      "sha256": "39fb80446871d21dffd0fb45c7ab91991bf2807f361746bf7144187719152d0a"
+    }
+  ],
+  "base_revision": "2e45cc64",
+  "capture_complete": true,
+  "commands": [
+    "scripts/production/run.sh env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /usr/bin/python3 -m pytest -q --maxfail=1 --tb=short scripts/production/test_timing_report.py scripts/production/test_timing_measurements.py",
+    "scripts/production/run.sh /usr/bin/python3 scripts/production/timing_report.py --run docs/status/evidence/final_qualification/20261119/claude_g8/capacity-0 --output docs/status/evidence/packing_search_optimization/20261119/O5/seed0.json",
+    "scripts/production/run.sh /usr/bin/python3 scripts/production/timing_report.py --run docs/status/evidence/final_qualification/20261119/claude_g8/capacity-1 --output docs/status/evidence/packing_search_optimization/20261119/O5/seed1.json",
+    "scripts/production/run.sh /usr/bin/python3 scripts/production/timing_report.py --run docs/status/evidence/final_qualification/20261119/claude_g8/capacity-2 --output docs/status/evidence/packing_search_optimization/20261119/O5/seed2.json"
+  ],
+  "dirty_count": 125,
+  "environment": "production/run.sh, /usr/bin/python3; no ROS nodes or simulation started",
+  "generated_at": "2026-11-19T04:39:27.754832+00:00",
+  "plan_revision": "7ae8f6a51619b4027149c0b85188592ef1fdf284",
+  "replay_possible": true,
+  "revision": "2e45cc64befcf5933da7c0fec11ac1d262b8d11f",
+  "schema": "O5-evidence-manifest-v1",
+  "teardown": "not_applicable_no_sim"
+}

@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 
 from packing_diagnosis.evidence import raw_record, driver_message, interval_union, decode
+from timing_measurements import trajectory_measurement, settling_windows, measurement_coverage
 
 
 def account(intervals, start, end):
@@ -72,9 +73,15 @@ def analyze(run):
 
     driver_path = run/'driver/manifest.json'
     driver = read(driver_path) if driver_path.exists() else {'records': []}
+    result['driver_stages'] = driver.get('stages', [])
+    pending_prepare = None
     for row in driver['records']:
         raw_record(run/'driver', row)
         result['inputs'].append(dict(file='driver/'+row['file'], sha256=row['sha256']))
+        if row['file'].endswith('_prepare_request.cdr'):
+            if pending_prepare is not None:
+                raise ValueError('overlapping driver preparation requests')
+            pending_prepare = (row,driver_message(run,row))
         if not row['file'].endswith('_prepare_response.cdr'):
             continue
         message = driver_message(run, row)
@@ -88,6 +95,18 @@ def analyze(run):
                 min(r['start_host_s'] for r in intervals), max(r['end_host_s'] for r in intervals))
         else:
             result['missing'].append(row['file']+': preparation intervals')
+        if pending_prepare is not None:
+            request_row,request_message = pending_prepare
+            item['request_id'] = request_message.request_id
+            item['configured_budget_s'] = request_message.budget_s
+            item['driver_host_account'] = account(
+                [(r['start_host_s'],r['end_host_s']) for r in intervals],
+                request_row['wall_monotonic'],row['wall_monotonic'])
+            if message.success and message.plan.request_id!=request_message.request_id:
+                raise ValueError('preparation response identity mismatch')
+            pending_prepare = None
+        else:
+            result['missing'].append(row['file']+': exact preparation request')
         if message.success:
             from packing_diagnosis.replay import trajectory_summary
             item.update(request_id=message.plan.request_id, plan_digest=message.plan.plan_digest,
@@ -120,7 +139,8 @@ def analyze(run):
                     continue
                 request = pending.pop(key)
                 event=dict(kind=name,request_id=key[1],request=request['file'],response=row['file'],
-                           host_s=(row['monotonic_ns']-request['monotonic_ns'])/1e9)
+                           host_s=(row['monotonic_ns']-request['monotonic_ns'])/1e9,
+                           start_monotonic_ns=request['monotonic_ns'],end_monotonic_ns=row['monotonic_ns'])
                 for field in ('reason','elapsed_s','success','complete','all_valid','detail'):
                     if hasattr(message,field):event[field]=getattr(message,field)
                 if hasattr(message,'diagnostics_json'):
@@ -148,11 +168,12 @@ def analyze(run):
                 from moveit_msgs.action import ExecuteTrajectory
                 goal=decode(raw,ExecuteTrajectory.Goal)
                 trajectory=goal.trajectory.joint_trajectory
-                pending_goal=dict(names=list(trajectory.joint_names),
-                    end_positions=list(trajectory.points[-1].positions),goal_file=row['file'])
+                pending_goal=dict(trajectory_measurement(trajectory),goal_file=row['file'])
             if '_motion_terminal' in row['file'] and active_motion is not None:
                 active_motion['end_host_ns']=row.get('monotonic_ns')
                 active_motion['terminal_file']=row['file']
+                if active_motion['end_host_ns'] is not None:
+                    active_motion['actual_host_s']=(active_motion['end_host_ns']-active_motion['start_host_ns'])/1e9
                 active_motion=None
             if '.json' in row['file'] or any('_'+suffix in row['file'] for suffix in
                     ('motion_acceptance', 'motion_admission')):
@@ -162,7 +183,8 @@ def analyze(run):
                     if '_motion_dispatch.json' in row['file']:
                         active_motion=dict(start_host_ns=value['monotonic_ns'],end_host_ns=None,
                             planned_duration_s=value['planned_duration_ns']/1e9,
-                            goal=pending_goal,moveit_goal_uuid=None)
+                            goal=pending_goal,moveit_goal_uuid=None,
+                            stage=next((e['value'] for e in reversed(events) if e['file'].endswith('_stage.json.gz')),None))
                         motions.append(active_motion)
                         pending_goal=None
                     if '_motion_acceptance' in row['file'] and active_motion is not None:
@@ -171,11 +193,23 @@ def analyze(run):
                 except (ValueError, UnicodeError):
                     result['missing'].append('invalid diagnostic JSON: '+row['file'])
         stages = [e for e in events if e['file'].endswith('_stage.json.gz')]
+        terminal = next((r for r in reversed(journal['records']) if '_execute_result' in r['file']),None)
+        endpoints = list(stages)
+        if terminal is not None:
+            endpoints.append(dict(host_ns=terminal.get('monotonic_ns'),value={}))
         stage_intervals = [dict(stage=a['value']['stage'], index=a['value']['index'],
+            start_host_ns=a['host_ns'],end_host_ns=b['host_ns'],
             host_s=(b['host_ns']-a['host_ns'])/1e9 if a['host_ns'] is not None and b['host_ns'] is not None else None,
-            ros_s=(b['value']['ros_stamp_ns']-a['value']['ros_stamp_ns'])/1e9)
-            for a, b in zip(stages, stages[1:])]
+            ros_s=(b['value']['ros_stamp_ns']-a['value']['ros_stamp_ns'])/1e9
+                if 'ros_stamp_ns' in b['value'] else None)
+            for a,b in zip(endpoints,endpoints[1:])]
+        timestamps=[r['monotonic_ns']/1e9 for r in journal['records'] if r.get('monotonic_ns') is not None]
+        execution_account = account([(s['start_host_ns']/1e9,s['end_host_ns']/1e9)
+            for s in stage_intervals if s['host_s'] is not None]+[
+            (m['start_host_ns']/1e9,m['end_host_ns']/1e9) for m in motions if m['end_host_ns'] is not None],
+            min(timestamps),max(timestamps)) if timestamps else None
         result['execution'].append(dict(directory=directory.name, events=events, stages=stage_intervals,motions=motions,
+            settling=settling_windows(events),host_account=execution_account,
             terminal_present=any('_execute_result' in r['file'] for r in journal['records'])))
 
     trace = run/'metrics/trace.jsonl.gz'
@@ -211,6 +245,7 @@ def analyze(run):
         result['motion_identity_join']='MoveIt and FJT UUIDs are distinct; joins state their observed temporal/name scope'
     else:
         result['missing'].append('passive runtime trace')
+    result['measurement_coverage'] = measurement_coverage(result)
     result['coverage'] = 'complete' if not result['missing'] else 'partial'
     return result
 
