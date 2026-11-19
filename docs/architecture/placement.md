@@ -104,17 +104,29 @@ and admission are bounded per yield;128 checks form a ranking window, never an
 exhaustion claim. Cached accepted pairs, pending window and pair dedup belong to
 that same cursor, so multiple placement consumers cannot split or lose a window.
 Raw proposal order inside a regional cursor is support height/descending X/stable
-identity. A request-level schedule gives every nonempty depth region one bounded
-work turn, deep to shallow, before revisiting a region. Boundary/interior/contact
+identity. A request-level schedule gives each live region a bounded opportunity
+to produce one admitted native candidate, deep to shallow, before revisiting a
+region. Refusals and progress ticks do not finish a turn: a faster producer must
+not consume the shared quota while another region is still producing. Each visit
+receives a share of remaining phase time; expiry defers the cursor and exhaustion
+removes it. Neither outcome asserts robot infeasibility. Boundary/interior/contact
 associations do not make an atomic execution group. Retained nominal targets are
 eligible immediately, without waiting for the frontier suffix. Pending/paused
 work and exhausted work have distinct diagnostics; a quota never proves bin-full.
+After the ranked first choice, existing measured poses are visited by progressive
+XY subdivision, interleaved with the bound frontier. This avoids draining one
+boundary strip before interior depths/lateral positions. No coordinate is added
+or rounded. Ordering is cached per region; rebinding a measured pickup contact
+to these targets still requires exact bound admission and full native validation.
 
 After reserving final validation time, floor receives80% and upper20% of search
 and discrete credits when upper work exists (upper credits rounded up). Unused
 shares transfer without resetting consumed counts. Native caps are checked before
 pulling/materializing another candidate. Pose identity, not proposal name, charges
-placement credits. Request-local region/pose/branch progress is observable.
+placement credits at dispatch, never speculative generation. Request-local
+region/pose/branch progress is observable. Region-opportunity receipts identify
+admitted turns, exhausted streams and time deferrals separately from nominal
+proposal attempts. Improvement sweeps count admitted turns, not producer ticks.
 An optional certified incumbent retains its own candidate and exact scene identity.
 Production continues at most one regional sweep and half the remaining search
 time after first certification; a failed improvement cannot erase that solution.

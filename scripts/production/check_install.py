@@ -35,6 +35,7 @@ MODULES = (
     'luggage_planning.joint_operation.contact_search',
     'luggage_planning.joint_operation.placement_frontier',
     'luggage_planning.joint_operation.search_schedule',
+    'luggage_planning.joint_operation.placement_coverage',
     'luggage_planning.joint_operation.remaining_space',
     'luggage_planning.joint_operation.search_accounting',
     'luggage_planning.joint_operation.admission_replay',

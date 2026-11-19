@@ -220,3 +220,14 @@ Controls: `test_search_coverage.py`, `test_search_incumbent.py`,
 `test_search_schedule.py` under `src/luggage_planning/test/`. Old failures and
 new measurements: `docs/status/evidence/packing_search_coverage/20261119/`.
 These are mechanism controls, not product/capacity/reliability qualification.
+
+For search-coverage repair, count coverage at the consuming native boundary.
+In g3, three nominal regions rotated but actual native work stayed in the deep
+region: rejected first representatives and uneven frontier production let the
+fast region spend all shared slots. Exercise delayed/empty producers, rejected
+representatives with later legal interior poses, time deferrals and phase handoff;
+assert actual admitted/native regions, not placement_attempt rows. Charge scarce
+credits at dispatch and keep deferred work distinct from exhausted work. Historical
+winning poses are hypotheses until checked against the current map and grasp.
+Controls: `src/luggage_planning/test/test_native_region_coverage.py`; preserved
+stage correction: `docs/status/evidence/packing_search_coverage/20261119/g3_review/`.

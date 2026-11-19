@@ -57,6 +57,7 @@ class SearchSchedule:
         self.clock, self.cancelled, self.trace = clock, cancelled, trace
         self.active_deadline = planning_deadline
         self.current_candidate_deadline = planning_deadline
+        self.production_deadline = planning_deadline
         self.floor_search_incomplete = False
         self.floor_work_limited = False
         self.phase = 'floor'
@@ -122,7 +123,7 @@ class SearchSchedule:
                 self.improvement_deadline) or self.improvement_done())
 
     def record(self):
-        return dict(policy='regional-coverage-v1', phase=self.phase,
+        return dict(policy='native-regional-coverage-v2', phase=self.phase,
                     floor_search_incomplete=self.floor_search_incomplete,
                     terminal_reason=self.terminal_reason, limits=self.limits,
                     consumed=self.used, remaining={k:v-self.used[k] for k,v in self.limits.items()},
@@ -132,7 +133,7 @@ class SearchSchedule:
 
     def candidates(self, floor_streams, upper_streams):
         floor_streams, upper_streams = tuple(floor_streams), tuple(upper_streams)
-        floor, upper = interleave_work(floor_streams), interleave_work(upper_streams)
+        floor, upper = self._regional_candidates(floor_streams), self._regional_candidates(upper_streams)
         self.upper_present = bool(upper_streams)
         self.region_count = len(floor_streams) + len(upper_streams)
         self.floor_search_incomplete = bool(floor_streams)
@@ -154,6 +155,62 @@ class SearchSchedule:
             floor.close()
             upper.close()
 
+    def _regional_candidates(self, streams):
+        """A refusal/progress yield cannot give a faster region a second turn.
+
+        Each region gets a share of the remaining phase time to produce one
+        admitted candidate. Expiry defers its cursor, it never marks it empty.
+        Only lightweight bound geometry crosses this iterator; slot/native
+        credits are charged by the dispatch consumer, not by producers.
+        """
+        pending = deque(enumerate(map(iter, streams)))
+        all_streams = tuple(stream for _, stream in pending)
+        try:
+            while pending:
+                index, stream = pending.popleft()
+                now = self.clock()
+                end = min(self.active_deadline, self.improvement_deadline)
+                visit_deadline = now + max(0., end - now) / (len(pending) + 1)
+                exhausted = False
+                outcome = 'TIME_DEFERRED'
+                steps = 0
+                while not self.stopped() and self.clock() < visit_deadline:
+                    self.production_deadline = visit_deadline
+                    try:
+                        candidate = next(stream)
+                    except StopIteration:
+                        exhausted = True
+                        outcome = 'EXHAUSTED'
+                        break
+                    finally:
+                        self.production_deadline = self.deadline
+                    steps += 1
+                    if candidate is not None:
+                        # A producer may finish at the layer deadline. Retain
+                        # its result across the handoff; do not build scenes
+                        # for a candidate whose current phase has no time left.
+                        while self.stopped():
+                            yield None
+                        outcome = 'ADMITTED_OPPORTUNITY'
+                        self.trace.append(('region_opportunity', self.phase, index,
+                                           outcome, steps, visit_deadline))
+                        yield candidate
+                        break
+                    yield None
+                if outcome != 'ADMITTED_OPPORTUNITY':
+                    self.trace.append(('region_opportunity', self.phase, index,
+                                       outcome, steps, visit_deadline))
+                if not exhausted:
+                    pending.append((index, stream))
+                if self.stopped():
+                    # Preserve this queue across the layer time handoff.
+                    yield None
+        finally:
+            for stream in all_streams:
+                close = getattr(stream, 'close', None)
+                if close is not None:
+                    close()
+
     def _phase(self, iterator, name):
         self.phase = name
         self.trace.append(('search_phase', name, self.clock(), self.active_deadline))
@@ -167,8 +224,10 @@ class SearchSchedule:
             except StopIteration:
                 self.terminal_reason = 'DECLARED_STREAMS_EXHAUSTED'
                 return True
-            self.turn += 1
             if candidate is not None:
+                # Improvement sweeps count admitted opportunities, not cursor
+                # work ticks; hundreds of rejected cells are not a native turn.
+                self.turn += 1
                 now = self.clock()
                 remaining = max(0., min(self.active_deadline, self.improvement_deadline)-now)
                 self.current_candidate_deadline = now + remaining / max(1, self.region_count)

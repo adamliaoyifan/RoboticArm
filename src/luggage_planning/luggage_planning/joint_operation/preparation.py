@@ -136,6 +136,7 @@ class JointOperationPreparation:
             else:
                 placements = placements[:request.candidate_limit]
             frontier_cache = {}
+            coverage_cache = {}
             def register(placement):
                 region = (math.floor((frontier_ranking.hull.half_x-
                     placement.container_from_box.translation[0])/frontier_ranking.region_width+1e-9)
@@ -158,14 +159,13 @@ class JointOperationPreparation:
                 register(placement)
                 schedule.regions.add(region(placement))
             def check_stop():
-                return stopped() or schedule.stopped()
+                return (stopped() or schedule.stopped()
+                        or self.clock() >= schedule.production_deadline)
             def bind(contact, placement, rank):
                 timing.unit = placement.slot_id
                 return timing.call('candidate_geometry',binding.bind,
                     contact, placement, rank=rank)
-            def target_groups(contact, placement, rank):
-                """Original target is immediately eligible; region frontier resumes later."""
-                yield (placement,)
+            def frontier_groups(contact, placement, rank):
                 geometry = bind(contact, placement, rank).predicted_attachment
                 is_floor = floor(placement)
                 region_key = region(placement)
@@ -211,15 +211,34 @@ class JointOperationPreparation:
                     # another placement stream may resume it after this yield.
                     yield None
 
+            def target_groups(contact, placement, rank):
+                """Keep the first choice, then explore frontier and interior together.
+
+                A contact is measured at pickup. Rebinding it to another target
+                already underlies frontier generation; every interior binding
+                passes exactly the same admission and native checks.
+                """
+                from .placement_coverage import progressive_placements
+                from .search_schedule import interleave_work
+                yield (placement,)
+                key = region(placement)
+                if key not in coverage_cache:
+                    rows = (p for p in (floor_slots if floor(placement) else upper_slots)
+                            if region(p) == key)
+                    coverage_cache[key] = timing.call('placement_coverage',
+                        lambda:tuple(progressive_placements(rows)))
+                interior = ((p,) for p in coverage_cache[key])
+                yield from interleave_work((interior, frontier_groups(contact, placement, rank)))
+
             def admitted_candidates(contact, targets, rank):
                 nonlocal selected
                 for target in targets:
                     if stopped() or self.clock() >= planning_deadline:return
-                    is_floor = floor(target)
                     candidate = bind(contact,target,rank)
                     bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
                                  target.container_from_box)
                     if inputs.placement_admission is not None and bound_key in tried_bound:
+                        yield None
                         continue
                     tried_bound.add(bound_key)
                     if inputs.placement_admission is not None:
@@ -230,11 +249,6 @@ class JointOperationPreparation:
                         if not verdict['accepted']:
                             yield None
                             continue
-                        while not schedule.admit_pose(target.container_from_box):
-                            schedule.floor_work_limited |= is_floor
-                            yield None
-                            if schedule.phase == 'floor_continuation' or stopped():
-                                return
                     # Suspend this exact admitted branch across the layer handoff.
                     # Advancing to the next target here would lose it: its dedup
                     # key has already been consumed, but no native work ran.
@@ -293,7 +307,8 @@ class JointOperationPreparation:
                     trace.append(('contact_round',placement.slot_id,contact_round,
                         placement.container_from_box.translation))
                     evidence = timing.call('contact_quality',self.contacts.evaluate,domain,request.detection,
-                        [p.to_message() for p in proposed],self.model,deadline=schedule.active_deadline,cancelled=cancelled,
+                        [p.to_message() for p in proposed],self.model,
+                        deadline=min(schedule.active_deadline,schedule.production_deadline),cancelled=cancelled,
                         retained_observation=inputs.retained_observation)
                     search_evidence.quality(evidence)
                     trace.append((placement.slot_id,evidence.reason,evidence.verdicts))
@@ -360,6 +375,10 @@ class JointOperationPreparation:
                     work = schedule.candidates(streams(floor_slots), streams(upper_slots))
                 try:
                     for bound, target in work:
+                        if inputs.placement_admission is not None and not schedule.admit_pose(target.container_from_box):
+                            schedule.floor_work_limited |= floor(target)
+                            schedule.terminal_reason = 'SLOTS_CAP'
+                            return
                         if inputs.placement_admission is not None and not schedule.take('native'):
                             schedule.terminal_reason = 'NATIVE_CAP'
                             return
