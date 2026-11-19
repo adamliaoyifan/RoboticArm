@@ -1,0 +1,46 @@
+{
+  "rehearsal": [
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/rehearsal.py",
+    "--evidence",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval/rehearsal",
+    "--semantic-deps",
+    "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+    "--build-receipt",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/build/manifest.json",
+    "--profile-config",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box/input_profile.yaml",
+    "--wall-time-s",
+    "600",
+    "--cleanup-time-s",
+    "90",
+    "--domain",
+    "7",
+    "--occupancy-backend",
+    "observer",
+    "--observation-sources",
+    "rgbd"
+  ],
+  "campaign": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/qualification_campaign.py",
+    "--contract",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/evaluator_contract.json",
+    "--control",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/control.json",
+    "--output",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval/owner",
+    "--result-json",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval/campaign_result.json"
+  ],
+  "timing": [
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/timing_report.py",
+    "--run",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval/original3",
+    "--output",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval/original3-timing.json"
+  ]
+}
