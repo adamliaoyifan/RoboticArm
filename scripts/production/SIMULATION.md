@@ -164,7 +164,12 @@ scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
 ```
 
 Three-box uses the installed production driver, one initially-empty O epoch,
-the existing task budgets and a bounded 25s failure capture. It does not select
+the existing task budgets and a bounded 25s failure capture. Every terminal driver
+exception with capture enabled receives this stationary hold, including initial
+observation failures in a single-box run; recovered refusals do not. The hold
+uses wall time and cannot guarantee five simulation seconds or reconstruct
+missing pre-failure history. The sensor-window audit still decides completeness.
+It does not select
 another planner. `--prepick-replans` explicitly enables up to two existing
 pre-pick retries; default is zero. Readiness never forwards motion/cycle flags.
 `--capture-physics` enables a separate eval-only Gazebo pose/contact recorder;

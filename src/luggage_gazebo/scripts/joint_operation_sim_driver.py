@@ -485,14 +485,13 @@ class OperationSimDriver(Node):
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
         except Exception as error:
-            if (getattr(self,'failure_capture',None) is not None
-                    and (str(error).endswith(('CURRENT_SOURCE_REFUSED','BOUND_NATIVE_ADMISSION_REQUIRED'))
-                         or workload_count(self.args)>1
-                         or (getattr(self.args,'capture_operation',False) and 'EXECUTE:' in str(error)))):
+            # This boundary is terminal: recoverable refusals stay inside the
+            # cycle. Preserve the configured post-failure window for every
+            # terminal stage, including single-box observation qualification.
+            # Error spelling and box count must not decide evidence retention.
+            if getattr(self,'failure_capture',None) is not None:
                 self.failure_capture.trigger()
                 self.stage('failure_stationary_capture',lambda:time.sleep(self.args.failure_hold_s))
-                self.failure_capture.close()
-            elif getattr(self,'failure_capture',None) is not None:
                 self.failure_capture.close()
             capture_errors=self.capture_failure_state() or []
             if getattr(getattr(self,'failure_capture',None),'dropped',0):

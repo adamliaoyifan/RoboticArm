@@ -263,7 +263,9 @@ def test_pickup_view_does_not_require_an_unrelated_uld_hit(tmp_path,monkeypatch,
 @pytest.mark.parametrize('reason,expected',[
     ('EXECUTE:CARRY_FAULT:CURRENT_SOURCE_REFUSED',['trigger',25.,'close']),
     ('EXECUTE:STOPPED:BOUND_NATIVE_ADMISSION_REQUIRED',['trigger',25.,'close']),
-    ('EXECUTE:STOPPED:CONTROLLER_TIMEOUT',['close'])])
+    ('EXECUTE:STOPPED:CONTROLLER_TIMEOUT',['trigger',25.,'close']),
+    ('INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP',['trigger',25.,'close']),
+    ('PREPARE:SEARCH_INCOMPLETE',['trigger',25.,'close'])])
 def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,reason,expected):
     module=driver_module();events=[]
     monkeypatch.setattr(module.time,'sleep',events.append)
@@ -275,6 +277,39 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
         capture_failure_state=lambda:events.append('snapshot'))
     assert module.OperationSimDriver.run(probe)==1
     assert events==expected+['snapshot']
+
+
+def test_observed_only_qualification_failure_holds_without_starting_cycle(monkeypatch):
+    from test_operation_initialization import host
+    module=driver_module()
+    probe,_,events=host()
+    probe.args.start=True
+    probe.args.views=None
+    probe.args.failure_hold_s=25.
+    probe.extra_views={}
+    probe.launch['resolved']['observe_pose_name']='pickup'
+    probe.stages=[]
+    probe.sensor_diagnostics={}
+    probe.domain=probe.joint=None
+    probe.images={}
+    probe.readiness=lambda:None
+    probe.observe_pose=lambda *a,**kw:events.append('pickup_view')
+    probe.failure_capture=SimpleNamespace(dropped=0,
+        trigger=lambda:events.append('trigger'),close=lambda:events.append('close'))
+    probe.capture_failure_state=lambda:[]
+    outputs=[]
+    probe.flush=lambda **kw:outputs.append(kw)
+    probe.stage=lambda name,fn,**kw:module.OperationSimDriver.stage(probe,name,fn,**kw)
+    monkeypatch.setattr(module.time,'sleep',lambda seconds:events.append(('hold',seconds)))
+    def unexpected_cycle(*a,**kw):
+        pytest.fail('observation qualification must stop before prepare/execute')
+    monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
+    assert module.OperationSimDriver.run(probe)==1
+    assert events==['pickup_view','trigger',('hold',25.),'close']
+    assert outputs[-1]['reason']=='RuntimeError:INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP'
+    assert outputs[-1]['outcome']=='INCOMPLETE'
+    assert [row['stage'] for row in probe.stages][-2:]==[
+        'qualify_initial_observation','failure_stationary_capture']
 
 
 def test_late_evidence_flush_preserves_terminal_outcome(tmp_path):
