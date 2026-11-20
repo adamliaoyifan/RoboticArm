@@ -1,12 +1,7 @@
 """Replay retained blocks and exercise time/memory/disk bounds."""
 import gzip
-import importlib.util
 import json
-from pathlib import Path
-
-path = Path(__file__).parents[1]/'luggage_gazebo/observer_failure_capture.py'
-spec = importlib.util.spec_from_file_location('capture_under_test',path)
-module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+import luggage_gazebo.observer_failure_capture as module
 
 
 def test_pretrigger_window_static_transforms_and_live_replay(tmp_path):
