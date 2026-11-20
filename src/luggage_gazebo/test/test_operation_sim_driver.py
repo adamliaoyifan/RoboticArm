@@ -41,12 +41,16 @@ def test_ready_only_driver_never_accesses_map_initializer_or_motion():
     assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
 
 
-def test_observed_only_runs_exact_requested_views_before_actual_cycle(monkeypatch):
+def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,monkeypatch):
     from test_operation_initialization import host
     module=driver_module()
     probe,validity,events=host()
     probe.args.start=True;probe.args.views='authorized-one,authorized-two'
-    probe.extra_views={};probe.readiness=lambda:None
+    poses=tmp_path/'explicit-poses.yaml'
+    poses.write_text('poses: {}\n')
+    probe.launch['resolved']['robot_poses_config']=str(poses)
+    probe.extra_views={name:dict(valid=True,values=[0.]*6) for name in ('authorized-one','authorized-two')}
+    probe.readiness=lambda:None
     probe.launch['resolved']['observe_pose_name']='pickup'
     def observe(name,**kwargs):
         events.append(('view',name))
@@ -172,6 +176,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
             module.ExecuteJointOperationV2.Goal(plan=plan,detection=detection,top_domain=domain),name,610.),
         flush=lambda **kwargs:None,capture_failure_state=lambda:None,domain=None,images={})
     probe.stage=lambda name,fn,**kw:module.OperationSimDriver.stage(probe,name,fn,**kw)
+    probe.hold_failure_capture=lambda:dict(complete=True)
     probe.map_session=session_fixture(probe)
     assert module.OperationSimDriver.run(probe)==(1 if held_failure else 0)
     retried=replan and not held_failure
@@ -274,12 +279,13 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
         stage=lambda name,fn:fn(),failure_capture=SimpleNamespace(
             trigger=lambda:events.append('trigger'),close=lambda:events.append('close')),
         sensor_diagnostics={},domain=None,images={},joint=None,flush=lambda **kwargs:None,
-        capture_failure_state=lambda:events.append('snapshot'))
+        capture_failure_state=lambda:events.append('snapshot'),
+        hold_failure_capture=lambda:(events.append(25.) or dict(complete=True)))
     assert module.OperationSimDriver.run(probe)==1
     assert events==expected+['snapshot']
 
 
-def test_observed_only_qualification_failure_holds_without_starting_cycle(monkeypatch):
+def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_path,monkeypatch):
     from test_operation_initialization import host
     module=driver_module()
     probe,_,events=host()
@@ -288,12 +294,16 @@ def test_observed_only_qualification_failure_holds_without_starting_cycle(monkey
     probe.args.failure_hold_s=25.
     probe.extra_views={}
     probe.launch['resolved']['observe_pose_name']='pickup'
+    poses=tmp_path/'startup.yaml'
+    poses.write_text('poses:\n  portal_observe_sim:\n    valid: true\n    values: [0, 0, 0, 0, 0, 0]\n')
+    probe.launch['resolved']['robot_poses_config']=str(poses)
     probe.stages=[]
     probe.sensor_diagnostics={}
     probe.domain=probe.joint=None
     probe.images={}
     probe.readiness=lambda:None
-    probe.observe_pose=lambda *a,**kw:events.append('pickup_view')
+    probe.observe_pose=lambda name,**kw:events.append((name,kw))
+    probe.hold_failure_capture=lambda:(events.append(('hold',25.)) or dict(complete=True))
     probe.failure_capture=SimpleNamespace(dropped=0,
         trigger=lambda:events.append('trigger'),close=lambda:events.append('close'))
     probe.capture_failure_state=lambda:[]
@@ -305,7 +315,9 @@ def test_observed_only_qualification_failure_holds_without_starting_cycle(monkey
         pytest.fail('observation qualification must stop before prepare/execute')
     monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
     assert module.OperationSimDriver.run(probe)==1
-    assert events==['pickup_view','trigger',('hold',25.),'close']
+    assert events==[('uld_aperture_aim',{'protect_unknown_interior':True}),
+                    ('pickup',{'require_uld_observation':False,'protect_unknown_interior':True}),
+                    'trigger',('hold',25.),'close']
     assert outputs[-1]['reason']=='RuntimeError:INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP'
     assert outputs[-1]['outcome']=='INCOMPLETE'
     assert [row['stage'] for row in probe.stages][-2:]==[

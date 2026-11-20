@@ -28,9 +28,17 @@ def stopped_before_execution(run, driver):
     if (not all(isinstance(row, dict) and isinstance(row.get('stage'), str) for row in stages)
             or not all(isinstance(row, dict) and isinstance(row.get('file'), str) for row in records)):
         return False
-    refused_prepare = any(row.get('stage', '').endswith('_prepare')
-                          and row.get('outcome') == 'refused' for row in stages)
-    if not refused_prepare or any(row.get('stage', '').endswith('_execute') for row in stages):
+    # Qualification failures precede prepare and need no contact sample either.
+    # Keep an explicit set of known pre-execution stages, rather than treating
+    # any zero-completion failure as proof that execution was never attempted.
+    early_stages = {'map_initialization', 'qualify_initial_observation',
+                    'return_pick_observe'}
+    refused_before_execution = any(
+        (row['stage'].endswith('_prepare') or row['stage'] == 'prepare'
+         or row['stage'] in early_stages or row['stage'].startswith('observe_'))
+        and row.get('outcome') == 'refused' for row in stages)
+    if not refused_before_execution or any(
+            row['stage'] == 'execute' or row['stage'].endswith('_execute') for row in stages):
         return False
     if any('_execute_goal.' in row.get('file', '')
            or '_physics_release_report.' in row.get('file', '') for row in records):

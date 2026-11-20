@@ -1,0 +1,138 @@
+"""Startup view intent and conservative, request-local unknown-space guard.
+
+Pickup perception and ULD observation serve different consumers. The default
+camera intent comes from the aperture and measured intrinsics; MoveIt must
+still admit its whole-arm route.
+The guard encloses the owner domain, including chamfer-excluded space, so an
+undeclared interior is never used as an observation motion corridor.
+"""
+from pathlib import Path
+import math
+
+import numpy as np
+import yaml
+from scipy.spatial.transform import Rotation
+
+from luggage_description.scene_tf_config_utils import (load_scene_tf_config, world_transform,
+    container_opening_aperture_corners_in_container, container_opening_axes_in_container)
+from luggage_mapping.observer import ObserverConfiguration
+
+
+APERTURE_VIEW = 'uld_aperture_aim'
+
+
+def initial_view_names(args, extra_views):
+    explicit = getattr(args, 'views', None)
+    if explicit is not None:
+        names = tuple(name.strip() for name in explicit.split(',') if name.strip())
+    elif extra_views:
+        names = tuple(extra_views)
+    elif getattr(args, 'map_initialization', 'declared-empty') == 'observed-only':
+        names = (APERTURE_VIEW,)
+    else:
+        names = ()
+    if APERTURE_VIEW in extra_views:
+        raise ValueError('RESERVED_INITIAL_OBSERVATION_NAME')
+    if len(names) > 3 or len(set(names)) != len(names):
+        raise ValueError('INITIAL_OBSERVATION_REQUIRES_AT_MOST_THREE_DISTINCT_VIEWS')
+    if getattr(args, 'map_initialization', 'declared-empty') == 'observed-only' and not names:
+        raise ValueError('OBSERVED_ONLY_REQUIRES_ULD_VIEW')
+    return names
+
+
+def site_view(launch, extra_views, name):
+    poses = yaml.safe_load(Path(launch['resolved']['robot_poses_config']).read_text())['poses']
+    poses.update(extra_views)
+    if name not in poses or poses[name].get('valid') is not True:
+        raise ValueError('INVALID_SITE_POSE:'+name)
+    values=poses[name].get('values',[])
+    if len(values)!=6 or any(type(value) not in (int,float) or not math.isfinite(value) for value in values):
+        raise ValueError('INVALID_SITE_POSE_JOINTS:'+name)
+    return poses[name]
+
+
+def unknown_interior_scene(launch):
+    """Container-absolute bounds; dimensions contain HEIGHT, never upper Z."""
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from geometry_msgs.msg import Pose
+    from shape_msgs.msg import SolidPrimitive
+
+    owner = launch['map_owner']
+    descriptor = ObserverConfiguration.load(owner['geometry_file'], owner['config_file']).descriptor()
+    config = load_scene_tf_config(launch['resolved']['scene_tf_config'])
+    translation, rpy = world_transform(config, descriptor['frame_id'])
+    rotation = Rotation.from_euler('xyz', rpy)
+    floor_z_container, ceiling_z_container = descriptor['floor_z'], descriptor['ceiling_z']
+    center = rotation.apply([0., 0., (floor_z_container+ceiling_z_container)/2.])+translation
+    pose = Pose()
+    pose.position.x, pose.position.y, pose.position.z = map(float, center)
+    pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w = rotation.as_quat()
+    obstacle = CollisionObject(id='diagnostic-startup-unknown-interior', operation=CollisionObject.ADD)
+    obstacle.header.frame_id = 'world'
+    obstacle.pose.orientation.w = 1.
+    obstacle.primitives = [SolidPrimitive(type=SolidPrimitive.BOX,
+        dimensions=[descriptor['length'], descriptor['width'], ceiling_z_container-floor_z_container])]
+    obstacle.primitive_poses = [pose]
+    scene = PlanningScene(is_diff=True)
+    scene.robot_state.is_diff = True
+    scene.world.collision_objects = [obstacle]
+    return scene
+
+
+def aperture_camera_pose(launch, intrinsics):
+    """Aim optical +Z through the opening; fit it using measured intrinsics.
+
+    This is a single bounded motion intent, not visibility, IK or coverage
+    evidence. The opening geometry is scene-authoritative, not a simulation mesh.
+    Standoff fits the actual aperture into the calibrated image without adding
+    a packing or collision margin. MoveIt still decides reachability.
+    """
+    from geometry_msgs.msg import PoseStamped
+    from luggage_planning.geometry.container_aim_utils import look_at_quaternion
+
+    config=load_scene_tf_config(launch['resolved']['scene_tf_config'])
+    corners=np.asarray(container_opening_aperture_corners_in_container(config),dtype=float)
+    if corners.shape!=(4,3):raise ValueError('INITIAL_OBSERVATION_APERTURE_REQUIRED')
+    normal,_,vertical=container_opening_axes_in_container(config)
+    xyz,rpy=world_transform(config,'container_link')
+    rotation=Rotation.from_euler('xyz',rpy)
+    corners_world=rotation.apply(corners)+xyz
+    center_world=corners_world.mean(axis=0)
+    outward=rotation.apply(normal)
+    aim=look_at_quaternion(center_world+outward,center_world,up=rotation.apply(vertical).tolist())
+    optical_rotation=Rotation.from_quat(aim)
+    offsets=optical_rotation.inv().apply(corners_world-center_world)
+    fx,fy,cx,cy=intrinsics.k[0],intrinsics.k[4],intrinsics.k[2],intrinsics.k[5]
+    half_u=min(cx,intrinsics.width-1-cx)
+    half_v=min(cy,intrinsics.height-1-cy)
+    if not all(math.isfinite(v) and v>0 for v in (fx,fy,half_u,half_v)):
+        raise ValueError('INITIAL_OBSERVATION_INTRINSICS_INVALID')
+    distance=max(float(np.max(abs(offsets[:,0])))*fx/half_u,
+                 float(np.max(abs(offsets[:,1])))*fy/half_v)
+    pose=PoseStamped()
+    pose.header.frame_id='world'
+    pose.pose.position.x,pose.pose.position.y,pose.pose.position.z=map(float,center_world+outward*distance)
+    pose.pose.orientation.x,pose.pose.orientation.y,pose.pose.orientation.z,pose.pose.orientation.w=aim
+    return pose
+
+
+def aperture_joint_values(host, joint_names):
+    """Translate one camera intent through the existing collision-aware IK RPC."""
+    from moveit_msgs.srv import GetPositionIK
+    host.record('startup_view_camera_info',host.images['info'])
+    request=GetPositionIK.Request()
+    request.ik_request.group_name='elfin_arm'
+    request.ik_request.ik_link_name='camera_depth_optical_frame'
+    request.ik_request.pose_stamped=aperture_camera_pose(host.launch,host.images['info'])
+    request.ik_request.robot_state.joint_state=host.joint
+    request.ik_request.avoid_collisions=True
+    # Same existing ten-second observation-planning/RPC allowance; no retry or
+    # new per-box search budget. This result still needs full-route admission.
+    request.ik_request.timeout.sec=10
+    solution=host.call(host.view_ik,request,'startup_view_ik')
+    if solution.error_code.val!=1:
+        raise RuntimeError('INITIAL_OBSERVATION_IK_REFUSED:'+str(solution.error_code.val))
+    values=dict(zip(solution.solution.joint_state.name,solution.solution.joint_state.position))
+    if not all(joint in values and math.isfinite(values[joint]) for joint in joint_names):
+        raise RuntimeError('INITIAL_OBSERVATION_IK_JOINTS_MISSING')
+    return [values[joint] for joint in joint_names]

@@ -450,6 +450,18 @@ def main():
                     row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
                     write();return client.returncode
                 result=run_client('readiness')
+                if result == 0 and args.start:
+                    from capture_readiness import wait_capture_history
+                    history_deadline=min(startup_deadline,time.monotonic()+90.)
+                    manifest['capture_readiness']=wait_capture_history(probe,folder,
+                        lambda:flush_sensor_snapshot(probe,timeout_s=max(0.,
+                            min(15.,history_deadline-time.monotonic()))),
+                        deadline=history_deadline,
+                        alive=lambda:all(child is None or child.poll() is None
+                                         for child in (launch,bag,metrics)))
+                    write()
+                    if not manifest['capture_readiness']['complete']:
+                        raise RuntimeError(manifest['capture_readiness']['reason'])
                 def run_ready_work():
                     nonlocal physics
                     control=ROOT/'install-production/gz_ros2_control/lib'

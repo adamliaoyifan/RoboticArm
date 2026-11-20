@@ -33,6 +33,19 @@ The explicit-start diagnostic driver initializes this declared empty session
 through the O owner and has no mandatory portal motion. Optional diagnostic
 views remain explicit; normal pickup observation is retained.
 
+The opt-in observed-only diagnostic route must first observe the ULD, then
+return to pickup perception. With no explicit view input it uses a single
+aperture-derived camera intent, fitted to the current CameraInfo intrinsics;
+collision-aware IK supplies a joint goal before full-route MoveGroup validation.
+It supports up to three explicit initial views. A legacy portal name does not
+establish that its optical axis faces the ULD.
+Startup view goals protect the whole undeclared ULD interior with a request-local
+collision box derived from the owner descriptor and active scene transform.
+MoveIt must admit the full arm route outside that volume; neither a site-pose
+flag nor a successful motion proves useful observation. Actual O validity,
+provenance and subsequent complete Prepare still decide usability. No declaration,
+reset or relaxation of unknown follows a rejected view.
+
 For subsequent boxes, prefer qualifying RGB-D or LiDAR observations from normal
 post-release exit/return stops; add a collision-checked observation pose only
 when relevant coverage is insufficient. A fixed portal pose is not a production

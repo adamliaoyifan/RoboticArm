@@ -43,7 +43,9 @@ def reference_run(folder):
 
 
 @pytest.mark.parametrize('damage,reason', [
-    ('healthy', None), ('execute_goal', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('healthy', None), ('observation', None), ('initialization', None),
+    ('observation_execute', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('execute_goal', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('execution_directory', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('execute_stage', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('completed', 'REFERENCE_CONTACT_STREAM_EMPTY'),
@@ -70,6 +72,10 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     value.update(capture_complete=False,messages=0,received_bytes=0)
     value['tail_record'].update(bytes=0,sha256=hashlib.sha256(b'').hexdigest())
     (root/'tail.txt.gz').write_bytes(gzip.compress(b''))
+    if damage in ('observation','observation_execute','initialization'):
+        driver['stages']=[dict(stage='map_initialization' if damage=='initialization' else
+            'qualify_initial_observation',outcome='refused',reason='INSUFFICIENT_OBSERVATION')]
+        if damage=='observation_execute':driver['stages'].append(dict(stage='execute',outcome='running'))
     if damage=='execute_goal':driver['records'].append(dict(file='000_execute_goal.cdr'))
     elif damage=='execution_directory':(run/'runtime/execution/started').mkdir()
     elif damage=='execute_stage':driver['stages'].append(dict(stage='box1_execute',outcome='running'))
@@ -92,8 +98,9 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     process,report=run_audit(run,tmp_path/'audit.json',2 if damage=='unexpected_exit' else 1)
     (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=process.args,
         exit_code=process.returncode,stdout=process.stdout,stderr=process.stderr)))
-    assert process.returncode==(0 if damage=='healthy' else 1),process.stderr
-    assert report['verdict']==('PASS' if damage=='healthy' else 'INCOMPLETE')
+    healthy=damage in ('healthy','observation','initialization')
+    assert process.returncode==(0 if healthy else 1),process.stderr
+    assert report['verdict']==('PASS' if healthy else 'INCOMPLETE')
     if reason:assert any(reason in item for item in report['reasons'])
     else:
         assert report['contact_evidence']==dict(status='not_evaluated',

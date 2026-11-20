@@ -1,4 +1,4 @@
-"""Opt-in observation qualification using the existing map and view sequence.
+"""Opt-in qualification after ULD-facing views, before preparing on the real map.
 
 Observed-only sessions never declare or reset the owner. A complete capture
 checks declaration provenance because GetValidity does not expose it.

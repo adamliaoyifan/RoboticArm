@@ -14,6 +14,9 @@ import threading
 import time
 from luggage_gazebo.operation_workload import workload_count, failure_classification
 from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization
+from luggage_gazebo.startup_observation import (
+    initial_view_names, site_view, unknown_interior_scene, APERTURE_VIEW, aperture_joint_values)
+from luggage_gazebo.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
 
 import rclpy
 from rclpy.action import ActionClient
@@ -27,7 +30,7 @@ from rosgraph_msgs.msg import Clock
 from tf2_msgs.msg import TFMessage
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint
-from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene
+from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
 from shape_msgs.msg import SolidPrimitive
 from luggage_msgs.action import ExecuteJointOperationV2
@@ -102,6 +105,7 @@ class OperationSimDriver(Node):
         self.images = {}
         self.sensor_diagnostics = {}
         self.clock_count = 0
+        self.sensor_window_progress = SensorWindowProgress()
         self.failure_capture = None
         self._static_tf_blocks={}
         self._capture_number=1
@@ -141,7 +145,7 @@ class OperationSimDriver(Node):
         self.create_subscription(JointState,'/joint_states',lambda msg:setattr(self,'joint',msg),qos_profile_sensor_data)
         self.create_subscription(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',
             lambda msg:setattr(self,'domain',msg),qos_profile_sensor_data)
-        self.create_subscription(Clock,'/clock',lambda msg:setattr(self,'clock_count',self.clock_count+1),qos_profile_sensor_data)
+        self.create_subscription(Clock,'/clock',self.capture_clock,qos_profile_sensor_data)
         for key, cls, topic in [('rgb',Image,'/luggage/preprocessed/camera/color/image'),
                 ('depth',Image,'/luggage/preprocessed/camera/depth/image'),
                 ('info',CameraInfo,'/luggage/preprocessed/camera/depth/camera_info')]:
@@ -166,6 +170,7 @@ class OperationSimDriver(Node):
         self.finalize=self.create_client(FinalizeCurrentBox,'/pickup_box_spawner/finalize_current_box')
         self.execute = ActionClient(self,ExecuteJointOperationV2,'/joint_operation/execute')
         self.move = ActionClient(self,MoveGroup,'/move_action')
+        self.view_ik = self.create_client(GetPositionIK,'/compute_ik')
         self.controllers = self.create_client(ListControllers,'/controller_manager/list_controllers')
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
@@ -183,6 +188,7 @@ class OperationSimDriver(Node):
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
 
     def capture_sensor(self,topic,cls,message):
+        self.sensor_window_progress.add(topic)
         raw=serialize_message(message);kind=cls.__module__+'.'+cls.__name__
         key=tuple(sorted(v.child_frame_id for v in message.transforms)) if topic=='/tf_static' else False
         if key:self._static_tf_blocks[key]=(topic,kind,raw)
@@ -192,6 +198,20 @@ class OperationSimDriver(Node):
                    else message.header.stamp if hasattr(message,'header') else None)
             if stamp is not None:self.pickup_capture.add(topic,kind,
                 stamp.sec*10**9+stamp.nanosec,raw)
+
+    def capture_clock(self, message):
+        self.clock_count += 1
+        self.sensor_window_progress.clock(message.clock.sec*10**9+message.clock.nanosec)
+
+    def hold_failure_capture(self):
+        start_ns = self.sensor_window_progress.latest_clock_ns
+        if start_ns is None:
+            result = dict(complete=False, reason='FAILURE_CAPTURE_CLOCK_MISSING')
+        else:
+            result = wait_for_window(self.sensor_window_progress, start_ns, POST_SECONDS,
+                                     self.args.failure_hold_s)
+        self.record('failure_capture_wait.json',json.dumps(result).encode())
+        return result
 
     def capture_pickup_input(self,topic,cls,message):
         stamp=message.header.stamp
@@ -364,11 +384,11 @@ class OperationSimDriver(Node):
         request.components.components=1023
         return self.call(self.scene,request,name)
 
-    def observe_pose(self, name, *, require_uld_observation=True):
-        poses = yaml.safe_load(Path(self.launch['resolved']['robot_poses_config']).read_text())['poses']
-        poses.update(self.extra_views)
-        target = poses[name]
-        if not target['valid']:raise ValueError('INVALID_SITE_POSE:'+name)
+    def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False):
+        if name == APERTURE_VIEW:
+            target={'values':aperture_joint_values(self,JOINTS)}
+        else:
+            target = site_view(self.launch, self.extra_views, name)
         goal = MoveGroup.Goal()
         goal.request.group_name='elfin_arm';goal.request.num_planning_attempts=3
         goal.request.allowed_planning_time=10.
@@ -378,6 +398,8 @@ class OperationSimDriver(Node):
             JointConstraint(joint_name=joint,position=float(value),tolerance_above=.01,
                             tolerance_below=.01,weight=1.) for joint,value in zip(JOINTS,target['values'])])]
         goal.planning_options.plan_only=False
+        if protect_unknown_interior:
+            goal.planning_options.planning_scene_diff = unknown_interior_scene(self.launch)
         self.read_scene('before_observe_'+name)
         execute_observation_goal(self,goal,'observe_'+name,timeout=90.)
         self.read_scene('after_observe_'+name)
@@ -447,11 +469,17 @@ class OperationSimDriver(Node):
                 self.failure_capture.trigger()
             # --start is an explicit operator authorization for this diagnostic.
             initialization_epoch = self.stage('map_initialization',lambda:begin_initialization(self))
-            views=self.args.views.split(',') if self.args.views else list(self.extra_views)
+            views=initial_view_names(self.args,self.extra_views)
+            protected=getattr(self.args,'map_initialization','declared-empty')=='observed-only'
+            # Resolve every intent before executing the first motion.
             for pose in views:
-                self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p))
+                if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
+            for pose in views:
+                self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
+                    protect_unknown_interior=protected))
             self.stage('return_pick_observe',lambda:self.observe_pose(
-                self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
+                self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
+                protect_unknown_interior=protected))
             self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization_epoch))
             box_count=workload_count(self.args)
             modes=(None,)*box_count
@@ -489,11 +517,20 @@ class OperationSimDriver(Node):
             # cycle. Preserve the configured post-failure window for every
             # terminal stage, including single-box observation qualification.
             # Error spelling and box count must not decide evidence retention.
+            post_capture={'complete':False}
             if getattr(self,'failure_capture',None) is not None:
-                self.failure_capture.trigger()
-                self.stage('failure_stationary_capture',lambda:time.sleep(self.args.failure_hold_s))
-                self.failure_capture.close()
+                try:
+                    self.failure_capture.trigger()
+                    post_capture=self.stage('failure_stationary_capture',self.hold_failure_capture)
+                except Exception as capture_error:
+                    post_capture={'complete':False,'reason':type(capture_error).__name__+':'+str(capture_error)}
+                finally:
+                    try:self.failure_capture.close()
+                    except Exception as close_error:
+                        post_capture={'complete':False,'reason':type(close_error).__name__+':'+str(close_error)}
             capture_errors=self.capture_failure_state() or []
+            if getattr(self,'failure_capture',None) is not None and not post_capture['complete']:
+                capture_errors.append('failure_post_window_incomplete')
             if getattr(getattr(self,'failure_capture',None),'dropped',0):
                 capture_errors.append('observer_window_dropped_records')
             for name,msg in self.sensor_diagnostics.items():self.record('failure_'+name,msg)
@@ -503,6 +540,7 @@ class OperationSimDriver(Node):
             self.flush(outcome='INCOMPLETE',reason=type(error).__name__+':'+str(error),
                        stop_classification=failure_classification(str(error)),
                        capture_complete=not capture_errors,replay_possible=not capture_errors,
+                       failure_post_capture=post_capture,
                        latest_boundary_capture_errors=capture_errors)
             print(str(error),flush=True)
             return 1
@@ -512,10 +550,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
     parser.add_argument('--map-initialization',choices=('declared-empty','observed-only'),
-        default='declared-empty',help='Observed-only qualifies existing views on an undeclared observer map; adds no views')
+        default='declared-empty',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
-    parser.add_argument('--views',help='Optional supplemental site-pose names; no default initial ULD observation motion')
+    parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
     parser.add_argument('--view-poses',help='Exact model/scene-bound diagnostic observation goals JSON')
     parser.add_argument('--failure-hold-s',type=float,default=0.,
         help='Diagnostic stationary observer capture after a terminal source refusal (0..60 s)')

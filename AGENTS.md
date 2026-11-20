@@ -169,6 +169,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.48 + `ceiling_z_container`=2.01 | both |
 | planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
 | standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |
+| observed-only startup observation guard / camera intent | container ABSOLUTE bounds/corners; WORLD collision/optical pose outputs | floor/ceiling bounds become a HEIGHT only for collision-box dimensions; optical targets use active-scene opening corners | scene-derived floor .. ceiling |
 | joint-operation bound placement frontier | container ABSOLUTE settled centre; observed native surface heights floor-relative | actual envelope at release erodes the observed hull; support uses measured settled pose; box dimensions remain sizes | active scene floor .. ceiling |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field

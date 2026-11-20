@@ -167,8 +167,8 @@ Three-box uses the installed production driver, one initially-empty O epoch,
 the existing task budgets and a bounded 25s failure capture. Every terminal driver
 exception with capture enabled receives this stationary hold, including initial
 observation failures in a single-box run; recovered refusals do not. The hold
-uses wall time and cannot guarantee five simulation seconds or reconstruct
-missing pre-failure history. The sensor-window audit still decides completeness.
+is bounded by wall time while checking actual simulated-time topic progress.
+It cannot reconstruct missing pre-failure history. The sensor-window audit still decides completeness.
 It does not select
 another planner. `--prepick-replans` explicitly enables up to two existing
 pre-pick retries; default is zero. Readiness never forwards motion/cycle flags.
@@ -266,8 +266,15 @@ as `not_evaluated`; it does not require a nonexistent failure window. A failure
 hold is always audited even if a later manifest claims success.
 
 For measured-coverage qualification, the installed diagnostic driver supports
-`--map-initialization observed-only` (observer backend only). It uses the existing
-requested view sequence and rejects a map with a prior empty declaration or an
+`--map-initialization observed-only` (observer backend only). With no explicit
+view input it first attempts `uld_aperture_aim`, then returns to pickup
+perception. This camera target uses the active opening geometry and actual
+CameraInfo to look into the aperture; collision-aware IK supplies joint intent.
+Explicit diagnostic views override that intent (at most
+three distinct views). Each startup view carries a request-local collision box
+enclosing the entire unknown ULD interior in the active world frame. MoveIt
+must admit the full arm route; a legacy pose can safely refuse. The view must
+produce real O evidence; this option rejects a map with a prior declaration or an
 epoch change. It does not create observed-free cells or prove that a complete
 placement corridor exists; the ordinary Prepare and full-arm checks still decide
 that. The default declared-empty route is retained pending actual observed-map
@@ -278,3 +285,19 @@ to its installed driver and rejects this policy with `grid_g` before launch.
 Readiness-only calls still have no `--start` authorization. Use the same explicit
 policy for coverage qualification and any dependent formal case; switching back
 to declared-empty after a coverage refusal does not qualify observed-only.
+
+Before a started product driver is launched, the owned runner waits for actual
+recorded prehistory on color/depth/info/joints/TF: at least ten simulation seconds
+each, no gap above one second, within a 90 wall-second allowance shared with the
+existing startup deadline. `capture_readiness.json` binds one recorder snapshot
+and its per-topic byte-derived coverage. Readiness-only runs send no motions.
+Earlier startup failures retain their genuinely short windows and are unscored.
+
+Terminal failure capture waits for five simulation seconds of every required
+topic inside `--failure-hold-s` (the existing wall-clock cap). Missing topics,
+clock reset or a paused/slow simulation cannot become successful capture; the
+original product reason is preserved and `failure_capture_wait.json` records the
+incomplete wait. The final SQLite audit remains authoritative. Empty contact
+evidence before observation/preparation refusal is not applicable only when
+independent journals prove no execution; pose, raw-byte and recorder obligations
+are still audited. Zero completed boxes alone never grants this exception.
