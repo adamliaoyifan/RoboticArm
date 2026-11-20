@@ -151,6 +151,25 @@ def finish_reference_capture(folder, manifest, process_exit_code):
         manifest['capture_complete']=False
         manifest['missing'].append('physical reference: '+str(error))
 
+
+def finish_lidar_evidence(folder, manifest):
+    """Require measured LiDAR lineage for explicitly selected fused cases."""
+    command=['/usr/bin/python3',str(ROOT/'scripts/production/lidar_evidence.py'),
+             '--run',str(folder),'--output',str(folder/'lidar_evidence.json')]
+    manifest['lidar_evidence_command']=command
+    try:
+        checked=subprocess.run(command,capture_output=True,text=True,timeout=180.)
+        (folder/'lidar_evidence.log').write_text(checked.stdout+'\n'+checked.stderr)
+        report=json.loads((folder/'lidar_evidence.json').read_text())
+        manifest['lidar_evidence']=report
+        if (checked.returncode!=0 or report.get('complete') is not True
+                or report.get('verdict')!='PASS' or report.get('reasons')):
+            raise ValueError('LIDAR_EVIDENCE_INCOMPLETE')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['capture_complete']=False
+        manifest['missing'].append('measured LiDAR evidence: '+str(error))
+
+
 def runtime_metrics_ready(health, expected_libraries):
     """Alive is insufficient: prove received data and actual native loading."""
     if health.get('errors') or health.get('last_sim_ns') is None:
@@ -177,6 +196,7 @@ def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
     if observation_sources in ('lidar', 'rgbd_lidar'):
         topics.extend(['/livox/lidar', '/luggage/observation/lidar_points_unmasked',
             '/luggage/observation/lidar_points', '/luggage/observation/optical_points',
+            '/luggage/observation/optical_points_unmasked',
             '/luggage/observation/lidar_status'])
     if detector_inputs:
         topics.extend(['/luggage/perception/detection_frame','/luggage/semantic/mask',
@@ -440,8 +460,18 @@ def main():
                         if not start:deadline=min(deadline,startup_deadline)
                         from failure_window import FailureSnapshots
                         failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
+                        from observation_snapshots import ObservationSnapshots
+                        observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe))
+                            if start and actual_sources in ('lidar','rgbd_lidar') else None)
+                        def poll_capture():
+                            if failure_snapshots is not None:failure_snapshots.poll()
+                            if observation_snapshots is not None:observation_snapshots.poll()
                         row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline,
-                            on_poll=failure_snapshots.poll if failure_snapshots is not None else None)
+                            on_poll=poll_capture if start else None)
+                        if observation_snapshots is not None:
+                            manifest['observation_snapshots']=observation_snapshots.finish()
+                            if not manifest['observation_snapshots']['complete']:
+                                manifest['missing'].append('initial observation snapshots')
                         if row['wait_stop_reason']=='runtime_metrics_exit':
                             manifest['missing'].append('passive runtime metrics stopped before client')
                         elif row['wait_stop_reason']=='reference_exit':
@@ -568,6 +598,8 @@ def main():
                 manifest['capture_complete']=False
                 manifest['missing'].append('runtime metrics: '+str(error))
         if args.start:finish_failure_window(folder,manifest)
+        if args.start and manifest.get('observation_sources_resolved') in ('lidar','rgbd_lidar'):
+            finish_lidar_evidence(folder,manifest)
         if manifest['missing']:manifest['capture_complete']=False
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']

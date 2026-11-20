@@ -10,6 +10,14 @@ from luggage_msgs.srv import PrepareJointOperationV2
 from uld_occ_observer.srv import GetSnapshot,GetValidity,ReleaseSnapshot
 
 
+def capture_host(module, probe):
+    """Bind the capture boundary when the rest of the node is a test port."""
+    probe.close_captures=lambda:module.OperationSimDriver.close_captures(probe)
+    if not hasattr(probe,'trigger_operation_capture'):
+        probe.trigger_operation_capture=lambda:probe.failure_capture.trigger()
+    return probe
+
+
 def session_fixture(host):
     """Mock only the map port; exercise the real shared session in driver tests."""
     from contextlib import contextmanager
@@ -37,7 +45,7 @@ def test_ready_only_driver_never_accesses_map_initializer_or_motion():
     probe=SimpleNamespace(args=SimpleNamespace(start=False),
         readiness=lambda:events.append('ready'),stage=lambda name,fn:fn(),
         flush=lambda **kw:events.append(kw))
-    assert module.OperationSimDriver.run(probe)==0
+    assert module.OperationSimDriver.run(capture_host(module,probe))==0
     assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
 
 
@@ -62,7 +70,7 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
     def cycle(*args,**kwargs):
         raise ReachedActualCycle()
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
-    with pytest.raises(ReachedActualCycle):module.OperationSimDriver.run(probe)
+    with pytest.raises(ReachedActualCycle):module.OperationSimDriver.run(capture_host(module,probe))
     assert [event for event in events if event[0]=='view']==[
         ('view','authorized-one'),('view','authorized-two'),('view','pickup')]
     assert [event[0] for event in events]==['view','view','view','capture']
@@ -178,7 +186,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
     probe.stage=lambda name,fn,**kw:module.OperationSimDriver.stage(probe,name,fn,**kw)
     probe.hold_failure_capture=lambda:dict(complete=True)
     probe.map_session=session_fixture(probe)
-    assert module.OperationSimDriver.run(probe)==(1 if held_failure else 0)
+    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if held_failure else 0)
     retried=replan and not held_failure
     assert poses==(['pickup','retry_pick'] if retried else ['pickup'])
     assert [c for c,_ in calls]==['validity','initialize','spawn']
@@ -281,7 +289,7 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
         sensor_diagnostics={},domain=None,images={},joint=None,flush=lambda **kwargs:None,
         capture_failure_state=lambda:events.append('snapshot'),
         hold_failure_capture=lambda:(events.append(25.) or dict(complete=True)))
-    assert module.OperationSimDriver.run(probe)==1
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
     assert events==expected+['snapshot']
 
 
@@ -314,7 +322,7 @@ def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_pa
     def unexpected_cycle(*a,**kw):
         pytest.fail('observation qualification must stop before prepare/execute')
     monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
-    assert module.OperationSimDriver.run(probe)==1
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
     assert events==[('uld_aperture_aim',{'protect_unknown_interior':True}),
                     ('pickup',{'require_uld_observation':False,'protect_unknown_interior':True}),
                     'trigger',('hold',25.),'close']
@@ -347,7 +355,7 @@ def test_operation_source_capture_starts_with_first_action_feedback():
         failure_capture=SimpleNamespace(trigger=lambda:events.append('operation_capture')),
         record=lambda *a:None,future=lambda value,*a:value)
     client=SimpleNamespace(wait_for_server=lambda **k:True,send_goal_async=send)
-    assert module.OperationSimDriver.action(probe,client,object(),'execute',10.)=='terminal'
+    assert module.OperationSimDriver.action(capture_host(module,probe),client,object(),'execute',10.)=='terminal'
     assert events==['operation_capture']
 
 
@@ -420,7 +428,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         flush=lambda **kw:events.append(('flush',kw)),capture_failure_state=lambda:[],
         sensor_diagnostics={},domain=None,images={},joint=None)
     probe.map_session=session_fixture(probe)
-    assert module.OperationSimDriver.run(probe)==(1 if changed_epoch else 0)
+    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if changed_epoch else 0)
     assert events.count('initialize')==1
     if changed_epoch:
         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
@@ -487,3 +495,24 @@ def test_stage_exception_still_propagates_and_flushes_refusal():
         module.OperationSimDriver.stage(probe,'execute',fail)
     assert journal[-1][0]['outcome']=='refused'
     assert journal[-1][0]['reason']=='TimeoutError:ACTION_TIMEOUT'
+
+
+def test_failed_collector_close_closes_other_owner_and_preserves_product_error():
+    module=driver_module();events=[];outputs=[]
+    def product_failure():raise RuntimeError('PREPARE:SEARCH_INCOMPLETE')
+    def failed_close():
+        events.append('terminal_close')
+        raise OSError('controlled terminal summary failure')
+    probe=SimpleNamespace(args=SimpleNamespace(failure_hold_s=25.),readiness=product_failure,
+        stage=lambda name,fn:fn(),failure_capture=SimpleNamespace(dropped=0,
+            trigger=lambda:events.append('trigger'),close=failed_close),
+        _operation_capture=SimpleNamespace(dropped=0,close=lambda:events.append('operation_close')),
+        sensor_diagnostics={},domain=None,images={},joint=None,
+        flush=lambda **kwargs:outputs.append(kwargs),capture_failure_state=lambda:[],
+        hold_failure_capture=lambda:dict(complete=True))
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
+    assert events==['trigger','terminal_close','operation_close']
+    assert outputs[-1]['reason']=='RuntimeError:PREPARE:SEARCH_INCOMPLETE'
+    assert not outputs[-1]['capture_complete']
+    assert any('observer_close_error:OSError:controlled terminal summary failure' in reason
+               for reason in outputs[-1]['latest_boundary_capture_errors'])

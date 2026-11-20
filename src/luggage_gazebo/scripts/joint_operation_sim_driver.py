@@ -21,6 +21,7 @@ from luggage_gazebo.sensor_window_progress import SensorWindowProgress, wait_for
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
 from rclpy.serialization import serialize_message
@@ -107,6 +108,9 @@ class OperationSimDriver(Node):
         self.clock_count = 0
         self.sensor_window_progress = SensorWindowProgress()
         self.failure_capture = None
+        self._operation_capture = None
+        self._capture_lock = threading.Lock()
+        self._sensor_callback_groups = []
         self._static_tf_blocks={}
         self._capture_number=1
         self.completed_boxes=[]
@@ -141,11 +145,18 @@ class OperationSimDriver(Node):
                     ('/camera/depth/camera_info',CameraInfo)]:
                 qos = (QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
                        if topic=='/tf_static' else qos_profile_sensor_data)
-                self.create_subscription(cls,topic,lambda msg,t=topic,c=cls:self.capture_sensor(t,c,msg),qos)
+                # One group per stream: serialization on a large cloud must not
+                # exclude /clock or another topic's lightweight progress update.
+                group = MutuallyExclusiveCallbackGroup()
+                self._sensor_callback_groups.append(group)
+                self.create_subscription(cls,topic,lambda msg,t=topic,c=cls:self.capture_sensor(t,c,msg),
+                    qos,callback_group=group)
         self.create_subscription(JointState,'/joint_states',lambda msg:setattr(self,'joint',msg),qos_profile_sensor_data)
         self.create_subscription(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',
             lambda msg:setattr(self,'domain',msg),qos_profile_sensor_data)
-        self.create_subscription(Clock,'/clock',self.capture_clock,qos_profile_sensor_data)
+        self._clock_callback_group = MutuallyExclusiveCallbackGroup()
+        self.create_subscription(Clock,'/clock',self.capture_clock,qos_profile_sensor_data,
+            callback_group=self._clock_callback_group)
         for key, cls, topic in [('rgb',Image,'/luggage/preprocessed/camera/color/image'),
                 ('depth',Image,'/luggage/preprocessed/camera/depth/image'),
                 ('info',CameraInfo,'/luggage/preprocessed/camera/depth/camera_info')]:
@@ -188,11 +199,18 @@ class OperationSimDriver(Node):
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
 
     def capture_sensor(self,topic,cls,message):
-        self.sensor_window_progress.add(topic)
+        stamp = (message.transforms[0].header.stamp if topic=='/tf' and message.transforms
+                 else message.header.stamp if hasattr(message,'header') else None)
+        stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
+        self.sensor_window_progress.add(topic, stamp_ns)
         raw=serialize_message(message);kind=cls.__module__+'.'+cls.__name__
         key=tuple(sorted(v.child_frame_id for v in message.transforms)) if topic=='/tf_static' else False
         if key:self._static_tf_blocks[key]=(topic,kind,raw)
-        self.failure_capture.add(topic,kind,raw,persistent=key)
+        capture_stamp_ns = stamp_ns if stamp_ns is not None else (self.sensor_window_progress.boundary_ns() or 0)
+        with self._capture_lock:
+            self.failure_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
+            if self._operation_capture is not None:
+                self._operation_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
         if self.pickup_capture_active and topic in ('/tf','/joint_states'):
             stamp=(message.transforms[0].header.stamp if topic=='/tf' and message.transforms
                    else message.header.stamp if hasattr(message,'header') else None)
@@ -204,7 +222,7 @@ class OperationSimDriver(Node):
         self.sensor_window_progress.clock(message.clock.sec*10**9+message.clock.nanosec)
 
     def hold_failure_capture(self):
-        start_ns = self.sensor_window_progress.latest_clock_ns
+        start_ns = self.sensor_window_progress.boundary_ns()
         if start_ns is None:
             result = dict(complete=False, reason='FAILURE_CAPTURE_CLOCK_MISSING')
         else:
@@ -222,11 +240,30 @@ class OperationSimDriver(Node):
         self.pickup_capture.add(topic,cls.__module__+'.'+cls.__name__,
             stamp.sec*10**9+stamp.nanosec,serialize_message(message))
 
+    def trigger_operation_capture(self):
+        """Keep the earlier operation artifact and reserve the terminal window."""
+        with self._capture_lock:
+            if self.failure_capture is None or self._operation_capture is not None:return
+            earlier = self.failure_capture
+            self.failure_capture = earlier.fork_window(earlier.folder.with_name(earlier.folder.name+'_terminal'))
+            self._operation_capture = earlier
+            earlier.trigger()
+
+    def close_captures(self):
+        errors = []
+        for capture in (self.failure_capture, getattr(self,'_operation_capture',None)):
+            if capture is None:continue
+            try:capture.close()
+            except Exception as error:
+                errors.append('observer_close_error:'+type(error).__name__+':'+str(error))
+            if getattr(capture,'dropped',0):errors.append('observer_window_dropped_records')
+        return errors
+
     def rotate_capture(self):
         self.pickup_capture_active=self.pickup_capture is not None
         if self.failure_capture is None:return
-        self.failure_capture.close()
-        if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+        if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+        self._operation_capture=None
         self._capture_number+=1
         self.failure_capture=ObserverFailureCapture(self.folder/('observer_box'+str(self._capture_number)),
             memory_limit=512*1024*1024,disk_limit=384*1024*1024)
@@ -292,7 +329,7 @@ class OperationSimDriver(Node):
                 stage=message.feedback.stage
                 if getattr(self.args,'capture_operation',False) or (workload_count(self.args)>1
                         and stage.startswith('post_place_explore:')):
-                    self.failure_capture.trigger()
+                    self.trigger_operation_capture()
             options['feedback_callback']=feedback
         admission = 10. if deadline is None else min(10.,max(0.,deadline-time.monotonic()))
         if admission<=0:raise TimeoutError(name+'_ADMISSION_TIMEOUT')
@@ -466,7 +503,7 @@ class OperationSimDriver(Node):
             # Include the first sensor writes after initial-empty declaration;
             # action-only capture cannot explain O changes made during prepare.
             if getattr(self.args,'capture_operation',False):
-                self.failure_capture.trigger()
+                self.trigger_operation_capture()
             # --start is an explicit operator authorization for this diagnostic.
             initialization_epoch = self.stage('map_initialization',lambda:begin_initialization(self))
             views=initial_view_names(self.args,self.extra_views)
@@ -504,8 +541,7 @@ class OperationSimDriver(Node):
                     if not final.success:raise RuntimeError('PHYSICS_FINALIZE_REFUSED')
                 previous_plan=plan
             if getattr(self,'failure_capture',None) is not None:
-                self.failure_capture.close()
-                if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+                if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
                           else 'TWO_BOX_PASS' if box_count==2
                           else 'BOX_LIMIT_REACHED' if box_count>1 else 'FULL_CYCLE_PASS')
@@ -518,6 +554,7 @@ class OperationSimDriver(Node):
             # terminal stage, including single-box observation qualification.
             # Error spelling and box count must not decide evidence retention.
             post_capture={'complete':False}
+            capture_close_errors=[]
             if getattr(self,'failure_capture',None) is not None:
                 try:
                     self.failure_capture.trigger()
@@ -525,13 +562,15 @@ class OperationSimDriver(Node):
                 except Exception as capture_error:
                     post_capture={'complete':False,'reason':type(capture_error).__name__+':'+str(capture_error)}
                 finally:
-                    try:self.failure_capture.close()
+                    try:capture_close_errors.extend(self.close_captures())
                     except Exception as close_error:
                         post_capture={'complete':False,'reason':type(close_error).__name__+':'+str(close_error)}
             capture_errors=self.capture_failure_state() or []
+            capture_errors.extend(capture_close_errors)
             if getattr(self,'failure_capture',None) is not None and not post_capture['complete']:
                 capture_errors.append('failure_post_window_incomplete')
-            if getattr(getattr(self,'failure_capture',None),'dropped',0):
+            if any(getattr(capture,'dropped',0) for capture in
+                    (getattr(self,'failure_capture',None),getattr(self,'_operation_capture',None))):
                 capture_errors.append('observer_window_dropped_records')
             for name,msg in self.sensor_diagnostics.items():self.record('failure_'+name,msg)
             if self.domain is not None:self.record('failure_top_domain',self.domain)

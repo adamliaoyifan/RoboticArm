@@ -1,0 +1,235 @@
+"""Actual CDR/sqlite controls through the official read-only evidence CLI.
+
+Factories are explicitly synthetic controls, never observed production facts.
+Run this file with --write-controls DIRECTORY to retain the same matrix.
+"""
+import argparse
+import copy
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sqlite3
+import struct
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+SCRIPTS = Path(__file__).parent.resolve()
+CASES = {
+    'healthy': ('PASS', None),
+    'any_height_trap': ('PASS', None),
+    'unknown_fragmentation': ('PASS', None),
+    'snapshot_duplicate': ('PASS', None),
+    'missing_raw': ('not_evaluated', 'NO_RAW_SAMPLES'),
+    'missing_settled': ('not_evaluated', 'NO_SETTLED_SAMPLES'),
+    'missing_mask': ('not_evaluated', 'NO_MASKED_SAMPLES'),
+    'missing_receipt': ('not_evaluated', 'NO_RECEIPTS_SAMPLES'),
+    'wrong_stamp': ('not_evaluated', 'ACQUISITION_CHAIN_MISSING_RAW_SETTLED_MASKED'),
+    'wrong_observation_id': ('not_evaluated', 'RECEIPT_OBSERVATION_ID_MISMATCH'),
+    'wrong_frame': ('FAIL', 'CLOUD_FRAME_MISMATCH: masked'),
+    'wrong_identity': ('not_evaluated', 'NO_USABLE_MAP_MATCHING_LIDAR_RECEIPT'),
+    'no_in_domain': ('not_evaluated', 'NO_ADMITTED_IN_DOMAIN_LIDAR_EVIDENCE'),
+    'invalid_validity': ('FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    'declared_provenance': ('FAIL', 'MAP_NOT_OBSERVED_ONLY'),
+    'cell_declared_provenance': ('FAIL', 'OBSERVED_ONLY_PROVENANCE_MISMATCH'),
+    'missing_page': ('not_evaluated', 'MAP_PAGES_INCOMPLETE'),
+    'wrong_page_identity': ('FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    'raw_hash': ('FAIL', 'BOUNDARY_RAW_HASH_OR_SIZE_MISMATCH'),
+    'native_identity': ('FAIL', 'NATIVE_IDENTITY_MISMATCH'),
+    'no_scan': ('not_evaluated', 'NO_RAW_SAMPLES'),
+    'outside_scope': ('not_evaluated', 'NO_RAW_SAMPLES'),
+}
+
+
+def fixture(run, damage='healthy'):
+    run = Path(run).resolve()
+    from rclpy.serialization import serialize_message
+    from builtin_interfaces.msg import Time
+    from sensor_msgs.msg import PointCloud2, PointField
+    from uld_occ_observer.msg import UpdateReceipt, SnapshotIdentity, ValidityStamp
+    from uld_occ_observer.srv import GetSnapshot, ReadCells
+    from luggage_msgs.srv import CheckGraspLocalPaths
+    from moveit_msgs.msg import CollisionObject
+    from luggage_description.container_geometry import normalize_descriptor
+    from luggage_mapping.observer import ObserverConfiguration
+    from lidar_evidence import TOPICS
+    owner = run/'runtime/map_owner/synthetic'
+    owner.mkdir(parents=True)
+    geometry = normalize_descriptor(dict(length=.02, width=.02, floor_z=.53, ceiling_z=.58)).descriptor()
+    canonical = json.dumps(geometry, separators=(',', ':'), sort_keys=True)
+    (owner/'geometry.yaml').write_text(yaml.safe_dump(dict(schema='uld_geometry_export_v1',
+        descriptor_json=canonical, descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest())))
+    (owner/'observer.yaml').write_text(yaml.safe_dump(dict(resolution_m=.01,
+        depth_z_min_m=.1, depth_z_max_m=8., clock_domain='ros')))
+    config = ObserverConfiguration.load(owner/'geometry.yaml', owner/'observer.yaml')
+    nx, ny, nz = config.dimensions_xyz
+    assert (nx, ny) == (2, 2) and nz >= 5
+    (run/'runtime/launch.json').write_text(json.dumps(dict(map_owner=dict(backend='observer',
+        geometry_file=str(owner/'geometry.yaml'), config_file=str(owner/'observer.yaml')))))
+    (run/'manifest.json').write_text(json.dumps(dict(outcome='SYNTHETIC_CONTROL_ONLY')))
+    stamp = 2_000_000_000
+    identity = SnapshotIdentity(epoch=1, map_revision=2, observed_revision=2,
+        last_integrated_stamp_ns=stamp, geometry_hash=geometry['geometry_hash'],
+        config_digest=config.config_digest, clock_domain='ros')
+    if damage == 'declared_provenance':
+        identity.initialization_id = 'synthetic-declaration'
+    cloud = PointCloud2(header=__import__('std_msgs.msg', fromlist=['Header']).Header(
+        stamp=Time(sec=2), frame_id='livox_frame'), height=1, width=1, point_step=12,
+        row_step=12, fields=[PointField(name=name, offset=i*4, datatype=7, count=1)
+        for i, name in enumerate(('x', 'y', 'z'))], data=struct.pack('<fff', .1, .2, .3))
+    receipt = UpdateReceipt(status='INTEGRATED', sensor_id='livox', observation_id=str(stamp),
+        input_stamp_ns=stamp, identity=copy.deepcopy(identity), raw_points=1, accepted_points=1, free_keys=1)
+    if damage == 'wrong_stamp':
+        receipt.input_stamp_ns += 1
+        receipt.observation_id = str(receipt.input_stamp_ns)
+    elif damage == 'wrong_observation_id':
+        receipt.observation_id = 'wrong'
+    elif damage == 'wrong_identity':
+        receipt.identity.epoch = 8
+    elif damage == 'no_in_domain':
+        receipt.free_keys = 0
+    bag = run/'sensor_window/window.db3'
+    bag.parent.mkdir()
+    with sqlite3.connect(bag) as db:
+        db.executescript('CREATE TABLE topics(id INTEGER PRIMARY KEY,name TEXT,type TEXT);'
+                        'CREATE TABLE messages(id INTEGER PRIMARY KEY,topic_id INTEGER,timestamp INTEGER,data BLOB);')
+        for i, (stage, topic) in enumerate(TOPICS.items(), 1):
+            if damage == 'no_scan' or (damage == 'missing_'+stage) or (damage == 'missing_receipt' and stage == 'receipts') or (damage == 'missing_mask' and stage == 'masked'):
+                continue
+            db.execute('INSERT INTO topics VALUES(?,?,?)', (i, topic,
+                'uld_occ_observer/msg/UpdateReceipt' if stage == 'receipts' else 'sensor_msgs/msg/PointCloud2'))
+            message = receipt if stage == 'receipts' else copy.deepcopy(cloud)
+            if damage == 'wrong_frame' and stage == 'masked':
+                message.header.frame_id = 'wrong_frame'
+            db.execute('INSERT INTO messages(topic_id,timestamp,data) VALUES(?,?,?)',
+                (i, stamp+i, serialize_message(message)))
+    if damage == 'snapshot_duplicate':
+        shutil.copyfile(bag, bag.with_name('second_snapshot.db3'))
+    validity = ValidityStamp(state='VALID', generation=1, epoch=1)
+    if damage == 'invalid_validity':
+        validity.state = 'RESETTING'
+    lease = GetSnapshot.Response(status='OK', handle='synthetic-lease', identity=identity, validity=validity)
+    # x-fastest: column 0 fully free, column 1 free only at one height,
+    # column 2 has inactive top and free remaining active cells, column 3 unknown.
+    states = bytearray([1, 0, 1, 0] * nz)
+    states[1] = 1
+    states[(nz-1)*4+2] = 3
+    if damage == 'unknown_fragmentation':
+        for iz in range(nz):
+            states[iz*4+3] = 0 if iz % 2 == 0 else 1
+    sources = [1 if value in (1, 2) else 0 for value in states]
+    if damage == 'cell_declared_provenance':
+        sources[0] = 2
+    request = ReadCells.Request(handle=lease.handle, begin=[0, 0, 0], end=[nx, ny, nz],
+        cursor=0, limit=65536)
+    page = ReadCells.Response(status='OK', identity=copy.deepcopy(identity), validity=validity,
+        states=bytes(states), log_odds=[0.] * len(states), evidence_sources=bytes(sources),
+        next_cursor=len(states), done=True)
+    if damage == 'wrong_page_identity':
+        page.identity.map_revision += 1
+    native = CheckGraspLocalPaths.Request(request_id='synthetic-request', snapshot_id='synthetic-snapshot',
+        model_sha256='a'*64, budget_s=10.)
+    native.scene.world.collision_objects = [CollisionObject(id='occ-voxel-0'), CollisionObject(id='structure')]
+    response = CheckGraspLocalPaths.Response(request_id=native.request_id, snapshot_id=native.snapshot_id,
+        model_sha256=native.model_sha256, elapsed_s=.5, complete=True, reason='SYNTHETIC_REFUSAL',
+        diagnostics_json=json.dumps(dict(ik_attempts=2, collision_checks=5, collision_rejections=1,
+            phase_counts={'synthetic.checks': 5})))
+    if damage == 'native_identity':
+        response.snapshot_id = 'wrong'
+    directory = run/'runtime/prepare'
+    directory.mkdir()
+    messages = [('observer_get_snapshot_response', lease), ('observer_read_cells_request', request)]
+    if damage != 'missing_page':
+        messages.append(('observer_read_cells_response', page))
+    messages.extend([('local_request', native), ('local_response', response)])
+    with (directory/'boundaries.jsonl').open('w') as journal:
+        for i, (name, message) in enumerate(messages):
+            raw = serialize_message(message)
+            stored = gzip.compress(raw, mtime=0)
+            filename = str(i)+'.cdr.gz'
+            (directory/filename).write_bytes(stored)
+            row = dict(file=filename, boundary=name, bytes=len(raw),
+                stored_sha256=hashlib.sha256(stored).hexdigest(),
+                sha256=hashlib.sha256(raw).hexdigest(), monotonic_ns=(i+1)*10**9)
+            if damage == 'raw_hash' and i == 0:
+                row['sha256'] = '0'*64
+            journal.write(json.dumps(row)+'\n')
+    options = dict(run=str(run.resolve()))
+    if damage == 'outside_scope':
+        options.update(start_stamp_ns=stamp+100, end_stamp_ns=stamp+200)
+    return options
+
+
+def make_run(path):
+    """Healthy synthetic native CDR/bag fixture for parent-consumer controls."""
+    fixture(Path(path))
+    return Path(path)
+
+
+def invoke(options, directory):
+    config = directory/'invocation.json'
+    config.write_text(json.dumps(options))
+    output = directory/'report.json'
+    command = [sys.executable, str(SCRIPTS/'lidar_evidence.py'), '--input', str(config), '--output', str(output)]
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=20)
+    assert output.exists(), completed.stderr
+    return completed, json.loads(output.read_text())
+
+
+@pytest.mark.parametrize('damage', CASES)
+def test_official_cli(damage, tmp_path):
+    options = fixture(tmp_path/'run', damage)
+    completed, report = invoke(options, tmp_path)
+    verdict, reason = CASES[damage]
+    assert completed.returncode == (0 if verdict == 'PASS' else 1), completed.stderr
+    assert report['verdict'] == verdict, report
+    assert report['complete'] == (verdict == 'PASS')
+    if reason:
+        assert reason in report['reasons'], report
+    if verdict == 'PASS':
+        assert report['lidar_join']['samples'] == 1
+        metric = report['maps'][0]
+        assert metric['columns']['all_active_cells_free'] == 2
+        assert metric['columns']['any_free'] == (4 if damage == 'unknown_fragmentation' else 3)
+        assert metric['vertical_blocked_runs']['count'] == (4 if damage == 'unknown_fragmentation' else 2)
+        assert report['native_requests'][0]['world_objects'] == 2
+        assert report['native_requests'][0]['voxel_objects'] == 1
+        assert report['native_requests'][0]['caller_elapsed_s'] == 1.
+        assert report['native_requests'][0]['server_elapsed_s'] == .5
+    if damage == 'snapshot_duplicate':
+        assert report['bag_counts']['raw_snapshot_duplicates'] == 1
+
+
+def write_controls(directory):
+    directory.mkdir(parents=True, exist_ok=False)
+    cases = []
+    for damage, (verdict, reason) in CASES.items():
+        folder = directory/damage
+        folder.mkdir()
+        options = fixture(folder/'run', damage)
+        config = folder/'invocation.json'
+        config.write_text(json.dumps(options, indent=2)+'\n')
+        expect = dict(exit_code=0 if verdict == 'PASS' else 1, verdict=verdict)
+        if reason:
+            expect['reason_contains'] = reason
+        cases.append(dict(id=damage, kind='healthy' if verdict == 'PASS' else 'negative',
+            input=str(config.resolve()), expect=expect))
+    matrix = dict(schema='gate-controls-v1', cwd=str(SCRIPTS.parents[1]),
+        command=[sys.executable, str(SCRIPTS/'lidar_evidence.py'), '--input', '{input}', '--output', '{output}'],
+        verdict_pointer='/verdict', reason_pointer='/reasons', timeout_s=20, cases=cases,
+        tracked_files=[str((SCRIPTS/'lidar_evidence.py').resolve()), str(Path(__file__).resolve())] +
+            [str(path.resolve()) for path in directory.rglob('*') if path.is_file()])
+    path = directory/'controls.json'
+    path.write_text(json.dumps(matrix, indent=2)+'\n')
+    return path
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--write-controls', type=Path, required=True)
+    args = parser.parse_args()
+    print(write_controls(args.write_controls))

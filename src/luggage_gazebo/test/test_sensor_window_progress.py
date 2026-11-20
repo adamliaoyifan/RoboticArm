@@ -47,3 +47,32 @@ def test_driver_records_missing_post_window_instead_of_overwriting_product_reaso
              record=lambda name,raw:records.append((name,raw)))
     assert module.OperationSimDriver.hold_failure_capture(owner)['complete'] is False
     assert records[0][0]=='failure_capture_wait.json'
+
+
+def test_source_stamps_progress_while_clock_callback_lags_and_boundary_is_conservative():
+    progress=SensorWindowProgress()
+    progress.clock(0)
+    for second in range(7):
+        for topic in FAILURE_SENSOR_TOPICS:progress.add(topic,second*10**9)
+    result=progress.coverage(0,5*10**9)
+    assert result['complete']
+    assert result['latest_clock_ns']==0
+    assert progress.boundary_ns()==6*10**9
+
+
+def test_real_missing_source_topic_is_not_replaced_by_advancing_clock():
+    progress=SensorWindowProgress()
+    for second in range(7):
+        progress.clock(second*10**9)
+        for topic in FAILURE_SENSOR_TOPICS[1:]:progress.add(topic,second*10**9)
+    result=progress.coverage(0,5*10**9)
+    assert not result['complete']
+    assert result['topics'][FAILURE_SENSOR_TOPICS[0]]['samples']==0
+
+
+def test_source_stamps_do_not_waive_missing_clock():
+    progress=SensorWindowProgress()
+    for second in range(7):
+        for topic in FAILURE_SENSOR_TOPICS:progress.add(topic,second*10**9)
+    result=progress.coverage(0,5*10**9)
+    assert not result['complete'] and result['clock_missing']

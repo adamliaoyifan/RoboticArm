@@ -90,11 +90,17 @@ def audit_reference(run, process_exit_code):
         def verify(name, digest, size=None, *, allow_empty=False):
             path=(root/name).resolve()
             if not path.is_relative_to(root.resolve()):raise ValueError('REFERENCE_PATH_ESCAPE')
-            try:raw=gzip.decompress(path.read_bytes())
+            try:
+                packed=path.read_bytes()
+                if not packed:raise gzip.BadGzipFile('empty gzip stream')
+                raw=gzip.decompress(packed)
             except (OSError,EOFError):
                 reasons.append('REFERENCE_RAW_MISSING_OR_INVALID:'+name);return
-            if (not raw and not allow_empty) or hashlib.sha256(raw).hexdigest()!=digest or (size is not None and len(raw)!=size):
+            # Empty original bytes still have an exact identity. Applicability
+            # decides whether they satisfy capture, independently of SHA/size.
+            if hashlib.sha256(raw).hexdigest()!=digest or (size is not None and len(raw)!=size):
                 reasons.append('REFERENCE_RAW_IDENTITY:'+name)
+            if not raw and not allow_empty:reasons.append('REFERENCE_RAW_EMPTY:'+name)
             result['checked_raw_files']+=1
         for row in samples:
             if row.get('exit_code')!=0 or not row.get('bytes'):reasons.append('REFERENCE_POSE_READ_FAILED')

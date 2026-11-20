@@ -61,7 +61,10 @@ def reference_run(folder):
     ('counter', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('bool_counter', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('tail_missing', 'REFERENCE_RAW_MISSING_OR_INVALID'),
+    ('tail_empty_gzip', 'REFERENCE_RAW_MISSING_OR_INVALID'),
     ('tail_changed', 'REFERENCE_RAW_IDENTITY'),
+    ('tail_wrong_sha', 'REFERENCE_RAW_IDENTITY'),
+    ('tail_wrong_size', 'REFERENCE_RAW_IDENTITY'),
     ('unexpected_exit', 'REFERENCE_PROCESS_EXIT'),
 ])
 def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, damage, reason):
@@ -91,7 +94,10 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     elif damage=='counter':value['received_bytes']=1
     elif damage=='bool_counter':value['messages']=False
     elif damage=='tail_missing':(root/'tail.txt.gz').unlink()
+    elif damage=='tail_empty_gzip':(root/'tail.txt.gz').write_bytes(b'')
     elif damage=='tail_changed':(root/'tail.txt.gz').write_bytes(gzip.compress(b'changed'))
+    elif damage=='tail_wrong_sha':value['tail_record']['sha256']='0'*64
+    elif damage=='tail_wrong_size':value['tail_record']['bytes']=1
     (run/'driver/manifest.json').write_text(json.dumps(driver))
     if damage=='driver_missing':(run/'driver/manifest.json').unlink()
     (root/'summary.json').write_text(json.dumps(value))
@@ -101,6 +107,10 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     healthy=damage in ('healthy','observation','initialization')
     assert process.returncode==(0 if healthy else 1),process.stderr
     assert report['verdict']==('PASS' if healthy else 'INCOMPLETE')
+    if damage not in ('pose_changed','tail_changed','tail_wrong_sha','tail_wrong_size'):
+        assert not any(item.startswith('REFERENCE_RAW_IDENTITY:') for item in report['reasons'])
+    if damage in ('driver_incomplete','execute_goal','execute_stage','execution_directory'):
+        assert 'REFERENCE_RAW_EMPTY:tail.txt.gz' in report['reasons']
     if reason:assert any(reason in item for item in report['reasons'])
     else:
         assert report['contact_evidence']==dict(status='not_evaluated',

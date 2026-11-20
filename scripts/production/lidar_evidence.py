@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""Audit retained observed LiDAR acquisitions and their actual map/native consumers.
+
+No ROS node is created. This is a finite evidence gate, not an accuracy,
+collision-free-route, speed or reliability estimate. See lidar_evidence.md.
+"""
+import argparse
+from collections import Counter
+import gzip
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import sqlite3
+
+
+TOPICS = dict(raw='/livox/lidar', settled='/luggage/observation/lidar_points_unmasked',
+              masked='/luggage/observation/lidar_points', receipts='/uld_occ_observer/receipts')
+MAX_FILE = 8 * 1024**3
+MAX_TOTAL_INPUT = 16 * 1024**3
+MAX_MESSAGE = 64 * 1024**2
+MAX_ROWS = 250000
+MAX_BOUNDARIES = 20000
+MAX_MAPS = 64
+MAX_NATIVE = 2000
+MAX_WITNESSES = 64
+
+
+class EvidenceError(ValueError):
+    pass
+
+
+def require(condition, reason):
+    if not condition:
+        raise EvidenceError(reason)
+
+
+class Inputs:
+    """Hash original bytes by streaming; all consumed files must remain unchanged."""
+    def __init__(self, run):
+        self.run = run.resolve()
+        self.files = {}
+
+    def path(self, value, directory=None):
+        path = ((directory or self.run) / value).resolve()
+        require(path.is_relative_to(self.run), 'INPUT_OUTSIDE_RUN: '+str(value))
+        require(path.is_file(), 'INPUT_MISSING: '+str(value))
+        return path
+
+    def track(self, path):
+        path = self.path(path)
+        require(path.stat().st_size <= MAX_FILE, 'INPUT_SIZE_LIMIT: '+str(path))
+        key = str(path.relative_to(self.run))
+        require(sum(v['bytes'] for k, v in self.files.items() if k != key) + path.stat().st_size
+                <= MAX_TOTAL_INPUT, 'TOTAL_INPUT_SIZE_LIMIT')
+        digest = hashlib.sha256()
+        with path.open('rb') as source:
+            for chunk in iter(lambda: source.read(1024**2), b''):
+                digest.update(chunk)
+        key = str(path.relative_to(self.run))
+        record = dict(bytes=path.stat().st_size, sha256=digest.hexdigest())
+        require(key not in self.files or self.files[key] == record, 'INPUT_CHANGED: '+key)
+        self.files[key] = record
+        return path
+
+    def read(self, path, limit=MAX_MESSAGE):
+        path = self.track(path)
+        require(path.stat().st_size <= limit, 'INPUT_READ_LIMIT: '+str(path))
+        return path.read_bytes()
+
+    def finish(self):
+        for relative in list(self.files):
+            self.track(self.run / relative)
+        return self.files
+
+
+def decode(raw, kind):
+    from rclpy.serialization import deserialize_message
+    return deserialize_message(raw, kind)
+
+
+def reject_nonfinite_json(value):
+    raise EvidenceError('NATIVE_NONFINITE_DIAGNOSTICS: '+value)
+
+
+def stamp_ns(cloud):
+    return cloud.header.stamp.sec * 10**9 + cloud.header.stamp.nanosec
+
+
+def observed(identity):
+    return (identity['clock_domain'] == 'ros' and identity['observed_revision'] > 0
+            and identity['last_integrated_stamp_ns'] > 0
+            and not identity['initialization_id'] and not identity['declared_by']
+            and identity['initialization_stamp_ns'] == 0)
+
+
+def scan_bags(inputs, start, end, missing):
+    from sensor_msgs.msg import PointCloud2
+    from uld_occ_observer.msg import UpdateReceipt
+    clouds = {name: {} for name in ('raw', 'settled', 'masked')}
+    receipts, seen, counts = [], set(), Counter()
+    timing = {name: [] for name in TOPICS}
+    paths = sorted(inputs.run.glob('sensor_window/**/*.db3'))
+    require(len(paths) <= 64, 'BAG_COUNT_LIMIT')
+    if not paths:
+        missing.append('NO_SENSOR_BAGS')
+    rows = 0
+    for path in paths:
+        inputs.track(path)
+        wal = path.with_name(path.name+'-wal')
+        require(not wal.exists() or wal.stat().st_size == 0, 'BAG_NOT_IMMUTABLE')
+        with sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1', uri=True) as db:
+            topics = {name: (topic_id, kind) for topic_id, name, kind in
+                      db.execute('SELECT id,name,type FROM topics')}
+            for stage, topic in TOPICS.items():
+                if topic not in topics:
+                    continue
+                topic_id, kind = topics[topic]
+                expected = 'uld_occ_observer/msg/UpdateReceipt' if stage == 'receipts' else 'sensor_msgs/msg/PointCloud2'
+                require(kind == expected, 'TOPIC_TYPE_MISMATCH: '+topic)
+                for message_id, timestamp, size in db.execute(
+                        'SELECT id,timestamp,length(data) FROM messages WHERE topic_id=? ORDER BY timestamp,id',
+                        (topic_id,)):
+                    rows += 1
+                    require(rows <= MAX_ROWS and size <= MAX_MESSAGE, 'BAG_MESSAGE_LIMIT')
+                    data = db.execute('SELECT data FROM messages WHERE id=?', (message_id,)).fetchone()[0]
+                    # One CDR at a time; never load a complete bag into memory.
+                    digest = hashlib.sha256(data).hexdigest()
+                    if (stage, digest) in seen:
+                        counts[stage+'_snapshot_duplicates'] += 1
+                        continue
+                    seen.add((stage, digest))
+                    msg = decode(data, UpdateReceipt if stage == 'receipts' else PointCloud2)
+                    stamp = msg.input_stamp_ns if stage == 'receipts' else stamp_ns(msg)
+                    if (start is not None and stamp < start) or (end is not None and stamp > end):
+                        continue
+                    counts[stage] += 1
+                    timing[stage].append((int(timestamp), int(stamp)))
+                    if stage == 'receipts':
+                        receipts.append(msg)
+                        continue
+                    require(msg.header.frame_id == 'livox_frame', 'CLOUD_FRAME_MISMATCH: '+stage)
+                    require(stamp > 0 and msg.width * msg.height > 0 and msg.point_step > 0,
+                            'EMPTY_OR_INVALID_CLOUD: '+stage)
+                    require(not msg.is_bigendian and all(sum(field.name == name for field in msg.fields) == 1
+                            for name in ('x', 'y', 'z')), 'CLOUD_XYZ_LAYOUT_INVALID: '+stage)
+                    require(all(field.count == 1 and field.datatype in (7, 8) and
+                            field.offset + (4 if field.datatype == 7 else 8) <= msg.point_step
+                            for field in msg.fields if field.name in ('x', 'y', 'z')),
+                            'CLOUD_XYZ_LAYOUT_INVALID: '+stage)
+                    require(msg.row_step >= msg.width * msg.point_step and
+                            len(msg.data) == msg.row_step * msg.height, 'CLOUD_SHAPE_MISMATCH: '+stage)
+                    old = clouds[stage].get(stamp)
+                    require(old is None or old['sha256'] == digest, 'AMBIGUOUS_CLOUD_IDENTITY: '+stage)
+                    clouds[stage][stamp] = dict(sha256=digest, points=msg.width*msg.height,
+                        frame=msg.header.frame_id, acquisition_stamp_ns=stamp)
+    for stage in TOPICS:
+        if not counts[stage]:
+            missing.append('NO_'+stage.upper()+'_SAMPLES')
+    scopes = {}
+    for stage, samples in timing.items():
+        scopes[stage] = dict(samples=len(samples),
+            bag_timestamp_ns=[min(t[0] for t in samples), max(t[0] for t in samples)] if samples else None,
+            acquisition_stamp_ns=[min(t[1] for t in samples), max(t[1] for t in samples)] if samples else None)
+    return clouds, receipts, dict(counts), scopes
+
+
+def boundary_records(inputs, missing):
+    path = inputs.run/'runtime/prepare/boundaries.jsonl'
+    if not path.exists():
+        missing.append('NO_PREPARE_BOUNDARIES')
+        return []
+    raw = inputs.read(path, 16*1024**2)
+    rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
+    require(len(rows) <= MAX_BOUNDARIES, 'BOUNDARY_COUNT_LIMIT')
+    return rows
+
+
+def boundary_message(inputs, row, kind):
+    path = inputs.path(row['file'], inputs.run/'runtime/prepare')
+    stored = inputs.read(path)
+    require(hashlib.sha256(stored).hexdigest() == row['stored_sha256'], 'BOUNDARY_STORED_HASH_MISMATCH')
+    require(type(row['bytes']) is int and 0 <= row['bytes'] <= MAX_MESSAGE, 'BOUNDARY_RAW_SIZE_LIMIT')
+    if path.suffix == '.gz':
+        with gzip.GzipFile(fileobj=io.BytesIO(stored)) as stream:
+            raw = stream.read(MAX_MESSAGE+1)
+    else:
+        raw = stored
+    require(len(raw) == row['bytes'] and hashlib.sha256(raw).hexdigest() == row['sha256'],
+            'BOUNDARY_RAW_HASH_OR_SIZE_MISMATCH')
+    return decode(raw, kind)
+
+
+def map_configuration(inputs, missing):
+    from luggage_mapping.observer import ObserverConfiguration
+    path = inputs.run/'runtime/launch.json'
+    if not path.exists():
+        missing.append('NO_ARCHIVED_MAP_CONFIGURATION')
+        return None
+    launch = json.loads(inputs.read(path))
+    owner = launch.get('map_owner', {})
+    if owner.get('backend') not in (None, 'observer'):
+        missing.append('OBSERVER_BACKEND_REQUIRED')
+        return None
+    # Launch points to archived owner bytes. Never read current/default geometry.
+    config_paths = []
+    for field in ('geometry_file', 'config_file'):
+        value = owner.get(field)
+        if not value:
+            missing.append('NO_ARCHIVED_MAP_CONFIGURATION')
+            return None
+        path = Path(value)
+        if path.is_absolute() and not path.is_relative_to(inputs.run):
+            # A run can be moved while retaining its original absolute manifest.
+            parts = path.parts
+            require('map_owner' in parts, 'CONFIGURATION_NOT_ARCHIVED')
+            path = inputs.run/'runtime'/Path(*parts[parts.index('map_owner'):])
+        config_paths.append(inputs.track(path))
+    config = ObserverConfiguration.load(*config_paths)
+    return config
+
+
+def volume_metrics(states, sources, dimensions):
+    """X-fastest cells; inactive voxels do not block or establish free columns."""
+    import numpy as np
+    nx, ny, nz = dimensions
+    values = np.frombuffer(states, dtype=np.uint8).reshape(nz, ny, nx)
+    evidence = np.frombuffer(sources, dtype=np.uint8).reshape(nz, ny, nx)
+    active, free = values != 3, values == 1
+    require(bool(np.all(values <= 3)), 'INVALID_NATIVE_CELL_STATE')
+    require(bool(np.all(evidence <= 1)), 'OBSERVED_ONLY_PROVENANCE_MISMATCH')
+    require(bool(np.all(evidence[(values == 1) | (values == 2)] == 1)), 'KNOWN_CELL_WITHOUT_SENSOR_PROVENANCE')
+    active_columns = active.any(axis=0)
+    blocked = active & ~free
+    starts = blocked.copy()
+    starts[1:] &= ~blocked[:-1]
+    lengths = Counter()
+    # Counting vertical runs preserves unknown fragmentation, not just projection.
+    for iy, ix in zip(*np.where(active_columns)):
+        length = 0
+        for flag in blocked[:, iy, ix]:
+            if flag:
+                length += 1
+            elif length:
+                lengths[str(length)] += 1
+                length = 0
+        if length:
+            lengths[str(length)] += 1
+    return dict(dimensions_xyz=list(dimensions), cells=dict(total=int(values.size),
+        active=int(active.sum()), free=int(free.sum()), unknown=int((values == 0).sum()),
+        occupied=int((values == 2).sum()), inactive=int((values == 3).sum())),
+        columns=dict(total=nx*ny, active=int(active_columns.sum()),
+            any_free=int(free.any(axis=0).sum()),
+            all_active_cells_free=int(((free | ~active).all(axis=0) & active_columns).sum())),
+        vertical_blocked_runs=dict(count=int(starts.sum()), lengths_cells=dict(lengths),
+            rule='active and state != free; consecutive Z only'))
+
+
+def native_maps(inputs, rows, config, missing):
+    from luggage_mapping.observer import identity_record, admit_response
+    from uld_occ_observer.srv import GetSnapshot, ReadCells
+    maps, leases, pending, current = [], {}, None, None
+    if config is None:
+        return maps
+    descriptor = config.descriptor()
+    for row in rows:
+        name = row['boundary']
+        if name == 'observer_get_snapshot_response':
+            message = boundary_message(inputs, row, GetSnapshot.Response)
+            if message.status != 'OK':
+                continue
+            identity = identity_record(message.identity)
+            admit_response(message, identity, message.validity.generation)
+            require(observed(identity), 'MAP_NOT_OBSERVED_ONLY')
+            require(identity['geometry_hash'] == descriptor['geometry_hash'] and
+                    identity['config_digest'] == config.config_digest, 'MAP_CONFIGURATION_IDENTITY_MISMATCH')
+            leases[message.handle] = (identity, message.validity.generation)
+        elif name == 'observer_read_cells_request':
+            require(pending is None, 'UNPAIRED_MAP_REQUEST')
+            request = boundary_message(inputs, row, ReadCells.Request)
+            require(request.handle in leases, 'MAP_LEASE_MISSING')
+            require(list(request.begin) == [0, 0, 0] and tuple(request.end) == config.dimensions_xyz,
+                    'MAP_REGION_NOT_FULL_DOMAIN')
+            if request.cursor == 0:
+                require(current is None, 'MAP_PAGES_INCOMPLETE')
+                current = dict(handle=request.handle, states=bytearray(), sources=bytearray(), pages=0)
+            require(current is not None and current['handle'] == request.handle and
+                    request.cursor == len(current['states']), 'MAP_CURSOR_MISMATCH')
+            pending = request
+        elif name == 'observer_read_cells_response':
+            require(pending is not None and current is not None, 'UNPAIRED_MAP_RESPONSE')
+            response = boundary_message(inputs, row, ReadCells.Response)
+            identity, generation = leases[pending.handle]
+            admit_response(response, identity, generation)
+            count = len(response.states)
+            total = math.prod(config.dimensions_xyz)
+            require(count > 0 and count <= pending.limit and count == len(response.evidence_sources)
+                and count == len(response.log_odds) and response.next_cursor == pending.cursor + count
+                and response.next_cursor <= total and response.done == (response.next_cursor == total),
+                'MAP_PAGE_PROGRESS_OR_COMPLETENESS')
+            current['states'].extend(response.states)
+            current['sources'].extend(response.evidence_sources)
+            current['pages'] += 1
+            if response.done:
+                metrics = volume_metrics(current['states'], current['sources'], config.dimensions_xyz)
+                require(metrics['cells']['free'] + metrics['cells']['occupied'] > 0, 'NO_USABLE_OBSERVED_MAP_CELLS')
+                maps.append(dict(identity=identity, validity_generation=generation,
+                    pages=current['pages'], states_sha256=hashlib.sha256(current['states']).hexdigest(),
+                    evidence_sources_sha256=hashlib.sha256(current['sources']).hexdigest(), **metrics))
+                require(len(maps) <= MAX_MAPS, 'MAP_SAMPLE_LIMIT')
+                current = None
+            pending = None
+    if pending is not None or current is not None:
+        missing.append('MAP_PAGES_INCOMPLETE')
+    if not maps:
+        missing.append('NO_COMPLETE_NATIVE_MAP')
+    return maps
+
+
+def native_requests(inputs, rows, missing):
+    from luggage_msgs.srv import CheckGraspLocalPaths
+    pending, events = None, []
+    for row in rows:
+        name = row['boundary']
+        if name == 'local_request':
+            require(pending is None, 'UNPAIRED_NATIVE_REQUEST')
+            pending = (row, boundary_message(inputs, row, CheckGraspLocalPaths.Request))
+        elif name == 'local_response':
+            require(pending is not None, 'UNPAIRED_NATIVE_RESPONSE')
+            start, request = pending
+            response = boundary_message(inputs, row, CheckGraspLocalPaths.Response)
+            require(all(getattr(request, field) == getattr(response, field) for field in
+                        ('request_id', 'snapshot_id', 'model_sha256')), 'NATIVE_IDENTITY_MISMATCH')
+            require(math.isfinite(request.budget_s) and request.budget_s > 0 and
+                    math.isfinite(response.elapsed_s) and response.elapsed_s >= 0 and
+                    row['monotonic_ns'] >= start['monotonic_ns'], 'NATIVE_TIMING_INVALID')
+            diagnostics = json.loads(response.diagnostics_json or '{}',
+                parse_constant=reject_nonfinite_json)
+            require(isinstance(diagnostics, dict), 'NATIVE_DIAGNOSTICS_NOT_OBJECT')
+            counters = {key: diagnostics[key] for key in
+                ('ik_attempts', 'collision_checks', 'collision_rejections', 'phase_counts') if key in diagnostics}
+            if len(counters) != 4:
+                pass  # Missing diagnostics stay explicit in this sample, not a product failure.
+            objects = request.scene.world.collision_objects
+            events.append(dict(request_id=request.request_id, snapshot_id=request.snapshot_id,
+                model_sha256=request.model_sha256, budget_s=request.budget_s,
+                world_objects=len(objects), voxel_objects=sum('occ-voxel-' in o.id for o in objects),
+                caller_start_monotonic_ns=start['monotonic_ns'], caller_end_monotonic_ns=row['monotonic_ns'],
+                caller_elapsed_s=(row['monotonic_ns']-start['monotonic_ns'])/1e9,
+                server_elapsed_s=response.elapsed_s, reason=response.reason, complete=response.complete,
+                counters=counters, counters_complete=len(counters) == 4, request_file=start['file'], response_file=row['file']))
+            require(len(events) <= MAX_NATIVE, 'NATIVE_SAMPLE_LIMIT')
+            pending = None
+    if pending is not None:
+        missing.append('NATIVE_RESPONSE_MISSING')
+    return events
+
+
+def join_acquisitions(clouds, receipts, maps, missing):
+    from luggage_mapping.observer import identity_record
+    witnesses, reasons, seen = [], Counter(), set()
+    for receipt in receipts:
+        if receipt.sensor_id != 'livox' or receipt.status != 'INTEGRATED':
+            continue
+        identity = identity_record(receipt.identity)
+        key = (identity['epoch'], receipt.sensor_id, receipt.observation_id)
+        require(key not in seen, 'CONFLICTING_INTEGRATED_RECEIPTS')
+        seen.add(key)
+        stamp = receipt.input_stamp_ns
+        if receipt.observation_id != str(stamp):
+            reasons['RECEIPT_OBSERVATION_ID_MISMATCH'] += 1
+            continue
+        absent = [stage for stage, samples in clouds.items() if stamp not in samples]
+        if absent:
+            reasons['ACQUISITION_CHAIN_MISSING_'+ '_'.join(absent).upper()] += 1
+            continue
+        require(clouds['masked'][stamp]['points'] <= clouds['settled'][stamp]['points']
+                <= clouds['raw'][stamp]['points'], 'CLOUD_CHAIN_POINT_COUNT_INCREASE')
+        if not (receipt.raw_points == clouds['masked'][stamp]['points'] and
+                0 < receipt.accepted_points <= receipt.raw_points and receipt.free_keys + receipt.hit_keys > 0):
+            reasons['NO_ADMITTED_IN_DOMAIN_LIDAR_EVIDENCE'] += 1
+            continue
+        matched = [index for index, snapshot in enumerate(maps) if observed(identity) and
+            all(identity[field] == snapshot['identity'][field] for field in
+                ('epoch', 'geometry_hash', 'config_digest', 'clock_domain', 'initialization_id', 'declared_by', 'initialization_stamp_ns'))
+            and identity['map_revision'] <= snapshot['identity']['map_revision']
+            and identity['observed_revision'] <= snapshot['identity']['observed_revision']
+            and stamp <= identity['last_integrated_stamp_ns'] <= snapshot['identity']['last_integrated_stamp_ns']]
+        if not matched:
+            reasons['NO_USABLE_MAP_MATCHING_LIDAR_RECEIPT'] += 1
+            continue
+        witnesses.append(dict(acquisition_stamp_ns=stamp, frame='livox_frame', sensor_id=receipt.sensor_id,
+            observation_id=receipt.observation_id, receipt_identity=identity,
+            raw_points=receipt.raw_points, accepted_points=receipt.accepted_points,
+            free_keys=receipt.free_keys, hit_keys=receipt.hit_keys,
+            raw=clouds['raw'][stamp], settled=clouds['settled'][stamp], masked=clouds['masked'][stamp],
+            matching_map_indexes=matched))
+    if not witnesses:
+        missing.extend(reasons or ['NO_SENSOR_JOINED_INTEGRATED_LIDAR_RECEIPT'])
+    return dict(samples=len(witnesses), witnesses=witnesses[:MAX_WITNESSES],
+                witnesses_truncated=len(witnesses) > MAX_WITNESSES, unmatched_reasons=dict(reasons))
+
+
+def analyze(run, start=None, end=None):
+    require(start is None or end is None or start <= end, 'ACQUISITION_SCOPE_REVERSED')
+    inputs = Inputs(run)
+    result = dict(schema='lidar-evidence-v1', run=str(inputs.run), verdict='not_evaluated', complete=False, reasons=[],
+        scope='retained measured acquisitions and immutable native consumers; finite evidence, no performance or reliability bar',
+        requested_acquisition_scope_ns=[start, end], limits=dict(file_bytes=MAX_FILE,
+            total_input_bytes=MAX_TOTAL_INPUT, message_bytes=MAX_MESSAGE, bag_rows=MAX_ROWS, boundary_rows=MAX_BOUNDARIES,
+            maps=MAX_MAPS, native_requests=MAX_NATIVE, witness_examples=MAX_WITNESSES))
+    try:
+        clouds, receipts, counts, scopes = scan_bags(inputs, start, end, result['reasons'])
+        result.update(bag_counts=counts, retained_scope=scopes, receipt_status_counts=dict(Counter(
+            receipt.sensor_id+':'+receipt.status for receipt in receipts)))
+        rows = boundary_records(inputs, result['reasons'])
+        config = map_configuration(inputs, result['reasons'])
+        result['maps'] = native_maps(inputs, rows, config, result['reasons'])
+        result['native_requests'] = native_requests(inputs, rows, result['reasons'])
+        result['lidar_join'] = join_acquisitions(clouds, receipts, result['maps'], result['reasons'])
+        result['verdict'] = 'not_evaluated' if result['reasons'] else 'PASS'
+        result['native_metrics_status'] = ('measured' if result['native_requests'] else 'not_evaluated')
+        result['native_metrics_reason'] = None if result['native_requests'] else 'NO_RETAINED_NATIVE_LOCAL_CALLS'
+    except (ValueError, KeyError, OSError, sqlite3.Error, TypeError, RuntimeError) as error:
+        result['verdict'] = 'FAIL'
+        result['reasons'].append(str(error))
+    try:
+        result['inputs'] = inputs.finish()
+    except EvidenceError as error:
+        result['verdict'] = 'FAIL'
+        result['reasons'].append(str(error))
+        result['inputs'] = inputs.files
+    result['judge_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    result['complete'] = result['verdict'] == 'PASS'
+    result['reasons'] = list(dict.fromkeys(result['reasons']))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--run', type=Path)
+    source.add_argument('--input', type=Path, help='JSON invocation {run, start_stamp_ns?, end_stamp_ns?}; for official CLI controls')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--start-stamp-ns', type=int)
+    parser.add_argument('--end-stamp-ns', type=int)
+    args = parser.parse_args()
+    run, start, end = args.run, args.start_stamp_ns, args.end_stamp_ns
+    if args.input:
+        require(args.input.stat().st_size <= 65536, 'INVOCATION_SIZE_LIMIT')
+        options = json.loads(args.input.read_text())
+        run = Path(options['run'])
+        start, end = options.get('start_stamp_ns'), options.get('end_stamp_ns')
+    result = analyze(run, start, end)
+    if args.input:
+        result['invocation_sha256'] = hashlib.sha256(args.input.read_bytes()).hexdigest()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open('x') as stream:
+        json.dump(result, stream, indent=2, allow_nan=False)
+        stream.write('\n')
+    print(json.dumps(dict(verdict=result['verdict'], reasons=result['reasons'], output=str(args.output))))
+    return 0 if result['verdict'] == 'PASS' else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

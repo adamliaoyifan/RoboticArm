@@ -119,6 +119,15 @@ The reference is released on success, refusal or late response; it never grants
 stale execution authority. Driver readiness, return-view collision input and
 failure capture use the same selected port as preparation and execution.
 
+Diagnostic sensor callbacks must not synchronously compress or write retained
+CDR streams. The capture owner bounds its queue, raw-record cardinality, disk
+and index separately, and records exhaustion as incomplete evidence. Source
+acquisition stamps and an independent clock callback track window progress;
+only the closed recorder's actual bytes certify that window. An explicitly
+selected LiDAR evaluation additionally joins raw, stationary-admitted, masked
+and integrated acquisition identities against its immutable observed map.
+Projected coverage and receipt acknowledgement cannot replace this evidence.
+
 For diagnostic observation repair, `--view-poses` may supply explicit JSON goals
 using `diagnostic_observation_poses_v1`, bound to the exact model SHA256 and scene
 revision. The runner archives this input. These goals override observation names

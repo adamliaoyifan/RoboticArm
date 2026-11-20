@@ -213,6 +213,9 @@ tail before classifying contacts `not_evaluated` (actual0/minimum1). All pose,
 owner, interval and cadence obligations still apply. Any execution evidence or
 other recorder error prevents the exception. Silence never proves collision
 freedom. Write a separate rejudgment; preserve the original verdict.
+An empty decompressed tail has a valid zero-byte SHA/size identity; a required
+nonempty tail refuses with `REFERENCE_RAW_EMPTY`, independently of identity.
+The gzip artifact itself must exist and contain a valid, nonempty gzip stream.
 
 For multi-case qualification, freeze one `qualification-campaign-v1` JSON with
 `campaign_id`, nonempty absolute `frozen_files` SHA-256 map and ordered `cases`.
@@ -241,8 +244,12 @@ or follow the failure. During the driver's existing25s stationary failure hold,
 the runner observes its journal and owns one immediate pre snapshot and one
 post snapshot after the observed metric clock advances5s. The normal final
 snapshot remains. Repeated journal polls cannot repeat those two RPCs. The live
-cache stays512MiB. Including the preflight history snapshot, up to four
-snapshots retain2GiB within the existing case budget. Current observed-only
+cache stays512MiB. Fused-source runs also request one passive snapshot at each
+completed authorized initial observation boundary (at most four; no new motion).
+Including preflight, failure pre/post and final snapshots, at most eight
+snapshots retain4GiB within the existing case budget. An ambiguous snapshot RPC
+is recorded and never resent. Actual sensor bytes, rather than RPC success,
+qualify coverage. Current observed-only
 startup view and simulated-time hold behavior are specified below; operation
 deadlines remain unchanged.
 
@@ -266,6 +273,17 @@ performs its explicitly budgeted recovery. If that campaign completes with no
 failure hold, the terminal failure-window audit reports `RECOVERED_REFUSALS_ONLY`
 as `not_evaluated`; it does not require a nonexistent failure window. A failure
 hold is always audited even if a later manifest claims success.
+
+For explicit `--observation-sources rgbd_lidar` or `lidar` scoring runs,
+`lidar_evidence.py` must additionally qualify an acquisition-matched raw,
+stationary-admitted and masked LiDAR scan with an integrated in-domain receipt
+and a usable observed-only map. Missing minimum samples veto parent capture.
+The report measures active 3-D free/unknown/occupied cells, fully-free columns,
+vertical blocked runs and actual native scene/timing records. Any-height ray
+coverage does not establish whole-column clearance. No coverage percentage or
+speed improvement is assumed. See `lidar_evidence.md` for the exact report
+contract and bounded input limits; synthetic controls remain separate from live
+evidence. Existing default source selection is unchanged.
 
 For measured-coverage qualification, the installed diagnostic driver supports
 `--map-initialization observed-only` (observer backend only). With no explicit
@@ -303,3 +321,16 @@ incomplete wait. The final SQLite audit remains authoritative. Empty contact
 evidence before observation/preparation refusal is not applicable only when
 independent journals prove no execution; pose, raw-byte and recorder obligations
 are still audited. Zero completed boxes alone never grants this exception.
+
+
+The driver's observer CDR callbacks enqueue immutable serialized messages; one
+owned worker compresses/writes them. Each ring's512MiB raw cap includes queued
+and currently compressed records, with65536 metadata rows,32MiB per record and
+16MiB index caps. Terminal disk remains256MiB (existing operation streams retain
+their own384/768MiB caps). Early operation capture forks a separately bounded
+terminal reserve, so both owners can retain up to1GiB raw bytes in total; these
+are payload caps, not a total process RSS promise. Per-owner summaries report
+peak usage, overflow reasons, pending records and writer closure. Any real
+overflow or unsettled writer remains incomplete. G6's measured simulation-stamp
+pre10/post5 unit fits the unchanged terminal caps in offline replay; its actual
+sensor gaps still fail, and this replay does not establish live throughput.
