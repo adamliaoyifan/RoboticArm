@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "sha256sum",
+    "--check",
+    "--quiet",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g8_snapshot_cache_repair/20261120/freeze/protected.sha256"
+  ],
+  "exit_code": 0,
+  "elapsed_s": 2.2434113854542375,
+  "stdout": "",
+  "stderr": "",
+  "files": 7494
+}

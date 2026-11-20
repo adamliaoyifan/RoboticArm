@@ -1,0 +1,203 @@
+{
+  "scope": "archived g7 serialized bytes and native ownership; no wall-throughput claim",
+  "snapshot_records": [
+    {
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g7_lidar_capture_repair/20261120/claude_eval/coverage1/sensor_window/sensor_window_0.db3",
+      "bytes": 537948160,
+      "raw_cdr_bytes": 536211380,
+      "first_sim_ns": 15736000000,
+      "last_sim_ns": 24105000000,
+      "span_sim_s": 8.369,
+      "aggregate_bytes_per_sim_second": 64071141.11602342,
+      "cache_fill_fraction": 0.9987715259194374,
+      "old_nominal_retention_sim_s": 8.379293745179373,
+      "new_nominal_retention_sim_s": 33.51717498071749,
+      "topics": [
+        {
+          "name": "/luggage/observation/optical_points_unmasked",
+          "samples": 124,
+          "raw_bytes": 85725292,
+          "first_sim_ns": 15768000000,
+          "last_sim_ns": 24081000000
+        },
+        {
+          "name": "/luggage/observation/lidar_points_unmasked",
+          "samples": 84,
+          "raw_bytes": 30979956,
+          "first_sim_ns": 15802000000,
+          "last_sim_ns": 24101000000
+        },
+        {
+          "name": "/luggage/observation/self_mask_status",
+          "samples": 200,
+          "raw_bytes": 47928,
+          "first_sim_ns": 15772000000,
+          "last_sim_ns": 24085000000
+        },
+        {
+          "name": "/luggage/observation/lidar_status",
+          "samples": 84,
+          "raw_bytes": 2352,
+          "first_sim_ns": 15802000000,
+          "last_sim_ns": 24101000000
+        },
+        {
+          "name": "/luggage/preprocessed/camera/color/image",
+          "samples": 126,
+          "raw_bytes": 87100272,
+          "first_sim_ns": 15803000000,
+          "last_sim_ns": 24050000000
+        },
+        {
+          "name": "/luggage/suction_top_domain_v2",
+          "samples": 124,
+          "raw_bytes": 51584,
+          "first_sim_ns": 15742000000,
+          "last_sim_ns": 24056000000
+        },
+        {
+          "name": "/luggage/preprocessed/camera/depth/image",
+          "samples": 127,
+          "raw_bytes": 58530744,
+          "first_sim_ns": 15736000000,
+          "last_sim_ns": 24051000000
+        },
+        {
+          "name": "/luggage/preprocessed/camera/depth/camera_info",
+          "samples": 127,
+          "raw_bytes": 48768,
+          "first_sim_ns": 15736000000,
+          "last_sim_ns": 24051000000
+        },
+        {
+          "name": "/livox/lidar",
+          "samples": 84,
+          "raw_bytes": 30979956,
+          "first_sim_ns": 15801000000,
+          "last_sim_ns": 24101000000
+        },
+        {
+          "name": "/uld_occ_observer/receipts",
+          "samples": 201,
+          "raw_bytes": 69908,
+          "first_sim_ns": 15772000000,
+          "last_sim_ns": 24090000000
+        },
+        {
+          "name": "/luggage/observation/status",
+          "samples": 251,
+          "raw_bytes": 28112,
+          "first_sim_ns": 15737000000,
+          "last_sim_ns": 24081000000
+        },
+        {
+          "name": "/clock",
+          "samples": 8370,
+          "raw_bytes": 100440,
+          "first_sim_ns": 15737000000,
+          "last_sim_ns": 24105000000
+        },
+        {
+          "name": "/tf",
+          "samples": 167,
+          "raw_bytes": 98196,
+          "first_sim_ns": 15760000000,
+          "last_sim_ns": 24060000000
+        },
+        {
+          "name": "/camera/color/image_raw",
+          "samples": 127,
+          "raw_bytes": 87791544,
+          "first_sim_ns": 15781000000,
+          "last_sim_ns": 24095000000
+        },
+        {
+          "name": "/camera/depth/camera_info",
+          "samples": 127,
+          "raw_bytes": 48768,
+          "first_sim_ns": 15775000000,
+          "last_sim_ns": 24091000000
+        },
+        {
+          "name": "/camera/depth/image_raw",
+          "samples": 126,
+          "raw_bytes": 58069872,
+          "first_sim_ns": 15801000000,
+          "last_sim_ns": 24048000000
+        },
+        {
+          "name": "/luggage/observation/lidar_points",
+          "samples": 83,
+          "raw_bytes": 15676459,
+          "first_sim_ns": 15819000000,
+          "last_sim_ns": 24016000000
+        },
+        {
+          "name": "/luggage/observation/optical_points",
+          "samples": 117,
+          "raw_bytes": 80596737,
+          "first_sim_ns": 15772000000,
+          "last_sim_ns": 24085000000
+        },
+        {
+          "name": "/joint_states",
+          "samples": 837,
+          "raw_bytes": 264492,
+          "first_sim_ns": 15740000000,
+          "last_sim_ns": 24100000000
+        }
+      ]
+    }
+  ],
+  "identities": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g7_lidar_capture_repair/20261120/claude_eval/coverage1/capture_readiness.json": "e07003abcffd15d3d52901a4760523d06e478aaf65fa2012a758450435650640",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g7_lidar_capture_repair/20261120/claude_eval/coverage1/manifest.json": "56abf6b60c14037abc498ebce73d068fbf37092da4a5a25fa7dcaf7c48556ff4",
+    "/opt/ros/humble/include/rosbag2_cpp/rosbag2_cpp/cache/message_cache_circular_buffer.hpp": "54c0375e72b5e5b99b33621fc83dcf8de9f02600e2e829c967d117baa8ac81d8",
+    "/opt/ros/humble/include/rosbag2_cpp/rosbag2_cpp/cache/circular_message_cache.hpp": "87337f55adfea62694086166e6b7393b59ac6c65159cc40c3097b143dd629b99",
+    "/opt/ros/humble/lib/librosbag2_cpp.so": "5e8b6c8081da752004073372dd2f5422b592bce1b16d716cad9336a60281829e"
+  },
+  "readiness": {
+    "complete": false,
+    "reason": "CAPTURE_PREHISTORY_RECORDED_SHORT",
+    "required_sim_s": 10.0,
+    "wall_budget_s": 89.97795998118818,
+    "snapshot_receipt": {
+      "success": true,
+      "reason": "SNAPSHOT_RESPONSE",
+      "elapsed_s": 0.2197398655116558
+    },
+    "topics": {
+      "/camera/color/image_raw": {
+        "samples": 127,
+        "span_sim_s": 8.314,
+        "maximum_gap_sim_s": 0.078,
+        "complete": false
+      },
+      "/camera/depth/image_raw": {
+        "samples": 126,
+        "span_sim_s": 8.247,
+        "maximum_gap_sim_s": 0.076,
+        "complete": false
+      },
+      "/camera/depth/camera_info": {
+        "samples": 127,
+        "span_sim_s": 8.316,
+        "maximum_gap_sim_s": 0.067,
+        "complete": false
+      },
+      "/joint_states": {
+        "samples": 837,
+        "span_sim_s": 8.36,
+        "maximum_gap_sim_s": 0.01,
+        "complete": false
+      },
+      "/tf": {
+        "samples": 167,
+        "span_sim_s": 8.3,
+        "maximum_gap_sim_s": 0.05,
+        "complete": false
+      }
+    },
+    "elapsed_wall_s": 11.347398950718343
+  }
+}

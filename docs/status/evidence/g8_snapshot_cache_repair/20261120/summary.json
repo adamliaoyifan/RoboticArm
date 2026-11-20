@@ -1,0 +1,25 @@
+{
+  "tested_revision": "6ec2ab2a7f34e473020b7fcfa16d3bba2e07050f",
+  "installed_tests": 268,
+  "install_checks": 285,
+  "build_packages": 15,
+  "build_exit_code": 0,
+  "concurrent_changes": [],
+  "frozen_files": 7494,
+  "official_lidar_cli_controls": 22,
+  "native_cache_controls": {
+    "old_capacity": "8.2sim-s/refusal",
+    "current_capacity": "16sim-s/pass",
+    "missing_topic": "refused",
+    "gap": "refused"
+  },
+  "cache_bytes_per_buffer": 2147483648,
+  "native_buffer_count": 2,
+  "maximum_snapshots": 8,
+  "maximum_snapshot_payload_bytes": 17179869184,
+  "lidar_total_input_limit_bytes": 25769803776,
+  "live_runs": 0,
+  "live_capture": "not_evaluated",
+  "original3": "not_evaluated",
+  "g7": "original BLOCKED verdict retained"
+}
