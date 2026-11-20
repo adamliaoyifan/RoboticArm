@@ -1,0 +1,588 @@
+{
+  "scope": "offline audit of an idealized mask; not a fresh LiDAR integration or success estimate",
+  "map_identity": {
+    "epoch": 1,
+    "map_revision": 16,
+    "observed_revision": 322,
+    "last_integrated_stamp_ns": 79662000000,
+    "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+    "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+    "clock_domain": "ros",
+    "initialization_id": "",
+    "declared_by": "",
+    "initialization_stamp_ns": 0
+  },
+  "dimensions_xyz": [
+    75,
+    99,
+    74
+  ],
+  "columns": {
+    "total": 7425,
+    "active": 7425,
+    "archived_all_states_equal_free": 1956,
+    "archived_all_active_cells_free": 2434,
+    "archived_unknown": 4904,
+    "archived_occupied": 139,
+    "claimed_union_any_ray": 7279,
+    "optimistic_union_all_active_cells_free": 2437,
+    "optimistic_new_fully_free": 3
+  },
+  "cells": {
+    "active": 533700,
+    "free": 414361,
+    "unknown": 118223,
+    "occupied": 1116,
+    "optimistic_new_free": 8051
+  },
+  "vertical_blocked_runs": {
+    "before": 5083,
+    "optimistic_after": 12068,
+    "rule": "active and state != free, consecutive Z only, matching placement_prior/volume.py"
+  },
+  "sampled_pose_gate": {
+    "samples": 40,
+    "eligible": 38,
+    "ineligible": 2,
+    "rule": "same current MotionStabilityGate at JointState stamps; not actual cloud arrival admission"
+  },
+  "native_reason_counts": {
+    "DEADLINE": 11,
+    "NO_PLACE_LOCAL_BRANCH": 3
+  },
+  "native_requests": [
+    {
+      "request_id": "observed-1795167737233281944:c039_003_f0_h1:c054_001_f1_h1:heading-0:0:24b0f947fbede2a8",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c015_006_f0_h0:c040_001_f1_h1:heading-0:0:461e0aaff3137bc5",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c010_003_f0_h1:c015_001_f1_h1:heading-0:0:92bdf7b72c6dc90d",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c039_003_f0_h1:c054_001_f1_h1:heading-1:0:de7eeeb138ed649f",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c015_006_f0_h0:c040_001_f1_h1:heading-1:0:e31e1b7531458ce3",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c010_003_f0_h1:c015_001_f1_h1:heading-1:0:1a363360f3d9024a",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c045_003_f0_h1:c054_001_f1_h1:heading-0:0:8b244c23244eff4f",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c034_003_f0_h1:c040_001_f1_h1:heading-0:0:806bbe15b74826d9",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c006_003_f0_h1:c015_001_f1_h1:heading-0:0:353b1fbbf18bc679",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c045_003_f0_h1:c054_001_f1_h1:heading-1:0:8d7fcac7739321ff",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c034_003_f0_h1:c040_001_f1_h1:heading-1:0:4b21ce3ad64bd114",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c006_003_f0_h1:c015_001_f1_h1:heading-1:0:a0a9e485af2a582e",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:frontier-bb44f08e53e7b1d19ddb:c054_001_f1_h0:heading-0:0:873ad40a26742648",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    },
+    {
+      "request_id": "observed-1795167737233281944:c014_006_f0_h0:c040_001_f1_h1:heading-0:0:4d05a997db0b966b",
+      "budget_s": 2.0,
+      "world_objects": 5086,
+      "voxel_objects": 5083
+    }
+  ],
+  "native_responses": [
+    {
+      "request_id": "observed-1795167737233281944:c039_003_f0_h1:c054_001_f1_h1:heading-0:0:24b0f947fbede2a8",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.013402824,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 272,
+        "collision_checks": 889,
+        "collision_rejections": 97,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 7,
+          "pick_entry.collision_rejections": 3,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 94,
+          "place_entry.collision_rejections": 94,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c015_006_f0_h0:c040_001_f1_h1:heading-0:0:461e0aaff3137bc5",
+      "reason": "NO_PLACE_LOCAL_BRANCH",
+      "complete": true,
+      "elapsed_s": 1.964546388,
+      "pick_branches": 2,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 272,
+        "collision_checks": 865,
+        "collision_rejections": 73,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 72,
+          "place_entry.collision_rejections": 72,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c010_003_f0_h1:c015_001_f1_h1:heading-0:0:92bdf7b72c6dc90d",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.013908753,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 323,
+        "collision_checks": 971,
+        "collision_rejections": 3,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_contact.checks": 90,
+          "place_contact.ik_attempts": 30,
+          "place_departure.checks": 84,
+          "place_departure.expired_or_bounds": 1,
+          "place_departure.ik_attempts": 28,
+          "place_entry.checks": 4,
+          "place_entry.collision_rejections": 2,
+          "place_entry.ik_attempts": 1
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c039_003_f0_h1:c054_001_f1_h1:heading-1:0:de7eeeb138ed649f",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.017436851,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 273,
+        "collision_checks": 910,
+        "collision_rejections": 115,
+        "phase_counts": {
+          "pick_contact.checks": 363,
+          "pick_contact.ik_attempts": 121,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 7,
+          "pick_entry.collision_rejections": 3,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 112,
+          "place_entry.collision_rejections": 112,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c015_006_f0_h0:c040_001_f1_h1:heading-1:0:e31e1b7531458ce3",
+      "reason": "NO_PLACE_LOCAL_BRANCH",
+      "complete": true,
+      "elapsed_s": 1.979848878,
+      "pick_branches": 2,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 272,
+        "collision_checks": 865,
+        "collision_rejections": 73,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 6,
+          "pick_entry.collision_rejections": 2,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 71,
+          "place_entry.collision_rejections": 71,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c010_003_f0_h1:c015_001_f1_h1:heading-1:0:1a363360f3d9024a",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.013524774,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 283,
+        "collision_checks": 856,
+        "collision_rejections": 8,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 9,
+          "pick_entry.collision_rejections": 5,
+          "pick_entry.ik_attempts": 2,
+          "place_contact.checks": 54,
+          "place_contact.ik_attempts": 18,
+          "place_entry.checks": 5,
+          "place_entry.collision_rejections": 3,
+          "place_entry.ik_attempts": 1
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c045_003_f0_h1:c054_001_f1_h1:heading-0:0:8b244c23244eff4f",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.012647466,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 272,
+        "collision_checks": 797,
+        "collision_rejections": 2,
+        "phase_counts": {
+          "pick_contact.checks": 363,
+          "pick_contact.ik_attempts": 121,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 6,
+          "pick_entry.collision_rejections": 2,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.ik_attempts": 7,
+          "place_entry.ik_failed": 7
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c034_003_f0_h1:c040_001_f1_h1:heading-0:0:806bbe15b74826d9",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.022247469,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 269,
+        "collision_checks": 832,
+        "collision_rejections": 37,
+        "phase_counts": {
+          "pick_contact.checks": 363,
+          "pick_contact.ik_attempts": 121,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 6,
+          "pick_entry.collision_rejections": 2,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 35,
+          "place_entry.collision_rejections": 35,
+          "place_entry.ik_attempts": 4,
+          "place_entry.ik_failed": 4
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c006_003_f0_h1:c015_001_f1_h1:heading-0:0:353b1fbbf18bc679",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.009821429,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 309,
+        "collision_checks": 934,
+        "collision_rejections": 13,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_contact.checks": 134,
+          "place_contact.collision_rejections": 9,
+          "place_contact.expired_or_bounds": 1,
+          "place_contact.ik_attempts": 43,
+          "place_contact.ik_failed": 1,
+          "place_entry.checks": 7,
+          "place_entry.collision_rejections": 3,
+          "place_entry.ik_attempts": 2
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c045_003_f0_h1:c054_001_f1_h1:heading-1:0:8d7fcac7739321ff",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.011576986,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 270,
+        "collision_checks": 793,
+        "collision_rejections": 1,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.ik_attempts": 6,
+          "place_entry.ik_failed": 6
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c034_003_f0_h1:c040_001_f1_h1:heading-1:0:4b21ce3ad64bd114",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.012569846,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 268,
+        "collision_checks": 835,
+        "collision_rejections": 43,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 42,
+          "place_entry.collision_rejections": 42,
+          "place_entry.ik_attempts": 4,
+          "place_entry.ik_failed": 4
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c006_003_f0_h1:c015_001_f1_h1:heading-1:0:a0a9e485af2a582e",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.015046431,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 296,
+        "collision_checks": 895,
+        "collision_rejections": 12,
+        "phase_counts": {
+          "pick_contact.checks": 363,
+          "pick_contact.ik_attempts": 121,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_contact.checks": 93,
+          "place_contact.collision_rejections": 9,
+          "place_contact.ik_attempts": 29,
+          "place_contact.ik_failed": 1,
+          "place_entry.checks": 6,
+          "place_entry.collision_rejections": 2,
+          "place_entry.ik_attempts": 2
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:frontier-bb44f08e53e7b1d19ddb:c054_001_f1_h0:heading-0:0:873ad40a26742648",
+      "reason": "NO_PLACE_LOCAL_BRANCH",
+      "complete": true,
+      "elapsed_s": 1.73727881,
+      "pick_branches": 2,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 276,
+        "collision_checks": 821,
+        "collision_rejections": 5,
+        "phase_counts": {
+          "pick_contact.checks": 375,
+          "pick_contact.collision_rejections": 5,
+          "pick_contact.ik_attempts": 123,
+          "pick_contact.joint_jump": 1,
+          "pick_departure.checks": 440,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 6,
+          "pick_entry.ik_attempts": 3,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    },
+    {
+      "request_id": "observed-1795167737233281944:c014_006_f0_h0:c040_001_f1_h1:heading-0:0:4d05a997db0b966b",
+      "reason": "DEADLINE",
+      "complete": false,
+      "elapsed_s": 2.0150009,
+      "pick_branches": 0,
+      "place_branches": 0,
+      "counters": {
+        "ik_attempts": 272,
+        "collision_checks": 857,
+        "collision_rejections": 65,
+        "phase_counts": {
+          "pick_contact.checks": 360,
+          "pick_contact.ik_attempts": 120,
+          "pick_departure.checks": 428,
+          "pick_departure.ik_attempts": 142,
+          "pick_entry.checks": 5,
+          "pick_entry.collision_rejections": 1,
+          "pick_entry.ik_attempts": 2,
+          "place_entry.checks": 64,
+          "place_entry.collision_rejections": 64,
+          "place_entry.ik_attempts": 8,
+          "place_entry.ik_failed": 8
+        }
+      }
+    }
+  ],
+  "archived_lidar_topics": [],
+  "model_identity_matches_old": true,
+  "livox_optical_joint": {
+    "rpy": "0 0 0",
+    "xyz": "0.000 0.000 0.047"
+  },
+  "configured_sensor_scan": "<scan>\n          <horizontal>\n            <samples>360</samples>\n            <resolution>1</resolution>\n            <min_angle>-3.14159265</min_angle>\n            <max_angle>3.14159265</max_angle>\n          </horizontal>\n          <vertical>\n            <samples>32</samples>\n            <resolution>1</resolution>\n            <min_angle>-0.12217305</min_angle>\n            <max_angle>0.90757121</max_angle>\n          </vertical>\n        </scan>\n        ",
+  "configured_sensor_range": "<range>\n          <min>0.1</min>\n          <max>40.0</max>\n          <resolution>0.01</resolution>\n        </range>\n      ",
+  "input_sha256": {
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/boundaries.jsonl": "ed79b971cd83e98d39614a4773a0e6c861e38488c0ba4f2632c738a8ed330e06",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/mid360_sim_free.npy": "65ad0c4ed90a77a0f1956c0c0ec5a18580314136a34915e57a91ae63e6724e14",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00011.cdr.gz": "0d26cc6d8f853cb8daaacab3a651dfcec03b6a6e81085e41ed0ff3b0e238c083",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00012.cdr.gz": "9da4f3864951496ac2b8512f70392830df8263c73fcf52fe0e4051d7bdbd65d6",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00013.cdr.gz": "ff934dbee8d8b1f46e0b95802f7c74739bd6f3f5a52d389abb43bde99054dcc6",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00014.cdr.gz": "b0d1994439195daf9ee788bc810d032508f90fe888609f2aa3729572398a1aea",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00015.cdr.gz": "ddff8a9a0a8f249912a21fcc74d6fec5a8b19d1231ca8193410a852e6b9fd7ae",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00016.cdr.gz": "264c1486f98b767612ad0013bc8e5ceb6eed673f276362f4b7a342a17996d4eb",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00017.cdr.gz": "77a64f487afcc16b0ae9f079123160c07ef91f475203e7f5071768196d562a2a",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00018.cdr.gz": "fdba0e7e843209845655e9b946d20389fc07c4a33c3480b3604740a5301974e9",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00019.cdr.gz": "cfd44a6887e2ede0f5571fba00cbe1650043ea88e7898a4868609183736584f1",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00020.cdr.gz": "60a6bc4f25c7c988a8fc00ed36eb1da70affaeafd8d5e715be5ee9bb4b3ba97f",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00021.cdr.gz": "4e300a7484e58867f55863f76805d0888d7190cfafb7ea903e016499f69c8b71",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00022.cdr.gz": "bbdd41012242feed83667e64051e73153c9d2a5b2fb4b7186468811265fd0977",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00023.cdr.gz": "3a7f01d4d479cdea6ee3022610a4e169fb28acead43f385c3c858357a368e3f2",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00024.cdr.gz": "8ab0e39abf66ff615b654f46f5dd5a59bc8a902a76b4ecc648d0f279bf117de5",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00025.cdr.gz": "8ec9dca34129240c1655238061e9eee6ce31e4968cf7a8a5b389dbfa93f80846",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00026.cdr.gz": "dadedc283a7c813f6cb48a2fc46349ed6c8a2c9535f030d1026a3885d8c272c7",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00027.cdr.gz": "900584e4c6de0c579d9470fda959f36276d1be010cc796d686e86669428d0213",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00028.cdr.gz": "7f1da380ff42537fc67218b76ee9293fe83c5d48712c57cd95a98f6220545a76",
+    "docs/status/evidence/g6_lidar_feasibility_review/20261120/audit_claims.py": "dbd60c1a3c98e6a98513b708d2c5e4aad70686ea06bc7fb131e6435d72304446",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/sensor_window/sensor_window_0.db3": "d492e9ee1607bb77e4baca991f326f0c9aaa40b08ad4e64665b91498dbd49543",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/robot.urdf": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+    "docs/status/evidence/packing_native_coverage_repair/20261119/evaluation/claude_eval/original3/runtime/robot.urdf": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/mid360_sim.py": "7fe5ff53ed00c0cf4ddbe43278455420b456b5aae3ef039df399176a5f199cb0",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/mid360_sim.json": "8d0a67330e25766c612fd1ed9d30db3a0e3b5a1d6c16631a5cfe1efacdf04d44",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/driver/manifest.json": "798b6e2b844065ef91950e4b1beaa64c0dc3b156b34df6102dd91a3e7d4ec9b6",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/failure_window.json": "5d5d3f59022d1c39a5c53753059ca3992093c2e74242286046bc895d393b3f4c",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/reference_audit.json": "3c5265706c05e7f6a7357a026050629b19096fb77225a18768edec589ac0f023",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/launch.json": "d8e9e9bedcb93752092317e65723f1c86bcb4c4fd58043d5533819da83a8c183",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/map_owner/5918f8905a3bb8e6c981a0cce87cb4b26f02c0bc2c2d8997bf3facfb5718b67c/geometry.yaml": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/map_owner/5918f8905a3bb8e6c981a0cce87cb4b26f02c0bc2c2d8997bf3facfb5718b67c/observer.yaml": "0347497e157e16592c1cf6b14abf9295d4c7262ccc1b7e223d0b429a1e9e3cb5",
+    "src/luggage_perception/luggage_perception/motion_stability_filter.py": "f1363b70ff4681d2b24432a80f242805fbe59d1a334972a48495011ae7e3abc1",
+    "src/luggage_planning/luggage_planning/placement_prior/volume.py": "50748933d5b3715caf3df291be6ea1eae9ace22463c8bc9fd590a30136f7fee6",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00041.cdr.gz": "53c7c461c5737d83288a71a6fc67afe28b4b7290ff363a78891a177da3507489",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00042.cdr.gz": "8157cd8ee4073df85a335de810c5cd8f76832da2b1566893e6375080e8b4d2f7",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00049.cdr.gz": "aa50853937a831840a65568f6a6ee5ebb6993f6ffa647bc093efd15b9f2ef3c0",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00050.cdr.gz": "89a309d2321400cece6a6d50f7e7f79aefc8e5193412bf788cb5192dc42318ae",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00061.cdr.gz": "4a52d7d25c5f35942af4c39520a4472260cdcca3aa2751693fc8643f78ca2ff0",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00062.cdr.gz": "ffe737294c02aad67d1d4b986c74fe8c772593b98918a5852901244b0648dac3",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00067.cdr.gz": "c070235dbf7fbc4f1ecda02de035a5137559d1e0d6234f1c641be46adf51b091",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00068.cdr.gz": "d3b4e913d1744a1ed89c5177d15f4ec0afd179028f8468100e8ecd3336e44356",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00071.cdr.gz": "f3a63ac98d36ab511042b4f21badcd6ad435938331a9dad005d791516ec8172b",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00072.cdr.gz": "b8e73d5889445219dbdf5675d9319681f2d3297c1703c0d14dbb5263d63b504d",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00079.cdr.gz": "7fc2e380d425995373722f950c228ef50d5c35981cb5b815bf3a002d5b659bcd",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00080.cdr.gz": "cbfd73511a3511501aa8d66d8fb14e1e7f3dfb9fa268a1fbb94b52689e844cb2",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00081.cdr.gz": "f64f5c45720250501474da9b4c0f13b29b569a410b01689b0a8e1909bc7fa863",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00082.cdr.gz": "9ca2d4175326bcfbb148293a2cb229dff43b26cbf0d3184dad019dc45422f812",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00085.cdr.gz": "8de0b4c6f37c049992f05e8a55b49b3bf696f729c66053979a2e2939a9a43e9c",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00086.cdr.gz": "aaafb82c57b4f662b478785655dedae1422144ecd97f28c10ef54e2fd14c963c",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00089.cdr.gz": "56a5411dfabaf6843ed308cf8bc2cdb9715620675e6eb7a1c05617eacdd8263f",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00090.cdr.gz": "7cf1fac8e2b93b6ac6ca79a563374ae21546cc0353ceb3b7cf5856bac9bc4b08",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00091.cdr.gz": "c4dd44a07dc643409c64ca0c3c315c4c4e9e931e1fd53c7e64b8e4e8437007d9",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00092.cdr.gz": "9bb3864c130beba90528f3949fe29a5c6147011a8371a694dc7302ff1fd8edbd",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00095.cdr.gz": "8bfed19300b9c00bfa82624169aa56bfef275ca7bb18d37193eefd825b18f2b3",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00096.cdr.gz": "363b32f4de9acc2d43ff76339ab6da1cbd053291d437f2a1bfa19065f6b2eec1",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00099.cdr.gz": "95daca6c67c8eaf3981135cac322d0315ee3a7ac801133dc1a032fe9564eff6a",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00100.cdr.gz": "1ab9c4ccabc4527e7ed71928eb43b6b67fb343c2db71f15a3082f5f2c9a935f0",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00101.cdr.gz": "cf4060cb5798a83a264b1f2901408a23ec20f170e49faa6837652bfaba727659",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00102.cdr.gz": "e7b33718bffff36f94602158496fe13986781b0f25a7c4791c5d734bfc72c2a6",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00105.cdr.gz": "45ae359969a407b29cfd97935cbf513344d18eb42be5e1b2e91485e5ab27dbfb",
+    "docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval/coverage1/runtime/prepare/00106.cdr.gz": "451eda099ccf59a5c2b8e10bcbfb50e6be0a83424e61ce37dd4ab1535c6a6bb3"
+  },
+  "missing_inputs": [
+    "actual raw/settled/masked LiDAR scan bytes and per-sensor integration receipts",
+    "native scene object counts and service-stage profiling for matched LiDAR map"
+  ]
+}
