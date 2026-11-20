@@ -135,3 +135,22 @@ def test_default_ik_uses_actual_camera_target_then_guarded_motion(tmp_path,monke
     if goals:
         assert goals[0].planning_options.planning_scene_diff.world.collision_objects
         assert [j.position for j in goals[0].request.goal_constraints[0].joint_constraints]==list(joints.position)
+
+
+@pytest.mark.parametrize('field,value',[(0,0.),(4,float('nan')),(2,-1.)])
+def test_bad_intrinsics_cannot_generate_a_startup_motion(tmp_path,field,value):
+    info=camera_info();info.k[field]=value
+    with pytest.raises(ValueError,match='INTRINSICS_INVALID'):
+        aperture_camera_pose(setup_launch(tmp_path),info)
+
+
+def test_ik_missing_robot_joints_cannot_issue_movegroup_goal(tmp_path):
+    from moveit_msgs.srv import GetPositionIK
+    from sensor_msgs.msg import JointState
+    module=driver_module()
+    reply=GetPositionIK.Response();reply.error_code.val=1
+    owner=NS(launch=setup_launch(tmp_path),extra_views={},images={'info':camera_info()},
+        joint=JointState(name=module.JOINTS,position=[0.]*6),view_ik='ik',
+        record=lambda *args:None,call=lambda *args:reply)
+    with pytest.raises(RuntimeError,match='IK_JOINTS_MISSING'):
+        module.OperationSimDriver.observe_pose(owner,APERTURE_VIEW,protect_unknown_interior=True)

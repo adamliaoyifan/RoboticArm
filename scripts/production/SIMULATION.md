@@ -241,8 +241,10 @@ or follow the failure. During the driver's existing25s stationary failure hold,
 the runner observes its journal and owns one immediate pre snapshot and one
 post snapshot after the observed metric clock advances5s. The normal final
 snapshot remains. Repeated journal polls cannot repeat those two RPCs. The live
-cache stays512MiB; up to3 snapshots retain1.5GiB within the existing case budget.
-No robot action, hold or client deadline changes.
+cache stays512MiB. Including the preflight history snapshot, up to four
+snapshots retain2GiB within the existing case budget. Current observed-only
+startup view and simulated-time hold behavior are specified below; operation
+deadlines remain unchanged.
 
 After writers close, `failure_window.py --run RUN --output NEW_JSON` binds the
 refused-stage host endpoint to adjacent actual joint-clock samples. It requires
