@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "sha256sum",
+    "--check",
+    "--quiet",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g7_lidar_capture_repair/20261120/freeze/protected.sha256"
+  ],
+  "exit_code": 0,
+  "elapsed_s": 2.126854461617768,
+  "stdout": "",
+  "stderr": "",
+  "files": 7478
+}
