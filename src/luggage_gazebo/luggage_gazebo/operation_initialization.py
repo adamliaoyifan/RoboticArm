@@ -7,14 +7,25 @@ import time
 
 
 def _observed_capture(host, validity):
+    deadline = time.monotonic()+10.
     snapshot = host.map_port.capture(
         scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
         expected_epoch=validity.epoch, expected_revision=None,
         # Match OperationMapSession's existing default RPC deadline; this is
         # acquisition qualification, not a second preparation search budget.
-        deadline=time.monotonic()+10.)
+        # This checks observed provenance, not a plan against latest content.
+        # A coherent fresh lease remains evidence while sensors keep updating.
+        # Preparation captures/certifies its own map after qualification.
+        deadline=deadline, require_latest=False)
     if snapshot.source.initialization_id:
         raise RuntimeError('OBSERVED_ONLY_EXISTING_DECLARATION')
+    current = host.map_session.validity(deadline=deadline, stage='observed_only_capture_validity')
+    if current.state != 'VALID':
+        raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
+    if str(current.epoch) != snapshot.source.epoch:
+        raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
+    if current.generation != snapshot.source.validity_generation:
+        raise RuntimeError('OBSERVED_ONLY_VALIDITY_CHANGED')
     return snapshot
 
 

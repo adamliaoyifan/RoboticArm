@@ -55,6 +55,11 @@ joint goals may select equivalent winding only within the active expanded
 robot's bounded-joint limits, preserving FK and model identity. A nearby
 endpoint is not path evidence: full-arm guarded route admission remains
 mandatory; endpoint selection grants no motion or retry authority.
+Observed-only startup qualification checks coherent fresh sensor provenance,
+not a plan: content revisions may advance during its native lease read. It
+must still reject declarations or lifecycle state/epoch/generation changes.
+Preparation and execution independently retain their current-map and native
+path certification requirements.
 Sensors share one map
 owner and source resolution. Startup and execution authorization stay unchanged.
 

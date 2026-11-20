@@ -301,8 +301,12 @@ enclosing the entire unknown ULD interior in the active world frame. MoveIt
 must admit the full arm route; a legacy pose can safely refuse. The view must
 produce real O evidence; this option rejects a map with a prior declaration or an
 epoch change. It does not create observed-free cells or prove that a complete
-placement corridor exists; the ordinary Prepare and full-arm checks still decide
-that. The default declared-empty route is retained pending actual observed-map
+placement corridor exists. Provenance qualification reads one coherent fresh
+lease, then rechecks VALID state, epoch and validity generation within the same
+deadline; ordinary sensor content updates need not stop during that read. This
+does not relax preparation or execution map-currentness checks. The ordinary
+Prepare and full-arm checks still decide that. The default declared-empty route
+is retained pending actual observed-map
 preparation qualification. This option is not a new scored acceptance recipe.
 
 The owned `simulation.py` runner forwards `--map-initialization observed-only`
