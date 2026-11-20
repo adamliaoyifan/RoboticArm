@@ -94,6 +94,17 @@ def audit_window(run):
                 return result
         driver = read_json(run/'driver/manifest.json')
         refused = [r for r in driver['stages'] if r.get('outcome') == 'refused']
+        # A pre-pick refusal can be recovered within the authorized cycle.
+        # Keep that attempt in the journal without requiring a terminal failure
+        # window for a completed campaign. A failure hold contradicts success
+        # and must still be audited, rather than hidden by the final label.
+        completed = (driver.get('capture_complete') is True and driver.get('outcome') in
+                     ('FULL_CYCLE_PASS', 'TWO_BOX_PASS', 'THREE_BOX_PASS', 'BOX_LIMIT_REACHED'))
+        held_failure = any(r.get('stage') == 'failure_stationary_capture'
+                           for r in driver['stages'])
+        if completed and refused and not held_failure:
+            result.update(verdict='not_evaluated', reasons=['RECOVERED_REFUSALS_ONLY'])
+            return result
         if not refused:
             if (driver.get('capture_complete') is True and driver.get('outcome') in
                     ('FULL_CYCLE_PASS','TWO_BOX_PASS','THREE_BOX_PASS','BOX_LIMIT_REACHED')):

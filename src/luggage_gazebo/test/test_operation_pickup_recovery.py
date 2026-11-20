@@ -161,7 +161,7 @@ def test_each_new_box_gets_one_task_key_preserved_across_prepare_retries(case_ar
         reply=SimpleNamespace(success=len(replies)%2==1,outcome='STOPPED',motion_terminal=True,
             may_have_payload=False,reason='CURRENT_SOURCE_REFUSED')
         replies.append(reply);return SimpleNamespace(result=reply)
-    driver=SimpleNamespace(args=SimpleNamespace(prepick_replans=1),stage=lambda name,call:call(),
+    driver=SimpleNamespace(args=SimpleNamespace(prepick_replans=1),stage=lambda name,call,**kwargs:call(),
         call=lambda *args:SpawnNextBox.Response(success=True),spawn='spawn',plan=plan,execute_prepared=execute,
         return_to_pick_observation=lambda *args:None)
     try:

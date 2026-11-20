@@ -104,3 +104,66 @@ def test_missing_samples_and_failed_rpc_never_become_window_pass(tmp_path,state,
     process=subprocess.run(cmd,capture_output=True,text=True,timeout=10);report=json.loads(process.stdout)
     assert report['verdict']==verdict and any(r.startswith(reason) for r in report['reasons'])
     assert process.returncode==(0 if verdict=='not_evaluated' else 1)
+
+
+@pytest.mark.parametrize('hold,expected', [(False, 'not_evaluated'), (True, 'PASS')])
+def test_success_after_pre_pick_recovery_only_requires_window_if_failure_held(tmp_path, hold, expected):
+    run = tmp_path / 'run'
+    refused = fixture_window(run)
+    stages = [refused, dict(stage='execute_retry_1', outcome='pass')]
+    if hold:
+        stages.append(dict(stage='failure_stationary_capture', outcome='pass'))
+    (run / 'driver/manifest.json').write_text(json.dumps(dict(
+        stages=stages, capture_complete=True, outcome='FULL_CYCLE_PASS')))
+    output = tmp_path / 'audit.json'
+    command = [sys.executable, str(Path(__file__).with_name('failure_window.py')),
+               '--run', str(run), '--output', str(output)]
+    process = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    report = json.loads(output.read_text())
+    assert process.returncode == 0, process.stderr
+    assert report['verdict'] == expected
+    if not hold:
+        assert report['reasons'] == ['RECOVERED_REFUSALS_ONLY']
+        calls = []
+        collector = FailureSnapshots(run, lambda: calls.append('unexpected'))
+        collector.poll()
+        assert not calls and collector.trigger is None
+
+
+def test_semantic_action_refusal_reaches_actual_window_cli(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from luggage_gazebo.operation_cycle import execute_result_failure
+    driver_path = Path(__file__).resolve().parents[2] / 'src/luggage_gazebo/scripts/joint_operation_sim_driver.py'
+    spec = importlib.util.spec_from_file_location('semantic_driver', driver_path)
+    driver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    host = SimpleNamespace(stages=[], flush=lambda: None)
+    response = SimpleNamespace(result=SimpleNamespace(
+        success=False, outcome='CARRY_FAULT', reason='BOUND_NATIVE_ADMISSION_REQUIRED',
+        motion_terminal=True, may_have_payload=True))
+    clock = iter([90., 100.])
+    with monkeypatch.context() as patch:
+        patch.setattr(driver.time, 'monotonic', lambda: next(clock))
+        returned = driver.OperationSimDriver.stage(
+            host, 'box1_execute', lambda: response, result_failure=execute_result_failure)
+    assert returned is response  # Cycle owner retains control over recovery.
+    run = tmp_path / 'run'
+    fixture_window(run)
+    host.stages.append(dict(stage='failure_stationary_capture', outcome='running'))
+    (run / 'driver/manifest.json').write_text(json.dumps(dict(
+        stages=host.stages, outcome='INCOMPLETE')))
+    (run / 'metrics/health.json').write_text(json.dumps(dict(last_sim_ns=102_000_000_000)))
+    calls = []
+    collector = FailureSnapshots(run, lambda: calls.append('snapshot') or dict(success=True))
+    collector.poll()
+    assert calls == ['snapshot']
+    assert collector.trigger['reason'] == 'EXECUTE:CARRY_FAULT:BOUND_NATIVE_ADMISSION_REQUIRED'
+    # Complete the post window before the official audit consumes the receipts.
+    (run / 'metrics/health.json').write_text(json.dumps(dict(last_sim_ns=107_000_000_000)))
+    collector.poll()
+    output = tmp_path / 'audit.json'
+    process = subprocess.run([sys.executable, str(Path(__file__).with_name('failure_window.py')),
+                              '--run', str(run), '--output', str(output)],
+                             capture_output=True, text=True, timeout=10)
+    assert process.returncode == 0, process.stderr
+    assert json.loads(output.read_text())['verdict'] == 'PASS'

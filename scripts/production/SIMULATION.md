@@ -250,3 +250,20 @@ an independently unstarted driver, is explicitly not_evaluated; a failed driver
 without its failure stage is incomplete. Old capture flags are not rewritten.
 The actual native ROS recorder short-cache controls and historical negatives are
 in `docs/status/evidence/final_qualification/20261119/window_repair/`.
+
+Execution stages classify the returned action payload as well as exceptions.
+A terminal `CARRY_FAULT` therefore writes a `refused` stage before the stationary
+failure hold, allowing the failure-window collector to freeze both snapshots.
+A recoverable pre-pick refusal remains in the journal while the cycle owner
+performs its explicitly budgeted recovery. If that campaign completes with no
+failure hold, the terminal failure-window audit reports `RECOVERED_REFUSALS_ONLY`
+as `not_evaluated`; it does not require a nonexistent failure window. A failure
+hold is always audited even if a later manifest claims success.
+
+For measured-coverage qualification, the installed diagnostic driver supports
+`--map-initialization observed-only` (observer backend only). It uses the existing
+requested view sequence and rejects a map with a prior empty declaration or an
+epoch change. It does not create observed-free cells or prove that a complete
+placement corridor exists; the ordinary Prepare and full-arm checks still decide
+that. The default declared-empty route is retained pending actual observed-map
+preparation qualification. This option is not a new scored acceptance recipe.

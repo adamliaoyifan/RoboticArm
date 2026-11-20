@@ -96,6 +96,18 @@ sets `operation_source_refresh_attempts: 8`; the current diagnostic rationale is
 recorded next to that value in the profile. The built-in fallback is two.
 These are bounded diagnostic retry settings, not a production latency target.
 
+`joint_operation_sim_driver.py --map-initialization observed-only` is an opt-in
+coverage qualification path for the `observer` backend. It preserves the owner's
+initial unknown map and accepted sensor evidence, rejects an existing empty
+declaration or epoch change, and adds no observation motions. Only the existing
+`--views`/`--view-poses` sequence and pickup observation run. Before preparation it
+requires a VALID measured map and a coherent full snapshot; unknown cells remain
+blocked by the existing preparation consumers. Missing observations are reported
+as observation insufficiency. This mode does not establish that those views can
+produce a complete plan; that requires the actual preparation gate. The default
+remains `declared-empty`; `grid_g` is rejected in observed-only mode because its
+current launch requires an initial declaration.
+
 For source-change diagnosis, `joint_operation_sim_driver.py --failure-hold-s 25`
 retains ten seconds of mapper input clouds, TF, joints and O receipts, then records
 a stationary post-refusal window. It only triggers on terminal

@@ -13,6 +13,7 @@ from pathlib import Path
 import threading
 import time
 from luggage_gazebo.operation_workload import workload_count, failure_classification
+from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization
 
 import rclpy
 from rclpy.action import ActionClient
@@ -314,13 +315,17 @@ class OperationSimDriver(Node):
                     error=type(error).__name__+':'+str(error))).encode())
         return failures
 
-    def stage(self, name, function):
+    def stage(self, name, function, *, result_failure=None):
         began = time.monotonic()
         row = dict(stage=name,begin=began,outcome='running')
         self.stages.append(row);self.flush()
         try:
             value = function()
-            row['outcome']='pass'
+            # Semantic refusal must be journaled at the action boundary, but
+            # returned to the cycle owner so safe pre-pick recovery can run.
+            failure = result_failure(value) if result_failure is not None else None
+            row['outcome']='refused' if failure else 'pass'
+            if failure:row['reason']=failure
             return value
         except Exception as error:
             row.update(outcome='refused',reason=type(error).__name__+':'+str(error))
@@ -441,13 +446,13 @@ class OperationSimDriver(Node):
             if getattr(self.args,'capture_operation',False):
                 self.failure_capture.trigger()
             # --start is an explicit operator authorization for this diagnostic.
-            self.stage('initialize_empty',lambda:self.map_session.initialize_empty(
-                'initial-empty-'+self.folder.name, 'explicit_operator_start'))
+            initialization_epoch = self.stage('map_initialization',lambda:begin_initialization(self))
             views=self.args.views.split(',') if self.args.views else list(self.extra_views)
             for pose in views:
                 self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p))
             self.stage('return_pick_observe',lambda:self.observe_pose(
                 self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
+            self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization_epoch))
             box_count=workload_count(self.args)
             modes=(None,)*box_count
             epoch=None
@@ -507,6 +512,8 @@ class OperationSimDriver(Node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
+    parser.add_argument('--map-initialization',choices=('declared-empty','observed-only'),
+        default='declared-empty',help='Observed-only qualifies existing views on an undeclared observer map; adds no views')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
     parser.add_argument('--views',help='Optional supplemental site-pose names; no default initial ULD observation motion')
