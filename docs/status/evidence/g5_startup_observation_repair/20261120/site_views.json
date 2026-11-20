@@ -1,0 +1,47 @@
+{
+  "archive_model_sha256": "51df00b411c9bbf57390a2a256828d195b637becd2b3ab31a5f77a49005624a5",
+  "urdf_sha256": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+  "views": {
+    "pickup_observe_sim": {
+      "camera_world": [
+        0.6008113098082779,
+        0.6024991983975181,
+        1.842849698733606
+      ],
+      "camera_container": [
+        -2.100811328111724,
+        -0.0024837649758020614,
+        1.8428496987336058
+      ],
+      "look_container": [
+        0.0014854594894645502,
+        -0.027177880968436565,
+        -0.9996295094664667
+      ],
+      "center_ray_intersects_aabb": false,
+      "center_ray_entry_m": 912.7218464910416,
+      "center_ray_exit_m": 1.3133362773917254
+    },
+    "portal_observe_sim": {
+      "camera_world": [
+        0.061365250662455656,
+        -0.09322984236717384,
+        1.8441370047193961
+      ],
+      "camera_container": [
+        -1.5613601578695326,
+        0.6932413127780808,
+        1.844137004719396
+      ],
+      "look_container": [
+        0.01238171629562193,
+        -0.18504597272514298,
+        -0.9826518615866856
+      ],
+      "center_ray_intersects_aabb": false,
+      "center_ray_entry_m": 65.93271388056199,
+      "center_ray_exit_m": 1.3373373176105952
+    }
+  },
+  "limitation": "Central ray geometry only; no occlusion, collision route or observed coverage proof"
+}
