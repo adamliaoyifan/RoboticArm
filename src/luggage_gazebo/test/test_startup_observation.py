@@ -1,5 +1,6 @@
 """Whole-goal startup controls: intent, frames, unknown guard and refusal."""
 from pathlib import Path
+import hashlib
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -33,7 +34,24 @@ def setup_launch(tmp_path):
     scene=Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml'
     poses=tmp_path/'poses.yaml'
     poses.write_text('poses:\n  portal_observe_sim:\n    valid: true\n    values: [0, 0, 0, 0, 0, 0]\n')
-    return dict(map_owner=dict(geometry_file=str(geometry),config_file=str(config)),
+    # Small explicit six-revolute launch model for real goal-boundary controls.
+    links = '<link name="world"/>'
+    joints = ''
+    parent = 'world'
+    for index in range(1, 7):
+        child = 'camera_depth_optical_frame' if index == 6 else 'arm' + str(index)
+        links += f'<link name="{child}"/>'
+        joints += (f'<joint name="elfin_joint{index}" type="revolute">'
+                   f'<parent link="{parent}"/><child link="{child}"/>'
+                   '<origin xyz=".1 0 0"/><axis xyz="0 0 1"/>'
+                   '<limit lower="-6.28" upper="6.28" effort="100" velocity="1"/></joint>')
+        parent = child
+    xml = '<robot name="view_fixture">' + links + joints + '</robot>'
+    semantic = '<robot name="view_fixture"/>'
+    (tmp_path/'robot.urdf').write_text(xml)
+    (tmp_path/'robot.srdf').write_text(semantic)
+    return dict(model_sha256=hashlib.sha256((xml+semantic).encode()).hexdigest(),
+        map_owner=dict(geometry_file=str(geometry),config_file=str(config)),
         resolved=dict(scene_tf_config=str(scene),robot_poses_config=str(poses)))
 
 
@@ -116,7 +134,8 @@ def test_default_ik_uses_actual_camera_target_then_guarded_motion(tmp_path,monke
     solution.solution.joint_state=joints
     terminal=module.MoveGroup.Impl.GetResultService.Response(status=4)
     terminal.result.error_code.val=1
-    owner=NS(launch=setup_launch(tmp_path),extra_views={},view_ik='ik',move='move',
+    owner=NS(launch=setup_launch(tmp_path),args=NS(run_dir=str(tmp_path)),
+        extra_views={},view_ik='ik',move='move',
         images={'info':camera_info()},joint=joints,
         record=lambda *args:None,read_scene=lambda _:None,
         call=lambda client,request,name:(requests.append(request) or solution),
@@ -149,8 +168,9 @@ def test_ik_missing_robot_joints_cannot_issue_movegroup_goal(tmp_path):
     from sensor_msgs.msg import JointState
     module=driver_module()
     reply=GetPositionIK.Response();reply.error_code.val=1
-    owner=NS(launch=setup_launch(tmp_path),extra_views={},images={'info':camera_info()},
+    owner=NS(launch=setup_launch(tmp_path),args=NS(run_dir=str(tmp_path)),
+        extra_views={},images={'info':camera_info()},
         joint=JointState(name=module.JOINTS,position=[0.]*6),view_ik='ik',
         record=lambda *args:None,call=lambda *args:reply)
-    with pytest.raises(RuntimeError,match='IK_JOINTS_MISSING'):
+    with pytest.raises(ValueError,match='IK_JOINTS_MISSING'):
         module.OperationSimDriver.observe_pose(owner,APERTURE_VIEW,protect_unknown_interior=True)

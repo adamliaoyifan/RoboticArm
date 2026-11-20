@@ -7,7 +7,10 @@ The guard encloses the owner domain, including chamfer-excluded space, so an
 undeclared interior is never used as an observation motion corridor.
 """
 from pathlib import Path
+import copy
+import json
 import math
+import time
 
 import numpy as np
 import yaml
@@ -16,6 +19,7 @@ from scipy.spatial.transform import Rotation
 from luggage_description.scene_tf_config_utils import (load_scene_tf_config, world_transform,
     container_opening_aperture_corners_in_container, container_opening_axes_in_container)
 from luggage_mapping.observer import ObserverConfiguration
+from luggage_gazebo.startup_joint_target import StartupViewJointModel, named_positions
 
 
 APERTURE_VIEW = 'uld_aperture_aim'
@@ -117,22 +121,30 @@ def aperture_camera_pose(launch, intrinsics):
 
 
 def aperture_joint_values(host, joint_names):
-    """Translate one camera intent through the existing collision-aware IK RPC."""
+    """One IK call, then a nearby limit-legal winding, still requiring a route."""
     from moveit_msgs.srv import GetPositionIK
-    host.record('startup_view_camera_info',host.images['info'])
+    model = StartupViewJointModel.load(host.args.run_dir, host.launch['model_sha256'])
+    seed = copy.deepcopy(host.joint)
+    intrinsics = copy.deepcopy(host.images['info'])
+    named_positions(seed, joint_names)
+    host.record('startup_view_camera_info',intrinsics)
     request=GetPositionIK.Request()
     request.ik_request.group_name='elfin_arm'
     request.ik_request.ik_link_name='camera_depth_optical_frame'
-    request.ik_request.pose_stamped=aperture_camera_pose(host.launch,host.images['info'])
-    request.ik_request.robot_state.joint_state=host.joint
+    request.ik_request.pose_stamped=aperture_camera_pose(host.launch,intrinsics)
+    request.ik_request.robot_state.joint_state=seed
     request.ik_request.avoid_collisions=True
     # Same existing ten-second observation-planning/RPC allowance; no retry or
     # new per-box search budget. This result still needs full-route admission.
     request.ik_request.timeout.sec=10
+    began = time.monotonic()
     solution=host.call(host.view_ik,request,'startup_view_ik')
+    ik_elapsed = time.monotonic() - began
     if solution.error_code.val!=1:
         raise RuntimeError('INITIAL_OBSERVATION_IK_REFUSED:'+str(solution.error_code.val))
-    values=dict(zip(solution.solution.joint_state.name,solution.solution.joint_state.position))
-    if not all(joint in values and math.isfinite(values[joint]) for joint in joint_names):
-        raise RuntimeError('INITIAL_OBSERVATION_IK_JOINTS_MISSING')
-    return [values[joint] for joint in joint_names]
+    began = time.monotonic()
+    selected, detail = model.select(joint_names, seed, solution.solution.joint_state)
+    detail['ik_elapsed_s'] = ik_elapsed
+    detail['selection_elapsed_s'] = time.monotonic() - began
+    host.record('startup_view_joint_selection.json', json.dumps(detail).encode())
+    return selected

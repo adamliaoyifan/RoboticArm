@@ -290,6 +290,11 @@ For measured-coverage qualification, the installed diagnostic driver supports
 view input it first attempts `uld_aperture_aim`, then returns to pickup
 perception. This camera target uses the active opening geometry and actual
 CameraInfo to look into the aperture; collision-aware IK supplies joint intent.
+The driver selects a nearby equivalent winding within the expanded launch
+robot's actual bounded-joint limits, bound to the launch model identity. It
+records the raw and selected targets, winding turns and FK residual; this is
+endpoint selection, not a route or reliability claim. It adds no IK calls,
+views, action retries or planning time. MoveIt still admits the full guarded route.
 Explicit diagnostic views override that intent (at most
 three distinct views). Each startup view carries a request-local collision box
 enclosing the entire unknown ULD interior in the active world frame. MoveIt

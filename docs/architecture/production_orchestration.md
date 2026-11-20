@@ -50,7 +50,12 @@ For subsequent boxes, prefer qualifying RGB-D or LiDAR observations from normal
 post-release exit/return stops; add a collision-checked observation pose only
 when relevant coverage is insufficient. A fixed portal pose is not a production
 requirement. LiDAR integration requires its actual range/frame/time semantics,
-not relabelling Cartesian laser points as optical-Z depth. Sensors share one map
+not relabelling Cartesian laser points as optical-Z depth. Startup camera IK
+joint goals may select equivalent winding only within the active expanded
+robot's bounded-joint limits, preserving FK and model identity. A nearby
+endpoint is not path evidence: full-arm guarded route admission remains
+mandatory; endpoint selection grants no motion or retry authority.
+Sensors share one map
 owner and source resolution. Startup and execution authorization stay unchanged.
 
 The observed three-box simulation profile uses 2cm source resolution and 2cm

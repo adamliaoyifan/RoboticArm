@@ -94,6 +94,7 @@ MODULES = (
     'luggage_gazebo.simulation_pickup_workspace',
     'luggage_gazebo.operation_motion',
     'luggage_gazebo.startup_observation',
+    'luggage_gazebo.startup_joint_target',
     'luggage_gazebo.sensor_window_progress',
     'luggage_msgs.srv._reprepare_after_pickup_view_v2',
     'luggage_msgs.msg._stationary_pickup_policy_v2',
