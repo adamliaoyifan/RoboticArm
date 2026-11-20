@@ -51,6 +51,16 @@ deadline and ownership cases, not just successful numeric outputs. Use a
 controlled clock for deadline semantics and real intervals for timing claims.
 Resource ownership tests include an external reader outliving its repository.
 
+For byte-bounded recorder history, qualify aggregate serialized traffic against
+the required time window using the same clock domain. A simulation-time byte
+rate cannot establish wall-time transport throughput. Test native retention
+and the actual per-topic recorded-byte consumer; live subscription history does
+not prove recorder history. Account separately for producer/consumer buffers,
+snapshot multiplicity, SQLite overhead and downstream evidence-reader caps.
+Increasing cache capacity changes both RAM and possible retained disk bounds;
+a disk allowance is not a memory allowance. Capacity qualification does not
+establish live delivery or eliminate the final per-topic window gate.
+
 ## Qualify the judge through its real entry
 
 Before freezing a changed acceptance tool, run a healthy control and a negative

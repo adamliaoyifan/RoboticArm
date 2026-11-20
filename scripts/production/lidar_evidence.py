@@ -18,7 +18,9 @@ import sqlite3
 TOPICS = dict(raw='/livox/lidar', settled='/luggage/observation/lidar_points_unmasked',
               masked='/luggage/observation/lidar_points', receipts='/uld_occ_observer/receipts')
 MAX_FILE = 8 * 1024**3
-MAX_TOTAL_INPUT = 16 * 1024**3
+# Up to8 snapshots x2GiB payload, plus8GiB for SQLite overhead/maps/native CDR.
+# This is a capture-input bound, independent of process memory and case storage.
+MAX_TOTAL_INPUT = 24 * 1024**3
 MAX_MESSAGE = 64 * 1024**2
 MAX_ROWS = 250000
 MAX_BOUNDARIES = 20000

@@ -244,10 +244,10 @@ or follow the failure. During the driver's existing25s stationary failure hold,
 the runner observes its journal and owns one immediate pre snapshot and one
 post snapshot after the observed metric clock advances5s. The normal final
 snapshot remains. Repeated journal polls cannot repeat those two RPCs. The live
-cache stays512MiB. Fused-source runs also request one passive snapshot at each
+cache is2GiB per native buffer. Fused-source runs also request one passive snapshot at each
 completed authorized initial observation boundary (at most four; no new motion).
 Including preflight, failure pre/post and final snapshots, at most eight
-snapshots retain4GiB within the existing case budget. An ambiguous snapshot RPC
+snapshots retain at most16GiB of serialized payload plus SQLite/index overhead. An ambiguous snapshot RPC
 is recorded and never resent. Actual sensor bytes, rather than RPC success,
 qualify coverage. Current observed-only
 startup view and simulated-time hold behavior are specified below; operation
@@ -334,3 +334,22 @@ peak usage, overflow reasons, pending records and writer closure. Any real
 overflow or unsettled writer remains incomplete. G6's measured simulation-stamp
 pre10/post5 unit fits the unchanged terminal caps in offline replay; its actual
 sensor gaps still fail, and this replay does not establish live throughput.
+
+
+Snapshot cache sizing uses aggregate serialized bytes per **simulation** second
+for a simulation-time window. G7 retained536211380 bytes against512MiB and only
+8.247..8.36 simulation seconds; the required10s cannot fit at that observed
+load. The2GiB recorder budget leaves roughly32sim-s at64.6MB/sim-s; this is a
+capacity estimate, not a guaranteed future retention or a DDS throughput claim.
+The actual SQLite readiness/window gates remain authoritative.
+
+Native rosbag2_cpp has a producer and a consumer buffer: two2GiB payload caps
+can coexist during a flush (4GiB), excluding allocator/DDS/node memory. Existing
+driver windows may retain another1GiB raw payload. Record host/cgroup memory
+headroom separately from disk. For frozen G8 evaluation,64GiB/case and128GiB
+campaign budgets include the existing32GiB metrics cap, up to16GiB snapshot
+payload and remaining bounded captures; keep20GiB disk reserve and record real
+usage. The LiDAR judge allows24GiB total consumed input, including bag overhead
+and native/map records. Snapshot mode does not make increased disk upper bounds
+zero. No topic is removed: preprocessing protects selected acquisitions, while
+raw/settled/masked LiDAR protects source lineage.

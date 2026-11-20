@@ -24,6 +24,17 @@ from depth_dropout_diagnostic import (configure_fixture, validate_fixture_option
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# Aggregate g7 traffic filled512MiB after only8.3 simulation seconds. Keep the
+# existing topics: they serve selected-input and measured-source consumers.
+SENSOR_SNAPSHOT_CACHE_BYTES = 2*1024**3
+
+
+def sensor_recorder_command(folder, topics):
+    """One bounded native circular recorder; snapshots never authorize motion."""
+    return ['ros2','bag','record','--snapshot-mode','--max-cache-size',
+        str(SENSOR_SNAPSHOT_CACHE_BYTES),'--use-sim-time',
+        '--output',str(Path(folder)/'sensor_window'),*topics]
+
 
 def residuals():
     processes = subprocess.check_output(['ps','-eo','pid=,ppid=,args='],text=True)
@@ -437,8 +448,17 @@ def main():
             manifest['observation_sources_resolved']=actual_sources
             topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None,
                                          observation_sources=actual_sources)
-            bag_command=['ros2','bag','record','--snapshot-mode','--max-cache-size',str(512*1024*1024),
-                '--use-sim-time','--output',str(folder/'sensor_window'),*topics]
+            bag_command=sensor_recorder_command(folder, topics)
+            # rosbag2_cpp owns producer and consumer buffers; the CLI cap is
+            # per buffer, not a process RSS bound. Up to4 initial-view snapshots
+            # join preflight, failure pre/post and final (at most8 overall).
+            manifest['sensor_snapshot_budget']=dict(
+                cache_bytes_per_buffer=SENSOR_SNAPSHOT_CACHE_BYTES,
+                native_buffer_count=2,
+                native_payload_bytes_max=2*SENSOR_SNAPSHOT_CACHE_BYTES,
+                maximum_snapshots=8,
+                retained_payload_bytes_max=8*SENSOR_SNAPSHOT_CACHE_BYTES,
+                excludes='DDS/allocator/node memory and SQLite/index overhead')
             manifest['bag_command']=bag_command;write()
             with (folder/'bag.log').open('w') as baglog:
                 bag=subprocess.Popen(bag_command,env=env,stdout=baglog,stderr=subprocess.STDOUT,start_new_session=True)
