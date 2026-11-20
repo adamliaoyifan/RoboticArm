@@ -1,0 +1,12 @@
+{
+  "product_revision": "9d82b2280e71ebe6179d25e02c78bf55400b77cc",
+  "source_tests": 105,
+  "additional_driver_tests": 56,
+  "installed_tests": 106,
+  "build_packages": 15,
+  "install_checks": 283,
+  "diagnostic_input_files": 7560,
+  "live_runs": 0,
+  "observation_root_cause": "not_evaluated",
+  "original3": "not_evaluated"
+}

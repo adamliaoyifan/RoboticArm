@@ -1,0 +1,33 @@
+ M .cursor/rules/sim-lifecycle.mdc
+ M AGENTS.md
+ M docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md
+ M docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md
+ M docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md
+ M docs/agents/discuss/2026-11-18_1903_post-refactor-acceptance-claude-g4.md
+ M docs/agents/discuss/2026-11-19_1535_packing-search-claude-g2.md
+ M docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md
+ M docs/agents/discuss/2026-11-20_1304_retreat-decision-claude-g3.md
+ M docs/agents/discuss/2026-11-20_1443_g4-repair-acceptance-claude-g5.md
+ M docs/agents/discuss/OPEN.md
+ M docs/archive/README.md
+ M docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+ M docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
+ M research/pf_r6_ransac/README.md
+ M src/luggage_description/luggage_description/frame_contracts.py
+?? SDK_sample/COLCON_IGNORE
+?? deployment_ws/COLCON_IGNORE
+?? diagrams/COLCON_IGNORE
+?? docs/COLCON_IGNORE
+?? docs/archive/plans/
+?? docs/archive/status/
+?? docs/runbooks/uld-cuda-shared-gpu.md
+?? docs/runbooks/uld-inch-rl-campaign.md
+?? research/COLCON_IGNORE
+?? robot_assets/COLCON_IGNORE
+?? scripts/figure_geom.py
+?? scripts/joint_plan/audit_baseline.py
+?? scripts/seed_chain_hindsight_table.py
+?? src/luggage_planning/test/test_joint_operation_cycle_native.py
+?? src/vendor/COLCON_IGNORE
+?? tests/COLCON_IGNORE
+?? third_party/COLCON_IGNORE
