@@ -147,3 +147,14 @@ def test_explicit_campaign_wall_allowance_does_not_scale_with_box_cap():
 def test_campaign_wall_allowance_requires_finite_positive_value(value):
     with pytest.raises(ValueError,match='FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED'):
         module('simulation').client_timeout_s(start=True,driver_timeout_s=value)
+
+
+@pytest.mark.parametrize('start', [False, True])
+def test_observed_only_policy_reaches_driver_without_granting_motion(start):
+    runner = module('simulation')
+    command = runner.client_command('/run', '/evidence', start=start,
+                                    map_initialization='observed-only')
+    assert command[command.index('--map-initialization') + 1] == 'observed-only'
+    assert ('--start' in command) is start
+    with pytest.raises(ValueError, match='UNSUPPORTED_MAP_INITIALIZATION'):
+        runner.client_command('/run', '/evidence', map_initialization='invalid')

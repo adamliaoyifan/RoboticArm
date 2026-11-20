@@ -267,3 +267,9 @@ epoch change. It does not create observed-free cells or prove that a complete
 placement corridor exists; the ordinary Prepare and full-arm checks still decide
 that. The default declared-empty route is retained pending actual observed-map
 preparation qualification. This option is not a new scored acceptance recipe.
+
+The owned `simulation.py` runner forwards `--map-initialization observed-only`
+to its installed driver and rejects this policy with `grid_g` before launch.
+Readiness-only calls still have no `--start` authorization. Use the same explicit
+policy for coverage qualification and any dependent formal case; switching back
+to declared-empty after a coverage refusal does not qualify observed-only.

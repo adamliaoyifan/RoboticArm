@@ -53,10 +53,13 @@ def stop(process,timeout=15.,*,signal_group=True):
 
 def client_command(run_dir, evidence, *, start=False, three_box=False,
                    failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
-                   box_count=1):
+                   box_count=1, map_initialization='declared-empty'):
     """One actual installed driver, with motion authorized only by start."""
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
+    if map_initialization not in ('declared-empty', 'observed-only'):
+        raise ValueError('UNSUPPORTED_MAP_INITIALIZATION')
+    command.extend(['--map-initialization', map_initialization])
     if start:
         command.append('--start')
         if three_box:command.append('--three-box')
@@ -241,6 +244,8 @@ def main():
     parser.add_argument('--semantic-deps',required=True,type=Path)
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
+    parser.add_argument('--map-initialization', choices=('declared-empty', 'observed-only'),
+                        default='declared-empty', help='Explicit installed-driver map initialization policy')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
     parser.add_argument('--driver-timeout-s',type=float,
@@ -261,6 +266,8 @@ def main():
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
+    if args.map_initialization == 'observed-only' and args.occupancy_backend != 'observer':
+        parser.error('--map-initialization observed-only requires --occupancy-backend observer')
     if args.three_box and not args.start:parser.error('--three-box requires --start')
     if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
     if args.three_box and args.box_count!=1:parser.error('--three-box sets its own count')
@@ -420,7 +427,7 @@ def main():
                     command=client_command(folder/'runtime',folder/name,start=start,
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
-                        box_count=args.box_count)
+                        box_count=args.box_count,map_initialization=args.map_initialization)
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
