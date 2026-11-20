@@ -1,0 +1,109 @@
+{
+  "verdict": "PASS_SCOPED_VIEW_WIRING_ONLY",
+  "tested_revision": "c91cef3b5238ae5052116fd3e163282c741eb622",
+  "stages": [
+    {
+      "stage": "readiness",
+      "begin": 5803049.881011804,
+      "outcome": "pass",
+      "elapsed_s": 1.3457743423059583
+    },
+    {
+      "stage": "map_initialization",
+      "begin": 5803051.228708288,
+      "outcome": "pass",
+      "elapsed_s": 0.31567652616649866
+    },
+    {
+      "stage": "observe_uld_aperture_aim",
+      "begin": 5803051.545735801,
+      "outcome": "pass",
+      "elapsed_s": 8.366898201406002
+    },
+    {
+      "stage": "return_pick_observe",
+      "begin": 5803059.913526348,
+      "outcome": "pass",
+      "elapsed_s": 8.278759067878127
+    },
+    {
+      "stage": "qualify_initial_observation",
+      "begin": 5803068.193157153,
+      "outcome": "pass",
+      "elapsed_s": 0.36569607350975275
+    }
+  ],
+  "goal_selection": {
+    "model_sha256": "51df00b411c9bbf57390a2a256828d195b637becd2b3ab31a5f77a49005624a5",
+    "joint_names": [
+      "elfin_joint1",
+      "elfin_joint2",
+      "elfin_joint3",
+      "elfin_joint4",
+      "elfin_joint5",
+      "elfin_joint6"
+    ],
+    "seed": [
+      1.8806,
+      -1.7736,
+      -1.0491,
+      4.4439,
+      1.7721,
+      1.8473
+    ],
+    "original": [
+      1.90004490742408,
+      -2.2534678765475147,
+      -1.0509983558277836,
+      -3.168705082414423,
+      1.8914369771928246,
+      6.236500114219118
+    ],
+    "selected": [
+      1.90004490742408,
+      -2.2534678765475147,
+      -1.0509983558277836,
+      3.1144802247651633,
+      1.8914369771928246,
+      -0.046685192960468136
+    ],
+    "winding_turns": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      -1
+    ],
+    "original_delta_rad": [
+      0.019444907424079894,
+      -0.4798678765475146,
+      -0.0018983558277836377,
+      -7.612605082414423,
+      0.11933697719282454,
+      4.389200114219118
+    ],
+    "selected_delta_rad": [
+      0.019444907424079894,
+      -0.4798678765475146,
+      -0.0018983558277836377,
+      -1.329419775234837,
+      0.11933697719282454,
+      -1.893985192960468
+    ],
+    "fk_position_residual_m": 1.1102230246251565e-16,
+    "fk_rotation_matrix_residual": 5.721571961928082e-16,
+    "path_admitted": false,
+    "ik_elapsed_s": 0.011258374899625778,
+    "selection_elapsed_s": 0.0003497544676065445
+  },
+  "completed_boxes": 0,
+  "prepare_calls": 0,
+  "scored_samples": 0,
+  "driver_exit_code": 0,
+  "residuals_after": [],
+  "product_cycle_verdict": "not_evaluated",
+  "outer_owner_original_verdict": "INCOMPLETE",
+  "outer_capture_complete": false,
+  "limits": "Engineering sentinel stops before Prepare. Outer reference/contact/full-cycle audit remains INCOMPLETE; not used as product evidence. View01 revealed real provenance-latest caller mismatch; View02 proved all product stages pass but stop hook duplicate keyword failed; View03 corrected hook passed actual installed-flush control before live."
+}

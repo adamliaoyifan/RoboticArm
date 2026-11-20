@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/run.sh",
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/rehearsal.py",
+    "--evidence",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g9_view_repair/20261120/engineering_rehearsal",
+    "--semantic-deps",
+    "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+    "--build-receipt",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g9_view_repair/20261120/build01/manifest.json",
+    "--profile-config",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/claude_g6/three-box/input_profile.yaml",
+    "--wall-time-s",
+    "600",
+    "--cleanup-time-s",
+    "90",
+    "--domain",
+    "7",
+    "--occupancy-backend",
+    "observer",
+    "--observation-sources",
+    "rgbd_lidar"
+  ],
+  "exit_code": 0,
+  "elapsed_s": 35.944216658361256
+}

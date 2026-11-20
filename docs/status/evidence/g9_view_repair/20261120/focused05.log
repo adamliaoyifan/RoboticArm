@@ -1,0 +1,15 @@
+
+==================================== ERRORS ====================================
+_ ERROR collecting src/luggage_gazebo/test/test_operation_observation_motion.py _
+ImportError while importing test module '/home/adamliao/work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_observation_motion.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.10/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+src/luggage_gazebo/test/test_operation_observation_motion.py:11: in <module>
+    from pickup_continuation_fixtures import case_archive
+E   ModuleNotFoundError: No module named 'pickup_continuation_fixtures'
+=========================== short test summary info ============================
+ERROR src/luggage_gazebo/test/test_operation_observation_motion.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.34s
