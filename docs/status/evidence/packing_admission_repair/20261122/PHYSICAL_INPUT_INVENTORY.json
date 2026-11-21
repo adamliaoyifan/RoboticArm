@@ -1,0 +1,371 @@
+{
+  "audit_revision": "e92eca59c2222c066bd5251174855f8357ad889d",
+  "completed_at": "2026-11-21T20:16:17.836484+00:00",
+  "command": [
+    "rg",
+    "--files",
+    "--hidden",
+    "--no-ignore",
+    "docs/status",
+    "docs/architecture",
+    "src/luggage_description/config",
+    "deployment_ws"
+  ],
+  "search_scope": "basename discovery including ignored evidence; not exhaustive semantic search or external-host inventory",
+  "matching_files": [
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/c9e8f16a120a4f349440/attempt01/calibration_enrollment.json",
+      "sha256": "1fd5fd32e379b48046576bfec554b0a776409a0714d94ceb7d94a6973f4945f4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/c9e8f16a120a4f349440/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/723d7c59bf3c0375ed62/attempt01/calibration_enrollment.json",
+      "sha256": "7d187f383374895ca5401d6db809864fda3dfad05b3ceb94b5ba6f23f840ac94"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/723d7c59bf3c0375ed62/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/dfb682253b53063b2560/attempt01/calibration_enrollment.json",
+      "sha256": "52c2409876ce27526774f7d57245967ce2ed2c9848711178380e73f6b891069b"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/45ca085886c99ac9794a/attempt01/calibration_enrollment.json",
+      "sha256": "579e4454f88c88c7c249923bb3b340d0949a342b74c0fff0e46bc4058c28415e"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_upper_range_g12_01/cases/dfb682253b53063b2560/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/45ca085886c99ac9794a/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/f4f82fc6ece3a0e1a1f0/attempt01/calibration_enrollment.json",
+      "sha256": "14f888cfabc5d66ad0b3e5700b363c5fa2fbccbb59c3f562574a0e2e2796aec7"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/f4f82fc6ece3a0e1a1f0/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/a29c7a731ef198fa41b2/attempt01/calibration_enrollment.json",
+      "sha256": "aae7a8d1d9eef8523561b0fbd2b1572df80af8601c53ce2339908809dceec82e"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/a29c7a731ef198fa41b2/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/02c8613bbdf00f1c5095/attempt01/calibration_enrollment.json",
+      "sha256": "1557f62a25ff0fafeff5ac5ceadbe90b6be0e184b0b267625baba8ec7b6ce9f6"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/02c8613bbdf00f1c5095/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/d711879de164495cce5c/attempt01/calibration_enrollment.json",
+      "sha256": "fa661dd882d9bdfa95c2a8323a3a3ac913038795f2965f477e652a088ca70237"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/d711879de164495cce5c/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/2dfdff1ed384862fa72b/attempt01/calibration_enrollment.json",
+      "sha256": "a2052ce1267e0b0228acc8bb1f5073da32ad3397550b63d2da4fb4c905124cb5"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/2dfdff1ed384862fa72b/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/d96fc6d78f46099208aa/attempt01/calibration_enrollment.json",
+      "sha256": "988dacb650edbaee9f7061d7779f304d5d22b9d5421dd30875b0fdbc80ef5789"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/d96fc6d78f46099208aa/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/964f9b4ca574dc54ec46/attempt01/calibration_enrollment.json",
+      "sha256": "117176226d64f9eba5c65c546b6b8d7008c255b4a82e58cb594dd1115236bd48"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/964f9b4ca574dc54ec46/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c8884fc049bf7042bbdf/attempt01/calibration_enrollment.json",
+      "sha256": "641b58d28e5226064a73c30854378b9a887da8bfa22cbdfb7de3ee358dd0f700"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c8884fc049bf7042bbdf/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c0916aa9986113c875b2/attempt01/calibration_enrollment.json",
+      "sha256": "e98fd10ce108c8f7c6125d206f868ad5fa8f1425ea4f30b36523de556b3c92c2"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c0916aa9986113c875b2/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/1d951f4336353d4bef57/attempt01/calibration_enrollment.json",
+      "sha256": "5465821636e91efa62af1e953613b57ba8045247d637f5adae31de9e5ecc9fce"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/1d951f4336353d4bef57/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/7241bfb6f168d087b17a/attempt01/calibration_enrollment.json",
+      "sha256": "0c47a8152dd6f2829e1b368d0544332616be4e23aa8dc61d597c534c9604ba6b"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/7241bfb6f168d087b17a/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/baa64b36fe27e743909a/attempt01/calibration_enrollment.json",
+      "sha256": "705ad2ce7994b8d74ea5d4609e237cd204eaf08403575b9ee00a186e5a7292df"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/baa64b36fe27e743909a/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/558a15b86a764ef451bc/attempt01/calibration_enrollment.json",
+      "sha256": "75dbe75899b6e072bd6963cd42bf8d844d13b8ba8392baa578b0d3f7a02ff5a3"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/558a15b86a764ef451bc/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/610119b131abc966cdf5/attempt01/calibration_enrollment.json",
+      "sha256": "7b9f1de8f55f12e86158bd38f0ef4a7522c840f33e68dd1d53cf19eb0e47bcb7"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/610119b131abc966cdf5/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/cda50296aa7d21a73be2/attempt01/calibration_enrollment.json",
+      "sha256": "e0c6c693576ad8339f7f21e2c89567cf08f8bdb7e7db5bd3a1f8019ca4633382"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/cda50296aa7d21a73be2/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c5b9371b372e8d09024a/attempt01/calibration_enrollment.json",
+      "sha256": "17a7b9d32c33047b82adf3e3970fff3dec31b22afd6cd5effb4ad9b1c1a46303"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_calibration_matrix_g12_01/cases/c5b9371b372e8d09024a/attempt01/source/release_calibration.yaml",
+      "sha256": "9ae4d9b05cb8a43179a96d46ed9ba23df2760bca28f2a07be7a2bd6bf9dbadd4"
+    },
+    {
+      "path": "docs/status/evidence/uld_upper_layer_v1/release_observation_replay_g12_02/calibration_withdrawal.json",
+      "sha256": "a97248b5cf4cf31bcf132acdd8f8f3fe8b9a0cf37cbc32c2519da8ea6cc15c9c"
+    }
+  ],
+  "canonical_calibration": {
+    "path": "src/luggage_perception/config/livox_d555_table_icp_frozen.yaml",
+    "sha256": "bf6f670eae546058c569124ce3e2006c07cee20106a9a639dd0af446be5bb0f6",
+    "revision": "2026-09-14_xy_balanced_corners_edges",
+    "status": "accepted",
+    "locked": true,
+    "applied_to_urdf": true,
+    "bag": "record_site_pendant_20260911_220406",
+    "meaning": "historical D555/Livox table-patch relative alignment; not current ULD floor metrology",
+    "archived_g11_model_sha256": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+    "exact_direct_joint_matches": [
+      {
+        "parent": "elfin_end_link",
+        "child": "suction_panel",
+        "xyz": [
+          0.0006,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          -1.56451314,
+          0.0,
+          3.14159265
+        ]
+      },
+      {
+        "parent": "suction_panel",
+        "child": "eef_mount_adapter",
+        "xyz": [
+          0.021734,
+          -0.033926,
+          0.082591
+        ],
+        "rpy": [
+          1.51187936,
+          -0.01424906,
+          3.13751341
+        ]
+      },
+      {
+        "parent": "eef_mount_adapter",
+        "child": "mid360_mount_frame",
+        "xyz": [
+          0.022,
+          0.103,
+          0.038
+        ],
+        "rpy": [
+          0.0,
+          1.57079633,
+          1.57079633
+        ]
+      },
+      {
+        "parent": "mid360_mount_frame",
+        "child": "livox_frame",
+        "xyz": [
+          0.0,
+          0.0,
+          0.047
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "parent": "eef_mount_adapter",
+        "child": "camera_link",
+        "xyz": [
+          -0.023249,
+          0.09958,
+          -0.052059
+        ],
+        "rpy": [
+          0.02901151,
+          1.32524323,
+          1.59953586
+        ]
+      }
+    ],
+    "camera_link_to_d555_identity": true,
+    "physical_uncertainty_bound": "not established by this inventory"
+  },
+  "referenced_raw_data": [
+    {
+      "path": "docs/status/evidence/d555_bringup/20260908_2036_hb3",
+      "exists": false
+    },
+    {
+      "path": "/home/adamliao/work/robotarm_bags/calib_out/record_site_pendant_20260911_220406_xy_balanced_urdf",
+      "exists": false
+    }
+  ],
+  "external_root": {
+    "path": "/home/adamliao/work/robotarm_bags",
+    "exists": true,
+    "children": [
+      "orin_perception_pack_20260921"
+    ]
+  },
+  "available_pack_files": [
+    "20260918_orin_d555_bringup.md",
+    "20260921_orin_perception_latest_frame.md",
+    "INDEX.md",
+    "Orin perception bringup-8ee751d9.plan.md",
+    "orin_d555_discussion_20260921.tar.gz",
+    "orin_jp62_perception_yolo.md",
+    "previous_discussion/orin_d555_discussion_20260921/README.md",
+    "previous_discussion/orin_d555_discussion_20260921/discuss/2026-09-20_1755_orin-d555-stamps-and-rates.md",
+    "previous_discussion/orin_d555_discussion_20260921/discuss/2026-09-21_2018_pull-preprocessor-yolo-driver.md",
+    "previous_discussion/orin_d555_discussion_20260921/eng/2026-09-20_1728_orin-max-rate-raw.md",
+    "previous_discussion/orin_d555_discussion_20260921/eng/2026-09-20_1730_preprocessed-rate.md",
+    "previous_discussion/orin_d555_discussion_20260921/eng/2026-09-20_1742_d555-livox-stamp-domains.md",
+    "previous_discussion/orin_d555_discussion_20260921/eng/2026-09-20_1755_save-orin-d555-stamp-discussion.md",
+    "previous_discussion/orin_d555_discussion_20260921/eng/2026-09-21_2025_pack-orin-d555-discussion.md",
+    "real_deploy_architecture_20260922.tar.gz",
+    "repo_notes/eng/2026-09-17_1654_orin-perception-yolo-deploy.md",
+    "repo_notes/eng/2026-09-17_1948_servo-j-orin-perception-scripts.md",
+    "repo_notes/eng/2026-09-20_1712_orin-perception-hz.md",
+    "repo_notes/eng/2026-09-21_1751_orin-latest-d555-frame.md",
+    "repo_notes/eng/2026-09-21_2032_pack-orin-discussion.md"
+  ],
+  "archives": [
+    {
+      "path": "/home/adamliao/work/robotarm_bags/orin_perception_pack_20260921/orin_d555_discussion_20260921.tar.gz",
+      "sha256": "63d9cfe4374881f226f770b8b2b8400b86b9471e97c36ac1742ddb81f4318e16",
+      "member_names": [
+        "orin_d555_discussion_20260921",
+        "orin_d555_discussion_20260921/eng",
+        "orin_d555_discussion_20260921/eng/2026-09-20_1730_preprocessed-rate.md",
+        "orin_d555_discussion_20260921/eng/2026-09-21_2025_pack-orin-d555-discussion.md",
+        "orin_d555_discussion_20260921/eng/2026-09-20_1742_d555-livox-stamp-domains.md",
+        "orin_d555_discussion_20260921/eng/2026-09-20_1728_orin-max-rate-raw.md",
+        "orin_d555_discussion_20260921/eng/2026-09-20_1755_save-orin-d555-stamp-discussion.md",
+        "orin_d555_discussion_20260921/README.md",
+        "orin_d555_discussion_20260921/discuss",
+        "orin_d555_discussion_20260921/discuss/2026-09-21_2018_pull-preprocessor-yolo-driver.md",
+        "orin_d555_discussion_20260921/discuss/2026-09-20_1755_orin-d555-stamps-and-rates.md"
+      ],
+      "measurement_extensions": []
+    },
+    {
+      "path": "/home/adamliao/work/robotarm_bags/orin_perception_pack_20260921/real_deploy_architecture_20260922.tar.gz",
+      "sha256": "5dc1f310711e3589c175582882a53a8324dafa0deff4c0dc172ca320f9dc3202",
+      "member_names": [
+        "real_deploy_architecture_20260922",
+        "real_deploy_architecture_20260922/notes",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1500_remap-does-not-cap-rate.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1502_no-compression-on-path.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1432_no-shutter-redesign.md",
+        "real_deploy_architecture_20260922/notes/2026-09-21_2134_orin-3d-tf-fixes.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1031_not-ad-visuomotor-loop.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1038_arch-delta-stamp-rings.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1058_orin-perception-execution-plan.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1028_yolo-latency-not-cps-stamp.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1003_cps-joint-stamp.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1418_global-time-not-hw-trigger.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1434_closed-loop-foundation.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1427_shutter-and-image-hw.md",
+        "real_deploy_architecture_20260922/notes/2026-09-21_2143_joint-interp-not-yolo-latency.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1438_revised-observation-todos.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1448_ptp-capability.md",
+        "real_deploy_architecture_20260922/notes/2026-09-21_2109_orin-split-architecture.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1444_remap-and-sync.md",
+        "real_deploy_architecture_20260922/notes/2026-09-22_1201_image-hw-gap.md",
+        "real_deploy_architecture_20260922/notes/2026-09-21_2042_orin-pack-situation.md",
+        "real_deploy_architecture_20260922/notes/2026-09-21_2123_orin-plan-feasibility.md",
+        "real_deploy_architecture_20260922/INDEX.md",
+        "real_deploy_architecture_20260922/PLAN.md"
+      ],
+      "measurement_extensions": []
+    }
+  ],
+  "references": {
+    "docs/architecture/eef_sensor_frames.md": "d8b17a95875c13cb3160f7fb5efac3d0944a033ab791c88198d6716da592d255",
+    "src/luggage_perception/config/livox_d555_table_icp_frozen.yaml": "bf6f670eae546058c569124ce3e2006c07cee20106a9a639dd0af446be5bb0f6",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/robot.urdf": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+    "docs/archive/plans/calibration_d555/d555_handeye_calibration.md": "c56f05300687e407f463c529ae3a8675e87d6e466f306c519feb8c7180ebbe0f",
+    "/home/adamliao/work/robotarm_bags/orin_perception_pack_20260921/INDEX.md": "05007b9841f22b4b200ae9c3d9c885e3dde0a38bdbc886911d9ef2e75f335321"
+  },
+  "conclusion": "existing frozen extrinsics present and model-matched; no qualifying independent current ULD floor/empty-scene evidence found in the inspected inputs",
+  "physical_source": "unknown",
+  "measured_empty_floor": "not_evaluated",
+  "new_sensor_acquisitions": 0,
+  "new_admission_calls": 0,
+  "new_native_plan_calls": 0,
+  "safety_policy_changes": 0,
+  "full_goal_complete": false
+}

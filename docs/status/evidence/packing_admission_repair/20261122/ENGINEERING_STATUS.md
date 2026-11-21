@@ -25,6 +25,7 @@
 ## 尚未完成及后续顺序
 
 1. **独立物理来源闭环**：需要已有或新采的实机地板/局部不平度测量、经核实空场及可测正高度障碍控制，绑定容器、标定、误差与采集身份。当前归档无法回答；不能清occupied或放宽unknown、支撑、间隙和release语义。缺件与有界服务端归因采集要求见`engineering/FIELD_EVIDENCE_REQUIREMENTS.md`。
+   只读补盘已找到2026-09-14锁定D555/Livox外参，5个固定关节与G11归档逐值一致，camera_link→d555_link恒等；但原始标定目录当前不存在，也没有找到当前ULD独立地板/空场测量。不能说“没有任何标定”，也不能把历史桌面配准精度当作当前地板误差界。见`PHYSICAL_INPUT_INVENTORY.md/json`。
 2. **当前工程总审计**：逐项核对计划、源码/安装字节、测试及失败工件，保持资源偏差、未执行路径和物理缺件显式。工程代次通过不自动完成总目标。
 3. **独立新冻结验收**：先非计分接线/采集预演，再单箱完整周期、original3；实际测启动视点后的unknown/free/occupied变化与prepare/local/connection。g10 connection预算和g11直连的live验证仍悬置；旧original3 FAIL不改判。
 4. **混合箱序/容量**：前三箱闸通过后，执行箱型/大小/顺序变化的长序列。未来序列仅生成器/评测持有。达到预算、观测不足、执行故障、限定域无解或箱数上限分别记账；不能统称“满”。记录地图读、候选、IK、局部/连接/认证、carry/execute/return/观测阶段区间，不能叠加并发/嵌套时间冒充总周期。
@@ -47,4 +48,5 @@
 - `view_intent_implementation/REPORT.md`、`summary.json`、`guarded_endpoint_reuse.json`
 - `view_input_boundary/REPORT.md`、`summary.json`
 - `GOAL_REQUIREMENTS_AUDIT.md`、`GOAL_REQUIREMENTS_AUDIT.json`（当前源码/安装与原要求逐项核对，不是新实验）
+- `PHYSICAL_INPUT_INVENTORY.md`、`PHYSICAL_INPUT_INVENTORY.json`（已有外参、缺失原始目录和独立地板证据的有界盘点）
 - `.agents/skills/elfin-regression-closure/SKILL.md`
