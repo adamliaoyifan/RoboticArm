@@ -74,9 +74,7 @@ public:
         model_, node_, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
     pipeline_->displayComputedMotionPlans(false);
     pipeline_->publishReceivedRequests(false);
-    // Use the plugin context directly below so context construction is charged
-    // before solve receives its allowance. The explicit full-arm dense pass
-    // replaces generatePlan's unbudgeted vertex-only postcheck; no adapters.
+    pipeline_->checkSolutionPaths(true);
     if (!node_->has_parameter("joint_check_step_rad"))
       node_->declare_parameter<double>("joint_check_step_rad", .01);
     if (!node_->has_parameter("max_checked_states"))
@@ -97,12 +95,6 @@ public:
     std::ostringstream fraction;
     fraction << std::setprecision(17) << step_ / group_->getMaximumExtent();
     config.config["longest_valid_segment_fraction"] = fraction.str();
-    // This service returns geometric seeds, not optimized controller motion.
-    // Its own budgeted .01-rad pass below checks every output segment. OMPL's
-    // interpolation duplicates that work; optional simplification spends the
-    // residual solve allowance before the mandatory final checks can finish.
-    config.config["interpolate"] = "0";
-    config.config["simplify_solutions"] = "0";
     configs[group_name] = config;
     config.name = group_name + "[RRTConnectkConfigDefault]";
     config.config["type"] = "geometric::RRTConnect";
@@ -123,7 +115,6 @@ public:
     int planner_code = 0;
     double initialization_s = 0., endpoint_check_s = 0., pipeline_s = 0.;
     double pipeline_reported_s = 0., output_check_s = 0.;
-    double context_setup_s = 0., solver_s = 0.;
     size_t output_vertices = 0;
     double direct_check_s = 0.;
     unsigned direct_checked_states = 0;
@@ -242,24 +233,10 @@ public:
             kinematic_constraints::constructGoalConstraints(goal_state, group_, 1e-9));
         planning_interface::MotionPlanResponse result;
         planner_invoked = true;
-        bool planned = false;
+        bool planned;
         {
-          StageTimer pipeline_timer(pipeline_s);
-          planning_interface::PlanningContextPtr context;
-          {
-            StageTimer context_timer(context_setup_s);
-            context = pipeline_->getPlannerManager()->getPlanningContext(scene, query, result.error_code_);
-          }
-          // Context setup can be expensive and is not preemptible. Charge it
-          // once; never start a solver with the pre-setup allowance.
-          query.allowed_planning_time = req.budget_s-elapsed();
-          if (query.allowed_planning_time <= 0)
-            throw std::runtime_error("DEADLINE");
-          if (context) {
-            context->setMotionPlanRequest(query);
-            StageTimer solver_timer(solver_s);
-            planned = context->solve(result);
-          }
+          StageTimer timer(pipeline_s);
+          planned = pipeline_->generatePlan(scene, query, result);
         }
         pipeline_reported_s = result.planning_time_;
         output_vertices = result.trajectory_ ? result.trajectory_->getWayPointCount() : 0;
@@ -330,8 +307,6 @@ public:
            << ",\"direct_result\":" << std::quoted(direct_result)
            << ",\"planner_invoked\":" << (planner_invoked ? "true" : "false")
            << ",\"pipeline_s\":" << pipeline_s
-           << ",\"context_setup_s\":" << context_setup_s
-           << ",\"solver_s\":" << solver_s
            << ",\"pipeline_reported_s\":" << pipeline_reported_s
            << ",\"output_check_s\":" << output_check_s
            << ",\"output_vertices\":" << output_vertices
