@@ -1,0 +1,29 @@
+{
+  "case": "near_half_center",
+  "budget_s": 10.0,
+  "request_sha256": "4ee9ebaba0785e67361fb2af6876d2079a668e0ee0c4a4c482d5e55e31449bf2",
+  "client_elapsed_s": 0.030135145410895348,
+  "response_sha256": "b30e19c6a1bf9a6dd40bb50f68d7c94dbb79504d5336b656fbdad33fea714f12",
+  "success": true,
+  "complete": true,
+  "reason": "CHECKED_GEOMETRIC_CONNECTION",
+  "elapsed_s": 0.018779188,
+  "checked_states": 156,
+  "diagnostics": {
+    "joint_check_step_rad": 0.01,
+    "max_checked_states": 50000,
+    "initialization_s": 0.0160996,
+    "endpoint_check_s": 8.1575e-05,
+    "direct_check_s": 0.00256581,
+    "direct_checked_states": 154,
+    "direct_result": "VALID",
+    "planner_invoked": false,
+    "pipeline_s": 0,
+    "pipeline_reported_s": 0,
+    "output_check_s": 0,
+    "output_vertices": 0,
+    "planner_code": 0,
+    "last_contact": ""
+  },
+  "path_points": 154
+}

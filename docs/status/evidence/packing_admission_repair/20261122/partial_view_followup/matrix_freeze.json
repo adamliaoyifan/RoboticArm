@@ -1,0 +1,10 @@
+{
+  "schema": "partial_camera_matrix_freeze_v1",
+  "file": "camera_origins.json",
+  "sha256": "32fe9a499ec4f6ff14095775e664a15be96a17cf204baa67eb6a00d5c82e16d2",
+  "native_candidate_order": [
+    "near_half_horizontal_plus",
+    "near_half_center"
+  ],
+  "maximum_native_calls": 2
+}

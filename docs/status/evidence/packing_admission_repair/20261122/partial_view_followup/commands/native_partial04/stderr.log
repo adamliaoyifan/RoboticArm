@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/partial_view_followup/compare_partial_routes.py", line 192, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/partial_view_followup/compare_partial_routes.py", line 140, in main
+    assert manifest['mapped_libraries'] == prior['mapped_libraries'], 'MAPPED_LIBRARY_IDENTITY_CHANGED'
+AssertionError: MAPPED_LIBRARY_IDENTITY_CHANGED
