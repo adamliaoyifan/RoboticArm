@@ -72,6 +72,8 @@ MODULES = (
     'luggage_packing.placement_volume_query',
     'luggage_packing.placement_recheck',
     'luggage_planning.placement_prior.requests',
+    'luggage_planning.placement_prior.volume',
+    'luggage_planning.placement_prior.snapshot',
     'luggage_perception.suction_patch_evaluator',
     'luggage_perception.suction_acquisition_history',
     'luggage_perception.directed_suction_service',

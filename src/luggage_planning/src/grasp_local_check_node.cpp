@@ -90,17 +90,22 @@ public:
     // floor, cargo or container contacts are exempted.
     scene_.getAllowedCollisionMatrixNonConst().setEntry(payload_,
                                                         "suction_panel", true);
+    initialization_s_ = elapsed();
   }
   bool expired() const { return elapsed() >= req_.budget_s; }
   double elapsed() const {
     return std::chrono::duration<double>(Clock::now() - started_).count();
   }
   void run(Service::Response &res) {
+    auto began = Clock::now();
     search(pose(req_.pick_box_world), pose(req_.pick_approach_world),
            pose(req_.pick_lift_world), false, res.pick_branches);
+    const double pick_s = secondsSince(began);
+    began = Clock::now();
     if (!expired())
       search(pose(req_.place_box_world), pose(req_.place_entry_world),
              pose(req_.place_retreat_world), true, res.place_branches);
+    const double place_s = secondsSince(began);
     res.complete = !expired();
     res.reason = expired()                    ? "DEADLINE"
                  : res.pick_branches.empty()  ? "NO_PICK_LOCAL_BRANCH"
@@ -119,7 +124,14 @@ public:
     auto diagnostic = out.str();
     diagnostic.pop_back();
     std::ostringstream detail;
-    detail << diagnostic << ",\"last_contact\":" << std::quoted(last_contact_)
+    // IK's validity callback contains collision checking: these two timers
+    // overlap and must never be summed as exclusive stage costs.
+    detail << diagnostic << ",\"initialization_s\":" << initialization_s_
+           << ",\"pick_search_s\":" << pick_s
+           << ",\"place_search_s\":" << place_s
+           << ",\"ik_inclusive_s\":" << ik_s_
+           << ",\"collision_s\":" << collision_s_
+           << ",\"last_contact\":" << std::quoted(last_contact_)
            << ",\"pickup_support_rejections\":" << support_rejections_
            << ",\"last_pickup_support_reason\":" << std::quoted(last_support_reason_)
            << ",\"pick_hint_count\":" << req_.pick_entry_seed_joints_flat.size() / 6
@@ -146,6 +158,9 @@ public:
   }
 
 private:
+  static double secondsSince(Clock::time_point began) {
+    return std::chrono::duration<double>(Clock::now() - began).count();
+  }
   void payload(State &state, const Eigen::Isometry3d &box, bool carrying) {
     state.clearAttachedBodies();
     scene_.getWorldNonConst()->removeObject(payload_);
@@ -179,7 +194,9 @@ private:
     q.contacts = true;
     q.max_contacts = 1;
     collision_detection::CollisionResult r;
+    const auto collision_began = Clock::now();
     scene_.checkCollision(q, r, state, acm);
+    collision_s_ += secondsSince(collision_began);
     if (r.collision) {
       ++collisions_;
       ++phase_counts_[phase_+".collision_rejections"];
@@ -219,8 +236,11 @@ private:
       s->setJointGroupPositions(g, values);
       return luggage_planning::selectNearestIKWinding(*s,g,reference) && valid(*s);
     };
-    if (!state.setFromIK(group_, target, tcp_->getName(),
-                         std::min(.05, req_.budget_s - elapsed()), cb)) {
+    const auto ik_began = Clock::now();
+    const bool solved = state.setFromIK(group_, target, tcp_->getName(),
+                         std::min(.05, req_.budget_s - elapsed()), cb);
+    ik_s_ += secondsSince(ik_began);
+    if (!solved) {
       ++phase_counts_[phase_+".ik_failed"];
       return false;
     }
@@ -387,6 +407,7 @@ private:
   std::vector<std::string> contact_samples_;
   unsigned ik_ = 0, checks_ = 0, collisions_ = 0, jumps_ = 0;
   unsigned support_rejections_ = 0;
+  double initialization_s_ = 0, ik_s_ = 0, collision_s_ = 0;
 };
 } // namespace
 int main(int argc, char **argv) {

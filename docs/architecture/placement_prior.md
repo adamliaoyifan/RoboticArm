@@ -162,10 +162,18 @@ confirmation, grid origin/resolution/dimensions and explicit container frame.
 Require measured confirmed provenance and no pending changes. Reject mismatches.
 
 Append unknown and occupied active voxel runs using the explicit
-container-to-world transform. Merge only consecutive blocked vertical cells;
-never bridge an observed-free interval. Inactive hull cells do not establish
-observed free space; the static container geometry remains present. Bounds:
-at most 1,000,000 volume cells and 20,000 private obstacle runs, otherwise refuse.
+container-to-world transform. Consecutive blocked vertical cells form runs;
+adjacent XY runs with identical integer Z endpoints may form exact rectangular
+prisms. The emitted box union must equal the original blocked-cell union:
+never fill a free/inactive hole or bridge a vertical free interval. Apply the
+existing horizontal/vertical inflation once after partitioning (dilation
+distributes over unions); do not decimate, fit a larger hull or reduce margins.
+Inactive hull cells do not establish observed free space; static geometry stays.
+Bounds remain the shared `MAX_VOLUME_CELLS` and20,000 pre-merge vertical runs.
+`placement-prior-occ-voxel-<index>` names an emitted prism in this snapshot,
+not one column or a stable cell identity. Diagnose its map region from the
+bound map origin/resolution, transform and serialized box, not an old index.
+Preparation and execution use this same producer; no collision verdict is cached.
 The 2D surface remains the support/candidate interface; its full-column unknown
 classification must not erase measured 3D free intervals. The conservative
 column adapter remains for offline legacy callers; the online prior requires
@@ -175,6 +183,15 @@ obstacles; only replace the prior's own reserved column IDs. Never publish the
 composed scene. Missing/full-scene identity or invalid occupied heights reject
 adoption rather than falling back to an empty world. Final route checking still
 uses the actual current scene and authoritative attachment.
+
+Native local-check diagnostics retain initialization, pickup/placement search,
+inclusive IK and collision durations. IK callbacks include collision work, so
+those timers overlap; do not add them as exclusive costs. Response DEADLINE
+means incomplete search, not unreachable geometry. Counts and phase work must
+be inspected before attributing a timeout to scene construction. The outer
+service interval additionally includes native scene-object initialization before
+the checker's clock; record any difference explicitly. Existing query and whole
+preparation budgets remain unchanged.
 
 ## Grasp and tool boundary
 

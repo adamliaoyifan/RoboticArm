@@ -3,7 +3,8 @@
 The world read from GetPlanningScene contributes container/static obstacles.
 OCC is authoritative for generated grid columns. Existing unrelated world
 objects are retained (conservative); this module never removes them to obtain
-clearance. Unknown cells remain full-height obstacles in the prior filter.
+clearance. Unknown active voxels stay blocked. The volume producer coalesces
+only exact blocked-cell unions; unchanged per-axis margins apply once here.
 """
 import copy
 import math
