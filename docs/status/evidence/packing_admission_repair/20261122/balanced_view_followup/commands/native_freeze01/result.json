@@ -1,0 +1,20 @@
+{
+  "name": "native_freeze01",
+  "argv": [
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/balanced_view_followup/freeze_native_candidates.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:10:27.988699+00:00",
+  "elapsed_s": 0.06359110027551651,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 34564,
+  "streams": {
+    "commands/native_freeze01/stdout.log": "a08c97e0c883f4fde2bf481a06b1b42b7fe516b4fa9561700a6289577c7f04b5",
+    "commands/native_freeze01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

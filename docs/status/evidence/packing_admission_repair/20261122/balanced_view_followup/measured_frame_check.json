@@ -1,0 +1,53 @@
+{
+  "source": {
+    "sensor": "livox",
+    "stamp_ns": 600000000,
+    "bag_stamp_ns": 607000000,
+    "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_0.db3",
+    "message_row": 769,
+    "cloud_sha256": "5b36d8fc25fc57636d1dabddc247979c30efb9f8ef332afc5e7c9daa64c3b4a1",
+    "frame": "livox_frame",
+    "before_snapshot": true,
+    "receipt": {
+      "sensor": "livox",
+      "stamp_ns": 600000000,
+      "status": "INTEGRATED",
+      "identity": {
+        "epoch": "1",
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "map_revision": 1,
+        "observed_revision": 1,
+        "last_integrated_stamp_ns": 600000000
+      },
+      "cdr_sha256": "4f7b9639e7d7a7423949ce689bd60dfdfe209e3a92b84329030abd6f8ca4294a",
+      "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_0.db3",
+      "message_row": 803,
+      "raw_points": 5897,
+      "accepted_points": 5897,
+      "free_keys": 24741,
+      "hit_keys": 9,
+      "changed_keys": 24750,
+      "before_snapshot": true
+    },
+    "status": "ANALYZED",
+    "raw_points": 5897,
+    "filtered_points": 5897,
+    "accepted_count_parity": true,
+    "origin_container": [
+      -2.0600568263982533,
+      0.07262783918482278,
+      1.9163179868022593
+    ],
+    "hull_crossing_segments": 285,
+    "hull_inside_endpoints": 9,
+    "release_crossing_segments": 22
+  },
+  "frame": "livox_frame",
+  "finite_points": 5897,
+  "elevation_min_degrees": -7.0000010785417945,
+  "elevation_max_degrees": 51.999996263251894,
+  "outside_typical_fov": 0,
+  "tolerance_degrees": 0.0001
+}

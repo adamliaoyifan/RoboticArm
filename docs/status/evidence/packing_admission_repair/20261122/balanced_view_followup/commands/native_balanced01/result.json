@@ -1,0 +1,23 @@
+{
+  "name": "native_balanced01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/balanced_view_followup/compare_balanced_routes.py",
+    "--output",
+    "native_balanced01"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:10:50.736123+00:00",
+  "elapsed_s": 1.8163599194958806,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 176368,
+  "streams": {
+    "commands/native_balanced01/stdout.log": "8f0a88ce325f8ee2436fa686d8295027b23f3b82a1af27a6dee1d87ceed94de6",
+    "commands/native_balanced01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

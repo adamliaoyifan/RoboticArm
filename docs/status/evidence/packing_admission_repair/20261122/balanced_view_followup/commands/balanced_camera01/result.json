@@ -1,0 +1,21 @@
+{
+  "name": "balanced_camera01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/balanced_view_followup/compare_balanced_views.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:08:50.256209+00:00",
+  "elapsed_s": 16.08315207529813,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 442292,
+  "streams": {
+    "commands/balanced_camera01/stdout.log": "75054c4a6867ec9b8d4860f6ddcd7a05c00cb92967ec0253b808b550ce5a7f3e",
+    "commands/balanced_camera01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

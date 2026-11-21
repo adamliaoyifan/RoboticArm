@@ -1,0 +1,8 @@
+{
+  "schema": "balanced_camera_matrix_freeze_v1",
+  "file": "camera_origins.json",
+  "sha256": "2da9c389851d22053113db1e6f2a44adec130c794613f557987cc0141e009c5c",
+  "native_candidate_order": [],
+  "maximum_native_calls": 2,
+  "phase": "camera_only_no_native_authorization"
+}

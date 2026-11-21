@@ -1,0 +1,32 @@
+[
+  {
+    "case": "baseline",
+    "targets": 693,
+    "meshes": 13,
+    "mask_parity": true
+  },
+  {
+    "case": "half_plus_center_aim",
+    "targets": 693,
+    "meshes": 13,
+    "mask_parity": true
+  },
+  {
+    "case": "half_plus_eighth_down",
+    "targets": 693,
+    "meshes": 13,
+    "mask_parity": true
+  },
+  {
+    "case": "half_center_center_aim",
+    "targets": 693,
+    "meshes": 13,
+    "mask_parity": true
+  },
+  {
+    "case": "half_center_eighth_down",
+    "targets": 693,
+    "meshes": 13,
+    "mask_parity": true
+  }
+]

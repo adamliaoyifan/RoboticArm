@@ -1,0 +1,21 @@
+{
+  "name": "balanced_sensors01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/balanced_view_followup/compare_balanced_sensors.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:09:50.633066+00:00",
+  "elapsed_s": 23.044834220781922,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 519164,
+  "streams": {
+    "commands/balanced_sensors01/stdout.log": "c220165cb57f9676654979ac7b2ff47ecb11e90ed52c798cb6b5536fc81229f4",
+    "commands/balanced_sensors01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
