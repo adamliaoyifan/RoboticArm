@@ -171,6 +171,6 @@ def test_ik_missing_robot_joints_cannot_issue_movegroup_goal(tmp_path):
     owner=NS(launch=setup_launch(tmp_path),args=NS(run_dir=str(tmp_path)),
         extra_views={},images={'info':camera_info()},
         joint=JointState(name=module.JOINTS,position=[0.]*6),view_ik='ik',
-        record=lambda *args:None,call=lambda *args:reply)
+        record=lambda *args:None,call=lambda *args:reply,read_scene=lambda _:None)
     with pytest.raises(ValueError,match='IK_JOINTS_MISSING'):
         module.OperationSimDriver.observe_pose(owner,APERTURE_VIEW,protect_unknown_interior=True)

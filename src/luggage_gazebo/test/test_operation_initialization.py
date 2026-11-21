@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization
+from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization, InitializationContext
 
 
 def host(*, state='BUILDING', declaration='', backend='observer', policy='observed-only'):
@@ -25,7 +25,7 @@ def host(*, state='BUILDING', declaration='', backend='observer', policy='observ
 def test_unknown_start_preserves_owner_and_requires_observation():
     probe,validity,events=host()
     epoch=begin_initialization(probe)
-    assert epoch==1 and events==[]
+    assert epoch.epoch==1 and epoch.snapshot is None and events==[]
     with pytest.raises(RuntimeError,match='INSUFFICIENT_OBSERVATION'):
         finish_initialization(probe,epoch)
     assert events==[]
@@ -86,7 +86,7 @@ def test_continuous_content_updates_do_not_require_quiescent_map():
         validity.last_integrated_stamp_ns += 382000000
         return result
     probe.map_port.capture = advance
-    finish_initialization(probe, 1)
+    finish_initialization(probe, InitializationContext(1))
     assert len(events) == 1
 
 
@@ -106,7 +106,7 @@ def test_lifecycle_change_during_capture_still_refuses(change, reason):
         return result
     probe.map_port.capture = invalidate
     with pytest.raises(RuntimeError, match=reason):
-        finish_initialization(probe, 1)
+        finish_initialization(probe, InitializationContext(1))
     assert len(events) == 1
 
 
@@ -119,5 +119,15 @@ def test_capture_and_lifecycle_probe_share_one_deadline():
         if 'deadline' in kwargs: deadlines.append(kwargs['deadline'])
         return validity
     probe.map_session.validity = current
-    finish_initialization(probe, 1)
+    finish_initialization(probe, InitializationContext(1))
     assert deadlines == [events[0][1]['deadline']]
+
+
+def test_valid_pre_view_capture_is_retained_without_another_rpc():
+    from dataclasses import FrozenInstanceError
+    probe, validity, events = host(state='VALID')
+    context = begin_initialization(probe)
+    assert context.epoch == 1 and context.snapshot.source.epoch == '1'
+    assert len(events) == 1
+    with pytest.raises(FrozenInstanceError):
+        context.epoch = 2

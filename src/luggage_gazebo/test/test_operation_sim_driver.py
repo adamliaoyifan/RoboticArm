@@ -295,6 +295,7 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
 
 def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_path,monkeypatch):
     from test_operation_initialization import host
+    from luggage_gazebo.operation_initialization import InitializationContext
     module=driver_module()
     probe,_,events=host()
     probe.args.start=True
@@ -323,7 +324,8 @@ def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_pa
         pytest.fail('observation qualification must stop before prepare/execute')
     monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
     assert module.OperationSimDriver.run(capture_host(module,probe))==1
-    assert events==[('uld_aperture_aim',{'protect_unknown_interior':True}),
+    assert events==[('uld_aperture_aim',{'protect_unknown_interior':True,
+                                      'initialization':InitializationContext(1)}),
                     ('pickup',{'require_uld_observation':False,'protect_unknown_interior':True}),
                     'trigger',('hold',25.),'close']
     assert outputs[-1]['reason']=='RuntimeError:INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP'

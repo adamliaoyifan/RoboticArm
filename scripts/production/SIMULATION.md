@@ -306,6 +306,25 @@ Fitting the opening into the image does not prove unobstructed depth rays:
 the arm or environmental foreground can block the camera. Equivalent winding
 cannot change that physical occlusion. Only actual observations update the map;
 neither seed refinement nor predicted visibility authorizes unknown as free.
+For explicit RGB-D+LiDAR input with an already VALID observed-only snapshot,
+the driver retains that existing capture in an immutable initialization context
+and reuses its existing before-view scene read. A bounded selector compares the
+full-opening baseline with three half-standoff, centre-aiming intents (centred
+and shifted by plus/minus a quarter opening width). These fractions sample view
+intents; they are not margins or a completeness guarantee. At most four local
+refinements and visibility predictions share the same ten-second native-IK
+allowance. The source-bound own collision meshes, public scene boxes, calibrated
+portal, optical CameraInfo/range and Mid-360S angular envelope predict a union
+of potential rays; omitted shapes and detection limits are recorded explicitly.
+Only a deterministic lattice of at most1200 active unknown targets is scored.
+An alternative must improve the sampled unknown-floor count without reducing
+the sampled unknown-volume count; counts do not imply set containment. Ties use
+measured-start joint travel and fixed order. Missing pre-view evidence,
+single-sensor inputs, unsupported prediction models or no qualifying gain keep
+the baseline with a reason. Corrupt identities and total time exhaustion refuse.
+There is no new map RPC, observation action or native IK retry. Native IK may
+choose a different physical branch from the predicted hint; diagnostics retain
+that difference, and actual measured map gain remains a separate live metric.
 Explicit diagnostic views override that intent (at most
 three distinct views). Each startup view carries a request-local collision box
 enclosing the entire unknown ULD interior in the active world frame. MoveIt

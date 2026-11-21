@@ -258,3 +258,18 @@ model and guarded full-arm route, preserving one native call/action budget.
 Own-robot predicted visibility is not measured environmental clearance. The
 qualified static controls and explicit residual limits are preserved under
 `docs/status/evidence/packing_admission_repair/20261122/observation_followup/`.
+
+For dual-sensor view changes, compare both sensors from their own calibrated
+origins and clip rays through the actual opening polygon. FOV-only gains can
+include rays passing through a side wall; transformed edge tangencies need a
+numerical control. A floor-only gain can lose substantial upper-volume coverage.
+Condition paired baseline/alternative predictions on the same available measured
+unknown cells and preserve gained AND lost keys; counts are not set dominance.
+Use a complete pre-view snapshot already captured by its owner through an
+explicit immutable context, not another map RPC or mutable driver cache. Bound
+local refinement/prediction within the existing native-call deadline. Keep one
+intent/native call/action; native or guard refusal cannot trigger another view.
+Predicted own/public occlusion remains a ranking model with stated omissions,
+never observed free space or actual information gain. Controls and the archived
+selector fixture: `src/luggage_gazebo/test/test_startup_view_{intent,inputs}.py`
+and `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/`.

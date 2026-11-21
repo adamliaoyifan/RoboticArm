@@ -20,6 +20,7 @@ from luggage_description.scene_tf_config_utils import (load_scene_tf_config, wor
     container_opening_aperture_corners_in_container, container_opening_axes_in_container)
 from luggage_mapping.observer import ObserverConfiguration
 from luggage_gazebo.startup_joint_target import StartupViewJointModel, named_positions
+from luggage_gazebo.startup_view_intent import select_startup_intent
 
 
 APERTURE_VIEW = 'uld_aperture_aim'
@@ -120,7 +121,7 @@ def aperture_camera_pose(launch, intrinsics):
     return pose
 
 
-def aperture_joint_values(host, joint_names):
+def aperture_joint_values(host, joint_names, *, initialization=None, scene=None):
     """Refine a measured-state hint, make one native IK call, then gate a route."""
     from moveit_msgs.srv import GetPositionIK
     model = StartupViewJointModel.load(host.args.run_dir, host.launch['model_sha256'])
@@ -142,11 +143,20 @@ def aperture_joint_values(host, joint_names):
     # remains subject to native collision checks and the guarded full route.
     budget_s = 10.
     refinement_began = time.monotonic()
-    refined, refinement = model.refine_seed(
-        joint_names, measured_seed,
-        (target.pose.position.x, target.pose.position.y, target.pose.position.z),
-        (target.pose.orientation.x, target.pose.orientation.y,
-         target.pose.orientation.z, target.pose.orientation.w))
+    try:
+        target, refined, refinement, _ = select_startup_intent(
+            launch=host.launch, policy=getattr(host.args, 'map_initialization', 'declared-empty'),
+            context=initialization, scene=scene, model=model, intrinsics=intrinsics,
+            joint_names=joint_names, measured=measured_seed, baseline=target,
+            deadline=refinement_began+budget_s, clock=time.monotonic,
+            record=lambda detail: host.record('startup_view_intent.json', json.dumps(detail).encode()))
+    except RuntimeError as exc:
+        if str(exc) == 'INITIAL_OBSERVATION_IK_BUDGET_EXHAUSTED':
+            host.record('startup_view_seed_refinement.json', json.dumps(dict(
+                status='budget_exhausted', elapsed_s=time.monotonic()-refinement_began,
+                native_ik_budget_s=0.)).encode())
+        raise
+    request.ik_request.pose_stamped = target
     refinement['elapsed_s'] = time.monotonic() - refinement_began
     if refined is not None:
         hint = dict(zip(joint_names, refined))
@@ -173,5 +183,13 @@ def aperture_joint_values(host, joint_names):
     detail['seed_refinement_elapsed_s'] = refinement['elapsed_s']
     detail['ik_elapsed_s'] = ik_elapsed
     detail['selection_elapsed_s'] = time.monotonic() - began
+    detail['refined_hint'] = list(refined) if refined is not None else None
+    detail['actual_observation_gain'] = 'not_evaluated'
+    if refined is not None:
+        # Native IK may select a different physical branch despite an exact
+        # seed. Only diagnose that difference; do not bypass its admission.
+        native = np.array(named_positions(solution.solution.joint_state, joint_names))
+        difference = np.arctan2(np.sin(native-refined), np.cos(native-refined))
+        detail['native_hint_joint_difference_mod_2pi_rad'] = difference.tolist()
     host.record('startup_view_joint_selection.json', json.dumps(detail).encode())
     return selected

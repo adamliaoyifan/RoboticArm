@@ -421,11 +421,16 @@ class OperationSimDriver(Node):
         request.components.components=1023
         return self.call(self.scene,request,name)
 
-    def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False):
+    def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
+                     initialization=None):
         if name == APERTURE_VIEW:
-            target={'values':aperture_joint_values(self,JOINTS)}
+            # Reuse the existing read before selecting an intent; no extra RPC.
+            before = self.read_scene('before_observe_'+name)
+            target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+                scene=before.scene if before is not None else None)}
         else:
             target = site_view(self.launch, self.extra_views, name)
+            self.read_scene('before_observe_'+name)
         goal = MoveGroup.Goal()
         goal.request.group_name='elfin_arm';goal.request.num_planning_attempts=3
         goal.request.allowed_planning_time=10.
@@ -437,7 +442,6 @@ class OperationSimDriver(Node):
         goal.planning_options.plan_only=False
         if protect_unknown_interior:
             goal.planning_options.planning_scene_diff = unknown_interior_scene(self.launch)
-        self.read_scene('before_observe_'+name)
         execute_observation_goal(self,goal,'observe_'+name,timeout=90.)
         self.read_scene('after_observe_'+name)
         # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
@@ -505,7 +509,7 @@ class OperationSimDriver(Node):
             if getattr(self.args,'capture_operation',False):
                 self.trigger_operation_capture()
             # --start is an explicit operator authorization for this diagnostic.
-            initialization_epoch = self.stage('map_initialization',lambda:begin_initialization(self))
+            initialization = self.stage('map_initialization',lambda:begin_initialization(self))
             views=initial_view_names(self.args,self.extra_views)
             protected=getattr(self.args,'map_initialization','declared-empty')=='observed-only'
             # Resolve every intent before executing the first motion.
@@ -513,11 +517,11 @@ class OperationSimDriver(Node):
                 if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
             for pose in views:
                 self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
-                    protect_unknown_interior=protected))
+                    protect_unknown_interior=protected, initialization=initialization))
             self.stage('return_pick_observe',lambda:self.observe_pose(
                 self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
                 protect_unknown_interior=protected))
-            self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization_epoch))
+            self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
             box_count=workload_count(self.args)
             modes=(None,)*box_count
             epoch=None

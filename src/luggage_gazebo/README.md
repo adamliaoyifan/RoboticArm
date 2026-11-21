@@ -108,6 +108,20 @@ produce a complete plan; that requires the actual preparation gate. The default
 remains `declared-empty`; `grid_g` is rejected in observed-only mode because its
 current launch requires an initial declaration.
 
+The existing default observed-only startup intent may be ranked using a complete
+pre-view snapshot when both RGB-D and LiDAR are explicitly integrated. The
+immutable initialization context passes that already acquired evidence directly
+to the view boundary; it does not cache or refresh map authority. Four fixed
+input-derived intents, sparse unknown-cell sampling, calibrated aperture ray
+passage and own/public foreground geometry form a bounded prediction. A candidate
+must improve floor visibility counts without reducing volume visibility counts.
+Otherwise the baseline remains. This is one intent for the existing single native
+IK and full-arm guarded action, under the existing IK deadline; it does not
+write free cells, add motion or establish observed coverage. See
+[`SIMULATION.md`](../../scripts/production/SIMULATION.md) for limits and failure
+semantics. Prediction geometry and source binding live in `startup_visibility.py`
+and `startup_view_inputs.py`; policy lives in `startup_view_intent.py`.
+
 For source-change diagnosis, `joint_operation_sim_driver.py --failure-hold-s 25`
 retains ten seconds of mapper input clouds, TF, joints and O receipts, then records
 a stationary post-refusal window. It only triggers on terminal
