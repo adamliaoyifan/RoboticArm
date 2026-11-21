@@ -1,0 +1,12 @@
+..........................F..........................                    [100%]
+=================================== FAILURES ===================================
+_ test_actual_scene_transform_inflation_union_and_unrelated_state_preserved[0.0-0.0] _
+src/luggage_planning/test/test_blocked_volume_coalescing.py:102: in test_actual_scene_transform_inflation_union_and_unrelated_state_preserved
+    assert serialize_message(scene) == before
+E   AssertionError: assert b'\x00\x01\x0...00null]]}\x00' == b'\x00\x01\x0...0\x00\x00\xb0'
+E     
+E     At index 53 diff: b'm' != b'q'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED src/luggage_planning/test/test_blocked_volume_coalescing.py::test_actual_scene_transform_inflation_union_and_unrelated_state_preserved[0.0-0.0]
+1 failed, 52 passed in 0.40s

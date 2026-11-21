@@ -1,0 +1,451 @@
+[
+  {
+    "request": "00039.cdr.gz",
+    "response": "00040.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_016_f1_h1:c054_023_f1_h0:heading-0:0:3f8421d4deb8c4d8",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.012037985,
+    "ik_attempts": 331,
+    "collision_checks": 990,
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 98,
+      "place_contact.ik_attempts": 33,
+      "place_contact.joint_jump": 1,
+      "place_departure.checks": 89,
+      "place_departure.ik_attempts": 30,
+      "place_entry.checks": 4,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "place_contact:0:PATH_FAILED",
+      "place_departure:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00050.cdr.gz",
+    "response": "00051.cdr.gz",
+    "request_id": "observed-1795231463973063976:c024_005_f0_h0:c036_001_f0_h0:heading-0:0:eefa1216731ba6b5",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.009378109,
+    "ik_attempts": 359,
+    "collision_checks": 1077,
+    "phase_counts": {
+      "pick_contact.checks": 637,
+      "pick_contact.ik_attempts": 213,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 11,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 4
+    },
+    "seed_outcomes": [
+      "pick_departure:1:PATH_FAILED",
+      "pick_contact:3:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00062.cdr.gz",
+    "response": "00064.cdr.gz",
+    "request_id": "observed-1795231463973063976:c006_005_f0_h0:c011_001_f0_h0:heading-0:0:b2b671a08520b9f2",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.013837615,
+    "ik_attempts": 339,
+    "collision_checks": 1043,
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 233,
+      "place_contact.collision_rejections": 29,
+      "place_contact.ik_attempts": 70,
+      "place_contact.ik_failed": 2,
+      "place_entry.checks": 8,
+      "place_entry.collision_rejections": 2,
+      "place_entry.ik_attempts": 3
+    },
+    "seed_outcomes": [
+      "place_contact:0:PATH_FAILED",
+      "place_contact:1:PATH_FAILED",
+      "place_contact:2:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00071.cdr.gz",
+    "response": "00072.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_016_f1_h1:c047_030_f0_h0:heading-0:0:6e59c1d264e05aa5",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.013462447,
+    "ik_attempts": 321,
+    "collision_checks": 964,
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 90,
+      "place_contact.ik_attempts": 30,
+      "place_departure.checks": 71,
+      "place_departure.ik_attempts": 24,
+      "place_entry.checks": 4,
+      "place_entry.collision_rejections": 2,
+      "place_entry.ik_attempts": 1
+    },
+    "seed_outcomes": [
+      "place_departure:0:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00079.cdr.gz",
+    "response": "00080.cdr.gz",
+    "request_id": "observed-1795231463973063976:c024_005_f0_h0:c036_001_f0_h0:heading-1:0:2d4543011d91580a",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.016566931,
+    "ik_attempts": 350,
+    "collision_checks": 1049,
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 98,
+      "place_contact.expired_or_bounds": 1,
+      "place_contact.ik_attempts": 33,
+      "place_departure.checks": 151,
+      "place_departure.ik_attempts": 50,
+      "place_entry.checks": 4,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "place_contact:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00085.cdr.gz",
+    "response": "00086.cdr.gz",
+    "request_id": "observed-1795231463973063976:c006_005_f0_h0:c011_001_f0_h0:heading-1:0:ba3989e48c73f88c",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.012102144,
+    "ik_attempts": 350,
+    "collision_checks": 1069,
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 260,
+      "place_contact.collision_rejections": 26,
+      "place_contact.ik_attempts": 81,
+      "place_contact.ik_failed": 3,
+      "place_entry.checks": 10,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 3
+    },
+    "seed_outcomes": [
+      "place_contact:0:PATH_FAILED",
+      "place_contact:1:PATH_FAILED",
+      "place_contact:2:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00092.cdr.gz",
+    "response": "00093.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_016_f1_h1:c054_023_f1_h0:heading-1:0:7b8f7ae8e8d85cd7",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.01710027,
+    "ik_attempts": 312,
+    "collision_checks": 934,
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 98,
+      "place_contact.ik_attempts": 33,
+      "place_contact.joint_jump": 1,
+      "place_departure.checks": 39,
+      "place_departure.expired_or_bounds": 1,
+      "place_departure.ik_attempts": 13,
+      "place_entry.checks": 4,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "place_contact:0:PATH_FAILED",
+      "place_departure:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00106.cdr.gz",
+    "response": "00107.cdr.gz",
+    "request_id": "observed-1795231463973063976:c024_005_f0_h0:c036_001_f0_h1:heading-0:0:1cabb77a5a37cfc6",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.013169915,
+    "ik_attempts": 339,
+    "collision_checks": 1017,
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 93,
+      "place_contact.ik_attempts": 31,
+      "place_departure.checks": 133,
+      "place_departure.ik_attempts": 44,
+      "place_entry.checks": 2,
+      "place_entry.ik_attempts": 1
+    },
+    "seed_outcomes": [
+      "place_departure:0:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00115.cdr.gz",
+    "response": "00116.cdr.gz",
+    "request_id": "observed-1795231463973063976:c006_005_f0_h0:c011_001_f0_h1:heading-0:0:e9093c23701def22",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "elapsed_s": 1.635491329,
+    "ik_attempts": 272,
+    "collision_checks": 893,
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 101,
+      "place_entry.collision_rejections": 101,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "seed_outcomes": [
+      "place_entry:0:IK_FAILED",
+      "place_entry:1:IK_FAILED",
+      "place_entry:2:IK_FAILED",
+      "place_entry:3:IK_FAILED",
+      "place_entry:4:IK_FAILED",
+      "place_entry:5:IK_FAILED",
+      "place_entry:6:IK_FAILED",
+      "place_entry:7:IK_FAILED"
+    ]
+  },
+  {
+    "request": "00123.cdr.gz",
+    "response": "00124.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_016_f1_h1:c047_030_f0_h0:heading-1:0:eb8a67f4e9e00658",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.016676276,
+    "ik_attempts": 312,
+    "collision_checks": 941,
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 7,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 90,
+      "place_contact.ik_attempts": 30,
+      "place_departure.checks": 49,
+      "place_departure.ik_attempts": 16,
+      "place_entry.checks": 4,
+      "place_entry.collision_rejections": 2,
+      "place_entry.ik_attempts": 1
+    },
+    "seed_outcomes": [
+      "place_departure:0:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00131.cdr.gz",
+    "response": "00132.cdr.gz",
+    "request_id": "observed-1795231463973063976:c024_005_f0_h0:c036_001_f0_h1:heading-1:0:c17cff80cd7129bf",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.015196127,
+    "ik_attempts": 448,
+    "collision_checks": 1364,
+    "phase_counts": {
+      "pick_contact.checks": 562,
+      "pick_contact.collision_rejections": 8,
+      "pick_contact.ik_attempts": 184,
+      "pick_contact.joint_jump": 2,
+      "pick_departure.checks": 654,
+      "pick_departure.ik_attempts": 213,
+      "pick_entry.checks": 10,
+      "pick_entry.ik_attempts": 5,
+      "place_contact.checks": 90,
+      "place_contact.ik_attempts": 30,
+      "place_departure.checks": 46,
+      "place_departure.ik_attempts": 15,
+      "place_entry.checks": 2,
+      "place_entry.ik_attempts": 1
+    },
+    "seed_outcomes": [
+      "pick_contact:1:PATH_FAILED",
+      "pick_contact:3:PATH_FAILED",
+      "place_departure:0:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00135.cdr.gz",
+    "response": "00136.cdr.gz",
+    "request_id": "observed-1795231463973063976:c006_005_f0_h0:c011_001_f0_h1:heading-1:0:b329b7d42afb73d6",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.014843427,
+    "ik_attempts": 438,
+    "collision_checks": 1343,
+    "phase_counts": {
+      "pick_contact.checks": 550,
+      "pick_contact.collision_rejections": 2,
+      "pick_contact.ik_attempts": 182,
+      "pick_contact.joint_jump": 1,
+      "pick_departure.checks": 654,
+      "pick_departure.ik_attempts": 213,
+      "pick_entry.checks": 8,
+      "pick_entry.ik_attempts": 4,
+      "place_contact.checks": 123,
+      "place_contact.collision_rejections": 15,
+      "place_contact.ik_attempts": 37,
+      "place_contact.ik_failed": 1,
+      "place_entry.checks": 8,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "pick_contact:1:PATH_FAILED",
+      "place_contact:0:PATH_FAILED",
+      "place_contact:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00143.cdr.gz",
+    "response": "00144.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_010_f1_h0:c054_023_f1_h0:heading-0:0:b2df5c4509c48b96",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.016943329,
+    "ik_attempts": 321,
+    "collision_checks": 965,
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 6,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 90,
+      "place_contact.ik_attempts": 30,
+      "place_departure.checks": 73,
+      "place_departure.ik_attempts": 24,
+      "place_entry.checks": 2,
+      "place_entry.ik_attempts": 1
+    },
+    "seed_outcomes": [
+      "place_departure:0:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00151.cdr.gz",
+    "response": "00152.cdr.gz",
+    "request_id": "observed-1795231463973063976:c018_005_f0_h0:c036_001_f0_h0:heading-0:0:9370c143658f69f1",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.013193653,
+    "ik_attempts": 351,
+    "collision_checks": 1059,
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 5,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 98,
+      "place_contact.expired_or_bounds": 1,
+      "place_contact.ik_attempts": 33,
+      "place_departure.checks": 154,
+      "place_departure.ik_attempts": 51,
+      "place_entry.checks": 7,
+      "place_entry.collision_rejections": 3,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "place_contact:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00159.cdr.gz",
+    "response": "00160.cdr.gz",
+    "request_id": "observed-1795231463973063976:c009_003_f0_h0:c011_001_f0_h0:heading-0:0:cf09713e0c78d9a1",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.010619012,
+    "ik_attempts": 398,
+    "collision_checks": 1194,
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 183,
+      "place_contact.ik_attempts": 61,
+      "place_departure.checks": 210,
+      "place_departure.ik_attempts": 70,
+      "place_entry.checks": 5,
+      "place_entry.collision_rejections": 1,
+      "place_entry.ik_attempts": 2
+    },
+    "seed_outcomes": [
+      "place_departure:1:PATH_FAILED"
+    ]
+  },
+  {
+    "request": "00167.cdr.gz",
+    "response": "00168.cdr.gz",
+    "request_id": "observed-1795231463973063976:c045_010_f1_h0:c047_030_f0_h0:heading-0:0:49d87829e6047f08",
+    "reason": "DEADLINE",
+    "elapsed_s": 2.013769831,
+    "ik_attempts": 347,
+    "collision_checks": 1045,
+    "phase_counts": {
+      "pick_contact.checks": 601,
+      "pick_contact.ik_attempts": 201,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 15,
+      "pick_entry.collision_rejections": 7,
+      "pick_entry.ik_attempts": 4
+    },
+    "seed_outcomes": [
+      "pick_departure:1:PATH_FAILED",
+      "pick_contact:3:PATH_FAILED"
+    ]
+  }
+]
