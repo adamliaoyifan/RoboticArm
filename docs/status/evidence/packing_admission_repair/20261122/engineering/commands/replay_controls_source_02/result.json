@@ -1,0 +1,25 @@
+{
+  "name": "replay_controls_source_02",
+  "argv": [
+    "scripts/production/run.sh",
+    "env",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "src/luggage_planning/test/test_admission_replay.py",
+    "src/luggage_planning/test/test_admission_audit.py",
+    "--tb=short"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:16:42.214474+00:00",
+  "elapsed_s": 1.3651968818157911,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 71172,
+  "streams": {
+    "commands/replay_controls_source_02/stdout.log": "4c6ed9c98ed9bf1fd03745bf3d666f019119bc52de53ddf99b975ca4f3ee7b8d",
+    "commands/replay_controls_source_02/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

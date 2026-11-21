@@ -1,0 +1,97 @@
+{
+  "stats": {
+    "unique_clouds": 1462,
+    "finite_points": 52332334,
+    "qualified_clouds": 1099
+  },
+  "targets": [
+    {
+      "index": [
+        28,
+        7,
+        0
+      ],
+      "count": 11,
+      "compatible_integrated_count": 5,
+      "min_height_m": 3.2332037590565577e-05,
+      "max_height_m": 3.643083261906099e-05
+    },
+    {
+      "index": [
+        30,
+        10,
+        0
+      ],
+      "count": 12,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.00011280751032394232,
+      "max_height_m": 0.00011782967517481868
+    },
+    {
+      "index": [
+        42,
+        8,
+        0
+      ],
+      "count": 11,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.00033151070305514896,
+      "max_height_m": 0.0003386669892543326
+    },
+    {
+      "index": [
+        43,
+        9,
+        0
+      ],
+      "count": 11,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.0002633787758555828,
+      "max_height_m": 0.00026978623869589047
+    },
+    {
+      "index": [
+        64,
+        17,
+        0
+      ],
+      "count": 11,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.0005349163666640289,
+      "max_height_m": 0.0005439163331348862
+    },
+    {
+      "index": [
+        64,
+        19,
+        0
+      ],
+      "count": 10,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.0005733110520552698,
+      "max_height_m": 0.0005790433066067413
+    },
+    {
+      "index": [
+        65,
+        21,
+        0
+      ],
+      "count": 11,
+      "compatible_integrated_count": 5,
+      "min_height_m": 0.00039188176833504507,
+      "max_height_m": 0.000398252521543796
+    },
+    {
+      "index": [
+        73,
+        48,
+        0
+      ],
+      "count": 1,
+      "compatible_integrated_count": 1,
+      "min_height_m": 0.007834412166160654,
+      "max_height_m": 0.007834412166160654
+    }
+  ]
+}

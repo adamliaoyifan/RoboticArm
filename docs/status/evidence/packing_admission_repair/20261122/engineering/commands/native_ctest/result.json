@@ -1,0 +1,20 @@
+{
+  "name": "native_ctest",
+  "argv": [
+    "ctest",
+    "--test-dir",
+    "/tmp/packing-admission-native-20261122",
+    "--output-on-failure",
+    "-j1"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:17:43.551264+00:00",
+  "elapsed_s": 141.03568127006292,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 123828,
+  "streams": {
+    "commands/native_ctest/stdout.log": "ccdb4cb53627de05980a2a876ed9c94e54d6133c2fed32599f34905455bb2823",
+    "commands/native_ctest/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

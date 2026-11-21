@@ -1,0 +1,17 @@
+{
+  "name": "completion_audit_01",
+  "argv": [
+    "python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/finalize_evidence.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:02:38.553430+00:00",
+  "elapsed_s": 0.263846380636096,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 42752,
+  "streams": {
+    "commands/completion_audit_01/stdout.log": "4f4e8b3c01bed2c51f2fc176e15b0ab1bfe449a0995837f5920da12f6e93eb6f",
+    "commands/completion_audit_01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

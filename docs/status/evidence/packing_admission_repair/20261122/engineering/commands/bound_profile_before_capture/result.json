@@ -1,0 +1,25 @@
+{
+  "name": "bound_profile_before_capture",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/profile_bound_admission.py",
+    "--store",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/prepare/admission/aa39427f698f82cdc47f71abd9651da4ab2dcf214dfa0f3625a7ee73f78847e0",
+    "--out",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/bound_profile_before_capture",
+    "--count",
+    "512",
+    "--capture"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:33:48.724777+00:00",
+  "elapsed_s": 1.4677714388817549,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 92256,
+  "streams": {
+    "commands/bound_profile_before_capture/stdout.log": "ed350859d64de8a185df938669a86256a2310a7e3b88638f17cae7ff4043ad55",
+    "commands/bound_profile_before_capture/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

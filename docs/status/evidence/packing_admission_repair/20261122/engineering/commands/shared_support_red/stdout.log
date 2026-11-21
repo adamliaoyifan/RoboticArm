@@ -1,0 +1,14 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______ test_shared_support_preserves_different_footprints_and_thresholds _______
+src/luggage_planning/test/test_admission_shared_support.py:19: in test_shared_support_preserves_different_footprints_and_thresholds
+    shared=SelectedPoseAdmission(surface,size,volume_verifier=volume,
+E   TypeError: SelectedPoseAdmission.__init__() got an unexpected keyword argument 'support_model'
+___ test_shared_support_refuses_a_different_snapshot_even_with_equal_arrays ____
+src/luggage_planning/test/test_admission_shared_support.py:35: in test_shared_support_refuses_a_different_snapshot_even_with_equal_arrays
+    SelectedPoseAdmission(copy.deepcopy(surface),(.2,.1,.2),volume_verifier=volume,
+E   TypeError: SelectedPoseAdmission.__init__() got an unexpected keyword argument 'support_model'
+=========================== short test summary info ============================
+FAILED src/luggage_planning/test/test_admission_shared_support.py::test_shared_support_preserves_different_footprints_and_thresholds
+FAILED src/luggage_planning/test/test_admission_shared_support.py::test_shared_support_refuses_a_different_snapshot_even_with_equal_arrays
+2 failed in 0.14s

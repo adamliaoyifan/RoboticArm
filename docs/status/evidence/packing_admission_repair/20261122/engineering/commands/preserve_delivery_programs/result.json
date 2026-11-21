@@ -1,0 +1,17 @@
+{
+  "name": "preserve_delivery_programs",
+  "argv": [
+    "python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/preserve_programs.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:10:49.802705+00:00",
+  "elapsed_s": 0.03149839676916599,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 17808,
+  "streams": {
+    "commands/preserve_delivery_programs/stdout.log": "ee3c72b921b8df5158bc6744f50813413c42ee00315ce0de2b84781fdc369b4a",
+    "commands/preserve_delivery_programs/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

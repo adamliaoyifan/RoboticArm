@@ -1,0 +1,32 @@
+{
+  "name": "measured_local_audit",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "-m",
+    "cProfile",
+    "-o",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/measured_local_audit.pstats",
+    "scripts/production/audit_placement_admission.py",
+    "--store",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/prepare/admission/aa39427f698f82cdc47f71abd9651da4ab2dcf214dfa0f3625a7ee73f78847e0",
+    "--domain",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/domain_frozen_local/domain.json",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/measured_local_audit",
+    "--max-calls",
+    "107584",
+    "--max-seconds",
+    "150"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:25:20.899427+00:00",
+  "elapsed_s": 10.378065354190767,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 388016,
+  "streams": {
+    "commands/measured_local_audit/stdout.log": "2bf1db3a2b8bf16c49857709d94635368353cb3dc5a7841d2a54128d40813bb8",
+    "commands/measured_local_audit/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

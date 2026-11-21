@@ -1,0 +1,18 @@
+{
+  "name": "qualify_audit_prepare",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/qualify_audit_cli.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:43:43.024155+00:00",
+  "elapsed_s": 0.21369237825274467,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 29856,
+  "streams": {
+    "commands/qualify_audit_prepare/stdout.log": "c1d2c7bccd1a767864afb4d2bd8d182296e27d807f211cd6732f50c12fc8d36b",
+    "commands/qualify_audit_prepare/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

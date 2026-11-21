@@ -1,0 +1,1 @@
+[{"op": "integrate", "sensor_id": "fixture", "observation_id": "1", "optical_frame": "sensor", "clock_domain": "fixture", "geometry_hash": "input-fixture", "epoch": 1, "stamp_ns": 1000, "transform": {"stamp_ns": 1000, "translation": [0.0, 0.0, 0.83], "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1]}, "points_m": [[0.03, 0.03, -0.29]], "expect_status": "NO_VALID_POINTS"}]

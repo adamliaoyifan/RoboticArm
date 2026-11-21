@@ -1,0 +1,3 @@
+- op: integrate
+  status: INVALID_STRUCTURE_TERMINAL
+  expected_status: INVALID_STRUCTURE_TERMINAL

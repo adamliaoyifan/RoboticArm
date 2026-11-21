@@ -1,0 +1,18 @@
+{
+  "name": "production_build_01",
+  "argv": [
+    "scripts/production/build.sh",
+    "--evidence",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/production_build_01"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:20:39.221926+00:00",
+  "elapsed_s": 13.030215420760214,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 371684,
+  "streams": {
+    "commands/production_build_01/stdout.log": "8be9dbe1d57de24d21644b411a612fe7916e63a4fbab2118958bf75370648f64",
+    "commands/production_build_01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

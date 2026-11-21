@@ -1,0 +1,20 @@
+{
+  "name": "install_check_final",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "scripts/production/check_install.py",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/install_check_final.json"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:00:15.152691+00:00",
+  "elapsed_s": 1.276139384135604,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 106708,
+  "streams": {
+    "commands/install_check_final/stdout.log": "e1c879e6a856db36ebc7c4bcafbe429162222b50fc5806150eddb543890945b2",
+    "commands/install_check_final/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

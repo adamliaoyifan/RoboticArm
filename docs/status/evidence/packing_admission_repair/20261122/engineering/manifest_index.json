@@ -1,0 +1,11 @@
+{
+  "files": 16883,
+  "bytes": 135577803,
+  "excluded": [
+    "manifest.sha256",
+    "manifest_index.json"
+  ],
+  "manifest_sha256": "257c16c485845a2ae01f6da08c38310d6757699c213df4eb62111192c1e49b39",
+  "source": "current preserved engineering tree; external raw inputs separately hashed",
+  "repository_policy": "report, programs and compact results committed; bulky raw artifacts retained locally and identified here"
+}

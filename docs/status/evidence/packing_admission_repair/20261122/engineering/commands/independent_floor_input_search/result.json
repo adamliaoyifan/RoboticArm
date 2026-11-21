@@ -1,0 +1,24 @@
+{
+  "name": "independent_floor_input_search",
+  "argv": [
+    "rg",
+    "-n",
+    "-m",
+    "2",
+    "\u5b9e\u6d4b\u5730\u677f|\u5730\u677f\u6807\u5b9a|floor.{0,30}calibrat|empty.floor.{0,30}measur|floor.{0,30}metrolog",
+    "docs/architecture",
+    "docs/runbooks",
+    "docs/status/reviews",
+    "src/luggage_description/config"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:07:55.492915+00:00",
+  "elapsed_s": 0.007387402467429638,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 16128,
+  "streams": {
+    "commands/independent_floor_input_search/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/independent_floor_input_search/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

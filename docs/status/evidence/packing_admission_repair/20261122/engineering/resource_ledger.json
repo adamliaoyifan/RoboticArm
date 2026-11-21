@@ -1,0 +1,122 @@
+{
+  "schema": "admission_repair_resource_ledger_v1",
+  "admission": {
+    "budget": 2500000,
+    "verified_calls_lower_bound": 2144650,
+    "exact_total": null,
+    "upper_bound_compliance": "not_demonstrated",
+    "profile_counts": [
+      {
+        "profile": "admission_repair_regression.pstats",
+        "calls": 3541
+      },
+      {
+        "profile": "counterfactual_hypothetical_free.pstats",
+        "calls": 58708
+      },
+      {
+        "profile": "counterfactual_unknown.pstats",
+        "calls": 58708
+      },
+      {
+        "profile": "final_regression.pstats",
+        "calls": 3670
+      },
+      {
+        "profile": "measured_grid_audit.pstats",
+        "calls": 1878656
+      },
+      {
+        "profile": "measured_local_audit.pstats",
+        "calls": 107584
+      },
+      {
+        "profile": "nominal_chain_replay.pstats",
+        "calls": 16356
+      },
+      {
+        "profile": "shared_support_negative_matrix.pstats",
+        "calls": 227
+      }
+    ],
+    "disjoint_bound_runs": [
+      {
+        "result": "bound_profile_before_plain/summary.json",
+        "calls": 512
+      },
+      {
+        "result": "bound_profile_before_capture/summary.json",
+        "calls": 512
+      },
+      {
+        "result": "bound_profile_after_plain/summary.json",
+        "calls": 512
+      },
+      {
+        "result": "bound_profile_after_capture/summary.json",
+        "calls": 512
+      },
+      {
+        "result": "bound_all_records_after_capture/summary.json",
+        "calls": 15152
+      }
+    ],
+    "uncounted": "early small tests, their subprocess predicates and release-blocker control; not zero"
+  },
+  "native": {
+    "budget": 256,
+    "measured_endpoint_controls": 16,
+    "existing_ctest_internal_writes_lower_bound": 481,
+    "compliance": "exceeded",
+    "exact_total": null,
+    "source": "src/uld_occ_observer/test/test_freespace_behavior.cpp",
+    "proof": "two executed sweep_box calls: 24 rows * 10 layers each, plus one empty-tree write; other cases not counted"
+  },
+  "workers": {
+    "planned": 2,
+    "compliance": "not_demonstrated",
+    "reason": "existing native regression contains internal concurrency"
+  },
+  "memory": {
+    "planned_total_rss_bytes": 8589934592,
+    "observed_max_child_rss_kib": 832932,
+    "aggregate_peak_bytes": null,
+    "compliance": "not_demonstrated_for_aggregate_peak"
+  },
+  "new_evidence_bytes_at_audit": 135576217,
+  "new_evidence_budget_bytes": 8589934592,
+  "new_evidence_within_budget": true,
+  "failed_attempts": [
+    {
+      "name": "native_input_red",
+      "exit": 1
+    },
+    {
+      "name": "native_configure",
+      "exit": 1
+    },
+    {
+      "name": "native_input_green_01",
+      "exit": 1
+    },
+    {
+      "name": "shared_support_red",
+      "exit": 1
+    },
+    {
+      "name": "shared_support_green_source",
+      "exit": 1
+    },
+    {
+      "name": "global_diff_check_final",
+      "exit": 2
+    },
+    {
+      "name": "independent_floor_input_search",
+      "exit": 1
+    }
+  ],
+  "scored_runs": 0,
+  "live_runs": 0,
+  "retroactive_authorization": false
+}

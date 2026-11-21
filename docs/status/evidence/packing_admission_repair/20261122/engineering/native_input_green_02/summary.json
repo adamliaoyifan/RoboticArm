@@ -1,0 +1,21 @@
+{
+  "modality": "pass",
+  "terminal_semantics": "pass",
+  "invalid_labels": "pass",
+  "modality_identity": "pass",
+  "exact_floor": {
+    "measured_height_m": 0.0,
+    "voxel_z": 0,
+    "surface_height_m": 0.020000000000000018
+  },
+  "inside_bottom_voxel": {
+    "measured_height_m": 0.005,
+    "voxel_z": 0,
+    "surface_height_m": 0.020000000000000018
+  },
+  "raised_obstacle": {
+    "measured_height_m": 0.025,
+    "voxel_z": 1,
+    "surface_height_m": 0.040000000000000036
+  }
+}

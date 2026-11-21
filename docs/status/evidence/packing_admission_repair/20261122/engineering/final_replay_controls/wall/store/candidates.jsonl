@@ -1,0 +1,1 @@
+{"candidate_id":"456bea0b387a3816f575cbc4cdde17a3cc85ecf5c1ddde6df3baa4ec81b9cd79","nominal_dimensions_wdh":[0.2,0.1,0.2],"request_id":"observed-fixture","schema":"admission_candidate_v1","settled_box_pose_container":{"quaternion_xyzw":[0.0,0.0,0.7071067811865475,0.7071067811865476],"translation":[0.6,0.0,0.35]}}

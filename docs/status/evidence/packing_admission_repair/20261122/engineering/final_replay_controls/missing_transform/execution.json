@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/replay_placement_admission.py",
+    "--store",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/missing_transform/store",
+    "--sha256",
+    "2c2a8469735bcf45a3b4f6e420b9fa1f8822285620bbb608200727efc77beb83",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/missing_transform/result.json"
+  ],
+  "exit": 2,
+  "stdout": "{\"missing\": [\"box_from_conservative_rotation\"], \"parity\": null, \"status\": \"not_evaluated\"}\n",
+  "stderr": ""
+}

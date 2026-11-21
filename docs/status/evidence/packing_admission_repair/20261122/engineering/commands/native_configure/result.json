@@ -1,0 +1,23 @@
+{
+  "name": "native_configure",
+  "argv": [
+    "cmake",
+    "-S",
+    "src/uld_occ_observer",
+    "-B",
+    "/tmp/packing-admission-native-20261122",
+    "-DULD_OBSERVER_WITH_ROS=OFF",
+    "-DBUILD_TESTING=ON",
+    "-DCMAKE_BUILD_TYPE=Release"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:00:26.928067+00:00",
+  "elapsed_s": 0.2138761729001999,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 29440,
+  "streams": {
+    "commands/native_configure/stdout.log": "4ca76dc87ad44f3909421a11a8ee53ddbe9acfd4646a690a3e78454617cffcd6",
+    "commands/native_configure/stderr.log": "8c59c6666a5bafc8c8c7d7561ed5788624495d24dad68b7eb66c5c090e0f912d"
+  }
+}

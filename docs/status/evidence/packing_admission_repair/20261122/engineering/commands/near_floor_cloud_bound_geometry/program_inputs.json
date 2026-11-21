@@ -1,0 +1,27 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/engineering/run_command.py",
+    "sha256": "ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557",
+    "object": "program_objects/ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557-run_command.py"
+  },
+  {
+    "path": "scripts/production/run.sh",
+    "sha256": "0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639",
+    "object": "program_objects/0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639-run.sh"
+  },
+  {
+    "path": "/usr/bin/python3",
+    "sha256": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae",
+    "object": "program_objects/a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae-python3"
+  },
+  {
+    "path": "docs/status/evidence/packing_admission_repair/20261122/engineering/inspect_near_floor_cloud.py",
+    "sha256": "270b9a97808b53a0b484ea737fd8d4a8e59ccd42cde0a35017ac15c68e9a7bec",
+    "object": "program_objects/270b9a97808b53a0b484ea737fd8d4a8e59ccd42cde0a35017ac15c68e9a7bec-inspect_near_floor_cloud.py"
+  },
+  {
+    "path": "docs/status/evidence/packing_admission_repair/20261122/engineering/measured_hit_trace_typed_epoch.json",
+    "sha256": "edbd51c328b41501c7bfb223a1af398d736ac31cde788538ed4f0649e70a1552",
+    "object": "program_objects/edbd51c328b41501c7bfb223a1af398d736ac31cde788538ed4f0649e70a1552-measured_hit_trace_typed_epoch.json"
+  }
+]

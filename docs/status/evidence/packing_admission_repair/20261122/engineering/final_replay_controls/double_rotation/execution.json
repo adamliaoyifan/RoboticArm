@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/replay_placement_admission.py",
+    "--store",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/double_rotation/store",
+    "--sha256",
+    "45afa70d9eb824a63ac8ae641f28c75dc0219450385ce6577b523a37c5cea16c",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/double_rotation/result.json"
+  ],
+  "exit": 2,
+  "stdout": "{\"error\": \"REPLAY_TRANSFORM_OR_PHASE_MISMATCH:release_conservative_rotation_container\", \"parity\": false, \"status\": \"fail\"}\n",
+  "stderr": ""
+}

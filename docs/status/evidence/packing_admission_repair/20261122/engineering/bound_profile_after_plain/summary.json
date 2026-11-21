@@ -1,0 +1,7 @@
+{
+  "calls": 512,
+  "parity": true,
+  "capture": false,
+  "elapsed_s": 0.4095385828986764,
+  "scope": "sampled offline bound consumer, not historical timing"
+}

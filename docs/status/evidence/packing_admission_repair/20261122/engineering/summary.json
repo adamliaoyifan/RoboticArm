@@ -1,0 +1,73 @@
+{
+  "schema": "packing_admission_repair_summary_v1",
+  "product_revision": "16769c75cd68f25bb17417f1753bd3cee4e9494b",
+  "plan_revision": "c9166c7a04c8c1b8061fd3297919cce2098a38d8",
+  "engineering_verification": "pass_scoped",
+  "full_plan_compliance": "not_met",
+  "physical_source": "not_identified_beyond_compatible_measured_returns",
+  "live_product": "not_evaluated",
+  "historical_verdicts_changed": false,
+  "root_mechanism": "native occupied voxel upper face versus floor pose, coexisting with unknown release-envelope volume",
+  "measured_grid": {
+    "keys": 14677,
+    "groups": 128,
+    "calls": 1878656,
+    "accepted": 0,
+    "continuous_completeness": false
+  },
+  "measured_local": {
+    "keys": 1681,
+    "groups": 64,
+    "calls": 107584,
+    "accepted": 0
+  },
+  "producer_chain": {
+    "nominal_feasible": 22,
+    "accounting_poses": 22,
+    "identity_sets_equal": true,
+    "bound_branches": 352,
+    "frontier_checks": 14800,
+    "release_reason_rows": 384,
+    "release_frontier_rows": 32
+  },
+  "verification": {
+    "tests": 220,
+    "failures": 0,
+    "native_ctest_passed": 11,
+    "native_ctest_total": 11,
+    "built_packages": 15,
+    "installed_checks": 287,
+    "installed_passed": true,
+    "source_drift": [],
+    "archived_parity_records": 15152,
+    "full_capture_equality_records": 512
+  },
+  "controlled_profile": {
+    "repetitions_per_variant": 1,
+    "records": 512,
+    "before_s": 1.1178085813298821,
+    "after_s": 0.5274272738024592,
+    "interpretation": "one controlled offline sample; no live-cycle or reliability claim"
+  },
+  "deployment_inputs_missing": [
+    "independently verified empty-floor/structure measurements and uncertainty",
+    "historical server-side point-to-cell update provenance"
+  ],
+  "optimized_files": {
+    ".agents/skills/elfin-regression-closure/SKILL.md": "12cca78a167056389e06e7cb5c77e69246c9f9d8dc0ea0b6b6d2360a8cbf873a",
+    "scripts/production/check_install.py": "5d3766a0f4b575863bfc0e7affb41e7ebafa16daf47cc139942f95e0d7910875",
+    "scripts/production/audit_placement_admission.py": "997b71b6cf425fe17aa5433e63d0cd62746289822ec437aeb4d598c5ee2468a6",
+    "src/luggage_packing/luggage_packing/horizontal_contact_support.py": "a5d9dec3c8cf80c417b5404a9c15c714ee776a04cea049269ba91c25c6bfcbc0",
+    "src/luggage_packing/luggage_packing/selected_pose_admission.py": "c3a0b9edbf4958cb8f45f258a824a654a289744fcef65d4e84537b3810bc6257",
+    "src/luggage_planning/README.md": "937401eeffcde1f25fe70d8a5226526dbdb35bfe1f01021e4cdeb1eb9f7aaff1",
+    "src/luggage_planning/luggage_planning/joint_operation/admission_replay.py": "db53ac845e26ea689c4b47e61622d7c3159352bca03144231ba9a6ccba569d88",
+    "src/luggage_planning/luggage_planning/joint_operation/admission_audit.py": "273e15b550f53c2b67e3feb649a2367fa42ff990629aec9790abc58c733d4a73",
+    "src/luggage_planning/luggage_planning/joint_operation/placement_admission.py": "9f9b9f526d06d50f0ec8b0e6bd2fc2ba74126a22469ab08006dfb68c98e10dbd",
+    "src/luggage_planning/test/test_admission_audit.py": "798a5404ef84e3d3166c714cba33640bc5f0e49c714c75c8426dec9bcda43e4c",
+    "src/luggage_planning/test/test_admission_shared_support.py": "653137da05759d1fb6cd702ddce31b3a8c856c5deefd71ff1ab30dcdca15ecb4",
+    "src/uld_occ_observer/CMakeLists.txt": "f45f00cab19e5a6228e90e93eb8e3b57a5dfdfe07f4d40a2a98fc6088d6ef6fc",
+    "src/uld_occ_observer/README.md": "d41047ab231ed3ffd30f8343c26098ed4791e77a287f5006c2ed8b374cd61005",
+    "src/uld_occ_observer/src/serialization.cpp": "3917e6e2f0b4ddf70b29716b4b803dc929e11531322f16ecf76b7ab753114925",
+    "src/uld_occ_observer/test/test_observation_cli.py": "36a718d7f1f4414ce3cdfb0d4f6433c2f3d91c5ecfc68c8028af84a7d7303c02"
+  }
+}

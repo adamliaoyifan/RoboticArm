@@ -1,0 +1,21 @@
+{
+  "name": "native_build",
+  "argv": [
+    "cmake",
+    "--build",
+    "/tmp/packing-admission-native-20261122",
+    "--target",
+    "observer_cli",
+    "-j2"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:01:03.913801+00:00",
+  "elapsed_s": 10.778569065965712,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 325156,
+  "streams": {
+    "commands/native_build/stdout.log": "1a8c05d2a194bb68e10d9591e9e99c2a7d6caeb4cc09ecb5564a55d1c3b3d7f4",
+    "commands/native_build/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

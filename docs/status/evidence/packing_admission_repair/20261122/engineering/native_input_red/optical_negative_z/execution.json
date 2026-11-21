@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/home/adamliao/work/elfin_humble_ws/install-production/uld_occ_observer/lib/uld_occ_observer/observer_cli",
+    "--geometry",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_red/geometry.yaml",
+    "--config",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_red/config.yaml",
+    "--commands",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_red/optical_negative_z/commands.yaml",
+    "--out",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_red/optical_negative_z/responses.yaml"
+  ],
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

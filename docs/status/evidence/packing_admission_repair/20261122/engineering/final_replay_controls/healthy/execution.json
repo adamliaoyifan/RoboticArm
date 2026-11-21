@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/scripts/production/replay_placement_admission.py",
+    "--store",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/healthy/store",
+    "--sha256",
+    "bcb8d9daa999c07edca1629b54475d9412912fbed674002609c70563ba1c8019",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/final_replay_controls/healthy/result.json"
+  ],
+  "exit": 0,
+  "stdout": "{\"accepted\": true, \"missing\": [], \"parity\": true, \"reason\": null, \"status\": \"pass\"}\n",
+  "stderr": ""
+}

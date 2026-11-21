@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/engineering/run_command.py",
+    "sha256": "ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557",
+    "object": "program_objects/ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557-run_command.py"
+  },
+  {
+    "path": "/usr/bin/python3",
+    "sha256": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae",
+    "object": "program_objects/a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae-python3"
+  },
+  {
+    "path": "scripts/validation/gate_controls.py",
+    "sha256": "2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b",
+    "object": "program_objects/2f91c6c2f476190c88c69b400209e62c1b2262ead3e40506271579ea39ccc81b-gate_controls.py"
+  },
+  {
+    "path": "docs/status/evidence/packing_admission_repair/20261122/engineering/audit_cli_control_inputs/matrix.json",
+    "sha256": "87ab8727034cf480879245d54d8b2d6905fa85782581e63ad046d9a554901b8c",
+    "object": "program_objects/87ab8727034cf480879245d54d8b2d6905fa85782581e63ad046d9a554901b8c-matrix.json"
+  }
+]

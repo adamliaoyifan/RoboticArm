@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/tmp/packing-admission-native-20261122/observer_cli",
+    "--geometry",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_green_02/geometry.yaml",
+    "--config",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_green_02/config.yaml",
+    "--commands",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_green_02/raised_obstacle/commands.yaml",
+    "--out",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/native_input_green_02/raised_obstacle/responses.yaml"
+  ],
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

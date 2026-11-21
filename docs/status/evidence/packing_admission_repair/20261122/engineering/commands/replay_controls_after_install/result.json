@@ -1,0 +1,27 @@
+{
+  "name": "replay_controls_after_install",
+  "argv": [
+    "scripts/production/run.sh",
+    "env",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "ADMISSION_CONTROL_EVIDENCE_DIR=docs/status/evidence/packing_admission_repair/20261122/engineering/admission_controls_installed",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "src/luggage_planning/test/test_admission_replay.py",
+    "src/luggage_planning/test/test_admission_audit.py",
+    "--tb=short",
+    "--junitxml=docs/status/evidence/packing_admission_repair/20261122/engineering/replay_controls_installed.xml"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:22:02.569988+00:00",
+  "elapsed_s": 1.5654816133901477,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 71352,
+  "streams": {
+    "commands/replay_controls_after_install/stdout.log": "ba69d76f8b369254ca63ad378ecefde243d37722a6dadac17e979bc1630eda24",
+    "commands/replay_controls_after_install/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

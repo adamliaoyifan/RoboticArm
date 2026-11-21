@@ -1,0 +1,6 @@
+{
+  "scope": "full captured input/expected parity; event timestamps excluded",
+  "records": 512,
+  "mismatches": [],
+  "passed": true
+}

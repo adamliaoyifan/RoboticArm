@@ -1,0 +1,24 @@
+{
+  "name": "shared_support_red",
+  "argv": [
+    "scripts/production/run.sh",
+    "env",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "src/luggage_planning/test/test_admission_shared_support.py",
+    "--tb=short"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:35:49.006015+00:00",
+  "elapsed_s": 0.3639817629009485,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 70108,
+  "streams": {
+    "commands/shared_support_red/stdout.log": "d4c3b84cac9cf39cdf5a67728a7dd2cf22a2906870d69805c027dc5edfea31cd",
+    "commands/shared_support_red/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

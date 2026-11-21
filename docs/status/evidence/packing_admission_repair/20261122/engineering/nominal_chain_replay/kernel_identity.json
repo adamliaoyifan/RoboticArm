@@ -1,0 +1,68 @@
+[
+  {
+    "path": "src/luggage_packing/luggage_packing/placement_query.py",
+    "current": "1983a3dd983875452977fb4cbac19b8ebf3047fa3152eae0e691c5a911ce2e5f",
+    "archived": "1983a3dd983875452977fb4cbac19b8ebf3047fa3152eae0e691c5a911ce2e5f",
+    "same": true
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/placement_solver.py",
+    "current": "f3769a0017f113c7238cb44d50f6e1c5a82f1ec7915c46ff77124d58db34fea9",
+    "archived": "f3769a0017f113c7238cb44d50f6e1c5a82f1ec7915c46ff77124d58db34fea9",
+    "same": true
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/selected_pose_admission.py",
+    "current": "a872cbafa0372c174c30bfbb3f5ae0c8a6cda07f1a5fee76edbbe66546976cf5",
+    "archived": "a872cbafa0372c174c30bfbb3f5ae0c8a6cda07f1a5fee76edbbe66546976cf5",
+    "same": true
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/horizontal_contact_support.py",
+    "current": "9317eaec772ec08d9b9165a8fc1fe8a2a4aacfba49eb31861c7a5529319d4c99",
+    "archived": "9317eaec772ec08d9b9165a8fc1fe8a2a4aacfba49eb31861c7a5529319d4c99",
+    "same": true
+  },
+  {
+    "path": "src/luggage_packing/luggage_packing/placement_volume_query.py",
+    "current": "6c67a1f4b1a1b906a9480171dccfcd0411b77754cde39f83e29a0df398640931",
+    "archived": "6c67a1f4b1a1b906a9480171dccfcd0411b77754cde39f83e29a0df398640931",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/preparation.py",
+    "current": "6886cb17bfc7fd195e6722c4657ebd40df29f949b5b342e0f6ce4823bcb0517d",
+    "archived": "6886cb17bfc7fd195e6722c4657ebd40df29f949b5b342e0f6ce4823bcb0517d",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/placement_frontier.py",
+    "current": "065f5abf83a5ddecf7bb0c8e6d575987bb13b53d079949a7cc1c87e1ef7069d7",
+    "archived": "065f5abf83a5ddecf7bb0c8e6d575987bb13b53d079949a7cc1c87e1ef7069d7",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/search_schedule.py",
+    "current": "a50bab67481c98f07a858b4ae1ef9a6dc6e095e1d45d9b4f98472eaccfd57ee3",
+    "archived": "a50bab67481c98f07a858b4ae1ef9a6dc6e095e1d45d9b4f98472eaccfd57ee3",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/placement_coverage.py",
+    "current": "a5ada035ee409b82c1b6e14a372d78e62b41a004694478fd0b5cca973d8a59e8",
+    "archived": "a5ada035ee409b82c1b6e14a372d78e62b41a004694478fd0b5cca973d8a59e8",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/search_accounting.py",
+    "current": "f7f83d2f463d207aa8899c9da5d20013420d28cdfcf61e10d92a9b581a273569",
+    "archived": "f7f83d2f463d207aa8899c9da5d20013420d28cdfcf61e10d92a9b581a273569",
+    "same": true
+  },
+  {
+    "path": "src/luggage_planning/luggage_planning/joint_operation/placement_admission.py",
+    "current": "afb60b7216a2f5bebaf0b88ca4899e8152d7d3da3d96d65d29b2b8a34244911d",
+    "archived": "afb60b7216a2f5bebaf0b88ca4899e8152d7d3da3d96d65d29b2b8a34244911d",
+    "same": true
+  }
+]

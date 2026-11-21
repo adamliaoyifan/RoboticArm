@@ -1,0 +1,21 @@
+{
+  "name": "qualify_audit_cli",
+  "argv": [
+    "/usr/bin/python3",
+    "scripts/validation/gate_controls.py",
+    "--config",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/audit_cli_control_inputs/matrix.json",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/audit_cli_controls"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:44:07.672733+00:00",
+  "elapsed_s": 0.7153860153630376,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 33116,
+  "streams": {
+    "commands/qualify_audit_cli/stdout.log": "5ecc936dfb2eef92bc541b441d15eef3a5839893558f731ac543e2e6b21d01ce",
+    "commands/qualify_audit_cli/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

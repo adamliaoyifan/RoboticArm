@@ -1,0 +1,32 @@
+{
+  "name": "measured_grid_audit",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "-m",
+    "cProfile",
+    "-o",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/measured_grid_audit.pstats",
+    "scripts/production/audit_placement_admission.py",
+    "--store",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/prepare/admission/aa39427f698f82cdc47f71abd9651da4ab2dcf214dfa0f3625a7ee73f78847e0",
+    "--domain",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/domain_frozen_grid/domain.json",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/measured_grid_audit",
+    "--max-calls",
+    "1878656",
+    "--max-seconds",
+    "1800"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:21:49.004256+00:00",
+  "elapsed_s": 86.9302863581106,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 832932,
+  "streams": {
+    "commands/measured_grid_audit/stdout.log": "67f57c3013166d80b0b72eb7001a456ef0e05841d7d498b01c0dd4a9b4a054a6",
+    "commands/measured_grid_audit/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

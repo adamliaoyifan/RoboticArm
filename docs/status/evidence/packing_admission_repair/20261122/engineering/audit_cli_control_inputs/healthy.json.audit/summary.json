@@ -1,0 +1,33 @@
+{
+  "schema": "measured_admission_audit_v1",
+  "domain_sha256": "600e2b83123c96322408437da15f9b0e7d4bf1c4a1e51eb9d04ac22f9b85a719",
+  "snapshot_sha256": "647329106f2ba42af2b5544e347a8489f9c1a69f2406f11d7e888474a2a4a3ee",
+  "binding_keys": [
+    "d141c5f59b5afdcbf708f25117435e5e0d8c5a0a5b5eb2b7a09786d4cbc556a5"
+  ],
+  "keys": 1,
+  "groups": 1,
+  "expected_calls": 1,
+  "calls": 1,
+  "recorded_pairs": 1,
+  "unattempted": 0,
+  "complete": true,
+  "accepted": 1,
+  "reason_codes": [
+    null
+  ],
+  "reason_histogram": {
+    "None": 1
+  },
+  "status": "pass",
+  "reason": "DOMAIN_COMPLETE",
+  "max_calls": 1,
+  "failure": null,
+  "setup_s": 0.0064353495836257935,
+  "evaluation_s": 0.0008978815749287605,
+  "call_time_s": {
+    "p50": 0.0003446396440267563,
+    "p95": 0.0003446396440267563,
+    "max": 0.0003446396440267563
+  }
+}

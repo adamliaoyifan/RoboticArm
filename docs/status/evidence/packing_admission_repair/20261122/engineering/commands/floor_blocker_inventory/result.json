@@ -1,0 +1,24 @@
+{
+  "name": "floor_blocker_inventory",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/analyze_floor_blockers.py",
+    "--store",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/prepare/admission/aa39427f698f82cdc47f71abd9651da4ab2dcf214dfa0f3625a7ee73f78847e0",
+    "--snapshot",
+    "98820fb5415f9b77e0cf5f320f1ecdf7961f97b0e69ffd0514511650bfe8b038",
+    "--out",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/floor_blocker_inventory.json"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T16:23:23.257038+00:00",
+  "elapsed_s": 0.31569790560752153,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 51344,
+  "streams": {
+    "commands/floor_blocker_inventory/stdout.log": "248e8dae9a84dc42c4f6355da9e0a404a4717e7ad85c4ab2d5c6cfd116c85796",
+    "commands/floor_blocker_inventory/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
