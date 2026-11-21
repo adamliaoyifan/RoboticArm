@@ -94,6 +94,18 @@ OpticalObservation observation_from_yaml(const YAML::Node& input) {
   id.geometry_hash = input["geometry_hash"].as<std::string>();
   id.epoch = input["epoch"].as<std::uint64_t>();
   id.stamp_ns = input["stamp_ns"].as<std::int64_t>();
+  // Match the ROS ingress DTO: XYZ LiDAR is not camera optical-Z depth.
+  // Omission retains the historical optical-input default.
+  result.lidar_xyz = input["lidar_xyz"].as<bool>(false);
+  if (input["structure_terminal"]) {
+    if (!input["structure_terminal"].IsSequence())
+      throw Error("INVALID_STRUCTURE_TERMINALS");
+    for (const auto& item : input["structure_terminal"]) {
+      const auto label = item.as<int>();
+      if (label < 0 || label > 1) throw Error("INVALID_STRUCTURE_TERMINAL");
+      result.structure_terminal.push_back(static_cast<std::uint8_t>(label));
+    }
+  }
   const auto tf = input["transform"];
   result.uld_from_optical.stamp_ns = tf["stamp_ns"].as<std::int64_t>();
   const auto rotation = tf["rotation"].as<std::vector<double>>();

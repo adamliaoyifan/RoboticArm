@@ -231,3 +231,16 @@ credits at dispatch and keep deferred work distinct from exhausted work. Histori
 winning poses are hypotheses until checked against the current map and grasp.
 Controls: `src/luggage_planning/test/test_native_region_coverage.py`; preserved
 stage correction: `docs/status/evidence/packing_search_coverage/20261119/g3_review/`.
+
+For observed-map admission failures, join records by their producer and exact
+identity before subtracting counts. G11's384 release-reason rows were352 bound
+branches plus32 frontier checks; the reproduced nominal feasible pool matched
+all22 admitted preparation poses. Different stage units did not establish lost
+candidates. `audit_placement_admission.py` retains exact point/binding keys and
+lossless pair verdicts; its finite-domain completion does not prove continuous
+infeasibility. Native surface top is a voxel upper face, not measured obstacle
+height. A compatible measured hit is not its unique historical cause, and
+suppressing a hit leaves unknown rather than authorizing free. Compare both
+unknown and occupied blockers where a first-failure label can hide coexistence.
+The bounded diagnosis, cache parity and remaining physical-source limits are in
+`docs/status/evidence/packing_admission_repair/20261122/engineering/REPORT.md`.

@@ -16,7 +16,8 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 
 class SelectedPoseAdmission:
     def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
-                 geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
+                 geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.),
+                 support_model=None):
         self.surface, self.size = surface, tuple(map(float, box_size))
         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
             raise ValueError('positive finite box dimensions required')
@@ -25,7 +26,12 @@ class SelectedPoseAdmission:
         self.cfg.update(params or {})
         self.cfg['hull_margin'] = _resolved_hull_margin(self.cfg, surface['resolution'])
         self.volume, self.placed = volume_verifier, tuple(placed_aabbs)
-        self.support = HorizontalContactSupport(surface)
+        # Prefix integrals depend on the pinned surface, not the attachment.
+        # Footprint, bottom and threshold remain part of each support query.
+        if support_model is not None and (type(support_model) is not HorizontalContactSupport
+                                          or support_model.surface is not surface):
+            raise ValueError('SAME_SURFACE_SUPPORT_REQUIRED')
+        self.support = support_model if support_model is not None else HorizontalContactSupport(surface)
         self.origin_xy_container = self.support.origin_xy_container
         self.geometry, self.release_gap_m = geometry, release_gap_m
         self.obstacle_margin_xyz = tuple(obstacle_margin_xyz)

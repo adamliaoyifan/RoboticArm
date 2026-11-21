@@ -97,6 +97,19 @@ build no phase scenes; admitted branches still require native complete-model
 planning and final certification. `admission_replay` preserves the exact map,
 geometry and predicate inputs; `search_accounting` separates positions, directed
 poses and branches, including work not attempted.
+Within one pinned request, bound grasps share the native support model and
+parsed map revision. Support queries still include each footprint, support
+height and threshold. A support model from another surface is rejected; a map
+change requires the existing fresh admission/recertification path.
+
+For an offline finite-domain investigation, `scripts/production/audit_placement_admission.py`
+accepts a frozen JSON domain (`schema=measured_admission_domain_v1`,
+`snapshot_sha256`, `binding_records`, `points_xy`) and explicit call/time limits.
+It reuses the validated replay predicate and preserves full-precision points,
+full binding identities and a lossless per-pair verdict matrix. Exit 0 means the
+declared finite domain completed; exit 3 means budget-limited incomplete work,
+and invalid evidence is an error. Zero accepted samples do not establish
+continuous-space infeasibility, motion reachability or container capacity.
 
 At each target preparation tries the primary measured contact for both directed
 tool headings before requesting alternate centres. Exact immutable contact

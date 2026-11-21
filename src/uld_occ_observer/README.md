@@ -130,6 +130,16 @@ queries operate on immutable snapshots after acquiring ownership.
 sensor_id, observation_id, optical_frame, clock_domain, geometry_hash, epoch,
 stamp_ns, points_m (XYZ rows), and transform (stamp_ns, row-major rotation[9],
 translation[3]). The runtime never fills missing identity/TF from guessed values.
+`lidar_xyz: true` selects finite sensor-frame XYZ instead of optical positive-Z
+depth filtering; omission retains optical semantics. Optional `structure_terminal`
+contains one binary label per input point and is valid only for LiDAR. A terminal
+label suppresses the cargo hit and leaves the endpoint voxel unobserved; it never
+declares that voxel free. These fields match the ROS observation ingress.
+
+Surface `top_z` is the upper face of the highest occupied voxel, not the measured
+endpoint height. At 0.02 m resolution, any occupied `iz=0` cell has a surface top
+0.02 m above the configured floor, including a hit exactly on that floor. The
+CLI does not classify floor returns or exempt low occupied cells from collision.
 
 Other operations: diagnostics; acquire(now_ns,max_age_ns,allow_stale,
 expected_epoch,expected_revision); cells(begin,end,cursor,limit,handle);

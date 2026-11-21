@@ -51,6 +51,9 @@ if(BUILD_TESTING)
             $<TARGET_FILE:observer_cli> $<TARGET_FILE:observer_profile_cli>
             $<TARGET_FILE:observer_eval_native>
             ${CMAKE_CURRENT_SOURCE_DIR}/config/observer.yaml)
+  add_test(NAME observer_measured_input_controls
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/test_observation_cli.py
+            $<TARGET_FILE:observer_cli>)
   add_executable(observer_repair_s1_behavior test/test_repair_s1_behavior.cpp)
   add_executable(observer_freespace_behavior test/test_freespace_behavior.cpp)
   target_link_libraries(observer_repair_s1_behavior PRIVATE uld_occ_observer_io)

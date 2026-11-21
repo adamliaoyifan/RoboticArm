@@ -122,50 +122,61 @@ def read_object(directory, identity):
     return json.loads(raw, object_hook=_decode)
 
 
-def replay_record(record, snapshot):
-    """Replay exact captured parameters, refusing incomplete or mixed inputs."""
+def prepare_replay(record, snapshot):
+    """Validate archived identity/phases and prepare the original predicate.
+
+    Diagnostic callers may reuse this gate for a declared finite pose domain.
+    The returned target is the archived container-absolute settled pose. This
+    does not issue live planning permission or infer missing evidence.
+    """
     from luggage_description.payload_geometry.attachment_geometry import AttachmentGeometry
     from luggage_description.payload_geometry.payload_envelope import PayloadEnvelope, EnvelopeLimits
     from luggage_packing.attachment_geometry_adapter import placement_geometry
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     from luggage_packing.placement_volume_query import KnownFreeVolume
     from luggage_planning.placement_prior.contracts import Transform
+    inputs = record['inputs']
+    if inputs['snapshot_sha256'] != digest(snapshot) or record['snapshot_sha256'] != digest(snapshot):
+        raise ValueError('REPLAY_MAP_IDENTITY_MISMATCH')
+    identity = hashlib.sha256(snapshot['confirmed_record_json']+snapshot['confirmation_json']).hexdigest()
+    if identity != snapshot['surface_identity']:
+        raise ValueError('REPLAY_SURFACE_IDENTITY_MISMATCH')
+    if (inputs['surface_identity'] != snapshot['surface_identity']
+            or inputs['geometry_hash'] != snapshot['confirmed_record']['geometry_hash']
+            or inputs['map_revision'] != snapshot['confirmed_record']['map_revision']):
+        raise ValueError('REPLAY_MAP_IDENTITY_MISMATCH')
+    # The transformed target is already container-absolute. Still require
+    # the captured upstream frame transform and authoritative hull identity.
+    Transform(**snapshot['world_from_container'])
+    if snapshot['surface']['geometry_descriptor']['geometry_hash'] != inputs['geometry_hash']:
+        raise ValueError('REPLAY_HULL_IDENTITY_MISMATCH')
+    raw = dict(inputs['attachment'])
+    expected_digest = raw.pop('digest')
+    envelope = dict(raw.pop('conservative'))
+    envelope['limits'] = EnvelopeLimits(**envelope['limits'])
+    for name in ('dimensions_wdh','t_tcp_box_translation','t_tcp_box_quaternion_xyzw'):
+        envelope[name] = tuple(envelope[name])
+    geometry = AttachmentGeometry(**raw, conservative=PayloadEnvelope(**envelope))
+    if geometry.digest()!=expected_digest:
+        raise ValueError('REPLAY_GEOMETRY_IDENTITY_MISMATCH')
+    target = Transform(**inputs['settled_box_pose_container'])
+    exact = geometry_record(geometry,target,inputs['release_gap_m'])
+    for name in ('grasp_transform_sha256','box_from_conservative_translation','box_from_conservative_rotation',
+                 'release_box_pose_container','release_conservative_center_container',
+                 'release_conservative_rotation_container'):
+        if canonical(inputs[name])!=canonical(exact[name]):
+            raise ValueError('REPLAY_TRANSFORM_OR_PHASE_MISMATCH:'+name)
+    gate = SelectedPoseAdmission(snapshot['surface'],geometry.measured_dimensions_wdh,
+        volume_verifier=KnownFreeVolume(snapshot['volume']), params=inputs['solver_params'],
+        geometry=placement_geometry(geometry), release_gap_m=inputs['release_gap_m'],
+        obstacle_margin_xyz=inputs['obstacle_margin_xyz'])
+    return gate, target
+
+
+def replay_record(record, snapshot):
+    """Replay exact captured parameters, refusing incomplete or mixed inputs."""
     try:
-        inputs = record['inputs']
-        if inputs['snapshot_sha256'] != digest(snapshot) or record['snapshot_sha256'] != digest(snapshot):
-            raise ValueError('REPLAY_MAP_IDENTITY_MISMATCH')
-        identity = hashlib.sha256(snapshot['confirmed_record_json']+snapshot['confirmation_json']).hexdigest()
-        if identity != snapshot['surface_identity']:
-            raise ValueError('REPLAY_SURFACE_IDENTITY_MISMATCH')
-        if (inputs['surface_identity'] != snapshot['surface_identity']
-                or inputs['geometry_hash'] != snapshot['confirmed_record']['geometry_hash']
-                or inputs['map_revision'] != snapshot['confirmed_record']['map_revision']):
-            raise ValueError('REPLAY_MAP_IDENTITY_MISMATCH')
-        # The transformed target is already container-absolute. Still require
-        # the captured upstream frame transform and authoritative hull identity.
-        Transform(**snapshot['world_from_container'])
-        if snapshot['surface']['geometry_descriptor']['geometry_hash'] != inputs['geometry_hash']:
-            raise ValueError('REPLAY_HULL_IDENTITY_MISMATCH')
-        raw = dict(inputs['attachment'])
-        expected_digest = raw.pop('digest')
-        envelope = dict(raw.pop('conservative'))
-        envelope['limits'] = EnvelopeLimits(**envelope['limits'])
-        for name in ('dimensions_wdh','t_tcp_box_translation','t_tcp_box_quaternion_xyzw'):
-            envelope[name] = tuple(envelope[name])
-        geometry = AttachmentGeometry(**raw, conservative=PayloadEnvelope(**envelope))
-        if geometry.digest()!=expected_digest:
-            raise ValueError('REPLAY_GEOMETRY_IDENTITY_MISMATCH')
-        target = Transform(**inputs['settled_box_pose_container'])
-        exact = geometry_record(geometry,target,inputs['release_gap_m'])
-        for name in ('grasp_transform_sha256','box_from_conservative_translation','box_from_conservative_rotation',
-                     'release_box_pose_container','release_conservative_center_container',
-                     'release_conservative_rotation_container'):
-            if canonical(inputs[name])!=canonical(exact[name]):
-                raise ValueError('REPLAY_TRANSFORM_OR_PHASE_MISMATCH:'+name)
-        gate = SelectedPoseAdmission(snapshot['surface'],geometry.measured_dimensions_wdh,
-            volume_verifier=KnownFreeVolume(snapshot['volume']), params=inputs['solver_params'],
-            geometry=placement_geometry(geometry), release_gap_m=inputs['release_gap_m'],
-            obstacle_margin_xyz=inputs['obstacle_margin_xyz'])
+        gate, target = prepare_replay(record, snapshot)
         actual = gate.pose_verdict(target.translation, target.quaternion_xyzw)
         parity = all(actual[key]==record['expected'][key] for key in ('accepted','reason'))
         return dict(status='pass' if parity else 'fail', parity=parity,

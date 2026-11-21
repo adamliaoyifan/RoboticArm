@@ -39,6 +39,7 @@ MODULES = (
     'luggage_planning.joint_operation.remaining_space',
     'luggage_planning.joint_operation.search_accounting',
     'luggage_planning.joint_operation.admission_replay',
+    'luggage_planning.joint_operation.admission_audit',
     'luggage_planning.joint_operation.map_inputs',
     'luggage_planning.joint_operation.local_branch_search',
     'luggage_planning.joint_operation.aperture_geometry',
