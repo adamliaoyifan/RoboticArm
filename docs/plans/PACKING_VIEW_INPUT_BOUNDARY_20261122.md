@@ -28,4 +28,4 @@
 
 新证据根：docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/。复用第8代run_command.py和seal_evidence.py的副本，所有执行记录写新根。
 
-定向命令程序清单由冻结的test_paths.json保存（上述10个test模块）；构建scripts/production/build.sh；安装scripts/production/run.sh /usr/bin/python3 scripts/production/check_install.py；归档入口为第8代archived_fixture.py的本代副本 --installed --output NEW_JSON。只导入封存ArchivedTransport，不调用旧脚本main。所有预期按本计划与真实原始字段核对。
+定向命令程序清单由冻结的test_paths.json保存（上述9个test模块）；构建scripts/production/build.sh；安装scripts/production/run.sh /usr/bin/python3 scripts/production/check_install.py；归档入口为第8代archived_fixture.py的本代副本 --installed --output NEW_JSON。只导入封存ArchivedTransport，不调用旧脚本main。所有预期按本计划与真实原始字段核对。
