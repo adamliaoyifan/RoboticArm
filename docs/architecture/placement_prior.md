@@ -193,6 +193,35 @@ service interval additionally includes native scene-object initialization before
 the checker's clock; record any difference explicitly. Existing query and whole
 preparation budgets remain unchanged.
 
+Native private joint connections validate the exact bounded start/goal, then
+try one dense straight joint segment before OMPL. Every proposed row checks the
+same full-arm/payload scene, path constraints and joint bounds at the configured
+step (at most .01rad); preserve raw winding and exact endpoints. An interior
+collision/constraint miss discards only that direct proposal and allows OMPL
+with the original request's remaining steady-clock allowance and state cap.
+A failed endpoint remains a refusal. Deadline/cap exhaustion is incomplete,
+never unreachable; do not reset either counter for fallback or return a late
+path. There is no second RPC or extra search budget. Full operation certification
+and ordered aperture witnesses remain mandatory.
+
+The connector disables optional OMPL solution simplification and interpolation:
+it owns dense, deadline-aware output checking and returns geometric proposals,
+not optimized controller motion. The fallback loads one plugin context, accounts its construction time,
+and passes only the remaining request allowance to solve. Its explicit full-arm
+dense check covers bounds, constraints and collision for every returned segment;
+it replaces generatePlan's unbudgeted vertex postcheck. No request adapters or
+state repair are installed. Removing optional smoothing can increase path length and knots;
+measure those and final timed legs rather than claiming reduced execution time.
+Diagnostics keep setup, endpoint, direct, pipeline and output-check intervals,
+direct result/state count, context construction, solver interval and whether
+OMPL ran. Context construction and solver are subsets of the pipeline interval,
+not extra additive costs. Pipeline-reported planning time
+is a subset of pipeline wall time, not another additive cost. Inspect the actual
+request allowance and configured profile, not the port's default edge limit.
+Approximate box positions cannot key a connection cache: model, full scene,
+exact winding/endpoints and constraints all affect a geometric result. No new
+connection-result cache is introduced.
+
 ## Grasp and tool boundary
 
 Unscored rehearsal may enable `--capture-suction` to preserve exact evaluator

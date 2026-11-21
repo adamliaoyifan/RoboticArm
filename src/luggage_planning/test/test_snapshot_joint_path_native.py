@@ -204,7 +204,8 @@ def test_disconnected_constraint_regions_do_not_return_a_path_between_valid_endp
     # Both endpoints were accepted; bounded planning exhausted the disconnected
     # region. This is not an unreachability proof for arbitrary task constraints.
     assert response.reason in ('NO_CONNECTION','DEADLINE')
-    assert response.checked_states==2
+    assert response.checked_states>=2
+    assert json.loads(response.diagnostics_json)["direct_result"] == "PATH_CONSTRAINT"
 
 
 def test_start_collision_refuses_then_fresh_private_scene_still_plans(backend):
@@ -344,3 +345,51 @@ def test_production_python_port_consumes_native_connection(backend):
         thread.join(timeout=2.)
         backend.node.destroy_client(port.client)
     assert not thread.is_alive()
+
+
+def test_blocked_direct_segment_preserves_ompl_detour_and_dense_checks(backend):
+    """A midpoint collision rejects one proposal, not the endpoint pair."""
+    import math
+    from geometry_msgs.msg import Pose
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from shape_msgs.msg import SolidPrimitive
+    from rclpy.serialization import deserialize_message
+    req = backend.request()
+    req.start_joints = [-.4]+[0.]*5
+    req.goal_joints = [.4]+[0.]*5
+    req.budget_s = 5.
+    scene = deserialize_message(bytes(req.scene_cdr), PlanningScene)
+    obstacle = CollisionObject(id="direct-midpoint", operation=CollisionObject.ADD)
+    obstacle.header.frame_id = "world"
+    obstacle.primitives = [SolidPrimitive(type=SolidPrimitive.BOX, dimensions=[.04]*3)]
+    pose = Pose(); pose.position.x=1.2; pose.orientation.w=1.
+    obstacle.primitive_poses = [pose]
+    scene.world.collision_objects.append(obstacle)
+    backend.set_scene(req, scene)
+    response = backend.call(req)
+    assert response.success and response.complete, response.reason
+    detail = json.loads(response.diagnostics_json)
+    assert detail['direct_result']=='STATE_COLLISION' and detail['planner_invoked']
+    assert detail['direct_checked_states']>2 and detail['output_check_s']>0
+    rows = [tuple(p.positions) for p in response.geometric_path.points]
+    assert rows[0]==tuple(req.start_joints) and rows[-1]==tuple(req.goal_joints)
+    for q in rows:
+        x=y=angle=0.
+        for value in q:
+            x+=.2*math.cos(angle); y+=.2*math.sin(angle); angle+=value
+        # Independent analytic sphere/box separation for this planar fixture.
+        distance=math.hypot(max(0.,abs(x-1.2)-.02), max(0.,abs(y)-.02))
+        assert distance>=.03-1e-9
+    assert all(max(abs(a-b) for a,b in zip(left,right))<=.01+1e-10
+               for left,right in zip(rows,rows[1:]))
+
+
+def test_direct_path_diagnostics_prove_no_general_planner_work(backend):
+    response=backend.call(backend.request())
+    assert response.success and response.complete
+    detail=json.loads(response.diagnostics_json)
+    assert detail['direct_result']=='VALID' and not detail['planner_invoked']
+    assert detail['direct_checked_states']==len(response.geometric_path.points)
+    assert detail['pipeline_s']==0. and detail['direct_check_s']>0
+    assert sum(detail[k] for k in ('initialization_s','endpoint_check_s',
+        'direct_check_s','pipeline_s','output_check_s'))<=response.elapsed_s+1e-5
