@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: ADMISSION-ROOT-REPAIR
 - base_revision: 7238b245359c0e11aed372c52fc7b7a0f9449676
 - started_at: 2026-11-22T02:51:25+08:00
-- completed_at: n/a
+- completed_at: 2026-11-22T02:59:11+08:00
 
 ## Summary
 
@@ -29,7 +29,7 @@ Diagnostic-only broad-phase qualification, manufacturer-bound LiDAR angular supp
 
 ## Result
 
-Finite coupled comparison complete, with declared order deviation. A sole floor-count default would ignore large upper-volume losses. The current startup code already captures a full observed-only snapshot before the view, then discards it in begin_initialization; reuse of that real input is a concrete next investigation, not permission to alter occupancy. No claim of improved actual coverage, preparation or capacity.
+Finite coupled comparison complete at55e49e52f50173a6c4e8ffc69157fe55707ea113, with declared order deviation. A sole floor-count default would ignore large upper-volume losses. The current startup code already captures a full observed-only snapshot before the view, then discards it in begin_initialization; reuse of that real input is a concrete next investigation, not permission to alter occupancy. No claim of improved actual coverage, preparation or capacity.
 
 ## Pointers
 
