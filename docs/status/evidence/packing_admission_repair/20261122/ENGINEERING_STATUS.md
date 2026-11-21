@@ -30,7 +30,7 @@
 3. **独立新冻结验收**：先非计分接线/采集预演，再单箱完整周期、original3；实际测启动视点后的unknown/free/occupied变化与prepare/local/connection。g10 connection预算和g11直连的live验证仍悬置；旧original3 FAIL不改判。
 4. **混合箱序/容量**：前三箱闸通过后，执行箱型/大小/顺序变化的长序列。未来序列仅生成器/评测持有。达到预算、观测不足、执行故障、限定域无解或箱数上限分别记账；不能统称“满”。记录地图读、候选、IK、局部/连接/认证、carry/execute/return/观测阶段区间，不能叠加并发/嵌套时间冒充总周期。
 
-本轮没有运行Gazebo、运动动作或计分。当前未建立完整单箱/original3/容量收益；本八小时总目标仍保持active。对独立物理来源缺件只能报告未知，不能用仿真真值、近似图或正控替代实测。
+本轮没有运行Gazebo、运动动作或计分。当前未建立完整单箱/original3/容量收益；本八小时总目标于2026-11-22T04:18:47+08:00经连续同一缺件复核后标为blocked，工具状态已确认，非complete。已完成的独立工程与补证保留；对独立物理来源缺件只能报告未知，不能用仿真真值、近似图或正控替代实测。判定及解除条件见BLOCKED_AUDIT.md。
 
 ## 防止重复成本
 
@@ -49,4 +49,5 @@
 - `view_input_boundary/REPORT.md`、`summary.json`
 - `GOAL_REQUIREMENTS_AUDIT.md`、`GOAL_REQUIREMENTS_AUDIT.json`（当前源码/安装与原要求逐项核对，不是新实验）
 - `PHYSICAL_INPUT_INVENTORY.md`、`PHYSICAL_INPUT_INVENTORY.json`（已有外参、缺失原始目录和独立地板证据的有界盘点）
+- `BLOCKED_AUDIT.md`（当前goal状态及连续缺件复核；旧分代报告的active是其当时状态）
 - `.agents/skills/elfin-regression-closure/SKILL.md`
