@@ -1,0 +1,136 @@
+[
+  {
+    "case": "healthy",
+    "status": "captured",
+    "reads": [
+      {
+        "name": "get_snapshot",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0010_observer_get_snapshot_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0011_observer_get_snapshot_response.cdr",
+        "stage": "observer_get_snapshot"
+      },
+      {
+        "name": "read_surface",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0012_observer_read_surface_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0013_observer_read_surface_response.cdr",
+        "stage": "observer_read_surface"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0014_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0015_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0016_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0017_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0018_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0019_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0020_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0021_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0022_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0023_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0024_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0025_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0026_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0027_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0028_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0029_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0030_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0031_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      }
+    ],
+    "releases": [
+      "1:1"
+    ],
+    "elapsed_s": 0.16644381266087294
+  },
+  {
+    "case": "identity",
+    "status": "rejected",
+    "reason": "OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH",
+    "reads": [
+      {
+        "name": "get_snapshot",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0010_observer_get_snapshot_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0011_observer_get_snapshot_response.cdr",
+        "stage": "observer_get_snapshot"
+      },
+      {
+        "name": "read_surface",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0012_observer_read_surface_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0013_observer_read_surface_response.cdr",
+        "stage": "observer_read_surface"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0014_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0015_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      }
+    ],
+    "releases": [
+      "1:1"
+    ],
+    "elapsed_s": 0.008226269856095314
+  },
+  {
+    "case": "truncated",
+    "status": "rejected",
+    "reason": "OBSERVER_PAGE_PROGRESS_OR_COMPLETENESS",
+    "reads": [
+      {
+        "name": "get_snapshot",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0010_observer_get_snapshot_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0011_observer_get_snapshot_response.cdr",
+        "stage": "observer_get_snapshot"
+      },
+      {
+        "name": "read_surface",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0012_observer_read_surface_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0013_observer_read_surface_response.cdr",
+        "stage": "observer_read_surface"
+      },
+      {
+        "name": "read_cells",
+        "request": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0014_observer_read_cells_request.cdr",
+        "response": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0015_observer_read_cells_response.cdr",
+        "stage": "observer_read_cells"
+      }
+    ],
+    "releases": [
+      "1:1"
+    ],
+    "elapsed_s": 0.003539525903761387
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "name": "preview_replay01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/preview_map_followup/replay_preview_map.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:02:35.038758+00:00",
+  "elapsed_s": 0.4139729803428054,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 72892,
+  "streams": {
+    "commands/preview_replay01/stdout.log": "f8def7dc45e64674fb50d1bfa4be3455e48410747b7e4062636d80095b754a32",
+    "commands/preview_replay01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
