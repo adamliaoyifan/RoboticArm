@@ -1,0 +1,17 @@
+{
+  "name": "finalize_diagnosis01",
+  "argv": [
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/viewpoint_followup/finalize_diagnosis.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:35:24.454902+00:00",
+  "elapsed_s": 0.015385981649160385,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 21248,
+  "streams": {
+    "commands/finalize_diagnosis01/stdout.log": "c15423cd7db7c6c0466e3d2ad81449822fe5b99373f6d026dfd8fc0430409129",
+    "commands/finalize_diagnosis01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

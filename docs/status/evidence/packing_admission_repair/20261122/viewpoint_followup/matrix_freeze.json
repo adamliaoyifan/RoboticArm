@@ -1,0 +1,11 @@
+{
+  "schema": "camera_origin_matrix_freeze_v1",
+  "file": "camera_origins.json",
+  "sha256": "2282ce8d6a08089bb00f55c25b2708a4c88194d5dc99ac165ef2f10f62609e8a",
+  "native_candidate_order": [
+    "baseline",
+    "horizontal_minus",
+    "vertical_minus"
+  ],
+  "maximum_native_calls": 3
+}
