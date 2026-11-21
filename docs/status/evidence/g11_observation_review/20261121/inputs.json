@@ -1,0 +1,70 @@
+{
+  "revision": "597703f1ee9b1b09e87450b4e3820b11bf873441",
+  "files": {
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_5.db3": {
+      "sha256": "16afcf125dc8d69905a4f0ca2a390f7997b2ae49b3c66c5442f897204f6dc0a5",
+      "bytes": 32768
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_4.db3": {
+      "sha256": "ae73b8e8a0662a395c2728f53ec0d00b1f9acf4105a6fe58f4df64bcc5b3b404",
+      "bytes": 400289792
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_0.db3": {
+      "sha256": "d0e309b577d6d758d67077ce6b9a85671df4f43ba8e88e7443a282ea0b71c11c",
+      "bytes": 1021263872
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_3.db3": {
+      "sha256": "1d9aa86eba44c65216aacb4ad0ab11b871510100a83f9463f563ad57019414af",
+      "bytes": 2154201088
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_2.db3": {
+      "sha256": "59fd0cbc420accfc81df699ffcddb86980db918dcd0090157d742e38f76ba1df",
+      "bytes": 534061056
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_1.db3": {
+      "sha256": "2ce8773a02b512db8a8bd548aa52ff5e0544666c8670dbc313ac702e8e271abd",
+      "bytes": 691535872
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/DISCUSSION_SUMMARY.md": {
+      "sha256": "388d5e367d3b0216ad69621c2cfb5dc242c7ded26ff6cb70e7c41b9ed775b40f",
+      "bytes": 6671
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/REPORT.md": {
+      "sha256": "c5e3a63a1040f149c89974eea7d2c83fd235c81e62c374c5a7894e87926568f3",
+      "bytes": 4781
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/figure_g11_admission.py": {
+      "sha256": "deffd6ffbddc6e9bfc17841d833ab95ba9f4504748d076d08fedde00ca98d98d",
+      "bytes": 6982
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/g11_map_states.npy": {
+      "sha256": "fb2ef374ca32034376d799498daa8cc9d9b08901f4a942427e4c89ac2d44fe11",
+      "bytes": 549578
+    },
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/prepare/00121.cdr.gz": {
+      "sha256": "e9a40a809d5dc11e58bef0d30fd638d21f120e3d46bc5ac91b36c829708e4b7a",
+      "bytes": 312166
+    },
+    "src/uld_occ_observer/src/occupancy_grid.cpp": {
+      "sha256": "f3e202c21df8f95f4be8839926dd72875afcd9c0b2a6257231e9041b4bc39712",
+      "bytes": 12521
+    },
+    "src/uld_occ_observer/src/observer.cpp": {
+      "sha256": "cf25a11149f4d4002d99651d14157cca156c5918a62365ae117255c7e5893b71",
+      "bytes": 14822
+    },
+    "src/luggage_perception/src/observer_self_mask_node.cpp": {
+      "sha256": "1e54ccdb71044bc7a05ead54624317fb04a6b440b34d0b2cb5d6784085f51e5c",
+      "bytes": 13184
+    },
+    "src/luggage_perception/luggage_perception/observer_lidar.py": {
+      "sha256": "2cddbd4c3b37b6610bb41b217be3ddc89f40ded12c56214a779687a6ba846d77",
+      "bytes": 1383
+    },
+    "src/luggage_description/config/mid360_origin.xacro": {
+      "sha256": "4d1ace78a3e57bba603f37aa5a40c6477d4cb4e0145c242651b36a97a455b942",
+      "bytes": 2950
+    }
+  },
+  "scope": "read-only archived review, existing unrelated dirty state retained"
+}

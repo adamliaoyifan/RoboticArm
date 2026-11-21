@@ -27,3 +27,9 @@ G11 read-only acceptance: verify7525 frozen files/627 engineering artifacts,684 
 ## Open
 
 - G11 read-only acceptance: verify7525 frozen files/627 engineering artifacts,684 installed tests and286 install checks; rehearsal then coverage1 full cycle,only product+capture PASS permits fresh original3; no edits/rebuild/hash refresh/scored retry/mixed cases; retain22 archived deadlines,two unreproduced old successes and full-route uncertainty.
+
+## Reply -- reviews/codex -- 2026-11-21 17:23 -- codex/gpt-6
+
+Independent read-only audit preserves original G11 verdict/summary. Corrected branch census:352 unique bound admissions=320 outside_hull+32 volume_unknown;640/64 double-count. All352 include actual envelope rehydration inputs, so approximate nominal-box figures are not exact geometry witnesses. FirstActive resets every acquisition; free_keys is not a cross-frame novel-cell counter. Retained bags contain618 integrated optical receipts,608 zero and10 positive. Raw finite6250 includes robot hits;11520=6250+5270, not6250+353+5270. Nine raw ReadCells pages match display array;2404 all-active-free columns versus renderer1885 all-z-free.
+
+No-return→miss-update remains conditional on proven source beam/range/status and self/payload occlusion semantics; generic invalid XYZ cannot establish40m free space. Next qualification should replay original actual envelopes over the same snapshot and test unoffered legal centers before reducing margins or claiming physical capacity exhausted. Connection repair remains live not_evaluated; no new scored task or artifact/hash change is authorized by this reply. Full correction and machine audit: docs/status/evidence/g11_observation_review/20261121/REPORT.md and audit.json.

@@ -1,0 +1,50 @@
+{
+  "per_branch_admission_reasons": {
+    "release_envelope_outside_hull": 320,
+    "release_envelope_volume_unknown": 32
+  },
+  "candidate_accounting": {
+    "poses": 22,
+    "positions": 11,
+    "branches": 352,
+    "statuses": {
+      "admission_refused": 352
+    }
+  },
+  "receipt_statistics": {
+    "livox": {
+      "samples": 607,
+      "INTEGRATED": 483,
+      "free_positive": 483,
+      "free_keys_sum": 12253260,
+      "hit_keys_sum": 4943,
+      "changed_keys_sum": 388229,
+      "QUEUE_FULL": 124
+    },
+    "d555": {
+      "samples": 845,
+      "INTEGRATED": 618,
+      "free_zero": 608,
+      "free_keys_sum": 3267567,
+      "hit_keys_sum": 8195,
+      "changed_keys_sum": 1735291,
+      "QUEUE_FULL": 227,
+      "free_positive": 10
+    }
+  },
+  "one_raw_lidar_sample": [
+    {
+      "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_0.db3",
+      "recorded_ns": 15000000,
+      "acquisition_ns": 2000000,
+      "data_sha256": "effaaa91567077b91dc657a0627b572e90253627fa1bf3cd8386b2bbfc7cf5b8",
+      "frame": "livox_frame",
+      "width": 360,
+      "height": 32,
+      "points": 11520,
+      "finite": 6250,
+      "nonfinite": 5270,
+      "finite_zero": 0
+    }
+  ]
+}
