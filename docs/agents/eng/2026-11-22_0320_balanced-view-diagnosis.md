@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: ADMISSION-ROOT-REPAIR
 - base_revision: 23822df24c06e14bfdaa1f590e2b0822d5b16135
 - started_at: 2026-11-22T03:08:50+08:00
-- completed_at: n/a
+- completed_at: 2026-11-22T03:16:37+08:00
 
 ## Summary
 
@@ -29,7 +29,7 @@ Only balanced_view_followup evidence/programs and this role note. Actual integra
 
 ## Result
 
-Finite comparison complete. Retain current runtime until each sensor ray is qualified through the actual calibrated aperture and an explicit sensor-aware/available-input policy is defined. The adapter's declared own-mesh/two-box predictions omit portal occlusion; they must not be relabelled complete physical visibility. Independent floor metrology, actual observation/prepare/connection/full-cycle/capacity remain open.
+Finite comparison complete at3ec2fd7a86759abf137c7138cb5c5b976c8ea3d3. Retain current runtime until each sensor ray is qualified through the actual calibrated aperture and an explicit sensor-aware/available-input policy is defined. The adapter's declared own-mesh/two-box predictions omit portal occlusion; they must not be relabelled complete physical visibility. Independent floor metrology, actual observation/prepare/connection/full-cycle/capacity remain open.
 
 ## Pointers
 
