@@ -1,0 +1,7 @@
+{
+  "calls": 43,
+  "base_scene_endpoint_unique": 43,
+  "complete_typed_request_unique": 43,
+  "exact_duplicate_count": 0,
+  "constraint_key": "all typed ROS fields as canonical JSON, not CDR padding"
+}

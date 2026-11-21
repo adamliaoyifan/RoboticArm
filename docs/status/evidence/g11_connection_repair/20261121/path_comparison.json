@@ -1,0 +1,215 @@
+{
+  "paths": [
+    {
+      "index": 0,
+      "new_points": 55,
+      "new_joint_length_rad": 0.6711879320696207,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 1,
+      "new_points": 308,
+      "new_joint_length_rad": 3.1500428540472565,
+      "old_points": 444,
+      "old_joint_length_rad": 3.1500428540472587
+    },
+    {
+      "index": 2,
+      "new_points": 1266,
+      "new_joint_length_rad": 16.989612172909528,
+      "old_points": 483,
+      "old_joint_length_rad": 2.4867020675058265
+    },
+    {
+      "index": 3,
+      "new_points": 322,
+      "new_joint_length_rad": 3.9477316805618385,
+      "old_points": 591,
+      "old_joint_length_rad": 2.7211733073765387
+    },
+    {
+      "index": 4,
+      "new_points": 1121,
+      "new_joint_length_rad": 14.787204221043416,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 5,
+      "new_points": 758,
+      "new_joint_length_rad": 12.009844813578926,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 7,
+      "new_points": 158,
+      "new_joint_length_rad": 2.4324318563566196,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 8,
+      "new_points": 158,
+      "new_joint_length_rad": 2.4324318563565495,
+      "old_points": 479,
+      "old_joint_length_rad": 2.4324318563565495
+    },
+    {
+      "index": 9,
+      "new_points": 78,
+      "new_joint_length_rad": 1.1045724205526521,
+      "old_points": 189,
+      "old_joint_length_rad": 1.1045724205526513
+    },
+    {
+      "index": 10,
+      "new_points": 23,
+      "new_joint_length_rad": 0.3579217627155066,
+      "old_points": 78,
+      "old_joint_length_rad": 0.3579217627155067
+    },
+    {
+      "index": 12,
+      "new_points": 775,
+      "new_joint_length_rad": 10.841425601615958,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 13,
+      "new_points": 894,
+      "new_joint_length_rad": 10.64199086731625,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 16,
+      "new_points": 158,
+      "new_joint_length_rad": 2.432431856356551,
+      "old_points": 479,
+      "old_joint_length_rad": 2.4324318563565486
+    },
+    {
+      "index": 17,
+      "new_points": 78,
+      "new_joint_length_rad": 1.1045724205505825,
+      "old_points": 189,
+      "old_joint_length_rad": 1.1045724205505831
+    },
+    {
+      "index": 18,
+      "new_points": 23,
+      "new_joint_length_rad": 0.3579217627184997,
+      "old_points": 78,
+      "old_joint_length_rad": 0.35792176271849974
+    },
+    {
+      "index": 21,
+      "new_points": 292,
+      "new_joint_length_rad": 2.947157265708669,
+      "old_points": 398,
+      "old_joint_length_rad": 2.9471572657086824
+    },
+    {
+      "index": 23,
+      "new_points": 780,
+      "new_joint_length_rad": 11.070645633737831,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 25,
+      "new_points": 205,
+      "new_joint_length_rad": 2.6477099645780466,
+      "old_points": 525,
+      "old_joint_length_rad": 2.647709964578049
+    },
+    {
+      "index": 26,
+      "new_points": 663,
+      "new_joint_length_rad": 6.831176832904277,
+      "old_points": 147,
+      "old_joint_length_rad": 0.6377917995046329
+    },
+    {
+      "index": 27,
+      "new_points": 38,
+      "new_joint_length_rad": 0.6758490886490744,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 28,
+      "new_points": 887,
+      "new_joint_length_rad": 11.837258558186443,
+      "old_points": 1240,
+      "old_joint_length_rad": 6.456724770438446
+    },
+    {
+      "index": 32,
+      "new_points": 55,
+      "new_joint_length_rad": 0.6720105377657657,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 33,
+      "new_points": 59,
+      "new_joint_length_rad": 0.7415581759714427,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 35,
+      "new_points": 35,
+      "new_joint_length_rad": 0.4208549141769166,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 36,
+      "new_points": 166,
+      "new_joint_length_rad": 1.8081239832821963,
+      "old_points": 304,
+      "old_joint_length_rad": 1.808123983282197
+    },
+    {
+      "index": 37,
+      "new_points": 158,
+      "new_joint_length_rad": 2.433387359084928,
+      "old_points": 479,
+      "old_joint_length_rad": 2.4333873590849304
+    },
+    {
+      "index": 38,
+      "new_points": 78,
+      "new_joint_length_rad": 1.1074658194446458,
+      "old_points": 189,
+      "old_joint_length_rad": 1.107465819444646
+    },
+    {
+      "index": 39,
+      "new_points": 23,
+      "new_joint_length_rad": 0.35806064333245896,
+      "old_points": 78,
+      "old_joint_length_rad": 0.35806064333245907
+    },
+    {
+      "index": 41,
+      "new_points": 803,
+      "new_joint_length_rad": 10.327318154463208,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    },
+    {
+      "index": 42,
+      "new_points": 1061,
+      "new_joint_length_rad": 12.848421931106301,
+      "old_points": 0,
+      "old_joint_length_rad": null
+    }
+  ],
+  "complete_archived_aperture_chains": []
+}
