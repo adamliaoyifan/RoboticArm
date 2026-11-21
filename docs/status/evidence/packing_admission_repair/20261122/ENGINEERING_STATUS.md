@@ -46,4 +46,5 @@
 - `balanced_view_followup/REPORT.md`
 - `view_intent_implementation/REPORT.md`、`summary.json`、`guarded_endpoint_reuse.json`
 - `view_input_boundary/REPORT.md`、`summary.json`
+- `GOAL_REQUIREMENTS_AUDIT.md`、`GOAL_REQUIREMENTS_AUDIT.json`（当前源码/安装与原要求逐项核对，不是新实验）
 - `.agents/skills/elfin-regression-closure/SKILL.md`
