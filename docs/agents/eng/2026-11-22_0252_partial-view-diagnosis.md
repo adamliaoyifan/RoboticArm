@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: ADMISSION-ROOT-REPAIR
 - base_revision: 833524a8404cb3c650b68f85f67f7730db7834f1
 - started_at: 2026-11-22T02:40:53+08:00
-- completed_at: n/a
+- completed_at: 2026-11-22T02:50:49+08:00
 
 ## Summary
 
@@ -29,7 +29,7 @@ Only the sibling partial_view_followup diagnostic bundle, exact programs, reques
 
 ## Result
 
-Finite diagnosis complete. No global optimality, actual sensor coverage, full-cycle acceptance or reliability claim. Next qualify the rigidly coupled LiDAR view before an evidence-supported runtime-selection plan. Independent floor-metrology inputs remain missing; occupied/unknown semantics unchanged.
+Finite diagnosis complete, pass at7238b245359c0e11aed372c52fc7b7a0f9449676. No global optimality, actual sensor coverage, full-cycle acceptance or reliability claim. Next qualify the rigidly coupled LiDAR view before an evidence-supported runtime-selection plan. Independent floor-metrology inputs remain missing; occupied/unknown semantics unchanged.
 
 ## Pointers
 
