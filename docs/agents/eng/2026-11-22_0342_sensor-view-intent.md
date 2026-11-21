@@ -4,7 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
+- parent: PACKING-SEARCH-20261119
+- subtask: ADMISSION-ROOT-REPAIR
+- base_revision: 3ec2fd7a86759abf137c7138cb5c5b976c8ea3d3
+- started_at: 2026-11-22T03:20:08+08:00
+- completed_at: 2026-11-22T03:51:11+08:00
 
 ## Summary
 
@@ -30,7 +35,7 @@ Follow plan f4cdb013d4bba0dbac43afd92f6c3a9f1740163d within the original eight-h
 
 ## Result
 
-Implementation commit4c09adb5 passes these scoped offline gates; evidence finalization is pending. Physical floor-source metrology, actual information gain, prepare/connection, full cycle, original3 and capacity remain open. Historical verdicts/resource deviations remain unchanged.
+Implementation commit4c09adb5 passes these scoped offline gates; the129-file evidence seal and all seven ancestor seals verify. Evidence commit9d384425 and lifecycle completion03:51:11 preserve the exact scoped result. Physical floor-source metrology, actual information gain, prepare/connection, full cycle, original3 and capacity remain open. Historical verdicts/resource deviations remain unchanged.
 
 ## Pointers
 
@@ -38,3 +43,5 @@ Implementation commit4c09adb5 passes these scoped offline gates; evidence finali
 - `docs/agents/discuss/2026-11-22_0320_view-intent-g8.md`
 - `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/portal_qualification.json`
 - `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/source_fixture.json`
+- `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/REPORT.md`
+- `docs/status/evidence/packing_admission_repair/20261122/ENGINEERING_STATUS.md`
