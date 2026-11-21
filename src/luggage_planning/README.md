@@ -180,6 +180,14 @@ prepare, and their unchanged storage cap counts compressed bytes.
 Prepare evidence stores lossless gzip CDR files; `boundaries.jsonl` records raw
 and stored sizes/hashes. Decompress before deserialization; the budget counts
 stored bytes and still refuses when full.
+Before general search, that same connector tries a dense straight joint segment
+on the full private scene. A blocked interior point discards that proposal and
+retains standard OMPL processing under the original remaining deadline/state
+cap; it does not prove the endpoints unreachable. Exact winding, full-arm and
+attached-payload checks, path constraints and later whole-chain certification
+remain mandatory. Phase diagnostics distinguish direct checking from pipeline
+wall time; the library's reported planning time is only a subset. This changes
+no edge allowance or candidate scheduling and adds no result cache.
 
 ## Selecting the route
 
