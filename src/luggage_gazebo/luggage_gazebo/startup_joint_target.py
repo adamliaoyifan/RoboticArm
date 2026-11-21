@@ -1,7 +1,8 @@
-"""Limit-aware winding for one startup camera IK solution.
+"""Model-bound seed refinement and winding for one native camera IK call.
 
-This changes winding, never the IK branch or execution authority. A nearby
-endpoint can still have no guarded route; MoveGroup remains the path gate.
+Refinement proposes a physical branch near the measured state; final winding
+changes only its coordinate representation. Neither grants execution authority.
+Native collision-aware IK and the guarded MoveGroup route remain mandatory.
 """
 import hashlib
 import math
@@ -9,7 +10,12 @@ from pathlib import Path
 
 import numpy as np
 
-from luggage_planning.motion.offline_ik import Urdf, JOINTS
+from luggage_planning.motion.offline_ik import Urdf, JOINTS, refine_to_pose
+
+
+# Numerical convergence checks for an IK hint, not physical safety margins.
+SEED_POSITION_TOLERANCE_M = 1e-6
+SEED_ROTATION_TOLERANCE_RAD = 1e-6
 
 
 def named_positions(state, joint_names):
@@ -38,13 +44,11 @@ class StartupViewJointModel:
         return cls((folder / 'robot.urdf').read_text(),
                    (folder / 'robot.srdf').read_text(), expected_sha256)
 
-    def select(self, joint_names, seed_state, solution_state):
+    def _bounded_limits(self, joint_names, *states):
         if list(joint_names) != JOINTS:
             raise ValueError('INITIAL_OBSERVATION_CANONICAL_JOINTS_REQUIRED')
-        seed = named_positions(seed_state, joint_names)
-        original = named_positions(solution_state, joint_names)
-        selected, turns = [], []
-        for name, start, target in zip(joint_names, seed, original):
+        limits = []
+        for index, name in enumerate(joint_names):
             joint = self.robot.joints[name]
             limit = self.robot.root.find(f"joint[@name='{name}']/limit")
             if (joint['type'] != 'revolute' or limit is None
@@ -52,8 +56,60 @@ class StartupViewJointModel:
                 raise ValueError('INITIAL_OBSERVATION_BOUNDED_REVOLUTE_REQUIRED:' + name)
             lower, upper = joint['lower'], joint['upper']
             if (not all(math.isfinite(value) for value in (lower, upper)) or lower >= upper
-                    or not lower <= start <= upper or not lower <= target <= upper):
+                    or any(not lower <= state[index] <= upper for state in states)):
                 raise ValueError('INITIAL_OBSERVATION_JOINT_BOUNDS:' + name)
+            limits.append((lower, upper))
+        return limits
+
+    def refine_seed(self, joint_names, measured_state, position_world, quaternion_xyzw):
+        """One bounded deterministic refinement, used only as a native IK hint.
+
+        A distant native IK branch can put the robot in its own camera view.
+        Starting from the actual state retains a nearby physical branch when
+        this solver converges. This does not promise visibility or a safe route.
+        Ordinary nonconvergence retains the original seed; a corrupted claimed
+        solution refuses instead of silently becoming a motion target.
+        """
+        from scipy.spatial.transform import Rotation
+
+        measured = named_positions(measured_state, joint_names)
+        limits = self._bounded_limits(joint_names, measured)
+        position = np.asarray(position_world, dtype=float)
+        quaternion = np.asarray(quaternion_xyzw, dtype=float)
+        if (self.robot.root_link != 'world' or position.shape != (3,)
+                or quaternion.shape != (4,) or not np.all(np.isfinite(position))
+                or not np.all(np.isfinite(quaternion)) or np.linalg.norm(quaternion) == 0):
+            raise ValueError('INITIAL_OBSERVATION_IK_SEED_TARGET_INVALID')
+        refined, solver = refine_to_pose(
+            self.robot, self.camera_path, position, quaternion, measured,
+            pos_tol=SEED_POSITION_TOLERANCE_M, rot_tol=SEED_ROTATION_TOLERANCE_RAD)
+        detail = dict(model_sha256=self.model_sha256, joint_names=list(joint_names),
+                      measured_seed=list(measured), target_position_world=position.tolist(),
+                      target_quaternion_xyzw=quaternion.tolist(), solver=solver,
+                      status='not_converged', refined_seed=None, motion_authority=False)
+        if refined is None:
+            return None, detail
+        values = np.asarray(refined, dtype=float)
+        if (values.shape != (6,) or not np.all(np.isfinite(values))
+                or any(not lower <= value <= upper for value, (lower, upper) in zip(values, limits))):
+            raise ValueError('INITIAL_OBSERVATION_IK_SEED_SOLUTION_INVALID')
+        actual = self.robot.tcp(values, self.camera_path)
+        position_error = float(np.linalg.norm(actual[:3, 3] - position))
+        rotation_error = float((Rotation.from_matrix(actual[:3, :3]).inv()
+                                * Rotation.from_quat(quaternion)).magnitude())
+        if (not solver.get('ok') or position_error > SEED_POSITION_TOLERANCE_M
+                or rotation_error > SEED_ROTATION_TOLERANCE_RAD):
+            raise ValueError('INITIAL_OBSERVATION_IK_SEED_FK_MISMATCH')
+        detail.update(status='refined', refined_seed=values.tolist(),
+                      fk_position_residual_m=position_error, fk_rotation_residual_rad=rotation_error)
+        return tuple(float(value) for value in values), detail
+
+    def select(self, joint_names, seed_state, solution_state):
+        seed = named_positions(seed_state, joint_names)
+        original = named_positions(solution_state, joint_names)
+        limits = self._bounded_limits(joint_names, seed, original)
+        selected, turns = [], []
+        for start, target, (lower, upper) in zip(seed, original, limits):
             first = math.ceil((lower - target) / math.tau)
             last = math.floor((upper - target) / math.tau)
             nearest = max(first, min(last, round((start - target) / math.tau)))

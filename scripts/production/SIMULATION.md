@@ -289,12 +289,23 @@ For measured-coverage qualification, the installed diagnostic driver supports
 `--map-initialization observed-only` (observer backend only). With no explicit
 view input it first attempts `uld_aperture_aim`, then returns to pickup
 perception. This camera target uses the active opening geometry and actual
-CameraInfo to look into the aperture; collision-aware IK supplies joint intent.
-The driver selects a nearby equivalent winding within the expanded launch
+CameraInfo to look into the aperture. The driver first performs one deterministic
+IK seed refinement from the captured measured joint state using its expanded
+launch robot model. A converged, independently FK-checked result is only a hint
+for the existing single collision-aware native IK call; nonconvergence retains
+the original seed and is recorded explicitly. Both stages share the existing
+ten-second IK allowance. The native result still supplies the joint intent.
+The driver selects a nearby equivalent winding relative to the original
+measured state within the expanded launch
 robot's actual bounded-joint limits, bound to the launch model identity. It
-records the raw and selected targets, winding turns and FK residual; this is
-endpoint selection, not a route or reliability claim. It adds no IK calls,
+records the measured/refined seed, native result, selected target, winding turns,
+FK residuals and stage durations; this is endpoint selection, not a route,
+visibility or reliability claim. It adds no native IK calls,
 views, action retries or planning time. MoveIt still admits the full guarded route.
+Fitting the opening into the image does not prove unobstructed depth rays:
+the arm or environmental foreground can block the camera. Equivalent winding
+cannot change that physical occlusion. Only actual observations update the map;
+neither seed refinement nor predicted visibility authorizes unknown as free.
 Explicit diagnostic views override that intent (at most
 three distinct views). Each startup view carries a request-local collision box
 enclosing the entire unknown ULD interior in the active world frame. MoveIt

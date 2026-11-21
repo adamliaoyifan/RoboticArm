@@ -244,3 +244,17 @@ suppressing a hit leaves unknown rather than authorizing free. Compare both
 unknown and occupied blockers where a first-failure label can hide coexistence.
 The bounded diagnosis, cache parity and remaining physical-source limits are in
 `docs/status/evidence/packing_admission_repair/20261122/engineering/REPORT.md`.
+
+For observed-only qualification, distinguish an integrated acquisition from a
+useful ray through the owner's domain. Join epoch, geometry/config identity,
+observed revision AND acquisition cutoff; a map revision may stay unchanged
+while later observations continue. Compare valid finite prefixes with the
+actual failing enclosure before blaming filtering or adding dwell. An endpoint
+before an unknown cell is evidence of foreground occlusion, never permission
+to clear behind it. FOV containment and limit-legal winding do not establish
+visibility; q+2pi changes coordinates, not the physical robot branch. Compare
+alternative physical IK branches with the same camera target, actual robot
+model and guarded full-arm route, preserving one native call/action budget.
+Own-robot predicted visibility is not measured environmental clearance. The
+qualified static controls and explicit residual limits are preserved under
+`docs/status/evidence/packing_admission_repair/20261122/observation_followup/`.

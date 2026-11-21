@@ -121,29 +121,56 @@ def aperture_camera_pose(launch, intrinsics):
 
 
 def aperture_joint_values(host, joint_names):
-    """One IK call, then a nearby limit-legal winding, still requiring a route."""
+    """Refine a measured-state hint, make one native IK call, then gate a route."""
     from moveit_msgs.srv import GetPositionIK
     model = StartupViewJointModel.load(host.args.run_dir, host.launch['model_sha256'])
-    seed = copy.deepcopy(host.joint)
+    measured_seed = copy.deepcopy(host.joint)
     intrinsics = copy.deepcopy(host.images['info'])
-    named_positions(seed, joint_names)
+    named_positions(measured_seed, joint_names)
     host.record('startup_view_camera_info',intrinsics)
     request=GetPositionIK.Request()
     request.ik_request.group_name='elfin_arm'
     request.ik_request.ik_link_name='camera_depth_optical_frame'
     request.ik_request.pose_stamped=aperture_camera_pose(host.launch,intrinsics)
-    request.ik_request.robot_state.joint_state=seed
+    request.ik_request.robot_state.joint_state=copy.deepcopy(measured_seed)
     request.ik_request.avoid_collisions=True
-    # Same existing ten-second observation-planning/RPC allowance; no retry or
-    # new per-box search budget. This result still needs full-route admission.
-    request.ik_request.timeout.sec=10
+    target = request.ik_request.pose_stamped
+    if target.header.frame_id != 'world':
+        raise ValueError('INITIAL_OBSERVATION_IK_TARGET_FRAME_INVALID')
+    # Refine from the actual state before the sole native IK call. A winding
+    # adjustment after IK cannot change physical self-occlusion. This hint
+    # remains subject to native collision checks and the guarded full route.
+    budget_s = 10.
+    refinement_began = time.monotonic()
+    refined, refinement = model.refine_seed(
+        joint_names, measured_seed,
+        (target.pose.position.x, target.pose.position.y, target.pose.position.z),
+        (target.pose.orientation.x, target.pose.orientation.y,
+         target.pose.orientation.z, target.pose.orientation.w))
+    refinement['elapsed_s'] = time.monotonic() - refinement_began
+    if refined is not None:
+        hint = dict(zip(joint_names, refined))
+        state = request.ik_request.robot_state.joint_state
+        state.position = [hint.get(name, value) for name, value in zip(state.name, state.position)]
+    remaining_s = budget_s - (time.monotonic() - refinement_began)
+    refinement['native_ik_budget_s'] = max(0., remaining_s)
+    host.record('startup_view_seed_refinement.json', json.dumps(refinement).encode())
+    if remaining_s <= 0:
+        raise RuntimeError('INITIAL_OBSERVATION_IK_BUDGET_EXHAUSTED')
+    # Share the existing allowance; do not grant another ten seconds after
+    # local refinement or introduce a native IK retry.
+    seconds, nanoseconds = divmod(max(1, int(remaining_s * 1_000_000_000)), 1_000_000_000)
+    request.ik_request.timeout.sec = seconds
+    request.ik_request.timeout.nanosec = nanoseconds
     began = time.monotonic()
     solution=host.call(host.view_ik,request,'startup_view_ik')
     ik_elapsed = time.monotonic() - began
     if solution.error_code.val!=1:
         raise RuntimeError('INITIAL_OBSERVATION_IK_REFUSED:'+str(solution.error_code.val))
     began = time.monotonic()
-    selected, detail = model.select(joint_names, seed, solution.solution.joint_state)
+    selected, detail = model.select(joint_names, measured_seed, solution.solution.joint_state)
+    detail['seed_refinement_status'] = refinement['status']
+    detail['seed_refinement_elapsed_s'] = refinement['elapsed_s']
     detail['ik_elapsed_s'] = ik_elapsed
     detail['selection_elapsed_s'] = time.monotonic() - began
     host.record('startup_view_joint_selection.json', json.dumps(detail).encode())
