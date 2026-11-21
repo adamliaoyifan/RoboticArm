@@ -1,6 +1,6 @@
 # 2026-11-22 -- 2026-11-22 -- Aperture origin and static foreground diagnosis
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -32,3 +32,12 @@ Generation3 continues the same user objective after the passing generation2 seed
 - claimed_generation: 3
 - claimed_plan_revision: a43834c3e2aa858fd59b2efba7770221d3974d05
 - claimed_dependencies: none
+## Result -- eng/codex -- 2026-11-22 02:39 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-22T02:39:56+08:00
+- revision: 833524a8404cb3c650b68f85f67f7730db7834f1
+- tests: Five frozen intents completed; three converged, two not converged; no improvement witness; zero native requests or actions.
+- summary: Generation3 finite diagnosis complete only; whole user goal remains active. No whole-opening alternative improved predicted sparse-floor visibility; partial framing requires its own bounded follow-up.
+- evidence: docs/status/evidence/packing_admission_repair/20261122/viewpoint_followup/REPORT.md
+

@@ -4,12 +4,12 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 - parent: PACKING-SEARCH-20261119
 - subtask: ADMISSION-ROOT-REPAIR
 - base_revision: fbec90acf4a96d70df29cbe946a9b30e6558ce77
 - started_at: 2026-11-22T02:28:31+08:00
-- completed_at: n/a
+- completed_at: 2026-11-22T02:39:56+08:00
 
 ## Summary
 
@@ -29,7 +29,7 @@ Only diagnostic code/evidence and this note. The five-cell result and ranking ar
 
 ## Result
 
-Diagnostic matrix completed; no improved intent found in these five samples. This is not continuous-space completeness, physical impossibility, observed map gain or product acceptance. See the frozen result and report before changing the candidate domain.
+Diagnostic matrix completed, pass at833524a8404cb3c650b68f85f67f7730db7834f1; no improved intent found in these five samples. This is not continuous-space completeness, physical impossibility, observed map gain or product acceptance. See the frozen result and report before changing the candidate domain.
 
 ## Pointers
 
