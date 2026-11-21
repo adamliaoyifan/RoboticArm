@@ -273,3 +273,10 @@ Predicted own/public occlusion remains a ranking model with stated omissions,
 never observed free space or actual information gain. Controls and the archived
 selector fixture: `src/luggage_gazebo/test/test_startup_view_{intent,inputs}.py`
 and `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/`.
+
+Optional-model fallback must distinguish valid unsupported inputs from corrupt
+ones. Check finite calibration before raising an exception the selector catches
+as compatibility: nonfinite distortion previously reached native IK and motion.
+Exercise refusal at the driver boundary with zero downstream requests, alongside
+a finite unsupported control that retains the existing guarded baseline. See
+`docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/`.

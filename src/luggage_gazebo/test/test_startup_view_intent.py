@@ -147,3 +147,59 @@ def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, mo
         # Existing observation executor submits one planning attempt per action;
         # its explicit INVALID_MOTION_PLAN handling is independently tested.
         assert goals[0].request.num_planning_attempts == 1
+
+
+def camera_boundary_host(tmp_path, monkeypatch, distortion):
+    from moveit_msgs.msg import PlanningScene
+    from luggage_gazebo.startup_joint_target import StartupViewJointModel
+    from test_startup_joint_target import goal_host, SEED
+    from test_startup_view_inputs import input_fixture
+
+    model_dir, input_dir = tmp_path/'model', tmp_path/'inputs'
+    model_dir.mkdir()
+    input_dir.mkdir()
+    module, host, goals, records, requests, _ = goal_host(model_dir, SEED)
+    launch, context, _, _, info = input_fixture(input_dir)
+    host.launch.update({key: value for key, value in launch.items() if key != 'resolved'})
+    host.launch['resolved'].update(launch['resolved'])
+    host.launch['observer_inputs'] = dict(integrated_sensors=['rgbd', 'lidar'])
+    host.args.map_initialization = 'observed-only'
+    host.images['info'] = info
+    info.d = distortion
+    host.read_scene = lambda _: NS(scene=PlanningScene())
+    monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+    # Isolate input admission from numeric IK convergence. Native request and
+    # guarded action still pass through the actual driver boundary below.
+    monkeypatch.setattr(StartupViewJointModel, 'refine_seed', lambda *args:
+        (None, dict(status='not_converged', elapsed_s=0.)))
+    return module, host, goals, records, requests, context
+
+
+@pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
+def test_malformed_camera_cannot_reach_native_ik_or_motion(tmp_path, monkeypatch, value):
+    from test_startup_observation import APERTURE_VIEW
+
+    module, host, goals, _, requests, context = camera_boundary_host(tmp_path, monkeypatch, [value])
+    error = None
+    try:
+        module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+            protect_unknown_interior=True, initialization=context)
+    except ValueError as exc:
+        error = exc
+    print(json.dumps(dict(distortion=str(value), ik_requests=len(requests),
+        actions=len(goals), error=str(error))))
+    assert not requests and not goals
+    assert error is not None and str(error) == 'STARTUP_VIEW_INVALID_INTRINSICS'
+
+
+def test_finite_unsupported_distortion_keeps_one_guarded_baseline_motion(tmp_path, monkeypatch):
+    from test_startup_observation import APERTURE_VIEW
+
+    module, host, goals, records, requests, context = camera_boundary_host(tmp_path, monkeypatch, [.01])
+    module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+        protect_unknown_interior=True, initialization=context)
+    assert len(requests) == len(goals) == 1
+    assert goals[0].planning_options.planning_scene_diff.world.collision_objects
+    detail = json.loads(records['startup_view_intent.json'])
+    assert detail['selected'] == 'baseline'
+    assert detail['baseline_reason'] == 'non_pinhole_optical_model'

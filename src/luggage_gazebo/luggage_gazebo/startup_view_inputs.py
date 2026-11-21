@@ -124,11 +124,15 @@ class StartupViewInputs:
         self.targets = rotation.apply(centers)+xyz
         self.intrinsics = intrinsics
         k = np.asarray(intrinsics.k)
+        distortion = np.asarray(intrinsics.d)
         if (k.shape != (9,) or not np.all(np.isfinite(k)) or k[0] <= 0 or k[4] <= 0
+                or not np.all(np.isfinite(distortion))
                 or intrinsics.width <= 1 or intrinsics.height <= 1
                 or intrinsics.header.frame_id != 'camera_depth_optical_frame'):
             raise ValueError('STARTUP_VIEW_INVALID_INTRINSICS')
-        if np.any(np.asarray(intrinsics.d) != 0) or np.any(k[[1,3,6,7]] != 0) or k[8] != 1:
+        # Finite distortion is unsupported by this optional prediction. Broken
+        # calibration is a refusal, never a compatibility fallback into motion.
+        if np.any(distortion != 0) or np.any(k[[1,3,6,7]] != 0) or k[8] != 1:
             raise UnsupportedPrediction('non_pinhole_optical_model')
         observer_path = Path(launch['map_owner']['config_file'])
         observer = yaml.safe_load(observer_path.read_bytes())

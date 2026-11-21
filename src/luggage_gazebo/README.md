@@ -121,6 +121,9 @@ write free cells, add motion or establish observed coverage. See
 [`SIMULATION.md`](../../scripts/production/SIMULATION.md) for limits and failure
 semantics. Prediction geometry and source binding live in `startup_visibility.py`
 and `startup_view_inputs.py`; policy lives in `startup_view_intent.py`.
+Finite nonzero optical distortion keeps the baseline because this optional
+prediction assumes a pinhole camera. Nonfinite intrinsics or distortion are
+corrupt inputs and refuse before native IK or motion, rather than falling back.
 
 For source-change diagnosis, `joint_operation_sim_driver.py --failure-hold-s 25`
 retains ten seconds of mapper input clouds, TF, joints and O receipts, then records

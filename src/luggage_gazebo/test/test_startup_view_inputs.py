@@ -17,7 +17,7 @@ from luggage_description.scene_tf_config_utils import (
     load_scene_tf_config, container_inner_geometry_descriptor)
 from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot
 from luggage_gazebo.operation_initialization import InitializationContext
-from luggage_gazebo.startup_view_inputs import StartupViewInputs
+from luggage_gazebo.startup_view_inputs import StartupViewInputs, UnsupportedPrediction
 from test_joint_operation_observer import columns_for, identity
 from test_startup_observation import camera_info
 
@@ -124,3 +124,20 @@ def test_camera_frame_must_match_the_model_optical_frame(tmp_path):
     info.header.frame_id = 'other_camera'
     with pytest.raises(ValueError,match='INVALID_INTRINSICS'):
         StartupViewInputs(launch,context,scene,model,info,lambda:None)
+
+
+@pytest.mark.parametrize('value', [float('nan'), float('inf'), -float('inf')])
+def test_nonfinite_distortion_is_corruption_not_an_optional_model(tmp_path, value):
+    launch, context, scene, model, info = input_fixture(tmp_path)
+    info.d = [value]
+    with pytest.raises(ValueError, match='STARTUP_VIEW_INVALID_INTRINSICS') as caught:
+        StartupViewInputs(launch, context, scene, model, info, lambda: None)
+    assert not isinstance(caught.value, UnsupportedPrediction)
+
+
+@pytest.mark.parametrize('distortion', [[], [0.] * 5])
+def test_empty_and_zero_distortion_keep_the_pinhole_prediction(tmp_path, distortion):
+    launch, context, scene, model, info = input_fixture(tmp_path)
+    info.d = distortion
+    inputs = StartupViewInputs(launch, context, scene, model, info, lambda: None)
+    assert inputs.record['prediction_only'] is True
