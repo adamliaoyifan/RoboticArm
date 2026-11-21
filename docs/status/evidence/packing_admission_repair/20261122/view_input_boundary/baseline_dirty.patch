@@ -1,0 +1,758 @@
+diff --git a/.cursor/rules/sim-lifecycle.mdc b/.cursor/rules/sim-lifecycle.mdc
+index 69b52262..e24b9cc4 100644
+--- a/.cursor/rules/sim-lifecycle.mdc
++++ b/.cursor/rules/sim-lifecycle.mdc
+@@ -103,7 +103,8 @@ startup as its own deterministic subsystem with its own loop.
+  the plugin's own retry line. The launch aborts this as
+  `startup_failed: plugin_urdf_not_received` within
+  `startup_watchdog_sec`; relaunch, and do not rebuild the ordering again.
+- Evidence: `docs/status/evidence/platform_free_height/2026-09-16_startup_rehearsal/`.
++ The 2026-09-16 PF-R7 startup-rehearsal dump that first measured this
++ signature has been removed.
+ - Pre-scoring startup attempts are bounded by wall clock, not by a fixed
+  restart count, provided zero cases were attempted, hashes are unchanged, T2
+  for the failed startup is complete, and residuals are zero. After the first
+diff --git a/.gitignore b/.gitignore
+index fa8211f7..592c32e6 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -62,3 +62,4 @@ SDK_sample/CppLinux_SDK/bin/
+ build-fresh-pd/
+ install-fresh-pd/
+ pydeps-frozen/
++.gstack/
+diff --git a/AGENTS.md b/AGENTS.md
+index 68e3446e..be3127ac 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -162,11 +162,13 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
+ | planner `_placed_aabbs` INPUT (v1 wire) | elfin_base_link poses | converts via frozen scene | — |
+ | v1 `surface_map_2d` (topic / bridge / view) | container, floor-relative (height arrays) | z=0 at inner floor | [0, 1.48] |
+ | v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.01] |
++| upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+ | G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.01] |
+ | joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.01] / size 1.48 |
+ | startup dual-sensor view lattice | container ABSOLUTE cell centres -> WORLD visibility | volume origin Z=floor; centre=origin+(iz+0.5)*resolution; dimensions are counts, not coordinates | active floor .. ceiling; source-bound scene transform |
+ | oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.01] |
+ | oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.48] |
++| complete-operation runtime target observation | container, ABSOLUTE | observed surface and nominal target top; dimensions remain size | floor .. ceiling |
+ | K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.48 + `ceiling_z_container`=2.01 | both |
+ | planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
+ | standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |
+diff --git a/docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md b/docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md
+index f02f4708..2266823c 100644
+--- a/docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md
++++ b/docs/agents/discuss/2026-11-15_0630_policy-atlas-sensors-o-depth-g4.md
+@@ -52,3 +52,7 @@ NO_PLACE_LOCAL_BRANCH remains un-attributed beyond recorded samples. Historical
+ J2 p04 contact experiment is not the root-cause finding for the user's new case.
+ Integration remains open; G frozen, O Livox-only/mixed paused. Existing component
+ and live evidence are distinct. Only owned documentation staged for this update.
++
++## Progress -- eng/codex -- 2026-11-16 11:26 -- codex/gpt-6
++
++User-authorized deep failure diagnosis, one sample per pose/contact. Frozen-input local results: 60 deep queries and three controls; 48 entry collision refusals, two no-callback entry IK failures, two departure IK failures without recorded collision, eight local successes. Original 24 failures all stop at place_entry; original controls all pass. Instrumentation adds phase counters/seed outcomes, no Policy or safety behavior changes. A flawed synthetic-request rehearsal is preserved and excluded; corrected requests retain original measured rotation, envelope and release height. Whole-chain validation is still not evaluated. Evidence: `docs/status/evidence/deep_placement/20261116/REPORT.md`; role note `docs/agents/eng/2026-11-16_1125_deep-placement-diagnosis.md`.
+diff --git a/docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md b/docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md
+index 4fbbb533..15988512 100644
+--- a/docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md
++++ b/docs/agents/discuss/2026-11-18_1201_post-refactor-acceptance-claude-g2.md
+@@ -71,3 +71,8 @@ scripts/agent_start.sh --thread 2026-11-18_1201_post-refactor-acceptance-claude-
+ - old_generation: 2
+ - replacement: 2026-11-18_1357_post-refactor-acceptance-claude-g3.md
+ - reason: User authorized generation 3 after verified prerequisite repair; preserve gen2 blocked Result and raw evidence; owner must acknowledge before new claim.
++## StopAck -- test/claude -- 2026-11-18 14:04 -- claude-code/glm-5.3
++
++- acknowledged_at: 2026-11-18T14:04:11+08:00
++- reason: Gen2 finished blocked; evidence preserved; accepting generation 3.
++
+diff --git a/docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md b/docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md
+index abfde271..fef648c4 100644
+--- a/docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md
++++ b/docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md
+@@ -1,6 +1,6 @@
+ # 2026-11-18 -- post-refactor-acceptance-claude-g3
+ 
+-- status: open
++- status: superseded
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -60,3 +60,28 @@ scripts/agent_start.sh --thread 2026-11-18_1357_post-refactor-acceptance-claude-
+ ## Open
+ 
+ - 执行 gen3 限定 O/RGB-D 验收；455父用例，墙钟预演，单次三箱计分；只记录指标/可疑错误，禁止修改受测实现。
++## Claim -- test/claude -- 2026-11-18 14:04 -- claude-code/glm-5.3
++
++- started_at: 2026-11-18T14:04:20+08:00
++- claimed_generation: 3
++- claimed_plan_revision: 4381bea480f4f1006379e0a1119157f9e35fabad
++- claimed_dependencies: FRAME-INVENTORY-REPAIR=1,ACCEPTANCE-PREREQUISITE-REPAIR=1
++
++## Result -- test/claude -- 2026-11-18 14:35 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-18T14:35:08+08:00
++- summary: gen3 blocked 收口：CP0-CP5 全绿（CP2 455/455、CP5 STARTUP_READY 35.2s 竞态未发生）；CP6 三箱 fail 1/3——箱1 全链 COMPLETE，箱2 EXECUTE:CARRY 死于 RIGID_PLUGIN_LOAD_UNCONFIRMED（因果 unknown 仅记录），箱3 unattempted；计分预算已耗无重试；scoped=fail 不写 PASS 标记；whole_project=incomplete（三债务保留）。保护集漂移=0。证据 attempt03/。
++
++## Superseded -- reviews/codex -- 2026-11-18 19:03 -- codex/gpt-6
++
++- transitioned_at: 2026-11-18T19:03:35+08:00
++- old_generation: 3
++- replacement: 2026-11-18_1903_post-refactor-acceptance-claude-g4.md
++- reason: GEN3 remains failed; fixed-version GEN4 is separately frozen after verified attachment repair.
++
++## StopAck -- test/claude -- 2026-11-18 19:30 -- claude-code/glm-5.3
++
++- acknowledged_at: 2026-11-18T19:30:52+08:00
++- reason: GEN3 finished failed; preserving evidence and accepting fixed-version GEN4.
++
+diff --git a/docs/agents/discuss/2026-11-18_1903_post-refactor-acceptance-claude-g4.md b/docs/agents/discuss/2026-11-18_1903_post-refactor-acceptance-claude-g4.md
+index c882d878..9cbbfc71 100644
+--- a/docs/agents/discuss/2026-11-18_1903_post-refactor-acceptance-claude-g4.md
++++ b/docs/agents/discuss/2026-11-18_1903_post-refactor-acceptance-claude-g4.md
+@@ -1,6 +1,6 @@
+ # 2026-11-18 -- Read-only O/RGB-D acceptance generation 4
+ 
+-- status: open
++- status: superseded
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -66,3 +66,66 @@ Before any claim, the unclaimed plan's source-count wording was corrected to
+ compare the canonical build04 source_after keyset (2191 selected package files).
+ The old 2633 count mixed inventory scopes. No tested product bytes changed;
+ plan_revision now pins 08ef348e. No independent copied numeric CP0 count gate.
++## Claim -- test/claude -- 2026-11-18 19:30 -- claude-code/glm-5.3
++
++- started_at: 2026-11-18T19:30:59+08:00
++- claimed_generation: 4
++- claimed_plan_revision: 08ef348e572af8a248896d13417384e59609590c
++- claimed_dependencies: FRAME-INVENTORY-REPAIR=1,ACCEPTANCE-PREREQUISITE-REPAIR=1,RIGID-ATTACHMENT-REPAIR=1
++
++
++## Result -- test/claude -- 2026-11-18 19:57 -- claude-code/glm-5.3
++
++Executed the frozen plan read-only at HEAD c4b72876 (base 9e8781fa + 9
++recorded docs-only paths); attempt01-03 untouched. Outcome: **blocked** —
++scoped_verdict FAIL_INCOMPLETE.
++
++CP0-CP5 all pass: 2191/2191 byte-equal to build04 canonical + DEPS
++14666/14666 + helper/61-so freeze; build exit0 + install 264/264 + 12/12
++retired IDL absent; frozen 515 parents collect+executed JUnit double-equal,
++0 fail/error/skip, 153 subtests; native observations reused with fresh
++all-equal identity proof (11 cases / 383 records / 46 pairs, new_runs=0);
++baseline 50/50 + migration 27 pending + call_routes 0 (hardware_pick exit1
++stays recorded debt, outside the selected composition); STARTUP_READY 1/1
++with zero scored work and zero residuals.
++
++CP6 (909.6s, one scored campaign, driver stage began → budget consumed, no
++retry): **driver THREE_BOX_PASS** — 3/3 boxes complete, 14/14 stages pass;
++the attachment repair held: exactly one injection_submit per box, native
++attach/detach all CONFIRMED (0.68–1.11s inside shared 12s/9s bounds),
++released identity == confirmed joint (49/68 + 105|130|155 child pairs);
++GEN3's RIGID_PLUGIN_LOAD_UNCONFIRMED did not recur. **Runner exit1
++INCOMPLETE**: box3's selected suction-input acquisition snapshot missed the
++color image in its 1s ring (`selected_acquisition_complete=false`) → audit
++SELECTED_ACQUISITION_INCOMPLETE + SELECTED_RAW_ACQUISITION_MISSING; on-disk
++case-002 identity matches the selected gen-6 acquisition but is not the
++inventory authority. Color-gap cause unknown from archive (no publisher-side
++trace); not congestion evidence.
++
++whole_project_verdict=incomplete (hardware executor + 27 pending migrations
++as standing debt). Evidence: docs/status/evidence/post_refactor_acceptance/
++20261118/attempt04/ (REPORT.md, summary/per_box/timing/issue_ledger,
++8554-file ARTIFACT_MANIFEST.sha256, 1.3GiB). Maintainer next: color ring gap
++root cause with publisher-side records; audit authority rule for captured-
++but-unjoinable cases; re-score needs a fresh world/generation.
++## Result -- test/claude -- 2026-11-18 20:08 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-18T20:08:54+08:00
++- summary: GEN4 read-only: CP0-CP5 pass; CP6 driver THREE_BOX_PASS 3/3 with attachment repair confirmed, runner INCOMPLETE from box3 color-image acquisition capture loss; scoped FAIL_INCOMPLETE, whole-project incomplete
++- evidence: docs/status/evidence/post_refactor_acceptance/20261118/attempt04
++
++## Superseded -- reviews/codex -- 2026-11-19 01:09 -- codex/gpt-6
++
++- transitioned_at: 2026-11-19T01:09:54+08:00
++- old_generation: 4
++- replacement: 2026-11-19_0109_final-qualification-claude-g5.md
++- reason: GEN4 immutable FAIL_INCOMPLETE; user authorized prospective fixed-version GEN5 qualification.
++
++
++## StopAck -- test/claude -- 2026-11-19 01:15 -- claude-code/glm-5.3
++
++- acknowledged_at: 2026-11-19T01:15:00+08:00
++- GEN4 remains immutable at scoped FAIL_INCOMPLETE (attempt04 evidence preserved); no re-score, no rerun, no edits to its artifacts.
++- Owner state: no GEN4 process or Gazebo stack left running from that generation; no further GEN4 work will start.
++- Proceeding to replacement generation 5 in 2026-11-19_0109_final-qualification-claude-g5.md (plan 3a49e1f28c2d6f64806d1917c4b540a7bcb26f8d).
+diff --git a/docs/agents/discuss/2026-11-19_1535_packing-search-claude-g2.md b/docs/agents/discuss/2026-11-19_1535_packing-search-claude-g2.md
+index 5a28f92a..2a98c498 100644
+--- a/docs/agents/discuss/2026-11-19_1535_packing-search-claude-g2.md
++++ b/docs/agents/discuss/2026-11-19_1535_packing-search-claude-g2.md
+@@ -1,6 +1,6 @@
+ # 2026-11-19 -- packing-search-claude-g2
+ 
+-- status: open
++- status: superseded
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -28,3 +28,54 @@ User-authorized bounded closure complete: frozen original3 ONLY; readiness rehea
+ 
+ - User-authorized bounded closure complete: frozen original3 ONLY; readiness rehearsal then one scored case; read-only product/tests/tools/config/install; report metrics, product verdict and StopAck; no mixed runs or retries
+ 
++## Claim -- test/claude -- 2026-11-19 18:29 -- claude-code/glm-5.3
++
++- started_at: 2026-11-19T18:29:43+08:00
++- claimed_generation: 2
++- claimed_plan_revision: 41955923
++- claimed_dependencies: none
++
++
++## Result -- test/claude -- 2026-11-19 18:45 -- claude-code/glm-5.3
++
++Executed the frozen plan read-only at product commit 7c5190bf (entry gate:
++7439/7439 frozen hashes byte-equal, control=run, slot idle).
++
++**Execution task: complete** — owner PASS (serial_case_ownership,
++DECLARED_CASES_FINISHED, signals_sent=0); rehearsal STARTUP_READY 1/1 in 36.9s
++consuming no scored work; exactly one scored launch; timing argv run; zero
++residuals; final frozen hashes 7439/7439 unchanged.
++
++**Product verdict: FAIL.** Case original3 = bounded_sequence_stop /
++INCOMPLETE / search_incomplete, **completed_boxes 0/3**. box1_prepare refused
++at 74.3s (whole_preparation 68.4s completed; the 300s budget is a diagnostic
++watchdog — this is search termination, not timeout): 600 placement attempts,
++2743 batches, frontier floor + floor_continuation phases, then terminal
++SEARCH_INCOMPLETE. capture_complete=true, missing=[], residuals_after=[].
++
++**Regression signal for reviews**: this archived GEN6 three-box input passed
++3/3 pre-integration (final qualification 2026-11-19); at 7c5190bf (integrated
++PACKING-SEARCH + unified pose-admission refusal) the same input refuses at
++box1. Attempt throughput ~8× GEN8-era (600/74s vs 131/294s — cheap-admission
++active). Unreviewed causal threads: admission refusal-consistency unification
++(former swallow-vs-propagate divergence) and floor-frontier ordering vs the
++documented deep-side envelope rejections. Not diagnosed here (read-only).
++
++Evidence: evaluation/claude_eval/ (REPORT.md, summary.json,
++original3-timing.json, owner+campaign_result.json, rehearsal/, original3/
++incl. failure window, ARTIFACT_MANIFEST.sha256 3472 files, 1.8GiB).
++No mixed runs, no retries, no product/config/install edits. Stopping per plan.
++## Result -- test/claude -- 2026-11-19 18:38 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-19T18:38:52+08:00
++- summary: original3 frozen run: execution complete (owner PASS, no retries); product FAIL 0/3 - box1 SEARCH_INCOMPLETE at 74s (search termination, not budget); regression vs GEN6 3/3 on same input under 7c5190bf
++- evidence: docs/status/evidence/refactor_bounded_closure/20261119/evaluation/claude_eval
++
++## Superseded -- reviews/codex -- 2026-11-19 20:06 -- codex/gpt-6
++
++- transitioned_at: 2026-11-19T20:06:32+08:00
++- old_generation: 2
++- replacement: 2026-11-19_2006_packing-search-claude-g3.md
++- reason: User-approved coverage repair and new immutable artifact supersede failed original3 generation2 prospectively; its FAIL0/3 stays unchanged.
++
+diff --git a/docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md b/docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md
+index 31b48651..da527556 100644
+--- a/docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md
++++ b/docs/agents/discuss/2026-11-19_2006_packing-search-claude-g3.md
+@@ -28,3 +28,69 @@ Run frozen read-only coverage qualification: rehearsal then original3 once; only
+ ## Open
+ 
+ - Run frozen read-only coverage qualification: rehearsal then original3 once; only after3/3 run original GEN8 seeds0/1/2 cap10 once each. No product/tests/tools/config/install edits or scored retries. Record timings, coverage, metrics and suspected errors; preserve old FAIL.
++## Claim -- test/claude -- 2026-11-19 20:52 -- claude-code/glm-5.3
++
++- started_at: 2026-11-19T20:52:11+08:00
++- claimed_generation: 3
++- claimed_plan_revision: 9fb6c5bf4a9cf0579d60ba5eadffeaa2e1bc30d2
++- claimed_dependencies: COVERAGE=2
++
++
++## Result -- test/claude -- 2026-11-19 21:22 -- claude-code/glm-5.3
++
++Executed the frozen coverage plan read-only at a8dccff7 (entry gate 7443/7443
++frozen hashes; control=run; slot idle).
++
++**Execution task: complete** — rehearsal STARTUP_READY 1/1 (40.2s, zero scored,
++capture complete, zero residuals); campaign invoked once; owner correctly
++enforced the original3 product gate (BLOCKED CASE_PRODUCT_GATE_FAILED — mixed
++seeds never started per plan §4); four-case report argv run (FAIL preserved
++incl. REPORT_CASE_MISSING:seed0/1/2); timing argv for the launched case; final
++frozen check 7443/7443 UNCHANGED; zero residuals. No retries, no edits.
++
++**Product verdict: FAIL.** original3 = bounded_sequence_stop / INCOMPLETE /
++**1/3 completed**.
++
++- **Box1 PASS — the gen2 repair is visibly effective**: regional rotation
++  searched 3 depth regions × 2 headings in 6 attempts (x 0.525→0.245→−0.255),
++  certified solution selected (terminal IMPROVEMENT_LIMIT under
++  regional-coverage-v1: first solution then bounded improvement), prepare
++  38.7s + execute 209.1s full chain incl. attachment. The gen2 failure modes
++  (deep-band starvation, 68s early return) are gone.
++- **Box2 REFUSED — new failure signature SLOTS_CAP**: 8 attempts (each
++  region's first-ranked slot only, x bands 0.465/0.105/−0.475), 0 selected;
++  search_completion terminal_reason=SLOTS_CAP, limits {slots 8, native 16,
++  branches 8}. The 8 regional representative slots never sampled the mid-line
++  feasible band where GEN6 placed box2 (c025_015 (0.005,−0.495)) — the
++  opposite failure mode from gen2: exploration now quota-limited and
++  under-sampling the feasible region. Engineering options (not made here):
++  multiple depths per region, quota replenishment on refusal, or seed one
++  slot per region from the atlas-feasible (reachable-with-≥2-seeds) band.
++
++Evidence: evaluation/claude_eval/ (REPORT.md, summary.json, both prepare
++traces, packing_search_report.json FAIL preserved, original3-timing.json,
++ARTIFACT_MANIFEST.sha256 6106 files, 2.0GiB). Historical gen2 FAIL unchanged.
++Stopping per plan.
++## Result -- test/claude -- 2026-11-19 21:11 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-19T21:11:21+08:00
++- summary: g3 coverage: execution complete (gate enforced, report FAIL preserved); product FAIL - box1 PASS (repair effective, IMPROVEMENT_LIMIT honored), box2 SLOTS_CAP under-sampling feasible band, 1/3; mixed seeds unlaunched
++- evidence: docs/status/evidence/packing_search_coverage/20261119/evaluation/claude_eval
++
++## Reply -- reviews/codex -- 2026-11-19 21:30 -- codex/gpt-6
++
++Independent trace review preserves the blocked Result and FAIL1/3, but corrects
++coverage interpretation: placement_attempt counts nominal producers, not native
++targets. Box1 has3 native candidates, all floor region0; the certified pose is
++(0.501,-0.375). Box2 has10 native bindings over8 exact poses:8 bindings in floor
++region0,2 in upper region0;9 NO_PLACE_LOCAL_BRANCH and2 CARRY_CONNECTION_MISS
++branches on the remaining binding. Both boxes report floor regions1/2 without
++native attempts. Thus deep-region native starvation has not been eliminated by
++producer rotation. SLOTS_CAP is confirmed; simple quota enlargement and the
++current feasibility of GEN6's winning target remain unproven repair hypotheses.
++
++Reproducible accounting and next engineering scope:
++`docs/status/evidence/packing_search_coverage/20261119/g3_review/summary.json`
++and `docs/agents/reviews/2026-11-19_2130_packing-coverage-g3-review.md`.
++No product changes or further live runs; this reply does not dispatch a retry.
+diff --git a/docs/agents/discuss/2026-11-20_1304_retreat-decision-claude-g3.md b/docs/agents/discuss/2026-11-20_1304_retreat-decision-claude-g3.md
+index bab87524..44c37b4c 100644
+--- a/docs/agents/discuss/2026-11-20_1304_retreat-decision-claude-g3.md
++++ b/docs/agents/discuss/2026-11-20_1304_retreat-decision-claude-g3.md
+@@ -1,6 +1,6 @@
+ # 2026-11-20 -- Complete retreat and initialization validation g3
+ 
+-- status: open
++- status: done
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -25,3 +25,23 @@ Execute frozen T1-T6: qualify geometry controls, audit full native CDR coverage,
+ ## Open
+ 
+ - Execute frozen T1-T6: qualify geometry controls, audit full native CDR coverage, trace initialization semantics, run bounded actual prepare positive/negative/coverage matrix, and deliver repair readiness with missing-data contracts. Evidence-only harnesses; no product edits, live/scored runs or shared rebuild. Preserve old verdicts.
++## Claim -- test/claude -- 2026-11-20 13:09 -- claude-code/glm-5.3
++
++- started_at: 2026-11-20T13:09:02+08:00
++- claimed_generation: 3
++- claimed_plan_revision: 9619b335f4d5ad5ea871ba29e4c5161c5fcd9268
++- claimed_dependencies: none
++
++## Result -- test/claude -- 2026-11-20 13:37 -- claude-code/glm-5.3
++
++- outcome: pass
++- completed_at: 2026-11-20T13:37:42+08:00
++- revision: d1bbb48eb42b3939f0b2790eec069091d3c56a45
++- tests: T1 7/7 analytic controls; T5 P0/P2/P3/P4 through real services (P4 all_valid, P2/P3 NO_PLACE_LOCAL_BRANCH, P0 LOCAL_PATHS_VALID); T6 11 existing behavioral tests pass
++- summary: T1-T6 pass: qualified adapter (7/7 controls, g2 defect reproduced & withdrawn); exact camera geometry on archived samples (voxel collision at sample181 reproduces native, camera->mesh 2.95cm no collision); CDR audit full-leg coverage + 274->273 identities; InitializeEmpty semantics: all active in-hull cells declared-free, no isolated reset, unknown==occupied narrow control, broad unknown-init blocks 7425/7425 columns; T5 real-service matrix: culprit column at prepare time -> local check rejects place branch (pick intact), six-leg positive control passes verbatim; P1 producer/P5 observation not_evaluated with exact reasons; decision: initialization mechanism proven, usable packing needs observation-coverage prerequisite, fallback not forced; g4 FAIL preserved
++- evidence: docs/status/evidence/retreat_feasibility/20261120/claude_collect_g3
++
++
++## Reply -- reviews/codex -- 2026-11-20 14:04 -- codex/gpt-6
++
++Verified38 manifest entries; accept scoped native early-refusal mechanism and keep P1/P5 not_evaluated. Engineering priorities: repair capture and exact replay identity; qualify bounded measured observation coverage via actual preparation; change initialization only once viable corridors are demonstrated. No unconditional unknown switch, no weighting unknown into free.13-column custom approximation is not a full-volume free count;2.95cm omits edge-edge mesh distance and cannot serve as safety margin. These unused numeric limitations do not require another broad investigation. Detailed scope/controls: docs/agents/reviews/2026-11-20_1404_retreat-g3-scope-decision.md. Product FAIL unchanged; no implementation/live run executed by this review.
+diff --git a/docs/agents/discuss/2026-11-20_1443_g4-repair-acceptance-claude-g5.md b/docs/agents/discuss/2026-11-20_1443_g4-repair-acceptance-claude-g5.md
+index c95b6b97..ebd4718a 100644
+--- a/docs/agents/discuss/2026-11-20_1443_g4-repair-acceptance-claude-g5.md
++++ b/docs/agents/discuss/2026-11-20_1443_g4-repair-acceptance-claude-g5.md
+@@ -27,3 +27,19 @@ Read-only g5: verify7456 frozen inputs,103 installed tests and283 install checks
+ ## Open
+ 
+ - Read-only g5: verify7456 frozen inputs,103 installed tests and283 install checks; rehearsal; run frozen owner once: observed-only coverage1 full simulated cycle then only on PASS fresh original3. No extra views, edits, fallback or retries. Preserve failures/capture and timing, report product separately.
++## Claim -- test/claude -- 2026-11-20 14:45 -- claude-code/glm-5.3
++
++- started_at: 2026-11-20T14:45:35+08:00
++- claimed_generation: 5
++- claimed_plan_revision: 58888142eeea58c487655363dbb9fab49022b5e7
++- claimed_dependencies: EVIDENCE-REPAIR=1
++
++## Result -- test/claude -- 2026-11-20 14:51 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-20T14:51:11+08:00
++- revision: 58888142eeea58c487655363dbb9fab49022b5e7
++- tests: CP1 103/283/40 all pass; CP2 STARTUP_READY; coverage1 refused INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP (observation_insufficient, 0 boxes); original3 not_evaluated; capture repair engaged live with new window-short finding
++- summary: g5 BLOCKED at coverage gate: CP0 7456/7456 pre+post; CP1 103/283/40 pass; CP2 READY. coverage1 observed-only cold start refused ~60s with NO_OBSERVED_MAP (observation_insufficient, 0 boxes) — live confirmation of the g3 observation-coverage prerequisite; policy verified (no declaration receipt, argv observed-only); original3 never launched (not_evaluated, gate held, no sample consumed). Capture repair engaged live: stage found (no T2_FAILURE_STAGE_MISSING) but pre/post windows content-short on all five topics (new bounded finding); owner BLOCKED CASE_CAPTURE_INCOMPLETE; 341MiB preserved; 0 residuals; no retry/fallback/edits
++- evidence: docs/status/evidence/g4_evidence_acceptance/20261120/claude_eval
++
+diff --git a/docs/agents/discuss/2026-11-20_1549_g5-offline-diagnosis-claude-g1.md b/docs/agents/discuss/2026-11-20_1549_g5-offline-diagnosis-claude-g1.md
+index a0aa998e..9f934113 100644
+--- a/docs/agents/discuss/2026-11-20_1549_g5-offline-diagnosis-claude-g1.md
++++ b/docs/agents/discuss/2026-11-20_1549_g5-offline-diagnosis-claude-g1.md
+@@ -1,6 +1,6 @@
+ # 2026-11-20 -- g5-offline-diagnosis-claude-g1
+ 
+-- status: open
++- status: done
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -28,3 +28,19 @@ Offline D1-D4 only, 2h/2GiB: verify7560 hashes before/after; trace archived g5 s
+ 
+ - Offline D1-D4 only, 2h/2GiB: verify7560 hashes before/after; trace archived g5 sensor-to-integration failure; audit pre/post windows and clock domains; independently verify106 installed tests/283 checks; report missing inputs. No product edits, Gazebo, scored cases, extra views or reruns; preserve all historical verdicts.
+ 
++## Claim -- test/claude -- 2026-11-20 15:56 -- claude-code/glm-5.3
++
++- started_at: 2026-11-20T15:56:28+08:00
++- claimed_generation: 1
++- claimed_plan_revision: b8308d09aab255e7120187db6f0ffb85bc3ddaf2
++- claimed_dependencies: G5-CAPTURE=1
++
++## Result -- test/claude -- 2026-11-20 16:05 -- claude-code/glm-5.3
++
++- outcome: pass
++- completed_at: 2026-11-20T16:05:18+08:00
++- revision: 9d82b2280e71ebe6179d25e02c78bf55400b77cc
++- tests: D1-D4 complete: pipeline edges counted (132 frames, 98 INTEGRATED receipts pre-check, mask healthy); first failing boundary=integration->domain with zero keys; root cause=view coverage via direct reconstruction (0/230400 points in ULD, camera looks down at pickup platform); D2 prehistory structurally capped 8.4s<10s, post 0.23-0.28s repaired path, RTF 0.341; D3 106 tests + 283/283 install pass with disclosed path typo correction; boundary-only fix diff; 7560 identity pre+post zero drift
++- summary: D1 verdict complete: observation chain healthy end-to-end, 98 integrations before qualification; root cause VIEW COVERAGE (sole startup view observes pickup platform, 0/230400 points in ULD domain; state!=VALID sub-condition; causal confidence observed). D2 complete: pre-window structurally capped, post repaired, hold sufficient above RTF 0.2, reference_audit not-applicable. D3 pass: 106+283 verified, boundary-only diff. D4 delivered. Product unchanged; no live follow-up without new authorization
++- evidence: docs/status/evidence/g5_capture_repair/20261120/claude_diag
++
+diff --git a/docs/agents/discuss/2026-11-20_1733_g5-startup-observation-claude-g6.md b/docs/agents/discuss/2026-11-20_1733_g5-startup-observation-claude-g6.md
+index 93a6a244..667439a1 100644
+--- a/docs/agents/discuss/2026-11-20_1733_g5-startup-observation-claude-g6.md
++++ b/docs/agents/discuss/2026-11-20_1733_g5-startup-observation-claude-g6.md
+@@ -28,3 +28,23 @@ Read-only g6: verify 7463 frozen bytes, 212 installed tests and 285 install chec
+ 
+ - Read-only g6: verify 7463 frozen bytes, 212 installed tests and 285 install checks; rehearsal then frozen coverage1 full cycle, followed by fresh original3 only after product and applicable capture PASS. One aperture-derived guarded view is authorized; no extra views, source edits, free-space fallback or scored retries. Preserve native/map/window/timing evidence and prior verdicts.
+ 
++## Claim -- test/claude -- 2026-11-20 17:39 -- claude-code/glm-5.3
++
++- started_at: 2026-11-20T17:39:16+08:00
++- claimed_generation: 6
++- claimed_plan_revision: 7a0b1385cedf8fa717abd5df9ab27fee86453260
++- claimed_dependencies: G5-STARTUP=2
++
++## Result -- test/claude -- 2026-11-20 17:47 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-20T17:47:40+08:00
++- revision: 3bade5782bb9ce23810c76d72afd1a4e074de785
++- tests: CP1 212+285 pass; CP2 READY; coverage1: aperture view 28.2s pass, observation qualification PASS live, prepare SEARCH_INCOMPLETE bounded stop 118.6s, failure window PASS live, reference_audit INCOMPLETE; original3 not_evaluated
++- summary: g6 BLOCKED at prepare: observation repair live-verified (aperture view ran, qualification PASSED — g5 view root cause fixed), capture repair live-verified (terminal hold 25s, failure window PASS zero reasons), but prepare searched 118.6s and stopped bounded SEARCH_INCOMPLETE (observed-only candidate space insufficient — g3-predicted limitation live-confirmed); reference_audit INCOMPLETE (prepare-refusal exemption applicability for reviews); original3 gate held not_evaluated, no sample consumed; receipts 219/193 integrated/zero keys both runs recorded as fact; no retry/fallback/edits; 7463 pre+post zero drift
++- evidence: docs/status/evidence/g5_startup_observation_repair/20261120/claude_eval
++
++
++## Reply -- reviews/codex -- 2026-11-20 20:02 -- codex/gpt-6
++
++Offline review of the Mid360 counterfactual corrects the claimed 98%: any-height ray coverage was promoted to whole-column free. Using the same mask and excluding inactive cells correctly, fully-free columns are2434 ->2437; vertical blocked runs are5083 ->12068. Actual native CDR confirms14 requests with5083 O objects each and2s budgets, outputs11 DEADLINE /3 NO_PLACE_LOCAL_BRANCH; neither scene-load causality nor physical impossibility is established. Two of40 synthetic pose samples fail the current joint stability gate, the model optical origin is47mm from the sampled mount origin, and actual LiDAR input bytes are absent from the g6 bag. rgbd_lidar remains an experimental input choice, not a proven fix. Qualify raw/settled/masked scan lineage and all capture consumers before a new scored generation; g6 capture_complete=false and raw identity failures remain unchanged. Evidence: `docs/status/evidence/g6_lidar_feasibility_review/20261120/REPORT.md` and `audit.json`. No source/threshold changes or live calls.
+diff --git a/docs/agents/discuss/2026-11-20_2249_g8-snapshot-cache-claude.md b/docs/agents/discuss/2026-11-20_2249_g8-snapshot-cache-claude.md
+index c51ee27d..272bb218 100644
+--- a/docs/agents/discuss/2026-11-20_2249_g8-snapshot-cache-claude.md
++++ b/docs/agents/discuss/2026-11-20_2249_g8-snapshot-cache-claude.md
+@@ -29,3 +29,33 @@ Read-only EVAL g8: verify7494 frozen file hashes,268 installed tests,285 install
+ 
+ - Read-only EVAL g8: verify7494 frozen file hashes,268 installed tests,285 install checks and resource headroom; use new2GiB cache/frozen rgbd_lidar commands. Bounded unscored rehearsal then one coverage1 full cycle; fresh original3 only after product AND all capture PASS. Record actual readiness topic spans,LiDAR lineage,scene counts,timings,memory and disk. No source/config/test/threshold edits,extra views,scored retry or rewriting g7. Preserve failed bytes and zero residuals.
+ 
++## Claim -- test/claude -- 2026-11-20 22:51 -- claude-code/glm-5.3
++
++- started_at: 2026-11-20T22:51:35+08:00
++- claimed_generation: 8
++- claimed_plan_revision: c8e4fd15edc4ba14bd0cabba3e1a074139604e04
++- claimed_dependencies: G8-CACHE=1
++
++## Result -- test/claude -- 2026-11-20 23:02 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-20T23:02:10+08:00
++- revision: 6ec2ab2a7f34e473020b7fcfa16d3bba2e07050f
++- tests: CP1 268+285 pass; CP2 READY; admission gate PASSED (cache fix live-confirmed); failure window PASS zero reasons; coverage1 refused at observe MoveGroup TIMED_OUT -6 (10s budget, attempt 1/3, non-retryable by contract); original3 not_evaluated
++- summary: g8 BLOCKED one stage past g7: 2GiB cache fix live-confirmed (admission gate passed, failure window PASS); new boundary = aperture-view MoveGroup planning TIMED_OUT at the 10s/attempt budget under the ULD-enclosing guard scene (g6 solved same goal on attempt 2 — marginal budget, not regression); TIMED_OUT correctly terminal; original3 not_evaluated zero samples; 2.3GiB preserved; 0 residuals; 7494 pre+post zero drift
++- evidence: docs/status/evidence/g8_snapshot_cache_repair/20261120/claude_eval
++
++## Reply -- reviews/codex -- 2026-11-20 23:20 -- codex/gpt-6
++
++Archived g6/g8 CDR recheck: CameraInfo K/dimensions, requested camera pose
++and IK seed are identical; IK replies choose different branches and are
++forwarded unchanged to MoveGroup. Intrinsics drift is not supported. G8
++joint4 coordinate difference is -454.318 degrees, but successful g6 also
++requested joint6 -465.389 degrees: large winding alone does not prove timeout
++causality. Qualify limit-aware equivalent representatives and full guarded
++native routes before a source fix/new freeze; named joint vectors require
++scene/tool/calibration identity and visibility qualification. No new live run
++or evaluator dispatch from this review; g8 BLOCKED and later stages remain
++unchanged. Reproducible evidence and bounded repair sequence:
++`docs/status/evidence/g8_view_goal_review/20261120/REPORT.md` and `audit.json`.
++
+diff --git a/docs/agents/discuss/2026-11-21_0011_g9-view-provenance-claude.md b/docs/agents/discuss/2026-11-21_0011_g9-view-provenance-claude.md
+index f808d96f..a082b42c 100644
+--- a/docs/agents/discuss/2026-11-21_0011_g9-view-provenance-claude.md
++++ b/docs/agents/discuss/2026-11-21_0011_g9-view-provenance-claude.md
+@@ -26,3 +26,19 @@ G9 new frozen read-only acceptance after engineering closure of G9-VIEW and G9-Q
+ ## Open
+ 
+ - Read-only G9: verify frozen identity and offline gates, rehearsal then coverage1 -> original3 only on complete product/capture pass; no edits or scored retries.
++## Claim -- test/claude -- 2026-11-21 11:21 -- claude-code/glm-5.3
++
++- started_at: 2026-11-21T11:21:37+08:00
++- claimed_generation: 9
++- claimed_plan_revision: 20845a6b8e6b9fa319e3da7f8e82e0931c71a282
++- claimed_dependencies: G9-VIEW=1,G9-QUALIFY=1
++
++## Result -- test/claude -- 2026-11-21 11:30 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-21T11:30:45+08:00
++- revision: c91cef3b5238ae5052116fd3e163282c741eb622
++- tests: CP1 306+286 pass; CP2 READY; observe view passed 10.3s (winding repair live-verified); observation qualification passed; lidar_evidence PASS complete=true zero reasons (first full-chain pass); run capture_complete=true missing=[]; coverage1 prepare SEARCH_INCOMPLETE: 15/16 local checks DEADLINE at 2.01s with 5384-object scenes vs 2.0s budget (structural); original3 not_evaluated
++- summary: g9 BLOCKED at prepare with three campaign firsts: both repairs live-verified (view winding 10.3s pass, qualification pass), official lidar_evidence full-chain PASS (487 livox+610 optical INTEGRATED, epoch1/rev36/obs484), run capture complete missing=[]. Map at prepare: 437k free cells, 3121 fully-free columns (g6: 1956). prepare refused after 138s: 16 local checks = 15 DEADLINE + 1 NO_PLACE; every DEADLINE carries a 5384-object conservative scene at exactly the 2.0s budget ceiling = structural budget-vs-scene-size (g6 same mechanism smaller scale). original3 not_evaluated; 4.5GiB preserved; 0 residuals; 7504 zero drift
++- evidence: docs/status/evidence/g9_view_repair/20261120/claude_eval
++
+diff --git a/docs/agents/discuss/2026-11-21_1204_g10-local-check-claude.md b/docs/agents/discuss/2026-11-21_1204_g10-local-check-claude.md
+index 804f545e..8f03f1d1 100644
+--- a/docs/agents/discuss/2026-11-21_1204_g10-local-check-claude.md
++++ b/docs/agents/discuss/2026-11-21_1204_g10-local-check-claude.md
+@@ -26,3 +26,19 @@ G10 read-only acceptance: verify7513 frozen hashes,563 tests/286 install, rehear
+ ## Open
+ 
+ - G10 read-only acceptance: verify7513 frozen hashes,563 tests/286 install, rehearsal then single campaign coverage1→conditional original3. Record exact partition/native phase timing and full capture. No source/config/install/contract edits, rebuild or scored retries; preserve G9 FAIL and all dependent not_evaluated.
++## Claim -- test/claude -- 2026-11-21 12:08 -- claude-code/glm-5.3
++
++- started_at: 2026-11-21T12:08:42+08:00
++- claimed_generation: 10
++- claimed_plan_revision: a0d5d73d8e6569b1850a65e0b1873af5c6824412
++- claimed_dependencies: G10-LOCAL=1
++
++## Result -- test/claude -- 2026-11-21 12:20 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-21T12:20:29+08:00
++- revision: 825cc8fb084d894d113c5e13028c0895206e36f9
++- tests: CP1 563+286 pass; CP2 READY; G10 repair live-verified (local checks complete, 4 certified place branches — first in observed-only); capture gates all green; coverage1 prepare SEARCH_INCOMPLETE moved to connection stage: 26/43 DEADLINE at prorated 0.74s budget with 174 aperture_ik over ~4 positions; original3 not_evaluated
++- summary: g10 BLOCKED with the repair live-verified: local-check stage fixed (scene 3314, 4 LOCAL_PATHS_VALID with certified 52-point branches, first in observed-only campaign); stop moved one stage deeper to connection: 43 calls = 17 checked + 26 DEADLINE under prorated ~0.74s budget (max_edge_s=2 minus elapsed); 174 aperture_ik attempts over ~4 distinct positions indicates candidate revisits; original3 not_evaluated; 4.5GiB preserved; 0 residuals; 7513 zero drift
++- evidence: docs/status/evidence/g10_local_check_repair/20261121/claude_eval
++
+diff --git a/docs/agents/discuss/2026-11-21_1451_g11-direct-connection-claude.md b/docs/agents/discuss/2026-11-21_1451_g11-direct-connection-claude.md
+index eb495821..7111ea7e 100644
+--- a/docs/agents/discuss/2026-11-21_1451_g11-direct-connection-claude.md
++++ b/docs/agents/discuss/2026-11-21_1451_g11-direct-connection-claude.md
+@@ -27,6 +27,21 @@ G11 read-only acceptance: verify7525 frozen files/627 engineering artifacts,684
+ ## Open
+ 
+ - G11 read-only acceptance: verify7525 frozen files/627 engineering artifacts,684 installed tests and286 install checks; rehearsal then coverage1 full cycle,only product+capture PASS permits fresh original3; no edits/rebuild/hash refresh/scored retry/mixed cases; retain22 archived deadlines,two unreproduced old successes and full-route uncertainty.
++## Claim -- test/claude -- 2026-11-21 16:12 -- claude-code/glm-5.3
++
++- started_at: 2026-11-21T16:12:48+08:00
++- claimed_generation: 11
++- claimed_plan_revision: 0416e8fb61a0c593ab8d4deaa684b5cd0fc37b81
++- claimed_dependencies: G11-CONNECTION=2
++
++## Result -- test/claude -- 2026-11-21 16:26 -- claude-code/glm-5.3
++
++- outcome: blocked
++- completed_at: 2026-11-21T16:26:45+08:00
++- revision: 2ec2adb9dec8e15d441216e1e5ae19ef4bcd3822
++- tests: CP1 684+286 pass; CP2 READY; coverage1 prepare admission refusal: 352/352 branches admission_refused (release_envelope_outside_hull 640 + volume_unknown 64), zero local/connection calls (G11 repair path unreached); quality gates healthy; capture complete; original3 not_evaluated
++- summary: g11 BLOCKED at candidate admission (54.7s, one stage earlier than g10): 352/352 release envelopes refused (outside_hull x640 / volume_unknown x64); the direct-connection repair was never exercised — no local or connection calls. First correct-refusal stop of the campaign: conservative admission working, no usable release-envelope space at the 11 enumerated floor positions (LiDAR widened free columns to 3121 but the envelope needs more). Capture gates green; original3 not_evaluated; 4.8GiB preserved; 7525 zero drift
++- evidence: docs/status/evidence/g11_connection_repair/20261121/claude_eval
+ 
+ ## Reply -- reviews/codex -- 2026-11-21 17:23 -- codex/gpt-6
+ 
+diff --git a/docs/agents/discuss/2026-11-21_1831_g11-candidate-coverage-claude.md b/docs/agents/discuss/2026-11-21_1831_g11-candidate-coverage-claude.md
+index 38d65b93..a67fe716 100644
+--- a/docs/agents/discuss/2026-11-21_1831_g11-candidate-coverage-claude.md
++++ b/docs/agents/discuss/2026-11-21_1831_g11-candidate-coverage-claude.md
+@@ -1,6 +1,6 @@
+ # 2026-11-21 -- g11-candidate-coverage-claude
+ 
+-- status: open
++- status: done
+ - to_role: test
+ - to_agent: claude
+ - to_model: glm-5.3
+@@ -27,3 +27,19 @@
+ ## Open
+ 
+ - 执行 D0-D4 离线只读调查：资格化并复现352分支，冻结搜索域后扫描原11中心之外的真实包络准入见证，定位枚举/续搜遗漏；4h/200万调用/4GiB。只写本任务证据适配器与协调文件，禁止产品修改、ROS/仿真/计分、修改余量及unknown语义；无回波独立不纳入。提交三件套及完整失败/缺件记录，按合同claim和收口。
++## Claim -- test/claude -- 2026-11-21 18:37 -- claude-code/glm-5.3
++
++- started_at: 2026-11-21T18:37:39+08:00
++- claimed_generation: 1
++- claimed_plan_revision: b8eed8f484a0002b621a7bf3f9eebc0db6d7c310
++- claimed_dependencies: none
++
++## Result -- test/claude -- 2026-11-21 18:53 -- claude-code/glm-5.3
++
++- outcome: pass
++- completed_at: 2026-11-21T18:53:15+08:00
++- revision: e038ab546a0b876fc855a5bcb1172b61dadc67ce
++- tests: D0 dual hash gates 7525/7525 + input_manifest; D1 controls 3/3 via official replay_record + parity 384/384 exact; D2 domain frozen+hashed before sweep (G=64, 4 phase families); D3 full sweep 1,194,112 calls 0 accepted, coverage complete; attribution: production enumerated 17.4% of container x but full domain also empty
++- summary: D0-D4 complete: original parity 384/384 matched (dual-layer census 384 archive vs 352 accounting honestly reported); domain coverage complete over 4 phase families x 64 binding groups = 1,194,112 calls; unoffered admissible witness NOT_FOUND (within tested domain only — no observation-insufficiency or physical-infeasibility claim); dominant refusals outside_hull 62% + volume_unknown 30%; production enumeration region was only 17.4% of container x but the full domain is also empty this snapshot; recommendations: widen observation, audit z/height joint assumption, record enumeration region
++- evidence: docs/status/evidence/g11_candidate_coverage_diagnosis/20261121/claude_diag
++
+diff --git a/docs/agents/discuss/OPEN.md b/docs/agents/discuss/OPEN.md
+index 1842f263..8a5c7b3d 100644
+--- a/docs/agents/discuss/OPEN.md
++++ b/docs/agents/discuss/OPEN.md
+@@ -85,7 +85,18 @@ closes runnable work end to end. Add a row when another agent must act.
+ | Q-20261116-2 | subtask | call-route-consolidation-20261116 | LEGACY-CLEANUP | none | cb3513fd | eng | codex | gpt-6.1-sol | reviews | codex | gpt-6.1-sol | codex | 2026-11-16_2355_legacy-cleanup.md | 用户已批准删除三个仅名称引用IDL：PlanNextCargoView、OperatorPrompt、LoadTaskStatus；解释PF-A1和生产安装状态。 | 3 | faef8b36d58a075b7a96407fa648f291d852b66f |
+ | Q-20261117-1 | subtask | call-route-consolidation-20261116 | SOURCE-AUDIT-PROVENANCE | none | cb3513fd | eng | codex | gpt-6.1-sol | reviews | codex | gpt-6.1-sol | codex | 2026-11-17_1006_source-audit-provenance.md | 移除PF-A1旧结构和函数名断言，保留有效输入边界检查；核对最近完整验收及IDL清理测试实际加载路径。 | 1 | faef8b36d58a075b7a96407fa648f291d852b66f |
+ | Q-20261117-2 | regression | current-three-box-acceptance-20261117 | THREE-BOX-O | none | cb3513fd | test | codex | gpt-5 | eng | codex | gpt-5 | codex | 2026-11-17_1229_current-three-box-acceptance.md | 重建当前源码 install-production，并以 O/RGB-D 启动完整三箱验收；保留构建、启动、逐箱和物理证据。 | 1 | faef8b36d58a075b7a96407fa648f291d852b66f |
++| Q-20261119-4 | subtask | PACKING-SEARCH-20261119 | INTEGRATION | none | 163db8e8 | eng | codex | gpt-6 | reviews | codex | gpt-6 | codex | 2026-11-19_1203_packing-search-integration.md | Implement approved INTEGRATION scope, tests and evidence; no simulation before integration freeze. | 1 | 7ae8f6a51619b4027149c0b85188592ef1fdf284 |
++| Q-20261119-5 | regression | PACKING-SEARCH-20261119 | EVAL | none | d8f60324d7a7f03f431f64711a574e5ca7583183 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-19_1255_packing-search-claude-g1.md | Run frozen new original3 and mixed seed0/1/2 cap10 once via owned campaign; read-only source/tests/tools/config/install. Preflight done; no extra rehearsal or retry. Write metrics, product result and StopAck. | 1 | e9dbf2dfe8c90ee7c2069af02aa5f5144f2c0b62 |
++| Q-20261119-7 | regression | PACKING-SEARCH-20261119 | EVAL | none | 7c5190bf | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-19_1535_packing-search-claude-g2.md | User-authorized bounded closure complete: frozen original3 ONLY; readiness rehearsal then one scored case; read-only product/tests/tools/config/install; report metrics, product verdict and StopAck; no mixed runs or retries | 2 | 41955923 |
+ | Q-20261119-9 | regression | PACKING-SEARCH-20261119 | EVAL | COVERAGE | a8dccff710644a38f7387839914190b1696d58f0 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-19_2006_packing-search-claude-g3.md | Run frozen read-only coverage qualification: rehearsal then original3 once; only after3/3 run original GEN8 seeds0/1/2 cap10 once each. No product/tests/tools/config/install edits or scored retries. Record timings, coverage, metrics and suspected errors; preserve old FAIL. | 3 | 9fb6c5bf4a9cf0579d60ba5eadffeaa2e1bc30d2 |
+ | Q-20261119-10 | regression | PACKING-SEARCH-20261119 | EVAL | COVERAGE | b416fe72efa1ea2828612bec0be42b35962a8dd6 | test | claude | glm-5.3 | eng | codex | gpt-6 | codex | 2026-11-19_2235_packing-native-coverage-claude-g4.md | Read-only g4 qualification: verify7450 frozen hashes, rehearsal, original3 once; only after3/3 run original mixed seed0/1/2 cap10. No source/tests/config/tools/install edits or scored retries. Report actual native regions separately from nominal attempts, timings and suspicious failures; preserve all old FAIL verdicts. | 4 | ae845296335a64fe779eff84c92ea32c17d30089 |
++| Q-20261120-1 | regression | PACKING-SEARCH-20261119 | EVAL | EVIDENCE-REPAIR | 58888142eeea58c487655363dbb9fab49022b5e7 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-20_1443_g4-repair-acceptance-claude-g5.md | Read-only g5: verify7456 frozen inputs,103 installed tests and283 install checks; rehearsal; run frozen owner once: observed-only coverage1 full simulated cycle then only on PASS fresh original3. No extra views, edits, fallback or retries. Preserve failures/capture and timing, report product separately. | 5 | 58888142eeea58c487655363dbb9fab49022b5e7 |
++| Q-20261120-2 | subtask | PACKING-SEARCH-20261119 | G5-STARTUP | none | e20bc90c6f69c8986ebfe628f398bf7591d7a74f | eng | codex | gpt-6 | reviews | codex | gpt-6 | codex | 2026-11-20_1650_g5-startup-observation-repair.md | Repair observed-only startup view with outside-ULD motion guard, measured capture windows and pre-execution contact applicability; behavior tests/build/install; no live engineering run. | 1 | e20bc90c6f69c8986ebfe628f398bf7591d7a74f |
++| Q-20261120-3 | regression | PACKING-SEARCH-20261119 | EVAL | G5-STARTUP | 3bade5782bb9ce23810c76d72afd1a4e074de785 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-20_1733_g5-startup-observation-claude-g6.md | Read-only g6: verify 7463 frozen bytes, 212 installed tests and 285 install checks; rehearsal then frozen coverage1 full cycle, followed by fresh original3 only after product and applicable capture PASS. One aperture-derived guarded view is authorized; no extra views, source edits, free-space fallback or scored retries. Preserve native/map/window/timing evidence and prior verdicts. | 6 | 7a0b1385cedf8fa717abd5df9ab27fee86453260 |
++| Q-20261120-4 | regression | PACKING-SEARCH-20261119 | EVAL | G7-REPAIR | f262b70b5648e1605514fde184bd7bd88176bd02 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-20_2036_g7-lidar-capture-claude.md | Read-only g7 acceptance: verify7478 protected file hashes,261 installed tests and285 install checks; frozen rgbd_lidar rehearsal then coverage1 full cycle and fresh original3 only after product AND all applicable capture PASS. Qualify actual raw/settled/masked/Livox receipt/map lineage and report 3-D coverage,scene counts,timings. No source/config/test/threshold edits,new views,free-space fallback,scored retries or historical re-score; preserve all failed stage evidence and zero residuals. | 7 | 76285d8a7eff76d7181d44a6c08d7c13d9b3193a |
++| Q-20261120-5 | regression | PACKING-SEARCH-20261119 | EVAL | G8-CACHE | 6ec2ab2a7f34e473020b7fcfa16d3bba2e07050f | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-20_2249_g8-snapshot-cache-claude.md | Read-only EVAL g8: verify7494 frozen file hashes,268 installed tests,285 install checks and resource headroom; use new2GiB cache/frozen rgbd_lidar commands. Bounded unscored rehearsal then one coverage1 full cycle; fresh original3 only after product AND all capture PASS. Record actual readiness topic spans,LiDAR lineage,scene counts,timings,memory and disk. No source/config/test/threshold edits,extra views,scored retry or rewriting g7. Preserve failed bytes and zero residuals. | 8 | c8e4fd15edc4ba14bd0cabba3e1a074139604e04 |
++| Q-20261121-1 | regression | PACKING-SEARCH-20261119 | EVAL | G9-VIEW,G9-QUALIFY | c91cef3b5238ae5052116fd3e163282c741eb622 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-21_0011_g9-view-provenance-claude.md | Read-only G9: verify frozen identity and offline gates, rehearsal then coverage1 -> original3 only on complete product/capture pass; no edits or scored retries. | 9 | 20845a6b8e6b9fa319e3da7f8e82e0931c71a282 |
++| Q-20261121-2 | regression | PACKING-SEARCH-20261119 | EVAL | G10-LOCAL | 825cc8fb084d894d113c5e13028c0895206e36f9 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-21_1204_g10-local-check-claude.md | G10 read-only acceptance: verify7513 frozen hashes,563 tests/286 install, rehearsal then single campaign coverage1→conditional original3. Record exact partition/native phase timing and full capture. No source/config/install/contract edits, rebuild or scored retries; preserve G9 FAIL and all dependent not_evaluated. | 10 | a0d5d73d8e6569b1850a65e0b1873af5c6824412 |
++| Q-20261121-3 | subtask | PACKING-SEARCH-20261119 | G11-CONNECTION | none | 27517dbcbf7840125e798a97164033cfbf0ff915 | eng | codex | gpt-6 | reviews | codex | gpt-6 | codex | 2026-11-21_1409_g11-connection-repair.md | Measure full43 native connections, correct budget/cache attribution, instrument before bounded geometry-preserving repair, verify native controls/build/install, then freeze read-only EVAL g11. | 1 | 1bfe2622d0b442e939347756fd9e8f8326282bcb |
+ | Q-20261121-4 | regression | PACKING-SEARCH-20261119 | EVAL | G11-CONNECTION | 2ec2adb9dec8e15d441216e1e5ae19ef4bcd3822 | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-21_1451_g11-direct-connection-claude.md | G11 read-only acceptance: verify7525 frozen files/627 engineering artifacts,684 installed tests and286 install checks; rehearsal then coverage1 full cycle,only product+capture PASS permits fresh original3; no edits/rebuild/hash refresh/scored retry/mixed cases; retain22 archived deadlines,two unreproduced old successes and full-route uncertainty. | 11 | 0416e8fb61a0c593ab8d4deaa684b5cd0fc37b81 |
+-| Q-20261121-5 | subtask | PACKING-SEARCH-20261119 | G11-COVERAGE-DIAG | none | e038ab546a0b876fc855a5bcb1172b61dadc67ce | test | claude | glm-5.3 | reviews | codex | gpt-6 | codex | 2026-11-21_1831_g11-candidate-coverage-claude.md | 执行 D0-D4 离线只读调查：资格化并复现352分支，冻结搜索域后扫描原11中心之外的真实包络准入见证，定位枚举/续搜遗漏；4h/200万调用/4GiB。只写本任务证据适配器与协调文件，禁止产品修改、ROS/仿真/计分、修改余量及unknown语义；无回波独立不纳入。提交三件套及完整失败/缺件记录，按合同claim和收口。 | 1 | b8eed8f484a0002b621a7bf3f9eebc0db6d7c310 |
++| Q-20261122-1 | subtask | PACKING-SEARCH-20261119 | ADMISSION-ROOT-REPAIR | none | 05684b29206e5bc03f0700aafd4b930b25e7310f | eng | codex | gpt-6 | reviews | codex | gpt-6 | codex | 2026-11-22_0402_view-input-g9.md | 复现异常CameraInfo畸变是否误走兼容回退；有反例才修复输入边界并完成源码安装验证；原截止不变，零live/score。 | 9 | 4020aa6636b71c45d991ea2a61b3d99a55354c3f |
+diff --git a/docs/archive/README.md b/docs/archive/README.md
+index c4bdb339..c9197754 100644
+--- a/docs/archive/README.md
++++ b/docs/archive/README.md
+@@ -8,6 +8,7 @@ active `docs/plans/README.md` or `docs/CONTEXT.md` as current work.
+ |---|---|---|
+ | `hardware/` | yes | 2026-09 Orin YOLO + ThinkPad servo_j dual-machine runbooks |
+ | `context/CONTEXT_20260904.md` | yes | Pre-joint-operation workspace context snapshot |
++| [code/ros1_reference_20261116/](code/ros1_reference_20261116/README.md) | pending commit | Retired ROS1 perception/packing sources and their three dedicated service definitions; original-path/SHA256 manifest |
+ | `plans/` | local only for now | Retired calibration / YOLO / platform-free / early-migration plans |
+ | `status/migration_gates/` | local only for now | Phase/MVP gate reports and detection status notes |
+ 
+diff --git a/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md b/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+index 23fccdc6..b11bb888 100644
+--- a/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
++++ b/docs/status/reviews/CALL_ROUTE_RETIREMENT_20261116.md
+@@ -67,7 +67,7 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ 
+ |对象|本轮处置|仍保留的内容及原因|
+ |---|---|---|
+-|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍用于旧离线测试/历史仿真工具解码，尚未物理删除|
++|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍被历史仿真工具引用；当前测试已解除依赖，尚未物理删除|
+ |v1 PlanMotion/Probe/Vacuum/Compute/GoToRobotPose|生产禁用；仅显式 compatibility 注册|过渡期兼容实现；不声称IDL和实现已全删|
+ |旧 Select 验证/观测/转换辅助端点|仅显式 compatibility 注册|冻结G/旧fixture使用，不纳入新O默认路线|
+ |hardware_pick_driver 抓后分段装箱|分支移除，旧开关在 ROS 初始化前报错|保留独立抓取候选、重试、DI0、保持、显式释放|
+@@ -81,11 +81,21 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ - `src/luggage_gazebo/scripts/place_only_eval_driver.py`
+ - `scripts/todo3_pick_driver.py`
+ - `scripts/select_place_path_probe.py`
+-- 部分 `src/luggage_planning/test/` 历史消息测试与旧 orchestration fixture。
++
++旧 orchestration 原型及其专属 fixture 已按后续授权移除。六个无消费者 IDL 和
++ROS1 专属三个 IDL 已退出源码生成；ROS1 源码/专属 IDL 保留带哈希归档。
++三个仅原型名称引用的 IDL 经 2026-11-17 用户追加授权，也已删除定义和生成声明，
++累计 12 个退役 IDL。具体函数调用与保留代码的历史目的见
++[清理记录](LEGACY_CLEANUP_DESIGN_PURPOSE_20261116.md)。生产安装尚未覆盖重建，
++不能把源码退役说成现有 install-production 已清理。
+ 
+ 这些工具的 v1 Build/Select 路线不能对新默认栈工作，不应再作为本轮验收入口。
+-若要完全删除IDL，需要将上述历史工具归档/退役并迁移消息解码测试；本轮没有
+-伪称已经完成这一步。G保持冻结，旧离线fixture不用于证明G整链通过。
++若要完全删除IDL，需要将上述历史工具归档/退役。当前消息测试已经改用
++BuildMotionSequenceV2、SelectPlacePathV2 和 PlanMotionV2；候选观测及显式候选 ID
++的 wire 保留检查继续存在。146项相关回归通过；移除两个旧服务类型导出后，
++126项目标测试仍通过，均零跳过。证据见
++`docs/status/evidence/retired_service_test_migration/20261116/run02/`。
++G保持冻结，旧离线fixture不用于证明G整链通过。
+ 
+ ## 几何、地图与数值核对
+ 
+@@ -114,3 +124,8 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供
+ 以上相对证据路径均在
+ `docs/status/evidence/call_route_consolidation/20261116/`。
+ 源码依赖、端点注册、真实RPC、实际执行分别列证据，不相互替代。
++
++2026-11-17 补充：已复核上述三箱的实际 prefix、build08 回执、安装检查和7份
++运行源码归档哈希。完整三箱使用当时已更新的 install-production；后续 IDL 清理
++只在独立构建目录验证。PF-A1 过时源码检查也已清理，详见
++[源码检查与验收来源复核](SOURCE_AUDIT_PROVENANCE_20261117.md)。
+diff --git a/docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md b/docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
+index 83240bcd..902ae5e2 100644
+--- a/docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
++++ b/docs/status/reviews/POST_REFACTOR_ACCEPTANCE_20261118.md
+@@ -73,3 +73,54 @@ reported separately. Original gen2 blocked verdict and attempt02 stay unchanged.
+ Pointers: `docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md`,
+ `docs/status/evidence/post_refactor_acceptance/20261118/dispatch_g3.json`,
+ `docs/agents/reviews/2026-11-18_1357_post-refactor-acceptance-g3.md`.
++
++## GEN3 收口（Q-20261118-5，attempt03，2026-11-18 14:04–14:3x）
++
++- 修复链闭环：df5c4e5e（rehearsal.py 协调器+SIMULATION.md/技能文档）全代生效——CP0
++  2627/2629 一致+3 修复文件字节=verification.json；CP1 261/261+6/6+12/12；CP2 **455/455
++  父用例 0 失败**（收集=期望集合相等，153 subtests）；CP3 复用 gen1 11/11（新身份证明
++  all_equal=true，new_runs=0）；CP4 baseline 50/50+migration 拒付 pending 27。
++- **CP5 预演 pass**：STARTUP_READY 1/1 尝试 35.2s，已知 gz_ros2_control URDF 竞态未发生，
++  retry 机制武装未用；scored_units=0；observer 唯一 owner/rgbd/采集完整/零残留。
++- **CP6 三箱 fail**：441.3s；**箱1 全链 COMPLETE**（含 attach/carry/place/release/finalize，
++  execute 169.1s，plan_digest d3fabd91…，map_epoch2 rev116）；**箱2 execution_failed@CARRY：
++  RIGID_PLUGIN_LOAD_UNCONFIRMED**（rigid_attachment.py:70 entity/system/add 未回 true，
++  空响应/2s 超时；同会话箱1 attach 成功；分类 unknown，仅记录症状）；箱3 unattempted。
++  driver 阶段已开始=计分预算已耗，无重试。次级：失败窗 map 边界采集
++  OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH（G3-SUSPECT-1）。
++- 判定：**scoped fail（1/3）**；PASS_SCOPED_O_RGBD_THREE_BOX 未产生。whole_project=incomplete
++  （hardware executor/迁移 pending 27/备份前缀债务保留）。全战役保护集漂移=0。
++- 证据：attempt03/（REPORT/summary/per_box/timing/protection_set_final/
++  ARTIFACT_MANIFEST.sha256 4616 文件）。
++- 重派建议：维护者先裁定箱2 CARRY 故因（gz service 注入超时 vs 其他）；新代预演输入身份
++  沿用 attempt03/inputs，计分战役沿用冻结命令；避免以"URDF 症状相似"作根因结论。
++
++## GEN4 收口（Q-20261118-7，attempt04，2026-11-18 19:30–19:57，test/claude）
++
++- 基础=修复 9e8781fa（HEAD c4b72876 仅 +9 条 docs 路径，已记录）；只读执行
++  POST_REFACTOR_ACCEPTANCE_G4_20261118.md；attempt01-03 原样保留。
++- **CP0-CP5 全过**：CP0 2191/2191 字节=build04 canonical、DEPS 14666/14666、
++  helper+61 so 冻结、脏集关系=声明修复；CP1 build exit0 + 264/264 + 12/12 退役 IDL
++  缺席；CP2 冻结 515 父身份 collect+执行 JUnit 双重精确相等、0 失败、153 子测试；
++  CP3 复用 attempt01 观测（新身份证明 all_equal、11 例/383 记录/46 对与计划陈述
++  精确一致、new_runs=0）；CP4 baseline 50/50+migration 27 pending+call_routes 0
++  （hardware_pick exit1 维持存量债务、不在所选组合）；CP5 STARTUP_READY 1/1、
++  零计分、捕获完整、零残留。
++- **CP6 fail/incomplete（909.6s，单次计分已耗、未重试）**：driver 侧
++  **THREE_BOX_PASS**——3/3 箱 COMPLETE、14/14 阶段 pass；**附着修复成立**：每箱
++  恰一次 injection_submit+确认（49/68 + 各箱子实体）、NATIVE_JOINT attach/detach
++  全 CONFIRMED（helper 0.68–1.11s ≪ 12s/9s 共享界）、released 身份=确认关节；
++  GEN3 箱2 RIGID_PLUGIN_LOAD_UNCONFIRMED 未复发。**runner 侧 exit1 INCOMPLETE**：
++  箱3 选中吸附输入采集快照 1s 环内缺 `/luggage/preprocessed/camera/color/image`
++  （selected_acquisition_complete=false）→ 审计 SELECTED_ACQUISITION_INCOMPLETE +
++  SELECTED_RAW_ACQUISITION_MISSING（盘上 case-002 身份虽匹配 gen6@498.697s 但不能
++  替代快照权威）→ missing=["exact selected suction inputs"]。色彩流缺口底层原因
++  存档不可定（无发布端 trace），记 unknown，不得推断拥塞。
++- 判定：scoped **FAIL_INCOMPLETE**（无 PASS_SCOPED_O_RGBD_THREE_BOX；driver 三箱
++  成功仅作观测）；whole_project=incomplete（hardware executor/迁移 pending 27 债务
++  保留）。全代零产品缺陷症状：0 附着拒绝/0 unknown 持留/0 捕获丢帧/0 残留。
++- 证据：attempt04/（REPORT/summary/per_box/timing/issue_ledger/
++  ARTIFACT_MANIFEST.sha256 8554 文件，1.3GiB）；role note
++  docs/agents/test/2026-11-18_1930_post-refactor-acceptance-claude-g4.md。
++- 重派建议：维护者裁定 (1) 色彩图像环缺口根因（需发布端记录）；(2) "已捕获但不可
++  join"用例的审计权威规则；(3) 重评分须新代新世界。
+diff --git a/research/pf_r6_ransac/README.md b/research/pf_r6_ransac/README.md
+index 2d09340b..00159a25 100644
+--- a/research/pf_r6_ransac/README.md
++++ b/research/pf_r6_ransac/README.md
+@@ -46,5 +46,5 @@ PYTHONPATH=research/pf_r6_ransac python3 \
+ ```
+ 
+ Raw dumps go to `/home/adamliao/work/pf_r6_ransac_data/` (outside Git).
+-Compact machine-readable metrics land in
+-`docs/status/evidence/platform_free_height/pf-r6-ransac-research/14c23038d0bdc0e211588d65cfb40c1cce7869a2/`.
++The compact metrics copy under `docs/status/evidence/platform_free_height/`
++was removed with that evidence tree on 2026-10-23.
+diff --git a/src/luggage_description/luggage_description/frame_contracts.py b/src/luggage_description/luggage_description/frame_contracts.py
+index 4c0a90d1..a90b75de 100644
+--- a/src/luggage_description/luggage_description/frame_contracts.py
++++ b/src/luggage_description/luggage_description/frame_contracts.py
+@@ -151,7 +151,7 @@ def validate_surface(record, scene_revision, geometry_hash, map_revision):
+                     raise ContractError("UNKNOWN_SURFACE_HAS_VALUE", field, "null/unknown", [top, source])
+             else:
+                 z = finite_number(top, field)
+-                if source not in ("sensor", "verified_geometry"):
++                if source not in ("sensor", "verified_geometry", "initial_empty") or (source == "initial_empty" and state != "free"):
+                     raise ContractError("UNVERIFIED_SURFACE", field, "sensor/verified_geometry", source)
+                 if z < floor or z > ceiling or (state == "free" and abs(z - floor) > 1e-9):
+                     raise ContractError("SURFACE_HEIGHT_OUT_OF_RANGE", field, [floor, ceiling], z)

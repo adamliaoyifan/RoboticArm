@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/finalize_boundary.py", line 85, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/finalize_boundary.py", line 29, in main
+    assert {row['distortion'] for row in rows} == {'nan', 'inf', '-inf'}
+AssertionError

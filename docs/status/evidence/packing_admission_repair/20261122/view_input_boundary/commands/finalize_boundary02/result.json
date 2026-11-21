@@ -1,0 +1,17 @@
+{
+  "name": "finalize_boundary02",
+  "argv": [
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/finalize_boundary.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T20:06:47.123075+00:00",
+  "elapsed_s": 0.03152984008193016,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 21248,
+  "streams": {
+    "commands/finalize_boundary02/stdout.log": "96b3da055c0f5709e458e51feb048ddc939713e7d72f605d064ee48c7f72d565",
+    "commands/finalize_boundary02/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

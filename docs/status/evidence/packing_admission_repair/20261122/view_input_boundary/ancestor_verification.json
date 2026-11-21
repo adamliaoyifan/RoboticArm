@@ -1,0 +1,58 @@
+[
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/engineering",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 16883, \"bytes\": 135577803}\n",
+    "stderr": "",
+    "manifest_sha256": "257c16c485845a2ae01f6da08c38310d6757699c213df4eb62111192c1e49b39"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 209, \"bytes\": 17132319}\n",
+    "stderr": "",
+    "manifest_sha256": "f9a3f156cf1a0b1b92e82b00ae88992929e07e2f2b165cf90106c9fd2c556943"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/viewpoint_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 23, \"bytes\": 6076320}\n",
+    "stderr": "",
+    "manifest_sha256": "23824a77b887454a70eed3994db3bf27c55c81d5cacde586112e33570eafa899"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/partial_view_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 81, \"bytes\": 9151105}\n",
+    "stderr": "",
+    "manifest_sha256": "d6d2385814c21b4ada18b090f51bcbaa1f8947f24a9380ce8e68ab30650cecd2"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/coupled_view_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 21, \"bytes\": 8882777}\n",
+    "stderr": "",
+    "manifest_sha256": "4e5b967dd3a95aa86f91e30d3263dd634905629bde8b6ddcf22f17bd64975b55"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/preview_map_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 25, \"bytes\": 6533723}\n",
+    "stderr": "",
+    "manifest_sha256": "47bcb16e7d1eeb8d3d1e94c4b166a7721761a99324c1cafe5ba73ed9bfbf2804"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/balanced_view_followup",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 59, \"bytes\": 10573944}\n",
+    "stderr": "",
+    "manifest_sha256": "3232424d377e74509a3a8dcb8a29d5bed6a1c76dde8918d97fc6dfa75e2778a8"
+  },
+  {
+    "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation",
+    "exit": 0,
+    "stdout": "{\"status\": \"pass\", \"files\": 129, \"bytes\": 10274101}\n",
+    "stderr": "",
+    "manifest_sha256": "b732cfd5b1295d1a882bf01d366e4f156f14b4823c41b8e3faf6c68a9b13ba40"
+  }
+]

@@ -1,0 +1,128 @@
+{
+  "scope": "offline startup optical-input boundary; not product acceptance",
+  "product_revision": "7a69f281b99a4ae47161279b6995948ad18b57eb",
+  "tests": {
+    "focused_source": 174,
+    "focused_installed": 174
+  },
+  "distinct_tests": 174,
+  "controls": {
+    "before": [
+      {
+        "distortion": "nan",
+        "ik_requests": 1,
+        "actions": 1,
+        "error": "None"
+      },
+      {
+        "distortion": "inf",
+        "ik_requests": 1,
+        "actions": 1,
+        "error": "None"
+      },
+      {
+        "distortion": "-inf",
+        "ik_requests": 1,
+        "actions": 1,
+        "error": "None"
+      }
+    ],
+    "after": [
+      {
+        "distortion": "nan",
+        "ik_requests": 0,
+        "actions": 0,
+        "error": "STARTUP_VIEW_INVALID_INTRINSICS"
+      },
+      {
+        "distortion": "inf",
+        "ik_requests": 0,
+        "actions": 0,
+        "error": "STARTUP_VIEW_INVALID_INTRINSICS"
+      },
+      {
+        "distortion": "-inf",
+        "ik_requests": 0,
+        "actions": 0,
+        "error": "STARTUP_VIEW_INVALID_INTRINSICS"
+      }
+    ]
+  },
+  "packages": 15,
+  "install_checks": 291,
+  "modules": {
+    "startup_joint_target": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_joint_target.py",
+      "sha256": "a980f5b3ac0545807e356e67452095a0d569fb1e6ce11fcbd34ea6d1b11e74a9"
+    },
+    "startup_visibility": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_visibility.py",
+      "sha256": "6e4c0de33a287a59cb16365ed566681504dd70acbc11bff660971404b3c8d084"
+    },
+    "startup_view_inputs": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_view_inputs.py",
+      "sha256": "199308117092d116bb74a9c4a785540aa957a832efb1a7dead4e028992b81afc"
+    },
+    "startup_view_intent": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_view_intent.py",
+      "sha256": "3d74a1d7101fad3a3d9dcfb2705b95a2a4f157f45000db9f8f50ece10e258811"
+    },
+    "startup_observation": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_observation.py",
+      "sha256": "767ec748062e0109dc19ee5b1b57f4588628934f8a09bfbc8aa0a9abf72e9375"
+    },
+    "operation_initialization": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/operation_initialization.py",
+      "sha256": "f2cc05cf0688561849a50b288a502cf5b8cc5f0d2f18b8121d8d62b1859743b8"
+    }
+  },
+  "unchanged_healthy_selector": true,
+  "selected": "half_plus_center_aim",
+  "selection_elapsed_s": 0.5421731239184737,
+  "native_remaining_s": 9.457826876081526,
+  "prior_guard_identity": {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/guarded_endpoint_reuse.json",
+    "sha256": "4945fc1f0d2851d0e01a358569ca695e4f235a940b3a01b9c7c29e26ce6db19c",
+    "new_native_calls": 0
+  },
+  "raw_inputs": {
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0010_observer_get_snapshot_request.cdr": "db4c97c94cddbcc0d0db25683e0005d49978ef8e68d1ff2f6e6b125bbb77c1a9",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0011_observer_get_snapshot_response.cdr": "65d8d16f585774eb10255f69e1b8a836d9b06d5ae996a3b0215b394bcf195f52",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0012_observer_read_surface_request.cdr": "8689d3dabc95d7dba9b0c7d69cd159cf646b7ad8e82715097f39f1f2b8df43ad",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0013_observer_read_surface_response.cdr": "793f28662c38fa969ea494c9fb653b56a38bdffb54919845efc976ba4a4d3993",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0014_observer_read_cells_request.cdr": "c8c2289d60add78ad2bd8637780561ba90d5ff24ed03dacb5c5b668918304a9d",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0015_observer_read_cells_response.cdr": "33011f88ebe035368670b12168cb688499a7839b1ce687d50ac8744f52b516c1",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0016_observer_read_cells_request.cdr": "68ba7419e2b5a59f913df1b5b3d54613111be7140a3e75c2ac944c95b32da7c3",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0017_observer_read_cells_response.cdr": "c79bc93d2fb2cc7f345b7206d648fe735390439d5dcb31c39c26e5d8ef3aac8f",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0018_observer_read_cells_request.cdr": "1145fbf6896c3745a96f823570841710a3df4573adf95d5de497aa245f3abfc4",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0019_observer_read_cells_response.cdr": "dff917836dff4c914afbc5b8ac6b82037f1f5b5e000d122f03dd74c7896bfa55",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0020_observer_read_cells_request.cdr": "e79eb03fcf6b395f6409e70285a9684e0b3f6fd145c48e8c444432f1ab2f3fc7",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0021_observer_read_cells_response.cdr": "18fbe9538d799ae31710eeae72c5af2aae01aeb81a096d0694e09833f5ea7958",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0022_observer_read_cells_request.cdr": "69fb897167ce29a31a9377ca0e019251a09b342b2d545aea9912a66e50d1b163",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0023_observer_read_cells_response.cdr": "25fe265f4c61e24ab90da71b9ea7aa79c4004881278a6e21901e9f003d9ed441",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0024_observer_read_cells_request.cdr": "4337997f12131ae29e7b0809f77fd3a9d109596f0bb096ea755d350717a76182",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0025_observer_read_cells_response.cdr": "5859ffef8329b6d7b5dcf74d11702b432322243ce38deac56732c8b7ebd8b970",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0026_observer_read_cells_request.cdr": "50bce6f4dfcc02af5819349d1222bfa6012429ad0e7f564c86bc70d412e6a897",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0027_observer_read_cells_response.cdr": "c1e84a1bc8f13f0ac1d141e1f9bcc2a4f43939047deef027221096ac7a0c6291",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0028_observer_read_cells_request.cdr": "843f806e0ef36a129cdb38a7fc4c220ccb839990ed4aaf43778145f707c72454",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0029_observer_read_cells_response.cdr": "df7f1d54d90e33a4d0608c83a2a80f428c1db80ac3243bf30e822a805892e6ad",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0030_observer_read_cells_request.cdr": "895de97a09deb0020525b0a8f5e29e35362cc3265d7f5f7f35020b3ae928caa3",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0031_observer_read_cells_response.cdr": "3aaa09309e633661ef209f7e9ef9fb0cfb2918abd40e9c947f4a2f322e2fa7b1",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0032_observer_release_request.cdr": "7cc6c24332b153abcfccfdbbcd58a482c78052152699c2176c9794be1833dd7f",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0036_startup_view_camera_info.cdr": "2158e5f78a1aacffa2f9edd1d0ce5ed581c3d950cc467910af85adda9aa44784",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0037_startup_view_ik_request.cdr": "2fd775797a15df1b47ee2ad5be6fbca010ded44bad82efb9e6eda5eecda9ac5b",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/0041_before_observe_uld_aperture_aim_response.cdr": "44698854b5a8736b9f8e7bbe76a5312a4704e7bf8e7755710efb22ea469d8061",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/driver/manifest.json": "76ee8abc0faf2c261b4ea1a0b07d347c130dbc6131dff3a3633f4cac99e0fbb3",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/launch.json": "de9eb01a844b8ae49bd103db8e1d4781e980ba29d09767337717ec047ede6e6b",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/robot.urdf": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+    "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/runtime/robot.srdf": "99653626dedff09ca5fb4ecc9858154677fe832692a4550a073e5f4251ce4be3"
+  },
+  "original_deadline": "2026-11-22T07:55:05+08:00",
+  "physical_floor_classification": "unknown",
+  "actual_observation_gain": "not_evaluated",
+  "full_cycle": "not_evaluated",
+  "original3_new_run": "not_evaluated",
+  "capacity": "not_evaluated",
+  "full_goal_complete": false,
+  "passed": true
+}

@@ -1,0 +1,31 @@
+{
+  "name": "after_camera_boundary",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "-s",
+    "-o",
+    "pythonpath=src/luggage_gazebo src/luggage_gazebo/test src/luggage_planning/test",
+    "src/luggage_gazebo/test/test_startup_view_intent.py",
+    "src/luggage_gazebo/test/test_startup_view_inputs.py",
+    "-k",
+    "malformed_camera or distortion"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T20:04:08.710173+00:00",
+  "elapsed_s": 0.9645307064056396,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 132904,
+  "streams": {
+    "commands/after_camera_boundary/stdout.log": "7d9ba5439db4793c27b6d130910b429be084403b489682eb05c08c90d60ca621",
+    "commands/after_camera_boundary/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
