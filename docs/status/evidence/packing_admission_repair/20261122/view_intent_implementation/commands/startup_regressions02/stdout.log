@@ -1,0 +1,182 @@
+........................................................................ [ 75%]
+....................FFF                                                  [100%]
+=================================== FAILURES ===================================
+__ test_selected_intent_still_has_one_native_ik_and_existing_guard[True-True] __
+
+tmp_path = PosixPath('/tmp/pytest-of-adamliao/pytest-2447/test_selected_intent_still_has0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72125117e0e0>
+native_ok = True, guard_ok = True
+
+    @pytest.mark.parametrize('native_ok,guard_ok', [(True,True),(False,True),(True,False)])
+    def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, monkeypatch, native_ok, guard_ok):
+        from luggage_gazebo import startup_observation
+        from test_startup_joint_target import goal_host, JOINTS, SEED
+        from test_startup_observation import APERTURE_VIEW
+        module, host, goals, records, requests, response = goal_host(tmp_path, SEED, code=1 if guard_ok else -6)
+        monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+        host.args.map_initialization = 'observed-only'
+        host.launch['observer_inputs'] = dict(integrated_sensors=['rgbd','lidar'])
+        scene, snapshot = object(), object()
+        reads = []
+        def read(name):
+            reads.append(name)
+            return NS(scene=scene)
+        host.read_scene = read
+        selected = []
+        def choose(**kwargs):
+            assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+            assert kwargs['measured'].position == SEED and len(reads) == 1
+            selected.append(kwargs)
+            return kwargs['baseline'], tuple(SEED), {'status':'refined'}, {}
+        monkeypatch.setattr(startup_observation, 'select_startup_intent', choose)
+        response.error_code.val = 1 if native_ok else -31
+        if not native_ok or not guard_ok:
+            with pytest.raises(RuntimeError):
+                module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+                    protect_unknown_interior=True, initialization=InitializationContext(1,snapshot))
+        else:
+>           module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+                protect_unknown_interior=True, initialization=InitializationContext(1,snapshot))
+
+src/luggage_gazebo/test/test_startup_view_intent.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/luggage_gazebo/scripts/joint_operation_sim_driver.py:429: in observe_pose
+    target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+src/luggage_gazebo/luggage_gazebo/startup_observation.py:147: in aperture_joint_values
+    target, refined, refinement, _ = select_startup_intent(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'baseline': geometry_msgs.msg.PoseStamped(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec...ntext': InitializationContext(epoch=1, snapshot=<object object at 0x7212426e7fa0>), 'deadline': 5902140.380071791, ...}
+@py_assert1 = ["array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]\n~\n~Use -v to get more diff"]
+@py_assert2 = sensor_msgs.msg.JointState(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), frame_id=''..., 'elfin_joint5', 'elfin_joint6'], position=[1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473], velocity=[], effort=[])
+@py_assert4 = array('d', [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, ...])
+@py_assert6 = False, @py_assert0 = False, @py_assert11 = None
+@py_assert13 = None
+
+    def choose(**kwargs):
+        assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+>       assert kwargs['measured'].position == SEED and len(reads) == 1
+E       AssertionError: assert (array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]
+E         
+E         Use -v to get more diff)
+
+src/luggage_gazebo/test/test_startup_view_intent.py:131: AssertionError
+_ test_selected_intent_still_has_one_native_ik_and_existing_guard[False-True] __
+
+tmp_path = PosixPath('/tmp/pytest-of-adamliao/pytest-2447/test_selected_intent_still_has1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x721250d68a30>
+native_ok = False, guard_ok = True
+
+    @pytest.mark.parametrize('native_ok,guard_ok', [(True,True),(False,True),(True,False)])
+    def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, monkeypatch, native_ok, guard_ok):
+        from luggage_gazebo import startup_observation
+        from test_startup_joint_target import goal_host, JOINTS, SEED
+        from test_startup_observation import APERTURE_VIEW
+        module, host, goals, records, requests, response = goal_host(tmp_path, SEED, code=1 if guard_ok else -6)
+        monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+        host.args.map_initialization = 'observed-only'
+        host.launch['observer_inputs'] = dict(integrated_sensors=['rgbd','lidar'])
+        scene, snapshot = object(), object()
+        reads = []
+        def read(name):
+            reads.append(name)
+            return NS(scene=scene)
+        host.read_scene = read
+        selected = []
+        def choose(**kwargs):
+            assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+            assert kwargs['measured'].position == SEED and len(reads) == 1
+            selected.append(kwargs)
+            return kwargs['baseline'], tuple(SEED), {'status':'refined'}, {}
+        monkeypatch.setattr(startup_observation, 'select_startup_intent', choose)
+        response.error_code.val = 1 if native_ok else -31
+        if not native_ok or not guard_ok:
+            with pytest.raises(RuntimeError):
+>               module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+                    protect_unknown_interior=True, initialization=InitializationContext(1,snapshot))
+
+src/luggage_gazebo/test/test_startup_view_intent.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/luggage_gazebo/scripts/joint_operation_sim_driver.py:429: in observe_pose
+    target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+src/luggage_gazebo/luggage_gazebo/startup_observation.py:147: in aperture_joint_values
+    target, refined, refinement, _ = select_startup_intent(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'baseline': geometry_msgs.msg.PoseStamped(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec...ntext': InitializationContext(epoch=1, snapshot=<object object at 0x7212426e6e50>), 'deadline': 5902140.431285736, ...}
+@py_assert1 = ["array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]\n~\n~Use -v to get more diff"]
+@py_assert2 = sensor_msgs.msg.JointState(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), frame_id=''..., 'elfin_joint5', 'elfin_joint6'], position=[1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473], velocity=[], effort=[])
+@py_assert4 = array('d', [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, ...])
+@py_assert6 = False, @py_assert0 = False, @py_assert11 = None
+@py_assert13 = None
+
+    def choose(**kwargs):
+        assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+>       assert kwargs['measured'].position == SEED and len(reads) == 1
+E       AssertionError: assert (array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]
+E         
+E         Use -v to get more diff)
+
+src/luggage_gazebo/test/test_startup_view_intent.py:131: AssertionError
+_ test_selected_intent_still_has_one_native_ik_and_existing_guard[True-False] __
+
+tmp_path = PosixPath('/tmp/pytest-of-adamliao/pytest-2447/test_selected_intent_still_has2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x721241626cb0>
+native_ok = True, guard_ok = False
+
+    @pytest.mark.parametrize('native_ok,guard_ok', [(True,True),(False,True),(True,False)])
+    def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, monkeypatch, native_ok, guard_ok):
+        from luggage_gazebo import startup_observation
+        from test_startup_joint_target import goal_host, JOINTS, SEED
+        from test_startup_observation import APERTURE_VIEW
+        module, host, goals, records, requests, response = goal_host(tmp_path, SEED, code=1 if guard_ok else -6)
+        monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+        host.args.map_initialization = 'observed-only'
+        host.launch['observer_inputs'] = dict(integrated_sensors=['rgbd','lidar'])
+        scene, snapshot = object(), object()
+        reads = []
+        def read(name):
+            reads.append(name)
+            return NS(scene=scene)
+        host.read_scene = read
+        selected = []
+        def choose(**kwargs):
+            assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+            assert kwargs['measured'].position == SEED and len(reads) == 1
+            selected.append(kwargs)
+            return kwargs['baseline'], tuple(SEED), {'status':'refined'}, {}
+        monkeypatch.setattr(startup_observation, 'select_startup_intent', choose)
+        response.error_code.val = 1 if native_ok else -31
+        if not native_ok or not guard_ok:
+            with pytest.raises(RuntimeError):
+>               module.OperationSimDriver.observe_pose(host, APERTURE_VIEW,
+                    protect_unknown_interior=True, initialization=InitializationContext(1,snapshot))
+
+src/luggage_gazebo/test/test_startup_view_intent.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/luggage_gazebo/scripts/joint_operation_sim_driver.py:429: in observe_pose
+    target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+src/luggage_gazebo/luggage_gazebo/startup_observation.py:147: in aperture_joint_values
+    target, refined, refinement, _ = select_startup_intent(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'baseline': geometry_msgs.msg.PoseStamped(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec...ontext': InitializationContext(epoch=1, snapshot=<object object at 0x7212426e5c90>), 'deadline': 5902140.45008173, ...}
+@py_assert1 = ["array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]\n~\n~Use -v to get more diff"]
+@py_assert2 = sensor_msgs.msg.JointState(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), frame_id=''..., 'elfin_joint5', 'elfin_joint6'], position=[1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473], velocity=[], effort=[])
+@py_assert4 = array('d', [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, ...])
+@py_assert6 = False, @py_assert0 = False, @py_assert11 = None
+@py_assert13 = None
+
+    def choose(**kwargs):
+        assert kwargs['context'].snapshot is snapshot and kwargs['scene'] is scene
+>       assert kwargs['measured'].position == SEED and len(reads) == 1
+E       AssertionError: assert (array('d', [1... 1.7721, ...]) == [1.8806, -1.7....7721, 1.8473]
+E         
+E         Use -v to get more diff)
+
+src/luggage_gazebo/test/test_startup_view_intent.py:131: AssertionError
+=========================== short test summary info ============================
+FAILED src/luggage_gazebo/test/test_startup_view_intent.py::test_selected_intent_still_has_one_native_ik_and_existing_guard[True-True]
+FAILED src/luggage_gazebo/test/test_startup_view_intent.py::test_selected_intent_still_has_one_native_ik_and_existing_guard[False-True]
+FAILED src/luggage_gazebo/test/test_startup_view_intent.py::test_selected_intent_still_has_one_native_ik_and_existing_guard[True-False]
+3 failed, 92 passed in 1.22s

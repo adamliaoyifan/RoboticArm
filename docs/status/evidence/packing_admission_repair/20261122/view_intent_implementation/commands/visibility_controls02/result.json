@@ -1,0 +1,26 @@
+{
+  "name": "visibility_controls02",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "-o",
+    "pythonpath=src/luggage_gazebo src/luggage_gazebo/test src/luggage_planning/test",
+    "src/luggage_gazebo/test/test_startup_visibility.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:26:41.163552+00:00",
+  "elapsed_s": 1.3158572539687157,
+  "exit": 4,
+  "error": null,
+  "child_maxrss_kib": 221616,
+  "streams": {
+    "commands/visibility_controls02/stdout.log": "e0c56d2e1faa25ee1d51c5fcf2b1a44254ca76774e10415e912547bef352a261",
+    "commands/visibility_controls02/stderr.log": "9fbd0eea57e93602d3bc370e4689a70f538e9b6b85666d59b193d981bc7eca5d"
+  }
+}

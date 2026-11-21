@@ -1,0 +1,77 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/seal_evidence.py",
+    "sha256": "0910512e79759a3069edaba23cb113b5b7fbd93fb9df62ac383870fcf9771d89",
+    "object": "program_objects/0910512e79759a3069edaba23cb113b5b7fbd93fb9df62ac383870fcf9771d89-seal_evidence.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/qualify_portal.py",
+    "sha256": "6a2848f525977a1964ed9c57247cc1eb19fc81e2871ec0dfe04b4103a83a601c",
+    "object": "program_objects/6a2848f525977a1964ed9c57247cc1eb19fc81e2871ec0dfe04b4103a83a601c-qualify_portal.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/archived_fixture.py",
+    "sha256": "a8e6ad206e7c84462353c6b5656a2ffee831d3b56df5d61b479447ca2ef9392a",
+    "object": "program_objects/a8e6ad206e7c84462353c6b5656a2ffee831d3b56df5d61b479447ca2ef9392a-archived_fixture.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "scripts/production/run.sh",
+    "sha256": "0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639",
+    "object": "program_objects/0f3f85a0111deeee4625f92ad7dbb35b34912617a923cf4a212aeca8ad4a6639-run.sh"
+  },
+  {
+    "path": "/usr/bin/env",
+    "sha256": "f13fae95a6f3fcba6c0ee8787c92747089eb81e550673f135bc4bc09bfc174d1",
+    "object": "program_objects/f13fae95a6f3fcba6c0ee8787c92747089eb81e550673f135bc4bc09bfc174d1-env"
+  },
+  {
+    "path": "/usr/bin/python3",
+    "sha256": "a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae",
+    "object": "program_objects/a2f33a6e006989270f4340528eb61f8f97366e00a5d1b602ac8672ea44fc56ae-python3"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_visibility.py",
+    "sha256": "73d93fa3d92f17f194197a968f71c2b2ae71d0cdeabb71969b77bd4520491dd2",
+    "object": "program_objects/73d93fa3d92f17f194197a968f71c2b2ae71d0cdeabb71969b77bd4520491dd2-test_startup_visibility.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_operation_initialization.py",
+    "sha256": "a064187932b0c236fb5853a122c4414bcc025477ed09ed1964e767fe9c0d814b",
+    "object": "program_objects/a064187932b0c236fb5853a122c4414bcc025477ed09ed1964e767fe9c0d814b-test_operation_initialization.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_observation.py",
+    "sha256": "82223e436f03fde7bd7d445ada88f36a81794c214301ca7593e59d01ebb35fa3",
+    "object": "program_objects/82223e436f03fde7bd7d445ada88f36a81794c214301ca7593e59d01ebb35fa3-test_startup_observation.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_joint_target.py",
+    "sha256": "d0b97e31dbf625c68ebb68d9cbec5df7738b9af6c3962645fba412b96669ad98",
+    "object": "program_objects/d0b97e31dbf625c68ebb68d9cbec5df7738b9af6c3962645fba412b96669ad98-test_startup_joint_target.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_seed_refinement.py",
+    "sha256": "10389b64db223cac15688ddf1200768e3f01984a3d5ecdc9fdbaf8812ba4bab4",
+    "object": "program_objects/10389b64db223cac15688ddf1200768e3f01984a3d5ecdc9fdbaf8812ba4bab4-test_startup_seed_refinement.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_view_intent.py",
+    "sha256": "27f00b6a5c1d65ff02e54c8f0290e71cf5ce6c0a6c37d907e28894568a9c68d9",
+    "object": "program_objects/27f00b6a5c1d65ff02e54c8f0290e71cf5ce6c0a6c37d907e28894568a9c68d9-test_startup_view_intent.py"
+  },
+  {
+    "path": "src/luggage_gazebo/test/test_startup_view_inputs.py",
+    "sha256": "c8c40846efe4616fe0628ce8ee20bee4dc6882cc54ab2abe87d03f0a81e303c8",
+    "object": "program_objects/c8c40846efe4616fe0628ce8ee20bee4dc6882cc54ab2abe87d03f0a81e303c8-test_startup_view_inputs.py"
+  }
+]

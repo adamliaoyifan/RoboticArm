@@ -1,0 +1,24 @@
+{
+  "name": "installed_selector_fixture01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/archived_fixture.py",
+    "--installed",
+    "--output",
+    "installed_fixture.json"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:43:35.903521+00:00",
+  "elapsed_s": 1.164963168092072,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 167208,
+  "streams": {
+    "commands/installed_selector_fixture01/stdout.log": "5f9d28244413d1f3db7a49524b2fcefeb37c19ccc05705b9c4fac1b64b629772",
+    "commands/installed_selector_fixture01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

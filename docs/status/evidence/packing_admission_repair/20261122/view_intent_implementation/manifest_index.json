@@ -1,0 +1,11 @@
+{
+  "files": 129,
+  "bytes": 10274101,
+  "excluded": [
+    "manifest.sha256",
+    "manifest_index.json"
+  ],
+  "manifest_sha256": "b732cfd5b1295d1a882bf01d366e4f156f14b4823c41b8e3faf6c68a9b13ba40",
+  "source": "current follow-up tree; external raw inputs bound by sibling engineering manifest",
+  "repository_policy": "reports, scripts, results and native CDRs committed; copied system binaries and Python bytecode retained locally only"
+}

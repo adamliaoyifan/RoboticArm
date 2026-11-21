@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/seal_evidence.py",
+    "sha256": "0910512e79759a3069edaba23cb113b5b7fbd93fb9df62ac383870fcf9771d89",
+    "object": "program_objects/0910512e79759a3069edaba23cb113b5b7fbd93fb9df62ac383870fcf9771d89-seal_evidence.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/qualify_portal.py",
+    "sha256": "6a2848f525977a1964ed9c57247cc1eb19fc81e2871ec0dfe04b4103a83a601c",
+    "object": "program_objects/6a2848f525977a1964ed9c57247cc1eb19fc81e2871ec0dfe04b4103a83a601c-qualify_portal.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/archived_fixture.py",
+    "sha256": "a8e6ad206e7c84462353c6b5656a2ffee831d3b56df5d61b479447ca2ef9392a",
+    "object": "program_objects/a8e6ad206e7c84462353c6b5656a2ffee831d3b56df5d61b479447ca2ef9392a-archived_fixture.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "scripts/production/build.sh",
+    "sha256": "f730feaec34fb0dce27c2c824abc6ee95dc6463c93a63a4f8e17c61596f48dca",
+    "object": "program_objects/f730feaec34fb0dce27c2c824abc6ee95dc6463c93a63a4f8e17c61596f48dca-build.sh"
+  }
+]

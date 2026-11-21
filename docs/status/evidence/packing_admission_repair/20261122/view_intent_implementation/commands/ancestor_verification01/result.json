@@ -1,0 +1,17 @@
+{
+  "name": "ancestor_verification01",
+  "argv": [
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/verify_ancestors.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:48:54.504283+00:00",
+  "elapsed_s": 0.6141563383862376,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 39344,
+  "streams": {
+    "commands/ancestor_verification01/stdout.log": "29aa07a18158fccf81994f75e7b5ed82f60c5c8cf8f27f2258eb0d230735909f",
+    "commands/ancestor_verification01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

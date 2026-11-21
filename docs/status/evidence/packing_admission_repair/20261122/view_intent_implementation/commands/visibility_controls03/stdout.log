@@ -1,0 +1,30 @@
+.F.............                                                          [100%]
+=================================== FAILURES ===================================
+__________ test_portal_passage_rejects_frame_and_nonentry_rays[True] ___________
+
+transformed = True
+
+    @pytest.mark.parametrize('transformed', [False,True])
+    def test_portal_passage_rejects_frame_and_nonentry_rays(transformed):
+        origin=np.array([2.,0.,0.])
+        targets=np.array([[-2.,0.,0.],[-2.,4.,0.],[1.,0.,0.],[0.,0.,0.],
+                          [-2.,2.,0.],[-2.,0.,2.],[-2.,0.,-3.]])
+        corners=aperture()
+        axes=np.eye(3)
+        if transformed:
+            rotation=Rotation.from_euler('xyz',[.3,-.4,1.2]).as_matrix()
+            shift=np.array([7.,-3.,5.])
+            origin=origin@rotation.T+shift
+            targets=targets@rotation.T+shift
+            corners=corners@rotation.T+shift
+            axes=axes@rotation.T
+>       assert through_aperture(origin,targets,corners,axes).tolist()==[True,False,False,False,False,False,False]
+E       assert [True, False,...e, False, ...] == [True, False,...e, False, ...]
+E         
+E         At index 4 diff: True != False
+E         Use -v to get more diff
+
+src/luggage_gazebo/test/test_startup_visibility.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED src/luggage_gazebo/test/test_startup_visibility.py::test_portal_passage_rejects_frame_and_nonentry_rays[True]
+1 failed, 14 passed in 0.15s

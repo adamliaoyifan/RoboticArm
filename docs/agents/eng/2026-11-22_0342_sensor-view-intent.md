@@ -8,7 +8,7 @@
 
 ## Summary
 
-Generation8 (PACKING-SEARCH-20261119 / ADMISSION-ROOT-REPAIR, claimed03:20:08 at base3ec2fd7a) qualifies the calibrated portal on the fixed generation7 poses and implements a bounded, explicit-input startup intent selector. Actual sensor/map and native motion authority remain separate from predictions. Build/install verification and the final installed fixture are pending; no live product success is claimed.
+Generation8 (PACKING-SEARCH-20261119 / ADMISSION-ROOT-REPAIR, claimed03:20:08 at base3ec2fd7a) qualifies the calibrated portal on the fixed generation7 poses and implements a bounded, explicit-input startup intent selector. Actual sensor/map and native motion authority remain separate from predictions. The source/installed behavior, build/install and installed fixture gates pass; no live product success is claimed.
 
 ## Requirement
 
@@ -26,11 +26,11 @@ Follow plan f4cdb013d4bba0dbac43afd92f6c3a9f1740163d within the original eight-h
 
 - Portal-filtered fixed comparison: baseline119/3227 predicted unknown floor/volume; guarded half-plus178/3704 and centred158/3497. Counts remain finite-model predictions, not observed free space.
 - Archived production-selector invocation selected half-plus in0.566s with823 unknown targets (stride9), leaving9.434s for the existing native IK. Its hint equals the already guarded generation7 endpoint. One source invocation, no new native call or motion.
-- Source behavior suite:165 passed, zero failures/errors/skips across nine affected files. Build/install and installed-equivalence checks remain pending. Early collection, transformed-tangent and fixture-assertion failures are retained in commands/.
+- Source and installed behavior suites:165 passed each, zero failures/errors/skips across nine affected files. Fifteen-package production build passed with no drift;291/291 install checks passed. Final installed fixture selected the same target/hint/keys/masks/scores in0.5523s, leaving9.4477s for native IK. Exact model/start/scene/guard/constraints/stable-native and mesh identities support reuse of the prior199-state guarded endpoint; no new native call. Early collection, transformed-tangent and fixture-assertion failures are retained in commands/.
 
 ## Result
 
-Implementation in progress. Physical floor-source metrology, actual information gain, prepare/connection, full cycle, original3 and capacity remain open. Historical verdicts/resource deviations remain unchanged.
+Implementation commit4c09adb5 passes these scoped offline gates; evidence finalization is pending. Physical floor-source metrology, actual information gain, prepare/connection, full cycle, original3 and capacity remain open. Historical verdicts/resource deviations remain unchanged.
 
 ## Pointers
 

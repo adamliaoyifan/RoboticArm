@@ -1,0 +1,21 @@
+{
+  "name": "finalize_implementation02",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/finalize_implementation.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:45:08.476567+00:00",
+  "elapsed_s": 0.7143807206302881,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 146368,
+  "streams": {
+    "commands/finalize_implementation02/stdout.log": "f91e40c82eec52b07e76536fc191e98388e6e767852abbdc024057216e1a03d9",
+    "commands/finalize_implementation02/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

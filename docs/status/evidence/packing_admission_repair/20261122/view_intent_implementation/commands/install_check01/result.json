@@ -1,0 +1,20 @@
+{
+  "name": "install_check01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "scripts/production/check_install.py",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/install_check01.json"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T19:43:00.896470+00:00",
+  "elapsed_s": 1.2243468379601836,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 108048,
+  "streams": {
+    "commands/install_check01/stdout.log": "0a9edb0cdf0a75147bf7f46229f40581a3d3845bc3414df324f2b749d3e957f9",
+    "commands/install_check01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
