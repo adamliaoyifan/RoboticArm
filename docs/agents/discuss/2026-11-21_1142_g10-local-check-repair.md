@@ -40,4 +40,3 @@ Audit exact g9 local checks; measure native cost before fixing. Prefer proven ex
 - tests: 563 passed,1 optional historical fixture deselected;286/286 install;15 packages;26 native controls;16/16 archived local checks complete under unchanged2s
 - summary: Exact blocked-voxel union compression; original-scene witness/negative controls pass; construction-only diagnosis disproved; whole physical product pending.
 - evidence: docs/status/evidence/g10_local_check_repair/20261121/REPORT.md
-
