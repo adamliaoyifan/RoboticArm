@@ -1,0 +1,39 @@
+{
+  "review_scope": "static independent contract and arithmetic audit; no product replay or mutation",
+  "input_hashes": {
+    "REPORT.md": "1ce933fcdbce730fabf458594770c155a2637d6ac5fd289ce244f00a5e5248d6",
+    "investigate.py": "936776a6b885454d164793a1421bd17a3cfbc09b10d97c5e7ec2610129567b4a",
+    "domain_def.py": "e712a6f02da97d3af179260d097de3c22917a681d0dea2b947dbc382ff41bc46",
+    "sweep.py": "98e4b07cbd046ca2a8ba3aa57b8fa1fe9c4df94bf591faa4a98b0508d865092a",
+    "attribution.py": "2d5168b4a57d71934a76b05b46354d1724b12cddc161820f0b5171b6cb2e8d71",
+    "controls_stage.json": "643c87e3e1bad89749d8fe49d6e925eb70ea206a7385140a3c2e4e85f9ea1ddd",
+    "coverage.json": "154adf97d50f8291bd09f6c40d8d4419c33d5fa025cebf0d38f2804ea2711909",
+    "domain.json": "f8c679409d9baec0f1095a5678618ad67fe3e44846ffc1d62f51edcf70e40a2f",
+    "archive_phase_sweep.json": "2f7a8de140bc8fb5a2109df032035de66021f1d7a8a42d59f967622757f9bcf1"
+  },
+  "combined_calls": 1194112,
+  "combined_reason_counts": {
+    "volume_unknown": 475488,
+    "release_envelope_outside_hull": 6144,
+    "outside_hull": 610368,
+    "edge_occupied_overlap": 101792,
+    "release_envelope_volume_unknown": 320
+  },
+  "combined_reason_percent": {
+    "volume_unknown": 39.81938042662665,
+    "release_envelope_outside_hull": 0.5145246007074713,
+    "outside_hull": 51.11480330153285,
+    "edge_occupied_overlap": 8.524493514846178,
+    "release_envelope_volume_unknown": 0.026798156286847466
+  },
+  "domain_original_centers": 19,
+  "declared_phase_count": 3,
+  "archive_phase_points_implied_by_calls": 3676.0,
+  "sweep_output_rows": 1,
+  "required_commands_jsonl_exists": false,
+  "control_names": [
+    "verbatim_replay",
+    "wrong_geometry",
+    "tampered_transform"
+  ]
+}
