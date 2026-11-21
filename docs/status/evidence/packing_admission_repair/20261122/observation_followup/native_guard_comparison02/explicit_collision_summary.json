@@ -1,0 +1,29 @@
+{
+  "case": "explicit_collision",
+  "budget_s": 2.0,
+  "request_sha256": "d996e03d8a807059a59762dadd0e83a3b43574714b3174a6a4e5034324514a03",
+  "client_elapsed_s": 0.027190228924155235,
+  "response_sha256": "a163561139213cb65c3c99b91676d20c3ea46f061707e04658f98bc49d4fb0fe",
+  "success": false,
+  "complete": true,
+  "reason": "STATE_COLLISION",
+  "elapsed_s": 0.016451678,
+  "checked_states": 1,
+  "diagnostics": {
+    "joint_check_step_rad": 0.01,
+    "max_checked_states": 50000,
+    "initialization_s": 0.0163446,
+    "endpoint_check_s": 7.7517e-05,
+    "direct_check_s": 0,
+    "direct_checked_states": 0,
+    "direct_result": "NOT_ATTEMPTED",
+    "planner_invoked": false,
+    "pipeline_s": 0,
+    "pipeline_reported_s": 0,
+    "output_check_s": 0,
+    "output_vertices": 0,
+    "planner_code": 0,
+    "last_contact": "offline_explicit_start_collision / suction_panel"
+  },
+  "path_points": 0
+}

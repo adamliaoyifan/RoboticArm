@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/run_command.py",
+    "sha256": "ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557",
+    "object": "program_objects/ae0cd3210812a9e5cbcdb0022cb32e9600efc1a303d0e7edff71e9508bde2557-run_command.py"
+  },
+  {
+    "path": "docs/status/evidence/packing_admission_repair/20261122/observation_followup/join_historical_hits.py",
+    "sha256": "ec1ee47aa9f59c9ebe4f2da43575854b455e1047309fe2be190b1fe332c1d015",
+    "object": "program_objects/ec1ee47aa9f59c9ebe4f2da43575854b455e1047309fe2be190b1fe332c1d015-join_historical_hits.py"
+  }
+]

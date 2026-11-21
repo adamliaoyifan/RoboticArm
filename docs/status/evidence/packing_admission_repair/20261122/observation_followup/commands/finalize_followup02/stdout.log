@@ -1,0 +1,1 @@
+{"product_revision": "04155d5f41af49b57bb6605da42eab7153d85530", "full_goal_complete": false, "installed_tests": {"tests": 111, "failures": 0, "errors": 0, "skipped": 0}, "build_packages": 15, "install_checks": 287, "native_plan_only_calls": 4, "native_reuse_identity_equal": true}

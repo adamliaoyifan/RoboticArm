@@ -1,0 +1,6584 @@
+{
+  "scope": "one archived aperture frame, measured foreground and actual selfmask subset; not physical robot attribution",
+  "stamp_ns": 30691000000,
+  "unmasked_source": {
+    "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_1.db3",
+    "message_row": 18609,
+    "cdr_sha256": "e844c81be9072380bb1749553caeb370c8d82307c27ac945659ddf5d958210eb"
+  },
+  "masked_source": {
+    "sensor": "d555",
+    "stamp_ns": 30691000000,
+    "bag_stamp_ns": 30784000000,
+    "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_1.db3",
+    "message_row": 18666,
+    "cloud_sha256": "3a9787b654f5c763f1c8f4f27ec29d786d606072cb9a2e57111e311bfd7a2faf",
+    "frame": "camera_depth_optical_frame",
+    "before_snapshot": true,
+    "receipt": {
+      "sensor": "d555",
+      "stamp_ns": 30691000000,
+      "status": "INTEGRATED",
+      "identity": {
+        "epoch": "1",
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "map_revision": 12,
+        "observed_revision": 364,
+        "last_integrated_stamp_ns": 30700000000
+      },
+      "cdr_sha256": "a2fc368dddd2f280f6076c7a5261cb1fa226aa51fdbe101b5c5a95a262cf85c6",
+      "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_1.db3",
+      "message_row": 18903,
+      "raw_points": 43730,
+      "accepted_points": 43730,
+      "free_keys": 408300,
+      "hit_keys": 1003,
+      "changed_keys": 392538,
+      "before_snapshot": true
+    },
+    "status": "ANALYZED",
+    "raw_points": 43730,
+    "filtered_points": 43730,
+    "accepted_count_parity": true,
+    "origin_container": [
+      -2.020136412012621,
+      -0.25362294049652556,
+      1.3018196182095174
+    ],
+    "hull_crossing_segments": 26097,
+    "hull_inside_endpoints": 1304,
+    "release_crossing_segments": 2720
+  },
+  "analytic_controls": {
+    "status": "pass",
+    "scope": "seven analytic segment/direction controls; not native ray integration"
+  },
+  "raw_points": 48000,
+  "kept_points": 43730,
+  "removed_points": 4270,
+  "range_rejected_points": 455,
+  "unknown_voxels": 453,
+  "voxels_with_direction_pixels": 371,
+  "voxels_with_finite_segments": 0,
+  "voxels_with_kept_valid_segments": 0,
+  "voxels_with_removed_valid_segments": 0,
+  "voxels_with_only_foreground_pixels": 371,
+  "cells": [
+    {
+      "index": [
+        2,
+        10,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        11,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        12,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        13,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        14,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        22,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        23,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        24,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        25,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        26,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        27,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        27,
+        1
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        27,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        27,
+        1
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        27,
+        1
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        27,
+        1
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        27,
+        1
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        27,
+        1
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        27,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        27,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        27,
+        1
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        27,
+        1
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        28,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        28,
+        1
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        28,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        28,
+        1
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        28,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        28,
+        1
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        28,
+        1
+      ],
+      "direction_pixels": 12,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 12,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        28,
+        1
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        28,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        28,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        28,
+        1
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        1
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        1
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        1
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        14,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        16,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        29,
+        1
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        1
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        1
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        1
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        1
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        1
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        1
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        1
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        1
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        1
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        27,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        27,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        27,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        28,
+        2
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        28,
+        2
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        28,
+        2
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        28,
+        2
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        28,
+        2
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        28,
+        2
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        28,
+        2
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        28,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        28,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        28,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        2
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        2
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        2
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        16,
+        29,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        2
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        2
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        2
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        2
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        2
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        2
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        2
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        28,
+        3
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        28,
+        3
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        28,
+        3
+      ],
+      "direction_pixels": 12,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 12,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        28,
+        3
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        28,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        28,
+        3
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        28,
+        3
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        28,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        28,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        3
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        3
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        3
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        29,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        3
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        3
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        3
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        3
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        3
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        3
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        28,
+        4
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        28,
+        4
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        28,
+        4
+      ],
+      "direction_pixels": 12,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 12,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        28,
+        4
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        28,
+        4
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        28,
+        4
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        28,
+        4
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        28,
+        4
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        28,
+        4
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        4
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        4
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        4
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        4
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        4
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        28,
+        5
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        28,
+        5
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        28,
+        5
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        28,
+        5
+      ],
+      "direction_pixels": 11,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 11,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        28,
+        5
+      ],
+      "direction_pixels": 10,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 10,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        28,
+        5
+      ],
+      "direction_pixels": 9,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 9,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        14,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        16,
+        28,
+        5
+      ],
+      "direction_pixels": 8,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 8,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        28,
+        5
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        28,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        28,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        28,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        5
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        5
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        5
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        5
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        5
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        5
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        5
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        5
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        5
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        5
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        28,
+        6
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        6
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        6
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        6
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        6
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        6
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        6
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        6
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        6
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        6
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        6
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        6
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        6
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        7
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        7
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        7
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        7
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        7
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        7
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        14,
+        29,
+        7
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        28,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        28,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        28,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        8
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        8
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        3,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        8
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        7,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        8,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        14,
+        29,
+        8
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        16,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        29,
+        8
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        8
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        8
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        8
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        8
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        8
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        28,
+        9
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        28,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        2,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        4,
+        29,
+        9
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        5,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        6,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        9,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        10,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        11,
+        29,
+        9
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        12,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        13,
+        29,
+        9
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        9
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        9
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        9
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        9
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        9
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        9
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        9
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        28,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        28,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        28,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        28,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        28,
+        10
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        29,
+        10
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        10
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        10
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        10
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        10
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        28,
+        11
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        28,
+        11
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        28,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        28,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        29,
+        11
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        11
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        11
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        11
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        11
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        11
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        11
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        11
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        11
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        11
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        11
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        11
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        11
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        11
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        11
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        28,
+        12
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        14,
+        29,
+        12
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        16,
+        29,
+        12
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        17,
+        29,
+        12
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        19,
+        29,
+        12
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        12
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        12
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        12
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        12
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        12
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        12
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        12
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        12
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        12
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        12
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        12
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        12
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        12
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        12
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        12
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        15,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        18,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        21,
+        29,
+        13
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        22,
+        29,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        29,
+        13
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        13
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        13
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        13
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        13
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        13
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        13
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        13
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        13
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        20,
+        29,
+        14
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        29,
+        14
+      ],
+      "direction_pixels": 6,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 6,
+      "foreground_removed_pixels": 6,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        29,
+        14
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        29,
+        14
+      ],
+      "direction_pixels": 5,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 5,
+      "foreground_removed_pixels": 5,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        14
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        29,
+        14
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        29,
+        14
+      ],
+      "direction_pixels": 4,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 4,
+      "foreground_removed_pixels": 4,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        14
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        14
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        14
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        14
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        14
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        14
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        14
+      ],
+      "direction_pixels": 3,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 3,
+      "foreground_removed_pixels": 3,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        14
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        14
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        29,
+        15
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        15
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        15
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        15
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        15
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        15
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        15
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        15
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        15
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        15
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        28,
+        16
+      ],
+      "direction_pixels": 2,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 2,
+      "foreground_removed_pixels": 2,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        23,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        24,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        25,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        26,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        27,
+        30,
+        16
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        28,
+        30,
+        16
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        29,
+        30,
+        16
+      ],
+      "direction_pixels": 1,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 1,
+      "foreground_removed_pixels": 1,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        30,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    },
+    {
+      "index": [
+        31,
+        30,
+        16
+      ],
+      "direction_pixels": 0,
+      "finite_segment_pixels": 0,
+      "kept_valid_finite_segment_pixels": 0,
+      "removed_valid_finite_segment_pixels": 0,
+      "foreground_pixels": 0,
+      "foreground_removed_pixels": 0,
+      "foreground_range_rejected_pixels": 0
+    }
+  ],
+  "foreground_examples": [
+    {
+      "index": [
+        3,
+        27,
+        1
+      ],
+      "point_index": 138,
+      "sensor_point": [
+        -0.10920139402151108,
+        -0.4506126642227173,
+        0.812000036239624
+      ],
+      "endpoint_container": [
+        -1.203547842133805,
+        -0.36491058895652173,
+        0.8600969186447316
+      ],
+      "foreground_t_entry": 1.656739893445716,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        4,
+        27,
+        1
+      ],
+      "point_index": 138,
+      "sensor_point": [
+        -0.10920139402151108,
+        -0.4506126642227173,
+        0.812000036239624
+      ],
+      "endpoint_container": [
+        -1.203547842133805,
+        -0.36491058895652173,
+        0.8600969186447316
+      ],
+      "foreground_t_entry": 1.6595094053468409,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        5,
+        27,
+        1
+      ],
+      "point_index": 138,
+      "sensor_point": [
+        -0.10920139402151108,
+        -0.4506126642227173,
+        0.812000036239624
+      ],
+      "endpoint_container": [
+        -1.203547842133805,
+        -0.36491058895652173,
+        0.8600969186447316
+      ],
+      "foreground_t_entry": 1.6840015434170175,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        6,
+        27,
+        1
+      ],
+      "point_index": 458,
+      "sensor_point": [
+        -0.11054623126983643,
+        -0.45107945799827576,
+        0.8220000267028809
+      ],
+      "endpoint_container": [
+        -1.1935496269774564,
+        -0.3663012893213467,
+        0.859739232887049
+      ],
+      "foreground_t_entry": 1.6878281110594688,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        7,
+        27,
+        1
+      ],
+      "point_index": 779,
+      "sensor_point": [
+        -0.10661835968494415,
+        -0.4508800506591797,
+        0.831000030040741
+      ],
+      "endpoint_container": [
+        -1.1845340302772471,
+        -0.36241725218685505,
+        0.8600574627298483
+      ],
+      "foreground_t_entry": 1.6935523915976336,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        8,
+        27,
+        1
+      ],
+      "point_index": 1099,
+      "sensor_point": [
+        -0.10790137201547623,
+        -0.4511057138442993,
+        0.8410000205039978
+      ],
+      "endpoint_container": [
+        -1.1745382879261688,
+        -0.3637470857513437,
+        0.8599411385265949
+      ],
+      "foreground_t_entry": 1.6971849524418952,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        9,
+        27,
+        1
+      ],
+      "point_index": 1419,
+      "sensor_point": [
+        -0.1091843917965889,
+        -0.4512077569961548,
+        0.8510000109672546
+      ],
+      "endpoint_container": [
+        -1.164543963208355,
+        -0.36507741735200444,
+        0.8599484252247849
+      ],
+      "foreground_t_entry": 1.7007354541829445,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    },
+    {
+      "index": [
+        10,
+        27,
+        1
+      ],
+      "point_index": 2060,
+      "sensor_point": [
+        -0.1064869686961174,
+        -0.4515586793422699,
+        0.8720000386238098
+      ],
+      "endpoint_container": [
+        -1.1435287725526433,
+        -0.3624789109820404,
+        0.8598487969085957
+      ],
+      "foreground_t_entry": 1.6827784126104115,
+      "removed_by_selfmask": false,
+      "range_valid": true
+    }
+  ],
+  "native_integrations": 0,
+  "admission_calls": 0
+}

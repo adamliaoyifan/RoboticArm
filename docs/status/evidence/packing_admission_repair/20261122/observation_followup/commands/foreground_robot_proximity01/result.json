@@ -1,0 +1,18 @@
+{
+  "name": "foreground_robot_proximity01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/attribute_foreground_robot.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:51:14.548091+00:00",
+  "elapsed_s": 1.4657173436135054,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 526276,
+  "streams": {
+    "commands/foreground_robot_proximity01/stdout.log": "f40dda26a0b109d9586c69b1893e7c7f25be1606884336d8593b82b03af86cc2",
+    "commands/foreground_robot_proximity01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

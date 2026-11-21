@@ -1,0 +1,19 @@
+{
+  "name": "agent_note_check01",
+  "argv": [
+    "bash",
+    "scripts/check_agent_contract.sh",
+    "--notes-json",
+    "docs/agents/eng/2026-11-22_0221_startup-seed-refinement.md"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:21:56.912031+00:00",
+  "elapsed_s": 0.031645930372178555,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 15872,
+  "streams": {
+    "commands/agent_note_check01/stdout.log": "3e90f99a88cfad006502cc71df264781d8dc11bc3aa5d4dc31a0383fd70b2795",
+    "commands/agent_note_check01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

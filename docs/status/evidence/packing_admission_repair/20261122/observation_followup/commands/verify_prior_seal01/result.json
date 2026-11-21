@@ -1,0 +1,18 @@
+{
+  "name": "verify_prior_seal01",
+  "argv": [
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/engineering/seal_evidence.py",
+    "--verify"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:21:56.916087+00:00",
+  "elapsed_s": 0.4644012888893485,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 40720,
+  "streams": {
+    "commands/verify_prior_seal01/stdout.log": "aa39f9e8438d21ebf730f5fc428f2d55e7552199ee01ca5c014e0c4ee79087b5",
+    "commands/verify_prior_seal01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "recover_cohort_summary",
+  "argv": [
+    "python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/recover_cohort_summary.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:21:53.620425+00:00",
+  "elapsed_s": 0.06359533593058586,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 28844,
+  "streams": {
+    "commands/recover_cohort_summary/stdout.log": "5301e54da2c3bec1c932eda843ec6f5bd01fca27e9310f568069162c44f4f8dd",
+    "commands/recover_cohort_summary/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

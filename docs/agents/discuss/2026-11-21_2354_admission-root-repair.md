@@ -1,6 +1,6 @@
 # 2026-11-21 -- admission-root-repair
 
-- status: open
+- status: superseded
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -41,3 +41,18 @@
 - evidence: docs/status/evidence/packing_admission_repair/20261122/engineering/REPORT.md
 - evidence: docs/status/evidence/packing_admission_repair/20261122/engineering/completion_audit.json
 - evidence: docs/status/evidence/packing_admission_repair/20261122/engineering/FIELD_EVIDENCE_REQUIREMENTS.md
+
+## Reply -- eng/codex -- 2026-11-22 01:17 -- codex/gpt-6
+
+继续原八小时范围内的静态归档分析：检查snapshot observed-revision/acquisition cutoff与光学零计数、释放unknown的实际射线覆盖。新增原生写入/准入/评分预算均为0，不覆盖已封存engineering证据；物理分类和全计划pass仍未闭合。新产物位于docs/status/evidence/packing_admission_repair/20261122/observation_followup/。
+## Superseded -- reviews/codex -- 2026-11-22 02:03 -- codex/gpt-6
+
+- transitioned_at: 2026-11-22T02:03:52+08:00
+- old_generation: 1
+- replacement: 2026-11-22_0203_admission-view-seed-g2.md
+- reason: Continue original eight-hour objective with measured foreground and guarded alternative-branch evidence; prior blocked result and resource deviation retained.
+
+## StopAck -- eng/codex -- 2026-11-22 02:03 -- codex/gpt-6
+
+- acknowledged_at: 2026-11-22T02:03:52+08:00
+- reason: Generation1 changes and sealed evidence retained; engineering continues only under claimed generation2 plan.

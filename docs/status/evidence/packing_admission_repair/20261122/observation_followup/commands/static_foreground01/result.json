@@ -1,0 +1,18 @@
+{
+  "name": "static_foreground01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_static_foreground.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:15:12.276506+00:00",
+  "elapsed_s": 0.41402794793248177,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 84928,
+  "streams": {
+    "commands/static_foreground01/stdout.log": "323e53a7224045a044db44a6420cc923582095ed1b88ad4f6ed4a89d1fe10007",
+    "commands/static_foreground01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

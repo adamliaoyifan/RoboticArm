@@ -1,0 +1,92 @@
+[
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/seal_evidence.py",
+    "sha256": "40134f68bcf34d4130bc7fee12e49d0ce242bd56b1214587e655532533f381c5",
+    "object": "program_objects/40134f68bcf34d4130bc7fee12e49d0ce242bd56b1214587e655532533f381c5-seal_evidence.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/compare_ik_visibility.py",
+    "sha256": "e77215a7093984980c01e070d95660d122a12d664c9c2c0bd558b2a11442f449",
+    "object": "program_objects/e77215a7093984980c01e070d95660d122a12d664c9c2c0bd558b2a11442f449-compare_ik_visibility.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/project_unknown_camera.py",
+    "sha256": "d5280075edcef297a7205303fb13c1c879d166ab0c220f04752834d045d07beb",
+    "object": "program_objects/d5280075edcef297a7205303fb13c1c879d166ab0c220f04752834d045d07beb-project_unknown_camera.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_foreground_and_mask.py",
+    "sha256": "600d9b99e5632e0b45179ae1862ab8f5f838795221933ad760a6f0089345fe2f",
+    "object": "program_objects/600d9b99e5632e0b45179ae1862ab8f5f838795221933ad760a6f0089345fe2f-trace_foreground_and_mask.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/attribute_foreground_robot.py",
+    "sha256": "8df794d6f35e5b6abfebcd8e2a58328069b40659eabdfb3398178ded17bf7e68",
+    "object": "program_objects/8df794d6f35e5b6abfebcd8e2a58328069b40659eabdfb3398178ded17bf7e68-attribute_foreground_robot.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/finalize_followup.py",
+    "sha256": "eb154b7b3db397674139435a1d247eaeb14faaf244b583f35125956d38278ab0",
+    "object": "program_objects/eb154b7b3db397674139435a1d247eaeb14faaf244b583f35125956d38278ab0-finalize_followup.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/analyze_observed_rays.py",
+    "sha256": "cf1a8a112d0eb8ba1e418573eb5c95ad90cad8fbea58173299924559ff89b4ec",
+    "object": "program_objects/cf1a8a112d0eb8ba1e418573eb5c95ad90cad8fbea58173299924559ff89b4ec-analyze_observed_rays.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/recover_cohort_summary.py",
+    "sha256": "166daf395e6beaba908f7c740acb21340d63755fe45d2d98ec83014b0f77a60c",
+    "object": "program_objects/166daf395e6beaba908f7c740acb21340d63755fe45d2d98ec83014b0f77a60c-recover_cohort_summary.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/compare_guarded_routes.py",
+    "sha256": "73f87875fe0a0fb91cb82fe75991aab6236c8570ad4ab7310773b03bc2d65e9f",
+    "object": "program_objects/73f87875fe0a0fb91cb82fe75991aab6236c8570ad4ab7310773b03bc2d65e9f-compare_guarded_routes.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/export_measured_view.py",
+    "sha256": "d44ca59010b8e68f5b0b42ccec18a797f442cb1a46f7ba209dd2f54f18afbf74",
+    "object": "program_objects/d44ca59010b8e68f5b0b42ccec18a797f442cb1a46f7ba209dd2f54f18afbf74-export_measured_view.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/join_historical_hits.py",
+    "sha256": "ec1ee47aa9f59c9ebe4f2da43575854b455e1047309fe2be190b1fe332c1d015",
+    "object": "program_objects/ec1ee47aa9f59c9ebe4f2da43575854b455e1047309fe2be190b1fe332c1d015-join_historical_hits.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_unknown_segments.py",
+    "sha256": "e7f9433b1b85a63450dbd7c45c217ed25cdefc6346081ac48687eceb1f09a04a",
+    "object": "program_objects/e7f9433b1b85a63450dbd7c45c217ed25cdefc6346081ac48687eceb1f09a04a-trace_unknown_segments.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/run_command.py",
+    "sha256": "2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065",
+    "object": "program_objects/2f721bcdb946be87ffb6286e719aceeae68b880a048f0fb935b50a1dc521d065-run_command.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_robot_visibility.py",
+    "sha256": "b50db80839c048c3add053114be1a1ce8a221e4bc32b5c095a877284d63d9493",
+    "object": "program_objects/b50db80839c048c3add053114be1a1ce8a221e4bc32b5c095a877284d63d9493-trace_robot_visibility.py"
+  },
+  {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_static_foreground.py",
+    "sha256": "f95ba15694d1b9f0bf679bccc604000d383dd331af4fcece2b7efdc92bf86f8e",
+    "object": "program_objects/f95ba15694d1b9f0bf679bccc604000d383dd331af4fcece2b7efdc92bf86f8e-trace_static_foreground.py"
+  },
+  {
+    "path": "scripts/check_agent_contract.sh",
+    "sha256": "9f3d303ad5292744078ea721a55c038c04065c5ca7eaf8f5e259106c19413e3b",
+    "object": "program_objects/9f3d303ad5292744078ea721a55c038c04065c5ca7eaf8f5e259106c19413e3b-check_agent_contract.sh"
+  },
+  {
+    "path": "docs/agents/eng/2026-11-22_0221_startup-seed-refinement.md",
+    "sha256": "fb192822a0ba21b68f971219a99f07c26fbff15480f356b3d56948d71f1c9900",
+    "object": "program_objects/fb192822a0ba21b68f971219a99f07c26fbff15480f356b3d56948d71f1c9900-2026-11-22_0221_startup-seed-refinement.md"
+  }
+]

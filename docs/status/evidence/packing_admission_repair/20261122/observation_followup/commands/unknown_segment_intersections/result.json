@@ -1,0 +1,22 @@
+{
+  "name": "unknown_segment_intersections",
+  "argv": [
+    "scripts/production/run.sh",
+    "env",
+    "OPENBLAS_NUM_THREADS=1",
+    "OMP_NUM_THREADS=1",
+    "MKL_NUM_THREADS=1",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_unknown_segments.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:25:37.895247+00:00",
+  "elapsed_s": 0.3138685952872038,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 64384,
+  "streams": {
+    "commands/unknown_segment_intersections/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/unknown_segment_intersections/stderr.log": "4a43afa039094bc2438ee7335d43a49487600e1d45689d87d585964fcf3fd04a"
+  }
+}

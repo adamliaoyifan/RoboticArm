@@ -1,0 +1,18 @@
+{
+  "name": "ik_visibility_comparison01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/compare_ik_visibility.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:55:57.874720+00:00",
+  "elapsed_s": 18.237908452749252,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 429460,
+  "streams": {
+    "commands/ik_visibility_comparison01/stdout.log": "b2257d1b3c52db0577be9c28a6594e5037e9059e0dd3a6332906875b53ac29c2",
+    "commands/ik_visibility_comparison01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

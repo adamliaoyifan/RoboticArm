@@ -1,0 +1,1009 @@
+{
+  "scope": "static sampled endpoint/identity-bound robot collision-mesh proximity; not material or unique object attribution",
+  "stamp_ns": 30691000000,
+  "source": {
+    "bag": "docs/status/evidence/g11_connection_repair/20261121/claude_eval/coverage1/sensor_window/sensor_window_1.db3",
+    "message_row": 18609,
+    "cdr_sha256": "e844c81be9072380bb1749553caeb370c8d82307c27ac945659ddf5d958210eb"
+  },
+  "urdf_sha256": "28e2f7e9fdd83ac16be04646427ddb574d025f4f165c4ff9a3011519706df27b",
+  "analytic_controls": 2,
+  "unique_foreground_points": 250,
+  "sample_points": 32,
+  "meshes": [
+    {
+      "link": "elfin_base",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_base.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_base.STL",
+      "sha256": "eef04b6198369d8e18d0dc778d6211ccb1cac8ff5bcecb1ad5bca3505c916df3",
+      "triangles": 25336,
+      "world_from_mesh": [
+        [
+          6.326794896205357e-06,
+          0.9999999999799859,
+          0.0,
+          -0.441
+        ],
+        [
+          -0.9999999999799859,
+          6.326794896205357e-06,
+          0.0,
+          0.6
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.86
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link1",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link1.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link1.STL",
+      "sha256": "c43382af1bb15ed9394c2643e9b65636f45dda9f780a4fcc06fdcd2ca707ce1c",
+      "triangles": 3726,
+      "world_from_mesh": [
+        [
+          -0.9996575754491674,
+          0.026167381357176545,
+          0.0,
+          -0.441
+        ],
+        [
+          -0.026167381357176545,
+          -0.9996575754491674,
+          0.0,
+          0.6
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.0310000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link2",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link2.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link2.STL",
+      "sha256": "0e7bae77d8cb9b77688480fa11d3bb124198f0829f9efdaddbee486ff01f9b1d",
+      "triangles": 9816,
+      "world_from_mesh": [
+        [
+          -0.9976646079657869,
+          0.06309198178366149,
+          -0.02616738135699982,
+          -0.447005414021472
+        ],
+        [
+          -0.026114980844258236,
+          0.0016551846057533126,
+          0.9996575754424236,
+          0.829421413565584
+        ],
+        [
+          0.06311368938650758,
+          0.9980063437666772,
+          -3.673205103416066e-06,
+          1.0310000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link3",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link3.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link3.STL",
+      "sha256": "f2a7efb971c7de962e811bbe27d4ada83cd9b64041440dd38d6e61d7c57f3afe",
+      "triangles": 10656,
+      "world_from_mesh": [
+        [
+          0.5515769203977219,
+          0.8337134813816331,
+          -0.026167381356999753,
+          0.4059420541352415
+        ],
+        [
+          0.01444133213995552,
+          0.021821544092904377,
+          0.999657575442424,
+          0.6631836943123065
+        ],
+        [
+          0.8339990100777033,
+          -0.551765938760195,
+          -3.673205103638111e-06,
+          0.9773540564206306
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link4",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link4.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link4.STL",
+      "sha256": "93f4c05eb3e59f8aa19484d8c5e8babbb361722ddaf0a4c95061905e213760df",
+      "triangles": 5242,
+      "world_from_mesh": [
+        [
+          0.981340756225844,
+          -0.19048776423436187,
+          -0.026167381356999933,
+          0.7986648214584193
+        ],
+        [
+          0.025687213801498604,
+          -0.004989880528750268,
+          0.9996575754424235,
+          0.6734659227959552
+        ],
+        [
+          -0.19055310865269187,
+          -0.9816768881711042,
+          -3.673205102971977e-06,
+          1.5711613515959546
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link5",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link5.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link5.STL",
+      "sha256": "dadf1b208b83e920226eb672934a645286ae6322fc9497a65b1af5abdc990b73",
+      "triangles": 5242,
+      "world_from_mesh": [
+        [
+          0.0013210144781882205,
+          0.9816886997500222,
+          -0.19048766811491827,
+          0.7950537228311532
+        ],
+        [
+          0.9999848534439054,
+          -0.002314587747331842,
+          -0.004993552476024621,
+          0.8114186682070095
+        ],
+        [
+          -0.005343014459958745,
+          -0.19047818632764943,
+          -0.9816768881509892,
+          1.5711608446936505
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "elfin_link6",
+      "collision": 0,
+      "uri": "package://elfin_description/meshes/S20/elfin_link6.STL",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/elfin_description/share/elfin_description/meshes/S20/elfin_link6.STL",
+      "sha256": "e94b6f33c970d7c6e3336873e11f1252b44a5eac1620a72b79975c478a41671e",
+      "triangles": 113100,
+      "world_from_mesh": [
+        [
+          -0.0010526089516962323,
+          -0.19049294628863367,
+          -0.9816880000431252,
+          0.7687664246312944
+        ],
+        [
+          0.9998450062847491,
+          -0.017452965538847565,
+          0.002314606089659277,
+          0.810729557965318
+        ],
+        [
+          -0.017574282968169486,
+          -0.9815334081976914,
+          0.19048179222691886,
+          1.435689434128814
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "suction_panel",
+      "collision": 0,
+      "uri": "package://luggage_description/meshes/suction_panel/p01.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/suction_panel/p01.stl",
+      "sha256": "3539ecd0dd3e627ea17ecf27f6b565e16141093301a2c6a8b02c311126f0acfa",
+      "triangles": 248,
+      "world_from_mesh": [
+        [
+          -0.0010540077071625742,
+          0.9804717275125339,
+          -0.19665726687905816,
+          0.38309259641588855
+        ],
+        [
+          0.999844878103803,
+          -0.0024242660512210357,
+          -0.017445419562291925,
+          0.7218134142079605
+        ],
+        [
+          -0.017581490191242097,
+          -0.19664514863759228,
+          -0.9803170796838923,
+          1.6065596071446995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "suction_panel",
+      "collision": 1,
+      "uri": "package://luggage_description/meshes/suction_panel/p02.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/suction_panel/p02.stl",
+      "sha256": "0553aa49c0c8fbce8a811386ee0dc6b728c31caef7c3509959fd7db33ced676a",
+      "triangles": 200,
+      "world_from_mesh": [
+        [
+          -0.0010540077071625742,
+          0.9804717275125339,
+          -0.19665726687905816,
+          0.38309259641588855
+        ],
+        [
+          0.999844878103803,
+          -0.0024242660512210357,
+          -0.017445419562291925,
+          0.7218134142079605
+        ],
+        [
+          -0.017581490191242097,
+          -0.19664514863759228,
+          -0.9803170796838923,
+          1.6065596071446995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "suction_panel",
+      "collision": 2,
+      "uri": "package://luggage_description/meshes/suction_panel/p03.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/suction_panel/p03.stl",
+      "sha256": "e7bca547eba2e2c00312b7012c151e85ef5cff7930234efa51f776754932e517",
+      "triangles": 28,
+      "world_from_mesh": [
+        [
+          -0.0010540077071625742,
+          0.9804717275125339,
+          -0.19665726687905816,
+          0.38309259641588855
+        ],
+        [
+          0.999844878103803,
+          -0.0024242660512210357,
+          -0.017445419562291925,
+          0.7218134142079605
+        ],
+        [
+          -0.017581490191242097,
+          -0.19664514863759228,
+          -0.9803170796838923,
+          1.6065596071446995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "suction_panel",
+      "collision": 3,
+      "uri": "package://luggage_description/meshes/suction_panel/p04.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/suction_panel/p04.stl",
+      "sha256": "4e38bcba6d51bddba2f2497c05a12d709effd6b52fb5a076c7090083c75b5a09",
+      "triangles": 204,
+      "world_from_mesh": [
+        [
+          -0.0010540077071625742,
+          0.9804717275125339,
+          -0.19665726687905816,
+          0.38309259641588855
+        ],
+        [
+          0.999844878103803,
+          -0.0024242660512210357,
+          -0.017445419562291925,
+          0.7218134142079605
+        ],
+        [
+          -0.017581490191242097,
+          -0.19664514863759228,
+          -0.9803170796838923,
+          1.6065596071446995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "suction_panel",
+      "collision": 4,
+      "uri": "package://luggage_description/meshes/suction_panel/p05.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/suction_panel/p05.stl",
+      "sha256": "5270958d90e54588f0b5a87cfd7a4c8b3e1cdc717e8e9053308e2cf92f944e81",
+      "triangles": 12,
+      "world_from_mesh": [
+        [
+          -0.0010540077071625742,
+          0.9804717275125339,
+          -0.19665726687905816,
+          0.38309259641588855
+        ],
+        [
+          0.999844878103803,
+          -0.0024242660512210357,
+          -0.017445419562291925,
+          0.7218134142079605
+        ],
+        [
+          -0.017581490191242097,
+          -0.19664514863759228,
+          -0.9803170796838923,
+          1.6065596071446995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "link": "eef_mount_adapter",
+      "collision": 0,
+      "uri": "package://luggage_description/meshes/arm_realsense/arm_realsense_v1.3.stl",
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_description/share/luggage_description/meshes/arm_realsense/arm_realsense_v1.3.stl",
+      "sha256": "6b443a3e3b451c2d4707b5f4e6703195bdc6efae54d545753fad16161e0135ba",
+      "triangles": 1780,
+      "world_from_mesh": [
+        [
+          0.002250971463473972,
+          -0.2541002709908467,
+          0.9671752609583482,
+          0.5958403634710026
+        ],
+        [
+          -0.9999935203046713,
+          -0.0032891241811860983,
+          0.0014632193245933678,
+          0.8307926366076561
+        ],
+        [
+          0.002809355111364764,
+          -0.9671722876222721,
+          -0.2541060282231795,
+          1.3849674435846566
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "point_index": 138,
+      "endpoint_world": [
+        -0.29645483868154754,
+        0.9649194307028264,
+        0.8600969186447316
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.1253513006987271,
+      "nearest_point_world": [
+        -0.33547841539140455,
+        0.8875269106972643,
+        0.9506535688412868
+      ],
+      "triangle_index": 474
+    },
+    {
+      "point_index": 460,
+      "endpoint_world": [
+        -0.30650105403088534,
+        0.9561450907715918,
+        0.8597801267130011
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.11749946634931523,
+      "nearest_point_world": [
+        -0.33547841539140455,
+        0.8875269106972643,
+        0.9506535688412868
+      ],
+      "triangle_index": 474
+    },
+    {
+      "point_index": 782,
+      "endpoint_world": [
+        -0.31554140539030595,
+        0.9470115508587228,
+        0.8601194751238921
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.11014685155805466,
+      "nearest_point_world": [
+        -0.33547841539140455,
+        0.8875269106972643,
+        0.9506535688412868
+      ],
+      "triangle_index": 474
+    },
+    {
+      "point_index": 1419,
+      "endpoint_world": [
+        -0.3354587188315349,
+        0.9650859725598103,
+        0.8599484252247849
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.11902471466869667,
+      "nearest_point_world": [
+        -0.33735916559100076,
+        0.8877526321466809,
+        0.9504073963919727
+      ],
+      "triangle_index": 476
+    },
+    {
+      "point_index": 1741,
+      "endpoint_world": [
+        -0.34550196194042504,
+        0.9557694582849293,
+        0.8601221874498948
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.11332956872696826,
+      "nearest_point_world": [
+        -0.3380069382293226,
+        0.8877356759773368,
+        0.9504483754151452
+      ],
+      "triangle_index": 1192
+    },
+    {
+      "point_index": 2063,
+      "endpoint_world": [
+        -0.35655025406099794,
+        0.9463123901266622,
+        0.8599138688799983
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.10844722492288879,
+      "nearest_point_world": [
+        -0.35642407605772825,
+        0.8832613968277838,
+        0.9481485384640791
+      ],
+      "triangle_index": 3776
+    },
+    {
+      "point_index": 2700,
+      "endpoint_world": [
+        -0.3774582639542088,
+        0.9651525166987351,
+        0.8602473867016514
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.1057874171677885,
+      "nearest_point_world": [
+        -0.41358111955183663,
+        0.9224202356178166,
+        0.9500252742248383
+      ],
+      "triangle_index": 3428
+    },
+    {
+      "point_index": 3022,
+      "endpoint_world": [
+        -0.3895086121111164,
+        0.9554818811304633,
+        0.8599540063681774
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.09857670427429635,
+      "nearest_point_world": [
+        -0.42019426189142806,
+        0.9231425041485906,
+        0.947873982594098
+      ],
+      "triangle_index": 5224
+    },
+    {
+      "point_index": 3344,
+      "endpoint_world": [
+        -0.40155871948253863,
+        0.9455150391079583,
+        0.859810195568535
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.09236206807587499,
+      "nearest_point_world": [
+        -0.4239828414304903,
+        0.9187029249054175,
+        0.9453030075827965
+      ],
+      "triangle_index": 4946
+    },
+    {
+      "point_index": 3666,
+      "endpoint_world": [
+        -0.4136084664914246,
+        0.9352519976316827,
+        0.859815982708124
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.08695762160479611,
+      "nearest_point_world": [
+        -0.430954177312982,
+        0.9150716776500692,
+        0.9426019051629563
+      ],
+      "triangle_index": 5256
+    },
+    {
+      "point_index": 4302,
+      "endpoint_world": [
+        -0.43748462581780634,
+        0.9609770909460773,
+        0.8600866505459643
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.09164187241408289,
+      "nearest_point_world": [
+        -0.44304907080232453,
+        0.9237607537114303,
+        0.9436462937621147
+      ],
+      "triangle_index": 5196
+    },
+    {
+      "point_index": 4624,
+      "endpoint_world": [
+        -0.4505354903472556,
+        0.9505193206977932,
+        0.8600815036376108
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.08777925476428845,
+      "nearest_point_world": [
+        -0.44999303773276944,
+        0.92250292042983,
+        0.9432679486161057
+      ],
+      "triangle_index": 5230
+    },
+    {
+      "point_index": 4947,
+      "endpoint_world": [
+        -0.46461950563681376,
+        0.9337692035166433,
+        0.8598116761417967
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.08408109307098521,
+      "nearest_point_world": [
+        -0.4544292060725162,
+        0.9149884102595509,
+        0.9411324595334728
+      ],
+      "triangle_index": 5260
+    },
+    {
+      "point_index": 5583,
+      "endpoint_world": [
+        -0.4914901696288081,
+        0.9609317747505887,
+        0.8599857716038934
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.09655380357009323,
+      "nearest_point_world": [
+        -0.46776313524231183,
+        0.9231138370115168,
+        0.9455980861867725
+      ],
+      "triangle_index": 5202
+    },
+    {
+      "point_index": 5906,
+      "endpoint_world": [
+        -0.5065760776515635,
+        0.9435977508681238,
+        0.8597993450092656
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.09499065547253323,
+      "nearest_point_world": [
+        -0.4773100527521704,
+        0.9178974075398203,
+        0.9464377704710486
+      ],
+      "triangle_index": 5233
+    },
+    {
+      "point_index": 6415,
+      "endpoint_world": [
+        -0.5354992657919448,
+        0.9591988267057892,
+        0.8602005610324256
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.1101919791228457,
+      "nearest_point_world": [
+        -0.4874884977875149,
+        0.9225975240511561,
+        0.9523828969901263
+      ],
+      "triangle_index": 5204
+    },
+    {
+      "point_index": 6674,
+      "endpoint_world": [
+        -0.5515564799137138,
+        0.9476373533591514,
+        0.8601275718192058
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.11437104747029868,
+      "nearest_point_world": [
+        -0.49601592196881367,
+        0.9174077892917657,
+        0.9554279200815198
+      ],
+      "triangle_index": 5237
+    },
+    {
+      "point_index": 6934,
+      "endpoint_world": [
+        -0.5686177242250119,
+        0.9357567038344137,
+        0.8598462738854096
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.12093280529512097,
+      "nearest_point_world": [
+        -0.49873689047241915,
+        0.9122109117274266,
+        0.9556951556975866
+      ],
+      "triangle_index": 5266
+    },
+    {
+      "point_index": 7450,
+      "endpoint_world": [
+        -0.6015061647962969,
+        0.9590309440441646,
+        0.8601202832290098
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.14608816201641897,
+      "nearest_point_world": [
+        -0.5074803231365458,
+        0.9171077238280426,
+        0.9637703473303958
+      ],
+      "triangle_index": 5239
+    },
+    {
+      "point_index": 7714,
+      "endpoint_world": [
+        -0.6195998715963815,
+        0.9397037848547,
+        0.8601045696081211
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.15401413760389943,
+      "nearest_point_world": [
+        -0.5123528545377879,
+        0.9118545373754194,
+        0.9670758336407779
+      ],
+      "triangle_index": 5270
+    },
+    {
+      "point_index": 8233,
+      "endpoint_world": [
+        -0.6564853099999615,
+        0.9643066652238866,
+        0.8601099520453941
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.18594443045389122,
+      "nearest_point_world": [
+        -0.5157467159028348,
+        0.9168913701268031,
+        0.9720017262705029
+      ],
+      "triangle_index": 5241
+    },
+    {
+      "point_index": 8497,
+      "endpoint_world": [
+        -0.3874439647453425,
+        0.9222538133605306,
+        0.9667718844515478
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 4.450686824534797e-05,
+      "nearest_point_world": [
+        -0.38746989421063427,
+        0.9222377443554131,
+        0.9668042929569935
+      ],
+      "triangle_index": 3354
+    },
+    {
+      "point_index": 9020,
+      "endpoint_world": [
+        -0.33112679462367567,
+        0.9128016306201282,
+        0.9980340787295647
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.0001339262381000461,
+      "nearest_point_world": [
+        -0.33099318115584525,
+        0.9128051281012708,
+        0.9980256261505726
+      ],
+      "triangle_index": 649
+    },
+    {
+      "point_index": 9542,
+      "endpoint_world": [
+        -0.33000284870157337,
+        0.9127734329582196,
+        1.008865883087685
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.00030302331249446035,
+      "nearest_point_world": [
+        -0.3303051643358377,
+        0.9127655195102184,
+        1.0088850080069067
+      ],
+      "triangle_index": 647
+    },
+    {
+      "point_index": 10062,
+      "endpoint_world": [
+        -0.3318402682542194,
+        0.9234535949963596,
+        1.0186301943588016
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.00010775775043609719,
+      "nearest_point_world": [
+        -0.33190871552674034,
+        0.9233712294456844,
+        1.0186421367088834
+      ],
+      "triangle_index": 507
+    },
+    {
+      "point_index": 10584,
+      "endpoint_world": [
+        -0.3317198718361535,
+        0.9234952613698946,
+        1.0291284814920596
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 6.623898007597864e-05,
+      "nearest_point_world": [
+        -0.33170545817304586,
+        0.9235597248638505,
+        1.0291334116791064
+      ],
+      "triangle_index": 1472
+    },
+    {
+      "point_index": 11105,
+      "endpoint_world": [
+        -0.3636768111126393,
+        0.931618815980709,
+        1.0297224451450955
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.00015875434675958217,
+      "nearest_point_world": [
+        -0.36376878531589374,
+        0.9314894200149191,
+        1.0297218347451638
+      ],
+      "triangle_index": 3339
+    },
+    {
+      "point_index": 11369,
+      "endpoint_world": [
+        -0.32757600423956834,
+        0.912778944304401,
+        1.0461285469985424
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.0003725598741909225,
+      "nearest_point_world": [
+        -0.3279476940403968,
+        0.9127692149104232,
+        1.04615206062672
+      ],
+      "triangle_index": 695
+    },
+    {
+      "point_index": 11891,
+      "endpoint_world": [
+        -0.3274561751326779,
+        0.9128204143448579,
+        1.056577365919131
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.00016627138935808305,
+      "nearest_point_world": [
+        -0.32729029205219806,
+        0.912824756519006,
+        1.0565668719183092
+      ],
+      "triangle_index": 665
+    },
+    {
+      "point_index": 12413,
+      "endpoint_world": [
+        -0.32934222816618963,
+        0.9130020582149705,
+        1.0664704545358916
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 9.247761264294822e-05,
+      "nearest_point_world": [
+        -0.3293198654057339,
+        0.9130830789368796,
+        1.066509024710979
+      ],
+      "triangle_index": 1482
+    },
+    {
+      "point_index": 13194,
+      "endpoint_world": [
+        -0.3712240313002494,
+        0.9270046985626972,
+        1.071245381333334
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.0001867570235574394,
+      "nearest_point_world": [
+        -0.3713531326359982,
+        0.926900555070656,
+        1.071159560799536
+      ],
+      "triangle_index": 3329
+    },
+    {
+      "point_index": 13979,
+      "endpoint_world": [
+        -0.37609931835728727,
+        0.916427803616441,
+        1.0865751370035723
+      ],
+      "nearest_robot_mesh": "elfin_link2",
+      "collision": 0,
+      "distance_m": 0.0002234716535334108,
+      "nearest_point_world": [
+        -0.37596550215250885,
+        0.9165296253755559,
+        1.0867223278070977
+      ],
+      "triangle_index": 3286
+    }
+  ],
+  "omitted_primitives": [
+    "mid360_mount_frame",
+    "camera_link"
+  ],
+  "native_integrations": 0,
+  "admission_calls": 0
+}

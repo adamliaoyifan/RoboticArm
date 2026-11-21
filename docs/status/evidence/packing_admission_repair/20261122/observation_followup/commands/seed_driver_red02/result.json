@@ -1,0 +1,27 @@
+{
+  "name": "seed_driver_red02",
+  "argv": [
+    "scripts/production/run.sh",
+    "env",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "-o",
+    "pythonpath=src/luggage_planning/test",
+    "src/luggage_gazebo/test/test_startup_seed_refinement.py::test_refined_hint_reaches_single_native_call_and_original_seed_owns_winding",
+    "--tb=short",
+    "--junitxml=docs/status/evidence/packing_admission_repair/20261122/observation_followup/seed_driver_red02.xml"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:08:10.224229+00:00",
+  "elapsed_s": 0.714478681795299,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 120440,
+  "streams": {
+    "commands/seed_driver_red02/stdout.log": "7b3631d049e6a2f6ac2281b797a0efc7cabd78dd64e4689ffd5434b85c2c996a",
+    "commands/seed_driver_red02/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

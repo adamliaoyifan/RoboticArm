@@ -1,0 +1,18 @@
+{
+  "name": "guarded_routes01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/compare_guarded_routes.py"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T17:58:57.397760+00:00",
+  "elapsed_s": 0.41402843967080116,
+  "exit": 1,
+  "error": null,
+  "child_maxrss_kib": 71012,
+  "streams": {
+    "commands/guarded_routes01/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/guarded_routes01/stderr.log": "41b4cf8308d8530f73cbeb4ed74332e109ca12bdf4db3edb32c918eb8889e111"
+  }
+}

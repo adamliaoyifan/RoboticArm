@@ -1,0 +1,20 @@
+{
+  "name": "seed_install_check01",
+  "argv": [
+    "scripts/production/run.sh",
+    "/usr/bin/python3",
+    "scripts/production/check_install.py",
+    "--output",
+    "docs/status/evidence/packing_admission_repair/20261122/observation_followup/install_check01.json"
+  ],
+  "cwd": "/home/adamliao/work/elfin_humble_ws",
+  "started_at": "2026-11-21T18:12:54.172079+00:00",
+  "elapsed_s": 1.2149476250633597,
+  "exit": 0,
+  "error": null,
+  "child_maxrss_kib": 107144,
+  "streams": {
+    "commands/seed_install_check01/stdout.log": "e1c879e6a856db36ebc7c4bcafbe429162222b50fc5806150eddb543890945b2",
+    "commands/seed_install_check01/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "schema": "observed_admission_followup_v1",
+  "product_revision": "04155d5f41af49b57bb6605da42eab7153d85530",
+  "engineering_scope": "verified seed-hint optimization and bounded causal diagnosis; not complete packing repair",
+  "full_goal_complete": false,
+  "safety_policy_changes": false,
+  "runtime_extra_views": 0,
+  "runtime_native_ik_calls_per_view": 1,
+  "shared_ik_budget_s": 10.0,
+  "installed_tests": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build_packages": 15,
+  "build_concurrent_changes": [],
+  "install_checks": 287,
+  "installed_imports": {
+    "luggage_gazebo.startup_observation": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_observation.py",
+      "sha256": "d22ea59a1c1f2588f2af678c0cdfd75631e86adeeb78dc600f5e6bffd980e86b"
+    },
+    "luggage_gazebo.startup_joint_target": {
+      "path": "/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_joint_target.py",
+      "sha256": "a980f5b3ac0545807e356e67452095a0d569fb1e6ce11fcbd34ea6d1b11e74a9"
+    }
+  },
+  "native_plan_only_calls": 4,
+  "native_controls_qualified": true,
+  "native_reuse_identity_equal": true,
+  "implemented_hint_matches_guarded_witness": true,
+  "map_acquisitions": 0,
+  "admission_calls": 0,
+  "scored_cases": 0,
+  "live_cases": 0,
+  "physical_motions": 0,
+  "simulator_processes": 0,
+  "retained_pre_snapshot_clouds": 393,
+  "optical_zero_matched_clouds": 607,
+  "optical_zero_matched_clouds_crossing_hull": 0,
+  "optical_zero_unmatched_receipts": 1,
+  "retained_prefix_unknown_intersections": {
+    "d555": 0,
+    "livox": 0
+  },
+  "unknown_voxels": 453,
+  "measured_foreground_voxels_one_frame": 371,
+  "own_robot_occluded_centers_measured": 230,
+  "own_robot_occluded_centers_refined_historical": 202,
+  "own_robot_occluded_centers_alternative": 0,
+  "static_pedestal_occluded_centers": 244,
+  "own_robot_or_static_occluded_centers_measured": 443,
+  "strict_before_preserved_floor_compatible_hits": 36,
+  "failures_preserved": [
+    {
+      "name": "guarded_routes01",
+      "exit": 1,
+      "record": "commands/guarded_routes01/result.json"
+    },
+    {
+      "name": "measured_ray_cohorts",
+      "exit": 1,
+      "record": "commands/measured_ray_cohorts/result.json"
+    },
+    {
+      "name": "seed_driver_red01",
+      "exit": 4,
+      "record": "commands/seed_driver_red01/result.json"
+    },
+    {
+      "name": "seed_driver_red02",
+      "exit": 1,
+      "record": "commands/seed_driver_red02/result.json"
+    },
+    {
+      "name": "unknown_camera_projection",
+      "exit": 1,
+      "record": "commands/unknown_camera_projection/result.json"
+    },
+    {
+      "name": "unknown_segment_intersections",
+      "exit": 1,
+      "record": "commands/unknown_segment_intersections/result.json"
+    }
+  ],
+  "unresolved": [
+    "independently qualified physical floor/bump/calibration source",
+    "camera viewpoint avoiding measured static foreground within existing action budget",
+    "actual observed-map gain after a different physical robot branch",
+    "complete single-box/original3 and connection live coverage",
+    "mixed-sequence capacity and complete cycle timing"
+  ],
+  "evidence_limits": [
+    "finite model visibility is not measured free space or native ray integration",
+    "one compatible endpoint does not prove unique historical writer/material",
+    "unretained historical frames and one unmatched optical zero receipt remain unknown",
+    "current connector is not historical MoveGroup reproduction",
+    "generation1 acquisition cap deviation and aggregate accounting gaps retained",
+    "command RSS is per-child maximum; combined concurrent RSS was not measured"
+  ]
+}
