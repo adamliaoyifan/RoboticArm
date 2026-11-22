@@ -63,6 +63,8 @@ The rule files carry only the hard "must / must not" lines. Rationale, tables,
 sizing numbers, and vendor protocol details stay here. When the two disagree,
 these documents win and the rule file is the bug.
 
+Spatial observation/prior ownership: [observation_priors.md](observation_priors.md).
+
 ## Changing these documents
 
 1. Update the document first, in the same change that updates code.

@@ -1,0 +1,142 @@
+# Container observation and spatial priors
+
+P1–P3 share the existing O map and its single preparation/execution consumers.
+They do not create a second occupancy owner. The convex usable hull, deployed
+structure, sensor evidence and verified empty-region authority have distinct
+roles. Unknown stays unknown without a current, explicitly sourced authority.
+
+| Responsibility | Owner | Output / consumer |
+|---|---|---|
+| P1 qualify a candidate's unknown blocker | `joint_operation/placement_admission.py` | Request/map/candidate-bound need in preparation trace |
+| P1 budget, gain and stop policy | `joint_operation/container_observation.py` | One bounded pre-pick observation decision; fresh preparation |
+| P1 motion/transport adapter | `luggage_gazebo/operation_container_observation.py` | Existing collision-aware IK and full-arm guarded MoveGroup |
+| Shared predicted visibility / eye sampling | `luggage_planning/geometry/observation_*` | Ranking only; actual sensors update O |
+| P2 validate entry survey / manage authority | `uld_occ_observer/verified_empty*` | Partial verified-free overlay and authority digest |
+| P3 validate/project structural geometry | `luggage_description/container_structure.py` and O configuration loader | Immutable structural occupied cells |
+| Compose and publish spatial evidence | O `ObservationStore` | One leased surface/volume pair for placement and full-arm collision |
+
+## P1: before pickup, after qualified refusal
+
+`SEARCH_INCOMPLETE` alone never authorizes movement. On an actual candidate's
+unknown refusal, a diagnostic probe uses the same nominal/rotated voxel
+intersection routines and checks the remaining known gates, including release
+hull and occupied obstacles. Only unknown as the remaining geometric blocker
+can issue a need. This is not proof that the robot can execute that candidate.
+The probe cannot issue a plan, alter a grid, lower a threshold or discard an
+occupied cell. At most four needs and 65,536 exact unknown keys per need are
+retained; truncation disables the need. These are compute limits, not safety
+parameters. The policy fails closed on missing source/request/candidate identity.
+
+Recovery is explicitly enabled with `max_container_view_jobs` in the existing
+`pickup_view_recovery_v1` configuration (default zero). Each job reserves two
+of `max_extra_view_motions`: one outbound observation and one pickup return.
+Pickup recovery shares the same task ID, monotonic deadline and total motion
+allowance. New preparation IDs or detector generations cannot renew it. The
+adapter refuses if the cycle has not established terminal empty-arm state.
+
+One of the existing four aperture-eye proposals is aimed and ranked against
+the bound unknown ROI. Prediction samples at most 1,200 keys; actual gain uses
+the complete need. Exactly one selected goal goes through collision-aware IK
+and the existing full-arm route guard, which blocks the entire unknown ULD
+interior and adds the same measured pickup box as a request-local obstacle
+for both outbound and return motion. Spawn geometry is never used. A guard/planner refusal stops; there is no hidden alternative-view
+retry. Same-authority map revisions may advance; epoch/configuration/prior
+identity changes invalidate the need. Only actual sensor acquisition progress
+and unknown-to-free/occupied changes in the ROI count as gain. No gain stops
+recovery after the reserved pickup return. A changed pickup box stops it too.
+Successful observation requires fresh detection, a new pinned map and a new
+Prepare request; an old candidate/certificate is never revived.
+
+## P2: partial entry verification
+
+`verified_empty_region_v1` binds a verification ID, ULD instance, hull hash,
+structural-model hash, scene revision, calibration hash, source artifact hash,
+verifier, source kind (`survey` or `operator_and_scan`), ROS acquisition/expiry
+times, container-absolute bounds and nonnegative measurement uncertainty.
+Uncertainty erodes the clear region. Only complete active grid cells inside it
+are eligible. A bare operator label without scan provenance is insufficient.
+
+The owner requires an actual observed session and a configured structural
+model plus scene/calibration identity. Applying a record never resets the map,
+rewrites sensor data or increments observation evidence. Current sensor
+occupied/free values win over a verified-free prior; immutable structure wins
+last. Repeating an active identical ID is idempotent; conflicting or inactive
+IDs cannot renew authority. Expiry, clock rollback or explicit revocation removes
+authority. Partial disturbance invalidation removes only intersecting prior
+cells; the invalidated cells cannot be reauthorized within the same epoch by
+replaying a record. A new survey after disturbance currently requires a new
+map session. History is bounded to 1,024 IDs (64 active records).
+
+After acknowledged physical release the runtime invalidates the conservative
+released-payload bounds through the map owner. The target only withdraws clear
+space; it never creates sensor occupied evidence. Unknown revealed by withdrawal
+must be checked by the remaining-leg native validator. Refresh may consume a
+changed authority digest under the same epoch/configuration only for a fresh
+native check; original issuance and preparation identities remain immutable.
+A failed revocation does not undo the acknowledged physical release flag.
+External disturbance must use the same owner invalidation service; no automatic
+claim of detecting every physical disturbance is made.
+
+Before granting P2 authority the ROS owner atomically writes/fsyncs its bounded
+verification-ID journal. Configure `verification_history_file` to a durable,
+instance-owned path outside the install/evidence freeze; missing/unwritable
+storage refuses authorization. A process lock prevents concurrent owners of
+one journal. Startup imports tombstones only, so a crash before a checkpoint
+cannot resurrect an old survey. Do not delete the journal to renew permission.
+The ROS-free CLI is an explicitly ephemeral/replay tool; its restart history
+requires the explicit checkpoint interface.
+
+Checkpoints preserve sensor data and verification history/tombstones, but never
+restore active verification authority. Restart/reset invalidates all such
+permissions; a replayed old ID cannot silently enable them again.
+
+## P3: structure is not the convex hull or cargo support
+
+Deploy authoritative CAD/metrology as `uld_structure_v1`: oriented boxes in
+container-absolute metres, bounded source uncertainty and ULD/source identities.
+The pure exporter projects them onto the exact configured O grid using
+conservative box/voxel intersection. Metrology uncertainty enlarges each source
+box once. Existing O obstacle margins remain separate and unchanged. The
+configuration pins the exported file SHA; the projection/model identity joins
+the configuration digest. Runtime consumes that one reviewed projection, rather
+than recomputing a geometry per candidate. Changed inputs require a new owner
+configuration/session and fresh plans.
+
+Structural cells are immutable occupied evidence. Sensor misses, legacy empty
+declarations and verified clear regions cannot erase them. Both placement
+volume checks and full-arm private collision scenes read those same cells.
+They are excluded from cargo top-height/support calculation and sensor-known
+counts. Verified-free cells likewise never claim sensor coverage. ReadCells
+source codes are 0 unknown/inactive, 1 sensor, 2 legacy declaration, 3 structure,
+4 verified empty. Surface free columns with prior contributions carry
+`verified_geometry`, not `sensor`, confidence. Observation revision and last
+sensor stamp change only with actual integration.
+
+## Deployment and compatibility
+
+No active production profile is automatically switched to these optional
+priors. Supply real deployment sources first; simulator meshes and ideal boxes
+are not admissible sources. Tests use explicitly synthetic fixtures only.
+
+1. Export the current hull with the existing geometry exporter.
+2. Write the measured/CAD structural record; run
+   `python3 -m luggage_description.container_structure --model MODEL.json --geometry GEOMETRY.yaml --resolution-m RESOLUTION --out STRUCTURE_GRID.json`.
+3. In O configuration set paired `structure_file`/`structure_sha256`. Relative
+   paths resolve against the config file. P2 additionally requires paired
+   `scene_revision`/`calibration_sha256` and a durable `verification_history_file`. Missing or corrupt configured files
+   refuse startup, rather than falling back to an empty structure.
+4. Supply the surveyed partial record to the installed simulation adapter with
+   `--map-initialization verified-empty --verified-empty-record RECORD.json`.
+   It first qualifies actual ULD observation, then applies the record without
+   resetting evidence. The runner archives and hashes its exact input.
+
+SnapshotIdentity, ReadSurface and OperationMapSourceV2 carry added provenance
+fields in this change; this changes ROS CDR layout. Rebuild the dependency
+closure together and freeze a new identity before live evaluation. Historical
+CDR is decoded with its bound archived IDL/build, not the new generated types.
+Old source records without optional authority retain empty authority, but
+nonempty authority cannot be sent through an old generated message.
+
+The implementation controls do not establish observation benefit, three-box
+success, density, capacity or reliability in deployment. Those require a new
+frozen live evaluation; earlier FAIL/not_evaluated results remain unchanged.

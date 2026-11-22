@@ -158,3 +158,18 @@ def test_observed_only_policy_reaches_driver_without_granting_motion(start):
     assert ('--start' in command) is start
     with pytest.raises(ValueError, match='UNSUPPORTED_MAP_INITIALIZATION'):
         runner.client_command('/run', '/evidence', map_initialization='invalid')
+
+
+def test_verified_partial_mode_forwards_the_exact_archived_record():
+    runner=module('simulation')
+    command=runner.client_command('/run','/evidence',start=True,map_initialization='verified-empty',
+                                  verified_empty_record='/archived/survey.json')
+    assert command[command.index('--verified-empty-record')+1]=='/archived/survey.json'
+    assert command[command.index('--map-initialization')+1]=='verified-empty'
+
+
+@pytest.mark.parametrize('mode,record',[('verified-empty',None),('observed-only','survey.json')])
+def test_verified_mode_and_record_cannot_be_silently_mixed(mode,record):
+    runner=module('simulation')
+    with pytest.raises(ValueError,match='REQUIRED_TOGETHER'):
+        runner.client_command('/run','/evidence',map_initialization=mode,verified_empty_record=record)

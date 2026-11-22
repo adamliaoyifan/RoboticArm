@@ -89,6 +89,12 @@ and execution revalidation. This fallback never initiates a loaded reroute after
 suction. Implementation ownership is under `joint_operation/connection_*` and
 `geometric_check`, injected only into ApertureRouter's internal connection.
 
+## Qualified observation and verified spatial priors
+
+The P1 pre-pick observation recovery and P2/P3 map-owner priors follow
+[observation_priors.md](observation_priors.md). Their optional activation does
+not repurpose legacy InitializeEmpty or grant unknown-space traversal.
+
 ## Full-operation simulation adapter
 
 Configured static workspace geometry is part of the motion contract. The shared

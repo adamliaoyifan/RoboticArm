@@ -55,7 +55,7 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
         else:raise AssertionError(client)
         record(name+'_response',reply); return reply
     host=SimpleNamespace(validity='validity',snapshot='snapshot',release_snapshot='release',call=call,
-        record=record,pickup_task_id='stable-box',pickup_capture=object(),pickup_capture_active=False)
+        record=record,pickup_task_id='stable-box',prepick_safe_empty=True,pickup_capture=object(),pickup_capture_active=False)
     host.map_session=session_fixture(host)
     helper=ObservedPickupPreparation(host); helper.settings=settings(1); helper.view_action='view'
     helper.observe=lambda **kw:(detection,domain)
@@ -177,7 +177,7 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
     from test_pickup_recovery_cycle import domain_message
     now=[0.]; goals=[]; deadlines=[]; count=[0]; record=record_to(case_archive)
     domain=domain_message('original',1); detection=DetectedLuggage(id='original',header=domain.header)
-    host=SimpleNamespace(record=record,pickup_task_id='same-box',pickup_capture=None)
+    host=SimpleNamespace(record=record,pickup_task_id='same-box',prepick_safe_empty=True,pickup_capture=None)
     helper=ObservedPickupPreparation(host); helper.settings=settings(2)
     monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:now[0])
     def workflow(config,ports,**kwargs):
@@ -188,7 +188,7 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
     def prepare(detected,observed,**kwargs):
         deadline=kwargs.get('deadline'); deadlines.append(deadline)
         return attempt('initial' if deadline is None else 'fallback',detected,observed,
-            success=deadline is not None)
+            success=len(deadlines)>2)
     helper.prepare_on_map=prepare
     def action(goal,deadline):
         goals.append(goal);record('retry_view_goal',goal);count[0]+=1
@@ -211,3 +211,6 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
         goals_budget_s=[goal.budget_s for goal in goals]))
     assert len(goals)==2 and all(goal.pickup_task_id=='same-box' for goal in goals)
     assert goals[1].budget_s<=5. and deadlines[-1]<=10.
+    # A repeated initial prepare now also uses the existing task deadline;
+    # its deadline is not a signal that it is the ordinary fallback.
+    assert deadlines==[None,10.,10.]

@@ -5,6 +5,7 @@ and complete-operation execution remain with the cycle driver. Online geometry
 comes only from detector/domain/map owners, never the spawner response.
 """
 import json
+from dataclasses import replace
 import os
 from pathlib import Path
 import time
@@ -29,7 +30,9 @@ class ObservedPickupPreparation:
         self.selected_input_capture = SelectedSuctionCapture(host,
             enabled=capture_enabled, call=host.call if capture_enabled else None, record=host.record)
         self.settings = None
-        self._recovery_task_id = self._recovery_deadline = None
+        self.allowance = None
+        self.container_tried = set()
+        self._pickup_dispatched = 0
         self.view_action = self.continuation = None
         if config_path:
             raw = Path(config_path).read_bytes()
@@ -95,17 +98,38 @@ class ObservedPickupPreparation:
 
     def execute_view(self, goal, deadline):
         host = self.host
+        if self.allowance is not None:
+            if (not getattr(host, 'prepick_safe_empty', False)
+                    or time.monotonic() >= self.allowance.deadline
+                    or self.allowance.used >= self.allowance.limit):
+                raise RuntimeError('PICKUP_RECOVERY_REQUIRES_EMPTY_TASK_ALLOWANCE')
         if host.pickup_capture is not None: host.pickup_capture_active = True
-        return host.action(self.view_action, goal, 'pickup_extra_view',
-                           max(0., deadline-time.monotonic()), deadline=deadline)
+        wrapped = host.action(self.view_action, goal, 'pickup_extra_view',
+                              max(0., deadline-time.monotonic()), deadline=deadline)
+        dispatched = wrapped.result.dispatched_motions
+        if self.allowance is not None:
+            if not self._pickup_dispatched <= dispatched <= self.allowance.limit:
+                raise RuntimeError('PICKUP_RECOVERY_DISPATCH_COUNTER_INVALID')
+            delta = dispatched-self._pickup_dispatched
+            if self.allowance.used+delta > self.allowance.limit:
+                raise RuntimeError('PICKUP_RECOVERY_SHARED_MOTION_LIMIT_EXCEEDED')
+            self.allowance.used += delta
+            self._pickup_dispatched = dispatched
+        return wrapped
 
     def continue_after(self, request, deadline):
         return self.host.call(self.continuation, request, 'pickup_continue',
             timeout=max(0., deadline-time.monotonic()), deadline=deadline)
 
     def plan(self, *, task_mode=None):
-        detection, domain = self.observe()
-        initial = self.prepare_on_map(detection, domain, task_mode=task_mode)
+        existing = self.allowance
+        limit = (existing.deadline if existing is not None
+                 and existing.task_id == self.host.pickup_task_id else None)
+        if limit is not None and time.monotonic() >= limit:
+            raise TimeoutError('PICKUP_TASK_RECOVERY_DEADLINE')
+        detection, domain = self.observe(**({} if limit is None else dict(deadline=limit)))
+        initial = self.prepare_on_map(detection, domain, task_mode=task_mode,
+                                     **({} if limit is None else dict(deadline=limit)))
         ports = PickupRecoveryPorts(self.execute_view,
             lambda stamp, deadline: self.observe(deadline=deadline, after_stamp_ns=stamp),
             self.continue_after,
@@ -113,16 +137,26 @@ class ObservedPickupPreparation:
                 task_mode=task_mode, deadline=deadline))
         task_id = self.host.pickup_task_id
         deadline = None
-        if (self.settings is not None and self.settings.max_extra_view_motions
-                and initial.observation_probes()):
-            # This adapter spans pre-pick retries. Its monotonic bound also
-            # limits ordinary fallback, which has no view-ledger RPC of its own.
-            # The runtime ledger independently owns durable motion/count limits.
-            if self._recovery_task_id != task_id:
-                self._recovery_task_id = task_id
-                self._recovery_deadline = time.monotonic()+self.settings.total_recovery_budget_s
+        settings = self.settings
+        if settings is not None and settings.max_extra_view_motions:
+            from luggage_planning.joint_operation.container_observation import RecoveryAllowance
+            if self.allowance is None or self.allowance.task_id != task_id:
+                self.container_tried.clear()
+                self._pickup_dispatched = 0
+                self.allowance = RecoveryAllowance(task_id,
+                    time.monotonic()+settings.total_recovery_budget_s, settings.max_extra_view_motions)
                 self.host.record('pickup_recovery_opened.json', json.dumps(dict(
-                    task_id=task_id, deadline_monotonic=self._recovery_deadline)).encode())
-            deadline = self._recovery_deadline
-        workflow = PickupPreparationRecovery(self.settings, ports, record=self.host.record, clock=time.monotonic)
+                    task_id=task_id, deadline_monotonic=self.allowance.deadline,
+                    shared_motion_limit=self.allowance.limit)).encode())
+            deadline = self.allowance.deadline
+            if settings.max_container_view_jobs:
+                from luggage_gazebo.operation_container_observation import recover_container
+                initial = recover_container(self, initial, self.allowance,
+                    settings.max_container_view_jobs, task_mode=task_mode)
+            # Runtime's pickup ledger retains its own counter. Container motion
+            # has consumed part of the same allowance, so expose only its share.
+            remaining = max(0, self.allowance.limit-(self.allowance.used-self._pickup_dispatched))
+            settings = replace(settings, max_extra_view_motions=remaining,
+                               max_container_view_jobs=0)
+        workflow = PickupPreparationRecovery(settings, ports, record=self.host.record, clock=time.monotonic)
         return workflow.run(initial, pickup_task_id=task_id, deadline=deadline)

@@ -31,6 +31,13 @@ Hard rules:
 The kernel stays importable under plain Python with no ROS, TF, Gazebo, or
 message imports. ROS nodes and adapters translate descriptors at the boundary.
 
+## Internal structure
+
+Non-convex ribs and other authoritative internal obstructions remain separate
+from the convex usable hull. Their O-grid projection and evidence precedence
+are specified in [observation_priors.md](observation_priors.md); do not shrink
+the hull or copy simulator geometry to represent them.
+
 ## Identity propagation
 
 Every artifact that describes the interior of the container names the hull it

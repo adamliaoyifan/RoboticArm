@@ -32,7 +32,7 @@ def initial_view_names(args, extra_views):
         names = tuple(name.strip() for name in explicit.split(',') if name.strip())
     elif extra_views:
         names = tuple(extra_views)
-    elif getattr(args, 'map_initialization', 'declared-empty') == 'observed-only':
+    elif getattr(args, 'map_initialization', 'declared-empty') in ('observed-only', 'verified-empty'):
         names = (APERTURE_VIEW,)
     else:
         names = ()
@@ -40,7 +40,7 @@ def initial_view_names(args, extra_views):
         raise ValueError('RESERVED_INITIAL_OBSERVATION_NAME')
     if len(names) > 3 or len(set(names)) != len(names):
         raise ValueError('INITIAL_OBSERVATION_REQUIRES_AT_MOST_THREE_DISTINCT_VIEWS')
-    if getattr(args, 'map_initialization', 'declared-empty') == 'observed-only' and not names:
+    if getattr(args, 'map_initialization', 'declared-empty') in ('observed-only', 'verified-empty') and not names:
         raise ValueError('OBSERVED_ONLY_REQUIRES_ULD_VIEW')
     return names
 
@@ -121,7 +121,7 @@ def aperture_camera_pose(launch, intrinsics):
     return pose
 
 
-def aperture_joint_values(host, joint_names, *, initialization=None, scene=None):
+def aperture_joint_values(host, joint_names, *, initialization=None, scene=None, deadline=None):
     """Refine a measured-state hint, make one native IK call, then gate a route."""
     from moveit_msgs.srv import GetPositionIK
     model = StartupViewJointModel.load(host.args.run_dir, host.launch['model_sha256'])
@@ -141,11 +141,16 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None)
     # Refine from the actual state before the sole native IK call. A winding
     # adjustment after IK cannot change physical self-occlusion. This hint
     # remains subject to native collision checks and the guarded full route.
-    budget_s = 10.
     refinement_began = time.monotonic()
+    budget_s = 10. if deadline is None else min(10., max(0., deadline-refinement_began))
     try:
-        target, refined, refinement, _ = select_startup_intent(
-            launch=host.launch, policy=getattr(host.args, 'map_initialization', 'declared-empty'),
+        selector = select_startup_intent
+        extra = dict(policy=getattr(host.args, 'map_initialization', 'declared-empty'))
+        if getattr(initialization, 'target_keys', None) is not None:
+            from luggage_planning.joint_operation.container_view_intent import select_container_intent
+            selector, extra = select_container_intent, {}
+        target, refined, refinement, _ = selector(
+            launch=host.launch, **extra,
             context=initialization, scene=scene, model=model, intrinsics=intrinsics,
             joint_names=joint_names, measured=measured_seed, baseline=target,
             deadline=refinement_began+budget_s, clock=time.monotonic,
@@ -173,7 +178,7 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None)
     request.ik_request.timeout.sec = seconds
     request.ik_request.timeout.nanosec = nanoseconds
     began = time.monotonic()
-    solution=host.call(host.view_ik,request,'startup_view_ik')
+    solution=host.call(host.view_ik,request,'startup_view_ik', **({} if deadline is None else dict(deadline=deadline)))
     ik_elapsed = time.monotonic() - began
     if solution.error_code.val!=1:
         raise RuntimeError('INITIAL_OBSERVATION_IK_REFUSED:'+str(solution.error_code.val))

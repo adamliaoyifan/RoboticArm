@@ -4,9 +4,11 @@ Observed-only sessions never declare or reset the owner. A complete capture
 checks declaration provenance because GetValidity does not expose it.
 """
 import time
+import json
 from dataclasses import dataclass
 
 from luggage_mapping.snapshot import MapSnapshot
+from luggage_mapping.verified_empty import VerifiedEmptyRegion, load_verified_empty
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,7 @@ class InitializationContext:
     """
     epoch: int | None
     snapshot: MapSnapshot | None = None
+    verification: VerifiedEmptyRegion | None = None
 
 
 def _observed_capture(host, validity):
@@ -33,6 +36,8 @@ def _observed_capture(host, validity):
         deadline=deadline, require_latest=False)
     if snapshot.source.initialization_id:
         raise RuntimeError('OBSERVED_ONLY_EXISTING_DECLARATION')
+    if getattr(snapshot.source, 'verified_empty_sha256', ''):
+        raise RuntimeError('OBSERVED_ONLY_EXISTING_VERIFICATION')
     current = host.map_session.validity(deadline=deadline, stage='observed_only_capture_validity')
     if current.state != 'VALID':
         raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
@@ -49,17 +54,27 @@ def begin_initialization(host):
         host.stage('initialize_empty', lambda: host.map_session.initialize_empty(
             'initial-empty-'+host.folder.name, 'explicit_operator_start'))
         return InitializationContext(None)
-    if policy != 'observed-only':
+    if policy not in ('observed-only', 'verified-empty'):
         raise ValueError('UNSUPPORTED_MAP_INITIALIZATION')
     if host.map_backend != 'observer':
         raise ValueError('OBSERVED_ONLY_REQUIRES_OBSERVER')
+    verification = None
+    if policy == 'verified-empty':
+        path = getattr(host.args, 'verified_empty_record', None)
+        if not path:
+            raise ValueError('VERIFIED_EMPTY_RECORD_REQUIRED')
+        verification = load_verified_empty(path)
+        verification.admit_session(scene_revision=host.launch['scene_revision'],
+            geometry_hash=host.map_port.config.descriptor()['geometry_hash'],
+            now_ns=host.get_clock().now().nanoseconds)
+        host.record('verified_empty_input.json', json.dumps(verification.record(), sort_keys=True).encode())
     validity = host.map_session.validity(stage='observed_only_initial_validity')
     snapshot = None
     if validity.state == 'VALID':
         snapshot = _observed_capture(host, validity)
     elif validity.state != 'BUILDING':
         raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NOT_BUILDING_OR_VALID')
-    return InitializationContext(validity.epoch, snapshot)
+    return InitializationContext(validity.epoch, snapshot, verification)
 
 
 def finish_initialization(host, context):
@@ -72,3 +87,5 @@ def finish_initialization(host, context):
             or validity.last_integrated_stamp_ns <= 0):
         raise RuntimeError('INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP')
     _observed_capture(host, validity)
+    if context.verification is not None:
+        host.stage('apply_verified_empty', lambda: host.map_session.apply_verified_empty(context.verification))

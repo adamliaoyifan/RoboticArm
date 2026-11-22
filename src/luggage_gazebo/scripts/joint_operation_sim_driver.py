@@ -8,6 +8,7 @@ is serialized with its ROS type so a refusal remains inspectable.
 import argparse
 import hashlib
 import json
+import copy
 import math
 from pathlib import Path
 import threading
@@ -416,21 +417,28 @@ class OperationSimDriver(Node):
         wait_static_scene(lambda:self.read_scene('ready_scene'),required_static_object_ids(config),
             deadline=time.monotonic()+45.,admit=static_world.admit)
 
-    def read_scene(self,name):
+    def read_scene(self,name, *, deadline=None):
         request=GetPlanningScene.Request()
         request.components.components=1023
-        return self.call(self.scene,request,name)
+        return self.call(self.scene,request,name, **({} if deadline is None else dict(deadline=deadline)))
 
     def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
-                     initialization=None):
+                     initialization=None, deadline=None, extra_collision_objects=()):
         if name == APERTURE_VIEW:
             # Reuse the existing read before selecting an intent; no extra RPC.
-            before = self.read_scene('before_observe_'+name)
+            before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+            if extra_collision_objects:
+                if before is None:
+                    raise RuntimeError('CONTAINER_VIEW_FULL_SCENE_REQUIRED')
+                existing = {obj.id for obj in before.scene.world.collision_objects}
+                if any(obj.id in existing for obj in extra_collision_objects):
+                    raise RuntimeError('CONTAINER_VIEW_GUARD_NAMESPACE_ALREADY_OWNED')
+                before.scene.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
             target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
-                scene=before.scene if before is not None else None)}
+                scene=before.scene if before is not None else None, **({} if deadline is None else dict(deadline=deadline)))}
         else:
             target = site_view(self.launch, self.extra_views, name)
-            self.read_scene('before_observe_'+name)
+            self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         goal = MoveGroup.Goal()
         goal.request.group_name='elfin_arm';goal.request.num_planning_attempts=3
         goal.request.allowed_planning_time=10.
@@ -442,11 +450,17 @@ class OperationSimDriver(Node):
         goal.planning_options.plan_only=False
         if protect_unknown_interior:
             goal.planning_options.planning_scene_diff = unknown_interior_scene(self.launch)
-        execute_observation_goal(self,goal,'observe_'+name,timeout=90.)
-        self.read_scene('after_observe_'+name)
+        if extra_collision_objects:
+            diff = goal.planning_options.planning_scene_diff
+            diff.is_diff = True; diff.robot_state.is_diff = True
+            diff.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
+        execute_observation_goal(self,goal,'observe_'+name,timeout=90. if deadline is None else max(0., min(90., deadline-time.monotonic())))
+        self.read_scene('after_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
+        if deadline is not None and deadline-time.monotonic() < 1.:
+            raise TimeoutError('CONTAINER_OBSERVATION_SETTLE_DEADLINE')
         time.sleep(1.)
-        validity = self.map_session.validity(stage='view_validity')
+        validity = self.map_session.validity(stage='view_validity', **({} if deadline is None else dict(deadline=deadline)))
         # Pickup is outside ULD. Its view must provide measured detection, not
         # an unrelated ULD hit; initial empty authorization comes from O.
         if require_uld_observation and validity.last_integrated_stamp_ns<=0:
@@ -511,7 +525,7 @@ class OperationSimDriver(Node):
             # --start is an explicit operator authorization for this diagnostic.
             initialization = self.stage('map_initialization',lambda:begin_initialization(self))
             views=initial_view_names(self.args,self.extra_views)
-            protected=getattr(self.args,'map_initialization','declared-empty')=='observed-only'
+            protected=getattr(self.args,'map_initialization','declared-empty') in ('observed-only','verified-empty')
             # Resolve every intent before executing the first motion.
             for pose in views:
                 if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
@@ -592,7 +606,7 @@ class OperationSimDriver(Node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
-    parser.add_argument('--map-initialization',choices=('declared-empty','observed-only'),
+    parser.add_argument('--map-initialization',choices=('declared-empty','observed-only','verified-empty'),
         default='declared-empty',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
@@ -601,6 +615,7 @@ def main():
     parser.add_argument('--failure-hold-s',type=float,default=0.,
         help='Diagnostic stationary observer capture after a terminal source refusal (0..60 s)')
     parser.add_argument('--pickup-recovery-config',help='Explicit extra-view limits, camera sampling and association policy JSON; omitted disables views')
+    parser.add_argument('--verified-empty-record',help='Independent verified_empty_region_v1 entry survey JSON; requires verified-empty policy')
     parser.add_argument('--prepick-replans',type=int,default=0,
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
     parser.add_argument('--box-count',type=int,default=1,
@@ -609,6 +624,8 @@ def main():
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     args = parser.parse_args()
+    if bool(args.verified_empty_record) != (args.map_initialization == 'verified-empty'):
+        parser.error('verified-empty policy and verified-empty-record must be supplied together')
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')

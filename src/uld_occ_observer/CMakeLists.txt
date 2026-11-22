@@ -10,7 +10,8 @@ find_package(Threads REQUIRED)
 find_package(yaml-cpp REQUIRED)
 add_library(uld_occ_observer_core src/validity.cpp
   src/preprocessing.cpp src/observation_fingerprint.cpp src/geometry.cpp src/block_storage.cpp src/snapshot.cpp
-  src/occupancy_grid.cpp src/observer.cpp src/initial_empty.cpp
+  src/occupancy_grid.cpp src/observer.cpp src/initial_empty.cpp src/structural_occupancy.cpp
+  src/verified_empty.cpp src/verified_empty_store.cpp
   src/snapshot_repository.cpp src/observation_worker.cpp
   src/observation_ledger.cpp src/observation_ingress.cpp src/snapshot_wait_board.cpp
   src/observation_terminal.cpp src/interface_trace.cpp
@@ -22,10 +23,17 @@ target_link_libraries(uld_occ_observer_core PUBLIC ${OCTOMAP_LIBRARIES} OpenSSL:
 target_compile_options(uld_occ_observer_core PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(uld_occ_observer_core PROPERTIES
   BUILD_RPATH "${OCTOMAP_LIBRARY_DIRS}" INSTALL_RPATH "${OCTOMAP_LIBRARY_DIRS}")
-add_library(uld_occ_observer_io src/configuration.cpp src/checkpoint_io.cpp src/serialization.cpp)
+add_library(uld_occ_observer_io src/configuration.cpp src/structure_configuration.cpp
+  src/verified_empty_io.cpp src/verification_history_file.cpp src/checkpoint_io.cpp src/serialization.cpp)
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(observer_verified_empty_checks test/test_verified_empty.cpp)
+  target_link_libraries(observer_verified_empty_checks PRIVATE uld_occ_observer_io)
+  add_test(NAME observer_verified_empty_checks COMMAND observer_verified_empty_checks)
+  add_executable(observer_structure_checks test/test_structural_occupancy.cpp)
+  target_link_libraries(observer_structure_checks PRIVATE uld_occ_observer_io)
+  add_test(NAME observer_structure_checks COMMAND observer_structure_checks)
   add_executable(observer_fingerprint_checks test/test_observation_fingerprint.cpp)
   target_link_libraries(observer_fingerprint_checks PRIVATE uld_occ_observer_core)
   add_test(NAME observer_fingerprint_checks COMMAND observer_fingerprint_checks)
@@ -102,10 +110,11 @@ if(OBSERVER_WITH_ROS)
   find_package(tf2_ros REQUIRED)
   find_package(rosidl_default_generators REQUIRED)
   rosidl_generate_interfaces(${PROJECT_NAME}
-    "msg/SnapshotIdentity.msg" "msg/UpdateReceipt.msg" "msg/ValidityStamp.msg"
+    "msg/SnapshotIdentity.msg" "msg/UpdateReceipt.msg" "msg/ValidityStamp.msg" "msg/VerifiedEmptyRegion.msg"
     "srv/IntegrateObservation.srv" "srv/GetSnapshot.srv" "srv/ReadCells.srv"
     "srv/ReadSurface.srv" "srv/ReleaseSnapshot.srv" "srv/ResetObservation.srv"
     "srv/CheckpointObservation.srv" "srv/InitializeEmpty.srv"
+    "srv/ApplyVerifiedEmpty.srv" "srv/InvalidateVerifiedEmpty.srv"
     "srv/GetObservationStatus.srv" "srv/WaitSnapshot.srv" "srv/GetResourceUsage.srv"
     "srv/SetBehaviorHook.srv" "srv/QueryFreespace.srv" "srv/GetValidity.srv"
     DEPENDENCIES sensor_msgs geometry_msgs)

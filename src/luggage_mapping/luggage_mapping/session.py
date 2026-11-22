@@ -19,6 +19,9 @@ class OperationMapSession:
         else:
             raise ValueError('occupancy_backend must be observer or grid_g')
         self.backend, self.port, self.scene_revision, self.call = backend, snapshot_port, scene_revision, call
+        self.node = node
+        self.prefix = prefix
+        self._verification_client = None
         self.validity_type, self.initialize_type = GetValidity, InitializeEmpty
         self.validity_client = node.create_client(GetValidity, prefix+'/get_validity')
         self.initialize_client = node.create_client(InitializeEmpty, prefix+'/initialize_empty')
@@ -59,3 +62,22 @@ class OperationMapSession:
         with self.port.pin_reference(scene_revision=self.scene_revision,
                 request_id='prepare-reference', expected_epoch=current.epoch, deadline=limit) as identity:
             yield identity
+
+    def apply_verified_empty(self, record, *, deadline=None):
+        from luggage_mapping.verified_empty import VerifiedEmptyRegion
+        if self.backend != 'observer' or type(record) is not VerifiedEmptyRegion:
+            raise ValueError('TYPED_OBSERVER_VERIFICATION_REQUIRED')
+        from uld_occ_observer.srv import ApplyVerifiedEmpty
+        limit = time.monotonic()+10. if deadline is None else deadline
+        geometry = self.port.config.descriptor()['geometry_hash']
+        record.admit_session(scene_revision=self.scene_revision, geometry_hash=geometry,
+                             now_ns=self.node.get_clock().now().nanoseconds)
+        current = self.validity(deadline=limit, stage='verification_validity')
+        if self._verification_client is None:
+            self._verification_client = self.node.create_client(ApplyVerifiedEmpty, self.prefix+'/apply_verified_empty')
+        request = ApplyVerifiedEmpty.Request(expected_epoch=current.epoch,
+            geometry_hash=geometry, config_digest=self.port.config.config_digest, region=record.to_message())
+        result = self.call(self._verification_client, request, limit, 'apply_verified_empty')
+        if result.status != 'OK':
+            raise RuntimeError('APPLY_VERIFIED_EMPTY:'+result.status)
+        return result

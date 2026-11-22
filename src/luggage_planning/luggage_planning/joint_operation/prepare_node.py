@@ -435,6 +435,7 @@ class JointOperationPrepareNode(Node):
         domain = None
         observed = None
         map_source = None
+        bound_admission = None
         response.trace_json,response.elapsed_s = '[]',0.
         if not self._active.acquire(blocking=False):
             response.reason = 'OPERATION_PREPARATION_BUSY';return response
@@ -498,7 +499,7 @@ class JointOperationPrepareNode(Node):
                 obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin),
                 replay_store=(Path(self._evidence)/'admission'/hashlib.sha256(
                     request.request_id.encode()).hexdigest() if self._evidence else None),
-                request_id=request.request_id)
+                request_id=request.request_id, observation_id=request.observation_id)
             inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed,bound_admission)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):
@@ -548,6 +549,9 @@ class JointOperationPrepareNode(Node):
             response.unresolved_contacts = []
             response.reason = 'PREPARATION_REFUSED:'+type(error).__name__+':'+str(error)
         finally:
+            if (not response.success and response.reason == 'SEARCH_INCOMPLETE'
+                    and bound_admission is not None and bound_admission.observation_needs):
+                root_trace.append(('container_observation_needs', bound_admission.observation_needs))
             core_trace = json.loads(response.trace_json)
             outstanding = [dict(service=getattr(client, 'srv_name', type(client).__name__),
                 future_done=future.done(), cleanup_complete=(

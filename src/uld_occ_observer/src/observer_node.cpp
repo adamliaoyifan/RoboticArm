@@ -1,4 +1,5 @@
 #include "uld_occ_observer/configuration.hpp"
+#include "uld_occ_observer/verification_history_file.hpp"
 #include "uld_occ_observer/checkpoint_io.hpp"
 #include "uld_occ_observer/snapshot_repository.hpp"
 #include "uld_occ_observer/ros_adapters.hpp"
@@ -14,6 +15,9 @@
 #include "uld_occ_observer/srv/release_snapshot.hpp"
 #include "uld_occ_observer/srv/reset_observation.hpp"
 #include "uld_occ_observer/srv/initialize_empty.hpp"
+#include "uld_occ_observer/srv/apply_verified_empty.hpp"
+#include "uld_occ_observer/srv/invalidate_verified_empty.hpp"
+#include "uld_occ_observer/verified_empty_ros.hpp"
 #include "uld_occ_observer/srv/checkpoint_observation.hpp"
 #include "uld_occ_observer/srv/get_observation_status.hpp"
 #include "uld_occ_observer/srv/wait_snapshot.hpp"
@@ -89,7 +93,10 @@ class ObserverNode : public rclcpp::Node {
       throw Error("OPTICAL_FRAME_REQUIRED");
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
-        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints);
+        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints, config_.structure);
+    verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
+    store_->bind_verification_history(verification_history_->read(),
+        [this](const auto& records) { verification_history_->write(records); });
     repository_ = std::make_unique<SnapshotRepository>(*store_);
     receipt_pub_ = create_publisher<msg::UpdateReceipt>(
         "receipts", rclcpp::QoS(rclcpp::KeepLast(1024)).reliable());
@@ -497,7 +504,7 @@ class ObserverNode : public rclcpp::Node {
     // readiness re-fires on the next stored observation.
     std::shared_ptr<const Snapshot> snapshot;
     try {
-      snapshot = store_->try_snapshot();
+      snapshot = store_->try_snapshot(now().nanoseconds());
     } catch (const Error&) {
       return;
     }
@@ -671,7 +678,7 @@ class ObserverNode : public rclcpp::Node {
           for (const auto& cell : page.cells) {
             response->states.push_back(!cell.active ? 3 : !cell.known ? 0 : cell.value.occupied ? 2 : 1);
             response->log_odds.push_back(cell.known ? cell.value.log_odds : 0);
-            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.declared_free ? 2 : 1);
+            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.structural ? 3 : cell.value.verified_empty ? 4 : cell.value.declared_free ? 2 : 1);
           }
           inflight = repository_->begin_response(reserved_bytes(response->states) + reserved_bytes(response->log_odds) + reserved_bytes(response->evidence_sources));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
@@ -700,6 +707,7 @@ class ObserverNode : public rclcpp::Node {
           const auto count = std::min<std::uint64_t>(request->limit, surface->size() - request->cursor);
           const auto stop = request->cursor + count;
           response->x.reserve(count); response->y.reserve(count);
+          response->sensor_known_count.reserve(count);
           response->active_count.reserve(count); response->known_count.reserve(count);
           response->has_occupied.reserve(count); response->top_z.reserve(count);
           // Deterministic V1 injection boundaries: the page slice and the
@@ -723,12 +731,13 @@ class ObserverNode : public rclcpp::Node {
           for (auto i = request->cursor; i < stop; ++i) {
             const auto& column = surface->at(i);
             response->x.push_back(column.x); response->y.push_back(column.y);
+            response->sensor_known_count.push_back(column.sensor_known_count);
             response->active_count.push_back(column.active_count); response->known_count.push_back(column.known_count);
             response->has_occupied.push_back(column.has_occupied); response->top_z.push_back(column.top_z);
           }
           inflight = repository_->begin_response(
               reserved_bytes(response->x) + reserved_bytes(response->y) +
-              reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
+              reserved_bytes(response->sensor_known_count) + reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
               reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - fill_started).count();
@@ -850,6 +859,33 @@ class ObserverNode : public rclcpp::Node {
               : page.feasible_total == 0 ? "NO_KNOWN_FREE" : "OK";
         } catch (const std::exception& error) { response->status = error.what(); }
       });
+    apply_verification_ = service<srv::ApplyVerifiedEmpty>("apply_verified_empty",
+      [this](const std::shared_ptr<srv::ApplyVerifiedEmpty::Request> request,
+             std::shared_ptr<srv::ApplyVerifiedEmpty::Response> response) {
+        try {
+          if (request->geometry_hash != config_.geometry.geometry_hash || request->config_digest != config_.digest)
+            throw Error("VERIFICATION_OWNER_IDENTITY_MISMATCH");
+          const auto record = verification_from_message(request->region);
+          response->identity = ros_identity(store_->apply_verified_empty(request->expected_epoch, record, now().nanoseconds()));
+          response->verification_sha256 = verification_digest(record);
+          response->status = "OK";
+          worker_->refresh_store_diagnostics();
+        } catch (const std::exception& error) { response->status = error.what(); }
+      });
+    invalidate_verification_ = service<srv::InvalidateVerifiedEmpty>("invalidate_verified_empty",
+      [this](const std::shared_ptr<srv::InvalidateVerifiedEmpty::Request> request,
+             std::shared_ptr<srv::InvalidateVerifiedEmpty::Response> response) {
+        try {
+          if (request->geometry_hash != config_.geometry.geometry_hash || request->config_digest != config_.digest)
+            throw Error("VERIFICATION_OWNER_IDENTITY_MISMATCH");
+          const Vec3 begin{request->begin_container[0],request->begin_container[1],request->begin_container[2]};
+          const Vec3 end{request->end_container[0],request->end_container[1],request->end_container[2]};
+          response->identity = ros_identity(store_->invalidate_verified_empty(request->expected_epoch,
+              request->reason, request->has_region ? &begin : nullptr, request->has_region ? &end : nullptr));
+          response->status = "OK";
+          worker_->refresh_store_diagnostics();
+        } catch (const std::exception& error) { response->status = error.what(); }
+      });
     initialize_ = service<srv::InitializeEmpty>("initialize_empty",
       [this](const std::shared_ptr<srv::InitializeEmpty::Request> request,
              std::shared_ptr<srv::InitializeEmpty::Response> response) {
@@ -913,7 +949,7 @@ class ObserverNode : public rclcpp::Node {
             // A verified restore publishes VALID for the restored epoch: the
             // payload integrity is proven by the restore's fingerprint check,
             // and the epoch guard above rejects stale restores.
-            const auto identity = store_->snapshot()->identity();
+            const auto identity = store_->snapshot(now().nanoseconds())->identity();
             validity_.publish_restored(response->epoch, identity.map_revision,
                 identity.observed_revision, identity.last_integrated_stamp_ns,
                 identity.geometry_hash, identity.config_digest, identity.clock_domain);
@@ -1237,6 +1273,7 @@ class ObserverNode : public rclcpp::Node {
     std_msgs::msg::String message; message.data = YAML::Dump(health); health_pub_->publish(message);
   }
   ObserverConfiguration config_;
+  std::unique_ptr<VerificationHistoryFile> verification_history_;
   std::string mode_, optical_frame_, sensor_id_, lidar_frame_, lidar_sensor_id_;
   std::unique_ptr<ObservationStore> store_;
   std::unique_ptr<SnapshotRepository> repository_;
@@ -1276,6 +1313,8 @@ class ObserverNode : public rclcpp::Node {
   rclcpp::Service<srv::QueryFreespace>::SharedPtr freespace_;
   rclcpp::Service<srv::ResetObservation>::SharedPtr reset_;
   rclcpp::Service<srv::InitializeEmpty>::SharedPtr initialize_;
+  rclcpp::Service<srv::ApplyVerifiedEmpty>::SharedPtr apply_verification_;
+  rclcpp::Service<srv::InvalidateVerifiedEmpty>::SharedPtr invalidate_verification_;
   rclcpp::Service<srv::CheckpointObservation>::SharedPtr checkpoint_;
   rclcpp::Service<srv::GetObservationStatus>::SharedPtr status_;
   rclcpp::Service<srv::GetResourceUsage>::SharedPtr resource_;

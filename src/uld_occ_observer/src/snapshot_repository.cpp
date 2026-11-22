@@ -78,7 +78,7 @@ SnapshotLease SnapshotRepository::acquire(std::int64_t now_ns, std::int64_t max_
     std::optional<std::uint64_t> expected_revision) {
   // Copy the latest snapshot before taking the repository mutex so this method
   // never waits for the store lock while holding the handle table.
-  const auto latest = store_.snapshot();
+  const auto latest = store_.snapshot(now_ns);
   std::lock_guard<std::mutex> lock(mutex_);
   const auto epoch = store_.published_epoch();
   if (latest->identity().epoch != epoch) throw Error("EPOCH_MISMATCH");
@@ -117,7 +117,7 @@ SnapshotLease SnapshotRepository::acquire(std::int64_t now_ns, std::int64_t max_
 std::optional<SnapshotLease> SnapshotRepository::try_acquire(
     std::int64_t now_ns, std::int64_t max_age_ns, bool allow_stale,
     std::uint64_t expected_epoch, std::optional<std::uint64_t> expected_revision) {
-  const auto latest = store_.try_snapshot();
+  const auto latest = store_.try_snapshot(now_ns);
   if (!latest) return std::nullopt;
   std::lock_guard<std::mutex> lock(mutex_);
   const auto epoch = store_.published_epoch();

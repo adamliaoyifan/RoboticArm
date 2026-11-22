@@ -3,7 +3,7 @@ import json
 from dataclasses import asdict
 
 from luggage_packing.attachment_geometry_adapter import placement_geometry
-from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+from luggage_packing.placement_volume_query import KnownFreeVolume, UnknownBlockerProbe, evidence_from_volume
 from luggage_packing.selected_pose_admission import SelectedPoseAdmission
 from luggage_planning.placement_prior.requests import _placement_surface
 from .admission_replay import AdmissionReplayStore, digest, geometry_record, pose_record
@@ -11,7 +11,9 @@ from .admission_replay import AdmissionReplayStore, digest, geometry_record, pos
 
 class BoundPlacementAdmission:
     def __init__(self, surface, volume, world_from_container, *, release_gap_m,
-                 obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id=''):
+                 obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
+        self.request_id, self.observation_id = request_id, observation_id
+        self.observation_needs = []
         self.confirmed = surface
         self.surface = None
         self._volume_evidence = evidence_from_volume(volume)
@@ -48,6 +50,26 @@ class BoundPlacementAdmission:
                 support_model=support)
             self._geometry_digest=geometry_digest
         detail = self._admission.pose_verdict(target.translation, target.quaternion_xyzw)
+        # A first-failure unknown verdict alone cannot authorize observation:
+        # a later release-envelope or occupied gate may independently refuse.
+        if (detail.get('reason') in ('volume_unknown', 'release_envelope_volume_unknown')
+                and self._source and self.request_id and self.observation_id
+                and len(self.observation_needs) < 4):
+            probe = UnknownBlockerProbe(self.volume)
+            diagnostic = SelectedPoseAdmission(self.surface, geometry.measured_dimensions_wdh,
+                volume_verifier=probe, geometry=placement_geometry(geometry),
+                release_gap_m=self.release_gap_m, obstacle_margin_xyz=self.margin,
+                support_model=self._admission.support)
+            after = diagnostic.pose_verdict(target.translation, target.quaternion_xyzw)
+            if after.get('accepted') and probe.complete and probe.keys:
+                from .container_observation import ContainerObservationNeed
+                need = ContainerObservationNeed.create(request_id=self.request_id,
+                    observation_id=self.observation_id, candidate_id=str(candidate_id or branch_id or ''),
+                    geometry_digest=geometry_digest, source=self._source,
+                    keys=probe.keys, resolution_m=self.volume.resolution,
+                    origin_container=self.volume.origin, dimensions_xyz=self.volume.dimensions)
+                if need.need_id not in {item['need_id'] for item in self.observation_needs}:
+                    self.observation_needs.append(need.record())
         # Capture inputs even when an early hull/support check bypassed release.
         # Capture exceptions propagate; a successful admission is not proof that
         # its evidence was retained. No geometry is rebuilt from current defaults.

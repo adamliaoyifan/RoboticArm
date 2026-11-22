@@ -64,13 +64,17 @@ def stop(process,timeout=15.,*,signal_group=True):
 
 def client_command(run_dir, evidence, *, start=False, three_box=False,
                    failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
-                   box_count=1, map_initialization='declared-empty'):
+                   box_count=1, map_initialization='declared-empty', verified_empty_record=None):
     """One actual installed driver, with motion authorized only by start."""
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
-    if map_initialization not in ('declared-empty', 'observed-only'):
+    if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):
         raise ValueError('UNSUPPORTED_MAP_INITIALIZATION')
+    if (map_initialization == 'verified-empty') != bool(verified_empty_record):
+        raise ValueError('VERIFIED_EMPTY_MODE_AND_RECORD_REQUIRED_TOGETHER')
     command.extend(['--map-initialization', map_initialization])
+    if verified_empty_record:
+        command.extend(['--verified-empty-record', str(verified_empty_record)])
     if start:
         command.append('--start')
         if three_box:command.append('--three-box')
@@ -275,8 +279,9 @@ def main():
     parser.add_argument('--semantic-deps',required=True,type=Path)
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
-    parser.add_argument('--map-initialization', choices=('declared-empty', 'observed-only'),
+    parser.add_argument('--map-initialization', choices=('declared-empty', 'observed-only', 'verified-empty'),
                         default='declared-empty', help='Explicit installed-driver map initialization policy')
+    parser.add_argument('--verified-empty-record', type=Path, help='Deployment-sourced partial survey record; requires verified-empty mode')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
     parser.add_argument('--driver-timeout-s',type=float,
@@ -297,7 +302,9 @@ def main():
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
-    if args.map_initialization == 'observed-only' and args.occupancy_backend != 'observer':
+    if (args.map_initialization == 'verified-empty') != bool(args.verified_empty_record):
+        parser.error('--verified-empty-record and verified-empty mode are required together')
+    if args.map_initialization in ('observed-only', 'verified-empty') and args.occupancy_backend != 'observer':
         parser.error('--map-initialization observed-only requires --occupancy-backend observer')
     if args.three_box and not args.start:parser.error('--three-box requires --start')
     if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
@@ -336,6 +343,20 @@ def main():
         manifest.update(outcome='INVALID_DEPTH_DROPOUT_CONFIG',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
         write();return 2
+    verified_input = None
+    if args.verified_empty_record:
+        from luggage_mapping.verified_empty import VerifiedEmptyRegion
+        try:
+            verified_bytes = args.verified_empty_record.read_bytes()
+            VerifiedEmptyRegion.from_record(json.loads(verified_bytes))
+            verified_input = folder/'verified_empty_input.json'
+            verified_input.write_bytes(verified_bytes)
+            manifest['verified_empty_record'] = dict(path=str(verified_input),
+                sha256=hashlib.sha256(verified_input.read_bytes()).hexdigest())
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            manifest.update(outcome='INVALID_VERIFIED_EMPTY_RECORD', nodes_started=0,
+                exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
+            write();return 2
     recovery_input=None
     if args.pickup_recovery_config:
         try:
@@ -467,7 +488,7 @@ def main():
                     command=client_command(folder/'runtime',folder/name,start=start,
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
-                        box_count=args.box_count,map_initialization=args.map_initialization)
+                        box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input)
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)

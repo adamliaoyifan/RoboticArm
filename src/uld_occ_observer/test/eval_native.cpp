@@ -218,7 +218,7 @@ int run_o1(const ObserverConfiguration& cfg, int seeds, int frames, int boxes, s
   const auto depth = oracle_depth(cfg.depth);
   const auto box_list = make_boxes(boxes, geom);
   OccupancyOracle oracle(geom);
-  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
   std::size_t mismatches = 0;
   std::string reason = "ok";
   std::size_t done = 0;
@@ -347,7 +347,7 @@ int run_filter_cases(const ObserverConfiguration& cfg, const std::string& out) {
     reason = "near_euclid_setup";
   }
   check({0.4, 0.0, 0.40}, false, "z_below_even_if_euclid");
-  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
   const auto before = store.diagnostics();
   auto tf = look_into_container(-1.15, 0, 1.2, 1000);
   auto obs = base_observation(cfg, "empty", 1000, tf);
@@ -489,7 +489,7 @@ int run_o2(const ObserverConfiguration& cfg, int seeds, int frames, int boxes, c
   const auto depth = oracle_depth(cfg.depth);
   const auto box_list = make_boxes(boxes, geom);
   OccupancyOracle oracle(geom);
-  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
   std::size_t mismatches = 0;
   std::string reason = "ok";
   std::size_t done = 0;
@@ -569,7 +569,7 @@ int run_o3(const ObserverConfiguration& cfg, const std::string& out) {
   int reader_fail_total = 0;
   int pressure_ok = 0;
   for (int rep = 0; rep < 3; ++rep) {
-    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
     SnapshotRepository repo(store);
     auto tf0 = look_into_container(-1.15, 0, 1.2, 1'000'000'000);
     auto first = base_observation(cfg, "s0", 1'000'000'000, tf0);
@@ -641,7 +641,7 @@ int run_o4(const ObserverConfiguration& cfg, const std::string& dir) {
   std::string reason = "ok";
   std::uint64_t last_epoch = 0;
   for (int rep = 0; rep < 3; ++rep) {
-    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
     auto tf = look_into_container(-1.15, 0, 1.2, 1'000'000'000);
     auto obs = base_observation(cfg, "c0", 1'000'000'000, tf);
     obs.points_m = {{0, 0, 1.1}};
@@ -680,7 +680,7 @@ int run_o4(const ObserverConfiguration& cfg, const std::string& dir) {
     const auto ckpt_path = dir + ".ckpt.corrupt." + std::to_string(rep);
     std::error_code ec;
     std::filesystem::remove(ckpt_path, ec);
-    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+    ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
     auto tf = look_into_container(-1.15, 0, 1.2, 1'000'000'000);
     auto obs = base_observation(cfg, "c0", 1'000'000'000, tf);
     obs.points_m = {{0, 0, 1.1}};
@@ -714,7 +714,7 @@ int run_o4(const ObserverConfiguration& cfg, const std::string& dir) {
 int run_o8(const ObserverConfiguration& cfg, int boxes, const std::string& out) {
   const auto geom = oracle_geometry(cfg);
   const auto box_list = make_boxes(boxes, geom);
-  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
   auto tf = look_into_container(-1.15, 0, 1.2, 1'000'000'000);
   auto cloud = to_sut(generate_optical_cloud(geom, box_list, tf, 128, 0.0, 0.0, 7, false,
                                            cfg.depth.min_m, cfg.depth.max_m));
@@ -791,7 +791,7 @@ int run_bench(const ObserverConfiguration& cfg, int boxes, std::size_t cloud, in
   };
   occ_load::ClassCounts scored_counts;
   for (int i = 0; i < repeat; ++i) {
-    ObservationStore cold(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+    ObservationStore cold(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
     SnapshotRepository cold_repo(cold);
     const std::int64_t stamp = 1'000'000'000LL * (i + 1);
     auto tf = look_into_container(-1.15, 0, 1.2, stamp);
@@ -815,7 +815,7 @@ int run_bench(const ObserverConfiguration& cfg, int boxes, std::size_t cloud, in
     first_repeat_ms.push_back(ms(t3, t4));
     if (capture) (void)cold.diagnostics();
   }
-  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints);
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, cfg.discretize_endpoints, cfg.structure);
   std::vector<double> integrate_ms, acquire_ms, roi_ms, surface_ms, repeat_ms;
   SnapshotRepository repo(store);
   auto once = [&](int i, bool score) {
@@ -982,7 +982,7 @@ int run_emit_window(const ObserverConfiguration& cfg, const std::string& group, 
 int run_config_wire(const ObserverConfiguration& cfg, const std::string& out) {
   UldDomain domain(cfg.geometry, cfg.resolution);
   ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest,
-                         cfg.discretize_endpoints);
+                         cfg.discretize_endpoints, cfg.structure);
   RigidTransform tf;
   tf.stamp_ns = 1000;
   const Vec3 origin{0, 0, 0};

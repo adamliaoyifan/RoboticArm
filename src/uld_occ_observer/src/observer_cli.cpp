@@ -2,6 +2,7 @@
 #include "uld_occ_observer/checkpoint_io.hpp"
 #include "uld_occ_observer/serialization.hpp"
 #include "uld_occ_observer/freespace_query.hpp"
+#include "uld_occ_observer/verified_empty_io.hpp"
 #include <fstream>
 #include <iostream>
 
@@ -16,7 +17,7 @@ CellIndex index(const YAML::Node& value) {
 int main(int argc, char** argv) {
   if (argc == 2 && std::string(argv[1]) == "--help") {
     std::cout << "observer_cli --geometry EXPORT.yaml --config CONFIG.yaml --commands REQUESTS.yaml --out RESPONSES.yaml\n"
-              << "Requests: integrate, acquire, cells, surface, release, reset, checkpoint, restore, diagnostics.\n"
+              << "Requests: integrate, acquire, cells, surface, release, reset, checkpoint, restore, diagnostics, verify_empty, invalidate_verified_empty.\n"
               << "Geometry export and optical meters/stamps/TF are mandatory; no Gazebo or ROS required.\n";
     return 0;
   }
@@ -26,7 +27,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i += 2) options.emplace(argv[i],argv[i+1]);
     const auto config = load_configuration(options.at("--geometry"), options.at("--config"));
     ObservationStore store(config.geometry,config.resolution,config.depth,config.clock_domain,config.digest,
-                           config.discretize_endpoints);
+                           config.discretize_endpoints, config.structure);
     SnapshotRepository repository(store);
     const auto commands = YAML::LoadFile(options.at("--commands"));
     if (!commands.IsSequence()) throw Error("INVALID_COMMAND_SEQUENCE");
@@ -51,7 +52,23 @@ int main(int argc, char** argv) {
         const auto operation = command["op"].as<std::string>();
         response["op"] = operation;
         response["status"] = "OK";
-        if (operation == "integrate") {
+        if (operation == "verify_empty") {
+          const auto record = verification_from_yaml(command["verification"]);
+          response["identity"] = identity_to_yaml(store.apply_verified_empty(
+              command["expected_epoch"].as<std::uint64_t>(), record, command["now_ns"].as<std::int64_t>()));
+          response["verification_sha256"] = verification_digest(record);
+        } else if (operation == "invalidate_verified_empty") {
+          std::optional<Vec3> begin, end;
+          if (command["begin_container"] || command["end_container"]) {
+            const auto a = command["begin_container"].as<std::vector<double>>();
+            const auto b = command["end_container"].as<std::vector<double>>();
+            if (a.size() != 3 || b.size() != 3) throw Error("INVALID_VERIFICATION_INVALIDATION");
+            begin = Vec3{a[0],a[1],a[2]}; end = Vec3{b[0],b[1],b[2]};
+          }
+          response["identity"] = identity_to_yaml(store.invalidate_verified_empty(
+              command["expected_epoch"].as<std::uint64_t>(), command["reason"].as<std::string>(),
+              begin ? &*begin : nullptr, end ? &*end : nullptr));
+        } else if (operation == "integrate") {
           const auto receipt = store.integrate(observation_from_yaml(command));
           response = receipt_to_yaml(receipt);
           response["op"] = operation;

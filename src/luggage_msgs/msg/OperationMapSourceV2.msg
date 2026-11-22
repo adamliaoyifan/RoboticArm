@@ -18,3 +18,4 @@ string content_sha256
 string initialization_id
 string declared_by
 int64 initialization_stamp_ns
+string verified_empty_sha256

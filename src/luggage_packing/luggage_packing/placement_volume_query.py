@@ -62,6 +62,9 @@ class KnownFreeVolume:
                    + prefix[z1, y0, x0] - prefix[z0, y0, x0])
 
     def __call__(self, candidate):
+        return self._candidate(candidate)
+
+    def _candidate(self, candidate, unknown_sink=None):
         if self.error:
             return self.error
         center = tuple(map(float, candidate['center_container']))
@@ -82,12 +85,24 @@ class KnownFreeVolume:
             lower.append(first)
             upper.append(stop)
         if self._count(self.unknown, lower, upper):
-            return REASON_VOLUME_UNKNOWN
+            if unknown_sink is None:
+                return REASON_VOLUME_UNKNOWN
+            x0, y0, z0 = lower
+            x1, y1, z1 = upper
+            states = self.states[z0:z1, y0:y1, x0:x1]
+            active = self.active[z0:z1, y0:y1, x0:x1]
+            if not active.all():
+                return REASON_VOLUME_UNVERIFIED
+            zz, yy, xx = np.nonzero(states == 0)
+            unknown_sink(zip(xx+x0, yy+y0, zz+z0))
         if self._count(self.occupied, lower, upper):
             return REASON_VOLUME_OCCUPIED
         return None
 
     def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
+        return self._oriented_box(center, dimensions, axes, obstacle_margin_xyz=obstacle_margin_xyz)
+
+    def _oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.), unknown_sink=None):
         """Check exactly overlapping source voxels, preserving unknown space.
 
         The supplied obstacle margin is the same O representation margin used
@@ -115,9 +130,15 @@ class KnownFreeVolume:
         centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
         for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
                 (occupied,margin,REASON_VOLUME_OCCUPIED)):
-            if boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
-                    center,dimensions,axes).any():
-                return reason
+            overlaps = boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
+                                     center,dimensions,axes)
+            if overlaps.any():
+                if unknown_sink is None or reason != REASON_VOLUME_UNKNOWN:
+                    return reason
+                keys = np.column_stack((xx[selected]+x0, yy[selected]+y0, zz[selected]+z0))[overlaps]
+                if any(not self.active[z,y,x] for x,y,z in keys):
+                    return REASON_VOLUME_UNVERIFIED
+                unknown_sink(keys)
         return None
 
 
@@ -129,3 +150,31 @@ def evidence_from_volume(volume):
     return dict(resolution=volume.resolution_m, nx=nx, ny=ny, nz=nz,
                 origin_xy=volume.origin_container[:2], floor_z=volume.origin_container[2],
                 states=volume.states, active=volume.active)
+
+
+class UnknownBlockerProbe:
+    """Diagnostic only: find unknown keys after checking every known hard gate.
+
+    Shares the real intersection routines and immutable grid. A successful probe
+    is NOT placement admission and must never feed motion or plan issuance.
+    """
+    MAX_KEYS = 65536  # diagnostic compute/output bound, not a safety threshold
+
+    def __init__(self, volume):
+        self.volume = volume
+        self.keys = set()
+        self.complete = True
+
+    def _collect(self, keys):
+        for key in keys:
+            if len(self.keys) >= self.MAX_KEYS:
+                self.complete = False
+                return
+            self.keys.add(tuple(map(int, key)))
+
+    def __call__(self, candidate):
+        return self.volume._candidate(candidate, self._collect)
+
+    def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
+        return self.volume._oriented_box(center, dimensions, axes,
+            obstacle_margin_xyz=obstacle_margin_xyz, unknown_sink=self._collect)

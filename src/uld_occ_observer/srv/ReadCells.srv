@@ -12,7 +12,8 @@ bool done
 # 2 occupied, 3 out_of_domain. log_odds has meaning only for states 1 and 2.
 uint8[] states
 float32[] log_odds
-# 0 unknown/inactive, 1 sensor, 2 declared initially free.
+# 0 unknown/inactive, 1 sensor, 2 declared initially free, 3 immutable structure,
+# 4 independently verified empty region. Neither 2, 3 nor 4 is sensor evidence.
 # Initial free has no sensor probability; its log_odds=0 is a placeholder.
 uint8[] evidence_sources
 float64 repository_wait_ms

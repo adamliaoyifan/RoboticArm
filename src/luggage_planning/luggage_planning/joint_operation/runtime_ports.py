@@ -1,7 +1,8 @@
 """Selected map, perception, MoveIt scene, vacuum and native ports for one operation.
 
-Only owned payload scene diffs are written. The selected mapper remains the observed-map owner;
-this module has no map write, global planning or controller API.
+Owned payload scene diffs and release-time empty-authority invalidation are
+coordinated here. The selected mapper owns all occupancy/provenance writes;
+this module has no global planning or controller API.
 """
 from dataclasses import asdict, replace
 import copy
@@ -358,6 +359,10 @@ class OperationRuntimePorts:
         self.release_stamp_ns=self.node.get_clock().now().nanoseconds
         self.released_target=self.plan.world_from_settled_box
         self.released=True
+        if getattr(getattr(self, 'original_source', None), 'verified_empty_sha256', ''):
+            from luggage_planning.joint_operation.release_map_invalidation import invalidate_released_region
+            invalidate_released_region(self.map_port, self.original_source, self.geometry,
+                self.container.inverse().compose(self.released_target), deadline=self.deadline)
         return True
 
 

@@ -16,8 +16,14 @@ struct SnapshotIdentity {
   std::string geometry_hash, config_digest, clock_domain;
   std::string initialization_id, declared_by;
   std::int64_t initialization_stamp_ns{};
+  std::string verified_empty_sha256;
 };
-struct CellValue { float log_odds{}; bool occupied{}; bool declared_free{}; };
+struct CellValue {
+  float log_odds{};
+  bool occupied{}, declared_free{};
+  bool structural{};  // Immutable collision evidence, never cargo support.
+  bool verified_empty{};  // Independently verified region; no sensor probability.
+};
 // One edge length for block coordinates, the directory, and this storage.
 inline constexpr int kBlockEdge = 8;
 inline constexpr int kBlockCells = kBlockEdge * kBlockEdge * kBlockEdge;
@@ -60,7 +66,7 @@ struct CellSample { CellIndex index; bool active{}, known{}; CellValue value; };
 struct CellPage { std::vector<CellSample> cells; std::size_t next_cursor{}; bool done{}; };
 struct SurfaceColumn {
   int x{}, y{};
-  std::size_t active_count{}, known_count{};
+  std::size_t active_count{}, known_count{}, sensor_known_count{};
   bool has_occupied{};
   double top_z{};
 };

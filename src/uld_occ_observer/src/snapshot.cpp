@@ -54,7 +54,8 @@ std::shared_ptr<const Snapshot> Snapshot::with_identity(SnapshotIdentity identit
   if (identity.map_revision != identity_.map_revision || identity.epoch != identity_.epoch ||
       identity.initialization_id != identity_.initialization_id ||
       identity.declared_by != identity_.declared_by ||
-      identity.initialization_stamp_ns != identity_.initialization_stamp_ns)
+      identity.initialization_stamp_ns != identity_.initialization_stamp_ns ||
+      identity.verified_empty_sha256 != identity_.verified_empty_sha256)
     throw Error("SNAPSHOT_IDENTITY_MISMATCH");
   return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_);
 }
@@ -220,7 +221,9 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
       if (column_index >= output->size()) return;
       auto& column = (*output)[column_index];
       ++column.known_count;
-      if (value.occupied && index.z > highest_occupied[column_index]) {
+      if (!value.structural && !value.verified_empty && !value.declared_free)
+        ++column.sensor_known_count;
+      if (value.occupied && !value.structural && index.z > highest_occupied[column_index]) {
         highest_occupied[column_index] = index.z;
         column.has_occupied = true;
         column.top_z = std::min(ceiling, origin_z + (index.z + 1) * resolution);

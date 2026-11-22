@@ -9,6 +9,7 @@ bool done
 int32[] x
 int32[] y
 uint32[] active_count
+uint32[] sensor_known_count
 uint32[] known_count
 bool[] has_occupied
 float64[] top_z

@@ -108,8 +108,18 @@ def test_latest_certification_changes_only_map_identity_and_receipt():
     for phase in ('pick', 'carry', 'retreat'):
         scene = deserialize_message(refreshed.scenes.for_phase(phase).scene_cdr, PlanningScene)
         ids = {obj.id for obj in scene.world.collision_objects}
-        assert {'new-measured-obstacle', 'pickup_box_neighbor',
-                'placement-prior-occ-voxel-0', 'placement-prior-occ-voxel-1'} <= ids
+        assert {'new-measured-obstacle', 'pickup_box_neighbor'} <= ids
+        # Exact obstacle merging may represent adjacent unknown/occupied cells
+        # with one object. Verify their conservative union, not object numbering.
+        voxels = [obj for obj in scene.world.collision_objects
+                  if obj.id.startswith('placement-prior-occ-voxel-')]
+        assert len(voxels) == 1
+        assert voxels[0].primitives[0].dimensions == pytest.approx([.3, .2, .2])
+        from luggage_planning.placement_prior.contracts import Transform
+        expected = refreshed.scenes.for_phase(phase).world_from_container.compose(
+            Transform((-1.9,-1.95,.75),(0.,0.,0.,1.)))
+        pose = voxels[0].primitive_poses[0]
+        assert (pose.position.x,pose.position.y,pose.position.z) == pytest.approx(expected.translation)
     assert len(f.endpoints.calls) == f.state.initial_endpoint_calls
     assert len(f.connections.calls) == f.state.initial_connection_calls
     registry = IssuedOperationRegistry(max_plans=2, max_bytes=10**6, lifetime_s=10.)
