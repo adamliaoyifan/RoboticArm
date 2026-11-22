@@ -1,0 +1,55 @@
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/p1-p3-observer-core
+Consolidate compiler generated dependencies of target observer_ray_probe
+[  5%] Built target observer_ray_probe
+Consolidate compiler generated dependencies of target uld_occ_observer_core
+[  8%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/block_storage.cpp.o
+[  8%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/validity.cpp.o
+[ 10%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/observation_fingerprint.cpp.o
+[ 11%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/snapshot.cpp.o
+[ 13%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/observer.cpp.o
+[ 15%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/initial_empty.cpp.o
+[ 16%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/structural_occupancy.cpp.o
+[ 18%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/verified_empty.cpp.o
+[ 20%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/verified_empty_store.cpp.o
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/observer.cpp: In member function ‘uld_occ_observer::Checkpoint uld_occ_observer::ObservationStore::checkpoint() const’:
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/observer.cpp:269:110: warning: missing initializer for member ‘uld_occ_observer::Checkpoint::verification_history’ [-Wmissing-field-initializers]
+  269 |   Checkpoint result{identity_unlocked(), grid_.serialize(), sensor_stamps_, fingerprints_, fingerprint_order_};
+      |                                                                                                              ^
+[ 22%] Building CXX object CMakeFiles/uld_occ_observer_core.dir/src/snapshot_repository.cpp.o
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp: In function ‘std::vector<uld_occ_observer::CellIndex> uld_occ_observer::verified_empty_cells(const uld_occ_observer::UldDomain&, const uld_occ_observer::StructuralOccupancy&, const uld_occ_observer::VerifiedEmptyRegion&, int64_t)’:
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:46:14: error: call of overloaded ‘finite(const uld_occ_observer::Vec3&)’ is ambiguous
+   46 |   if (!finite(a) || !finite(b) || !std::isfinite(u) || u < 0 ||
+      |        ~~~~~~^~~
+In file included from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/geometry.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/snapshot.hpp:3,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/structural_occupancy.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/verified_empty.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:1:
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/types.hpp:79:6: note: candidate: ‘bool uld_occ_observer::finite(const uld_occ_observer::Vec3&)’
+   79 | bool finite(const Vec3& point);
+      |      ^~~~~~
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:14:6: note: candidate: ‘bool uld_occ_observer::{anonymous}::finite(uld_occ_observer::Vec3)’
+   14 | bool finite(Vec3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); }
+      |      ^~~~~~
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:46:28: error: call of overloaded ‘finite(const uld_occ_observer::Vec3&)’ is ambiguous
+   46 |   if (!finite(a) || !finite(b) || !std::isfinite(u) || u < 0 ||
+      |                      ~~~~~~^~~
+In file included from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/geometry.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/snapshot.hpp:3,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/structural_occupancy.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/verified_empty.hpp:2,
+                 from /home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:1:
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/include/uld_occ_observer/types.hpp:79:6: note: candidate: ‘bool uld_occ_observer::finite(const uld_occ_observer::Vec3&)’
+   79 | bool finite(const Vec3& point);
+      |      ^~~~~~
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:14:6: note: candidate: ‘bool uld_occ_observer::{anonymous}::finite(uld_occ_observer::Vec3)’
+   14 | bool finite(Vec3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); }
+      |      ^~~~~~
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp: At global scope:
+/home/adamliao/work/elfin_humble_ws/src/uld_occ_observer/src/verified_empty.cpp:14:6: warning: ‘bool uld_occ_observer::{anonymous}::finite(uld_occ_observer::Vec3)’ defined but not used [-Wunused-function]
+gmake[2]: *** [CMakeFiles/uld_occ_observer_core.dir/build.make:216: CMakeFiles/uld_occ_observer_core.dir/src/verified_empty.cpp.o] Error 1
+gmake[2]: *** Waiting for unfinished jobs....
+gmake[1]: *** [CMakeFiles/Makefile2:137: CMakeFiles/uld_occ_observer_core.dir/all] Error 2
+gmake: *** [Makefile:146: all] Error 2

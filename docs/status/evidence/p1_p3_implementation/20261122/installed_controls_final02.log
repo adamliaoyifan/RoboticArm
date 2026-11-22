@@ -1,0 +1,25 @@
+........................................................................ [ 16%]
+........................................................................ [ 32%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+........................................................................ [ 80%]
+........................................................................ [ 96%]
+..............FFF                                                        [100%]
+=================================== FAILURES ===================================
+________ test_verified_partial_mode_forwards_the_exact_archived_record _________
+scripts/production/test_simulation.py:164: in test_verified_partial_mode_forwards_the_exact_archived_record
+    command=runner.client_command('/run','/evidence',start=True,map_initialization='verified-empty',
+E   NameError: name 'runner' is not defined
+_ test_verified_mode_and_record_cannot_be_silently_mixed[verified-empty-None] __
+scripts/production/test_simulation.py:173: in test_verified_mode_and_record_cannot_be_silently_mixed
+    runner.client_command('/run','/evidence',map_initialization=mode,verified_empty_record=record)
+E   NameError: name 'runner' is not defined
+_ test_verified_mode_and_record_cannot_be_silently_mixed[observed-only-survey.json] _
+scripts/production/test_simulation.py:173: in test_verified_mode_and_record_cannot_be_silently_mixed
+    runner.client_command('/run','/evidence',map_initialization=mode,verified_empty_record=record)
+E   NameError: name 'runner' is not defined
+=========================== short test summary info ============================
+FAILED scripts/production/test_simulation.py::test_verified_partial_mode_forwards_the_exact_archived_record
+FAILED scripts/production/test_simulation.py::test_verified_mode_and_record_cannot_be_silently_mixed[verified-empty-None]
+FAILED scripts/production/test_simulation.py::test_verified_mode_and_record_cannot_be_silently_mixed[observed-only-survey.json]
+3 failed, 446 passed, 1 deselected in 3.60s

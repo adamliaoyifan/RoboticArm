@@ -1,0 +1,15 @@
+
+==================================== ERRORS ====================================
+___ ERROR collecting src/luggage_planning/test/test_pickup_recovery_cycle.py ___
+ImportError while importing test module '/home/adamliao/work/elfin_humble_ws/src/luggage_planning/test/test_pickup_recovery_cycle.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.10/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+src/luggage_planning/test/test_pickup_recovery_cycle.py:16: in <module>
+    from pickup_continuation_fixtures import case_archive, fixture_policy
+E   ModuleNotFoundError: No module named 'pickup_continuation_fixtures'
+=========================== short test summary info ============================
+ERROR src/luggage_planning/test/test_pickup_recovery_cycle.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.54s

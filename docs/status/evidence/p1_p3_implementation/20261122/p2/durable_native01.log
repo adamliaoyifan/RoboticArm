@@ -1,0 +1,23 @@
+Internal ctest changing into directory: /tmp/p1-p3-observer-core
+Test project /tmp/p1-p3-observer-core
+    Start 1: observer_verified_empty_checks
+1/5 Test #1: observer_verified_empty_checks ...Subprocess aborted***Exception:   0.05 sec
+terminate called after throwing an instance of 'uld_occ_observer::Error'
+  what():  NO_DATA
+
+    Start 4: observer_initial_input_checks
+2/5 Test #4: observer_initial_input_checks ....   Passed    0.00 sec
+    Start 5: observer_profile_checks
+3/5 Test #5: observer_profile_checks ..........   Passed    0.36 sec
+    Start 6: observer_keyset_checks
+4/5 Test #6: observer_keyset_checks ...........   Passed    0.09 sec
+    Start 9: observer_config_entry
+5/5 Test #9: observer_config_entry ............   Passed    0.06 sec
+
+80% tests passed, 1 tests failed out of 5
+
+Total Test time (real) =   0.56 sec
+
+The following tests FAILED:
+	  1 - observer_verified_empty_checks (Subprocess aborted)
+Errors while running CTest

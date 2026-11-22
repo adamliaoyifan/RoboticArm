@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /tmp/p1-p3-observer-core
+Test project /tmp/p1-p3-observer-core
+    Start 1: observer_verified_empty_checks
+1/1 Test #1: observer_verified_empty_checks ...   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec

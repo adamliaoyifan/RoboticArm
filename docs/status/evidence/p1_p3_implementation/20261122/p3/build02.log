@@ -1,0 +1,32 @@
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /tmp/p1-p3-observer-core
+Consolidate compiler generated dependencies of target observer_ray_probe
+[  5%] Built target observer_ray_probe
+Consolidate compiler generated dependencies of target uld_occ_observer_core
+[ 39%] Built target uld_occ_observer_core
+Consolidate compiler generated dependencies of target observer_validity_checks
+Consolidate compiler generated dependencies of target observer_fingerprint_checks
+Consolidate compiler generated dependencies of target uld_occ_observer_io
+[ 42%] Built target observer_validity_checks
+[ 46%] Built target observer_fingerprint_checks
+[ 55%] Built target uld_occ_observer_io
+Consolidate compiler generated dependencies of target observer_initial_input_checks
+Consolidate compiler generated dependencies of target observer_keyset_checks
+Consolidate compiler generated dependencies of target observer_profile_checks
+[ 57%] Building CXX object CMakeFiles/observer_structure_checks.dir/test/test_structural_occupancy.cpp.o
+[ 60%] Built target observer_keyset_checks
+[ 64%] Built target observer_initial_input_checks
+[ 75%] Built target observer_profile_checks
+Consolidate compiler generated dependencies of target observer_repair_s1_behavior
+Consolidate compiler generated dependencies of target observer_freespace_behavior
+Consolidate compiler generated dependencies of target observer_profile_cli
+[ 78%] Built target observer_repair_s1_behavior
+[ 83%] Built target observer_profile_cli
+[ 87%] Built target observer_freespace_behavior
+Consolidate compiler generated dependencies of target observer_cli
+Consolidate compiler generated dependencies of target observer_eval_native
+[ 91%] Built target observer_cli
+[ 98%] Built target observer_eval_native
+[100%] Linking CXX executable observer_structure_checks
+[100%] Built target observer_structure_checks

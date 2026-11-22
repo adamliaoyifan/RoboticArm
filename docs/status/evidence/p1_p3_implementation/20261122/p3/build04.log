@@ -1,0 +1,27 @@
+Consolidate compiler generated dependencies of target uld_occ_observer_core
+[  5%] Built target observer_ray_probe
+[ 39%] Built target uld_occ_observer_core
+[ 42%] Built target observer_validity_checks
+[ 46%] Built target observer_fingerprint_checks
+[ 48%] Building CXX object CMakeFiles/uld_occ_observer_io.dir/src/structure_configuration.cpp.o
+[ 50%] Linking CXX static library libuld_occ_observer_io.a
+[ 55%] Built target uld_occ_observer_io
+[ 60%] Building CXX object CMakeFiles/observer_structure_checks.dir/test/test_structural_occupancy.cpp.o
+[ 60%] Linking CXX executable observer_keyset_checks
+[ 60%] Linking CXX executable observer_initial_input_checks
+[ 62%] Linking CXX executable observer_profile_checks
+[ 71%] Built target observer_profile_checks
+[ 73%] Linking CXX executable observer_repair_s1_behavior
+[ 75%] Built target observer_keyset_checks
+[ 76%] Built target observer_initial_input_checks
+[ 78%] Linking CXX executable observer_freespace_behavior
+[ 80%] Linking CXX executable observer_profile_cli
+[ 85%] Built target observer_repair_s1_behavior
+[ 85%] Built target observer_profile_cli
+[ 87%] Built target observer_freespace_behavior
+[ 89%] Linking CXX executable observer_cli
+[ 91%] Linking CXX executable observer_eval_native
+[ 96%] Built target observer_eval_native
+[ 98%] Built target observer_cli
+[100%] Linking CXX executable observer_structure_checks
+[100%] Built target observer_structure_checks

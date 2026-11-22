@@ -1,0 +1,6 @@
+clock_domain: ros
+depth_z_max_m: 6.0
+depth_z_min_m: 0.01
+resolution_m: 0.1
+structure_file: structure.json
+structure_sha256: 40109e820481210556e9894e6a4970d38ed14cf6d2695dc58bad2949905d6a51

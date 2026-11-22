@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/home/adamliao/work/elfin_humble_ws/install-production/uld_occ_observer/lib/uld_occ_observer/observer_node",
+    "--ros-args",
+    "-p",
+    "geometry_file:=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/p1_p3_implementation/20261122/native_services04/geometry.yaml",
+    "-p",
+    "config_file:=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/p1_p3_implementation/20261122/native_services04/observer.yaml"
+  ],
+  "domain": "207",
+  "executable_sha256": "a931e7f497806a414979089c04b64b3fe0aa3fede972ae48104badc789f85deb",
+  "synthetic": true
+}

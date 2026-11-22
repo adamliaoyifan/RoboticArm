@@ -1,0 +1,36 @@
+- op: integrate
+  status: "invalid node; first invalid key: \"sensor_id\""
+  expected_status: INTEGRATED
+- op: verify_empty
+  status: VERIFICATION_REQUIRES_OBSERVED_SESSION
+  expected_status: OK
+- op: acquire
+  status: NO_DATA
+  expected_status: OK
+- op: cells
+  status: INVALID_OR_EXPIRED_HANDLE
+  expected_status: OK
+- op: surface
+  status: INVALID_OR_EXPIRED_HANDLE
+  expected_status: OK
+- op: invalidate_verified_empty
+  status: OK
+  identity:
+    epoch: 1
+    map_revision: 0
+    observed_revision: 0
+    last_integrated_stamp_ns: 0
+    geometry_hash: 83547996ecd33c339fa06cb8ee1dfc0cee10b743b3a17fa1e67d72a57f53c871
+    config_digest: 0667d3c65b856ba5bd62c9fea6f3ae4b92cb078ea01da40007f1ba8d8ccdc06a
+    clock_domain: ros
+    initialization_id: ""
+    declared_by: ""
+    initialization_stamp_ns: 0
+    verified_empty_sha256: ""
+  expected_status: OK
+- op: acquire
+  status: NO_DATA
+  expected_status: OK
+- op: cells
+  status: INVALID_OR_EXPIRED_HANDLE
+  expected_status: OK

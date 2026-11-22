@@ -1,0 +1,13 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_partial_verification_through_real_owner_cli _______________
+src/luggage_mapping/test/test_verified_empty_owner_entry.py:41: in test_partial_verification_through_real_owner_cli
+    assert {c['evidence_source'] for c in rows[3]['data']['cells']}=={'verified_empty','structure'}
+E   AssertionError: assert {'sensor', 's...rified_empty'} == {'structure',...rified_empty'}
+E     
+E     Extra items in the left set:
+E     'sensor'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED src/luggage_mapping/test/test_verified_empty_owner_entry.py::test_partial_verification_through_real_owner_cli
+1 failed in 0.16s

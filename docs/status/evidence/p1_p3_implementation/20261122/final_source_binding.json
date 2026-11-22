@@ -1,0 +1,8 @@
+{
+  "build_manifest": "production_build07/manifest.json",
+  "checked": 2351,
+  "changed_since_build": [],
+  "indexed_agents_sha256": "b0718f9b71f0676c8f1f963c8b630e74a192ab2f1b675ffc269b61427472e500",
+  "worktree_agents_sha256": "da340c242f4e3a965a474ebb12afaabf2feddd322411d5d06e1a1b27c48f0013",
+  "note": "AGENTS index contains only this task row; worktree retains pre-existing edits. Build identity includes pre-existing uncommitted frame_contracts.py and untracked test_joint_operation_cycle_native.py, neither is committed by this task."
+}
