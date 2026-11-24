@@ -34,3 +34,10 @@ Repair and new isolated product347f0f9b3 are committed; plan b274e6a2. Bundle d5
 
 Queue ID normalized from Q-20261124-4 to Q-20261124-5 under mailbox lock: allocator reused the just-completed engineering number. This generation2 keeps identical requirements/revision/plan/release; historical engineering identity and verdict remain unchanged. No mailbox implementation change. Initial metadata helper invocation failed before writing; corrected use of Row.cells preserved other queue rows.
 
+## Reply -- reviews/codex -- 2026-11-24 18:36 -- codex/gpt-6
+
+
+Plan updated at `cb712c093ba6643cf67586fa864b9398780e4c30`: `docs/status/evidence/g12_atlas_binding_review/20261124/PLAN.md`. Independently confirmed analysis SHA `9fc5cf28f77b4f4853bd78c1c21129c6fe2d04c65a5fe148a2588386d784cd31`: raw URDF+SRDF identity, not a box model; this pair differs only by the controller YAML absolute path, and both referenced files are byte-identical. Nine audit checks and nineteen historical/input checks pass; actual prepare refusal confirmed in trace row0. The old REPORT still matches its original manifest.
+
+Future sequence: preserve raw execution identity; implement versioned atlas reuse identity plus all source qualification layers; verify actual installed reader/router/hints activation before an atlas-required scored case; separately compare carry with exact archived inputs and native positive controls; then issue a new frozen generation. No automatic receipt regeneration, global path stripping, box-specific resampling assumption or simultaneous budget/envelope tuning. This audit does not prove that atlas refusal caused all online IK failures or that enabling it produces a complete plan. Historical FAIL/not_evaluated remain unchanged; no product edits, native/live run or new live release this turn. O2-O5 remain pending. Prevention rule is in `docs/architecture/validation.md`.
+
