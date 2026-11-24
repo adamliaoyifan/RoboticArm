@@ -87,3 +87,15 @@ contracts/reviews release, concrete Claude mailbox dispatch, role note and
 thread Result. Repair pass requires deterministic/native controls and installed
 rehearsal pass; product/P1/capacity remain separate, not inferred. Preserve all
 historical verdicts and primary unrelated dirty/untracked files.
+
+## Exact continuation contract
+
+The complete workload, aggregation, resource, timing, T1/T2/T3 dump matrix and
+four-verdict contract is incorporated from the immutable prior
+`docs/status/evidence/g12_shared_assets/20261124/PLAN.md` and its
+`CLAUDE_EXECUTION.md`. Only product/startup identity and evidence paths change;
+new bundle argv are authoritative. New concrete evaluator is test/claude/
+glm-5.3, G12-LIVE-ASSETS generation2. The failed generation1 remains blocked
+with zero scored product units. Dispatcher reviews explicitly binds old
+independent mechanism reports plus fresh changed-scope evidence; the evaluator
+cannot authorize itself or edit frozen bytes.
