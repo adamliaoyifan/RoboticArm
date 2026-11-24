@@ -27,12 +27,12 @@ class StopBudget(Exception):pass
 
 def main():
     folder=BASE/'carry_native01';folder.mkdir(exist_ok=False)
-    started=time.monotonic();deadline=started+296.;counts=Counter(ik=1);records=[];units=[];controls=[]
+    started=time.monotonic();deadline=started+266.;counts=Counter(ik=1);records=[];units=[];controls=[]
     # Charge previous generation and reserve metadata/log space before sending.
     prior_paths=[p for p in (GEN1/'carry_native01').rglob('*') if p.is_file()]
     counts['prior_artifact_bytes']=sum(p.stat().st_size for p in prior_paths)
     counts['stored_bytes']=counts['prior_artifact_bytes']+16*1024*1024
-    summary=dict(schema='g12-carry-comparison-v2',plan_revision='af5823539de1466fa85a9d9e863e339c948a4ab8',prior_ik_calls=1,prior_wall_s=3.656723476,metadata_reserve_bytes=16*1024*1024,scope='Eight archived carry branches, same full scene/model/budgets. No physical execution, no whole-plan claim.',units=units,controls=controls)
+    summary=dict(schema='g12-carry-comparison-v2',plan_revision='af5823539de1466fa85a9d9e863e339c948a4ab8',prior_ik_calls=1,prior_wall_s=3.656723476,active_search_wall_cap_s=266,teardown_reserve_s=30,metadata_reserve_bytes=16*1024*1024,scope='Eight archived carry branches, same full scene/model/budgets. No physical execution, no whole-plan claim.',units=units,controls=controls)
     processes=[];logs=[];node=None;context=None;executor=None;worker=None
     def check(kind=None,size=0):
         if time.monotonic()>=deadline:raise StopBudget('WALL_CAP')
