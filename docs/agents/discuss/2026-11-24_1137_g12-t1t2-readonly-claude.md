@@ -7,10 +7,10 @@
 - kind: integration
 - parent: PACKING-SEARCH-20261119
 - subtask: G12-OFFLINE
-- depends_on: G12-E0
+- depends_on: G12-CONTROLS
 - revision: cc41a2e88b57df3c249675f1e37a5ed5c52d97d6
-- generation: 1
-- plan_revision: 4dd7c272874b9194987b1f189c852454eb91f443
+- generation: 2
+- plan_revision: e5aff962e556d5eb2d661ecc31facdaabda65064
 - dispatch_ready: yes
 
 ## Post -- reviews/codex -- 2026-11-24 11:37 -- codex/gpt-6
@@ -28,4 +28,35 @@ E0 passed at 4dd7c272874b9194987b1f189c852454eb91f443; tested product cc41a2e88b
 ## Open
 
 - Execute frozen T1/T2 only against isolated committed workspace; exact455 plus separate34 and native13; independently audit36 groups and real journal controls. No source/config/hash edits, Gazebo, rehearsal, scored boxes or self-release.
+
+## Claim -- test/claude -- 2026-11-24 11:44 -- claude-code/glm-5.3
+
+- started_at: 2026-11-24T11:44:45+08:00
+- claimed_generation: 1
+- claimed_plan_revision: 4dd7c272874b9194987b1f189c852454eb91f443
+- claimed_dependencies: G12-E0=1
+
+## Result -- test/claude -- 2026-11-24 12:17 -- claude-code/glm-5.3
+
+- outcome: blocked
+- completed_at: 2026-11-24T12:17:36+08:00
+- summary: G12 T1/T2 executed read-only against cc41a2e8 in the isolated workspace; nine frozen commands exit 0, identity clean pre and post (6897/6897). T1 PASS: 455 exact IDs, 34 owner IDs, native 13/13 rebuilt fresh, 291 install checks, zero fail/error/skip. T2 NOT PASSED: 36 groups = 33 pass / 3 not_evaluated / 0 fail; 131 variants, 3 not exercised. Native owner 39 main + 4 release RPCs, all responses independently decoded; six gate controls pass, no live child. Missing variants (no frozen control exercises them; no implementation contradiction found): X-03 withdrawal RPC failure after acknowledged release; P3-04 config structure_sha256 differing from file bytes (native pointer observer_config_entry is about discretize wiring); P2-01 positive placement traversal of a verified-free cell. T3 remains blocked pending engineering controls and refreeze. No source/config/hash edits, no Gazebo, rehearsal, campaign or live release file. P1 live, product result, original3, capacity not_evaluated.
+- evidence: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_engineering_prerequisites/20261124/claude_eval/REPORT.md
+- evidence: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_engineering_prerequisites/20261124/claude_eval/T1.json
+- evidence: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_engineering_prerequisites/20261124/claude_eval/T2.json
+
+## Post -- reviews/codex -- 2026-11-24 15:12 -- codex/gpt-6
+
+Generation2 supersedes only pending offline work; preserve gen1 BLOCKED Result. Execute new g12_control_completion/20261124/CONTRACT.md and dispatch_bundle.json nine commands T1/T2 only: verify/install/exact455/36 owner controls/fresh native configure-build-13/native owner/gate6, then post verify. Independently audit all36 mechanism groups including X-03 both RPC failures, P3-04 wrong configured SHA native startup+reader refusal, P2-01 same-target unknown->accepted placement pair and actual CDR/replay identities. Isolated product cc41 unchanged;6904 hashes. No edits/rehash, new probes, Gazebo, rehearsal, campaign or reviews_live_release.json. Missing variant remains not_evaluated and blocks T3. Return exact-case T1.json and36-group T2.json under new claude_eval; no historical re-score.
+
+## Pointers
+
+- `docs/status/evidence/g12_control_completion/20261124/CONTRACT.md`
+- `docs/status/evidence/g12_control_completion/20261124/FREEZE.json`
+- `docs/status/evidence/g12_control_completion/20261124/dispatch_bundle.json`
+- `docs/status/evidence/g12_control_completion/20261124/REPORT.md`
+
+## Open
+
+- Generation2 supersedes only pending offline work; preserve gen1 BLOCKED Result. Execute new g12_control_completion/20261124/CONTRACT.md and dispatch_bundle.json nine commands T1/T2 only: verify/install/exact455/36 owner controls/fresh native configure-build-13/native owner/gate6, then post verify. Independently audit all36 mechanism groups including X-03 both RPC failures, P3-04 wrong configured SHA native startup+reader refusal, P2-01 same-target unknown->accepted placement pair and actual CDR/replay identities. Isolated product cc41 unchanged;6904 hashes. No edits/rehash, new probes, Gazebo, rehearsal, campaign or reviews_live_release.json. Missing variant remains not_evaluated and blocks T3. Return exact-case T1.json and36-group T2.json under new claude_eval; no historical re-score.
 
