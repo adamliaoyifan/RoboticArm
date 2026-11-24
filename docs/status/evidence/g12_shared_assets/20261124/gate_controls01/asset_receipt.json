@@ -1,0 +1,14 @@
+{
+  "links": [
+    {
+      "link": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/gate_controls01/asset_link",
+      "target": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/gate_controls01/asset.bin",
+      "files": {
+        ".": {
+          "sha256": "3d700980f74407dc8ff35d0c36198c126d1953f47ee32c54f0bd6ffcbc15b07f",
+          "bytes": 15
+        }
+      }
+    }
+  ]
+}

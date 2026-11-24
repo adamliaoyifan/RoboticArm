@@ -1,0 +1,74 @@
+runtime:
+  planning_pipeline: joint_operation
+  occupancy_backend: observer
+  gui: false
+  server_render_engine: ogre
+  operation_o_sources: rgbd
+  use_rviz: false
+  use_moveit: true
+  frame_runtime: false
+  operation_connection_max_edge_s: 5.0
+  operation_max_branch_attempts: 8
+  operation_max_branch_attempts_per_candidate: 2
+  operation_max_contact_proposals_per_direction: 2
+  operation_execution_budget_s: 600.0
+  operation_source_refresh_attempts: 8
+  operation_post_place_views: 3
+  operation_depth_pixel_stride: 2
+  cargo_map_resolution_m: 0.02
+features:
+  use_perception: true
+  use_semantic: true
+  use_motion: true
+  use_vacuum: true
+  use_cargo_map: false
+  use_packing: false
+  start_placement_prior: false
+perception:
+  top_surface_mode: dynamic
+  semantic_require_backend: bbox_fill
+scene:
+  observe_pose_name: pickup_observe_sim
+  spawn_at_observe: true
+spawner:
+  visual_kind: mesh
+  size_mode: catalog
+  sequence_ids:
+  - large
+  - inch28
+  - carryon
+  - carryon
+  - standard
+  - inch20
+  - inch20
+  - large
+  - carryon
+  - standard
+  - carryon
+  - large
+  - inch28
+  - inch28
+  - inch20
+  - standard
+  - standard
+  - carryon
+  - inch28
+  - standard
+  - inch28
+  - inch28
+  - inch20
+  - carryon
+  - inch20
+  - large
+  - large
+  - large
+  - standard
+  - inch20
+  yaw_range:
+  - 0.0
+  - 0.0
+  xy_jitter_range:
+  - 0.0
+  - 0.0
+  random_seed: 1
+  box_catalog_config: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/seed1_catalog.yaml

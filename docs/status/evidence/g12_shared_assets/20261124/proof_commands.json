@@ -1,0 +1,34 @@
+{
+  "commands": {
+    "deploy": [
+      "python3",
+      "docs/status/evidence/g12_shared_assets/20261124/shared_assets.py",
+      "--deploy",
+      "--receipt",
+      "docs/status/evidence/g12_shared_assets/20261124/asset_receipt.json",
+      "--workspace",
+      "/home/adamliao/.cache/elfin-g12-e0",
+      "--primary",
+      "/home/adamliao/work/elfin_humble_ws"
+    ],
+    "consumer": [
+      "/home/adamliao/.cache/elfin-g12-e0/scripts/production/run.sh",
+      "env",
+      "PYTHONNOUSERSITE=1",
+      "/usr/bin/python3",
+      "-s",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/consumer_probe.py",
+      "--workspace",
+      "/home/adamliao/.cache/elfin-g12-e0",
+      "--semantic-deps",
+      "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1"
+    ],
+    "qualify": [
+      "python3",
+      "docs/status/evidence/g12_shared_assets/20261124/qualify_gates.py",
+      "--output",
+      "docs/status/evidence/g12_shared_assets/20261124/gate_controls02"
+    ]
+  },
+  "results": "See retained logs; exact exit0 observed, no per-command timestamps retained except rehearsal."
+}

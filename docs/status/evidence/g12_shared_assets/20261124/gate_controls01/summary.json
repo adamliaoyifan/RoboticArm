@@ -1,0 +1,115 @@
+{
+  "passed": true,
+  "synthetic": true,
+  "live_launched": false,
+  "controls": [
+    {
+      "id": "healthy_offline",
+      "passed": true,
+      "expected_exit": 0,
+      "expected_reason": null
+    },
+    {
+      "id": "missing_release",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "INDEPENDENT_LIVE_RELEASE_MISSING"
+    },
+    {
+      "id": "healthy_first_case",
+      "passed": true,
+      "expected_exit": 0,
+      "expected_reason": null
+    },
+    {
+      "id": "missing_asset_link",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "SHARED_LINK_MISSING"
+    },
+    {
+      "id": "missing_asset_target",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "SHARED_ASSET_MISSING"
+    },
+    {
+      "id": "changed_asset",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "SHARED_ASSET_CONTENT_DRIFT"
+    },
+    {
+      "id": "retargeted_asset",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "SHARED_LINK_RETARGETED"
+    },
+    {
+      "id": "stale_rehearsal",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "REHEARSAL_STALE"
+    },
+    {
+      "id": "missing_predecessor",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "PREDECESSOR_MISSING"
+    },
+    {
+      "id": "failed_predecessor",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "PREDECESSOR_PRODUCT_GATE_FAILED"
+    },
+    {
+      "id": "incomplete_capture",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "PREDECESSOR_CAPTURE_INCOMPLETE"
+    },
+    {
+      "id": "healthy_original3_admission",
+      "passed": true,
+      "expected_exit": 0,
+      "expected_reason": null
+    },
+    {
+      "id": "bounded_seed_proceeds_to_distinct_seed",
+      "passed": true,
+      "expected_exit": 0,
+      "expected_reason": null
+    },
+    {
+      "id": "capacity_ten_required",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "CAPACITY_SEED0_TEN_REQUIRED"
+    },
+    {
+      "id": "capacity_owner_required",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "CAPACITY_MAIN_OWNER_REQUIRED"
+    },
+    {
+      "id": "healthy_capacity_admission",
+      "passed": true,
+      "expected_exit": 0,
+      "expected_reason": null
+    },
+    {
+      "id": "audit_identity_drift",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "AUDITED_CASE_CHANGED"
+    },
+    {
+      "id": "failed_official_audit",
+      "passed": true,
+      "expected_exit": 2,
+      "expected_reason": "PREDECESSOR_AUDIT_FAILED"
+    }
+  ]
+}

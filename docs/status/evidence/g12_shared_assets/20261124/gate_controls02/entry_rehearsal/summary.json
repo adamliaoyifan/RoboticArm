@@ -1,0 +1,9 @@
+{
+  "outcome": "STARTUP_READY",
+  "scored_units": 0,
+  "attempts": [
+    {
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/gate_controls02/entry_rehearsal/attempt01"
+    }
+  ]
+}

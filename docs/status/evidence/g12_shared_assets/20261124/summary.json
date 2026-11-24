@@ -1,0 +1,60 @@
+{
+  "engineering": "pass",
+  "product": "not_evaluated",
+  "scored_units": 0,
+  "asset_links": 4,
+  "asset_files": 137,
+  "installed_checks": 291,
+  "gate_controls": 22,
+  "protected_files": 6931,
+  "rehearsal": {
+    "outcome": "STARTUP_READY",
+    "reason": "STARTUP_READY",
+    "wall_time_s": 600.0,
+    "cleanup_time_s": 90.0,
+    "attempts": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "/home/adamliao/.cache/elfin-g12-e0/scripts/production/simulation.py",
+          "--evidence",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/engineering_rehearsal/attempt01",
+          "--semantic-deps",
+          "/home/adamliao/.cache/elfin-semantic/20261112-operation-g1",
+          "--build-receipt",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/build02/manifest.json",
+          "--profile-config",
+          "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/input_profile.yaml",
+          "--domain",
+          "7",
+          "--occupancy-backend",
+          "observer",
+          "--observation-sources",
+          "rgbd_lidar",
+          "--capture-suction-inputs"
+        ],
+        "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_shared_assets/20261124/engineering_rehearsal/attempt01",
+        "reason": "STARTUP_READY",
+        "exit_code": 0,
+        "elapsed_s": 31.47628447972238
+      }
+    ],
+    "scored_units": 0,
+    "elapsed_s": 31.924323902465403,
+    "attempt_count": 1,
+    "ready_count": 1,
+    "failed_attempt_count": 0
+  },
+  "reports_reused": {
+    "T1": {
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/T1.json",
+      "sha256": "cf9ce63d4c8558fcac2914fb919fb5541fcb79f3d2b67422b6c8fd4d62ca4f6f"
+    },
+    "T2": {
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/T2.json",
+      "sha256": "587e364299599bf88c8e3c296450ef9e4c76c5c78949eed133775cf25413a8d9"
+    }
+  },
+  "source_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "plan_revision": "5cd894f0729edbfcd3f396ac5af110538165ae01"
+}

@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "groups": [
+    {
+      "id": "control-0",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-1",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-2",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-3",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-4",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-5",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-6",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-7",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-8",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-9",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-10",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-11",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-12",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-13",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-14",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-15",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-16",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-17",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-18",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-19",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-20",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-21",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-22",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-23",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-24",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-25",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-26",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-27",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-28",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-29",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-30",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-31",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-32",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-33",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-34",
+      "verdict": "pass"
+    },
+    {
+      "id": "control-35",
+      "verdict": "pass"
+    }
+  ]
+}

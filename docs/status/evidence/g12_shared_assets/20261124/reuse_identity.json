@@ -1,0 +1,26 @@
+{
+  "schema": "unchanged-product-offline-reuse-v1",
+  "product_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "old_bundle_sha256": "12f8ceff28e74fc71dd8b2f88ee688343fc0efb84024239a60c671fa49efec8e",
+  "old_protected_sha256": "2515d1589a18f556b9fbc3596448872b2612a6d95beba5366757c05902143cf0",
+  "unchanged_old_protected_count": 6904,
+  "reports": {
+    "T1": {
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/T1.json",
+      "sha256": "cf9ce63d4c8558fcac2914fb919fb5541fcb79f3d2b67422b6c8fd4d62ca4f6f"
+    },
+    "T2": {
+      "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/T2.json",
+      "sha256": "587e364299599bf88c8e3c296450ef9e4c76c5c78949eed133775cf25413a8d9"
+    }
+  },
+  "deployment_delta": "Four previously absent asset links; no old protected file changed.",
+  "new_coverage": [
+    "137 asset files with topology/content verification",
+    "actual offline semantic construction",
+    "291 installed checks",
+    "22 real CLI gate controls",
+    "fresh STARTUP_READY"
+  ],
+  "limitations": "No new product cycle, P1 positive gain or reliability sample; prior regression attempts remain."
+}

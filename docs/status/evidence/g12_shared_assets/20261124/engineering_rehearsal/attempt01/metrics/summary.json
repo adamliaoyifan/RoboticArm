@@ -1,0 +1,18 @@
+{
+  "capture_complete": true,
+  "errors": [],
+  "counts": {
+    "resources": 26,
+    "gpu": 6,
+    "disk": 3,
+    "joints": 297,
+    "loaded_control_library": 3
+  },
+  "uncompressed_bytes": 158908,
+  "loaded_control_libraries": {
+    "/home/adamliao/.cache/elfin-g12-e0/install-production/gz_ros2_control/lib/libgz_hardware_plugins.so": "f3372f06342b8b7a06a4f62b8eb42568faec29314b70ef3d72e4f537a6a9e24b",
+    "/home/adamliao/.cache/elfin-g12-e0/install-production/gz_ros2_control/lib/libign_ros2_control-system.so": "a1afde32fe3110c0dd84b5b14d51f0177e97d568e8582799d512c8d37458c8f6",
+    "/home/adamliao/.cache/elfin-g12-e0/install-production/joint_command_capture/lib/libjoint_command_capture_core.so": "2c190a689f95329e05cec82de34b37f9e4664b1b62ecaf9265c3f3a69accdb09"
+  },
+  "clock": "host monotonic; sensor/feedback stamps preserved separately"
+}
