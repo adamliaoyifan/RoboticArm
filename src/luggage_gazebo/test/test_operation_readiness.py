@@ -44,6 +44,29 @@ def test_static_readiness_uses_geometry_admission_not_just_object_names():
     assert result.scene is attempts[-1] and len(attempts) == 2 and now[0] == .2
 
 
+def test_slow_successful_read_after_deadline_cannot_authorize_motion():
+    from luggage_gazebo.operation_readiness import wait_static_scene
+    now=[0.]
+    def read():
+        now[0]=1.1
+        return scene([('uld',True)])
+    with pytest.raises(TimeoutError,match='STATIC_WORLD_GEOMETRY_NOT_READY'):
+        wait_static_scene(read,{'uld'},deadline=1.,clock=lambda:now[0],pause=lambda dt:None)
+
+
+def test_read_timeout_can_recover_without_new_readiness_budget():
+    from luggage_gazebo.operation_readiness import wait_static_scene
+    now=[0.];calls=[]
+    def read():
+        calls.append(now[0])
+        if len(calls)==1:
+            raise TimeoutError('startup read unavailable')
+        return scene([('uld',True)])
+    assert wait_static_scene(read,{'uld'},deadline=1.,clock=lambda:now[0],
+        pause=lambda dt:now.__setitem__(0,now[0]+dt)).scene.world.collision_objects
+    assert calls==[0.,.2]
+
+
 def states(arm, broadcaster='active'):
     return SimpleNamespace(controller=[SimpleNamespace(name='joint_state_broadcaster',state=broadcaster),
         SimpleNamespace(name='elfin_arm_controller',state=arm)])
@@ -97,3 +120,21 @@ def test_observation_join_refuses_incomplete_or_different_acquisition(kind):
         wait_observed_detection(lambda _:response,lambda:domain,deadline=.5,
             clock=lambda:now[0],pause=lambda dt:now.__setitem__(0,now[0]+dt))
     assert now[0]==.5
+
+
+def test_readiness_waits_for_declared_acm_without_ignoring_geometry():
+    from moveit_msgs.msg import PlanningScene
+    from moveit_msgs.srv import GetPlanningScene
+    from luggage_planning.motion.planning_scene_client import set_acm_pair
+    from luggage_gazebo.operation_readiness import wait_static_scene
+    now=[0.];calls=[]
+    response=scene([('uld',True)])
+    response.scene.allowed_collision_matrix=PlanningScene().allowed_collision_matrix
+    def read():
+        calls.append(now[0])
+        if len(calls)==2:
+            set_acm_pair(response.scene.allowed_collision_matrix,'link','pedestal',True)
+        return response
+    assert wait_static_scene(read,{'uld'},deadline=1.,clock=lambda:now[0],
+        pause=lambda dt:now.__setitem__(0,now[0]+dt),required_acm_pairs=[('link','pedestal')]) is response
+    assert calls==[0.,.2]

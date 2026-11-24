@@ -18,7 +18,7 @@ def test_parallel_sync_calls_do_not_starve_the_completion_callback():
         # itself must run on this same four-worker executor, as in the node.
         assert reply.wait(2.), 'completion callback was starved'
         raise ValueError('end synthetic sync without scene writes')
-    owner = SimpleNamespace(_sync_lock=threading.Lock(), _config=waiting_config)
+    owner = SimpleNamespace(_sync_lock=threading.Lock(), _config=waiting_config, _sync_timeout_s=30.)
     with ThreadPoolExecutor(max_workers=4) as executor:
         first = executor.submit(module.SceneManagerNode._sync_static, owner)
         assert entered.wait(.5)

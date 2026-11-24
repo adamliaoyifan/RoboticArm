@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
-from moveit_msgs.msg import PlanningScene
+from moveit_msgs.msg import PlanningScene, CollisionObject
 from moveit_msgs.srv import GetPlanningScene
 
 from luggage_planning.motion.static_workspace import (
@@ -149,25 +149,23 @@ def sync_owner(guarded_scene):
     f = guarded_scene
     objects = {'unrelated': object(), 'pickup_platform': object()}
     calls = []
-    def remove(name):
-        calls.append(('remove', name))
-        objects.pop(name, None)
-    def mesh(name, xyz, quat, geometry, frame_id):
-        calls.append(('mesh', name))
-        objects[name] = geometry
+    def apply(diff, timeout):
+        calls.append(('apply', diff))
+        for obj in diff.world.collision_objects:
+            if obj.operation == CollisionObject.REMOVE:
+                objects.pop(obj.id, None)
+            else:
+                objects[obj.id] = obj
         return True, ''
-    def box(name, xyz, quat, dimensions, frame_id):
-        calls.append(('box', name))
-        objects[name] = build_collision_object_v2(name, xyz, quat, dimensions, frame_id)
-        return True, ''
-    def acm(pairs, enabled):
-        calls.append(('acm', pairs, enabled))
-        return True, ''
+    def read(components, timeout):
+        scene = PlanningScene()
+        scene.world.collision_objects = [obj for obj in objects.values() if isinstance(obj, CollisionObject)]
+        return scene
     values = {'container_collision_mesh': str(f.mesh), 'mesh_max_faces': 0}
-    owner = SimpleNamespace(_sync_lock=threading.Lock(), _config=lambda:f.config,
+    owner = SimpleNamespace(_sync_lock=threading.Lock(), _config=lambda:f.config, _sync_timeout_s=30.,
         get_parameter=lambda name:SimpleNamespace(value=values[name]), _world_frame='world',
-        _scene=SimpleNamespace(remove_object=remove, add_collision_mesh=mesh,
-            add_collision_box=box, set_acm_pairs=acm))
+        get_logger=lambda:SimpleNamespace(info=lambda message:None),
+        _scene=SimpleNamespace(apply_diff=apply, get_scene=read))
     return SimpleNamespace(sync=lambda:module.SceneManagerNode._sync_static(owner),
         owner=owner, fixture=f, objects=objects, calls=calls)
 
@@ -175,10 +173,10 @@ def sync_owner(guarded_scene):
 def test_sync_adds_platform_once_retains_other_obstacles_without_acm(sync_owner):
     f = sync_owner
     assert f.sync()[0]
-    assert ('box', 'pickup_platform') in f.calls
-    assert f.calls.count(('box', 'pickup_platform')) == 1
+    diff, = [call[1] for call in f.calls if call[0]=='apply']
+    assert sum(obj.id=='pickup_platform' for obj in diff.world.collision_objects)==1
     assert 'unrelated' in f.objects and 'robot_pedestal' not in f.objects
-    assert not any(c[0] == 'acm' for c in f.calls)
+    assert not diff.allowed_collision_matrix.entry_names
     assert f.objects['pickup_platform'] == platform_object(f.fixture.config)
 
 

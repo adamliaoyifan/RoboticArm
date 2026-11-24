@@ -414,8 +414,12 @@ class OperationSimDriver(Node):
         xyz,rpy=world_transform(config,'container_link')
         static_world=StaticWorldAdmission(config,Transform(xyz,
             tuple(Rotation.from_euler('xyz',rpy).as_quat())))
-        wait_static_scene(lambda:self.read_scene('ready_scene'),required_static_object_ids(config),
-            deadline=time.monotonic()+45.,admit=static_world.admit)
+        from luggage_planning.motion.static_scene_sync import STATIC_SCENE_READINESS_TIMEOUT_S
+        from luggage_planning.motion.moveit_state_validity import DECLARED_STRUCTURE_PAIRS
+        static_deadline=time.monotonic()+STATIC_SCENE_READINESS_TIMEOUT_S
+        wait_static_scene(lambda:self.read_scene('ready_scene',deadline=static_deadline),
+            required_static_object_ids(config),deadline=static_deadline,admit=static_world.admit,
+            required_acm_pairs=DECLARED_STRUCTURE_PAIRS if 'robot_pedestal' in required_static_object_ids(config) else ())
 
     def read_scene(self,name, *, deadline=None):
         request=GetPlanningScene.Request()

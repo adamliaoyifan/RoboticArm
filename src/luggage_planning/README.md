@@ -13,6 +13,16 @@ complete-operation consumer. The observed simulation adapter owns its sensor
 joins/map leases in `luggage_gazebo/operation_pickup.py`; it supplies no geometry
 from physics spawn responses. No recovery configuration means no extra views.
 
+`motion/static_scene_sync.py` owns the bounded static workspace transaction;
+`scene_manager_node.py` owns its single-flight lock and sticky write-failure
+state. It probes a responsive scene read, merges the current ACM and applies
+configured container/boxes in one diff, then verifies actual geometry/ACM.
+The30s total sync deadline fits inside45s motion readiness. Expired writes are
+not automatically repeated; only a pre-write read-only probe can retry.
+`motion/planning_scene_client.py` shares each RPC allowance between discovery
+and response and logs `SCENE_RPC` timing. `STATIC_SYNC` logs identify the probe,
+combined apply and verification stage. Service discovery alone is not readiness.
+
 ```text
 luggage_planning/
 ├── joint_operation/    complete pick/carry/place preparation and bound execution

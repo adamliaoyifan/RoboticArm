@@ -23,6 +23,17 @@ before dispatching an explicitly authorized cargo job. A failed/missing receipt
 or terminal launch dispatches no job. Configuration, readiness and receipt wait
 share one180s runner startup deadline; operation budgets are unchanged.
 
+Static workspace synchronization is single-flight and has one30s budget inside
+the existing45s static readiness window. Discovery and reply share each RPC's
+allowance; a responsive read supplies the live ACM before one combined diff
+replaces configured static geometry and removes disabled owned objects. Other
+obstacles and ACM allowances are retained. Only a read-only warmup failure may
+retry automatically; an unconfirmed mutation or failed post-write verification
+stops further writes until restart. A late reply is not proof of nonexecution.
+Readiness checks actual configured geometry and declared structure ACM pairs
+under its original absolute deadline. Per-RPC and sync-stage timings must remain
+observable. No generic startup retry or extra scored case follows from this.
+
 The only initial authorization event is an explicit operator `start` command.
 After it is accepted, the orchestrator establishes the cargo-map session before
 prompting for a placed box. User ruling2026-11-12 permits a declared initially
