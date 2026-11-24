@@ -6,6 +6,21 @@ only packing execution chain. Independent pickup/debug and read-only planning
 have explicitly separate launch entries; segmented packing is retired from the
 hardware driver.
 
+Atlas qualification is owned by `joint_operation/atlas_qualification.py` and the
+real `load_operation_atlas` consumer. v1 retains exact raw-model matching; an
+explicitly migrated v2 also compares the resource-content identity from
+`luggage_description.atlas_model_identity`. Only the declared Gazebo controller
+YAML path may relocate; mesh/YAML content changes still reject reuse. Source
+NPZ/YAML and sampler metadata keep their original qualification. Raw
+`EndpointModel.model_sha256` still binds issued plans and execution certification.
+
+The operation launch knob `operation_atlas_mode` is `optional` by default;
+`required` checks qualification before launching and actual prepare wiring at
+driver readiness, while `disabled` does not load an atlas. Prepare exposes
+read-only `atlas_activation_status` after wiring both router and hints. A launch
+preflight match alone is not activation. No mode grants motion authority or
+changes the native current-scene checks.
+
 `joint_operation/pickup_recovery.py` owns the bounded node-layer pre-pick
 workflow. It consumes explicit observation-deficit probes, uses the actual
 empty-view Action and runtime continuation, and returns a plan for the existing

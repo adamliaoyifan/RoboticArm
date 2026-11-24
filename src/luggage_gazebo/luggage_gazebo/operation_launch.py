@@ -21,6 +21,9 @@ from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_mapping.configuration import owner_configuration
 from luggage_gazebo.operation_map_launch import selected_map_backend, selected_map_nodes
 from luggage_planning.atlas.runtime import load_atlas_runtime_for_scene, resolve_atlas_files
+from luggage_planning.joint_operation.atlas_activation import atlas_mode
+from luggage_planning.joint_operation.atlas_configuration import preflight_atlas
+from luggage_planning.placement_prior.contracts import Transform
 
 
 def server_render_engine(config):
@@ -115,21 +118,15 @@ def operation_composition(config, robot_xml, semantic_xml):
         artifact_root=folder/'map_owner')
     revision = scene_revision_from_path(scene)
     self_mask_error = simulated_self_mask_error_bound(robot_xml)
-    # Never mint a replacement qualification when model bytes differ.
-    atlas_files = resolve_atlas_files(load_atlas_runtime_for_scene(scene,
-        operation_atlas_config(config)))
-    atlas_parameters = {}
-    atlas_status = 'ATLAS_UNAVAILABLE_ONLINE_IK'
-    if atlas_files:
-        receipt = Path(atlas_files[0]).parent/'operation_atlas_qualification.json'
-        if receipt.is_file():
-            atlas_parameters = dict(atlas_npz=atlas_files[0],atlas_yaml=atlas_files[1],
-                atlas_qualification_file=str(receipt),atlas_scene_tf_config=scene)
-            reviewed = json.loads(receipt.read_text())
-            current_model = hashlib.sha256((robot_xml+semantic_xml).encode()).hexdigest()
-            atlas_status = ('REVIEWED_IDENTITY_MATCH_REQUIRES_ONLINE_VALIDATION'
-                if reviewed['model_sha256']==current_model and reviewed['scene_revision']==revision
-                else 'REVIEWED_IDENTITY_MISMATCH_ONLINE_IK')
+    mode = atlas_mode(str(config.get('operation_atlas_mode','optional')))
+    atlas_files = (None if mode=='disabled' else resolve_atlas_files(
+        load_atlas_runtime_for_scene(scene,operation_atlas_config(config))))
+    # Same real loader as prepare, retaining all source/dependency gates.
+    atlas_preflight = preflight_atlas(atlas_files,scene,mode=mode,urdf=robot_xml,srdf=semantic_xml,
+        scene_revision=revision,world_from_container=Transform(tuple(translation),
+            tuple(Rotation.from_euler('xyz',rpy).as_quat())))
+    atlas_parameters = dict(atlas_preflight['parameters'],atlas_mode=mode)
+    (folder/'atlas_preflight.json').write_text(json.dumps(atlas_preflight,indent=2)+'\n')
     common = dict(use_sim_time=True, frame_scene_revision=revision,
         robot_description=ParameterValue(robot_xml, value_type=str),
         robot_description_semantic=ParameterValue(semantic_xml, value_type=str),
@@ -196,7 +193,7 @@ def operation_composition(config, robot_xml, semantic_xml):
         package_shares={name:get_package_share_directory(name) for name in
                         ('luggage_gazebo','luggage_planning','luggage_perception','luggage_description')},
         startup_authorizes_motion=False)
-    manifest['operation_atlas'] = dict(status=atlas_status, parameters=atlas_parameters)
+    manifest['operation_atlas'] = dict(atlas_preflight,parameters=atlas_parameters)
     manifest['perception_policy'] = operation_perception_parameters(config)
     manifest['issued_plan_lifetime_s'] = operation_evidence_lifetime_s(config)
     manifest['observer_self_mask'] = dict(geometry='actual_urdf_collision_shapes',

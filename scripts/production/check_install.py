@@ -8,6 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
+    'luggage_description.atlas_model_identity',
+    'luggage_planning.joint_operation.atlas_qualification',
+    'luggage_planning.joint_operation.atlas_activation',
+    'luggage_planning.joint_operation.atlas_configuration',
     'luggage_perception.cargo_dense_projection',
     'luggage_packing.placement_map_inputs',
     'luggage_mapping.observer',
@@ -259,6 +263,7 @@ def main():
             ('luggage_planning', 'config/planning_contract/resolved_planning_contract.json'),
             ('luggage_planning', 'config/atlas_runtime_gazebo_operation.yaml'),
             ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/operation_atlas_qualification.json'),
+            ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/operation_atlas_qualification_v2.json'),
             ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/s20_container_collision_aware.npz'),
             ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/s20_container_collision_aware.yaml'),
             ('luggage_description', 'config/scene_tf_deploy_update.yaml'),

@@ -49,6 +49,32 @@ def test_ready_only_driver_never_accesses_map_initializer_or_motion():
     assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
 
 
+@pytest.mark.parametrize('active,model,artifact,expected',[
+    (True,'current','qualified','next-stage'),
+    (False,'current','qualified','ATLAS_REQUIRED_NOT_ACTIVE'),
+    (True,'old','qualified','ATLAS_ACTIVATION_IDENTITY_MISMATCH'),
+    (True,'current','unqualified','ATLAS_REQUIRED_NOT_ACTIVE'),
+])
+def test_required_readiness_reads_actual_prepare_activation_before_other_work(active,model,artifact,expected):
+    from rcl_interfaces.srv import GetParameters
+    from rcl_interfaces.msg import ParameterValue
+    module=driver_module();events=[]
+    status=dict(schema='luggage.operation_atlas_activation/1',mode='required',active=active,
+        runtime_model_sha256=model,artifact_sha256=artifact)
+    response=GetParameters.Response(values=[ParameterValue(type=4,string_value=json.dumps(status))])
+    def call(client,request,name,**kwargs):
+        events.append(name)
+        return response
+    class NextStage(Exception):pass
+    def wait(*args):raise NextStage()
+    probe=SimpleNamespace(launch=dict(model_sha256='current',operation_atlas=dict(mode='required',artifact_sha256='qualified')),
+        atlas_status_client=object(),call=call,wait=wait)
+    error=NextStage if expected=='next-stage' else ValueError
+    with pytest.raises(error,match=None if expected=='next-stage' else expected):
+        module.OperationSimDriver.readiness(probe)
+    assert events==['ready_atlas_activation']  # no Prepare, sensing or motion call
+
+
 def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,monkeypatch):
     from test_operation_initialization import host
     module=driver_module()

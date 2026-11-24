@@ -45,8 +45,10 @@ from luggage_planning.joint_operation.runtime_ports import OperationRpc
 from luggage_planning.placement_prior.snapshot import build_private_snapshot, COLUMN_PREFIX
 from luggage_planning.placement_prior.contracts import Transform
 from controller_manager_msgs.srv import ListControllers
+from rcl_interfaces.srv import GetParameters
 import yaml
 from luggage_gazebo.operation_readiness import wait_active_controllers, wait_static_scene
+from luggage_planning.joint_operation.atlas_activation import require_activation, STATUS_PARAMETER
 from luggage_gazebo.operation_pickup import ObservedPickupPreparation
 from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
@@ -185,6 +187,7 @@ class OperationSimDriver(Node):
         self.view_ik = self.create_client(GetPositionIK,'/compute_ik')
         self.controllers = self.create_client(ListControllers,'/controller_manager/list_controllers')
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
+        self.atlas_status_client = self.create_client(GetParameters,'/joint_operation_prepare/get_parameters')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
         owner=self.launch['map_owner']
         self.map_rpc=OperationRpc(self.record)
@@ -393,6 +396,16 @@ class OperationSimDriver(Node):
             self.flush()
 
     def readiness(self):
+        atlas = self.launch.get('operation_atlas',{})
+        mode = atlas.get('mode','optional')
+        if mode == 'required':
+            request = GetParameters.Request(names=[STATUS_PARAMETER])
+            response = self.call(self.atlas_status_client,request,'ready_atlas_activation',
+                deadline=time.monotonic()+10.)
+            if len(response.values)!=1:
+                raise ValueError('ATLAS_ACTIVATION_STATUS_MISSING')
+            require_activation(json.loads(response.values[0].string_value),expected_mode=mode,
+                model_sha256=self.launch['model_sha256'],artifact_sha256=atlas.get('artifact_sha256',''))
         self.wait(lambda:self.joint is not None and self.clock_count>1 and len(self.images)==3,
                   120.,'SENSOR_OR_JOINTS_NOT_READY')
         self.wait(lambda:self.count_publishers('/clock')==1,5.,'CLOCK_PUBLISHER_COUNT')

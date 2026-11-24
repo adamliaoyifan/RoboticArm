@@ -12,6 +12,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.serialization import serialize_message
+from rcl_interfaces.msg import ParameterDescriptor
 from sensor_msgs.msg import JointState
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
@@ -45,6 +46,7 @@ from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
 from luggage_planning.joint_operation.aperture import ApertureRouter
 from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
 from luggage_planning.joint_operation.atlas import AtlasOperationHints, load_operation_atlas
+from luggage_planning.joint_operation.atlas_activation import atlas_mode, activation_status, STATUS_PARAMETER
 from luggage_planning.joint_operation.planner import JointOperationPlanner
 from luggage_planning.joint_operation.local_branch_search import LocalBranchSearch
 from luggage_planning.joint_operation.preparation import JointOperationPreparation, PreparationInputs
@@ -154,16 +156,19 @@ class JointOperationPrepareNode(Node):
             max_branch_attempts_per_candidate=param('max_branch_attempts_per_candidate',2),
             aperture_router=aperture_router,path_cache=path_cache,
             branch_search=LocalBranchSearch(self.model))
-        atlas,atlas_reason = None,'ATLAS_UNAVAILABLE_ONLINE_IK'
+        atlas,reader,atlas_reason = None,None,'ATLAS_UNAVAILABLE_ONLINE_IK'
+        mode = atlas_mode(str(param('atlas_mode','optional')))
         atlas_paths = [str(param(name,'')) for name in
             ('atlas_npz','atlas_yaml','atlas_qualification_file','atlas_scene_tf_config')]
-        if any(atlas_paths):
+        if mode == 'disabled':
+            atlas_reason = 'ATLAS_DISABLED'
+        elif any(atlas_paths):
             try:
                 if not all(atlas_paths): raise ValueError('all four explicit atlas paths required')
                 reader = load_operation_atlas(*atlas_paths,robot_description=xml,
+                    robot_description_semantic=semantic,
                     model_sha256=self.model.model_sha256,scene_revision=self.revision,
                     world_from_container=self.container)
-                aperture_router.atlas = reader
                 atlas = AtlasOperationHints(reader,NativeSnapshotIKPort(self,self.model,
                     recorder=recorder('atlas_ik')),connections,scene_revision=self.revision,
                     prefer_branch_quality=param('atlas_prefer_branch_quality',False),
@@ -172,8 +177,14 @@ class JointOperationPrepareNode(Node):
                         load_scene_tf_config(atlas_paths[3])).geometry_hash,
                     max_refinement_s=float(param('atlas_refinement_budget_s',1.)),
                     fallback_time_fraction=float(param('atlas_fallback_time_fraction',.5)))
+                aperture_router.atlas = reader
             except (OSError,TypeError,ValueError,KeyError) as error:
                 atlas_reason = 'ATLAS_REFUSED_ONLINE_IK:'+type(error).__name__+':'+str(error)
+        status = activation_status(mode,reader,aperture_router,atlas,
+            model_sha256=self.model.model_sha256,reason=atlas_reason)
+        self.declare_parameter(STATUS_PARAMETER,json.dumps(status,sort_keys=True),
+            ParameterDescriptor(read_only=True,description='Actual post-wiring atlas activation; not motion approval.'))
+        self._record('atlas_activation',json.dumps(status,sort_keys=True).encode())
         self.preparation = JointOperationPreparation(contacts,planner,contact_model,self.limits,
             max_center_checks=int(param('max_center_checks',256)),
             placement_batch_size=param('placement_batch_size',4),

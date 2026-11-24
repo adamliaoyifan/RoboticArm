@@ -97,6 +97,45 @@ def atlas_stack(prepare_stack):
         paths=(npz,meta,receipt,scene_path))
 
 
+def test_required_prepare_publishes_actual_activation_as_read_only_parameter(atlas_stack):
+    """Real prepare constructor + standard parameter RPC, no scored operation."""
+    from rclpy.parameter import Parameter
+    from rcl_interfaces.srv import GetParameters, SetParameters
+    from rcl_interfaces.msg import Parameter as WireParameter, ParameterValue
+    from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
+    from luggage_planning.joint_operation.atlas_activation import STATUS_PARAMETER, require_activation
+    a=atlas_stack;owner=a.fixture.root
+    values={p.name:p.value for p in owner.get_parameters(owner.list_parameters([],0).names)}
+    values.pop(STATUS_PARAMETER,None)
+    values.update(atlas_mode='required',atlas_npz=str(a.paths[0]),atlas_yaml=str(a.paths[1]),
+        atlas_qualification_file=str(a.paths[2]),atlas_scene_tf_config=str(a.paths[3]),
+        evidence_dir=str(a.directory/'required_control'))
+    root=JointOperationPrepareNode(context=owner.context,
+        cli_args=['--ros-args','-r','__node:=atlas_required_control'],
+        parameter_overrides=[Parameter(k,value=v) for k,v in values.items()])
+    from rclpy.executors import SingleThreadedExecutor
+    import threading
+    executor=SingleThreadedExecutor(context=owner.context);executor.add_node(root)
+    worker=threading.Thread(target=executor.spin,daemon=True);worker.start()
+    try:
+        get=owner.create_client(GetParameters,'/atlas_required_control/get_parameters')
+        assert get.wait_for_service(timeout_sec=5.)
+        response=owner._call(get,GetParameters.Request(names=[STATUS_PARAMETER]),time.monotonic()+5.,'activation_get')
+        status=json.loads(response.values[0].string_value)
+        assert root.preparation.atlas.reader is root.preparation.planner.aperture_router.atlas
+        assert require_activation(status,expected_mode='required',model_sha256=root.model.model_sha256,
+            artifact_sha256=a.reader.source.artifact_sha256)['active']
+        change=owner.create_client(SetParameters,'/atlas_required_control/set_parameters')
+        assert change.wait_for_service(timeout_sec=5.)
+        request=SetParameters.Request(parameters=[WireParameter(name=STATUS_PARAMETER,
+            value=ParameterValue(type=4,string_value='forged'))])
+        changed=owner._call(change,request,time.monotonic()+5.,'activation_change')
+        assert len(changed.results)==1 and changed.results[0].successful is False
+    finally:
+        executor.shutdown(timeout_sec=2.);worker.join(timeout=2.)
+        root.destroy_node()
+
+
 def test_actual_paired_seeds_check_distinct_transit_and_keep_storage_identity(atlas_stack):
     a=atlas_stack
     augmented,trace=a.provider.augment(a.candidate,request_id='pair',deadline=time.monotonic()+4.,

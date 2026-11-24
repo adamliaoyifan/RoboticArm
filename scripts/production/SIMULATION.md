@@ -53,6 +53,14 @@ consume identical expanded URDF/SRDF bytes; launch.json records model and map-ow
 identity. The old frame_runtime switch belongs to the legacy peer graph and must
 remain false here; complete-operation typed identity is bound independently.
 
+For an experiment that requires atlas proposals, set
+`operation_atlas_mode:=required` in its frozen launch/profile. Launch preflight
+uses the real qualification loader. Driver readiness additionally reads the
+prepare node's read-only `atlas_activation_status`, checking current raw model,
+artifact and actual router/hints wiring before any observed cycle. Default
+`optional` explicitly records an online-only fallback; `disabled` skips loading.
+Relocatable v2 qualification never changes the raw model hash used by execution.
+
 To select G, add `occupancy_backend:=grid_g` to the launch command, or pass
 `--occupancy-backend grid_g` to `scripts/production/simulation.py`. Exactly one
 map owner starts. `cargo_map_resolution_m` remains the shared launch resolution
