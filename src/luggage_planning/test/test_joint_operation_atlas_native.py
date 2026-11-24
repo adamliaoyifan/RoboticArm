@@ -105,7 +105,7 @@ def test_required_prepare_publishes_actual_activation_as_read_only_parameter(atl
     from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
     from luggage_planning.joint_operation.atlas_activation import STATUS_PARAMETER, require_activation
     a=atlas_stack;owner=a.fixture.root
-    values={p.name:p.value for p in owner.get_parameters(owner.list_parameters([],0).names)}
+    values={name:p.value for name,p in owner.get_parameters_by_prefix('').items()}
     values.pop(STATUS_PARAMETER,None)
     values.update(atlas_mode='required',atlas_npz=str(a.paths[0]),atlas_yaml=str(a.paths[1]),
         atlas_qualification_file=str(a.paths[2]),atlas_scene_tf_config=str(a.paths[3]),
