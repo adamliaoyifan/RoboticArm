@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "synthetic": true,
+  "nodes": "O owner + read-only test client; no simulator/controller",
+  "native_identity_negatives": [
+    {
+      "field": "container_instance_id",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "geometry_hash",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "structure_model_sha256",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "scene_revision",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "calibration_sha256",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "source_sha256",
+      "status": "VERIFICATION_MODEL_MISMATCH"
+    },
+    {
+      "field": "source_kind",
+      "status": "VERIFICATION_SCAN_SOURCE_REQUIRED"
+    },
+    {
+      "field": "acquired_stamp_ns",
+      "status": "VERIFICATION_NOT_CURRENT"
+    },
+    {
+      "field": "expires_stamp_ns",
+      "status": "VERIFICATION_NOT_CURRENT"
+    }
+  ],
+  "idempotence_and_conflict": true,
+  "durable_owner_controls": {
+    "flock": true,
+    "real_exclusive_write_failure": true,
+    "failed_write_no_mutation": true,
+    "restart_tombstone": true,
+    "new_authority_positive": true
+  },
+  "calls": 36,
+  "before": {
+    "scene_revision": "fixture-scene",
+    "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+    "epoch": "1",
+    "map_revision": 2,
+    "observed_revision": 1,
+    "last_integrated_stamp_ns": 1795490262465809297,
+    "config_digest": "551373f373e354083dad178d41db7193be96ebbe4ff03c282247ba8e7e439fbf",
+    "clock_domain": "ros",
+    "validity_generation": 2,
+    "content_sha256": "546799fb3016b48063733f7503c5dafd1ed47c7ec024b82a00c4f8a2827a60ae",
+    "initialization_id": "",
+    "declared_by": "",
+    "initialization_stamp_ns": 0,
+    "producer": "observer",
+    "verified_empty_sha256": "6109c7f8cbe55406e884162c15271c2fc029fa1837c8a674287e4c985618aa06"
+  },
+  "after": {
+    "scene_revision": "fixture-scene",
+    "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+    "epoch": "1",
+    "map_revision": 3,
+    "observed_revision": 1,
+    "last_integrated_stamp_ns": 1795490262465809297,
+    "config_digest": "551373f373e354083dad178d41db7193be96ebbe4ff03c282247ba8e7e439fbf",
+    "clock_domain": "ros",
+    "validity_generation": 2,
+    "content_sha256": "32a79f61554a2f2e492ed9ba0825cd1c66cc24cf4a5b21f780644bfc6280814d",
+    "initialization_id": "",
+    "declared_by": "",
+    "initialization_stamp_ns": 0,
+    "producer": "observer",
+    "verified_empty_sha256": ""
+  },
+  "journal_sha256": "d5122fdb5230e3dfbaf370d3edbd573e91bc28fa97985cf26576d7683bfaf030",
+  "structural_cells": 1,
+  "verified_cells": 801,
+  "owner_exit_code": 0,
+  "auxiliary_release_requests": 4,
+  "auxiliary_release_responses": 4
+}

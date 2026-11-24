@@ -1,0 +1,100 @@
+{
+  "task": "Q-20261124-2 / PACKING-SEARCH-20261119 / G12-E0",
+  "completed_at": "2026-11-24T11:34:23.921073+08:00",
+  "task_execution": "complete",
+  "product_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "engineering_changes": [
+    "0d4a4b878cae7272d3d2d002aa5a9de5775fe50f",
+    "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6"
+  ],
+  "plan_revision": "b9196c096b15130141f78bf78f1b162d2d2dfee4",
+  "build": {
+    "passed": true,
+    "packages": 15,
+    "source_files": 2195,
+    "concurrent_changes": [],
+    "receipt": "build02/manifest.json"
+  },
+  "install": {
+    "passed": true,
+    "checks": 291,
+    "failures": [],
+    "receipt": "install02.json"
+  },
+  "regression": {
+    "passed": true,
+    "exact_original_ids": 455,
+    "missing": [],
+    "extra": [],
+    "duplicates": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "receipt": "regression02/summary.json"
+  },
+  "owner_controls": {
+    "passed": true,
+    "separate_cases": 34,
+    "receipt": "owner_tests03.xml"
+  },
+  "native_ctest": {
+    "passed": true,
+    "tests": 13,
+    "receipt": "native_ctest02.xml"
+  },
+  "native_owner": {
+    "passed": true,
+    "main_rpc": 39,
+    "release_rpc": 4,
+    "release_responses": 4,
+    "receipt": "native_services04/summary.json"
+  },
+  "judge_controls": {
+    "passed": true,
+    "cli_controls": 6,
+    "receipt": "gate_controls01/summary.json"
+  },
+  "frozen": {
+    "schema": "g12-freeze-anchor-v1",
+    "product_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+    "plan_revision": "b9196c096b15130141f78bf78f1b162d2d2dfee4",
+    "protected_count": 6897,
+    "hashes": {
+      "dispatch_bundle.json": "c8f8b7fa98cb95159e121f29eb05b9588a67e32eeafb4725687559c1a7e37813",
+      "protected.sha256": "2ab84181c4479578787c36ad2fbe21b8d685478c5fda12173295f3ee475426d7",
+      "evaluator_contract.json": "212e19fcd81afd17fa568f97292cf2a36f0ab52ce85fcbf36702ec983b9b7e24"
+    }
+  },
+  "dispatch_ready": {
+    "T1": true,
+    "T2": true,
+    "T3": false,
+    "T4": false
+  },
+  "actual_scored_units": 0,
+  "gazebo_launches": 0,
+  "historical_verdicts": "unchanged",
+  "live_gate": "Independent reviews release absent. Full argv retained; missing release fails before simulation exec.",
+  "not_evaluated": [
+    "Independent Claude T1/T2 verdicts and all 36 group observations",
+    "Gazebo rehearsal",
+    "P1 live gain and single-box full cycle",
+    "original3",
+    "mixed sequences/capacity",
+    "P2/P3 real deployment authority and calibration",
+    "Population reliability/performance improvement"
+  ],
+  "preserved_intermediates": [
+    "owner_tests.xml: 17 pass/1 stale collision-object-count assertion; test fixed to compare geometry, final owner_tests03.xml 34 pass",
+    "native_ctest.xml: first invocation preceded full native build, 4 failed/not-run; sequencing corrected, native_ctest02.xml 13 pass",
+    "native_services01..03: earlier bounded engineering probe versions/results; final version services04 includes 39 main and 4 release RPCs"
+  ],
+  "resource_sample": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "free_disk_bytes": 463503167488,
+    "meminfo": {
+      "MemTotal": "129431336 kB",
+      "MemAvailable": "117114560 kB"
+    }
+  }
+}

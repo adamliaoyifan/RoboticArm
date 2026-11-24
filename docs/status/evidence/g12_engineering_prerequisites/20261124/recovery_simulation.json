@@ -1,0 +1,39 @@
+{
+  "schema": "pickup_view_recovery_v1",
+  "max_extra_view_motions": 4,
+  "total_recovery_budget_s": 1200.0,
+  "sampling": {
+    "tilts_rad": [
+      0.2617993877991494,
+      0.5235987755982988
+    ],
+    "azimuths_rad": [
+      0.0,
+      1.5707963267948966,
+      3.141592653589793,
+      4.71238898038469
+    ],
+    "distance_scales": [
+      1.0,
+      1.25
+    ],
+    "min_optical_z_m": 0.26,
+    "max_optical_z_m": 3.0,
+    "max_view_proposals": 16
+  },
+  "association_policy": {
+    "depth_residual_m": 0.005,
+    "rgb_l2_difference": 20.0,
+    "bbox_margin_pixels": 0.0,
+    "min_paired_points": 64,
+    "min_fraction": 0.8,
+    "max_samples": 256,
+    "provenance": "S2-triggered-view simulation conformance workload; engineering test settings,not real sensor calibration or production defaults"
+  },
+  "information_sample_shape": [
+    16,
+    16
+  ],
+  "max_ik_seeds": 4,
+  "max_container_view_jobs": 2
+}

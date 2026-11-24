@@ -1,0 +1,22 @@
+{
+  "source_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "isolated_workspace": "/home/adamliao/.cache/elfin-g12-e0",
+  "excluded_untracked": {
+    "path": "/home/adamliao/work/elfin_humble_ws/src/luggage_planning/test/test_joint_operation_cycle_native.py",
+    "sha256": "0b85819b706309a2800fd18e8bdcfc0f80f1a3cfbcdc2481b84334f9839e6b66",
+    "original_exists": true,
+    "isolated_exists": false,
+    "unchanged": true
+  },
+  "explicit_build_inputs": {
+    "COLCON_IGNORE": [
+      "src/vendor/COLCON_IGNORE",
+      "deployment_ws/COLCON_IGNORE"
+    ]
+  },
+  "original_frame_sha256": "c282d410364489934094a9da4a6bb1c67efdab026251e7c77c428faa39db26ea",
+  "owned_source_matches_commit": {
+    "src/luggage_description/luggage_description/frame_contracts.py": "06e742432adc15247f3555a01834fbdc95850fbc58ed174f8273f2747c7b46be",
+    "src/luggage_gazebo/luggage_gazebo/operation_container_observation.py": "707b4d5c6c2cc9976fefce09c6e9085a97ee544d6d16055476eb75b92497fb86"
+  }
+}
