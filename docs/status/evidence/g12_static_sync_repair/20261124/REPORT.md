@@ -82,3 +82,18 @@ with source dependency hashes and fresh changed-scope tests/native controls;
 not as whole-product identity reuse. Product full cycle, P1 useful-gain sample,
 original3, mixed sequence and capacity remain not_evaluated for this generation.
 No startup population success-rate claim follows from this finite verification.
+
+## Fresh-build inventory disclosure
+
+Initial freeze construction stopped before writing a bundle because the new
+clean prefix lacks two historical core/io `.so` files (old prefix contains both
+`.a` and `.so`). Readelf confirms current observer consumers embed static core/io
+and have no NEEDED on those two shared libraries. Identical owner source was
+freshly compiled; native13, real owner42+5 and rehearsal qualify the actual new
+consumer, with no old binary copied and no ABI-identity reuse. See
+fresh_build_inventory_delta.json for exact ELF identities/dynamic tables.
+CMake's implicit add_library type before ROS sets BUILD_SHARED_LIBS is separate
+build-determinism debt; no library type or production build flag changed here.
+The new freeze records the two absent old artifacts explicitly; an unexpected
+missing old input remains an error, not a blanket skip. Failed freeze.log is
+retained; it produced no contract or release.

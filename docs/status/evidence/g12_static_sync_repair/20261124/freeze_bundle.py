@@ -24,14 +24,22 @@ def main():
     assert build['passed'] and not build['concurrent_changes']
     assert json.loads((BASE/'engineering_verification.json').read_text())['passed']
     mapped = {}
+    removed = set(json.loads((BASE/'fresh_build_inventory_delta.json').read_text())['missing_old_artifacts'])
+    absent = set()
     old_root = Path(old['workspace'])
     for name, expected in old['protected_files'].items():
         path = Path(name)
         if path.is_relative_to(old_root):
-            path = workspace/path.relative_to(old_root)
+            relative = str(path.relative_to(old_root))
+            path = workspace/relative
+            if not path.is_file():
+                assert relative in removed, relative
+                absent.add(relative)
+                continue
         else:
             assert sha(path) == expected, str(path)
         mapped[str(path)] = sha(path)
+    assert absent == removed, absent
     for relative, expected in build['source_after'].items():
         path = str(workspace/relative)
         assert sha(path) == expected, path
@@ -63,6 +71,7 @@ def main():
         changed_scope=str(BASE/'engineering_verification.json'),
         unchanged_source_hashes=unchanged, changed_source_hashes=changed,
         unchanged_native_owner_sources=True, freshly_built_native13=True,
+        binary_identity_reused=False,build_inventory_delta=str(BASE/'fresh_build_inventory_delta.json'),
         fresh_checks=['455 original exact regression cases','36 owner controls',
             '59 changed-scope installed controls','13 freshly built native controls',
             '42+5 real owner RPCs','six real scene-manager service controls',
@@ -78,7 +87,7 @@ def main():
              'input_profile.yaml','original3_profile.yaml','recovery_simulation.json',
              'workload_provenance.json','install.json','consumer_probe.log',
              'engineering_verification.json','native_static_controls.py','CLAUDE_EXECUTION.md',
-             'REPORT.md','verification_artifacts.json',
+             'REPORT.md','verification_artifacts.json','fresh_build_inventory_delta.json',
              'build01/manifest.json','native03/summary.json','native_owner/summary.json',
              'native_ctest.xml','owner36.xml','focused_installed.xml','regression01/summary.json','gate_controls/summary.json']
     names += [f'seed{i}_{kind}.yaml' for i in range(3) for kind in ('profile','catalog')]
