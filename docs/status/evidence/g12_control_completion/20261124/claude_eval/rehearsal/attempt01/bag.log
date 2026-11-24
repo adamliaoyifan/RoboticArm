@@ -1,0 +1,11 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795506797.350841630] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1795506797.351689239] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/rehearsal/attempt01/sensor_window/sensor_window_0.db3' for READ_WRITE.
+[INFO] [1795506797.352154432] [rosbag2_recorder]: Listening for topics...
+[INFO] [1795506797.352160874] [rosbag2_recorder]: Event publisher thread: Starting
+[INFO] [1795506797.352181372] [rosbag2_recorder]: Recording...
+[INFO] [1795506797.352202361] [rosbag2_recorder]: use_sim_time set, waiting for /clock before starting recording...
+[INFO] [1795506797.359332200] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795506797.359720969] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/claude_eval/rehearsal/attempt01/sensor_window/sensor_window_1.db3' for READ_WRITE.
+[INFO] [1795506797.452342958] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795506797.452832506] [rosbag2_recorder]: Event publisher thread: Exiting
+[INFO] [1795506797.452891116] [rosbag2_recorder]: Recording stopped

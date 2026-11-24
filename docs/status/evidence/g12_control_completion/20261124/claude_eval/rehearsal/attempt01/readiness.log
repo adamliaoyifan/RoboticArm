@@ -1,0 +1,39 @@
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/_collections_abc.py", line 987, in clear
+    self.popitem()
+  File "/usr/lib/python3.10/weakref.py", line 499, in popitem
+    key, value = self.data.popitem()
+KeyError: 'popitem(): dictionary is empty'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/adamliao/.cache/elfin-g12-e0/install-production/luggage_gazebo/lib/luggage_gazebo/joint_operation_sim_driver.py", line 18, in <module>
+    from luggage_gazebo.startup_observation import (
+  File "/home/adamliao/.cache/elfin-g12-e0/install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/startup_observation.py", line 17, in <module>
+    from scipy.spatial.transform import Rotation
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/spatial/__init__.py", line 110, in <module>
+    from ._kdtree import *
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/spatial/_kdtree.py", line 4, in <module>
+    from ._ckdtree import cKDTree, cKDTreeNode  # type: ignore[import-not-found]
+  File "_ckdtree.pyx", line 11, in init scipy.spatial._ckdtree
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/sparse/__init__.py", line 300, in <module>
+    from ._base import *
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/sparse/_base.py", line 5, in <module>
+    from ._sputils import (asmatrix, check_reshape_kwargs, check_shape,
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/sparse/_sputils.py", line 10, in <module>
+    from scipy._lib._util import np_long, np_ulong
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/_lib/_util.py", line 14, in <module>
+    from scipy._lib._docscrape import FunctionDoc, Parameter
+  File "/home/adamliao/.local/lib/python3.10/site-packages/scipy/_lib/_docscrape.py", line 6, in <module>
+    import pydoc
+  File "/usr/lib/python3.10/pydoc.py", line 69, in <module>
+    import pkgutil
+  File "/usr/lib/python3.10/pkgutil.py", line 401, in <module>
+    iter_importer_modules.register(zipimporter, iter_zipimport_modules)
+  File "/usr/lib/python3.10/functools.py", line 881, in register
+    dispatch_cache.clear()
+  File "/usr/lib/python3.10/_collections_abc.py", line 987, in clear
+    self.popitem()
+KeyboardInterrupt
+[ros2run]: Interrupt

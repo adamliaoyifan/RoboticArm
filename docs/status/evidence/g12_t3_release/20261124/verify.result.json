@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/dispatch_gate.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/dispatch_bundle.json",
+    "--check-only"
+  ],
+  "cwd": "/home/adamliao/.cache/elfin-g12-e0",
+  "started_at": "2026-11-24T15:53:06.953678+08:00",
+  "exit_code": 0,
+  "elapsed_s": 3.418373228982091,
+  "finished_at": "2026-11-24T15:53:10.372051+08:00"
+}
