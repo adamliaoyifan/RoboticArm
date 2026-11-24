@@ -1,0 +1,4 @@
+[INFO] [1795521128.827375715] [moveit_rdf_loader.rdf_loader]: Loaded robot model in 0.0113029 seconds
+[INFO] [1795521128.827414287] [moveit_robot_model.robot_model]: Loading robot model 'endpoint_fixture'...
+[INFO] [1795521128.827419357] [moveit_robot_model.robot_model]: No root/virtual joint specified in SRDF. Assuming fixed joint
+[INFO] [1795521132.563654212] [rclcpp]: signal_handler(SIGINT/SIGTERM)

@@ -1,0 +1,121 @@
+{
+  "schema": "g12-carry-comparison-v1",
+  "scope": "Eight archived carry branches, same full scene/model/budgets. No physical execution, no whole-plan claim.",
+  "units": [],
+  "controls": [
+    {
+      "name": "same_scene_fk_seed_positive",
+      "passed": false,
+      "complete": false,
+      "success": false,
+      "reason": "DEADLINE_OR_CHECK_CAP",
+      "diagnostics": "{\"last_contact\":\"\"}",
+      "elapsed_wall_s": 0.34573904052376747,
+      "elapsed_native_s": 0.33378523
+    }
+  ],
+  "parity": {
+    "passed": true,
+    "scope": "production router target generation/seed order at 1e-12; original serialized target/scene/budget reused verbatim for native baseline",
+    "branches": [
+      {
+        "branch": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 1.9017021565231005e-20
+      },
+      {
+        "branch": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 1.9017021565231005e-20
+      },
+      {
+        "branch": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      },
+      {
+        "branch": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      },
+      {
+        "branch": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      },
+      {
+        "branch": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      },
+      {
+        "branch": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      },
+      {
+        "branch": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry",
+        "matched": 48,
+        "max_target_translation_error_m": 0.0,
+        "max_target_rotation_error_rad": 0.0
+      }
+    ]
+  },
+  "parameters_sha256": "581e3c2c7ccb6d6e595aebfd86727f5ab9dae6d509798a89284f922c9dcd2302",
+  "kinematics_sha256": "3098b30717fa9b8139799952985b32a965cfc82d8e61ec169cda29ee6206b71c",
+  "executables": [
+    {
+      "path": "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node",
+      "sha256": "ed67080e5ac2f3771cc4f34ae9d733fae5ebd981f2c458ad6143ff4034aad02b",
+      "pid": 568900
+    },
+    {
+      "path": "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node",
+      "sha256": "986f0e73455e5e7f4a7c4aaee408268739bbc7db8c23c9972eeb0d5ee1b1cdb7",
+      "pid": 568901
+    }
+  ],
+  "execution": "error",
+  "reason": "AssertionError:CONTROL_FAILED:same_scene_fk_seed_positive",
+  "comparison_complete": false,
+  "traceback": "Traceback (most recent call last):\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/run_carry_replay.py\", line 81, in main\n    control('same_scene_fk_seed_positive',template,lambda r:r.complete and r.success and r.reason=='EXACT_TARGET_CHECKED')\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/run_carry_replay.py\", line 76, in control\n    assert passed,'CONTROL_FAILED:'+name\nAssertionError: CONTROL_FAILED:same_scene_fk_seed_positive\n",
+  "counts": {
+    "stored_bytes": 291986,
+    "ik": 1
+  },
+  "elapsed_s": 3.6567234760150313,
+  "teardown_exit_codes": [
+    0,
+    0
+  ],
+  "records": [
+    {
+      "port": "ik",
+      "kind": "request",
+      "file": "0000_ik_request.cdr.gz",
+      "bytes": 1722836,
+      "stored_bytes": 221260,
+      "sha256": "143dd547b2f70bad94bd185207f5a125040faf67786fcda71d71ebb6012eeaa2",
+      "stored_sha256": "fe85aef9955d494aea09dcd97ccdfa1d7216e415df0f6d2cc0f5ba73985b07e0",
+      "request_id": "g12-control-known-local-place-entry"
+    },
+    {
+      "port": "ik",
+      "kind": "response",
+      "file": "0001_ik_response.cdr.gz",
+      "bytes": 380,
+      "stored_bytes": 280,
+      "sha256": "02fa5a0c204eb614f65907bc4fa200d01dda4ed8ebb12325241baee1ee0a8146",
+      "stored_sha256": "99467bfb5a75988bb89bc126702f272ca826727e8e142be6f69d18308d5fc307",
+      "request_id": "g12-control-known-local-place-entry"
+    }
+  ],
+  "remaining_units_not_evaluated": 16
+}

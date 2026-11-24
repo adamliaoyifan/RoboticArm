@@ -1,0 +1,17 @@
+{
+  "schema": "g12-regression-rejudgment-v1",
+  "passed": true,
+  "raw_test_exit_code": 0,
+  "expected_count": 459,
+  "original_expected_count": 455,
+  "added_ids": [
+    "src.luggage_gazebo.test.test_operation_sim_driver::test_required_readiness_reads_actual_prepare_activation_before_other_work[False-current-qualified-ATLAS_REQUIRED_NOT_ACTIVE]",
+    "src.luggage_gazebo.test.test_operation_sim_driver::test_required_readiness_reads_actual_prepare_activation_before_other_work[True-current-qualified-next-stage]",
+    "src.luggage_gazebo.test.test_operation_sim_driver::test_required_readiness_reads_actual_prepare_activation_before_other_work[True-current-unqualified-ATLAS_REQUIRED_NOT_ACTIVE]",
+    "src.luggage_gazebo.test.test_operation_sim_driver::test_required_readiness_reads_actual_prepare_activation_before_other_work[True-old-qualified-ATLAS_ACTIVATION_IDENTITY_MISMATCH]"
+  ],
+  "original_verdict_unchanged": false,
+  "original_summary_sha256": "e062f5ff967af10ded4f67e98b0871cf2dfcf6184ae4126a1c7a7a21064dd14f",
+  "regression_xml_sha256": "12802434f390a83b9a23572ca97942d27e5d6afe3d5ea448216142013d0873ba",
+  "reason": "Versioned expected set: original 455 plus four declared required-activation controls; no missing/failing/skipped IDs. No test rerun."
+}

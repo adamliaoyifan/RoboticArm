@@ -1,0 +1,21 @@
+{
+  "cells": 20480,
+  "active": 20480,
+  "unknown": 8,
+  "free": 20472,
+  "occupied": 0,
+  "epoch": "00000000000000000000000000000074",
+  "revision": 4,
+  "stamp_ns": 12000000000,
+  "resources": {
+    "retained_generations": 2,
+    "sessions": 0,
+    "conservative_retained_bytes": 3250784,
+    "requested_publication_bytes": 3250784,
+    "dense_cache_generations": 2,
+    "dense_cached_bytes": 40960,
+    "dense_reserved_bytes": 81920,
+    "budget_bytes": 536870912,
+    "index_error": ""
+  }
+}

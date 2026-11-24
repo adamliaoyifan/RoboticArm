@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_consumer_probe.py", line 65, in <module>
+    if __name__=='__main__':main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_consumer_probe.py", line 31, in main
+    action=next(n for n in nodes if n.node_executable[0].text=='joint_operation_prepare_node.py')
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_consumer_probe.py", line 31, in <genexpr>
+    action=next(n for n in nodes if n.node_executable[0].text=='joint_operation_prepare_node.py')
+AttributeError: 'str' object has no attribute 'text'

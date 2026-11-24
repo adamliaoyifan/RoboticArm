@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/real_identity_controls.py", line 90, in <module>
+    if __name__=='__main__':main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/real_identity_controls.py", line 58, in main
+    text_case('C6-tool-calibration',changed(r'(<joint[^>]*name="[^"]*camera[^"]*".*?<origin[^>]*xyz=")[^"]+',r'\g<1>0.002 0 0'))
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/real_identity_controls.py", line 33, in changed
+    result,count=re.subn(pattern,value,text,count=1);assert count==1 and result!=text,pattern
+AssertionError: (<joint[^>]*name="[^"]*camera[^"]*".*?<origin[^>]*xyz=")[^"]+

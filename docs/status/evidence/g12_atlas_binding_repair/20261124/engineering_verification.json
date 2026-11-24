@@ -1,0 +1,52 @@
+{
+  "schema": "g12-atlas-repair-engineering-verification-v1",
+  "product_revision": "9613f44cfecd553d4059b31398196695d71884fe",
+  "checks": {
+    "analysis": true,
+    "report": true,
+    "build_pass": true,
+    "concurrent_source_changes_zero": true,
+    "installed_checks_296": true,
+    "installed_product_imports_only": true
+  },
+  "test_groups": {
+    "identity02.xml": {
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused01.xml": {
+      "tests": 185,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused_installed01.xml": {
+      "tests": 185,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native_atlas01.xml": {
+      "tests": 25,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native_atlas02.xml": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "current_native_positive_fixture": true,
+  "archived_s20_scene_positive_control": false,
+  "O2": "passed_finite_controls",
+  "O3": "passed_installed_consumer_and_boundary_controls",
+  "O4": "blocked_at_positive_control",
+  "O5": "not_ready",
+  "product_acceptance": "not_evaluated",
+  "passed_scoped_identity_activation": true
+}

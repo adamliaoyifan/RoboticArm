@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "id": "A2-required-missing",
+      "passed": true,
+      "stage": "production_composition",
+      "reason": "ATLAS_REQUIRED_PREFLIGHT_FAILED:ATLAS_REFUSED_ONLINE_IK:FileNotFoundError:[Errno 2] No such file or directory: '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_modes01/A2-required-missing/atlas/operation_atlas_qualification.json'",
+      "prepare_created": false,
+      "prepare_calls": 0
+    },
+    {
+      "id": "A3-required-corrupt",
+      "passed": true,
+      "stage": "production_composition",
+      "reason": "ATLAS_REQUIRED_PREFLIGHT_FAILED:ATLAS_REFUSED_ONLINE_IK:ValueError:ATLAS_SOURCE_MODEL_IDENTITY_MISMATCH",
+      "prepare_created": false,
+      "prepare_calls": 0
+    },
+    {
+      "id": "A4-optional-fallback",
+      "passed": true,
+      "stage": "actual_prepare_owner",
+      "status": {
+        "active": false,
+        "artifact_sha256": "",
+        "mode": "optional",
+        "reason": "ATLAS_REFUSED_ONLINE_IK:FileNotFoundError:[Errno 2] No such file or directory: '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_modes01/A4-optional-fallback/atlas/operation_atlas_qualification.json'",
+        "runtime_model_sha256": "4eddbce3d54f1e48f5a9cfddaa3839f1087bca9a2650046168d856bc93a7383b",
+        "schema": "luggage.operation_atlas_activation/1"
+      },
+      "prepare_created": true,
+      "prepare_calls": 0
+    },
+    {
+      "id": "A5-disabled",
+      "passed": true,
+      "stage": "actual_prepare_owner",
+      "status": {
+        "active": false,
+        "artifact_sha256": "",
+        "mode": "disabled",
+        "reason": "ATLAS_DISABLED",
+        "runtime_model_sha256": "4eddbce3d54f1e48f5a9cfddaa3839f1087bca9a2650046168d856bc93a7383b",
+        "schema": "luggage.operation_atlas_activation/1"
+      },
+      "prepare_created": true,
+      "prepare_calls": 0
+    },
+    {
+      "id": "A6-disconnected-post-wiring-boundary",
+      "passed": true,
+      "stage": "real_activation_boundary",
+      "reason": "ATLAS_REQUIRED_NOT_ACTIVE:CONTROL_ROUTER_DISCONNECTED",
+      "prepare_calls": 0,
+      "scope": "Boundary injection plus installed driver negative tests; not a naturally failed launch."
+    }
+  ],
+  "prepare_calls": 0,
+  "motion_calls": 0,
+  "live": false,
+  "A1": "installed_consumer03/summary.json"
+}
