@@ -1,6 +1,6 @@
 # 2026-11-24 -- g12-linked-assets-live-claude
 
-- status: open
+- status: superseded
 - to_role: test
 - to_agent: claude
 - to_model: glm-5.3
@@ -28,4 +28,11 @@ User authorizes shared CLIP/YOLO links and automatic conditional multi-box/capac
 ## Open
 
 - Read-only frozen execution: fresh unscored entry rehearsal, coverage1 then original3 on full product+capture pass, historical mixed seed0/1/2 ten boxes, optional seed0 thirty-box exploration only after seed0 ten-box success. Zero scored retry, preserve all failures, no edits or self-release.
+
+## Superseded -- reviews/codex -- 2026-11-24 17:36 -- codex/gpt-6
+
+- transitioned_at: 2026-11-24T17:36:01+08:00
+- old_generation: 1
+- replacement: 2026-11-24_1735_g12-static-sync-live-claude-g2.md
+- reason: Generation1 startup INCOMPLETE preserved, score0. Engineering repair347f0f9b3 and fresh tested/frozen6971 deployment authorize generation2 only; old failure is not rescored.
 
