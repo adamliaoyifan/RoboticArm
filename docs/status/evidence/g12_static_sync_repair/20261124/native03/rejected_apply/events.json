@@ -1,0 +1,58 @@
+[
+  {
+    "method": "sync",
+    "number": 1,
+    "phase": "request",
+    "elapsed_s": 0.5787436319515109,
+    "path": "sync01.request.cdr"
+  },
+  {
+    "method": "get",
+    "number": 1,
+    "phase": "request",
+    "elapsed_s": 0.6422414490953088,
+    "path": "get01.request.cdr"
+  },
+  {
+    "method": "get",
+    "number": 1,
+    "phase": "response",
+    "elapsed_s": 0.6430068593472242,
+    "path": "get01.response.cdr"
+  },
+  {
+    "method": "apply",
+    "number": 1,
+    "phase": "request",
+    "elapsed_s": 0.7160308100283146,
+    "path": "apply01.request.cdr"
+  },
+  {
+    "method": "apply",
+    "number": 1,
+    "phase": "response",
+    "elapsed_s": 0.7160714268684387,
+    "path": "apply01.response.cdr"
+  },
+  {
+    "method": "sync",
+    "number": 1,
+    "phase": "response",
+    "elapsed_s": 0.7188425194472075,
+    "path": "sync01.response.cdr"
+  },
+  {
+    "method": "sync",
+    "number": 2,
+    "phase": "request",
+    "elapsed_s": 0.7188933249562979,
+    "path": "sync02.request.cdr"
+  },
+  {
+    "method": "sync",
+    "number": 2,
+    "phase": "response",
+    "elapsed_s": 0.7194195427000523,
+    "path": "sync02.response.cdr"
+  }
+]

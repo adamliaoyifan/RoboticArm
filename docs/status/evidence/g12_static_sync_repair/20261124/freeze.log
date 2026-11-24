@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/freeze_bundle.py", line 165, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/freeze_bundle.py", line 34, in main
+    mapped[str(path)] = sha(path)
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/shared_assets.py", line 10, in sha
+    with Path(path).open('rb') as source:
+  File "/usr/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: '/home/adamliao/.cache/elfin-g12-static-sync/install-production/uld_occ_observer/lib/libuld_occ_observer_core.so'

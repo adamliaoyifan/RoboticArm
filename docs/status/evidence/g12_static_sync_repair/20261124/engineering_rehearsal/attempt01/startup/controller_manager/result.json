@@ -1,0 +1,25 @@
+{
+  "outcome": {
+    "ok": true,
+    "reason": "CONTROLLER_MANAGER_RESPONDED",
+    "elapsed_s": 0.8979052472859621,
+    "service": "/controller_manager/list_controllers",
+    "attempt_count": 1,
+    "response_attempt": 1,
+    "timeout_sec": 45.0,
+    "retry_interval_sec": 1.0
+  },
+  "records": [
+    {
+      "file": "request.cdr",
+      "bytes": 8,
+      "sha256": "0008fe6ea4f14fbb0803420980abe2261809f729532b65a01156ed893b856158"
+    },
+    {
+      "file": "response.cdr",
+      "bytes": 456,
+      "sha256": "2bf12df74c3c8ce7ab7ffc3cccb2d17d1bf5169d7093ce7dfa0ccd929019730f"
+    }
+  ],
+  "scope": "Read-only manager response, not active-controller or sensor qualification"
+}

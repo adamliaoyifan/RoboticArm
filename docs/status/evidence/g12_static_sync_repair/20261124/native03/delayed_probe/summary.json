@@ -1,0 +1,25 @@
+{
+  "case": "delayed_probe",
+  "passed": true,
+  "reason": null,
+  "counts": {
+    "get": 3,
+    "apply": 1,
+    "sync": 2
+  },
+  "responses": [
+    {
+      "success": false,
+      "message": "SYNC_STATIC_PROBE_NOT_READY",
+      "elapsed_s": 2.061341417953372
+    },
+    {
+      "success": true,
+      "message": "static scene synced (airport_container_real, 8000 triangles)",
+      "elapsed_s": 0.765264630317688
+    }
+  ],
+  "elapsed_s": 3.5855992725118995,
+  "within_case_budget": true,
+  "child_stopped": true
+}

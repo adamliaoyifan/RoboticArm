@@ -1,0 +1,18 @@
+[INFO] [1795512316.080208825] [scene_manager]: scene_manager ready
+[INFO] [1795512316.321186161] [scene_manager]: STATIC_SYNC {"stage": "load_config_and_mesh", "elapsed_s": 0.06169979926198721, "remaining_s": 2.938299269415438, "outcome": "loaded"}
+[INFO] [1795512316.325025608] [scene_manager]: SCENE_RPC {"method": "get", "outcome": "response", "budget_s": 2.0, "discovery_s": 3.396347165107727e-05, "reply_s": 0.003233368508517742, "elapsed_s": 0.0032673319801688194}
+[INFO] [1795512316.325197674] [scene_manager]: STATIC_SYNC {"stage": "responsive_probe", "elapsed_s": 0.0037726396694779396, "remaining_s": 2.934200331568718, "outcome": "returned"}
+[INFO] [1795512316.397228943] [scene_manager]: SCENE_RPC {"method": "apply", "outcome": "response", "budget_s": 2.9247823618352413, "discovery_s": 1.5859492123126984e-05, "reply_s": 0.0621931254863739, "elapsed_s": 0.06220898497849703}
+[INFO] [1795512316.397399607] [scene_manager]: STATIC_SYNC {"stage": "apply_owned_diff", "elapsed_s": 0.06280488427728415, "remaining_s": 2.8619770873337984, "outcome": "apply rejected"}
+Traceback (most recent call last):
+  File "/home/adamliao/.cache/elfin-g12-static-sync/install-production/luggage_planning/lib/luggage_planning/scene_manager_node.py", line 299, in <module>
+    main()
+  File "/home/adamliao/.cache/elfin-g12-static-sync/install-production/luggage_planning/lib/luggage_planning/scene_manager_node.py", line 295, in main
+    rclpy.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 130, in shutdown
+    _shutdown(context=context)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/utilities.py", line 58, in shutdown
+    return context.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/context.py", line 102, in shutdown
+    self.__context.shutdown()
+rclpy._rclpy_pybind11.RCLError: failed to shutdown: rcl_shutdown already called on the given context, at ./src/rcl/init.c:241

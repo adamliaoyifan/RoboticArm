@@ -1,0 +1,6 @@
+[INFO] [1795512332.252145500] [uld_occ_observer.uld_occ_observer]: Ready: independent observer, OctoMap 1.9.8, input_mode=service
+[INFO] [1795512332.449323178] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1795512332.577316543] [uld_occ_observer.uld_occ_observer]: Ready: independent observer, OctoMap 1.9.8, input_mode=service
+[INFO] [1795512332.834389501] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1795512332.961674102] [uld_occ_observer.uld_occ_observer]: Ready: independent observer, OctoMap 1.9.8, input_mode=service
+[INFO] [1795512333.204556206] [rclcpp]: signal_handler(SIGINT/SIGTERM)

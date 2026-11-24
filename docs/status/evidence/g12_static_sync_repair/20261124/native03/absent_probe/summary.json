@@ -1,0 +1,20 @@
+{
+  "case": "absent_probe",
+  "passed": true,
+  "reason": null,
+  "counts": {
+    "get": 1,
+    "apply": 0,
+    "sync": 1
+  },
+  "responses": [
+    {
+      "success": false,
+      "message": "SYNC_STATIC_PROBE_NOT_READY",
+      "elapsed_s": 2.06213347427547
+    }
+  ],
+  "elapsed_s": 5.648622062988579,
+  "within_case_budget": true,
+  "child_stopped": true
+}

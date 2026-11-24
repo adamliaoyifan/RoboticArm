@@ -1,0 +1,28 @@
+{
+  "identities": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/gate_controls/original3/manifest.json": "599450b8334a17169d87ded31a7b9260af53fdd2c4fd274bde7648bc3f7c1331",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/gate_controls/original3/driver/manifest.json": "1b6b845409f020bde92a318897d139c490daacba3c618cb69ef0eed887526b7c"
+  },
+  "audits": {
+    "timing_report": {
+      "exit_code": 0,
+      "result": {}
+    },
+    "failure_window": {
+      "exit_code": 0,
+      "result": {
+        "verdict": "not_evaluated",
+        "reasons": [
+          "NO_REFUSED_STAGE_REACHED"
+        ]
+      }
+    },
+    "lidar_evidence": {
+      "exit_code": 0,
+      "result": {
+        "verdict": "PASS",
+        "complete": true
+      }
+    }
+  }
+}

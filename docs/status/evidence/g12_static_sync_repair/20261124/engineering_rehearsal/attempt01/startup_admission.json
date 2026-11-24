@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "reason": "STARTUP_CONTROLLER_PROBE_VERIFIED",
+  "probe": {
+    "ok": true,
+    "reason": "CONTROLLER_MANAGER_RESPONDED",
+    "elapsed_s": 0.8979052472859621,
+    "service": "/controller_manager/list_controllers",
+    "attempt_count": 1,
+    "response_attempt": 1,
+    "timeout_sec": 45.0,
+    "retry_interval_sec": 1.0
+  },
+  "request_files": [
+    "request.cdr"
+  ],
+  "response_file": "response.cdr",
+  "elapsed_s": 0.014187215827405453
+}

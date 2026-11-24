@@ -1,0 +1,33 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795512388.412287924] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1795512388.413266719] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/engineering_rehearsal/attempt01/sensor_window/sensor_window_0.db3' for READ_WRITE.
+[INFO] [1795512388.413880763] [rosbag2_recorder]: Listening for topics...
+[INFO] [1795512388.413913385] [rosbag2_recorder]: Recording...
+[INFO] [1795512388.419469815] [rosbag2_recorder]: Event publisher thread: Starting
+[INFO] [1795512388.419484893] [rosbag2_recorder]: use_sim_time set, waiting for /clock before starting recording...
+[INFO] [1795512392.167111791] [rosbag2_recorder]: Sim time /clock found, starting recording.
+[INFO] [1795512392.169767664] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/optical_points_unmasked'
+[INFO] [1795512392.170264415] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/lidar_points_unmasked'
+[INFO] [1795512392.171298345] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[INFO] [1795512392.171947084] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/self_mask_status'
+[INFO] [1795512392.172965344] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/lidar_status'
+[INFO] [1795512392.173807460] [rosbag2_recorder]: Subscribed to topic '/luggage/preprocessed/camera/color/image'
+[INFO] [1795512392.176354667] [rosbag2_recorder]: Subscribed to topic '/luggage/suction_top_domain_v2'
+[INFO] [1795512392.176926821] [rosbag2_recorder]: Subscribed to topic '/uld_occ_observer/validity'
+[INFO] [1795512392.177471473] [rosbag2_recorder]: Subscribed to topic '/luggage/preprocessed/camera/depth/image'
+[INFO] [1795512392.178070278] [rosbag2_recorder]: Subscribed to topic '/luggage/preprocessed/camera/depth/camera_info'
+[INFO] [1795512392.178520351] [rosbag2_recorder]: Subscribed to topic '/livox/lidar'
+[INFO] [1795512392.179368188] [rosbag2_recorder]: Subscribed to topic '/uld_occ_observer/receipts'
+[INFO] [1795512392.179804785] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/status'
+[INFO] [1795512392.180237295] [rosbag2_recorder]: Subscribed to topic '/clock'
+[INFO] [1795512392.180641771] [rosbag2_recorder]: Subscribed to topic '/tf'
+[INFO] [1795512392.181060014] [rosbag2_recorder]: Subscribed to topic '/camera/color/image_raw'
+[INFO] [1795512392.181518653] [rosbag2_recorder]: Subscribed to topic '/camera/depth/camera_info'
+[INFO] [1795512392.181999124] [rosbag2_recorder]: Subscribed to topic '/camera/depth/image_raw'
+[INFO] [1795512392.182402628] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/lidar_points'
+[INFO] [1795512392.182837903] [rosbag2_recorder]: Subscribed to topic '/luggage/observation/optical_points'
+[INFO] [1795512392.286142797] [rosbag2_recorder]: Subscribed to topic '/joint_states'
+[INFO] [1795512397.510876050] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795512397.616072548] [rosbag2_storage]: Opened database '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/engineering_rehearsal/attempt01/sensor_window/sensor_window_1.db3' for READ_WRITE.
+[INFO] [1795512397.693951257] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1795512397.695224249] [rosbag2_recorder]: Event publisher thread: Exiting
+[INFO] [1795512397.695397207] [rosbag2_recorder]: Recording stopped

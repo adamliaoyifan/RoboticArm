@@ -1,0 +1,44 @@
+........................................FF...........                    [100%]
+=================================== FAILURES ===================================
+_______ test_slow_successful_read_after_deadline_cannot_authorize_motion _______
+
+    def test_slow_successful_read_after_deadline_cannot_authorize_motion():
+        from luggage_gazebo.operation_readiness import wait_static_scene
+        now=[0.]
+        def read():
+            now[0]=1.1
+            return scene([('uld',True)])
+>       with pytest.raises(TimeoutError,match='STATIC_WORLD_GEOMETRY_NOT_READY'):
+E       Failed: DID NOT RAISE <class 'TimeoutError'>
+
+../../work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_readiness.py:53: Failed
+__________ test_read_timeout_can_recover_without_new_readiness_budget __________
+
+    def test_read_timeout_can_recover_without_new_readiness_budget():
+        from luggage_gazebo.operation_readiness import wait_static_scene
+        now=[0.];calls=[]
+        def read():
+            calls.append(now[0])
+            if len(calls)==1:
+                raise TimeoutError('startup read unavailable')
+            return scene([('uld',True)])
+>       assert wait_static_scene(read,{'uld'},deadline=1.,clock=lambda:now[0],
+            pause=lambda dt:now.__setitem__(0,now[0]+dt)).scene.world.collision_objects
+
+../../work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_readiness.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+install-production/luggage_gazebo/local/lib/python3.10/dist-packages/luggage_gazebo/operation_readiness.py:11: in wait_static_scene
+    response=read()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def read():
+        calls.append(now[0])
+        if len(calls)==1:
+>           raise TimeoutError('startup read unavailable')
+E           TimeoutError: startup read unavailable
+
+../../work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_readiness.py:63: TimeoutError
+=========================== short test summary info ============================
+FAILED ../../work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_readiness.py::test_slow_successful_read_after_deadline_cannot_authorize_motion
+FAILED ../../work/elfin_humble_ws/src/luggage_gazebo/test/test_operation_readiness.py::test_read_timeout_can_recover_without_new_readiness_budget
+2 failed, 51 passed in 0.43s

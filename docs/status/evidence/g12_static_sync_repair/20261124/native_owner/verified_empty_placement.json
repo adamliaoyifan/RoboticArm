@@ -1,0 +1,430 @@
+{
+  "before": {
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.15,
+      0.15,
+      0.58
+    ],
+    "nominal_dimensions_wdh": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.1,
+    "grid_origin_xy_container": [
+      -0.5,
+      -0.5
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": -1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.010000000000000002,
+    "supported_area_m2": 0.00999999999999986,
+    "support_ratio": 0.9999999999999858,
+    "penetration_columns": 0,
+    "unknown_columns": 1,
+    "volume_checked": true,
+    "accepted": false,
+    "reason": "volume_unknown",
+    "admission_inputs": {
+      "attachment": {
+        "measured_dimensions_wdh": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "t_tool_box_translation": [
+          0.0,
+          0.0,
+          0.05
+        ],
+        "t_tool_box_quaternion_xyzw": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "conservative": {
+          "dimensions_wdh": [
+            0.100000000002,
+            0.100000000002,
+            0.10000000000100001
+          ],
+          "t_tcp_box_translation": [
+            0.0,
+            0.0,
+            0.050000000000500006
+          ],
+          "t_tcp_box_quaternion_xyzw": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "limits": {
+            "yaw_half_range_deg": 0.0,
+            "size_growth_fraction_wdh": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position_half_range_tool_xy_m": [
+              0.0,
+              0.0
+            ],
+            "away_from_contact_position_error_m": 0.0
+          },
+          "nominal_digest": "76dd8cb3f3590e42c7473f694b6b1304757d1db1b80d81ea9dcf205d617e2479"
+        },
+        "digest": "0940c23c774cea93dabaef2542a3438a8960e9872aed983f9a0a83c4b072122d"
+      },
+      "grasp_transform_sha256": "8ce7c40dbbc48030472da405f330bed15ef8284fc4ec2e3fe11d7e7398cae1ec",
+      "box_from_conservative_translation": [
+        0.0,
+        0.0,
+        -5.000028169277471e-13
+      ],
+      "box_from_conservative_rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "settled_box_pose_container": {
+        "translation": [
+          0.15,
+          0.15,
+          0.58
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "release_box_pose_container": {
+        "translation": [
+          0.15,
+          0.15,
+          0.63
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "release_conservative_center_container": [
+        0.15,
+        0.15,
+        0.6299999999995
+      ],
+      "release_conservative_rotation_container": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "snapshot_sha256": "c0e1d56056eaffaf67553c2e5bf7a18b758489fe27078d0cf1c416543f6d0980",
+      "surface_identity": "b820e5f811bd689fcb1988bd037b4ee30c14d8c1179d75f74b1de0dc975b914a",
+      "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+      "map_revision": 1,
+      "release_gap_m": 0.05,
+      "obstacle_margin_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "solver_params": {
+        "clearance_margin": 0.03,
+        "same_layer_clearance_m": null,
+        "support_tol": 0.05,
+        "min_support_ratio": 0.6,
+        "stride_cells": 1,
+        "w_support": 0.5,
+        "w_clearance": 0.3,
+        "w_compactness": 0.2,
+        "w_confidence": 0.15,
+        "top_n": 8,
+        "keep_rejected": 6,
+        "hull_margin": 0.1,
+        "occ_overlap_tolerance": null,
+        "max_support_tilt_ratio": 0.05,
+        "payload_symmetry": "none"
+      }
+    },
+    "replay_sha256": "382ceb8c3ce15e4fbf444ae07252304f7e736707d6a3113ccdbadc8456d9ed9d"
+  },
+  "after": {
+    "schema": "selected_pose_admission_v2",
+    "center_container": [
+      0.15,
+      0.15,
+      0.58
+    ],
+    "nominal_dimensions_wdh": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "heading_container_rad": 0.0,
+    "resolution_m": 0.1,
+    "grid_origin_xy_container": [
+      -0.5,
+      -0.5
+    ],
+    "grid_origin_source": "declared",
+    "min_support_ratio": 0.6,
+    "bottom_z_floor_relative_container_m": -1.1102230246251565e-16,
+    "support_model": "native_horizontal_contact_v1",
+    "contact_height_numeric_epsilon_m": 1e-09,
+    "physical_flatness": "not_established_by_native_grid",
+    "centre_in_support_polygon": true,
+    "centre_support_method": "greater_than_half_footprint_area",
+    "footprint_area_m2": 0.010000000000000002,
+    "supported_area_m2": 0.00999999999999986,
+    "support_ratio": 0.9999999999999858,
+    "penetration_columns": 0,
+    "unknown_columns": 0,
+    "volume_checked": true,
+    "geometry_digest": "0940c23c774cea93dabaef2542a3438a8960e9872aed983f9a0a83c4b072122d",
+    "release_conservative_center_container": [
+      0.15,
+      0.15,
+      0.6299999999995
+    ],
+    "conservative_dimensions_wdh": [
+      0.100000000002,
+      0.100000000002,
+      0.10000000000100001
+    ],
+    "release_gap_m": 0.05,
+    "accepted": true,
+    "reason": null,
+    "admission_inputs": {
+      "attachment": {
+        "measured_dimensions_wdh": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "t_tool_box_translation": [
+          0.0,
+          0.0,
+          0.05
+        ],
+        "t_tool_box_quaternion_xyzw": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "conservative": {
+          "dimensions_wdh": [
+            0.100000000002,
+            0.100000000002,
+            0.10000000000100001
+          ],
+          "t_tcp_box_translation": [
+            0.0,
+            0.0,
+            0.050000000000500006
+          ],
+          "t_tcp_box_quaternion_xyzw": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "limits": {
+            "yaw_half_range_deg": 0.0,
+            "size_growth_fraction_wdh": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "position_half_range_tool_xy_m": [
+              0.0,
+              0.0
+            ],
+            "away_from_contact_position_error_m": 0.0
+          },
+          "nominal_digest": "76dd8cb3f3590e42c7473f694b6b1304757d1db1b80d81ea9dcf205d617e2479"
+        },
+        "digest": "0940c23c774cea93dabaef2542a3438a8960e9872aed983f9a0a83c4b072122d"
+      },
+      "grasp_transform_sha256": "8ce7c40dbbc48030472da405f330bed15ef8284fc4ec2e3fe11d7e7398cae1ec",
+      "box_from_conservative_translation": [
+        0.0,
+        0.0,
+        -5.000028169277471e-13
+      ],
+      "box_from_conservative_rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "settled_box_pose_container": {
+        "translation": [
+          0.15,
+          0.15,
+          0.58
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "release_box_pose_container": {
+        "translation": [
+          0.15,
+          0.15,
+          0.63
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "release_conservative_center_container": [
+        0.15,
+        0.15,
+        0.6299999999995
+      ],
+      "release_conservative_rotation_container": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "snapshot_sha256": "8032fc108c45e2c4befc0e10ddcd654ace5d62cb3d375308c7945319568eb9f5",
+      "surface_identity": "b1aa30f5bc0299dc00d7e6b421eeb38c3d54059002c5cd31b49b1777d5cde212",
+      "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+      "map_revision": 2,
+      "release_gap_m": 0.05,
+      "obstacle_margin_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "solver_params": {
+        "clearance_margin": 0.03,
+        "same_layer_clearance_m": null,
+        "support_tol": 0.05,
+        "min_support_ratio": 0.6,
+        "stride_cells": 1,
+        "w_support": 0.5,
+        "w_clearance": 0.3,
+        "w_compactness": 0.2,
+        "w_confidence": 0.15,
+        "top_n": 8,
+        "keep_rejected": 6,
+        "hull_margin": 0.1,
+        "occ_overlap_tolerance": null,
+        "max_support_tilt_ratio": 0.05,
+        "payload_symmetry": "none"
+      }
+    },
+    "replay_sha256": "f4d73854317222e8d7bdc2710f571c273218e2342d07615d33ace9ee8381dbdb"
+  },
+  "before_source": {
+    "scene_revision": "fixture-scene",
+    "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+    "epoch": "1",
+    "map_revision": 1,
+    "observed_revision": 1,
+    "last_integrated_stamp_ns": 1795512332287969612,
+    "config_digest": "e2fe4c2986e5d387ba5816cdc3098b1b1c69979d59f79fff52447a3340e37dbc",
+    "clock_domain": "ros",
+    "validity_generation": 2,
+    "content_sha256": "4cc30e51d96255e4dd0cc0d2fe5510f1fd6b195d8d2992a894e533d8dd28047d",
+    "initialization_id": "",
+    "declared_by": "",
+    "initialization_stamp_ns": 0,
+    "producer": "observer",
+    "verified_empty_sha256": ""
+  },
+  "after_source": {
+    "scene_revision": "fixture-scene",
+    "geometry_hash": "4d27c7fa4cdeef6dc33d55337e878eee2f6ea631919401d69bd7464c95748581",
+    "epoch": "1",
+    "map_revision": 2,
+    "observed_revision": 1,
+    "last_integrated_stamp_ns": 1795512332287969612,
+    "config_digest": "e2fe4c2986e5d387ba5816cdc3098b1b1c69979d59f79fff52447a3340e37dbc",
+    "clock_domain": "ros",
+    "validity_generation": 2,
+    "content_sha256": "36fcf72a07e0b14f4a2559e569fe56735e6e72e69c518d9ee89ab2a1c7fd6ae2",
+    "initialization_id": "",
+    "declared_by": "",
+    "initialization_stamp_ns": 0,
+    "producer": "observer",
+    "verified_empty_sha256": "e6be35e1dff10154b2eedcdf85d8a1ae54ebacb549e7cb45a2c99368375ee423"
+  },
+  "centre_cell": {
+    "index": 66,
+    "before_state": 0,
+    "after_state": 1,
+    "evidence_source": 4
+  },
+  "sensor_observed_revision_before": 1,
+  "sensor_observed_revision_after": 1
+}

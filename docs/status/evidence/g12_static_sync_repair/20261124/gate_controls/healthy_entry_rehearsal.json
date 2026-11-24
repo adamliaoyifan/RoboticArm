@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/case_gate.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/gate_controls/bundle.json",
+    "--check-only",
+    "--live",
+    "--case",
+    "coverage1"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"passed\": true, \"live_checked\": true}\n",
+  "stderr": ""
+}
