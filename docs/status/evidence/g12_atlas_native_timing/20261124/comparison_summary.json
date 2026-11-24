@@ -1,0 +1,307 @@
+{
+  "schema": "g12-carry-qualified-comparison-v1",
+  "comparison_execution": "complete",
+  "method": "qualified_for_warm_same_scene_finite_comparison",
+  "current_product_revision": "9281eb37c0e8f174335b98dd421f5f85bd30dbeb",
+  "native_ik_total_including_prior": 965,
+  "connections": 0,
+  "elapsed_s_including_prior": 98.87719523625807,
+  "retained_native_artifact_bytes": 216985292,
+  "cold_measurement": {
+    "name": "cold_first_request_measurement",
+    "measurement_only": true,
+    "complete": false,
+    "success": false,
+    "reason": "DEADLINE_OR_CHECK_CAP",
+    "elapsed_wall_s": 0.3399451496079564,
+    "elapsed_native_s": 0.327843243,
+    "diagnostics": {
+      "last_contact": "",
+      "terminal_stage": "final_validation",
+      "timings_s": {
+        "initialization": 0.000947354,
+        "scene_decode": 0.001208859,
+        "scene_build": 0.323209148,
+        "seed_prepare": 1.6462e-05,
+        "ik": 1.30000000043e-07,
+        "final_validation": 5.51000000015e-07
+      }
+    }
+  },
+  "warm_positive_and_negative_controls": [
+    {
+      "name": "warm_same_scene_fk_seed_positive",
+      "passed": true,
+      "complete": true,
+      "success": true,
+      "reason": "EXACT_TARGET_CHECKED",
+      "diagnostics": {
+        "last_contact": "",
+        "terminal_stage": "final_validation",
+        "timings_s": {
+          "initialization": 0.000651233,
+          "scene_decode": 0.001139167,
+          "scene_build": 0.026770074,
+          "seed_prepare": 9.999e-06,
+          "ik": 0.001181126,
+          "final_validation": 0.000875448
+        }
+      },
+      "elapsed_wall_s": 0.03476658649742603,
+      "elapsed_native_s": 0.033135999
+    },
+    {
+      "name": "limit_negative",
+      "passed": true,
+      "complete": false,
+      "success": false,
+      "reason": "INVALID_QUERY: seed outside joint bounds",
+      "diagnostics": {
+        "last_contact": "",
+        "terminal_stage": "seed_prepare",
+        "timings_s": {
+          "initialization": 0.00064961,
+          "scene_decode": 0.00111965,
+          "scene_build": 0.026416725,
+          "seed_prepare": 0,
+          "ik": 0,
+          "final_validation": 0
+        }
+      },
+      "elapsed_wall_s": 0.03206582274287939,
+      "elapsed_native_s": 0.03049119
+    },
+    {
+      "name": "collision_negative",
+      "passed": true,
+      "complete": true,
+      "success": false,
+      "reason": "NO_VALID_IK",
+      "diagnostics": {
+        "last_contact": "g12-control-solid-obstacle / suction_panel",
+        "terminal_stage": "final_validation",
+        "timings_s": {
+          "initialization": 0.000649681,
+          "scene_decode": 0.001258343,
+          "scene_build": 0.026244739,
+          "seed_prepare": 1.2524e-05,
+          "ik": 0.050397317,
+          "final_validation": 9.72000000002e-07
+        }
+      },
+      "elapsed_wall_s": 0.09377276711165905,
+      "elapsed_native_s": 0.081846101
+    }
+  ],
+  "modes": [
+    {
+      "mode": "online",
+      "branches": 8,
+      "native_ik_calls": 384,
+      "complete": 384,
+      "success": 0,
+      "reasons": {
+        "NO_VALID_IK": 384
+      },
+      "queries_with_recorded_collision": 384,
+      "native_elapsed_s": {
+        "min": 0.079264082,
+        "max": 0.086273888
+      },
+      "top_last_contact_counts": [
+        [
+          "pickup_box / placement-prior-occ-voxel-2847",
+          78
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-2846",
+          31
+        ],
+        [
+          "elfin_link2 / pickup_box",
+          15
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-555",
+          13
+        ],
+        [
+          "elfin_link1 / pickup_box",
+          10
+        ],
+        [
+          "elfin_link2 / placement-prior-occ-voxel-3063",
+          9
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3126",
+          8
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-2550",
+          8
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-552",
+          8
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-530",
+          8
+        ]
+      ],
+      "payload_clear_target_calls": 160,
+      "payload_clear_last_contacts": [
+        [
+          "elfin_link2 / pickup_box",
+          15
+        ],
+        [
+          "elfin_link1 / pickup_box",
+          10
+        ],
+        [
+          "elfin_base / pickup_box",
+          7
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3503",
+          6
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3483",
+          6
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3768",
+          6
+        ],
+        [
+          "elfin_link4 / placement-prior-occ-voxel-3548",
+          6
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3454",
+          6
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3523",
+          6
+        ],
+        [
+          "elfin_link4 / placement-prior-occ-voxel-3503",
+          5
+        ]
+      ]
+    },
+    {
+      "mode": "atlas",
+      "branches": 8,
+      "native_ik_calls": 576,
+      "complete": 576,
+      "success": 0,
+      "reasons": {
+        "NO_VALID_IK": 576
+      },
+      "queries_with_recorded_collision": 576,
+      "native_elapsed_s": {
+        "min": 0.078979124,
+        "max": 0.087836258
+      },
+      "top_last_contact_counts": [
+        [
+          "pickup_box / placement-prior-occ-voxel-2847",
+          121
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-2846",
+          40
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-555",
+          21
+        ],
+        [
+          "elfin_link1 / pickup_box",
+          20
+        ],
+        [
+          "elfin_link2 / pickup_box",
+          19
+        ],
+        [
+          "elfin_link5 / placement-prior-occ-voxel-3443",
+          17
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3626",
+          12
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-2550",
+          12
+        ],
+        [
+          "pickup_box / placement-prior-occ-voxel-552",
+          12
+        ],
+        [
+          "elfin_link5 / placement-prior-occ-voxel-3643",
+          12
+        ]
+      ],
+      "payload_clear_target_calls": 240,
+      "payload_clear_last_contacts": [
+        [
+          "elfin_link1 / pickup_box",
+          20
+        ],
+        [
+          "elfin_link2 / pickup_box",
+          19
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3626",
+          12
+        ],
+        [
+          "elfin_link5 / placement-prior-occ-voxel-3643",
+          12
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3768",
+          11
+        ],
+        [
+          "elfin_link4 / placement-prior-occ-voxel-3600",
+          9
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3454",
+          9
+        ],
+        [
+          "elfin_base / pickup_box",
+          9
+        ],
+        [
+          "elfin_link4 / placement-prior-occ-voxel-3503",
+          7
+        ],
+        [
+          "elfin_link3 / placement-prior-occ-voxel-3670",
+          7
+        ]
+      ]
+    }
+  ],
+  "target_payload_box_audit": {
+    "planes": 192,
+    "payload_collision_witnesses": 112,
+    "payload_clear_for_box_subset_only": 80
+  },
+  "decision": "Atlas identity/activation repair is real, but these fixed carry targets have no checked legal state in either arm. Do not spend a new scored case to retest this same fact. Review collision-aware aperture target selection before live; no inference of global infeasibility or ULD full.",
+  "O4": "completed_finite_negative_result",
+  "O5": "closed_pending_carry_target_repair",
+  "product": "not_evaluated_in_this_engineering_generation"
+}

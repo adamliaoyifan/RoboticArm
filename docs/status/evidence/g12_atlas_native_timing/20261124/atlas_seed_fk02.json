@@ -1,0 +1,2895 @@
+{
+  "scope": "Exact current raw model FK; offered seed versus exact archived target. A proposal can differ; these deltas do not prove infeasibility or collision.",
+  "rows": [
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:2:plane",
+      "position_error_m": 0.1080137909161147,
+      "orientation_error_rad": 0.04423855090781044,
+      "seed_tool_position_container": [
+        -0.670001460616383,
+        -0.31000181838145835,
+        1.475000005916654
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:3:2:plane",
+      "position_error_m": 0.0948037237689822,
+      "orientation_error_rad": 0.04423855091603967,
+      "seed_tool_position_container": [
+        -0.6700014548155608,
+        -0.31000182550334876,
+        1.0250000000004746
+      ],
+      "query_target_world": [
+        -0.7550020356686453,
+        0.8770997931829796,
+        0.9772500225157751
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:2:plane",
+      "position_error_m": 0.08555362039226927,
+      "orientation_error_rad": 0.04423855091602884,
+      "seed_tool_position_container": [
+        -0.6700007508934375,
+        -0.1600018255045058,
+        1.1750000000005116
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596726,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:2:plane",
+      "position_error_m": 0.0996933908852808,
+      "orientation_error_rad": 0.04423855091476239,
+      "seed_tool_position_container": [
+        -0.6700014552356447,
+        -0.3100018250823309,
+        1.1750000003862864
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:3:2:plane",
+      "position_error_m": 0.09989075568838188,
+      "orientation_error_rad": 0.04423855091606746,
+      "seed_tool_position_container": [
+        -0.6700028626792418,
+        -0.6100018254705789,
+        1.1750000000732945
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:2:plane",
+      "position_error_m": 0.09511902131061448,
+      "orientation_error_rad": 0.04423855091845473,
+      "seed_tool_position_container": [
+        -0.6700007530445203,
+        -0.16000182384786144,
+        1.4750000019254417
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596726,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.11106015660282278,
+      "orientation_error_rad": 0.044238550915336315,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:0:2:plane",
+      "position_error_m": 0.0948037237689649,
+      "orientation_error_rad": 0.04423855091602995,
+      "seed_tool_position_container": [
+        -0.6700014548155927,
+        -0.3100018255033258,
+        1.0250000000005062
+      ],
+      "query_target_world": [
+        -0.7550020356686453,
+        0.8770997931829796,
+        0.9772500225157751
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10298617410196889,
+      "orientation_error_rad": 0.0442385509162315,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.08363169280704946,
+      "orientation_error_rad": 0.04423855091593565,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:0:2:plane",
+      "position_error_m": 0.07956064047181681,
+      "orientation_error_rad": 0.0442385509160448,
+      "seed_tool_position_container": [
+        -0.6700000469691136,
+        -0.01000182550705253,
+        1.175000000000026
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:6:0:0:plane",
+      "position_error_m": 0.0933941450434299,
+      "orientation_error_rad": 0.04423855091111015,
+      "seed_tool_position_container": [
+        -0.6700021587526417,
+        -0.4600018254232091,
+        1.4750000001129786
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.08922480389304333,
+      "orientation_error_rad": 0.044238550915079417,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:1:0:plane",
+      "position_error_m": 0.09480372368311048,
+      "orientation_error_rad": 0.044238550915223315,
+      "seed_tool_position_container": [
+        -0.6700014548152148,
+        -0.31000182539444154,
+        1.0249999999044943
+      ],
+      "query_target_world": [
+        -0.7550020356686453,
+        0.8770997931829796,
+        0.9772500225157751
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.08343932309075924,
+      "orientation_error_rad": 0.044238550916077854,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.07894845969648558,
+      "orientation_error_rad": 0.04423855091714596,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:1:0:plane",
+      "position_error_m": 0.08403197422613808,
+      "orientation_error_rad": 0.04423855091797726,
+      "seed_tool_position_container": [
+        -0.6700000473849448,
+        -0.010001825185346536,
+        1.1749999996577423
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.09322192307338091,
+      "orientation_error_rad": 0.044238550911869845,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:2:0:plane",
+      "position_error_m": 0.08943085811205966,
+      "orientation_error_rad": 0.04423855091137707,
+      "seed_tool_position_container": [
+        -0.6700014548532752,
+        -0.31000182537891263,
+        1.4750000002235022
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:2:0:plane",
+      "position_error_m": 0.0948037236834513,
+      "orientation_error_rad": 0.0442385509144892,
+      "seed_tool_position_container": [
+        -0.670001454819737,
+        -0.3100018253954907,
+        1.0249999999115509
+      ],
+      "query_target_world": [
+        -0.7550020356686453,
+        0.8770997931829796,
+        0.9772500225157751
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:2:0:plane",
+      "position_error_m": 0.07918126093241883,
+      "orientation_error_rad": 0.04423855091633363,
+      "seed_tool_position_container": [
+        -0.6700014548112849,
+        -0.3100018254170521,
+        1.174999999902998
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10062228105826976,
+      "orientation_error_rad": 0.04423855091636697,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.09350393345326263,
+      "orientation_error_rad": 0.04423855091612671,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.10887171255260185,
+      "orientation_error_rad": 0.04423855091250656,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:0:plane",
+      "position_error_m": 0.10801378842178556,
+      "orientation_error_rad": 0.04423855091082618,
+      "seed_tool_position_container": [
+        -0.6700014548542472,
+        -0.31000182538185816,
+        1.4750000002185784
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:3:0:plane",
+      "position_error_m": 0.09480445098645315,
+      "orientation_error_rad": 0.04423855091495563,
+      "seed_tool_position_container": [
+        -0.6700014548214223,
+        -0.3100018253982376,
+        1.0249999999152566
+      ],
+      "query_target_world": [
+        -0.7550020356622509,
+        0.8770989227575305,
+        0.9772491783919997
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:0:plane",
+      "position_error_m": 0.08555362033666199,
+      "orientation_error_rad": 0.04423855091684721,
+      "seed_tool_position_container": [
+        -0.670000750988652,
+        -0.16000182524421025,
+        1.174999999748915
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596726,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:0:plane",
+      "position_error_m": 0.0996933908793995,
+      "orientation_error_rad": 0.04423855091605215,
+      "seed_tool_position_container": [
+        -0.6700014548116128,
+        -0.31000182541977295,
+        1.1749999999056495
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:3:0:plane",
+      "position_error_m": 0.09989075569750605,
+      "orientation_error_rad": 0.044238550916050265,
+      "seed_tool_position_container": [
+        -0.670002862661493,
+        -0.6100018254950622,
+        1.1749999999954461
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:0:plane",
+      "position_error_m": 0.09511902166391871,
+      "orientation_error_rad": 0.04423855091230699,
+      "seed_tool_position_container": [
+        -0.6700007509587292,
+        -0.16000182532764884,
+        1.475000000393533
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596726,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.11106015660282278,
+      "orientation_error_rad": 0.044238550915336315,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:0:2:plane",
+      "position_error_m": 0.09480445107048104,
+      "orientation_error_rad": 0.04423855091602995,
+      "seed_tool_position_container": [
+        -0.6700014548155927,
+        -0.3100018255033258,
+        1.0250000000005062
+      ],
+      "query_target_world": [
+        -0.7550020356622509,
+        0.8770989227575305,
+        0.9772491783919997
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10298617410196889,
+      "orientation_error_rad": 0.0442385509162315,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.08363169280704946,
+      "orientation_error_rad": 0.04423855091593565,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:0:2:plane",
+      "position_error_m": 0.07956064047181681,
+      "orientation_error_rad": 0.0442385509160448,
+      "seed_tool_position_container": [
+        -0.6700000469691136,
+        -0.01000182550705253,
+        1.175000000000026
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:6:0:0:plane",
+      "position_error_m": 0.0933941450434299,
+      "orientation_error_rad": 0.04423855091111015,
+      "seed_tool_position_container": [
+        -0.6700021587526417,
+        -0.4600018254232091,
+        1.4750000001129786
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.08922480389304333,
+      "orientation_error_rad": 0.044238550915079417,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:1:0:plane",
+      "position_error_m": 0.09480445098462541,
+      "orientation_error_rad": 0.044238550915223315,
+      "seed_tool_position_container": [
+        -0.6700014548152148,
+        -0.31000182539444154,
+        1.0249999999044943
+      ],
+      "query_target_world": [
+        -0.7550020356622509,
+        0.8770989227575305,
+        0.9772491783919997
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.08343932309075924,
+      "orientation_error_rad": 0.044238550916077854,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.07894845969648558,
+      "orientation_error_rad": 0.04423855091714596,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:1:0:plane",
+      "position_error_m": 0.08403197422613808,
+      "orientation_error_rad": 0.04423855091797726,
+      "seed_tool_position_container": [
+        -0.6700000473849448,
+        -0.010001825185346536,
+        1.1749999996577423
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.09322192307338091,
+      "orientation_error_rad": 0.044238550911869845,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:2:0:plane",
+      "position_error_m": 0.08943085811205966,
+      "orientation_error_rad": 0.04423855091137707,
+      "seed_tool_position_container": [
+        -0.6700014548532752,
+        -0.31000182537891263,
+        1.4750000002235022
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:2:0:plane",
+      "position_error_m": 0.0948044509849663,
+      "orientation_error_rad": 0.0442385509144892,
+      "seed_tool_position_container": [
+        -0.670001454819737,
+        -0.3100018253954907,
+        1.0249999999115509
+      ],
+      "query_target_world": [
+        -0.7550020356622509,
+        0.8770989227575305,
+        0.9772491783919997
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:2:0:plane",
+      "position_error_m": 0.07918126093241883,
+      "orientation_error_rad": 0.04423855091633363,
+      "seed_tool_position_container": [
+        -0.6700014548112849,
+        -0.3100018254170521,
+        1.174999999902998
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10062228105826976,
+      "orientation_error_rad": 0.04423855091636697,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.09350393345326263,
+      "orientation_error_rad": 0.04423855091612671,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.10887171255260185,
+      "orientation_error_rad": 0.04423855091250656,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:2:0:plane",
+      "position_error_m": 0.08943085811205966,
+      "orientation_error_rad": 0.04423855091137744,
+      "seed_tool_position_container": [
+        -0.6700014548532752,
+        -0.31000182537891263,
+        1.4750000002235022
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:2:0:plane",
+      "position_error_m": 0.0963241246818858,
+      "orientation_error_rad": 0.04423855091336138,
+      "seed_tool_position_container": [
+        -0.6700007507128295,
+        -0.16000182497931015,
+        1.024999999356537
+      ],
+      "query_target_world": [
+        -0.7550009032088763,
+        0.7229483454404055,
+        0.977249778064339
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10062228105826969,
+      "orientation_error_rad": 0.04423855091636734,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:2:0:plane",
+      "position_error_m": 0.07918126093241883,
+      "orientation_error_rad": 0.044238550916333996,
+      "seed_tool_position_container": [
+        -0.6700014548112849,
+        -0.3100018254170521,
+        1.174999999902998
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.09350393345326263,
+      "orientation_error_rad": 0.04423855091612708,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.10887171255260178,
+      "orientation_error_rad": 0.044238550912506926,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:0:plane",
+      "position_error_m": 0.10801378842178556,
+      "orientation_error_rad": 0.0442385509108264,
+      "seed_tool_position_container": [
+        -0.6700014548542472,
+        -0.31000182538185816,
+        1.4750000002185784
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:3:2:plane",
+      "position_error_m": 0.0963241250637066,
+      "orientation_error_rad": 0.044238550916039183,
+      "seed_tool_position_container": [
+        -0.670000750892065,
+        -0.16000182550537423,
+        1.0250000000000044
+      ],
+      "query_target_world": [
+        -0.7550009032088763,
+        0.7229483454404055,
+        0.977249778064339
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:2:plane",
+      "position_error_m": 0.08555362039226923,
+      "orientation_error_rad": 0.04423855091602906,
+      "seed_tool_position_container": [
+        -0.6700007508934375,
+        -0.1600018255045058,
+        1.1750000000005116
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:2:plane",
+      "position_error_m": 0.0996933908852808,
+      "orientation_error_rad": 0.044238550914762614,
+      "seed_tool_position_container": [
+        -0.6700014552356447,
+        -0.3100018250823309,
+        1.1750000003862864
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:0:plane",
+      "position_error_m": 0.09511902166391867,
+      "orientation_error_rad": 0.04423855091230721,
+      "seed_tool_position_container": [
+        -0.6700007509587292,
+        -0.16000182532764884,
+        1.475000000393533
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:3:0:plane",
+      "position_error_m": 0.09989075569750605,
+      "orientation_error_rad": 0.044238550916050265,
+      "seed_tool_position_container": [
+        -0.670002862661493,
+        -0.6100018254950622,
+        1.1749999999954461
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.11106015660282278,
+      "orientation_error_rad": 0.04423855091533655,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:0:2:plane",
+      "position_error_m": 0.09632412506370489,
+      "orientation_error_rad": 0.04423855091603822,
+      "seed_tool_position_container": [
+        -0.6700007508920668,
+        -0.16000182550537478,
+        1.0250000000000032
+      ],
+      "query_target_world": [
+        -0.7550009032088763,
+        0.7229483454404055,
+        0.977249778064339
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:0:2:plane",
+      "position_error_m": 0.07956064047181681,
+      "orientation_error_rad": 0.04423855091604503,
+      "seed_tool_position_container": [
+        -0.6700000469691136,
+        -0.01000182550705253,
+        1.175000000000026
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10298617410196889,
+      "orientation_error_rad": 0.04423855091623175,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.08363169280704946,
+      "orientation_error_rad": 0.04423855091593589,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:0:0:plane",
+      "position_error_m": 0.08976693060057582,
+      "orientation_error_rad": 0.04423855091695994,
+      "seed_tool_position_container": [
+        -0.6700000470825586,
+        -0.010001825305590462,
+        1.4750000005173407
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.08922480389304333,
+      "orientation_error_rad": 0.0442385509150794,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:1:0:plane",
+      "position_error_m": 0.09632412466928557,
+      "orientation_error_rad": 0.044238550913832296,
+      "seed_tool_position_container": [
+        -0.6700007507053307,
+        -0.160001824961304,
+        1.024999999333316
+      ],
+      "query_target_world": [
+        -0.7550009032088763,
+        0.7229483454404055,
+        0.977249778064339
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.07894845969648556,
+      "orientation_error_rad": 0.04423855091714618,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:1:0:plane",
+      "position_error_m": 0.08403197422613808,
+      "orientation_error_rad": 0.04423855091797725,
+      "seed_tool_position_container": [
+        -0.6700000473849448,
+        -0.010001825185346536,
+        1.1749999996577423
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.08343932309075928,
+      "orientation_error_rad": 0.04423855091607807,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772332,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:1:0:plane",
+      "position_error_m": 0.09375275512408049,
+      "orientation_error_rad": 0.04423855091810165,
+      "seed_tool_position_container": [
+        -0.6700000470798329,
+        -0.010001825296867994,
+        1.4750000005355386
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:2:0:plane",
+      "position_error_m": 0.08943085811205966,
+      "orientation_error_rad": 0.04423855091137744,
+      "seed_tool_position_container": [
+        -0.6700014548532752,
+        -0.31000182537891263,
+        1.4750000002235022
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:2:0:plane",
+      "position_error_m": 0.09632411616468962,
+      "orientation_error_rad": 0.04423855091336138,
+      "seed_tool_position_container": [
+        -0.6700007507128295,
+        -0.16000182497931015,
+        1.024999999356537
+      ],
+      "query_target_world": [
+        -0.7550009032088847,
+        0.7229483465801395,
+        0.9772497943611056
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10062228105826969,
+      "orientation_error_rad": 0.04423855091636734,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:2:0:plane",
+      "position_error_m": 0.07918126093241883,
+      "orientation_error_rad": 0.044238550916333996,
+      "seed_tool_position_container": [
+        -0.6700014548112849,
+        -0.3100018254170521,
+        1.174999999902998
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.09350393345326263,
+      "orientation_error_rad": 0.04423855091612708,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.10887171255260178,
+      "orientation_error_rad": 0.044238550912506926,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:0:plane",
+      "position_error_m": 0.10801378842178556,
+      "orientation_error_rad": 0.0442385509108264,
+      "seed_tool_position_container": [
+        -0.6700014548542472,
+        -0.31000182538185816,
+        1.4750000002185784
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:3:0:plane",
+      "position_error_m": 0.09632411618119306,
+      "orientation_error_rad": 0.044238550913561846,
+      "seed_tool_position_container": [
+        -0.6700007507273962,
+        -0.16000182500972016,
+        1.0249999993891068
+      ],
+      "query_target_world": [
+        -0.7550009032088847,
+        0.7229483465801395,
+        0.9772497943611056
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:0:plane",
+      "position_error_m": 0.08555362033666195,
+      "orientation_error_rad": 0.04423855091684743,
+      "seed_tool_position_container": [
+        -0.670000750988652,
+        -0.16000182524421025,
+        1.174999999748915
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:0:plane",
+      "position_error_m": 0.0996933908793995,
+      "orientation_error_rad": 0.044238550916052374,
+      "seed_tool_position_container": [
+        -0.6700014548116128,
+        -0.31000182541977295,
+        1.1749999999056495
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:0:plane",
+      "position_error_m": 0.09511902166391867,
+      "orientation_error_rad": 0.04423855091230721,
+      "seed_tool_position_container": [
+        -0.6700007509587292,
+        -0.16000182532764884,
+        1.475000000393533
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:3:0:plane",
+      "position_error_m": 0.09989075569750605,
+      "orientation_error_rad": 0.044238550916050265,
+      "seed_tool_position_container": [
+        -0.670002862661493,
+        -0.6100018254950622,
+        1.1749999999954461
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.11106015660282278,
+      "orientation_error_rad": 0.04423855091533655,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:0:2:plane",
+      "position_error_m": 0.09632411654650862,
+      "orientation_error_rad": 0.04423855091603822,
+      "seed_tool_position_container": [
+        -0.6700007508920668,
+        -0.16000182550537478,
+        1.0250000000000032
+      ],
+      "query_target_world": [
+        -0.7550009032088847,
+        0.7229483465801395,
+        0.9772497943611056
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:0:2:plane",
+      "position_error_m": 0.07956064047181681,
+      "orientation_error_rad": 0.04423855091604503,
+      "seed_tool_position_container": [
+        -0.6700000469691136,
+        -0.01000182550705253,
+        1.175000000000026
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10298617410196889,
+      "orientation_error_rad": 0.04423855091623175,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.08363169280704946,
+      "orientation_error_rad": 0.04423855091593589,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:0:0:plane",
+      "position_error_m": 0.08976693060057582,
+      "orientation_error_rad": 0.04423855091695994,
+      "seed_tool_position_container": [
+        -0.6700000470825586,
+        -0.010001825305590462,
+        1.4750000005173407
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.08922480389304333,
+      "orientation_error_rad": 0.0442385509150794,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:1:0:plane",
+      "position_error_m": 0.0963241161520894,
+      "orientation_error_rad": 0.044238550913832296,
+      "seed_tool_position_container": [
+        -0.6700007507053307,
+        -0.160001824961304,
+        1.024999999333316
+      ],
+      "query_target_world": [
+        -0.7550009032088847,
+        0.7229483465801395,
+        0.9772497943611056
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.07894845969648556,
+      "orientation_error_rad": 0.04423855091714618,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:1:0:plane",
+      "position_error_m": 0.08403197422613808,
+      "orientation_error_rad": 0.04423855091797725,
+      "seed_tool_position_container": [
+        -0.6700000473849448,
+        -0.010001825185346536,
+        1.1749999996577423
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.08343932309075928,
+      "orientation_error_rad": 0.04423855091607807,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772332,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:1:0:plane",
+      "position_error_m": 0.09375275512408049,
+      "orientation_error_rad": 0.04423855091810165,
+      "seed_tool_position_container": [
+        -0.6700000470798329,
+        -0.010001825296867994,
+        1.4750000005355386
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.1080137884318414,
+      "orientation_error_rad": 0.044238550911735695,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:1:0:plane",
+      "position_error_m": 0.0948037358609552,
+      "orientation_error_rad": 0.044238550915082706,
+      "seed_tool_position_container": [
+        -0.6700014548152148,
+        -0.31000182539444154,
+        1.0249999999044943
+      ],
+      "query_target_world": [
+        -0.7550020356710871,
+        0.8771001255648856,
+        0.9772497692742494
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.08555362032472819,
+      "orientation_error_rad": 0.044238550916838676,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.09969339088016864,
+      "orientation_error_rad": 0.04423855091596432,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:1:0:plane",
+      "position_error_m": 0.09989075569732098,
+      "orientation_error_rad": 0.04423855091603675,
+      "seed_tool_position_container": [
+        -0.6700028626615282,
+        -0.6100018254948808,
+        1.1749999999952538
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.09511902168464231,
+      "orientation_error_rad": 0.04423855091458319,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.11106015660287068,
+      "orientation_error_rad": 0.0442385509129221,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:2:0:plane",
+      "position_error_m": 0.09480373586129603,
+      "orientation_error_rad": 0.044238550914513196,
+      "seed_tool_position_container": [
+        -0.670001454819737,
+        -0.3100018253954907,
+        1.0249999999115509
+      ],
+      "query_target_world": [
+        -0.7550020356710871,
+        0.8771001255648856,
+        0.9772497692742494
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10298617411176537,
+      "orientation_error_rad": 0.04423855091627944,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.08363169280737152,
+      "orientation_error_rad": 0.04423855091613369,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:2:0:plane",
+      "position_error_m": 0.07956064002411617,
+      "orientation_error_rad": 0.044238550918049895,
+      "seed_tool_position_container": [
+        -0.6700000473714177,
+        -0.010001825172519796,
+        1.1749999996447869
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:6:2:0:plane",
+      "position_error_m": 0.09339414504174187,
+      "orientation_error_rad": 0.044238550910542566,
+      "seed_tool_position_container": [
+        -0.6700021587541849,
+        -0.4600018254231609,
+        1.475000000112139
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:0:plane",
+      "position_error_m": 0.08922480387433432,
+      "orientation_error_rad": 0.04423855091276018,
+      "seed_tool_position_container": [
+        -0.6700007509587292,
+        -0.16000182532764884,
+        1.475000000393533
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:3:0:plane",
+      "position_error_m": 0.09480373586278285,
+      "orientation_error_rad": 0.044238550915090775,
+      "seed_tool_position_container": [
+        -0.6700014548214223,
+        -0.3100018253982376,
+        1.0249999999152566
+      ],
+      "query_target_world": [
+        -0.7550020356710871,
+        0.8771001255648856,
+        0.9772497692742494
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:0:plane",
+      "position_error_m": 0.0834393230915668,
+      "orientation_error_rad": 0.044238550916159934,
+      "seed_tool_position_container": [
+        -0.6700014548116128,
+        -0.31000182541977295,
+        1.1749999999056495
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:0:plane",
+      "position_error_m": 0.0789484597137351,
+      "orientation_error_rad": 0.04423855091713499,
+      "seed_tool_position_container": [
+        -0.670000750988652,
+        -0.16000182524421025,
+        1.174999999748915
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:3:0:plane",
+      "position_error_m": 0.08403197425914424,
+      "orientation_error_rad": 0.044238550918350675,
+      "seed_tool_position_container": [
+        -0.6700000473433918,
+        -0.010001825180721902,
+        1.174999999649231
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:0:plane",
+      "position_error_m": 0.0932219230632185,
+      "orientation_error_rad": 0.04423855091094594,
+      "seed_tool_position_container": [
+        -0.6700014548542472,
+        -0.31000182538185816,
+        1.4750000002185784
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+      "position_error_m": 0.08943085811560038,
+      "orientation_error_rad": 0.04423855091206439,
+      "seed_tool_position_container": [
+        -0.6700014548496116,
+        -0.3100018253800352,
+        1.4750000002242263
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:0:2:plane",
+      "position_error_m": 0.09480373594680949,
+      "orientation_error_rad": 0.044238550916030274,
+      "seed_tool_position_container": [
+        -0.6700014548155927,
+        -0.3100018255033258,
+        1.0250000000005062
+      ],
+      "query_target_world": [
+        -0.7550020356710871,
+        0.8771001255648856,
+        0.9772497692742494
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:plane",
+      "position_error_m": 0.07918126064676671,
+      "orientation_error_rad": 0.04423855091426491,
+      "seed_tool_position_container": [
+        -0.6700014552456988,
+        -0.3100018250743335,
+        1.175000000392691
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:2:plane",
+      "position_error_m": 0.10062228136453755,
+      "orientation_error_rad": 0.04423855091604677,
+      "seed_tool_position_container": [
+        -0.6700007508934637,
+        -0.16000182550447994,
+        1.1750000000005487
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.09350393345296491,
+      "orientation_error_rad": 0.04423855091592869,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226495,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:2:plane",
+      "position_error_m": 0.10887171092984457,
+      "orientation_error_rad": 0.044238550917458444,
+      "seed_tool_position_container": [
+        -0.6700007530655926,
+        -0.16000182384052497,
+        1.475000001935503
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.1080137884318414,
+      "orientation_error_rad": 0.044238550911735695,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:1:0:plane",
+      "position_error_m": 0.09480372747577381,
+      "orientation_error_rad": 0.044238550915082706,
+      "seed_tool_position_container": [
+        -0.6700014548152148,
+        -0.31000182539444154,
+        1.0249999999044943
+      ],
+      "query_target_world": [
+        -0.7550020356711702,
+        0.8771001368802518,
+        0.9772497781242566
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.08555362032472819,
+      "orientation_error_rad": 0.044238550916838676,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.09969339088016864,
+      "orientation_error_rad": 0.04423855091596432,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:1:0:plane",
+      "position_error_m": 0.09989075569732098,
+      "orientation_error_rad": 0.04423855091603675,
+      "seed_tool_position_container": [
+        -0.6700028626615282,
+        -0.6100018254948808,
+        1.1749999999952538
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.09511902168464231,
+      "orientation_error_rad": 0.04423855091458319,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.11106015660287068,
+      "orientation_error_rad": 0.0442385509129221,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:2:0:plane",
+      "position_error_m": 0.09480372747611465,
+      "orientation_error_rad": 0.044238550914513196,
+      "seed_tool_position_container": [
+        -0.670001454819737,
+        -0.3100018253954907,
+        1.0249999999115509
+      ],
+      "query_target_world": [
+        -0.7550020356711702,
+        0.8771001368802518,
+        0.9772497781242566
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.10298617411176537,
+      "orientation_error_rad": 0.04423855091627944,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.08363169280737152,
+      "orientation_error_rad": 0.04423855091613369,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:2:0:plane",
+      "position_error_m": 0.07956064002411617,
+      "orientation_error_rad": 0.044238550918049895,
+      "seed_tool_position_container": [
+        -0.6700000473714177,
+        -0.010001825172519796,
+        1.1749999996447869
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:6:2:0:plane",
+      "position_error_m": 0.09339414504174187,
+      "orientation_error_rad": 0.044238550910542566,
+      "seed_tool_position_container": [
+        -0.6700021587541849,
+        -0.4600018254231609,
+        1.475000000112139
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:0:plane",
+      "position_error_m": 0.08922480387433432,
+      "orientation_error_rad": 0.04423855091276018,
+      "seed_tool_position_container": [
+        -0.6700007509587292,
+        -0.16000182532764884,
+        1.475000000393533
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:3:0:plane",
+      "position_error_m": 0.09480372747760146,
+      "orientation_error_rad": 0.044238550915090775,
+      "seed_tool_position_container": [
+        -0.6700014548214223,
+        -0.3100018253982376,
+        1.0249999999152566
+      ],
+      "query_target_world": [
+        -0.7550020356711702,
+        0.8771001368802518,
+        0.9772497781242566
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:0:plane",
+      "position_error_m": 0.0834393230915668,
+      "orientation_error_rad": 0.044238550916159934,
+      "seed_tool_position_container": [
+        -0.6700014548116128,
+        -0.31000182541977295,
+        1.1749999999056495
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:0:plane",
+      "position_error_m": 0.0789484597137351,
+      "orientation_error_rad": 0.04423855091713499,
+      "seed_tool_position_container": [
+        -0.670000750988652,
+        -0.16000182524421025,
+        1.174999999748915
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317126,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:3:0:plane",
+      "position_error_m": 0.08403197425914424,
+      "orientation_error_rad": 0.044238550918350675,
+      "seed_tool_position_container": [
+        -0.6700000473433918,
+        -0.010001825180721902,
+        1.174999999649231
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.581211552486192,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:3:0:plane",
+      "position_error_m": 0.0932219230632185,
+      "orientation_error_rad": 0.04423855091094594,
+      "seed_tool_position_container": [
+        -0.6700014548542472,
+        -0.31000182538185816,
+        1.4750000002185784
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772331,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+      "position_error_m": 0.08943085811560038,
+      "orientation_error_rad": 0.04423855091206439,
+      "seed_tool_position_container": [
+        -0.6700014548496116,
+        -0.3100018253800352,
+        1.4750000002242263
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:3:0:2:plane",
+      "position_error_m": 0.09480372756162808,
+      "orientation_error_rad": 0.044238550916030274,
+      "seed_tool_position_container": [
+        -0.6700014548155927,
+        -0.3100018255033258,
+        1.0250000000005062
+      ],
+      "query_target_world": [
+        -0.7550020356711702,
+        0.8771001368802518,
+        0.9772497781242566
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:2:plane",
+      "position_error_m": 0.07918126064676671,
+      "orientation_error_rad": 0.04423855091426491,
+      "seed_tool_position_container": [
+        -0.6700014552456988,
+        -0.3100018250743335,
+        1.175000000392691
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:2:plane",
+      "position_error_m": 0.10062228136453755,
+      "orientation_error_rad": 0.04423855091604677,
+      "seed_tool_position_container": [
+        -0.6700007508934637,
+        -0.16000182550447994,
+        1.1750000000005487
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.09350393345296491,
+      "orientation_error_rad": 0.04423855091592869,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226495,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:2:plane",
+      "position_error_m": 0.10887171092984457,
+      "orientation_error_rad": 0.044238550917458444,
+      "seed_tool_position_container": [
+        -0.6700007530655926,
+        -0.16000182384052497,
+        1.475000001935503
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701832,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+      "position_error_m": 0.08943085811560038,
+      "orientation_error_rad": 0.04423855091206473,
+      "seed_tool_position_container": [
+        -0.6700014548496116,
+        -0.3100018253800352,
+        1.4750000002242263
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:0:2:plane",
+      "position_error_m": 0.0963241250752979,
+      "orientation_error_rad": 0.044238550916038316,
+      "seed_tool_position_container": [
+        -0.6700007508920668,
+        -0.16000182550537478,
+        1.0250000000000032
+      ],
+      "query_target_world": [
+        -0.7550009032088759,
+        0.7229483453962804,
+        0.9772497780751985
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10062228106458299,
+      "orientation_error_rad": 0.04423855091632094,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:0:plane",
+      "position_error_m": 0.07918126093091932,
+      "orientation_error_rad": 0.04423855091617004,
+      "seed_tool_position_container": [
+        -0.6700014548136849,
+        -0.31000182541888033,
+        1.174999999905029
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.09350393345296502,
+      "orientation_error_rad": 0.04423855091592903,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.10887171255650797,
+      "orientation_error_rad": 0.044238550914907145,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.1080137884318414,
+      "orientation_error_rad": 0.04423855091173592,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:1:0:plane",
+      "position_error_m": 0.09632412468087859,
+      "orientation_error_rad": 0.0442385509132333,
+      "seed_tool_position_container": [
+        -0.6700007507053307,
+        -0.160001824961304,
+        1.024999999333316
+      ],
+      "query_target_world": [
+        -0.7550009032088759,
+        0.7229483453962804,
+        0.9772497780751985
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.08555362032472824,
+      "orientation_error_rad": 0.0442385509168389,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.09969339088016868,
+      "orientation_error_rad": 0.04423855091596454,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.09511902168464242,
+      "orientation_error_rad": 0.04423855091458319,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:1:0:plane",
+      "position_error_m": 0.09989075569732103,
+      "orientation_error_rad": 0.04423855091603696,
+      "seed_tool_position_container": [
+        -0.6700028626615282,
+        -0.6100018254948808,
+        1.1749999999952538
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.11106015660287068,
+      "orientation_error_rad": 0.044238550912922316,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:2:0:plane",
+      "position_error_m": 0.09632412469347883,
+      "orientation_error_rad": 0.044238550913433025,
+      "seed_tool_position_container": [
+        -0.6700007507128295,
+        -0.16000182497931015,
+        1.024999999356537
+      ],
+      "query_target_world": [
+        -0.7550009032088759,
+        0.7229483453962804,
+        0.9772497780751985
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:2:0:plane",
+      "position_error_m": 0.07956064002411617,
+      "orientation_error_rad": 0.04423855091805011,
+      "seed_tool_position_container": [
+        -0.6700000473714177,
+        -0.010001825172519796,
+        1.1749999996447869
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.1029861741117653,
+      "orientation_error_rad": 0.04423855091627966,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.08363169280737152,
+      "orientation_error_rad": 0.044238550916133906,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:2:0:plane",
+      "position_error_m": 0.08976693060453296,
+      "orientation_error_rad": 0.04423855091706596,
+      "seed_tool_position_container": [
+        -0.6700000470879774,
+        -0.010001825297989542,
+        1.4750000005315465
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:2:plane",
+      "position_error_m": 0.08922480293608873,
+      "orientation_error_rad": 0.04423855092000585,
+      "seed_tool_position_container": [
+        -0.6700007530445203,
+        -0.16000182384786144,
+        1.4750000019254417
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:3:2:plane",
+      "position_error_m": 0.09632412507529961,
+      "orientation_error_rad": 0.04423855091603919,
+      "seed_tool_position_container": [
+        -0.670000750892065,
+        -0.16000182550537423,
+        1.0250000000000044
+      ],
+      "query_target_world": [
+        -0.7550009032088759,
+        0.7229483453962804,
+        0.9772497780751985
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:2:plane",
+      "position_error_m": 0.07894845988563948,
+      "orientation_error_rad": 0.04423855091603153,
+      "seed_tool_position_container": [
+        -0.6700007508934375,
+        -0.1600018255045058,
+        1.1750000000005116
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317128,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:3:2:plane",
+      "position_error_m": 0.08403197480787311,
+      "orientation_error_rad": 0.04423855091603836,
+      "seed_tool_position_container": [
+        -0.6700000469691089,
+        -0.010001825506999795,
+        1.1750000000000327
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.5812115524861922,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:2:plane",
+      "position_error_m": 0.08343932296164981,
+      "orientation_error_rad": 0.044238550915569164,
+      "seed_tool_position_container": [
+        -0.6700014552356447,
+        -0.3100018250823309,
+        1.1750000003862864
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772333,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:3:2:plane",
+      "position_error_m": 0.09375275459152481,
+      "orientation_error_rad": 0.04423855091970341,
+      "seed_tool_position_container": [
+        -0.670000048275309,
+        -0.010001825066036085,
+        1.4750000014952536
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.5812115524861922,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:0:0:plane",
+      "position_error_m": 0.08943085811560038,
+      "orientation_error_rad": 0.04423855091206473,
+      "seed_tool_position_container": [
+        -0.6700014548496116,
+        -0.3100018253800352,
+        1.4750000002242263
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:0:2:plane",
+      "position_error_m": 0.09632415443122797,
+      "orientation_error_rad": 0.044238550916038316,
+      "seed_tool_position_container": [
+        -0.6700007508920668,
+        -0.16000182550537478,
+        1.0250000000000032
+      ],
+      "query_target_world": [
+        -0.7550009032083967,
+        0.722948280172039,
+        0.977249769477533
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:0:0:plane",
+      "position_error_m": 0.10062228106458299,
+      "orientation_error_rad": 0.04423855091632094,
+      "seed_tool_position_container": [
+        -0.6700007510003485,
+        -0.1600018252467834,
+        1.1749999997534981
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:0:0:plane",
+      "position_error_m": 0.07918126093091932,
+      "orientation_error_rad": 0.04423855091617004,
+      "seed_tool_position_container": [
+        -0.6700014548136849,
+        -0.31000182541888033,
+        1.174999999905029
+      ],
+      "query_target_world": [
+        -0.755002232310211,
+        0.9038668208964165,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:0:0:plane",
+      "position_error_m": 0.09350393345296502,
+      "orientation_error_rad": 0.04423855091592903,
+      "seed_tool_position_container": [
+        -0.6700021587370765,
+        -0.4600018254818986,
+        1.1749999999780723
+      ],
+      "query_target_world": [
+        -0.755003747519067,
+        1.1101184204226497,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:0:0:plane",
+      "position_error_m": 0.10887171255650797,
+      "orientation_error_rad": 0.044238550914907145,
+      "seed_tool_position_container": [
+        -0.6700007509498531,
+        -0.16000182532405982,
+        1.475000000401293
+      ],
+      "query_target_world": [
+        -0.7550007171013551,
+        0.6976152213701833,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:6:1:0:plane",
+      "position_error_m": 0.1080137884318414,
+      "orientation_error_rad": 0.04423855091173592,
+      "seed_tool_position_container": [
+        -0.6700014548497707,
+        -0.31000182537775867,
+        1.475000000228942
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:1:0:plane",
+      "position_error_m": 0.09632415403680834,
+      "orientation_error_rad": 0.0442385509132333,
+      "seed_tool_position_container": [
+        -0.6700007507053307,
+        -0.160001824961304,
+        1.024999999333316
+      ],
+      "query_target_world": [
+        -0.7550009032083967,
+        0.722948280172039,
+        0.977249769477533
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:1:0:plane",
+      "position_error_m": 0.08555362032472824,
+      "orientation_error_rad": 0.0442385509168389,
+      "seed_tool_position_container": [
+        -0.6700007510059486,
+        -0.1600018252341443,
+        1.1749999997466556
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:1:0:plane",
+      "position_error_m": 0.09969339088016868,
+      "orientation_error_rad": 0.04423855091596454,
+      "seed_tool_position_container": [
+        -0.6700014548129727,
+        -0.31000182541551835,
+        1.1749999999023881
+      ],
+      "query_target_world": [
+        -0.7550027246961453,
+        0.9708908395051932,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:1:0:plane",
+      "position_error_m": 0.09511902168464242,
+      "orientation_error_rad": 0.04423855091458319,
+      "seed_tool_position_container": [
+        -0.6700007509487816,
+        -0.16000182531873286,
+        1.4750000004128012
+      ],
+      "query_target_world": [
+        -0.7550014177069273,
+        0.7929822853596725,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:2:4:1:0:plane",
+      "position_error_m": 0.09989075569732103,
+      "orientation_error_rad": 0.04423855091603696,
+      "seed_tool_position_container": [
+        -0.6700028626615282,
+        -0.6100018254948808,
+        1.1749999999952538
+      ],
+      "query_target_world": [
+        -0.7550040316853635,
+        1.1487993936507137,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:2:0:plane",
+      "position_error_m": 0.11106015660287068,
+      "orientation_error_rad": 0.044238550912922316,
+      "seed_tool_position_container": [
+        -0.6700007509551684,
+        -0.1600018253207095,
+        1.4750000004050672
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404894,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:2:0:plane",
+      "position_error_m": 0.09632415404940858,
+      "orientation_error_rad": 0.044238550913433025,
+      "seed_tool_position_container": [
+        -0.6700007507128295,
+        -0.16000182497931015,
+        1.024999999356537
+      ],
+      "query_target_world": [
+        -0.7550009032083967,
+        0.722948280172039,
+        0.977249769477533
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:2:0:plane",
+      "position_error_m": 0.07956064002411617,
+      "orientation_error_rad": 0.04423855091805011,
+      "seed_tool_position_container": [
+        -0.6700000473714177,
+        -0.010001825172519796,
+        1.1749999996447869
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:2:0:plane",
+      "position_error_m": 0.1029861741117653,
+      "orientation_error_rad": 0.04423855091627966,
+      "seed_tool_position_container": [
+        -0.670000750994701,
+        -0.1600018252339912,
+        1.174999999742919
+      ],
+      "query_target_world": [
+        -0.7550016613274062,
+        0.8261441252404893,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:3:4:2:0:plane",
+      "position_error_m": 0.08363169280737152,
+      "orientation_error_rad": 0.044238550916133906,
+      "seed_tool_position_container": [
+        -0.6700021587367384,
+        -0.4600018254818873,
+        1.1749999999781493
+      ],
+      "query_target_world": [
+        -0.7550031765362621,
+        1.0323957247667226,
+        1.150358879039391
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:2:0:plane",
+      "position_error_m": 0.08976693060453296,
+      "orientation_error_rad": 0.04423855091706596,
+      "seed_tool_position_container": [
+        -0.6700000470879774,
+        -0.010001825297989542,
+        1.4750000005315465
+      ],
+      "query_target_world": [
+        -0.7550001461185503,
+        0.6198925257142561,
+        1.4266741153998048
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:0:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:6:3:2:plane",
+      "position_error_m": 0.08922480293608873,
+      "orientation_error_rad": 0.04423855092000585,
+      "seed_tool_position_container": [
+        -0.6700007530445203,
+        -0.16000182384786144,
+        1.4750000019254417
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317127,
+        1.4266741153998046
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:1:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:3:3:2:plane",
+      "position_error_m": 0.09632415443122967,
+      "orientation_error_rad": 0.04423855091603919,
+      "seed_tool_position_container": [
+        -0.670000750892065,
+        -0.16000182550537423,
+        1.0250000000000044
+      ],
+      "query_target_world": [
+        -0.7550009032083967,
+        0.722948280172039,
+        0.977249769477533
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:2:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:5:4:3:2:plane",
+      "position_error_m": 0.07894845988563948,
+      "orientation_error_rad": 0.04423855091603153,
+      "seed_tool_position_container": [
+        -0.6700007508934375,
+        -0.1600018255045058,
+        1.1750000000005116
+      ],
+      "query_target_world": [
+        -0.7550011689414718,
+        0.7591201066317128,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:3:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:4:3:2:plane",
+      "position_error_m": 0.08403197480787311,
+      "orientation_error_rad": 0.04423855091603836,
+      "seed_tool_position_container": [
+        -0.6700000469691089,
+        -0.010001825506999795,
+        1.1750000000000327
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.5812115524861922,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:4:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:4:4:3:2:plane",
+      "position_error_m": 0.08343932296164981,
+      "orientation_error_rad": 0.044238550915569164,
+      "seed_tool_position_container": [
+        -0.6700014552356447,
+        -0.3100018250823309,
+        1.1750000003862864
+      ],
+      "query_target_world": [
+        -0.7550024759306899,
+        0.9370286607772333,
+        1.1503588790393908
+      ]
+    },
+    {
+      "request_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:5:atlas:d2012d8ad64273662386c7f8b7e03ebcc39840698c23ba98f9dc7e45ee91a971:0:6:6:3:2:plane",
+      "position_error_m": 0.09375275459152481,
+      "orientation_error_rad": 0.04423855091970341,
+      "seed_tool_position_container": [
+        -0.670000048275309,
+        -0.010001825066036085,
+        1.4750000014952536
+      ],
+      "query_target_world": [
+        -0.7549998619522538,
+        0.5812115524861922,
+        1.4266741153998046
+      ]
+    }
+  ],
+  "count": 192,
+  "position_m": {
+    "min": 0.07894845969648556,
+    "max": 0.11106015660287068
+  },
+  "orientation_rad": {
+    "min": 0.04423855090781044,
+    "max": 0.04423855092000585
+  },
+  "native_calls": 0
+}

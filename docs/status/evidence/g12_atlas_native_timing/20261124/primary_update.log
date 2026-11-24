@@ -1,0 +1,5 @@
+Updating af582353..9281eb37
+Fast-forward
+ .../include/luggage_planning/snapshot_tool_ik.hpp  | 29 +++++++++++++++++++++-
+ .../test/test_joint_operation_atlas_native.py      | 26 +++++++++++++++++++
+ 2 files changed, 54 insertions(+), 1 deletion(-)

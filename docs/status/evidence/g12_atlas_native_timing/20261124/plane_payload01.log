@@ -1,0 +1,1 @@
+{"scope": "Exact archived attached primitive and object pose composed with exact target. Existing 15-axis SAT reused; four analytic controls passed. Static box subset only, no arm/mesh/route verdict.", "planes": 192, "planes_with_payload_intersection": 112, "planes_with_interior_witness": 112, "unsupported": [], "native_calls": 0}

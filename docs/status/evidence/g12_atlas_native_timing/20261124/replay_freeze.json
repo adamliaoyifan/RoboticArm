@@ -1,0 +1,30 @@
+{
+  "schema": "native-replay-engineering-freeze-v1",
+  "plan_revision": "af5823539de1466fa85a9d9e863e339c948a4ab8",
+  "product_revision": "9281eb37c0e8f174335b98dd421f5f85bd30dbeb",
+  "procedure_revision": "21e4a53de03c3137a8d9c8b0958ddce3fc3dea19",
+  "files": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/PLAN.md": "dd62ffa75423a3f5133f37ef90fa57627fb6ce398eb59c084231abeca5c75581",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/run_carry_replay.py": "9a099190ecaaa268aa7685f221c60c82dac10aae62201f3496884a6dfb72cf01",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/freeze_replay.py": "354ade56c042dbbe32ee1b9c2363ac33d83d157401aaf52796f0dec328a894c9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/build01/manifest.json": "5f79dec9224eb120336e4b192b5dea2761c583133296af0eb620dab20910fa5f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/native_atlas01.xml": "c7bf314669137e131088da0e7ff60fcf41fc03ae49f1fc43f3628cbac1b1a996",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/native_atlas01_imports.json": "3ca03b2e4f581b15b493cc8c531826813e667e9d76fb80fbd935dfd27eb93af3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/install01.json": "ad2819d6ad747bedc9027d7c512e1fb149c9b5beb0acbfdc73253d3b72f264b1",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/carry_replay_inputs.py": "6064b4683fe21d8d6a01cf11917886f45c57de3bd9e3733ce95689000cf6eee7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/carry_parity01.json": "987514918c861ee29f4d6a87745ddc56117caa4631c3945a53f5070e88dd6ee6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/carry_seed_inventory01.json": "3be8ccc364b830b321dd1565b6173d3798c61292b75860fcefc5bbe26b569d39",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/carry_native01/summary.json": "0a1bd98df68cbfb086cae7583e08895c4f4b5a7c306dbf4f3217e8e4475bdf70",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/robot.urdf": "473a1e10310b7d37a188402fa289fa6d7a344a3d0eb73f9f24c2e00c974de005",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/robot.srdf": "99653626dedff09ca5fb4ecc9858154677fe832692a4550a073e5f4251ce4be3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/prepare/boundaries.jsonl": "e9dea5713b1eb151ecf7f8903f34232cf42d5851f7ec0e890276ba22d2eab4da",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/build01/manifest.json": "281012bec1a9ba179df5985214c210971594e3cc8605186c077c2679b4c6c32a",
+    "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node": "da1d3b97ee0f7f7e0991d6a97403fccaec49ebb136e89040b70af45dc7097cff",
+    "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node": "986f0e73455e5e7f4a7c4aaee408268739bbc7db8c23c9972eeb0d5ee1b1cdb7"
+  },
+  "native_ik_remaining_cap": 1023,
+  "connection_cap": 32,
+  "wall_s": 296,
+  "scored_units": 0,
+  "live_release": false
+}

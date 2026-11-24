@@ -1,0 +1,44 @@
+contract:
+  angle_unit: rad
+  contract_version: 2
+  geometry_hash: 318a099535d258dcc18256c79c48d26555d57ae5706d9d793478f5695bd82343
+  height_datum: container_origin
+  length_unit: m
+  orientation_frame: container_link
+  orientation_semantics: concrete_tool_pose
+  payload_hash: 30e1b906fcf19ed0f31e33a6e09d09c9
+  position_frame: container_link
+  reference: suction_contact_frame
+  scene_revision: 58001cb7feccd8180123e2cbc0c776d5
+  tool_down_reference: container_negative_z
+  urdf_hash: ccb3dbbf4e1535cb7900a7636003425e
+  yaw_bins_rad:
+  - 0.0
+  - 1.5707963267948966
+  - 3.141592653589793
+  - 4.71238898038469
+  yaw_period_rad: 6.283185307179586
+dependencies:
+  ik_group: elfin_arm
+  ik_link: suction_contact_frame
+  scene_tf_hash: 58001cb7feccd8180123e2cbc0c776d5
+  urdf_hash: ccb3dbbf4e1535cb7900a7636003425e
+grid:
+  frame: container_link
+  origin:
+  - 0.4832116141076979
+  - -0.075
+  - 0.6750000000000003
+  resolution_xyz: 0.15
+  size:
+  - 1
+  - 1
+  - 1
+  yaw_bins:
+  - 0.0
+  - 1.5707963267948966
+  - 3.141592653589793
+  - 4.71238898038469
+payload:
+  enabled: false
+schema_version: 3

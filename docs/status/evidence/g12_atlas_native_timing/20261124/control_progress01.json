@@ -1,0 +1,85 @@
+{
+  "controls": [
+    {
+      "request_id": "g12-control-known-local-place-entry",
+      "complete": false,
+      "success": false,
+      "reason": "DEADLINE_OR_CHECK_CAP",
+      "elapsed_s": 0.327843243,
+      "checked_states": 0,
+      "diagnostics": {
+        "last_contact": "",
+        "terminal_stage": "final_validation",
+        "timings_s": {
+          "initialization": 0.000947354,
+          "scene_decode": 0.001208859,
+          "scene_build": 0.323209148,
+          "seed_prepare": 1.6462e-05,
+          "ik": 1.30000000043e-07,
+          "final_validation": 5.51000000015e-07
+        }
+      }
+    },
+    {
+      "request_id": "g12-control-warm-known-local-place-entry",
+      "complete": true,
+      "success": true,
+      "reason": "EXACT_TARGET_CHECKED",
+      "elapsed_s": 0.033135999,
+      "checked_states": 2,
+      "diagnostics": {
+        "last_contact": "",
+        "terminal_stage": "final_validation",
+        "timings_s": {
+          "initialization": 0.000651233,
+          "scene_decode": 0.001139167,
+          "scene_build": 0.026770074,
+          "seed_prepare": 9.999e-06,
+          "ik": 0.001181126,
+          "final_validation": 0.000875448
+        }
+      }
+    },
+    {
+      "request_id": "g12-control-limit",
+      "complete": false,
+      "success": false,
+      "reason": "INVALID_QUERY: seed outside joint bounds",
+      "elapsed_s": 0.03049119,
+      "checked_states": 0,
+      "diagnostics": {
+        "last_contact": "",
+        "terminal_stage": "seed_prepare",
+        "timings_s": {
+          "initialization": 0.00064961,
+          "scene_decode": 0.00111965,
+          "scene_build": 0.026416725,
+          "seed_prepare": 0,
+          "ik": 0,
+          "final_validation": 0
+        }
+      }
+    },
+    {
+      "request_id": "g12-control-collision",
+      "complete": true,
+      "success": false,
+      "reason": "NO_VALID_IK",
+      "elapsed_s": 0.081846101,
+      "checked_states": 18,
+      "diagnostics": {
+        "last_contact": "g12-control-solid-obstacle / suction_panel",
+        "terminal_stage": "final_validation",
+        "timings_s": {
+          "initialization": 0.000649681,
+          "scene_decode": 0.001258343,
+          "scene_build": 0.026244739,
+          "seed_prepare": 1.2524e-05,
+          "ik": 0.050397317,
+          "final_validation": 9.72000000002e-07
+        }
+      }
+    }
+  ],
+  "request_files": 288
+}

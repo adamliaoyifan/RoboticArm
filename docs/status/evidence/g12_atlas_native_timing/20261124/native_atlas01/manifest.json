@@ -1,0 +1,224 @@
+{
+  "model_sha256": "afc81b25ece3990bcb89094bab22c2f3ce782a7f7eb26bf2e889d0f9d83abbdc",
+  "scope": "isolated full-pose KDL+OMPL+native certification; not deployment qualification",
+  "commands": [
+    [
+      "local",
+      "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node"
+    ],
+    [
+      "connection",
+      "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node"
+    ],
+    [
+      "certification",
+      "/home/adamliao/.cache/elfin-g12-atlas-binding/install-production/luggage_planning/lib/luggage_planning/validate_route_node"
+    ]
+  ],
+  "records": [
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "00_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c5131ba68669e6e6dd219c3094549ebbcb9da077fc1cd6a03bb5a151e54c3abf"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "01_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "287ca6243bb1c6296aa3463806a2be02683b43e7c2b1f790257d7d4c19965c38"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Request_request",
+      "file": "02_grid_g_GetCargoSurfacePatchV2_Request_request.cdr",
+      "sha256": "d3343b4325af49dfe05b4d36b6d09eb722efafdd715467c2a16ffd081dc53af3"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Response_response",
+      "file": "03_grid_g_GetCargoSurfacePatchV2_Response_response.cdr",
+      "sha256": "cdb5bd1505fccc18f334ee12afd545da5611def73c04fd2511b75f1f869fa5b5"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Request_request",
+      "file": "04_grid_g_QueryCargoCellsDenseV2_Request_request.cdr",
+      "sha256": "e7036fdd998f01fb2e010fb3bf0471d801bc74425022d5cc62bbd92d85d00ba0"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Response_response",
+      "file": "05_grid_g_QueryCargoCellsDenseV2_Response_response.cdr",
+      "sha256": "af42a785c8dd9bd56c244ae9c8ca1c3252a5fdefd169cff0cbf3409c22858701"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "06_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "cb78c8cfcffbc450d9ee0a886c6f59713da58ad4ef501761d6e98aa79fb39174"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "07_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "ec6697abb4f65ee9fa0b257a349e498aa56892fd1b283f7a84ccff15a0f8a050"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "08_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c94e2b72b1d6de2fb86f90b485c736df02188b837cabc77bc9e15f85a47980ac"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "09_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "f872ab9dc28c45dadae4c21155635af40102aafe819a471a4aa68b1328f08825"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Request_request",
+      "file": "10_grid_g_GetCargoSurfacePatchV2_Request_request.cdr",
+      "sha256": "6e6860daabe7919508f166a86372abea506365bb5037aaf2214f16b9dc7da3fb"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Response_response",
+      "file": "11_grid_g_GetCargoSurfacePatchV2_Response_response.cdr",
+      "sha256": "0ee60cbd7ace4966a3cce7fd7f46da62ab6ace10c194bf58ead6b544db65eeb4"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Request_request",
+      "file": "12_grid_g_QueryCargoCellsDenseV2_Request_request.cdr",
+      "sha256": "eb6529bd0261b827e8c01de8cd8c730b28a835397b196c99c079337e3d180b1f"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Response_response",
+      "file": "13_grid_g_QueryCargoCellsDenseV2_Response_response.cdr",
+      "sha256": "96f188648841efd6f9d3ab07b93b0f958ca14ca081ef950570c0ad2e8d173acc"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "14_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c2c26a1413baa3d344bdbce137f92c1b0ad1fc6569e5257fe973b3c89bc49a91"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "15_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "1c8a172983be1fcb5e87fce520284ef1e6ef8bb95779d92d7ca1abdf050dc361"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "16_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c94e2b72b1d6de2fb86f90b485c736df02188b837cabc77bc9e15f85a47980ac"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "17_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "a533d0d981407976e61c3e6148a07cfc40666a30e551ffbe0dd559790393503c"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Request_request",
+      "file": "18_grid_g_GetCargoSurfacePatchV2_Request_request.cdr",
+      "sha256": "0f836dec031efdeb1f93080dcc231f97e83e9057f8d3473f49a8d5830e5d2027"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Response_response",
+      "file": "19_grid_g_GetCargoSurfacePatchV2_Response_response.cdr",
+      "sha256": "17bba00dafe85c503eb4097b3749b35dd455b3eb731551b5bd5a6d3a4ac6e26f"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Request_request",
+      "file": "20_grid_g_QueryCargoCellsDenseV2_Request_request.cdr",
+      "sha256": "73423bd209146c62a4275361d93819fceed7443cb0a5b8eecec6f491035d3e59"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Response_response",
+      "file": "21_grid_g_QueryCargoCellsDenseV2_Response_response.cdr",
+      "sha256": "a740d43b28ff6a814234451f1f931475f5feccba0a3eac7a894eb1599f8bb2ae"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "22_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c2f46893d6e343e2989ff101355bbdeb1d32be75e6b0018ead02d1e2c6b634db"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "23_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "96d1857a7d84acb1046a9905cb248544d14bc955a3307ed3620773bcaed5f040"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "24_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "c94e2b72b1d6de2fb86f90b485c736df02188b837cabc77bc9e15f85a47980ac"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "25_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "1ebd845cdba3691f3679ea573c626ff260bb55c79d3a021f8ec57b8f7ec99bf6"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Request_request",
+      "file": "26_grid_g_GetCargoSurfacePatchV2_Request_request.cdr",
+      "sha256": "944502174a59d4a7bd06143c2b505af4ec1acda67c538b0c4082904cf402778d"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoSurfacePatchV2_Response_response",
+      "file": "27_grid_g_GetCargoSurfacePatchV2_Response_response.cdr",
+      "sha256": "880ae55b04336ae14322795762c800c38449acdbc1886357f397adc21fe0591f"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Request_request",
+      "file": "28_grid_g_QueryCargoCellsDenseV2_Request_request.cdr",
+      "sha256": "80245f7170d120f6d0fc86e8d4528da73c40dcaaa28e7deb409a0427c0fb3dbe"
+    },
+    {
+      "port": "grid_g",
+      "kind": "QueryCargoCellsDenseV2_Response_response",
+      "file": "29_grid_g_QueryCargoCellsDenseV2_Response_response.cdr",
+      "sha256": "d33ce9d218f51b3ece1734c58795a6ad2befca0a53e984f5780c24e36e143ab1"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Request_request",
+      "file": "30_grid_g_GetCargoMapSummaryV2_Request_request.cdr",
+      "sha256": "01c0ef17ecabdafcd031d42ec510490cb1aad6812b50a401134c24a9be83f3d1"
+    },
+    {
+      "port": "grid_g",
+      "kind": "GetCargoMapSummaryV2_Response_response",
+      "file": "31_grid_g_GetCargoMapSummaryV2_Response_response.cdr",
+      "sha256": "f836551f3e6d9bf6dae59f62a84b372617fd4120aa0d45b48ef50932c38a9623"
+    }
+  ],
+  "executable_sha256": {
+    "local": "da1d3b97ee0f7f7e0991d6a97403fccaec49ebb136e89040b70af45dc7097cff",
+    "connection": "986f0e73455e5e7f4a7c4aaee408268739bbc7db8c23c9972eeb0d5ee1b1cdb7",
+    "certification": "4334de37322ba2bdd94bf29cd8e6f8b1c00c599c74e6084c5911e80c56c9db00"
+  },
+  "worker_joined": true,
+  "teardown_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "capture_complete": true
+}
