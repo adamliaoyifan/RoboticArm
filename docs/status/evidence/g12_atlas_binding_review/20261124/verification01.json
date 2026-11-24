@@ -1,0 +1,31 @@
+{
+  "schema": "g12-binding-plan-review-verification-v1",
+  "passed": true,
+  "checks": {
+    "audit_reported_nine_passes": true,
+    "audit_input:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/launch.json": true,
+    "audit_input:/home/adamliao/.cache/elfin-g12-static-sync/install-production/luggage_planning/share/luggage_planning/data/reachability_atlas_deploy_update_gazebo/operation_atlas_qualification.json": true,
+    "audit_input:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/ANALYSIS_candidate_selection.md": true,
+    "audit_input:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/robot.urdf": true,
+    "audit_input:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_static_sync_repair/20261124/claude_eval/coverage1/runtime/robot.srdf": true,
+    "audit_input:/home/adamliao/.cache/elfin-g12-static-sync/install-production/luggage_planning/share/luggage_planning/data/reachability_atlas_deploy_update_gazebo/robot_description.xml": true,
+    "audit_input:/home/adamliao/.cache/elfin-g12-static-sync/install-production/luggage_planning/share/luggage_planning/data/reachability_atlas_deploy_update_gazebo/robot_description_semantic.xml": true,
+    "audit_input:/home/adamliao/.cache/elfin-g12-static-sync/install-production/elfin_control/share/elfin_control/config/elfin_controllers_sim.yaml": true,
+    "audit_input:/home/adamliao/work/elfin_humble_ws/install-production/elfin_control/share/elfin_control/config/elfin_controllers_sim.yaml": true,
+    "actual_prepare_consumer_refusal": true,
+    "historical_report_matches_its_manifest": true,
+    "historical_plan_matches_protected_manifest": true,
+    "historical_freeze:dispatch_bundle.json": true,
+    "historical_freeze:protected.sha256": true,
+    "historical_freeze:main_contract.json": true,
+    "historical_freeze:capacity_contract.json": true,
+    "python_parses:audit_binding.py": true,
+    "python_parses:verify_review.py": true
+  },
+  "trace_sha256": "c34a8d39a8c297c417b44361d5a230c6f300b8e2dc9c35d10e1536471d487ac3",
+  "actual_consumer_trace_indices": [
+    0
+  ],
+  "historical_report_sha256": "1c93aa7ab051cf8037cb93f4d15dc4036dffe3381c811a016f2e0cfad909c4ec",
+  "scope": "Recorded local identity checks and historical bindings only; no atlas activation, native replay, product modification or live run."
+}

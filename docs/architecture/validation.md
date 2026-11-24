@@ -128,3 +128,16 @@ only with an explicit identity/dependency argument. Separate a user-approved
 workload/threshold change from a defect and issue a new generation where needed;
 neither silent relaxation nor unconditional rerunning of every matrix is valid.
 No additional product thresholds are introduced by this contract.
+
+For relocatable model assets, distinguish raw artifact identity from a versioned
+identity used to qualify reuse. Keep execution certification bound to its exact
+captured model bytes. A reusable identity may resolve explicitly declared
+resource fields to package-relative names and content digests; it must retain
+all other model fields and reject unresolved dependencies. Never strip arbitrary
+paths, compare hash domains interchangeably, or regenerate a qualification at
+runtime to make a mismatch disappear. Exercise relocation with identical
+dependency contents as a positive control and changed dependency contents as a
+negative control through the actual loader. If an experiment requires an
+optional facility such as an atlas, verify actual installed-consumer activation
+before scoring; configured paths and a launch-time identity match alone do not
+prove activation. Existing fallback modes remain explicit experiment inputs.
