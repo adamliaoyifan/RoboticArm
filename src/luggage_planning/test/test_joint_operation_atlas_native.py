@@ -97,6 +97,32 @@ def atlas_stack(prepare_stack):
         paths=(npz,meta,receipt,scene_path))
 
 
+def test_snapshot_ik_reports_nonnegative_stage_timings_for_native_positive(atlas_stack):
+    """A completed native query distinguishes scene cost from solver cost."""
+    a=atlas_stack
+    messages={}
+    original=a.ik.recorder
+    def record(kind,message):
+        original(kind,message)
+        messages[kind]=message
+    a.ik.recorder=record
+    try:
+        result=a.ik.refine(a.candidate.scenes.carry,a.candidate.world_from_release_tool,
+            a.contact_q,request_id='timing-positive',deadline=time.monotonic()+2.,
+            cancelled=lambda:False)
+    finally:
+        a.ik.recorder=original
+    assert result.complete and result.success,result.reason
+    response=messages['response']
+    diagnostic=json.loads(response.diagnostics_json)
+    timings=diagnostic['timings_s']
+    assert set(timings)=={'initialization','scene_decode','scene_build','seed_prepare','ik','final_validation'}
+    assert all(math.isfinite(value) and value>=0 for value in timings.values())
+    assert sum(timings.values())<=response.elapsed_s+1e-5
+    assert timings['scene_decode']>0 and timings['scene_build']>0
+    assert diagnostic['terminal_stage']=='final_validation'
+
+
 def test_required_prepare_publishes_actual_activation_as_read_only_parameter(atlas_stack):
     """Real prepare constructor + standard parameter RPC, no scored operation."""
     from rclpy.parameter import Parameter

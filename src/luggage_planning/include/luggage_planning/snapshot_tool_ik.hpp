@@ -54,6 +54,11 @@ class SnapshotToolIK {
   void handle(const SnapshotIKService::Request& req, SnapshotIKService::Response& res) const {
     const auto began = std::chrono::steady_clock::now();
     auto elapsed = [&]() {return std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count();};
+    // Diagnostics only: a scene may consume the query budget before IK starts.
+    // Keep these phases distinct from solver/collision feasibility evidence.
+    double initialization_s=0, scene_decode_s=0, scene_build_s=0;
+    double seed_prepare_s=0, ik_s=0, final_validation_s=0;
+    std::string stage="initialization";
     res.request_id=req.request_id;res.snapshot_id=req.snapshot_id;res.model_sha256=model_hash_;
     unsigned char bytes[SHA256_DIGEST_LENGTH];
     SHA256(req.scene_cdr.data(),req.scene_cdr.size(),bytes);
@@ -76,6 +81,9 @@ class SnapshotToolIK {
           || req.budget_s<=0 || req.budget_s>10)
         throw std::invalid_argument("identity, scene bytes or budget mismatch");
       for (double q:req.seed_joints) if (!std::isfinite(q)) throw std::invalid_argument("nonfinite seed");
+      initialization_s=elapsed();
+      stage="scene_decode";
+      auto phase_began=elapsed();
       rclcpp::SerializedMessage serialized(req.scene_cdr.size());
       auto& wire=serialized.get_rcl_serialized_message();
       std::memcpy(wire.buffer,req.scene_cdr.data(),req.scene_cdr.size());wire.buffer_length=req.scene_cdr.size();
@@ -83,8 +91,14 @@ class SnapshotToolIK {
       rclcpp::Serialization<moveit_msgs::msg::PlanningScene>().deserialize_message(&serialized,&snapshot);
       if (snapshot.is_diff || snapshot.robot_state.is_diff || snapshot.robot_model_name!=model_->getName())
         throw std::invalid_argument("full model-matched scene required");
+      scene_decode_s=elapsed()-phase_began;
+      stage="scene_build";
+      phase_began=elapsed();
       planning_scene::PlanningScene scene(model_);
       if (!scene.setPlanningSceneMsg(snapshot)) throw std::invalid_argument("invalid full scene");
+      scene_build_s=elapsed()-phase_began;
+      stage="seed_prepare";
+      phase_began=elapsed();
       moveit::core::RobotState state(scene.getCurrentState());
       state.setJointGroupPositions(group,req.seed_joints.data());state.update();
       if (!state.satisfiesBounds(group)) throw std::invalid_argument("seed outside joint bounds");
@@ -109,6 +123,7 @@ class SnapshotToolIK {
       } else if (!req.support_payload_id.empty()) {
         throw std::invalid_argument("PICKUP_SUPPORT_DESCRIPTOR_REQUIRED");
       }
+      seed_prepare_s=elapsed()-phase_began;
       auto valid=[&](moveit::core::RobotState& sample) {
         if (elapsed()>=req.budget_s || ++res.checked_states>1000 || !sample.satisfiesBounds(group)) return false;
         sample.update();
@@ -126,6 +141,8 @@ class SnapshotToolIK {
       };
       bool solved=false;
       const std::vector<double> seed(req.seed_joints.begin(),req.seed_joints.end());
+      stage="ik";
+      phase_began=elapsed();
       if (elapsed()<req.budget_s) {
         auto callback=[&](moveit::core::RobotState* sample,const moveit::core::JointModelGroup* g,const double* values) {
           sample->setJointGroupPositions(g,values);
@@ -133,6 +150,9 @@ class SnapshotToolIK {
         };
         solved=state.setFromIK(group,target,tcp->getName(),std::min(.05,req.budget_s-elapsed()),callback);
       }
+      ik_s=elapsed()-phase_began;
+      stage="final_validation";
+      phase_began=elapsed();
       solved=solved && selectNearestIKWinding(state,group,seed);
       state.update();
       const auto actual=state.getGlobalLinkTransform(tcp);
@@ -145,12 +165,19 @@ class SnapshotToolIK {
         std::vector<double> values;state.copyJointGroupPositions(group,values);
         std::copy(values.begin(),values.end(),res.joints.begin());
       }
+      final_validation_s=elapsed()-phase_began;
     } catch (const std::exception& error) {
       res.complete=false;res.success=false;res.reason=std::string("INVALID_QUERY: ")+error.what();
     }
     res.elapsed_s=elapsed();
     if (!res.success) std::fill(res.joints.begin(),res.joints.end(),0.);
-    std::ostringstream diagnostic;diagnostic<<"{\"last_contact\":"<<std::quoted(contact)<<"}";
+    std::ostringstream diagnostic;
+    diagnostic<<std::setprecision(12)<<"{\"last_contact\":"<<std::quoted(contact)
+        <<",\"terminal_stage\":"<<std::quoted(stage)
+        <<",\"timings_s\":{\"initialization\":"<<initialization_s
+        <<",\"scene_decode\":"<<scene_decode_s<<",\"scene_build\":"<<scene_build_s
+        <<",\"seed_prepare\":"<<seed_prepare_s<<",\"ik\":"<<ik_s
+        <<",\"final_validation\":"<<final_validation_s<<"}}";
     res.diagnostics_json=diagnostic.str();
   }
  private:
