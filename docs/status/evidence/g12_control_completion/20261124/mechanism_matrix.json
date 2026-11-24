@@ -1,0 +1,399 @@
+{
+  "groups": [
+    {
+      "id": "P1-01",
+      "expected": "Unknown-only issues need; occupied or another hard blocker issues none",
+      "pytest_selectors": [
+        "test_real_predicate_unknown_then_late_release_obstacle",
+        "test_plain_search_incomplete_has_no_motion_and_need_digest_is_bound"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-02",
+      "expected": "Unknown-only positive yields a bound need and never a plan",
+      "pytest_selectors": [
+        "test_real_predicate_unknown_then_late_release_obstacle"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-03",
+      "expected": "Missing/changed request, acquisition, candidate or geometry identity refuses",
+      "pytest_selectors": [
+        "test_missing_need_identity_never_authorizes_motion",
+        "test_plain_search_incomplete_has_no_motion_and_need_digest_is_bound"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-04",
+      "expected": "65536 keys/4 needs accepted; 65537 keys/5 needs rejected",
+      "pytest_selectors": [
+        "test_need_key_limit_is_checked_at_real_decoder",
+        "test_need_cardinality_limit_at_attempt_boundary"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-05",
+      "expected": "Diagnostic probing leaves unknown/occupied grid unchanged",
+      "pytest_selectors": [
+        "test_nominal_probe_is_readonly_and_does_not_authorize_real_unknown",
+        "test_rotated_release_probe_checks_occupied_after_unknown"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-06",
+      "expected": "Held payload or different task emits no motion",
+      "pytest_selectors": [
+        "test_only_same_empty_task_can_move"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-07",
+      "expected": "Guard refusal consumes reservation and persists terminal evidence, no alternate goal",
+      "pytest_selectors": [
+        "test_guard_refusal_does_not_try_next_view",
+        "test_transport_records_need_allowance_and_motion_failure"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-08",
+      "expected": "Nested preparations share absolute deadline/motion cap",
+      "pytest_selectors": [
+        "test_nested_recovery_cannot_renew_allowance",
+        "test_deadline_or_round_trip_motion_cap_prevents_dispatch",
+        "test_same_box_prepare_retry_never_renews_recovery_or_fallback_time"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-09",
+      "expected": "ROI unknown to free/occupied is measured information, never admission",
+      "pytest_selectors": [
+        "test_actual_unknown_resolution_reprepares_fresh_input"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-10",
+      "expected": "Unrelated map changes or only one sensor clock advancing gives no gain",
+      "pytest_selectors": [
+        "test_unrelated_map_update_is_no_gain_and_no_reprepare",
+        "test_both_sensor_progress_fields_must_advance"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-11",
+      "expected": "Epoch/config/prior changes invalidate need",
+      "pytest_selectors": [
+        "test_changed_authority_refuses"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P1-12",
+      "expected": "Successful recovery redetects and reprepares; changed box refuses",
+      "pytest_selectors": [
+        "test_actual_unknown_resolution_reprepares_fresh_input",
+        "test_changed_box_never_uses_old_acquisition"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-01",
+      "expected": "Legal regional prior traverses owner, reader and placement; no fake sensor counts",
+      "pytest_selectors": [
+        "test_partial_verification_through_real_owner_cli",
+        "test_verified_region_never_claims_sensor_surface_confidence"
+      ],
+      "native_evidence": [
+        "native_prior_services.py",
+        "observer_verified_empty_checks",
+        "native_prior_services.py: BoundPlacementAdmission before/after verified authority"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation.",
+      "required_variants_added": [
+        "same exact target: unknown before authority, accepted after valid verified empty",
+        "centre cell unknown -> free evidence verified geometry; sensor observed_revision unchanged"
+      ],
+      "artifacts_added": [
+        "native_owner/verified_empty_placement.json",
+        "native_owner/placement-before",
+        "native_owner/placement-verified"
+      ]
+    },
+    {
+      "id": "P2-02",
+      "expected": "Uncertainty erodes whole cells, never expands free authority",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "observer_verified_empty_checks: uncertainty erodes complete-cell authority"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-03",
+      "expected": "Wrong instance/hull/model/scene/calibration/source/time rejected",
+      "pytest_selectors": [
+        "test_invalid_evidence_refused",
+        "test_wrong_scene_refused",
+        "test_future_or_expired_record_refused"
+      ],
+      "native_evidence": [
+        "native_prior_services.py: native_identity_negatives"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-04",
+      "expected": "Actual sensor occupied survives verified-empty",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: occupied cell assertion",
+        "observer_verified_empty_checks"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-05",
+      "expected": "Same ID is idempotent; changed source conflicts",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: idempotence_and_conflict"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-06",
+      "expected": "Partial revoke preserves disjoint cells and same-epoch replay cannot renew",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "observer_verified_empty_checks: partial invalidation and replay"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-07",
+      "expected": "Expiry removes free; clock rollback does not revive spent authority",
+      "pytest_selectors": [
+        "test_expiry_then_clock_rollback_cannot_revive_old_verification"
+      ],
+      "native_evidence": [
+        "observer_verified_empty_checks: expiry preserves actual sensor hit"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-08",
+      "expected": "Legacy full-empty init cannot mix with regional authority",
+      "pytest_selectors": [
+        "test_verified_mode_and_record_cannot_be_silently_mixed"
+      ],
+      "native_evidence": [
+        "native_prior_services.py: prior_then_full_empty_refused AND full_empty_then_prior_refused"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-09",
+      "expected": "Two actual native owners cannot own same journal",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: durable_owner_controls.flock"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-10",
+      "expected": "Actual exclusive-file failure leaves authority/history unchanged",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: real_exclusive_write_failure and failed_write_no_mutation"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-11",
+      "expected": "New native owner restores only tombstones, rejects old ID; new valid ID works",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: restart_tombstone and new_authority_positive"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P2-12",
+      "expected": "Checkpoint restore retains replay history without restoring free authority",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "observer_verified_empty_checks: checkpoint restore"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-01",
+      "expected": "In-hull synthetic rib remains a structural obstacle",
+      "pytest_selectors": [
+        "test_exact_interior_cell_and_absolute_floor"
+      ],
+      "native_evidence": [
+        "observer_structure_checks"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-02",
+      "expected": "OBB rotation and absolute floor coordinates correct",
+      "pytest_selectors": [
+        "test_rotated_rib_uses_obb_not_its_entire_aabb",
+        "test_exact_interior_cell_and_absolute_floor"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-03",
+      "expected": "Uncertainty applied once",
+      "pytest_selectors": [
+        "test_uncertainty_is_applied_once"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-04",
+      "expected": "Bad SHA/file/grid/model fails owner startup and Python reader",
+      "pytest_selectors": [
+        "test_owner_and_adapter_refuse_bad_structure",
+        "test_bad_authority_or_geometry_refused",
+        "test_wrong_hull_refused"
+      ],
+      "native_evidence": [
+        "observer_config_entry",
+        "native_prior_services.py: configured SHA mismatch native ROS startup and Python reader"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation.",
+      "required_variants_added": [
+        "valid structure bytes + incorrect configured SHA; native exit 3 / STRUCTURE_ARTIFACT_CORRUPT; reader same reason",
+        "valid same structure bytes/config; actual RPC INTEGRATED"
+      ],
+      "artifacts_added": [
+        "native_owner/structure_sha_mismatch.json",
+        "native_owner/bad-sha.yaml",
+        "native_owner/structure.json",
+        "native_owner/bad-sha.stdout",
+        "native_owner/bad-sha.stderr",
+        "native_owner/001_integrate.response.cdr"
+      ]
+    },
+    {
+      "id": "P3-05",
+      "expected": "Sensor miss does not remove structure",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "observer_structure_checks"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-06",
+      "expected": "Verified empty does not remove structure",
+      "pytest_selectors": [],
+      "native_evidence": [
+        "native_prior_services.py: structural cell assertion",
+        "observer_verified_empty_checks"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-07",
+      "expected": "Structure is not cargo support or sensor coverage",
+      "pytest_selectors": [
+        "test_structural_cell_blocks_placement_and_full_arm_volume_but_is_not_support"
+      ],
+      "native_evidence": [
+        "native_prior_services.py: snapshot source counters"
+      ],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "P3-08",
+      "expected": "Same projection enters placement and full-arm scene with correct coordinates",
+      "pytest_selectors": [
+        "test_structural_cell_blocks_placement_and_full_arm_volume_but_is_not_support",
+        "test_real_owner_preserves_structure_and_adapter_digest"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "X-01",
+      "expected": "Omitted/disabled behavior and external effects equal; only exact config-capture trace whitelisted",
+      "pytest_selectors": [
+        "test_omitted_and_disabled_transport_have_equal_external_effects",
+        "test_healthy_initial_plan_needs_no_extra_effect"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "X-02",
+      "expected": "Confirmed release withdraws authority only, no synthetic hit",
+      "pytest_selectors": [
+        "test_container_absolute_rotated_bounds_and_one_owner_call",
+        "test_only_acknowledged_release_invalidates_and_preserves_physical_state"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    },
+    {
+      "id": "X-03",
+      "expected": "Failed withdrawal RPC keeps already-released physical flag true",
+      "pytest_selectors": [
+        "test_only_acknowledged_release_invalidates_and_preserves_physical_state",
+        "test_acknowledged_release_survives_withdrawal_rpc_failure"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation.",
+      "required_variants_added": [
+        "rpc-timeout",
+        "rpc-refusal"
+      ],
+      "artifacts_added": [
+        "owner_tests.xml",
+        "pytest_tmp/test_acknowledged_release_*/release_failure.json"
+      ]
+    },
+    {
+      "id": "X-04",
+      "expected": "Changed authority requires fresh native binding/certification",
+      "pytest_selectors": [
+        "test_withdrawal_requires_fresh_native_binding_not_new_epoch"
+      ],
+      "native_evidence": [],
+      "verdict_rule": "All named variants must be observed. Missing variant = not_evaluated, not pass. Scripts are frozen; do not author/modify probes during evaluation."
+    }
+  ],
+  "aggregation": "AND over 36 deterministic groups; no population reliability inference. A missing named variant blocks T3 even if the named suite passes.",
+  "rpc_budget": 512,
+  "process_budget": 128,
+  "existing_regression_internal_calls": "separately accounted, not added to new explicit probe allowance"
+}
