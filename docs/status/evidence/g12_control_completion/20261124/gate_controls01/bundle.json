@@ -1,0 +1,54 @@
+{
+  "protected_files": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/gate_controls01/protected.json": "1474e7ea516cdc1c59efd94acdb11c53d70c4732bf1cf84e78cb94af6de6d619"
+  },
+  "workspace": "/home/adamliao/work/elfin_humble_ws",
+  "product_revision": "8ef165bb31ad3d242f78df517b6df7a6bb767f8d",
+  "reviews_live_release": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/gate_controls01/release.json",
+  "expected_case_ids": [
+    "synthetic-case"
+  ],
+  "mechanism_group_ids": [
+    "control-0",
+    "control-1",
+    "control-2",
+    "control-3",
+    "control-4",
+    "control-5",
+    "control-6",
+    "control-7",
+    "control-8",
+    "control-9",
+    "control-10",
+    "control-11",
+    "control-12",
+    "control-13",
+    "control-14",
+    "control-15",
+    "control-16",
+    "control-17",
+    "control-18",
+    "control-19",
+    "control-20",
+    "control-21",
+    "control-22",
+    "control-23",
+    "control-24",
+    "control-25",
+    "control-26",
+    "control-27",
+    "control-28",
+    "control-29",
+    "control-30",
+    "control-31",
+    "control-32",
+    "control-33",
+    "control-34",
+    "control-35"
+  ],
+  "rehearsal_summary": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/gate_controls01/rehearsal.json",
+  "resources": {
+    "minimum_free_disk_bytes": 0,
+    "minimum_available_memory_bytes": 0
+  }
+}

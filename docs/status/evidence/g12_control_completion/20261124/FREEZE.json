@@ -1,0 +1,11 @@
+{
+  "schema": "g12-freeze-anchor-v1",
+  "product_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "plan_revision": "0ed3ff78f721b01e7a80638408de7f1acb3aa778",
+  "protected_count": 6904,
+  "hashes": {
+    "dispatch_bundle.json": "12f8ceff28e74fc71dd8b2f88ee688343fc0efb84024239a60c671fa49efec8e",
+    "protected.sha256": "2515d1589a18f556b9fbc3596448872b2612a6d95beba5366757c05902143cf0",
+    "evaluator_contract.json": "0faca4dd6dc8aa7c0bef0a24937feb7ce97b8b1ee0eb4abf559e171843591974"
+  }
+}

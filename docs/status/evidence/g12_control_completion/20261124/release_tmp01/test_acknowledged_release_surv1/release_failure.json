@@ -1,0 +1,28 @@
+{
+  "failure_type": "RuntimeError",
+  "exception_propagated": true,
+  "released": true,
+  "release_stamp_ns": 123,
+  "physical_calls": [
+    [
+      false,
+      5.0,
+      "confirm_release"
+    ]
+  ],
+  "withdrawal_calls": 1,
+  "withdrawal": {
+    "begin_container": [
+      -0.20000000000100002,
+      -0.10000000000100001,
+      0.5299999999990002
+    ],
+    "end_container": [
+      0.20000000000100002,
+      0.10000000000100001,
+      0.8300000000000001
+    ],
+    "reason": "physical_payload_released",
+    "deadline": 5.0
+  }
+}

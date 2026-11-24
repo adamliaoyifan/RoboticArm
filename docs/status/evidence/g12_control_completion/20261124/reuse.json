@@ -1,0 +1,8 @@
+{
+  "product_revision": "cc41a2e88b57df3c249675f1e37a5ed5c52d97d6",
+  "source_and_install": "unchanged; existing isolated committed product reused",
+  "build_receipt_source": "docs/status/evidence/g12_engineering_prerequisites/20261124/build02/manifest.json",
+  "native_ctest02.xml": "Copied generation1 expected13 case IDs only; no new native13 run claimed in engineering; evaluator must configure/build/test its own new directory",
+  "owner_tests03.xml": "New generation engineering run:36 cases with current paths; original gen1 expected34 preserved in original evidence",
+  "historical_verdict": "G12-OFFLINE generation1 blocked remains unchanged"
+}

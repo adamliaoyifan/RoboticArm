@@ -1,0 +1,26 @@
+{
+  "scope": "simulation conformance experiment only; not production calibration",
+  "source_path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/loading_tolerance_go/20261114/o_triggered_view_20/input_pickup_recovery.json",
+  "source_sha256": "c6fb4ee04de9c7e673e61668911eab7f561916deb7dc316b34687e50fe5fe8c0",
+  "unchanged_fields": [
+    "sampling",
+    "association_policy",
+    "information_sample_shape",
+    "max_ik_seeds"
+  ],
+  "changes": {
+    "max_container_view_jobs": 2,
+    "max_extra_view_motions": [
+      2,
+      4
+    ],
+    "total_recovery_budget_s": [
+      600,
+      1200
+    ]
+  },
+  "budget_basis": "Experimental resource allocation: two container jobs share one 1200s allowance, scaled from the archived 600s simulation recovery allowance. No per-job renewal; not a measured SLA or evidence that motion will succeed.",
+  "prior_run": "loading_tolerance_go/20261114/o_triggered_view_20/review_manifest20.json: two submitted successful view motions, overall operation INCOMPLETE and capture incomplete; does not qualify full-cycle or deployment association",
+  "deployment_calibration": "not_evaluated",
+  "live_release": "Requires T1/T2 and independent reviews release; no E0 scored launch"
+}
