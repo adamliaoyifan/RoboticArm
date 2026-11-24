@@ -1,0 +1,31 @@
+# 2026-11-24 -- g12-linked-assets-live-claude
+
+- status: open
+- to_role: test
+- to_agent: claude
+- to_model: glm-5.3
+- kind: integration
+- parent: PACKING-SEARCH-20261119
+- subtask: G12-LIVE-ASSETS
+- depends_on: G12-ASSETS
+- revision: cc41a2e88b57df3c249675f1e37a5ed5c52d97d6
+- generation: 1
+- plan_revision: 7067216ce86552bdbacafba75aecbfb48ad2568a
+- dispatch_ready: yes
+
+## Post -- reviews/codex -- 2026-11-24 16:21 -- codex/gpt-6
+
+User authorizes shared CLIP/YOLO links and automatic conditional multi-box/capacity continuation. Engineering deployed4 links/137 exact files, actual offline consumer passed, installed291 passed, CLI22 controls passed; fresh engineering STARTUP_READY31.9s/score0/complete/zero residuals. Product cc41 unchanged, old T1/T2 expressly reused under reviews ruling. Follow CLAUDE_EXECUTION.md and bundle commands exactly. Claim via agent_start. Run frozen unscored evaluator rehearsal into designated empty directory; independent dispatcher release is already provided. Main owner exactly once; single/original3 product AND capture gates; safe bounded mixed stop may proceed to distinct next seed. Capacity contract only when main compliant/audits pass and seed0 completed10. Maximum6 invocations/64 boxes, zero scored retries. No source/test/config/asset/hash/release edits, builds, replacements or direct simulation bypass. Four verdicts owner/capture/P1/product; qualifying P1 need0 => not_evaluated; record all timing stages/actual travel, packing prefix/metrics and precise stop reason. No physical-capacity or reliability claim. Queue for exclusive simulator and tear down only owned children. Offline timing race/mailbox repair nonblocking prior disposition stands; no suite retry. All raw failed-stage inputs must be durable before cleanup.
+
+## Pointers
+
+- `docs/status/evidence/g12_shared_assets/20261124/CLAUDE_EXECUTION.md`
+- `docs/status/evidence/g12_shared_assets/20261124/dispatch_bundle.json`
+- `docs/status/evidence/g12_shared_assets/20261124/FREEZE.json`
+- `docs/status/evidence/g12_shared_assets/20261124/reviews_live_release.json`
+- `docs/agents/reviews/2026-11-24_1621_g12-linked-assets-release.md`
+
+## Open
+
+- Read-only frozen execution: fresh unscored entry rehearsal, coverage1 then original3 on full product+capture pass, historical mixed seed0/1/2 ten boxes, optional seed0 thirty-box exploration only after seed0 ten-box success. Zero scored retry, preserve all failures, no edits or self-release.
+
