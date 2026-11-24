@@ -96,6 +96,10 @@ positive `resolution_m`, `height_datum=container_origin`, `floor_z_container`,
 - Unknown top: null and confidence `unknown`; not numeric zero or floor z.
 - Measured free column: surface equals floor, confidence `sensor` or
   `verified_geometry`. Occupied tops lie within floor/ceiling bounds.
+- Declared free column: confidence `initial_empty` is admitted only for
+  `state=free` at the absolute container floor. It remains a distinct prior,
+  never sensor evidence or an occupied support top. This validation accepts
+  an existing producer label; it does not authorize empty initialization.
 - Unverified planned geometry is not admitted as measured support.
 - Optional `height_above_floor` is derived from surface minus floor; if present,
   every element must agree within 1e-9 m, with null at unknown cells.

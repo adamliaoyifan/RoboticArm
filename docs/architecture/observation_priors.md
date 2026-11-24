@@ -47,6 +47,12 @@ recovery after the reserved pickup return. A changed pickup box stops it too.
 Successful observation requires fresh detection, a new pinned map and a new
 Prepare request; an old candidate/certificate is never revived.
 
+P1's transport adapter records the complete selected need/ROI and the shared
+absolute deadline before motion. Each outbound/return dispatch records its
+reserved allowance and terminal result, including guard refusals. These are
+boundary diagnostics, not proof of executed joint travel; use the existing
+MoveGroup goals/results and snapshot page captures for that verification.
+
 ## P2: partial entry verification
 
 `verified_empty_region_v1` binds a verification ID, ULD instance, hull hash,

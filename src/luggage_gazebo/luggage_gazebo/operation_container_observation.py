@@ -40,16 +40,36 @@ def recover_container(preparation, initial, allowance, max_views, *, task_mode):
             request_id=initial.request.request_id+'-container-observation',
             expected_epoch=validity.epoch, expected_revision=None, deadline=deadline, require_latest=False)
 
+    def move(phase, pose, deadline, *, initialization=None):
+        # Persist the reserved allowance before dispatch, including failures.
+        # Native goals/results and map pages are recorded by their existing ports.
+        detail = dict(phase=phase, deadline=deadline, reserved_motions=allowance.used,
+                      motion_limit=allowance.limit, started_monotonic=time.monotonic())
+        host.record('container_observation_motion.json', json.dumps(detail).encode())
+        try:
+            host.observe_pose(pose, require_uld_observation=phase == 'outbound',
+                protect_unknown_interior=True, initialization=initialization,
+                deadline=deadline, extra_collision_objects=(pickup_guard(),))
+        except Exception as error:
+            detail.update(outcome='failed', error=f'{type(error).__name__}:{error}')
+            raise
+        else:
+            detail['outcome'] = 'completed'
+        finally:
+            detail['finished_monotonic'] = time.monotonic()
+            host.record('container_observation_motion.json', json.dumps(detail).encode())
+
     def view(need, snapshot, keys, deadline):
         # This context retains exactly the bound current snapshot and ROI.
         # The existing MoveGroup guard excludes the entire unknown interior.
         context = SimpleNamespace(epoch=int(snapshot.source.epoch), snapshot=snapshot, target_keys=keys)
-        host.observe_pose(APERTURE_VIEW, protect_unknown_interior=True,
-                          initialization=context, deadline=deadline, extra_collision_objects=(pickup_guard(),))
+        host.record('container_observation_need.json', json.dumps(dict(
+            need=need.record(), target_keys=keys, deadline=deadline,
+            reserved_motions=allowance.used)).encode())
+        move('outbound', APERTURE_VIEW, deadline, initialization=context)
 
     ports = SimpleNamespace(capture=capture, view=view,
-        return_pick=lambda deadline: host.observe_pose(host.launch['resolved']['observe_pose_name'],
-            require_uld_observation=False, protect_unknown_interior=True, deadline=deadline, extra_collision_objects=(pickup_guard(),)),
+        return_pick=lambda deadline: move('return', host.launch['resolved']['observe_pose_name'], deadline),
         observe=lambda deadline: preparation.observe(deadline=deadline,
             after_stamp_ns=host.get_clock().now().nanoseconds),
         prepare=prepare)

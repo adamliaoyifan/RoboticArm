@@ -151,8 +151,15 @@ def validate_surface(record, scene_revision, geometry_hash, map_revision):
                     raise ContractError("UNKNOWN_SURFACE_HAS_VALUE", field, "null/unknown", [top, source])
             else:
                 z = finite_number(top, field)
-                if source not in ("sensor", "verified_geometry"):
-                    raise ContractError("UNVERIFIED_SURFACE", field, "sensor/verified_geometry", source)
+                # Declared empty space is a floor prior, never measured support
+                # for an occupied top. Preserve its provenance for consumers.
+                if source not in ("sensor", "verified_geometry", "initial_empty"):
+                    raise ContractError(
+                        "UNVERIFIED_SURFACE", field,
+                        "sensor/verified_geometry/initial_empty (free only)", source)
+                if source == "initial_empty" and state != "free":
+                    raise ContractError("UNVERIFIED_SURFACE", field,
+                                        "initial_empty requires free", source)
                 if z < floor or z > ceiling or (state == "free" and abs(z - floor) > 1e-9):
                     raise ContractError("SURFACE_HEIGHT_OUT_OF_RANGE", field, [floor, ceiling], z)
             if relative is not None:
