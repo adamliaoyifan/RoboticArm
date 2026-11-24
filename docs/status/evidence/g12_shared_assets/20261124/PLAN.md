@@ -47,8 +47,13 @@ require STARTUP_READY, complete startup capture, actual loaded native identity
 and zero owned residuals. Queue behind foreign simulations without signals.
 Rehearsal failure blocks live dispatch until engineering fixes the failed
 boundary. Release binds new bundle, shared assets, exact T1/T2 hashes and
-fresh rehearsal. Claude checks it before the first scored case; freshness
-60min at campaign entry. A stale receipt blocks scoring, not a scored retry.
+fresh engineering rehearsal. The same release prospectively authorizes Claude
+to run the frozen unscored rehearsal command once into a separate empty output
+directory before campaign entry. Require identical rehearsal input identity,
+STARTUP_READY, complete capture, zero residuals and age<=60min; no self-written
+approval or hash changes. This avoids making asynchronous handoff depend on
+the engineering receipt remaining younger than60min. A stale evaluator receipt
+blocks scoring, not a scored retry.
 
 ## Frozen workloads and conditional execution
 
