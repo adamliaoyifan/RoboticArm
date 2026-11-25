@@ -12,6 +12,15 @@ An empty profile path exposes the built-in `legacy_segments` fallback.
 and the [production build/run guide](../../scripts/production/README.md).
 Launch starts the graph; a cycle still requires explicit operator/client start.
 
+The production build includes the pinned
+[`ignition_rendering_vendor`](../vendor/ignition_rendering_vendor/PROVENANCE.md)
+core and Ogre1 plugin. It repairs the GPU LiDAR final ray's range/direction
+association and texture-coordinate roundoff. Sourcing the production install
+selects the paired libraries; readiness checks their actual mapped paths and
+hashes. No map cells or sensor endpoints are removed to compensate for the old
+renderer. The native plane/obstacle controls qualify this specific mechanism,
+not all simulator sensor errors or physical LiDAR accuracy.
+
 ## Physical attachment confirmation
 
 The complete-operation profile reserves each cargo attempt before replacement

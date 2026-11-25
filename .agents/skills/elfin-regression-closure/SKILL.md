@@ -92,6 +92,17 @@ run: a URDF transport repair must not silently activate an unrelated gain patch.
 A bounded idempotent parameter read may retry within one steady-clock deadline;
 remove expired pending requests and keep terminal refusals distinct from retries.
 
+For sensor/voxel disagreements, trace the exact rejected map identity back to
+individual raw rays before changing occupancy policy. An iz0 voxel top is a
+quantized bound, not a measured obstacle height. Qualify a sensor-generator fix
+on both a known empty surface and a real raised obstacle, with unchanged-ray
+controls; geometric reference stays offline. Test texture endpoints and corners
+through the native renderer: arithmetic angle equality alone missed UV roundoff
+that returned a fixed range sentinel. Preserve failed patches and loaded-library
+mismatches separately from product failures. The Fortress last-ray controls and
+colcon installation proof are in
+`docs/status/evidence/capacity_closure/20261125/g3_failure_review/`.
+
 Check diagnostic budgets at their ownership boundary: request, box and campaign
 are different lifetimes. Follow every owned child, not only the first failing
 collector: compare its time/cardinality/storage bounds with the maximum workload,

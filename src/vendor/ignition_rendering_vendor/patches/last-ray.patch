@@ -1,0 +1,32 @@
+diff --git a/ogre/src/OgreGpuRays.cc b/ogre/src/OgreGpuRays.cc
+index eb07d3d..365dd2b 100644
+--- a/ogre/src/OgreGpuRays.cc
++++ b/ogre/src/OgreGpuRays.cc
+@@ -846,11 +846,12 @@ void OgreGpuRays::CreateMesh()
+       unsigned int texture = static_cast<unsigned int>(
+           delta / this->CosHorzFOV());
+ 
+-      // cap texture index and horizontal angle
++      // The last ray lies on the last texture boundary. Clamp the texture
++      // index only: changing delta would sample the previous ray while the
++      // sensor publishes coordinates using this ray's requested angle.
+       if (texture > this->dataPtr->textureCount-1)
+       {
+-        texture -= 1;
+-        delta -= hstep;
++        texture = this->dataPtr->textureCount-1;
+       }
+ 
+       startX -= dx;
+@@ -878,6 +879,11 @@ void OgreGpuRays::CreateMesh()
+       double v = 0.5 - (tan(gamma) * cos(theta)) /
+           (2.0 * tan(phiCamera) * cos(delta));
+ 
++      // The selected camera encloses these rays by construction. Roundoff
++      // at a boundary or corner can put UV just outside [0, 1], where the
++      // second-pass shader returns a sentinel instead of the measured range.
++      u = std::max(0.0, std::min(1.0, u));
++      v = std::max(0.0, std::min(1.0, v));
+       submesh->AddTexCoord(u, v);
+       submesh->AddIndex(this->dataPtr->w2nd * j + i);
+     }

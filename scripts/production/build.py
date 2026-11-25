@@ -33,12 +33,13 @@ def main():
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
-    # These two existing packages sit behind intentional recursive-discovery
+    # These packages sit behind intentional recursive-discovery
     # boundaries. Select their exact directories without enabling unrelated
     # vendor/site workspaces or sourcing a different ROS distribution.
     selection = ['--base-paths', 'src', '--paths',
                  'deployment_ws/src/elfin_trajectory_executor',
-                 'src/vendor/gz_ros2_control', '--packages-up-to', *TARGETS]
+                 'src/vendor/gz_ros2_control',
+                 'src/vendor/ignition_rendering_vendor', '--packages-up-to', *TARGETS]
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)

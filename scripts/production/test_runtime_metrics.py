@@ -101,3 +101,23 @@ def test_readiness_requires_received_data_and_current_loaded_libraries():
     assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={}),expected)
     assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={
         **expected,'/opt/ros/libign_ros2_control-system.so':'old'}),expected)
+
+
+def test_readiness_requires_actual_paired_renderer_not_system_fallback():
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('renderer_runner',Path(__file__).with_name('simulation.py'))
+    runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
+    control={'/production/libign_ros2_control-system.so':'control',
+             '/production/libgz_hardware_plugins.so':'hardware'}
+    renderer={'/production/libignition-rendering6.so.6.6.4':'core',
+              '/production/libignition-rendering6-ogre.so.6.6.4':'patched'}
+    expected={**control,**renderer}
+    healthy=dict(last_sim_ns=1,counts={'joints':1},loaded_control_libraries=expected)
+    assert runner.runtime_metrics_ready(healthy,expected)
+    for missing in renderer:
+        loaded={path:sha for path,sha in expected.items() if path!=missing}
+        assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=loaded),expected)
+    stale={**expected,'/usr/lib/libignition-rendering6-ogre.so.6.6.4':'distro'}
+    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=stale),expected)
+    changed={**expected,'/production/libignition-rendering6-ogre.so.6.6.4':'different'}
+    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=changed),expected)

@@ -1,0 +1,3 @@
+prepend-non-duplicate;LD_LIBRARY_PATH;opt/ignition-rendering6/lib
+prepend-non-duplicate;IGN_RENDERING_PLUGIN_PATH;opt/ignition-rendering6/lib/ign-rendering-6/engine-plugins
+prepend-non-duplicate;IGN_RENDERING_RESOURCE_PATH;opt/ignition-rendering6/share/ignition/ignition-rendering6

@@ -221,6 +221,13 @@ def main():
         installed=prefix/package/relative
         checks.append(dict(name=package+'/'+relative,kind='native_library',
             passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
+    renderer=prefix/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
+    for relative in ('libignition-rendering6.so',
+                     'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so'):
+        installed=renderer/relative
+        staged=ROOT/'build-production/ignition_rendering_vendor/stage'/str(installed).lstrip('/')
+        checks.append(dict(name='ignition_rendering_vendor/'+relative,kind='native_library',
+            passed=installed.is_file() and staged.is_file() and digest(installed)==digest(staged)))
     for module_name,source_name in (
         ('elfin_trajectory_executor.huayan_interface','huayan_interface.py'),
         ('elfin_trajectory_executor.trajectory_executor_node','trajectory_executor_node.py'),

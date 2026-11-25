@@ -23,6 +23,14 @@ Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
 only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
 are not this entry. Check installed hashes with `check_install.py`.
 
+The build also selects `src/vendor/ignition_rendering_vendor`. Its local source
+archive and patch build the paired Fortress rendering core/Ogre1 plugin offline;
+colcon installs the required libraries, resources and environment hooks. Runtime
+metrics retain actual mapped library hashes (under the historical
+`loaded_control_libraries` evidence key). Readiness requires both renderer
+libraries from this install and rejects distro fallback or mismatched bytes.
+A successful build or a plugin search-path setting alone is insufficient.
+
 For one empty-ULD entry survey, supply
 `--map-initialization observed-only --entry-survey-config scripts/production/config/entry_survey_v1.json`.
 This is an explicit new policy; historical configs retain their original behavior.
