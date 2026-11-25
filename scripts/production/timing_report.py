@@ -48,6 +48,16 @@ def measured_travel(rows):
     return dict(travel)
 
 
+def preparation_input(request):
+    detection = request.detection
+    return dict(box_id=detection.id,
+        measured_dimensions=[detection.width, detection.depth, detection.height],
+        height_valid=detection.height_valid, height_source=detection.height_source,
+        observation_id=request.observation_id, geometry_hash=request.geometry_hash,
+        expected_map_epoch=request.expected_map_epoch,
+        expected_map_revision=request.expected_map_revision)
+
+
 def search_summary(trace, began):
     """Additive diagnostics; absent historical fields stay unavailable."""
     solutions = [row for row in trace if row[0] == 'incumbent']
@@ -115,6 +125,7 @@ def analyze(run):
         if pending_prepare is not None:
             request_row,request_message = pending_prepare
             item['request_id'] = request_message.request_id
+            item['input'] = preparation_input(request_message)
             item['start_host_s'] = request_row['wall_monotonic']
             item['end_host_s'] = row['wall_monotonic']
             item['configured_budget_s'] = request_message.budget_s
@@ -138,6 +149,7 @@ def analyze(run):
             start_host_s=row['wall_monotonic'], end_host_s=None,
             file=row['file'], success=None, reason='response missing',
             configured_budget_s=message.budget_s, intervals=[], trajectories=[]))
+        result['preparation'][-1]['input'] = preparation_input(message)
         result['missing'].append(row['file']+': preparation response')
     result['box_ledger'] = box_ledger(driver, result['preparation'])
     if result['box_ledger']['status'] == 'incomplete':
@@ -189,11 +201,24 @@ def analyze(run):
             continue
         journal = read(path)
         events, motions = [], []
+        execution_identity = None
+        execution_terminal = None
         pending_goal=None
         active_motion=None
         for row in journal['records']:
             raw = raw_record(directory, row)
             result['inputs'].append(dict(file=str(directory.relative_to(run)/row['file']), sha256=row['sha256']))
+            if row['file'].endswith('_execute_goal.gz'):
+                from luggage_msgs.action import ExecuteJointOperationV2
+                goal = decode(raw, ExecuteJointOperationV2.Goal)
+                execution_identity = dict(request_id=goal.plan.request_id, plan_digest=goal.plan.plan_digest)
+            if row['file'].endswith('_execute_result.gz'):
+                from luggage_msgs.action import ExecuteJointOperationV2
+                terminal_value = decode(raw, ExecuteJointOperationV2.Result)
+                execution_terminal = dict(success=terminal_value.success,
+                    motion_terminal=terminal_value.motion_terminal,
+                    may_have_payload=terminal_value.may_have_payload,
+                    outcome=terminal_value.outcome, reason=terminal_value.reason)
             if row['file'].endswith(('_motion_goal.gz','_observation_motion_goal.gz')):
                 from moveit_msgs.action import ExecuteTrajectory
                 goal=decode(raw,ExecuteTrajectory.Goal)
@@ -239,8 +264,24 @@ def analyze(run):
             (m['start_host_ns']/1e9,m['end_host_ns']/1e9) for m in motions if m['end_host_ns'] is not None],
             min(timestamps),max(timestamps)) if timestamps else None
         result['execution'].append(dict(directory=directory.name, events=events, stages=stage_intervals,motions=motions,
+            identity=execution_identity,
+            terminal=execution_terminal,
             settling=settling_windows(events),host_account=execution_account,
             terminal_present=any('_execute_result' in r['file'] for r in journal['records'])))
+
+    for box in result['box_ledger']['boxes']:
+        identities = {(p.get('request_id'), p.get('plan_digest')) for p in box['preparations']
+                      if p.get('plan_digest')}
+        box['execution_directories'] = [e['directory'] for e in result['execution'] if e['identity']
+            and (e['identity']['request_id'], e['identity']['plan_digest']) in identities]
+        terminals = [e['terminal'] for e in result['execution'] if e['directory'] in box['execution_directories']
+                     and e['terminal']]
+        if box['status'] == 'complete' and not any(t['success'] and t['motion_terminal']
+                                                                  and not t['may_have_payload'] for t in terminals):
+            box['missing'].append('identity-bound successful execution terminal')
+            box['measurement_status'] = 'incomplete'
+            result['box_ledger']['status'] = 'incomplete'
+            result['missing'].append('box execution identity: '+str(box['index']))
 
     trace = run/'metrics/trace.jsonl.gz'
     if trace.exists():
