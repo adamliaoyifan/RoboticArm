@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "qid": "Q-20261125-1",
+  "thread": "docs/agents/discuss/2026-11-25_1443_uld-entry-survey-claude-g1.md",
+  "generation": 1,
+  "plan_revision": "9cbd193c21ef326cd2a8d58a6f295946e74570e6",
+  "product_revision": "27f53afd8b0d52cb816ca23f9f8a2b38dc7e1dc4",
+  "qid_open_count": 1,
+  "ledger_reserved": true,
+  "ledger_note": "notify helper did not append ledger; dispatcher reserved the actual emitted ID under the same mailbox lock; allocator code unchanged",
+  "bundle_sha256": "fe328ba9cd605833bf4c26c3ad87b3c27851b131b78717f62c246b0fd5ffc078",
+  "dispatch_ready": "yes"
+}
