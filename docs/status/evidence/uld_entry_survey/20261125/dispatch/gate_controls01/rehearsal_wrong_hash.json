@@ -1,0 +1,16 @@
+{
+  "id": "rehearsal_wrong_hash",
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/verify_dispatch.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/gate_controls01/bundle.json",
+    "--live"
+  ],
+  "exit_code": 2,
+  "stdout": "{\"passed\": false, \"reason\": \"REHEARSAL_IDENTITY_MISMATCH\"}\n",
+  "stderr": "",
+  "expected_exit": 2,
+  "expected_reason": "REHEARSAL_IDENTITY_MISMATCH",
+  "passed": true
+}

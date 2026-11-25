@@ -1,0 +1,9 @@
+{
+  "start_authorized": false,
+  "outcome": "STARTUP_READY",
+  "capture_complete": true,
+  "missing": [],
+  "residuals_after": [
+    "synthetic residual"
+  ]
+}

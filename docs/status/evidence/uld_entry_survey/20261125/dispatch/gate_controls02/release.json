@@ -1,0 +1,12 @@
+{
+  "authority_role": "reviews",
+  "live_authorized": true,
+  "bundle_sha256": "e5ff6ef5f85a678c293198bc9cd345dc96884d93479b689b5b3d0e2dd71343b6",
+  "product_revision": "27f53afd8b0d52cb816ca23f9f8a2b38dc7e1dc4",
+  "scope": "one-unscored-entry-survey",
+  "independent_of_implementation": true,
+  "evaluator_may_issue_release": false,
+  "rehearsal_sha256": "32a965365177bc3b0ded9c6904babaed3dfbe8b2458679d4a8fcb188547dc0a0",
+  "rehearsal_identity_sha256": "b97b41d0bc1938517277ed6d6f42d112ea92765e27cf96f4b27661b12fd3255e",
+  "rehearsal_manifest_sha256": "538ae0076dd448e60ece51b8c54a623ffa7acf7440d759a555f837aa5a3db9ba"
+}

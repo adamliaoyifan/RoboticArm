@@ -1,0 +1,10 @@
+{
+  "outcome": "STARTUP_READY",
+  "scored_units": 0,
+  "attempts": [
+    {
+      "reason": "STARTUP_READY",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/gate_controls02/attempt01"
+    }
+  ]
+}

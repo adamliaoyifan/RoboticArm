@@ -1,0 +1,16 @@
+{
+  "id": "live_healthy_synthetic",
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/verify_dispatch.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/gate_controls01/bundle.json",
+    "--live"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"passed\": true, \"live_checked\": true, \"protected_count\": 1}\n",
+  "stderr": "",
+  "expected_exit": 0,
+  "expected_reason": null,
+  "passed": true
+}

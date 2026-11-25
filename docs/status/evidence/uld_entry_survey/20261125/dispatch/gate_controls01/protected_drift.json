@@ -1,0 +1,15 @@
+{
+  "id": "protected_drift",
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/verify_dispatch.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/gate_controls01/bundle.json"
+  ],
+  "exit_code": 2,
+  "stdout": "{\"passed\": false, \"reason\": \"PROTECTED_INPUT_DRIFT:/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/dispatch/gate_controls01/payload.txt\"}\n",
+  "stderr": "",
+  "expected_exit": 2,
+  "expected_reason": "PROTECTED_INPUT_DRIFT:",
+  "passed": true
+}
