@@ -17,7 +17,7 @@ Two native defects are demonstrated separately: incremental float angle generati
 
 - Previously committed `e9fafc5e`: bounded bottom-layer producer evidence and certification caller terminal records. No map or safety policy changes.
 - Previously committed `fa4842c9`: native fixture reads a fresh lease; exact observation increment assertion retained.
-- Current vendor patch hides only the internal stitching canvas at creation. Colcon applies the patch; no system library replacement or manual product link is required.
+- Committed `5d5fdcd1` (format-only `45cbb2bc`) vendor patch hides only the internal stitching canvas at creation. Colcon applies the patch; no system library replacement or manual product link is required.
 - Native evidence includes original failures, diagnostic intensity labels, three-frame controls, source/resource/library identities and finite-world geometric measurements.
 - The regression skill now requires separate first/steady-frame evidence and a finite-fixture oracle.
 
@@ -27,7 +27,7 @@ The non-scored diagnostic used 424 installed regressions, 302 install checks, ni
 
 Canvas A/B controls at two poses pass eight checks: repaired first/steady frames are identical, steady data exactly matches the old renderer, and both original first-frame negative controls fail. A clean focused colcon build passed in 59.95 s with all source hashes unchanged. Eight further controls against the actual colcon-installed core/plugin passed, including mapped-library identity, first/steady equality and unchanged baseline steady data. Evidence is under `canvas_control01/` and `canvas_installed01/`.
 
-Rejected candidates and limits are explicit in the diagnostic report. Native/live endpoint equality failed the 20 micrometre gate. Previous six-cell physical provenance is still unavailable. The corrected aspect candidate has 5–6 per-ray regressions per fixture; mostly finite-plane boundaries, plus a raised-box edge and one interior numerical residual. No accuracy threshold was loosened, no occupied cell cleared, and no new scored run launched.
+Rejected candidates and limits are explicit in the diagnostic report. Native/live endpoint equality failed the 20 micrometre gate. Previous six-cell physical provenance is still unavailable. The corrected aspect candidate has 5–6 per-ray regressions per fixture; mostly finite-plane boundaries, plus a raised-box edge and one interior numerical residual. The later same-projection 10-world control passes all fallback/no-return invariants, but retains 1–3 per-fixture range regressions (maximum 0.1591/0.02185 mm) and full interpolated-plane normal errors 28.12/22.88 micrometres. The precision candidate is still unintegrated. No accuracy threshold was loosened, no occupied cell cleared, and no new scored run launched.
 
 ## Pointers
 

@@ -53,6 +53,14 @@ Disabling that automatic override in the isolated combined candidate reduces cur
 
 The first infinite-plane qualifiers were also overbroad: the SDF contains a finite 20 m plane and 0.1–40 m range. Their out-of-domain distances are not physical truth. New finite-world measurements preserve false-finite and missed-hit counts separately. This correction does not replace old results or relax the 20 micrometre gate.
 
+## Equal-projection interpolation controls
+
+A further prospectively bound 10-world experiment held the compiled renderer, optical projection, indexed publisher and five fixtures fixed. It compared nearest-only sampling with branch-labelled interpolation, preserving three frames per world. All 15 frame-level boundary comparisons passed: fallback XYZ is exactly unchanged, no-return masks are identical, and finite fallback samples are nonempty (9–13 per fixture). This rules out cross-edge smoothing in these controls; it is not a universal claim for arbitrary geometry.
+
+The equal-projection range-regression gate still fails: three rays per current-view fixture and one per old-view fixture, with maximum increases 0.1591 mm and 0.02185 mm. Separate measurements over all interpolated finite-plane returns show maximum surface-normal errors 28.12 and 22.88 micrometres. Target ROI and real-obstacle interior controls still pass. All these measurements and failed gates remain in `analysis/sensor_direction/projection_ab01/`; the precision candidate remains unintegrated.
+
+Next work must distinguish a numerical benchmark from the actual producer/consumer requirement without changing occupancy policy or declaring a failure passed. A bounded actual-observer replay of the native planar and real-obstacle captures can test false bottom-layer occupancy, preserved real hits and unknown semantics across the entire authoritative active hull. Define that control and its scope before running it. It cannot retroactively prove the six-cell historical cause or replace any old failed benchmark.
+
 ## Disclosed analysis and setup faults
 
 `analysis/CORRECTIONS.md` preserves the compacted/raw index mistake, standalone upstream CMake alias working-directory error, candidate binaries loading old shader resources, and a qualifier that initially crashed on zero interior samples. Old scripts, outputs and failed runs remain. Interior was explicitly defined as the central 50% of a top face after capture but before candidate obstacle evaluation; the initial plan was not fully sample-complete. No threshold was relaxed.
