@@ -43,7 +43,7 @@ bundle=save('bundle.json',dict(schema='current-policy-capacity-dispatch-v1',work
     resources=dict(disk_reserve_bytes=0,memory_available_bytes=0,campaign_disk_limit_bytes=2**40)))
 audit=save('offline.json',dict(passed=True,bundle_sha256=sha(bundle),synthetic=True))
 release=dict(authority_role='reviews',live_authorized=True,bundle_sha256=sha(bundle),product_revision=revision,
-    scope='current-policy-capacity-attachment-g6',independent_of_implementation=False,
+    scope='current-policy-capacity-clock-g7',independent_of_implementation=False,
     reviewer_is_implementer=True,reviewer_agent='codex',authority_basis_sha256=sha(authority),evaluator_may_issue_release=True,
     offline_audit=dict(path=str(audit),sha256=sha(audit)),rehearsal_sha256=sha(rehearsal),
     rehearsal_identity_sha256=sha(identity),rehearsal_manifest_sha256=sha(attempt),synthetic=True)

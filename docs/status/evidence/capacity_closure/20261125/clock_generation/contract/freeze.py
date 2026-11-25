@@ -16,6 +16,7 @@ old_path=prior/'dispatch_review_g3/dispatch_bundle.json'
 old=json.loads(old_path.read_text())
 run=str(work/'scripts/production/run.sh')
 revision=subprocess.check_output(['git','-C',str(work),'rev-parse','HEAD'],text=True).strip()
+plan_revision=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
 
 def sha(path):
     h=hashlib.sha256()
@@ -80,7 +81,7 @@ commands['capacity_report']=[run,'/usr/bin/python3',str(work/'scripts/production
     '--contract',str(root/'capacity_contract.json'),'--owner',str(evaluation/'capacity_owner/result.json'),
     '--output',str(evaluation/'capacity_report')]
 save(root/'dispatch_bundle.json',dict(schema=old['schema'],generation=7,
-    workspace=str(work),cwd=str(work),run=run,product_revision=revision,plan_revision=revision,
+    workspace=str(work),cwd=str(work),run=run,product_revision=revision,plan_revision=plan_revision,
     evaluation=str(evaluation),protected_files=files,asset_receipt=str(eng/'asset_receipt.json'),
     semantic_receipt=old['semantic_receipt'],rehearsal_summary=str(evaluation/'rehearsal/summary.json'),
     reviews_live_release=str(root/'reviews_live_release.json'),commands=commands,cases=cases,
@@ -89,7 +90,7 @@ save(root/'dispatch_bundle.json',dict(schema=old['schema'],generation=7,
     resources=old['resources'],limits=old['limits'],dispatch_ready=True,live_authorized=False,
     previous_generation=dict(bundle=str(prior/'attachment_generation/contract/dispatch_bundle.json'),
         sha256=sha(prior/'attachment_generation/contract/dispatch_bundle.json'),attempted_boxes=3,
-        coverage1='PASS',original3='FAIL_2_OF_3_CAPTURE_INCOMPLETE',capacity='not_evaluated',
+        coverage1='PASS',original3='FAIL_1_OF_3_CAPTURE_INCOMPLETE',capacity='not_evaluated',
         earlier_bundle=str(old_path),earlier_attempted_boxes=2),
     scope='simulation current-policy prefixes; not deployment capacity or population reliability'))
 print(json.dumps(dict(bundle_sha256=sha(root/'dispatch_bundle.json'),protected_files=len(files))))

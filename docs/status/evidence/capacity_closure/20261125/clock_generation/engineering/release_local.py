@@ -16,7 +16,7 @@ loaded=m['metrics_capture_health']['loaded_control_libraries']
 renderers={p:d for p,d in loaded.items() if 'rendering6' in p}
 assert len(renderers)==2 and all('/install-production/ignition_rendering_vendor/' in p and sha(Path(p))==d for p,d in renderers.items())
 release=dict(authority_role='reviews',live_authorized=True,bundle_sha256=sha(bundle),
-    product_revision=a['product_revision'],scope='current-policy-capacity-attachment-g6',
+    product_revision=a['product_revision'],scope='current-policy-capacity-clock-g7',
     independent_of_implementation=False,reviewer_is_implementer=True,reviewer_agent='codex',
     evaluator_agent='codex',evaluator_may_issue_release=True,
     authority_basis_sha256=sha(Path(a['review_authority']['user_decision'])),

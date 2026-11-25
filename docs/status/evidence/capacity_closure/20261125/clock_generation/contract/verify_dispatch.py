@@ -43,7 +43,7 @@ def verify(path, *, live=False):
     if (release.get('authority_role') != 'reviews' or release.get('live_authorized') is not True
             or release.get('bundle_sha256') != sha(path)
             or release.get('product_revision') != bundle['product_revision']
-            or release.get('scope') != 'current-policy-capacity-attachment-g6'
+            or release.get('scope') != 'current-policy-capacity-clock-g7'
             or release.get('independent_of_implementation') is not False
             or release.get('reviewer_is_implementer') is not True
             or release.get('reviewer_agent') != bundle['review_authority']['reviewer_agent']
