@@ -1,6 +1,7 @@
 """Exact target IK proposals checked in a caller-owned full carrying scene."""
 from dataclasses import dataclass
 import hashlib
+import json
 import math
 import threading
 import time
@@ -47,6 +48,7 @@ class NativeSnapshotIKPort:
         self.client=node.create_client(self.service,'/joint_operation/refine_snapshot_tool_target')
         self.model,self.recorder,self.max_query_s=model,recorder,max_query_s
         self.inflight=None
+        self.request_sequence=0
 
     def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled,
                pickup_departure=None,support_payload_id=""):
@@ -68,12 +70,30 @@ class NativeSnapshotIKPort:
             request.pickup_departure=pickup_departure
             request.support_payload_id=str(support_payload_id)
         if request.budget_s<=0:return refused('CANCELLED_OR_DEADLINE')
+        # Atlas candidate-local IDs can repeat. This single-owner port gives
+        # every dispatched call its own identity, including abandoned calls.
+        self.request_sequence+=1
+        request.request_id += ':rpc:'+str(self.request_sequence)
         if self.recorder:self.recorder('request',request)
-        event=threading.Event();self.inflight=self.client.call_async(request)
-        self.inflight.add_done_callback(lambda _:event.set())
-        while not event.wait(min(.01,max(0.,deadline-time.monotonic()))):
-            if stopped():return refused('CANCELLED_OR_DEADLINE')
-        response=self.inflight.result()
-        if self.recorder:self.recorder('response',response)
-        if stopped():return refused('CANCELLED_OR_DEADLINE')
-        return ik_evidence(response,request,self.model)
+        began=time.monotonic_ns();reason='CALL_ERROR';received=False
+        try:
+            event=threading.Event();self.inflight=self.client.call_async(request)
+            self.inflight.add_done_callback(lambda _:event.set())
+            while not event.wait(min(.01,max(0.,deadline-time.monotonic()))):
+                if stopped():
+                    reason='CANCELLED_OR_DEADLINE'
+                    return refused(reason)
+            response=self.inflight.result();received=True
+            if self.recorder:self.recorder('response',response)
+            if stopped():
+                reason='CANCELLED_OR_DEADLINE'
+                return refused(reason)
+            result=ik_evidence(response,request,self.model);reason=result.reason
+            return result
+        finally:
+            # Caller completion is distinct from native completion. A deadline
+            # without a response must never be reported as a native rejection.
+            if self.recorder:self.recorder('terminal',json.dumps(dict(
+                request_id=request.request_id,start_monotonic_ns=began,
+                end_monotonic_ns=time.monotonic_ns(),reason=reason,
+                response_received=received)).encode())

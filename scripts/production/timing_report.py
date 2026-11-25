@@ -15,6 +15,7 @@ from pathlib import Path
 from packing_diagnosis.evidence import raw_record, driver_message, interval_union, decode
 from timing_measurements import trajectory_measurement, settling_windows, measurement_coverage
 from box_timing import box_ledger, export_boxes
+from native_timing import NativeTimingLedger
 
 
 def account(intervals, start, end):
@@ -162,36 +163,24 @@ def analyze(run):
         types=dict(local=CheckGraspLocalPaths,connection=PlanSnapshotJointPathV2,
                    aperture_ik=RefineSnapshotToolTargetV2,atlas_ik=RefineSnapshotToolTargetV2,
                    certification=ValidateRouteV2)
-        pending = {}
+        native = NativeTimingLedger()
         for line in boundary.read_text().splitlines():
             row = json.loads(line)
             raw=raw_record(boundary.parent, row)
             result['inputs'].append(dict(file='runtime/prepare/'+row['file'], sha256=row['sha256']))
             name, direction = row['boundary'].rsplit('_', 1)
-            if name not in types or direction not in ('request','response'):
+            if name not in types or direction not in ('request','response','terminal'):
+                continue
+            if direction == 'terminal':
+                native.terminal(name,row,json.loads(raw))
                 continue
             message=decode(raw,types[name].Request if direction=='request' else types[name].Response)
-            key=(name,message.request_id)
             if direction == 'request':
-                if key in pending:raise ValueError('duplicate native request identity: '+str(key))
-                pending[key]=row
-            elif direction == 'response':
-                if key not in pending:
-                    result['missing'].append('unmatched native response: '+str(key))
-                    continue
-                request = pending.pop(key)
-                event=dict(kind=name,request_id=key[1],request=request['file'],response=row['file'],
-                           host_s=(row['monotonic_ns']-request['monotonic_ns'])/1e9,
-                           start_monotonic_ns=request['monotonic_ns'],end_monotonic_ns=row['monotonic_ns'])
-                for field in ('reason','elapsed_s','success','complete','all_valid','detail'):
-                    if hasattr(message,field):event[field]=getattr(message,field)
-                if hasattr(message,'diagnostics_json'):
-                    event['diagnostics']=json.loads(message.diagnostics_json or '{}')
-                result['native_boundaries'].append(event)
-        for (name,identity),row in pending.items():
-            result['native_boundaries'].append(dict(kind=name,request_id=identity,request=row['file'],
-                response=None,outcome='not_evaluated',start_monotonic_ns=row['monotonic_ns']))
-            result['missing'].append('native response missing: '+row['file'])
+                native.request(name,row,message)
+            else:
+                native.response(name,row,message)
+        result['native_boundaries'],missing = native.finish()
+        result['missing'].extend(missing)
     else:
         result['missing'].append('preparation boundary journal')
 

@@ -82,7 +82,10 @@ def analyze(contract_path, owner_path, output):
             if run.get('box_count')!=limit:raise ValueError('CAPACITY_LIMIT_MISMATCH')
             timing = timing_analyze(evidence)
             details = summarize_case(driver,timing,limit)
-            row.update(details,**classified,status='measured')
+            row.update(details,**classified,status='measured',timing_coverage=timing['coverage'],
+                       timing_missing=timing['missing'])
+            if timing['coverage']!='complete':
+                result['rules'].append(case['id']+':CAPACITY_TIMING_INCOMPLETE')
             folder = output/case['id'];folder.mkdir()
             (folder/'timing.json').write_text(json.dumps(timing,indent=2,allow_nan=False)+'\n')
             export_boxes(timing['box_ledger'],folder/'boxes')

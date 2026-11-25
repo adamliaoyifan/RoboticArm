@@ -1,5 +1,6 @@
 """Capacity report controls; fixture outcomes are not product capacity evidence."""
 import hashlib
+import gzip
 import json
 from pathlib import Path
 import subprocess
@@ -44,7 +45,7 @@ def write_record(folder,name,message,stamp):
         bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),wall_monotonic=stamp)
 
 
-@pytest.mark.parametrize('damage,expected', [(None,0),('count',1),('drift',1)])
+@pytest.mark.parametrize('damage,expected', [(None,0),('count',1),('drift',1),('timing',1)])
 def test_official_cli_safe_refusal_and_named_damage(tmp_path,damage,expected):
     from luggage_msgs.srv import PrepareJointOperationV2
     run=tmp_path/'run';driver_dir=run/'driver';driver_dir.mkdir(parents=True)
@@ -62,6 +63,11 @@ def test_official_cli_safe_refusal_and_named_damage(tmp_path,damage,expected):
     (run/'manifest.json').write_text(json.dumps(dict(outcome='INCOMPLETE',box_count=30,
         capture_complete=True,missing=[],residuals_after=[],stages=[],
         started_monotonic_ns=0,finished_monotonic_ns=3_000_000_000)))
+    (run/'runtime/prepare').mkdir(parents=True)
+    (run/'runtime/prepare/boundaries.jsonl').write_text('')
+    if damage!='timing':
+        (run/'metrics').mkdir()
+        (run/'metrics/trace.jsonl.gz').write_bytes(gzip.compress(b''))
     frozen=tmp_path/'frozen.txt';frozen.write_text('original')
     argv=['simulation.py','--evidence',str(run),'--box-count','30']
     contract=dict(schema='qualification-campaign-v1',campaign_id='control',
@@ -83,4 +89,5 @@ def test_official_cli_safe_refusal_and_named_damage(tmp_path,damage,expected):
         assert report['physical_maximum']=='not_evaluated'
         assert report['cases'][0]['stop_classification']=='search_incomplete'
     elif damage=='count':assert 'CAPACITY_COMPLETED_PREFIX_MISMATCH' in str(report['rules'])
+    elif damage=='timing':assert 'CAPACITY_TIMING_INCOMPLETE' in str(report['rules'])
     else:assert 'CAMPAIGN_INPUT_DRIFT' in report['reason']

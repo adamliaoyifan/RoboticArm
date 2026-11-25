@@ -452,3 +452,12 @@ requests and all preparation attempts; missing samples are not zero. Historical
 runs without explicit cycle boundaries remain not_evaluated for this ledger.
 The timing tool is diagnostic, not a product judge. Capacity sequences stop on
 the first failed box or configured cap; no refusal automatically means full.
+# Native timing identity
+
+IK calls have a port-local wire sequence so candidate-local Atlas IDs cannot
+alias across candidates. A caller terminal records its own elapsed interval
+even when the service response arrives after the caller deadline. It does not
+claim native completion. Historical records without this boundary remain
+partial; timing reduction matches request/response scene identities and never
+guesses between ambiguous repeated IDs. Keep that diagnostic verdict separate
+from physical cycle success.
