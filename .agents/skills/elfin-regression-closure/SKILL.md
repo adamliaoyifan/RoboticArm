@@ -104,7 +104,9 @@ colcon installation proof are in
 `docs/status/evidence/capacity_closure/20261125/g3_failure_review/`.
 
 Check diagnostic budgets at their ownership boundary: request, box and campaign
-are different lifetimes. Follow every owned child, not only the first failing
+are different lifetimes. In particular, a box's recovery allowance cannot be
+sent unchanged as a single Action budget: bind its cap to the same resolved
+runtime setting and test the actual acceptance boundary. Follow every owned child, not only the first failing
 collector: compare its time/cardinality/storage bounds with the maximum workload,
 and require its liveness, final summary and per-unit raw-byte coverage in the
 actual parent verdict. A clean exit or one early sample cannot prove whole-run
@@ -150,6 +152,12 @@ cancellation CLI tests exercise the boundary. They do not prove product reliabil
 Case/control evidence: `docs/status/evidence/final_qualification/20261119/evidence_repair/`.
 
 Measure time coverage from each required topic's actual retained timestamps;
+snapshot flushes themselves can block recording. Replay real archived traffic
+through the recorder and check continuity across file boundaries before changing
+the capture schedule. A deferred full-window flush must qualify retention for
+both pre/post intervals, not just prehistory; keep the final gap gate unchanged.
+The capacity renderer-generation failure review includes native split/deferred
+controls and the distinct Action-budget failure.
 nonempty bytes and bag-wide duration cannot establish a pre/post failure window.
 GEN6/7's25s hold outlasted a~15s cache, and a latched static TF inflated metadata
 to334s despite missing every pre-failure camera frame. Earlier request/reference

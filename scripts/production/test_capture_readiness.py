@@ -15,12 +15,12 @@ def test_recorded_window_requires_every_topic_and_clock_bounds(tmp_path,damage):
         for index,topic in enumerate(REQUIRED_TOPICS):
             if damage=='topic' and index==0:continue
             db.execute('insert into topics values(?,?)',(index,topic))
-            stamps=range(0,12_000_000_000,100_000_000)
-            if damage=='short':stamps=range(4_000_000_000,12_000_000_000,100_000_000)
+            stamps=range(0,17_000_000_000,100_000_000)
+            if damage=='short':stamps=range(4_000_000_000,17_000_000_000,100_000_000)
             if damage=='gap':stamps=[s for s in stamps if not 3_000_000_000<s<6_000_000_000]
             db.executemany('insert into messages values(?,?)',[(index,s) for s in stamps])
-    result=recorded_history(tmp_path,15_000_000_000 if damage=='stale' else
-                            10_000_000_000 if damage=='future' else 12_000_000_000)
+    result=recorded_history(tmp_path,20_000_000_000 if damage=='stale' else
+                            15_000_000_000 if damage=='future' else 17_000_000_000)
     assert result['complete'] is (damage=='healthy')
 
 

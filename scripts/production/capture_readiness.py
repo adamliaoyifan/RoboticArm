@@ -10,7 +10,11 @@ import time
 from pathlib import Path
 
 from luggage_gazebo.sensor_window_progress import (
-    FAILURE_SENSOR_TOPICS, MAX_GAP_SECONDS, PRE_SECONDS, SensorWindowProgress)
+    FAILURE_SENSOR_TOPICS, MAX_GAP_SECONDS, PRE_SECONDS, POST_SECONDS, SensorWindowProgress)
+
+# A failure is flushed after the post interval: the cache must retain both
+# sides in one continuous window, not just the ten-second prehistory.
+REQUIRED_HISTORY_SECONDS = PRE_SECONDS+POST_SECONDS
 
 
 def recorded_history(run, latest_sim_ns):
@@ -28,7 +32,7 @@ def recorded_history(run, latest_sim_ns):
         gap = max((b-a for a,b in zip(times,times[1:])),default=0)/1e9
         fresh = bool(times and 0 <= latest_sim_ns-times[-1] <= MAX_GAP_SECONDS*1e9)
         details[topic] = dict(samples=len(times),span_sim_s=span,maximum_gap_sim_s=gap,
-                              complete=span >= PRE_SECONDS and gap <= MAX_GAP_SECONDS and fresh)
+                              complete=span >= REQUIRED_HISTORY_SECONDS and gap <= MAX_GAP_SECONDS and fresh)
     return dict(complete=all(row['complete'] for row in details.values()),topics=details)
 
 
@@ -43,7 +47,7 @@ def wait_capture_history(node, run, flush, *, deadline, alive, clock=time.monoto
     subscriptions = []
     started = clock()
     result = dict(complete=False,reason='CAPTURE_PREHISTORY_TIMEOUT',
-                  required_sim_s=PRE_SECONDS,wall_budget_s=max(0.,deadline-started))
+                  required_sim_s=REQUIRED_HISTORY_SECONDS,wall_budget_s=max(0.,deadline-started))
     try:
         subscriptions.append(node.create_subscription(Clock,'/clock',lambda msg:
             progress.clock(msg.clock.sec*10**9+msg.clock.nanosec),qos_profile_sensor_data))
@@ -62,7 +66,7 @@ def wait_capture_history(node, run, flush, *, deadline, alive, clock=time.monoto
             # both boundary samples despite different sensor phases.
             if start_ns is not None and progress.coverage(
                     start_ns+int(MAX_GAP_SECONDS*1e9),
-                    start_ns+int((MAX_GAP_SECONDS+PRE_SECONDS)*1e9))['complete']:
+                    start_ns+int((MAX_GAP_SECONDS+REQUIRED_HISTORY_SECONDS)*1e9))['complete']:
                 receipt = flush()
                 result['snapshot_receipt'] = receipt
                 if receipt.get('success') is not True:

@@ -103,9 +103,21 @@ class ObservedPickupPreparation:
                     or time.monotonic() >= self.allowance.deadline
                     or self.allowance.used >= self.allowance.limit):
                 raise RuntimeError('PICKUP_RECOVERY_REQUIRES_EMPTY_TASK_ALLOWANCE')
+        # A box may have a longer recovery allowance than one runtime action.
+        # Use the same resolved limit that configures the runtime server; keep
+        # the original task deadline and ledger budget across subsequent views.
+        now = time.monotonic()
+        requested_s = goal.budget_s
+        runtime_limit_s = float(host.launch['resolved']['operation_execution_budget_s'])
+        goal.budget_s = min(requested_s, runtime_limit_s, max(0., deadline-now))
+        action_deadline = min(deadline, now+goal.budget_s)
+        host.record('pickup_view_budget.json', json.dumps(dict(
+            requested_s=requested_s, runtime_limit_s=runtime_limit_s,
+            action_budget_s=goal.budget_s, task_deadline_monotonic=deadline,
+            action_deadline_monotonic=action_deadline)).encode())
         if host.pickup_capture is not None: host.pickup_capture_active = True
         wrapped = host.action(self.view_action, goal, 'pickup_extra_view',
-                              max(0., deadline-time.monotonic()), deadline=deadline)
+                              goal.budget_s, deadline=action_deadline)
         dispatched = wrapped.result.dispatched_motions
         if self.allowance is not None:
             if not self._pickup_dispatched <= dispatched <= self.allowance.limit:

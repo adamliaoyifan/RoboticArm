@@ -152,3 +152,10 @@ volume temporarily present in MoveIt's scene, using the exact launch-recorded
 collision policy. Unknown and occupied voxels remain obstacles. Only generated
 O object IDs are removed after acknowledged terminal success; an unresolved
 motion retains them. Unrelated static/world objects are never replaced.
+
+Optional pre-pick view recovery has two different time scopes. The configured
+recovery allowance persists across the box's views and planning calls; each
+individual view Action is bounded by the resolved `operation_execution_budget_s`
+that also configures the runtime server. `pickup_view_budget.json` records the
+requested allowance, effective action budget and both deadlines. Capping one
+action neither renews the box allowance nor changes motion-count/empty-tool gates.

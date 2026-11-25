@@ -55,7 +55,8 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
         else:raise AssertionError(client)
         record(name+'_response',reply); return reply
     host=SimpleNamespace(validity='validity',snapshot='snapshot',release_snapshot='release',call=call,
-        record=record,pickup_task_id='stable-box',prepick_safe_empty=True,pickup_capture=object(),pickup_capture_active=False)
+        record=record,pickup_task_id='stable-box',prepick_safe_empty=True,pickup_capture=object(),pickup_capture_active=False,
+        launch={'resolved': {'operation_execution_budget_s': '600.'}})
     host.map_session=session_fixture(host)
     helper=ObservedPickupPreparation(host); helper.settings=settings(1); helper.view_action='view'
     helper.observe=lambda **kw:(detection,domain)
@@ -75,6 +76,29 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
     finally:case_archive.save('lease_view_sequence',events)
     assert events[:3]==['prepare_validity','prepare_snapshot','release_prepare_snapshot']
     assert events.count('actual_view_after_release')==2 # two distinct probes, no controller dispatch
+
+
+@pytest.mark.parametrize('remaining,requested,expected',[(1200.,1199.991877370514,600.),
+    (240.,500.,240.),(1200.,90.,90.)])
+def test_view_action_uses_runtime_limit_without_renewing_task_deadline(
+        case_archive,monkeypatch,remaining,requested,expected):
+    """Long recovery allowance is not a legal single runtime action budget."""
+    monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:100.)
+    calls=[]
+    def action(client,goal,name,timeout,**kwargs):
+        # The production runtime rejects this request before execution if its
+        # individual budget exceeds the configured maximum.
+        assert 0 < goal.budget_s <= 600.
+        calls.append((goal.budget_s,timeout,kwargs['deadline'],goal.total_recovery_budget_s))
+        return ExecutePickupViewV2.Impl.GetResultService.Response(status=6,
+            result=ExecutePickupViewV2.Result(motion_terminal=True))
+    host=SimpleNamespace(record=record_to(case_archive),action=action,pickup_capture=None,
+        launch={'resolved': {'operation_execution_budget_s': '600.'}})
+    helper=ObservedPickupPreparation(host);helper.view_action='view'
+    goal=ExecutePickupViewV2.Goal(pickup_task_id='same-box',budget_s=requested,
+        total_recovery_budget_s=1200.)
+    helper.execute_view(goal,100.+remaining)
+    assert calls==[(expected,expected,100.+expected,1200.)]
 
 
 def test_observe_passes_actual_settle_bound_and_archives_exact_new_window(case_archive,monkeypatch):

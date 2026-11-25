@@ -521,14 +521,16 @@ def main():
                                          observation_sources=actual_sources)
             bag_command=sensor_recorder_command(folder, topics)
             # rosbag2_cpp owns producer and consumer buffers; the CLI cap is
-            # per buffer, not a process RSS bound. Up to4 initial-view snapshots
-            # join preflight, failure pre/post and final (at most8 overall).
+            # per buffer, not a process RSS bound. Initial observations (survey
+            # views plus return) join preflight, one failure and final snapshot.
+            initial_snapshots = manifest['entry_survey_config']['max_views']+1 if survey_input else 4
+            maximum_snapshots = initial_snapshots+3
             manifest['sensor_snapshot_budget']=dict(
                 cache_bytes_per_buffer=SENSOR_SNAPSHOT_CACHE_BYTES,
                 native_buffer_count=2,
                 native_payload_bytes_max=2*SENSOR_SNAPSHOT_CACHE_BYTES,
-                maximum_snapshots=8,
-                retained_payload_bytes_max=8*SENSOR_SNAPSHOT_CACHE_BYTES,
+                maximum_snapshots=maximum_snapshots,
+                retained_payload_bytes_max=maximum_snapshots*SENSOR_SNAPSHOT_CACHE_BYTES,
                 excludes='DDS/allocator/node memory and SQLite/index overhead')
             manifest['bag_command']=bag_command;write()
             with (folder/'bag.log').open('w') as baglog:
@@ -554,7 +556,7 @@ def main():
                         failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
                         from observation_snapshots import ObservationSnapshots
                         observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe),
-                            max_snapshots=manifest['entry_survey_config']['max_views']+1 if survey_input else 4)
+                            max_snapshots=initial_snapshots)
                             if start and (survey_input or actual_sources in ('lidar','rgbd_lidar')) else None)
                         def poll_capture():
                             if failure_snapshots is not None:failure_snapshots.poll()

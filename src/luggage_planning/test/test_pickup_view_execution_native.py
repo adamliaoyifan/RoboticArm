@@ -192,6 +192,29 @@ def test_actual_selected_map_view_dispatch_settle_and_retry_count(runtime_view):
     assert 'MOTION_LIMIT' in result.reason and len(f.state.goals)==1
 
 
+def test_long_task_allowance_is_bounded_before_actual_view_action(runtime_view):
+    """Actual runtime refuses the old wire budget; adapter sends a legal one."""
+    from luggage_gazebo.operation_pickup import ObservedPickupPreparation
+    f=runtime_view
+    goal=copy.deepcopy(f.goal)
+    goal.budget_s=1199.991877370514;goal.total_recovery_budget_s=1200.
+    rejected=completed(f.client.send_goal_async(goal))
+    assert not rejected.accepted and not f.state.goals
+    def action(client,request,name,timeout,**kwargs):
+        f.record('bounded_action_goal.cdr',request)
+        assert request.budget_s==f.runtime.max_budget==600.
+        handle=completed(client.send_goal_async(request))
+        assert handle.accepted
+        return completed(handle.get_result_async())
+    host=SimpleNamespace(record=f.record,action=action,pickup_capture=None,
+        launch={'resolved':{'operation_execution_budget_s':str(f.runtime.max_budget)}})
+    adapter=ObservedPickupPreparation(host);adapter.view_action=f.client
+    result=adapter.execute_view(goal,time.monotonic()+1200.).result
+    assert result.success and result.submitted and result.motion_terminal,result.reason
+    assert result.dispatched_motions==1 and len(f.state.goals)==1
+    assert f.runtime.session is None and f.runtime.journal.value['active'] is None
+
+
 def test_selected_backend_mismatch_never_dispatches(runtime_view):
     f=runtime_view
     f.runtime.ports.map_backend='observer' if f.f.root.map_backend=='grid_g' else 'grid_g'

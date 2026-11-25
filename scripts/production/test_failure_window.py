@@ -54,7 +54,7 @@ def test_official_window_cli_uses_each_high_rate_topic(tmp_path,damage,reason):
 
 
 @pytest.mark.parametrize('rpc_ok',[True,False])
-def test_trigger_freezes_pre_and_post_once_without_retry(tmp_path,rpc_ok):
+def test_trigger_retains_continuous_window_then_flushes_once_without_retry(tmp_path,rpc_ok):
     stage=fixture_window(tmp_path/'run');run=tmp_path/'run'
     (run/'driver/manifest.json').write_text(json.dumps(dict(stages=[stage,dict(stage='failure_stationary_capture',outcome='running')])))
     clock=run/'metrics/health.json';clock.write_text(json.dumps(dict(last_sim_ns=102_000_000_000)))
@@ -62,11 +62,14 @@ def test_trigger_freezes_pre_and_post_once_without_retry(tmp_path,rpc_ok):
     def flush():calls.append('snapshot');return dict(success=rpc_ok,reason='controlled')
     owner=FailureSnapshots(run,flush)
     for _ in range(5):owner.poll()
-    assert calls==['snapshot']
+    assert calls==[]
     clock.write_text(json.dumps(dict(last_sim_ns=107_000_000_000)))
     for _ in range(5):owner.poll()
-    assert len(calls)==2
-    state=json.loads((run/'failure_snapshots.json').read_text());assert [r['phase'] for r in state['receipts']]==['pre','post']
+    assert calls==[] # leave time for a sample beyond the post boundary
+    clock.write_text(json.dumps(dict(last_sim_ns=108_000_000_000)))
+    for _ in range(5):owner.poll()
+    assert calls==['snapshot']
+    state=json.loads((run/'failure_snapshots.json').read_text());assert [r['phase'] for r in state['receipts']]==['post']
     assert all(r['success']==rpc_ok for r in state['receipts'])
 
 
@@ -183,10 +186,10 @@ def test_semantic_action_refusal_reaches_actual_window_cli(tmp_path, monkeypatch
     calls = []
     collector = FailureSnapshots(run, lambda: calls.append('snapshot') or dict(success=True))
     collector.poll()
-    assert calls == ['snapshot']
+    assert calls == []
     assert collector.trigger['reason'] == 'EXECUTE:CARRY_FAULT:BOUND_NATIVE_ADMISSION_REQUIRED'
     # Complete the post window before the official audit consumes the receipts.
-    (run / 'metrics/health.json').write_text(json.dumps(dict(last_sim_ns=107_000_000_000)))
+    (run / 'metrics/health.json').write_text(json.dumps(dict(last_sim_ns=108_000_000_000)))
     collector.poll()
     output = tmp_path / 'audit.json'
     process = subprocess.run([sys.executable, str(Path(__file__).with_name('failure_window.py')),

@@ -39,7 +39,13 @@ def completed_entry_survey(driver):
 
 
 class FailureSnapshots:
-    """One pre snapshot and one post snapshot, even with repeated journal polls."""
+    """Flush the whole failure window after its post interval, at most once.
+
+    Humble's snapshot holds the writer mutex while flushing/splitting storage.
+    Flushing at the trigger can itself lose messages inside the window. The
+    prehistory gate qualifies retention for both intervals; closed bytes still
+    decide completeness. The runner's final snapshot covers an earlier exit.
+    """
     def __init__(self, run, flush):
         self.run = Path(run)
         self.flush = flush
@@ -76,7 +82,7 @@ class FailureSnapshots:
             return
         if self.trigger is None and hold is not None and refused:
             self.trigger = refused[-1]
-            self._snapshot('pre')
+            self._save()
         if self.trigger is None:
             return
         try:
@@ -86,9 +92,10 @@ class FailureSnapshots:
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return
         if self.post_clock_ns is None:
-            self.post_clock_ns = clock+POST_NS
+            # Include the boundary sensor sample before blocking the recorder.
+            self.post_clock_ns = clock+POST_NS+MAX_GAP_NS
             self._save()
-        if clock >= self.post_clock_ns and len(self.receipts) == 1:
+        if clock >= self.post_clock_ns and not self.receipts:
             self._snapshot('post')
 
 

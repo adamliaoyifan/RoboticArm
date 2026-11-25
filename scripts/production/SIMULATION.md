@@ -282,13 +282,18 @@ Owner PASS means the declared list finished, not that a ULD is physically full.
 Failure windows are measured per high-rate topic, not from bag-wide duration:
 latched `/tf_static` can inflate that duration while all camera frames precede
 or follow the failure. During the driver's existing25s stationary failure hold,
-the runner observes its journal and owns one immediate pre snapshot and one
-post snapshot after the observed metric clock advances5s. The normal final
-snapshot remains. Repeated journal polls cannot repeat those two RPCs. The live
+the runner records the trigger and requests one snapshot after the observed
+metric clock advances6s (5s post interval plus one boundary-sample interval).
+It does not flush at the trigger: Humble's writer mutex blocks message writes
+while the snapshot splits storage, which can create a gap in the very window
+being captured. The normal final snapshot covers an earlier driver exit;
+actual bytes still decide coverage. Repeated polls cannot repeat the RPC. The live
 cache is2GiB per native buffer. Fused-source runs also request one passive snapshot at each
 completed authorized initial observation boundary (at most four; no new motion).
-Including preflight, failure pre/post and final snapshots, at most eight
-snapshots retain at most16GiB of serialized payload plus SQLite/index overhead. An ambiguous snapshot RPC
+Including preflight, failure and final snapshots, the ordinary four-view bound
+retains at most seven snapshots /14GiB. Entry surveys allow four views plus
+return, at most eight snapshots /16GiB including all three fixed snapshots.
+An ambiguous snapshot RPC
 is recorded and never resent. Actual sensor bytes, rather than RPC success,
 qualify coverage. Current observed-only
 startup view and simulated-time hold behavior are specified below; operation
@@ -308,7 +313,7 @@ in `docs/status/evidence/final_qualification/20261119/window_repair/`.
 
 Execution stages classify the returned action payload as well as exceptions.
 A terminal `CARRY_FAULT` therefore writes a `refused` stage before the stationary
-failure hold, allowing the failure-window collector to freeze both snapshots.
+failure hold, allowing the collector to retain the continuous failure window.
 A recoverable pre-pick refusal remains in the journal while the cycle owner
 performs its explicitly budgeted recovery. If that campaign completes with no
 failure hold, the terminal failure-window audit reports `RECOVERED_REFUSALS_ONLY`
@@ -387,10 +392,12 @@ policy for coverage qualification and any dependent formal case; switching back
 to declared-empty after a coverage refusal does not qualify observed-only.
 
 Before a started product driver is launched, the owned runner waits for actual
-recorded prehistory on color/depth/info/joints/TF: at least ten simulation seconds
+recorded history on color/depth/info/joints/TF: at least fifteen simulation seconds
 each, no gap above one second, within a 90 wall-second allowance shared with the
 existing startup deadline. `capture_readiness.json` binds one recorder snapshot
-and its per-topic byte-derived coverage. Readiness-only runs send no motions.
+and its per-topic byte-derived coverage. This qualifies retention for the full
+10s pre +5s post interval; the final failure audit remains mandatory.
+Readiness-only runs send no motions.
 Earlier startup failures retain their genuinely short windows and are unscored.
 
 Terminal failure capture waits for five simulation seconds of every required
@@ -430,7 +437,7 @@ headroom separately from disk. For frozen G8 evaluation,64GiB/case and128GiB
 campaign budgets include the existing32GiB metrics cap, up to16GiB snapshot
 payload and remaining bounded captures; keep20GiB disk reserve and record real
 usage. Entry surveys add a fifth initial-observation snapshot (four views plus
-return), so their maximum is nine snapshots /18GiB payload including readiness,
+return), so their maximum is eight snapshots /16GiB payload including readiness,
 failure and terminal captures. The current LiDAR judge allows26GiB total consumed
 input, including8GiB headroom for bag overhead and native/map records; the
 existing64GiB case/128GiB campaign disk and20GiB reserve remain. Snapshot mode does not make increased disk upper bounds
