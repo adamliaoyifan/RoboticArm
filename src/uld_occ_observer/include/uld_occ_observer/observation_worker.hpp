@@ -15,7 +15,10 @@ struct WorkerDiagnostics {
 class ObservationWorker {
  public:
   using Completion = std::function<void(CompletedObservation)>;
-  explicit ObservationWorker(ObservationStore& store);
+  // Optional diagnostic hook runs after integration, outside store/queue locks.
+  // It must not throw or change the store.
+  using EvidenceHook = std::function<void(const OpticalObservation&, const UpdateReceipt&)>;
+  explicit ObservationWorker(ObservationStore& store, EvidenceHook evidence = {});
   ~ObservationWorker();
   ObservationWorker(const ObservationWorker&) = delete;
   ObservationWorker& operator=(const ObservationWorker&) = delete;
@@ -27,6 +30,7 @@ class ObservationWorker {
   struct Job { OpticalObservation observation; Completion completion; Clock::time_point received; };
   void run();
   ObservationStore& store_;
+  EvidenceHook evidence_;
   mutable std::mutex mutex_;
   std::condition_variable ready_;
   std::deque<Job> queue_;

@@ -130,6 +130,9 @@ class NativeOperationCertificationPort:
         self.velocity_limits, self.acceleration_limits = tuple(velocity_limits), tuple(acceleration_limits)
         self.max_samples, self.recorder, self.inflight = max_samples, recorder, None
         self.aperture_router = aperture_router
+        # Single preparation owner; request IDs distinguish repeated certification
+        # attempts while certificates remain bound to the original plan identity.
+        self.request_sequence = 0
 
     def certify(self, draft, candidate, *, deadline, cancelled):
         from moveit_msgs.msg import PlanningScene
@@ -205,23 +208,40 @@ class NativeOperationCertificationPort:
         if stopped():
             return receipt('CANCELLED_OR_DEADLINE')
         request.budget_s = deadline-time.monotonic()
+        # A draft can be certified more than once. Identify each dispatched
+        # RPC separately, including attempts abandoned before a response.
+        self.request_sequence += 1
+        request.request_id += ':cert:rpc:' + str(self.request_sequence)
         raw_request = serialize_message(request)
         if self.recorder:
             self.recorder('request', raw_request)
-        ready = threading.Event()
-        self.inflight = self.client.call_async(request)
-        self.inflight.add_done_callback(lambda _: ready.set())
-        while not ready.wait(min(.01, max(0., deadline-time.monotonic()))):
+        began = time.monotonic_ns()
+        reason, received = 'CALL_ERROR', False
+        try:
+            ready = threading.Event()
+            self.inflight = self.client.call_async(request)
+            self.inflight.add_done_callback(lambda _: ready.set())
+            while not ready.wait(min(.01, max(0., deadline-time.monotonic()))):
+                if stopped():
+                    reason = 'CANCELLED_OR_DEADLINE'
+                    return receipt(reason)
+            response = self.inflight.result()
+            received = True
+            raw_response = serialize_message(response)
+            if self.recorder:
+                self.recorder('response', raw_response)
             if stopped():
-                return receipt('CANCELLED_OR_DEADLINE')
-        response = self.inflight.result()
-        raw_response = serialize_message(response)
-        if self.recorder:
-            self.recorder('response', raw_response)
-        if stopped():
-            return receipt('CANCELLED_OR_DEADLINE')
-        error = _valid_response(response, request, self.model.model_sha256)
-        if error:
-            return receipt(error)
-        certificate_id = hashlib.sha256(raw_request+raw_response).hexdigest()
-        return receipt('', certificate_id)
+                reason = 'CANCELLED_OR_DEADLINE'
+                return receipt(reason)
+            reason = _valid_response(response, request, self.model.model_sha256)
+            if reason:
+                return receipt(reason)
+            certificate_id = hashlib.sha256(raw_request+raw_response).hexdigest()
+            reason = 'CONTROLLER_SAMPLED_PRIVATE_SCENES'
+            return receipt('', certificate_id)
+        finally:
+            if self.recorder:
+                self.recorder('terminal', json.dumps(dict(
+                    request_id=request.request_id, start_monotonic_ns=began,
+                    end_monotonic_ns=time.monotonic_ns(), reason=reason,
+                    response_received=received)).encode())

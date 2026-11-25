@@ -153,7 +153,7 @@ def test_whole_chain_native_certifies_all_original_legs_and_private_load_states(
     result=native_gate.port.certify(draft,candidate,deadline=time.monotonic()+5.,cancelled=lambda:False)
     assert result.passed, result.reason
     assert len(result.certificate_id)==64
-    request=deserialize_message((native_gate.directory/native_gate.records[-2]['file']).read_bytes(),ValidateRouteV2.Request)
+    request=deserialize_message((native_gate.directory/next(r for r in reversed(native_gate.records) if r['kind']=='request')['file']).read_bytes(),ValidateRouteV2.Request)
     assert [leg.load_state_index for leg in request.legs]==[0,0,1,1,1,2]
     assert all(not leg.support_payload_id and not leg.spatial_check_link for leg in request.legs)
     assert tuple(request.legs[-1].knots.points[-1].positions)==draft.legs[-1].knots[-1].positions
@@ -167,7 +167,7 @@ def test_released_world_obstacle_blocks_retreat_in_real_native_gate(native_gate)
     result=native_gate.port.certify(draft,candidate,deadline=time.monotonic()+5.,cancelled=lambda:False)
     assert not result.passed and not result.certificate_id
     assert result.reason.startswith('NATIVE_CERTIFICATION_REFUSED')
-    response=deserialize_message((native_gate.directory/native_gate.records[-1]['file']).read_bytes(),ValidateRouteV2.Response)
+    response=deserialize_message((native_gate.directory/next(r for r in reversed(native_gate.records) if r['kind']=='response')['file']).read_bytes(),ValidateRouteV2.Response)
     assert all(leg.valid for leg in response.leg_results[:-1])
     assert response.leg_results[-1].edge_id=='place_retreat'
     assert response.leg_results[-1].reason=='COLLISION'
@@ -257,7 +257,7 @@ def test_unknown_world_object_default_cannot_hide_payload_collision(native_gate)
     candidate=replace(candidate,scenes=scenes)
     result=native_gate.port.certify(draft,candidate,deadline=time.monotonic()+5.,cancelled=lambda:False)
     assert not result.passed and not result.certificate_id
-    response=deserialize_message((native_gate.directory/native_gate.records[-1]['file']).read_bytes(),ValidateRouteV2.Response)
+    response=deserialize_message((native_gate.directory/next(r for r in reversed(native_gate.records) if r['kind']=='response')['file']).read_bytes(),ValidateRouteV2.Response)
     assert response.leg_results[2].reason=='COLLISION'
     assert any({'pickup_box','unknown_obstacle'}=={c.body_1,c.body_2} for c in response.leg_results[2].contacts)
 

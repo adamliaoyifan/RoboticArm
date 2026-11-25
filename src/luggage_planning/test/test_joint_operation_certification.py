@@ -72,3 +72,42 @@ def test_fk_model_keeps_world_base_transform_and_refuses_unsupported_joint_type(
     with pytest.raises(ValueError,match='six-revolute'):
         EndpointModel(xml.replace('type="revolute"','type="continuous"',1),srdf,
             position_tolerance_m=.002,orientation_tolerance_rad=.02)
+
+
+def test_caller_cancellation_records_unique_rpc_without_native_response():
+    import json
+    import time
+    from rclpy.serialization import deserialize_message
+    from luggage_msgs.srv import ValidateRouteV2
+    from luggage_planning.joint_operation.certification import NativeOperationCertificationPort
+    from test_joint_operation_certification_native import operation
+    xml, srdf = robot_fixture()
+    model = EndpointModel(xml, srdf, position_tolerance_m=.002, orientation_tolerance_rad=.02)
+    stopped = [False]
+    class Future:
+        def done(self): return True  # Native has finished by the next invocation.
+        def add_done_callback(self, callback): pass  # Caller has no response notification.
+    class Client:
+        def service_is_ready(self): return True
+        def call_async(self, request):
+            stopped[0] = True
+            return Future()
+    rows = []
+    port = NativeOperationCertificationPort(NS(create_client=lambda *args: Client()), model,
+        velocity_limits=(.314,)*6, acceleration_limits=(.314,)*6, release_drop_m=.05,
+        recorder=lambda kind,raw:rows.append((kind,raw)))
+    draft,candidate = operation(model)
+    for _ in range(2):
+        stopped[0] = False
+        outcome = port.certify(draft,candidate,deadline=time.monotonic()+5.,cancelled=lambda:stopped[0])
+        assert not outcome.passed and outcome.reason == 'CANCELLED_OR_DEADLINE'
+    assert [kind for kind,_ in rows] == ['request','terminal','request','terminal']
+    requests = [deserialize_message(raw, ValidateRouteV2.Request) for kind,raw in rows if kind=='request']
+    terminals = [json.loads(raw) for kind,raw in rows if kind=='terminal']
+    assert requests[0].request_id != requests[1].request_id
+    for request,terminal in zip(requests,terminals):
+        assert terminal['request_id'] == request.request_id
+        assert terminal['response_received'] is False
+        assert terminal['reason'] == 'CANCELLED_OR_DEADLINE'
+        assert terminal['end_monotonic_ns'] >= terminal['start_monotonic_ns']
+    assert outcome.identity == draft.identity

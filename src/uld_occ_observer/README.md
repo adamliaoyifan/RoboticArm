@@ -383,3 +383,16 @@ nonblocking and must not call the store. GetSnapshot and WaitSnapshot share this
 boundary; fixed-time offline callers retain exact supplied-time semantics.
 Evidence genuinely ahead of that clock remains INVALID_QUERY_TIME (including
 allow_stale); the server logs query/evidence times and selected map identity.
+
+For a bounded engineering provenance run only, `ELFIN_OBSERVER_FLOOR_EVIDENCE`
+may name a new directory under that run's evidence root. The integration worker
+then records receipt identities and accepted source endpoints landing in the
+bottom active voxel layer, after committing the actual update and outside map
+locks. Records preserve subvoxel coordinates, original point indices, source
+fingerprint, applied transform and structure-terminal labels. They cannot prove
+the physical reflector or reconstruct every log-odds update. No consumer reads
+this file. The 512 MiB byte cap reports incompleteness; normal teardown writes
+`summary.yaml`. An absent summary is incomplete evidence. Unset means no hook,
+files or endpoint pass. Diagnostic IO contributes to worker/caller latency;
+these runs are not clean performance samples. This does not authorize clearing
+occupied cells or changing floor/support geometry.

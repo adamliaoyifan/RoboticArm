@@ -375,3 +375,30 @@ def test_native_snapshot_future_stamp_is_not_clamped(observer_owner):
     accepted = fixture.call('get_snapshot', GetSnapshot.Request(max_age_ms=1000))
     assert accepted.status == 'OK' and accepted.age_ns == 0
     assert fixture.call('release_snapshot', ReleaseSnapshot.Request(handle=accepted.handle)).status == 'OK'
+
+
+def test_native_bottom_layer_evidence_matches_committed_receipt(observer_owner):
+    """Actual installed O node/service/worker; endpoint evidence changes no gates."""
+    import yaml
+    fixture = observer_owner
+    directory = Path(os.environ['ELFIN_OBSERVER_FLOOR_EVIDENCE'])
+    before = fixture.lease.identity.observed_revision
+    fixture.observe(hit_container=(.15, .15, .601))
+    rows = list(yaml.safe_load_all((directory/'observations.yaml').read_text()))
+    row = rows[-1]
+    assert row['status'] == 'INTEGRATED'
+    assert row['observed_revision'] == fixture.last_receipt.identity.observed_revision == before+1
+    assert row['map_revision'] == fixture.last_receipt.identity.map_revision
+    assert row['input_stamp_ns'] == fixture.stamp*1_000_000_000
+    assert len(row['observation_sha256']) == 64
+    assert len(row['bottom_layer_endpoints']) == 1
+    hit = row['bottom_layer_endpoints'][0]
+    assert hit['source_index'] == 0 and hit['cell'][2] == 0
+    assert hit['container_xyz'] == pytest.approx([.15,.15,.601],abs=1e-6)
+    assert not hit['structure_terminal']
+    # A genuine raised endpoint belongs to iz1 at this fixture's 0.1m grid;
+    # it remains in the map, but is outside this diagnostic's declared scope.
+    fixture.observe(hit_container=(.25,.25,.701))
+    rows = list(yaml.safe_load_all((directory/'observations.yaml').read_text()))
+    assert rows[-1]['hit_keys'] > 0
+    assert rows[-1]['bottom_layer_endpoints'] == []

@@ -46,10 +46,12 @@ def test_caller_deadline_has_duration_but_does_not_invent_native_completion():
     assert 'elapsed_s' not in events[0] and events[0]['response'] is None
 
 
+@pytest.mark.parametrize('kind',['atlas_ik','certification'])
 @pytest.mark.parametrize('variant',['response','caller_deadline','ambiguous'])
-def test_official_timing_cli_native_boundaries(tmp_path,variant):
+def test_official_timing_cli_native_boundaries(tmp_path,variant,kind):
     from rclpy.serialization import serialize_message
-    from luggage_msgs.srv import RefineSnapshotToolTargetV2 as Service
+    from luggage_msgs.srv import RefineSnapshotToolTargetV2, ValidateRouteV2
+    Service = RefineSnapshotToolTargetV2 if kind == 'atlas_ik' else ValidateRouteV2
     run=tmp_path/'run';folder=run/'runtime/prepare';folder.mkdir(parents=True)
     (run/'manifest.json').write_text(json.dumps(dict(outcome='INCOMPLETE',stages=[],
         started_monotonic_ns=0,finished_monotonic_ns=10_000_000_000)))
@@ -59,14 +61,22 @@ def test_official_timing_cli_native_boundaries(tmp_path,variant):
         name=str(len(journal))+'.cdr';(folder/name).write_bytes(raw)
         journal.append(dict(boundary=boundary,file=name,bytes=len(raw),
             sha256=hashlib.sha256(raw).hexdigest(),monotonic_ns=len(journal)*1_000_000_000))
-    request=Service.Request(request_id='call',scene_sha256='scene')
-    record('atlas_ik_request',request)
-    if variant=='ambiguous':record('atlas_ik_request',request)
+    request=Service.Request(request_id='call')
+    if kind=='atlas_ik': request.scene_sha256='scene'
+    else: request.scene_digest='scene'; request.route_digest='route'
+    record(kind+'_request',request)
+    if variant=='ambiguous':record(kind+'_request',request)
     if variant!='caller_deadline':
-        record('atlas_ik_response',Service.Response(request_id='call',scene_sha256='scene',
-            complete=True,success=False,reason='NO_VALID_IK'))
+        response=Service.Response(request_id='call')
+        if kind=='atlas_ik':
+            response.scene_sha256='scene'; response.complete=True
+            response.success=False; response.reason='NO_VALID_IK'
+        else:
+            response.scene_digest='scene'; response.route_digest='route'
+            response.result=0; response.all_valid=True
+        record(kind+'_response',response)
     if variant!='ambiguous':
-        record('atlas_ik_terminal',json.dumps(dict(request_id='call',start_monotonic_ns=0,
+        record(kind+'_terminal',json.dumps(dict(request_id='call',start_monotonic_ns=0,
             end_monotonic_ns=2_000_000_000,response_received=variant=='response',
             reason='NO_VALID_IK' if variant=='response' else 'CANCELLED_OR_DEADLINE')).encode())
     (folder/'boundaries.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in journal))
@@ -81,4 +91,5 @@ def test_official_timing_cli_native_boundaries(tmp_path,variant):
     else:
         assert native_missing==[] and events[0]['caller_host_s']==2.
         if variant=='caller_deadline':assert events[0]['native_completion']=='not_evaluated'
-        else:assert events[0]['complete'] and events[0]['reason']=='NO_VALID_IK'
+        elif kind=='atlas_ik':assert events[0]['complete'] and events[0]['reason']=='NO_VALID_IK'
+        else:assert events[0]['all_valid']

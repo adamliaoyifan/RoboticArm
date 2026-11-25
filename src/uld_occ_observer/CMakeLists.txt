@@ -23,11 +23,15 @@ target_link_libraries(uld_occ_observer_core PUBLIC ${OCTOMAP_LIBRARIES} OpenSSL:
 target_compile_options(uld_occ_observer_core PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(uld_occ_observer_core PROPERTIES
   BUILD_RPATH "${OCTOMAP_LIBRARY_DIRS}" INSTALL_RPATH "${OCTOMAP_LIBRARY_DIRS}")
-add_library(uld_occ_observer_io src/configuration.cpp src/structure_configuration.cpp
+add_library(uld_occ_observer_io src/observation_evidence.cpp src/configuration.cpp src/structure_configuration.cpp
   src/verified_empty_io.cpp src/verification_history_file.cpp src/checkpoint_io.cpp src/serialization.cpp)
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(observer_observation_evidence_checks test/test_observation_evidence.cpp)
+  target_link_libraries(observer_observation_evidence_checks PRIVATE uld_occ_observer_io)
+  add_test(NAME observer_observation_evidence_checks COMMAND observer_observation_evidence_checks)
+  set_tests_properties(observer_observation_evidence_checks PROPERTIES TIMEOUT 10)
   add_executable(observer_snapshot_clock_checks test/test_snapshot_clock.cpp)
   target_link_libraries(observer_snapshot_clock_checks PRIVATE uld_occ_observer_core)
   add_test(NAME observer_snapshot_clock_checks COMMAND observer_snapshot_clock_checks)

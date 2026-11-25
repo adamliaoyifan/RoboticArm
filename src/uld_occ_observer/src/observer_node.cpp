@@ -7,6 +7,8 @@
 #include "uld_occ_observer/observation_ledger.hpp"
 #include "uld_occ_observer/observation_terminal.hpp"
 #include "uld_occ_observer/interface_trace.hpp"
+#include "uld_occ_observer/observation_evidence.hpp"
+#include <cstdlib>
 #include "uld_occ_observer/snapshot_wait_board.hpp"
 #include "uld_occ_observer/srv/integrate_observation.hpp"
 #include "uld_occ_observer/srv/get_snapshot.hpp"
@@ -110,7 +112,14 @@ class ObserverNode : public rclcpp::Node {
     receipt_pub_ = create_publisher<msg::UpdateReceipt>(
         "receipts", rclcpp::QoS(rclcpp::KeepLast(1024)).reliable());
     health_pub_ = create_publisher<std_msgs::msg::String>("health",rclcpp::QoS(10).reliable());
-    worker_ = std::make_unique<ObservationWorker>(*store_);
+    ObservationWorker::EvidenceHook evidence;
+    if (const char* directory = std::getenv("ELFIN_OBSERVER_FLOOR_EVIDENCE"); directory && *directory) {
+      observation_evidence_ = std::make_unique<ObservationEvidence>(directory, store_->domain(), config_.depth);
+      evidence = [this](const OpticalObservation& input, const UpdateReceipt& receipt) {
+        observation_evidence_->record(input, receipt);
+      };
+    }
+    worker_ = std::make_unique<ObservationWorker>(*store_, std::move(evidence));
     behavior_hooks_ = declare_parameter<bool>("behavior_test_hooks", false);
     if (behavior_hooks_) install_behavior_hooks();
     // Validity readiness: BUILDING->VALID requires the newest publish to be
@@ -159,6 +168,10 @@ class ObserverNode : public rclcpp::Node {
     adapter_cv_.notify_all();
     if (adapter_.joinable()) adapter_.join();
     worker_.reset();
+    if (observation_evidence_) {
+      try { observation_evidence_->close(); }
+      catch (const std::exception& error) { RCLCPP_ERROR(get_logger(), "%s", error.what()); }
+    }
     interface_trace_flush();
   }
   void run() {
@@ -1288,6 +1301,7 @@ class ObserverNode : public rclcpp::Node {
   std::string mode_, optical_frame_, sensor_id_, lidar_frame_, lidar_sensor_id_;
   std::unique_ptr<ObservationStore> store_;
   std::unique_ptr<SnapshotRepository> repository_;
+  std::unique_ptr<ObservationEvidence> observation_evidence_;
   std::unique_ptr<ObservationWorker> worker_;
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
