@@ -1,0 +1,8 @@
+distinct: 192 mine: 118 eng: 112
+mine-only: 6 eng-only: 0
+DIFF 1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:3 mine True eng 0 center_delta 0.21179123899999996
+DIFF 50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:3 mine True eng 0 center_delta 0.21179123899999996
+DIFF 1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:2 mine True eng 0 center_delta 0.21179123899999996
+DIFF 1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:5 mine True eng 0 center_delta 0.21179123900000002
+DIFF 66:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:2 mine True eng 0 center_delta 0.21179123899999996
+DIFF 66:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:5 mine True eng 0 center_delta 0.21179123900000002

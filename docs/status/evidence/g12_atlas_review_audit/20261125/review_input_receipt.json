@@ -1,0 +1,22 @@
+{
+  "manifest_sha256": "e5bc295e46aa5249ec1af2210e2c4ebc5261edb1aed0e4aeb4a7d17a300e6053",
+  "files": {
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/OPERATIONS.md": "d99f33a4961ec2763ddbab2350fe488c9a44295dc95aa75f3457a632144c7f3e",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/REPORT.md": "cb3b76f26215e414fdc12d13334d5450d3a20a5f40a5d1e8acbbec695578de52",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/audit.py": "0d6d0293c7d454219399984c3ee332ab89f2568a4341e87d2e8043bce0dce929",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/audit_attempt1.log": "667b86bb6bd6d3ed703588fc6bc65b4616ca34cc04987f483212ca0f9ae592fa",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/audit_attempt2.log": "8fc65f73c4e19dd565759c7c1a8387d9271171dc51f38704d9ce0c66a75f5829",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/audit_attempt3.log": "a5da6806b0e852fe005072b6509599e15973afb3d775ba0ea2df3e0194e8d72a",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/d4_crosscheck.log": "7df297b4e956a411156f284ab3bf143f8aa5ad6767d02835567d6b2cf25e95a2",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/d4_full.json": "ebd3daee414211a34f398b8110d4724959064b90648f75f3420f628927a3946e",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/d4_targets.json": "a81b7742382dd6a51795bf1d6b09fe3fdf24e334867a95e12a58afab50ff9fbd",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/identity_post.log": "16d82380f102adcb47915d4df0b3c53bf1cdfd6273309946ff51a769434fe906",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/identity_pre.log": "16d82380f102adcb47915d4df0b3c53bf1cdfd6273309946ff51a769434fe906",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/pairs_index.jsonl": "f613e6d123eb25ea00a8da9a0041d0d219dfa0e6616dcb6a290d7ee9e580e35a",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/progress.jsonl": "0044d8ae0edd944f1b0a08a3d123ef19efe1c6cdc923be9049ef5ef9d8a3ac9d",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/summary.json": "791ee2b6728f40fb61b1abd123f93f322f959c7757e68b02e82babe271a83c7e",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/validate_synthetic.log": "2e73e8c8cee91262f6bac8001de4b0d26399515f3c16c7edde4ae8d419915c28",
+    "docs/status/evidence/g12_atlas_native_timing/20261124/claude_review/validate_synthetic.py": "61d05dbd938da86a23a165a7cd014af0cc0b6ec255b853621abcf0a5d31a817b"
+  },
+  "mismatches": []
+}

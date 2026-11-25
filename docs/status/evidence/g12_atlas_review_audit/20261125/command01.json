@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/home/adamliao/.cache/elfin-g12-atlas-binding/scripts/production/run.sh",
+    "env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_review_audit/20261125/audit_bindings.py"
+  ],
+  "exit_code": 0,
+  "elapsed_s": 5.505997886881232
+}
