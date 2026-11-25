@@ -1,0 +1,3 @@
+# Pre-freeze native fixture correction
+
+First installedO run:stale/future controls passed, provenance failedbefore=1 but actualreceipt/log=3. Earlier futurecontrol integratedrevision2without refreshing fixture.lease; new test incorrectly used cached lease as current revision. Repair reads fresh snapshot via fixture.acquire before injectingonepoint; expected increment remains exactly1 andfullrow↔receipt equality unchanged. Product recorder unchanged. Allfirst logs/CDR/native_floor files retained. New native_map02 isolated process/filepaths reruns threecontrols. First checkout used worktree HEAD@{0} and was ano-op; explicit fa4842c9 applied next. Cleanbuild02binds correctedtest/source; build01 preserved. No live yet.

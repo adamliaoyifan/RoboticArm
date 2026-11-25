@@ -30,7 +30,7 @@ def save(path,value):
 if (root/'dispatch_bundle.json').exists():raise FileExistsError('Already frozen')
 assert not subprocess.check_output(['git','-C',str(work),'status','--porcelain'],text=True).strip()
 evaluation.mkdir(exist_ok=False)
-build=json.loads((eng/'build01/manifest.json').read_text())
+build=json.loads((eng/'build02/manifest.json').read_text())
 assert build['passed'] and not build['concurrent_changes'] and build['revision']==revision
 cases=[copy.deepcopy(old['cases'][1])]
 cases[0].update(id='first_box_diagnostic',box_count=1,predecessors=[],timeout_s=1200,allow_bounded_stop=True)
@@ -41,7 +41,7 @@ for directory in (work/'install-production',work/'scripts/production'):
 for case in cases:
     case['evidence']=str(evaluation/case['id'])
     case['argv']=[a.replace(old['workspace'],str(work)).replace(old['evaluation'],str(evaluation))
-                  .replace(str(prior/'engineering/g2/build_final/manifest.json'),str(eng/'build01/manifest.json'))
+                  .replace(str(prior/'engineering/g2/build_final/manifest.json'),str(eng/'build02/manifest.json'))
                   for a in case['argv']]
     case['argv'][case['argv'].index('--evidence')+1]=case['evidence']
     case['argv'].remove('--three-box')
@@ -56,7 +56,7 @@ for row in json.loads((eng/'asset_receipt.json').read_text())['links']:
     link=Path(row['link']);paths.update([link] if link.is_file() else [link/name for name in row['files']])
 paths.update(p for p in root.iterdir() if p.is_file() and p.suffix in ('.py','.md'))
 paths.update(eng.glob('*.py'))
-paths.update([old_path,eng/'asset_receipt.json',eng/'build01/manifest.json',Path(old['semantic_receipt'])])
+paths.update([old_path,eng/'asset_receipt.json',eng/'build02/manifest.json',Path(old['semantic_receipt'])])
 files={str(p):sha(p) for p in sorted(paths)}
 save(root/'protected_inputs.json',dict(product_revision=revision,files=files))
 files[str(root/'protected_inputs.json')]=sha(root/'protected_inputs.json')
@@ -80,7 +80,7 @@ for name in ('main',):files[str(root/(name+'_contract.json'))]=sha(root/(name+'_
 commands['verify']=['/usr/bin/python3',str(root/'verify_dispatch.py'),'--bundle',str(root/'dispatch_bundle.json')]
 commands['live_check']=commands['verify']+['--live']
 commands['rehearsal']=[a.replace(old['workspace'],str(work))
-    .replace(str(prior/'engineering/g2/build_final/manifest.json'),str(eng/'build01/manifest.json'))
+    .replace(str(prior/'engineering/g2/build_final/manifest.json'),str(eng/'build02/manifest.json'))
     .replace(str(prior/'claude_eval_g2/rehearsal'),str(evaluation/'rehearsal')) for a in old['commands']['rehearsal']]
 commands['install']=[run,'/usr/bin/python3',str(work/'scripts/production/check_install.py'),'--output',str(evaluation/'install.json')]
 save(root/'dispatch_bundle.json',dict(schema=old['schema'],generation=8,
