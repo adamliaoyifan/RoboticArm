@@ -25,6 +25,20 @@ from luggage_planning.geometry.observation_visibility import through_aperture, b
 
 # Compute bound, not a coverage or safety threshold. Lattice includes iz=0.
 MAX_VIEW_PREDICTION_TARGETS = 1200
+
+
+def remaining_unknown_sample(states, active, dimensions):
+    """Sample the actual remaining unknown set, including thin boundary strips.
+
+    Sampling a domain lattice first can omit every cell of a narrow residual
+    shadow. Linear native-key order keeps this bounded sample deterministic;
+    the complete leased volume remains the only source of actual coverage.
+    """
+    flat = np.flatnonzero((states == 0) & active)
+    step = max(1, math.ceil(len(flat)/MAX_VIEW_PREDICTION_TARGETS))
+    flat = flat[::step]
+    nx, ny, _ = dimensions
+    return np.column_stack((flat % nx, (flat//nx) % ny, flat//(nx*ny)))
 # Mid-360S published envelope; an angular/range prediction, not detection proof.
 # https://www.livoxtech.com/mid-360s/specs
 LIDAR_ELEVATION_DEG = (-7., 52.)
@@ -72,7 +86,7 @@ class ObservationViewInputs:
     """One invocation owns geometry and immutable-map sampling; no global cache."""
 
     def __init__(self, launch, context, scene, model, intrinsics, check_budget,
-                 *, enabled_sensors=('rgbd', 'lidar')):
+                 *, enabled_sensors=('rgbd', 'lidar'), sample_remaining_unknown=False):
         from shape_msgs.msg import SolidPrimitive
 
         self.check_budget = check_budget
@@ -110,7 +124,9 @@ class ObservationViewInputs:
             raise ValueError('STARTUP_VIEW_INVALID_VOLUME_STATE')
         target_keys = getattr(context, 'target_keys', None)
         stride = 1
-        if target_keys is None:
+        if target_keys is None and sample_remaining_unknown:
+            keys = remaining_unknown_sample(states, active, dimensions)
+        elif target_keys is None:
             while math.prod(math.ceil(n/stride) for n in dimensions) > MAX_VIEW_PREDICTION_TARGETS:
                 stride += 1
             keys = np.array([(x, y, z) for z in range(0, dimensions[2], stride)
@@ -198,6 +214,7 @@ class ObservationViewInputs:
                     raise ValueError('STARTUP_VIEW_INVALID_OWN_MESH')
                 self.meshes.append((model.robot.path_to(link.get('name')), collision_origin(collision), triangles))
         self.record = dict(source=asdict(source), target_roi=target_keys is not None, stride=stride, maximum_targets=MAX_VIEW_PREDICTION_TARGETS,
+            sampling='remaining_unknown' if sample_remaining_unknown and target_keys is None else 'domain_or_roi',
             enabled_sensors=list(self.enabled_sensors),
             keys=self.keys.tolist(), floor_unknown_denominator=int(self.floor.sum()),
             volume_unknown_denominator=len(self.keys), mesh_identities=identities,

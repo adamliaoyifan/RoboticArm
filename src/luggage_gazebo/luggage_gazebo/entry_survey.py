@@ -1,7 +1,7 @@
 """Once-per-empty-ULD survey policy, independent of ROS and packing search.
 
 Coverage counts the complete owner volume. Visibility predictions only order
-the four existing outside-aperture intents. This module never writes free space
+the bounded outside-aperture proposals. This module never writes free space
 or authorizes a carry route. Unknown after the bounded survey stops loading.
 """
 from dataclasses import dataclass

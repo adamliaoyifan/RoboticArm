@@ -3,7 +3,7 @@ import numpy as np
 
 from luggage_gazebo.entry_survey import NoRemainingEntryView
 from luggage_gazebo.startup_joint_target import named_positions
-from luggage_planning.geometry.observation_intents import intent_pool, refine
+from luggage_planning.geometry.observation_intents import entry_intent_pool, refine
 from luggage_planning.geometry.observation_view_inputs import ObservationViewInputs
 
 
@@ -25,10 +25,10 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
         return baseline, hint, diagnostics, detail
 
     inputs = ObservationViewInputs(launch, context, scene, model, intrinsics, check,
-        enabled_sensors=launch['observer_inputs']['integrated_sensors'])
+        enabled_sensors=launch['observer_inputs']['integrated_sensors'], sample_remaining_unknown=True)
     measured_values = np.array(named_positions(measured, joint_names))
     choices, rows = [], []
-    for index, (name, pose) in enumerate(intent_pool(baseline, inputs.corners, inputs.axes)):
+    for index, (name, pose) in enumerate(entry_intent_pool(baseline, inputs.corners, inputs.axes)):
         if name in context.tried:
             continue
         check()

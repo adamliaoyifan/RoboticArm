@@ -11,7 +11,7 @@ def test_remaining_gain_then_travel_then_pool_order(monkeypatch):
     pool = [('baseline',0), ('half_center_center_aim',1), ('half_plus_center_aim',2), ('half_minus_center_aim',3)]
     inputs = NS(corners=None, axes=None, record={}, visibility=lambda hint: np.ones(4 if hint[0]>0 else 8))
     monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a,**kw: inputs)
-    monkeypatch.setattr(selector, 'intent_pool', lambda *a: pool)
+    monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a: pool)
     monkeypatch.setattr(selector, 'refine', lambda m,n,s,p: ([p], {'status':'fixture'}))
     measured = NS(name=['j'], position=[0.])
     records=[]

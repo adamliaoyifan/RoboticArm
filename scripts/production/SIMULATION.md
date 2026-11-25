@@ -29,7 +29,11 @@ This is an explicit new policy; historical configs retain their original behavio
 The runner freezes exact config bytes and adds its600s diagnostic allowance once
 per session, not per box. An explicit `--driver-timeout-s` remains the outer cap.
 Recovery configs must set `max_container_view_jobs: 0`; explicit initial
-`--view-poses` cannot be combined with the survey's owned four-intent pool.
+`--view-poses` cannot be combined with the survey's owned proposal pool.
+The entry-only sampler ranks 27 geometry-derived outside-aperture proposals;
+at most four selected view attempts share the same600s deadline. It samples
+remaining unknown cells for prediction; only complete native captures establish
+coverage. Neither proposal expansion nor prediction grants motion permission.
 
 For the first **unscored survey-only** experiment, also pass `--start
 --entry-survey-only` under a fresh build/freeze and the normal sim ownership and

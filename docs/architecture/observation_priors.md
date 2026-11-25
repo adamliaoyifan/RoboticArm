@@ -35,8 +35,15 @@ the ULD is empty nor a carry/path permission.
 
 `luggage_gazebo.entry_survey` owns a ROS-free bounded scheduler;
 `operation_entry_survey` adapts existing O leases/P2 authority and guarded motion.
-`entry_view_intent` ranks the four existing outside-aperture intents by predicted
-remaining-unknown gain, then measured joint travel, then fixed pool order. The
+`entry_view_intent` ranks a bounded outside-aperture pool by predicted
+remaining-unknown gain, then measured joint travel, then fixed pool order.
+The entry-only pool samples three halving levels of calibrated standoff, three
+lateral positions spanning the aperture width and three heights spanning its
+central half (27 proposals). These are search samples, not new clearances.
+The scheduler still permits at most four actual view attempts, each selected
+proposal once. Prediction samples actual remaining unknown cells before
+decimation so thin shadows are not lost to a domain lattice. Legacy startup
+and reactive-view pools remain unchanged. The
 existing bounded prediction sample is ranking only. Actual full-volume captures
 measure gain and determine completion. Without an initial snapshot, baseline
 is attempted once. Each selected intent receives one native IK and at most one
