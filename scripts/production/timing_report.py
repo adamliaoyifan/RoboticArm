@@ -73,11 +73,16 @@ def search_summary(trace, began):
         unavailable_reason=None if first is not None else 'NO_RECORDED_CERTIFIED_SOLUTION')
 
 
+def record_name(row):
+    """Journal names are <sequence>_<boundary>.gz; suffixes are not types."""
+    return row['file'].partition('_')[2].removesuffix('.gz')
+
+
 def analyze(run):
     manifest = json.loads((run/'manifest.json').read_text())
     result = dict(schema='operation-timing-v1', run=str(run),
                   product_outcome=manifest.get('outcome'), missing=[], inputs=[],
-                  preparation=[], execution=[], native_boundaries=[])
+                  preparation=[], execution=[], pickup_view_execution=[], native_boundaries=[])
 
     def read(path):
         raw = path.read_bytes()
@@ -189,6 +194,9 @@ def analyze(run):
         if not path.exists():
             continue
         journal = read(path)
+        pickup_view = any(record_name(r) == 'pickup_view_execute_goal' for r in journal['records'])
+        goal_name = 'pickup_view_execute_goal' if pickup_view else 'execute_goal'
+        result_name = 'pickup_view_execute_result' if pickup_view else 'execute_result'
         events, motions = [], []
         execution_identity = None
         execution_terminal = None
@@ -197,17 +205,26 @@ def analyze(run):
         for row in journal['records']:
             raw = raw_record(directory, row)
             result['inputs'].append(dict(file=str(directory.relative_to(run)/row['file']), sha256=row['sha256']))
-            if row['file'].endswith('_execute_goal.gz'):
-                from luggage_msgs.action import ExecuteJointOperationV2
-                goal = decode(raw, ExecuteJointOperationV2.Goal)
-                execution_identity = dict(request_id=goal.plan.request_id, plan_digest=goal.plan.plan_digest)
-            if row['file'].endswith('_execute_result.gz'):
-                from luggage_msgs.action import ExecuteJointOperationV2
-                terminal_value = decode(raw, ExecuteJointOperationV2.Result)
+            if record_name(row) in (goal_name, result_name):
+                from luggage_msgs.action import ExecuteJointOperationV2, ExecutePickupViewV2
+                action = ExecutePickupViewV2 if pickup_view else ExecuteJointOperationV2
+            if record_name(row) == goal_name:
+                goal = decode(raw, action.Goal)
+                execution_identity = (dict(pickup_task_id=goal.pickup_task_id,
+                                           request_id=goal.preparation.request_id) if pickup_view else
+                                      dict(request_id=goal.plan.request_id, plan_digest=goal.plan.plan_digest))
+            if record_name(row) == result_name:
+                terminal_value = decode(raw, action.Result)
                 execution_terminal = dict(success=terminal_value.success,
                     motion_terminal=terminal_value.motion_terminal,
                     may_have_payload=terminal_value.may_have_payload,
-                    outcome=terminal_value.outcome, reason=terminal_value.reason)
+                    reason=terminal_value.reason)
+                if pickup_view:
+                    execution_terminal.update(submitted=terminal_value.submitted,
+                        dispatched_motions=terminal_value.dispatched_motions,
+                        settled_stamp_valid=terminal_value.settled_stamp_valid)
+                else:
+                    execution_terminal['outcome'] = terminal_value.outcome
             if row['file'].endswith(('_motion_goal.gz','_observation_motion_goal.gz')):
                 from moveit_msgs.action import ExecuteTrajectory
                 goal=decode(raw,ExecuteTrajectory.Goal)
@@ -237,11 +254,14 @@ def analyze(run):
                 except (ValueError, UnicodeError):
                     result['missing'].append('invalid diagnostic JSON: '+row['file'])
         stages = [e for e in events if e['file'].endswith('_stage.json.gz')]
-        terminal = next((r for r in reversed(journal['records']) if '_execute_result' in r['file']),None)
+        terminal = next((r for r in reversed(journal['records']) if record_name(r) == result_name),None)
+        if pickup_view and terminal is None:
+            result['missing'].append('pickup view terminal: '+directory.name)
         endpoints = list(stages)
         if terminal is not None:
             endpoints.append(dict(host_ns=terminal.get('monotonic_ns'),value={}))
-        stage_intervals = [dict(stage=a['value']['stage'], index=a['value']['index'],
+        stage_intervals = [dict(stage=a['value']['stage'], index=a['value'].get('index'),
+            dispatched_motions=a['value'].get('count'),
             start_host_ns=a['host_ns'],end_host_ns=b['host_ns'],
             host_s=(b['host_ns']-a['host_ns'])/1e9 if a['host_ns'] is not None and b['host_ns'] is not None else None,
             ros_s=(b['value']['ros_stamp_ns']-a['value']['ros_stamp_ns'])/1e9
@@ -252,11 +272,11 @@ def analyze(run):
             for s in stage_intervals if s['host_s'] is not None]+[
             (m['start_host_ns']/1e9,m['end_host_ns']/1e9) for m in motions if m['end_host_ns'] is not None],
             min(timestamps),max(timestamps)) if timestamps else None
-        result['execution'].append(dict(directory=directory.name, events=events, stages=stage_intervals,motions=motions,
+        result['pickup_view_execution' if pickup_view else 'execution'].append(dict(directory=directory.name, events=events, stages=stage_intervals,motions=motions,
             identity=execution_identity,
             terminal=execution_terminal,
             settling=settling_windows(events),host_account=execution_account,
-            terminal_present=any('_execute_result' in r['file'] for r in journal['records'])))
+            terminal_present=terminal is not None))
 
     for box in result['box_ledger']['boxes']:
         identities = {(p.get('request_id'), p.get('plan_digest')) for p in box['preparations']
@@ -289,7 +309,7 @@ def analyze(run):
                 groups[key].update(samples=groups[key]['samples']+1,end_host_ns=row['monotonic_ns'],
                                    names=row.get('names'),desired=row.get('desired'),actual=row.get('actual'))
         result['fjt_goals'] = list(groups.values())
-        for execution in result['execution']:
+        for execution in result['execution']+result['pickup_view_execution']:
             for motion in execution['motions']:
                 if motion['end_host_ns'] is None or motion['goal'] is None:
                     motion['fjt_join']='not_evaluated: missing goal or terminal'

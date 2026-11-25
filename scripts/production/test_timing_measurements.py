@@ -44,6 +44,7 @@ def test_combined_budget_stop_and_bundled_timer_do_not_prove_timeout_or_geometry
 @pytest.mark.parametrize('has_incumbent', [False, True])
 def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path, has_incumbent):
     from rclpy.serialization import serialize_message
+    from luggage_msgs.action import ExecuteJointOperationV2
     from luggage_msgs.srv import PrepareJointOperationV2
     from moveit_msgs.action import ExecuteTrajectory
     from trajectory_msgs.msg import JointTrajectoryPoint
@@ -76,13 +77,15 @@ def test_official_cli_failed_request_join_and_motion_without_feedback(tmp_path, 
           save(execution,'001_motion_goal.gz',serialize_message(goal),9.),
           save(execution,'002_motion_dispatch.json.gz',json.dumps(dict(monotonic_ns=10*10**9,planned_duration_ns=4*10**9)).encode(),10.),
           save(execution,'003_motion_terminal.gz',b'terminal',16.),
-          save(execution,'004_execute_result.gz',b'complete',17.)]
+          save(execution,'004_execute_result.gz',serialize_message(
+              ExecuteJointOperationV2.Result(success=True, motion_terminal=True, outcome='COMPLETE')),17.)]
     (execution/'manifest.json').write_text(json.dumps(dict(records=rows)))
     output=tmp_path/'timing.json'
     process=subprocess.run([sys.executable,str(Path(__file__).with_name('timing_report.py')),
         '--run',str(run),'--output',str(output)],capture_output=True,text=True)
     assert process.returncode==0,process.stderr
     report=json.loads(output.read_text());prep=report['preparation'][0]
+    assert report['execution'][0]['terminal']['motion_terminal'] is True
     assert prep['request_id']=='exact-failed-request'
     assert prep['configured_budget_s']==3
     assert prep['driver_host_account']['wall_s']==5

@@ -52,6 +52,16 @@ JSON keeps its ROS timestamp. Historical runs without host boundary timestamps
 remain `not_evaluated` for exact wall-time attribution; ROS seconds are not wall
 seconds. Capture changes require rebuilding before a new frozen live experiment.
 
+The timing reader selects action codecs by the exact journal boundary name.
+`execute_goal` / `execute_result` belong to `ExecuteJointOperationV2`;
+`pickup_view_execute_goal` / `pickup_view_execute_result` belong to
+`ExecutePickupViewV2` and appear separately under `pickup_view_execution`.
+Both keep their original identities, terminals and motion timing. A suffix match
+is insufficient: it confuses these distinct CDR protocols. Missing view terminals
+remain incomplete evidence, and damaged CDR must fail decoding rather than be
+discarded. Rejudging an archive writes new output with a new judge identity; it
+does not replace the frozen run or authorize a scored retry.
+
 The measured diagnosis and review gate are in
 `docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md` and
 `docs/plans/O_PACKING_DIAGNOSIS_20261117.md`.
