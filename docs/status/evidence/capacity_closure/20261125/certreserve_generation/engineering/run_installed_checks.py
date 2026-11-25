@@ -20,7 +20,7 @@ files.append(workspace/'src/luggage_planning/test/test_joint_operation_ik_record
 files.append(workspace/'scripts/production/test_runtime_metrics.py')
 files.append(workspace/'src/luggage_planning/test/test_joint_operation_certification.py')
 files = sorted(set(files))
-output = root/'installed01'; output.mkdir(exist_ok=False)
+output = root/'installed02'; output.mkdir(exist_ok=False)
 fixtures = [workspace/'src'/p/'test' for p in
             ('luggage_planning','luggage_mapping','luggage_gazebo','luggage_perception','luggage_packing')]
 fixtures += [workspace/'scripts/production']
@@ -33,6 +33,10 @@ class Collection:
     def pytest_collection_finish(self, session):
         (output/'collected.json').write_text(json.dumps([i.nodeid for i in session.items],indent=2)+'\n')
 args=['-q','--noconftest','--rootdir='+str(workspace),*map(str,files),'--junitxml='+str(output/'tests.xml')]
+args += [str(workspace/'src/luggage_planning/test/test_joint_operation_planner.py')+'::'+name for name in (
+    'test_scored_candidate_keeps_certification_reserve_after_search_slice',
+    'test_scored_candidate_certification_reserve_never_extends_request_deadline',
+    'test_scored_candidate_late_geometry_cannot_use_certification_reserve')]
 (output/'command.json').write_text(json.dumps(dict(argv=sys.argv,pytest=args),indent=2)+'\n')
 began=time.monotonic();code=pytest.main(args,plugins=[Collection()])
 loaded={name:str(Path(module.__file__).resolve()) for name,module in list(sys.modules.items())

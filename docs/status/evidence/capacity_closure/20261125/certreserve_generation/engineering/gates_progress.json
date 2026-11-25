@@ -1,0 +1,73 @@
+[
+  {
+    "name": "install",
+    "argv": [
+      "/home/adamliao/.cache/elfin-capacity-certreserve-20261126/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/.cache/elfin-capacity-certreserve-20261126/scripts/production/check_install.py",
+      "--output",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/install.json"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.282474858686328
+  },
+  {
+    "name": "native_safety",
+    "argv": [
+      "/home/adamliao/.cache/elfin-capacity-certreserve-20261126/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/native_checks.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 0.9169774921610951
+  },
+  {
+    "name": "native_map",
+    "argv": [
+      "/home/adamliao/.cache/elfin-capacity-certreserve-20261126/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/native_map02.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 2.483384942635894
+  },
+  {
+    "name": "native_core",
+    "argv": [
+      "/home/adamliao/.cache/elfin-capacity-certreserve-20261126/scripts/production/run.sh",
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/native_clock.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 2.7018660698086023
+  },
+  {
+    "name": "cli",
+    "argv": [
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/contract/qualify_dispatch.py",
+      "--output",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/cli_controls"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 0.42156301997601986
+  },
+  {
+    "name": "sensor",
+    "argv": [
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/run_native.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 62.80420184228569
+  },
+  {
+    "name": "sensor_qualify",
+    "argv": [
+      "python3",
+      "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/engineering/qualify_native.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 0.1662966702133417
+  }
+]

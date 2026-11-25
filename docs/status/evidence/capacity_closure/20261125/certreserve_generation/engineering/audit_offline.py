@@ -34,10 +34,10 @@ assert build['source_before'] == build['source_after']
 install = read('install.json')
 assert install['passed'] and len(install['checks']) == 303
 assert all(c['passed'] for c in install['checks'])
-execution = read('installed01/execution.json')
+execution = read('installed02/execution.json')
 assert execution['exit_code'] == 0 and not execution['noninstalled_product_imports']
-collected = read('installed01/collected.json')
-assert Counter(collected) == Counter(test_ids('installed01/tests.xml', 429))
+collected = read('installed02/collected.json')
+assert Counter(collected) == Counter(test_ids('installed02/tests.xml', 429))
 previous_path = root.parent.parent / 'precision_generation/engineering/installed01/collected.json'
 files.append(previous_path)
 previous = json.loads(previous_path.read_text())
