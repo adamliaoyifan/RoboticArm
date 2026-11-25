@@ -221,7 +221,8 @@ def runtime_metrics_ready(health, expected_libraries):
     required={str(path) for path in expected_libraries
               if Path(path).name in ('libign_ros2_control-system.so','libgz_hardware_plugins.so')
               or Path(path).name.startswith(('libignition-rendering6.so.',
-                                            'libignition-rendering6-ogre.so.'))}
+                                            'libignition-rendering6-ogre.so.',
+                                            'libignition-sensors6-gpu_lidar.so.'))}
     return (required <= set(loaded) and
             all(path in expected_libraries and expected_libraries[path]==digest
                 for path,digest in loaded.items()))
@@ -592,13 +593,15 @@ def main():
                     control=ROOT/'install-production/gz_ros2_control/lib'
                     capture=ROOT/'install-production/joint_command_capture/lib'
                     renderer=ROOT/'install-production/ignition_rendering_vendor/opt/ignition-rendering6/lib'
+                    sensor=ROOT/'install-production/ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
                     expected={str(path):hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in [control/'libign_ros2_control-system.so',
                                   control/'libgz_ros2_control-system.so',
                                   control/'libgz_hardware_plugins.so',
                                   capture/'libjoint_command_capture_core.so',
                                   (renderer/'libignition-rendering6.so').resolve(),
-                                  (renderer/'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so').resolve()]}
+                                  (renderer/'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so').resolve(),
+                                  sensor.resolve()]}
                     health_deadline=min(startup_deadline,time.monotonic()+10.)
                     while metrics.poll() is None and time.monotonic()<health_deadline:
                         try:health=json.loads((folder/'metrics/health.json').read_text())

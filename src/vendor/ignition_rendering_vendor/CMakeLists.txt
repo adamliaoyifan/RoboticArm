@@ -17,6 +17,8 @@ ExternalProject_Add(rendering
     "${CMAKE_CURRENT_SOURCE_DIR}/patches/last-ray.patch"
   COMMAND ${PATCH_EXECUTABLE} -p1 --forward -i
     "${CMAKE_CURRENT_SOURCE_DIR}/patches/startup-canvas.patch"
+  COMMAND ${PATCH_EXECUTABLE} -p1 --forward -i
+    "${CMAKE_CURRENT_SOURCE_DIR}/patches/planar-rays.patch"
   # Documentation is not shipped in the source subset. Upstream's configure
   # unconditionally copies this directory even when no docs target is built.
   COMMAND ${CMAKE_COMMAND} -E make_directory <SOURCE_DIR>/tutorials/img

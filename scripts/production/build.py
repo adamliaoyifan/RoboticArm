@@ -39,7 +39,8 @@ def main():
     selection = ['--base-paths', 'src', '--paths',
                  'deployment_ws/src/elfin_trajectory_executor',
                  'src/vendor/gz_ros2_control',
-                 'src/vendor/ignition_rendering_vendor', '--packages-up-to', *TARGETS]
+                 'src/vendor/ignition_rendering_vendor',
+                 'src/vendor/ignition_sensors_vendor', '--packages-up-to', *TARGETS]
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)

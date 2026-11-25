@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ignition_sensors_vendor</name>
+  <version>6.9.0</version>
+  <description>Pinned Fortress GPU lidar point-cloud angular grid repair.</description>
+  <maintainer email="dev@todo.todo">RobotArm</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>ignition-sensors6</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

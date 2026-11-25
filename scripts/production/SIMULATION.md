@@ -23,12 +23,14 @@ Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
 only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
 are not this entry. Check installed hashes with `check_install.py`.
 
-The build also selects `src/vendor/ignition_rendering_vendor`. Its local source
-archive and patch build the paired Fortress rendering core/Ogre1 plugin offline;
-colcon installs the required libraries, resources and environment hooks. Runtime
+The build also selects `src/vendor/ignition_rendering_vendor` and
+`src/vendor/ignition_sensors_vendor`. Their pinned local sources build the paired
+Fortress rendering core/Ogre1 plugin and GPU lidar publisher offline; colcon
+installs the required libraries, resources and environment hooks. Runtime
 metrics retain actual mapped library hashes (under the historical
 `loaded_control_libraries` evidence key). Readiness requires both renderer
-libraries from this install and rejects distro fallback or mismatched bytes.
+libraries and the indexed-angle GPU lidar publisher from this install, rejecting
+distro fallback or mismatched bytes.
 A successful build or a plugin search-path setting alone is insufficient.
 
 For one empty-ULD entry survey, supply

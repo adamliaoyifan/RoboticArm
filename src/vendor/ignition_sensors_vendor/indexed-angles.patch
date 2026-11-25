@@ -1,0 +1,34 @@
+--- a/src/GpuLidarSensor.cc
++++ b/src/GpuLidarSensor.cc
+@@ -364,12 +364,9 @@
+-  float angleStep =
+-    (this->gpuRays->AngleMax() - this->gpuRays->AngleMin()).Radian() /
+-    (this->gpuRays->RangeCount()-1);
+-
+-  float verticleAngleStep = (this->gpuRays->VerticalAngleMax() -
+-      this->gpuRays->VerticalAngleMin()).Radian() /
+-    (this->gpuRays->VerticalRangeCount()-1);
+-
+-  // Angles of ray currently processing, azimuth is horizontal, inclination
+-  // is vertical
+-  float inclination = this->gpuRays->VerticalAngleMin().Radian();
+-
++  const double angleStep =
++    width > 1 ? (this->gpuRays->AngleMax() - this->gpuRays->AngleMin()).Radian() /
++    (width-1) : 0.0;
++
++  const double verticalAngleStep = height > 1 ? (this->gpuRays->VerticalAngleMax() -
++      this->gpuRays->VerticalAngleMin()).Radian() / (height-1) : 0.0;
++
++  // Each published ray uses the declared index grid. Accumulated float
++  // increments drift away from the renderer's requested angles.
+@@ -385 +382 @@
+-    float azimuth = this->gpuRays->AngleMin().Radian();
++    const double inclination = this->gpuRays->VerticalAngleMin().Radian() + j * verticalAngleStep;
+@@ -388,0 +386 @@
++      const double azimuth = this->gpuRays->AngleMin().Radian() + i * angleStep;
+@@ -425,2 +422,0 @@
+-
+-      azimuth += angleStep;
+@@ -428 +423,0 @@
+-    inclination += verticleAngleStep;

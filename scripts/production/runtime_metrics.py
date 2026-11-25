@@ -139,7 +139,8 @@ def main():
                                 if path.name in ('libign_ros2_control-system.so','libgz_ros2_control-system.so',
                                                  'libgz_hardware_plugins.so','libjoint_command_capture_core.so') or path.name.startswith((
                                                      'libignition-rendering6.so.',
-                                                     'libignition-rendering6-ogre.so.')):
+                                                     'libignition-rendering6-ogre.so.',
+                                                     'libignition-sensors6-gpu_lidar.so.')):
                                     if str(path) not in writer.loaded_control_libraries:
                                         digest=hashlib.sha256(path.read_bytes()).hexdigest()
                                         writer.loaded_control_libraries[str(path)]=digest

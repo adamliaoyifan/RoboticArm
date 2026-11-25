@@ -222,6 +222,10 @@ def main():
         checks.append(dict(name=package+'/'+relative,kind='native_library',
             passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
     renderer=prefix/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
+    sensor=prefix/'ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
+    sensor_build=ROOT/'build-production/ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
+    checks.append(dict(name='ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so',kind='native_library',
+        passed=sensor.is_file() and sensor_build.is_file() and digest(sensor)==digest(sensor_build)))
     for relative in ('libignition-rendering6.so',
                      'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so'):
         installed=renderer/relative

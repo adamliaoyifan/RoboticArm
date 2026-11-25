@@ -1,0 +1,69 @@
+--- a/ogre/src/OgreGpuRays.cc
++++ b/ogre/src/OgreGpuRays.cc
+@@ -244 +244,3 @@
+-  this->dataPtr->ogreCamera->setAutoAspectRatio(true);
++  // Keep the configured optical projection: integer texture dimensions
++  // are a rasterization detail, not a new camera aspect ratio.
++  this->dataPtr->ogreCamera->setAutoAspectRatio(false);
+@@ -496,0 +499,4 @@
++  // Convert sampled texel ranges back to the same perspective camera rays.
++  pass->getFragmentProgramParameters()->setNamedConstant("tanHalfFov",
++      Ogre::Vector4(tan(this->HFOV().Radian()/2.0),
++                    tan(this->CosVertFOV()/2.0), 0.0, 0.0));
+--- a/ogre/src/media/materials/programs/gpu_rays_2nd_pass_fs.glsl
++++ b/ogre/src/media/materials/programs/gpu_rays_2nd_pass_fs.glsl
+@@ -5,0 +6,45 @@
++uniform vec4 tanHalfFov;
++
++vec3 cameraRay(vec2 uv)
++{
++  return normalize(vec3((2.0*uv-1.0)*tanHalfFov.xy, 1.0));
++}
++
++vec4 planarSample(sampler2D source, vec2 uv)
++{
++  vec4 nearest = texture2D(source, uv);
++  if (texSize.x < 3.0 || texSize.y < 3.0) return nearest;
++  // One-sided neighborhoods cover texture boundaries without changing rays.
++  vec2 center = clamp(floor(uv*texSize.xy),vec2(1.0),texSize.xy-2.0);
++  float inverseDepth[9];
++  float maxInverseDepth=0.0;
++  for (int y=0; y<3; ++y)
++    for (int x=0; x<3; ++x)
++    {
++      vec2 sampleUV=(center+vec2(float(x)-0.5,float(y)-0.5))/texSize.xy;
++      float range=texture2D(source,sampleUV).r;
++      if (!(range>0.0 && range<1e30)) return nearest;
++      inverseDepth[y*3+x]=1.0/(range*cameraRay(sampleUV).z);
++      maxInverseDepth=max(maxInverseDepth,inverseDepth[y*3+x]);
++    }
++  // Reciprocal camera depth is affine in screen coordinates on a plane.
++  // Fit that scalar directly; 3D normal subtraction amplifies float errors
++  // when neighboring rays are almost parallel to the surface.
++  float dx=0.5*(inverseDepth[5]-inverseDepth[3]);
++  float dy=0.5*(inverseDepth[7]-inverseDepth[1]);
++  const float rounding=32.0*1.1920928955078125e-7;
++  for (int y=0; y<3; ++y)
++    for (int x=0; x<3; ++x)
++    {
++      float expected=inverseDepth[4]+dx*(float(x)-1.0)+dy*(float(y)-1.0);
++      if (abs(inverseDepth[y*3+x]-expected)>rounding*maxInverseDepth)
++        return nearest;
++    }
++  vec2 offset=uv*texSize.xy-center-0.5;
++  float depthInverse=inverseDepth[4]+dx*offset.x+dy*offset.y;
++  if (!(depthInverse>0.0)) return nearest;
++  float corrected=1.0/(depthInverse*cameraRay(uv).z);
++  if (!(corrected>0.0 && corrected<1e30)) return nearest;
++  nearest.r=corrected;
++  return nearest;
++}
+@@ -18 +63 @@
+-      gl_FragColor = texture2D( tex1, gl_TexCoord[0].st);
++      gl_FragColor = planarSample(tex1, gl_TexCoord[0].st);
+@@ -22 +67 @@
+-        gl_FragColor = texture2D( tex2, gl_TexCoord[0].st);
++        gl_FragColor = planarSample(tex2, gl_TexCoord[0].st);
+@@ -25 +70 @@
+-        gl_FragColor = texture2D( tex3, gl_TexCoord[0].st);
++        gl_FragColor = planarSample(tex3, gl_TexCoord[0].st);
