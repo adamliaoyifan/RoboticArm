@@ -1,0 +1,1 @@
+["-q", "--noconftest", "/home/adamliao/.cache/elfin-capacity-20261125-g2/src/luggage_planning/test/test_joint_operation_aperture_native.py::test_native_ik_chooses_seed_nearest_legal_full_turn_equivalent", "--junitxml=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/engineering/g2/checks/native_ik.xml"]

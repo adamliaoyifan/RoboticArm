@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/dispatch/case_gate.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/engineering/g2/gate_controls02/bundle.json",
+    "--case",
+    "coverage1",
+    "--audit-only"
+  ],
+  "exit_code": 2,
+  "stdout": "{\"passed\": false, \"reason\": \"AUDIT_INPUT_CHANGED\"}\n",
+  "stderr": ""
+}

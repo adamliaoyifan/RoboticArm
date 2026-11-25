@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/engineering/run_installed_checks.py"
+  ],
+  "pytest": [
+    "-q",
+    "--noconftest",
+    "--rootdir=/home/adamliao/.cache/elfin-capacity-20261125",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_box_timing.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_capacity_report.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_failure_window.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_lidar_evidence.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_observation_snapshots.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_reference_capture_cli.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_simulation.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/scripts/production/test_timing_report.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_entry_survey.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_entry_view_intent.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_operation_entry_survey.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_operation_initialization.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_operation_sim_driver.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_startup_observation.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_startup_view_inputs.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_gazebo/test/test_startup_view_intent.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_mapping/test/test_entry_coverage.py",
+    "/home/adamliao/.cache/elfin-capacity-20261125/src/luggage_planning/test/test_entry_view_proposals.py",
+    "--junitxml=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/engineering/installed01/tests.xml"
+  ]
+}

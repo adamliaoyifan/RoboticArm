@@ -1,0 +1,17 @@
+{
+  "authority_role": "reviews",
+  "live_authorized": true,
+  "bundle_sha256": "db67a1a608b873f892b521b309d4d4259e310834ecec9c4d8aed01742fd50098",
+  "product_revision": "e4557f8105315dec6bf9bd63af31cb03dd075f77",
+  "scope": "current-policy-capacity-g2",
+  "independent_of_implementation": true,
+  "evaluator_may_issue_release": false,
+  "offline_audit": {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/engineering/g2/gate_controls02/offline.json",
+    "sha256": "2014ccb173a47d5df86d07604db2186a4cd969ff95bd91a9f0fb76ab42ed3344"
+  },
+  "rehearsal_sha256": "4b66f13ea5ad94ba4a49fd2ff66198b3de00026babfc8d330a91bf399ec77016",
+  "rehearsal_identity_sha256": "efa82530f0281abdf7bff98dbf617ee4427f964100fa5fe3f2e8673792b268cf",
+  "rehearsal_manifest_sha256": "fea317b57f6eade87acb06c3a23b52cdae16a0dc29ff3fdb4bb1377edb545641",
+  "synthetic": true
+}

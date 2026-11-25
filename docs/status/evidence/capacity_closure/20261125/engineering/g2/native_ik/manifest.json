@@ -1,0 +1,50 @@
+{
+  "model_sha256": "afc81b25ece3990bcb89094bab22c2f3ce782a7f7eb26bf2e889d0f9d83abbdc",
+  "scope": "isolated full-pose KDL+OMPL+native certification; not deployment qualification",
+  "commands": [
+    [
+      "local",
+      "/home/adamliao/.cache/elfin-capacity-20261125-g2/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node"
+    ],
+    [
+      "connection",
+      "/home/adamliao/.cache/elfin-capacity-20261125-g2/install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node"
+    ],
+    [
+      "certification",
+      "/home/adamliao/.cache/elfin-capacity-20261125-g2/install-production/luggage_planning/lib/luggage_planning/validate_route_node"
+    ]
+  ],
+  "records": [
+    {
+      "port": "nearest_winding",
+      "kind": "request",
+      "file": "00_nearest_winding_request.cdr",
+      "sha256": "6864e07efb4b6d6ea0c475e4091858be726231d643ba797f4f291bec3c67e0e4"
+    },
+    {
+      "port": "nearest_winding",
+      "kind": "response",
+      "file": "01_nearest_winding_response.cdr",
+      "sha256": "cb8a57599a166507e81aaea696cb83092e5288908d0dff85789f45753955adca"
+    },
+    {
+      "port": "nearest_winding",
+      "kind": "terminal",
+      "file": "02_nearest_winding_terminal.cdr",
+      "sha256": "6cfe692d9252985667812381f89cff1302a30386fefa7466edeaf8e17461ac44"
+    }
+  ],
+  "executable_sha256": {
+    "local": "8bd4bb8929db99f14ce74c12288332a753c263a3bce914238de47ba2aa481669",
+    "connection": "9caf3eaabf0b20c26252d2ca8cf40cc7a1d41a9e2c3e06050a362de3ddbeefc6",
+    "certification": "44014259c124d8e9200f78827eb0e8287193823b882143d95a78810781da6e94"
+  },
+  "worker_joined": true,
+  "teardown_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "capture_complete": true
+}
