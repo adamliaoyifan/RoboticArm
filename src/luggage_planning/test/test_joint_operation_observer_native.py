@@ -325,3 +325,35 @@ def test_real_owner_repeated_unchanged_observation_keeps_original_evidence_curre
     assert original.volume.source==original.source
     assert original.source.last_integrated_stamp_ns<latest.identity.last_integrated_stamp_ns
     refresh_request(f)
+
+
+def test_stale_failure_capture_reads_real_owner_without_planning_admission(observer_owner,native_stack):
+    from rclpy.serialization import serialize_message
+    from luggage_mapping.observer import ObserverConfiguration,ObserverSnapshotPort
+    fixture=observer_owner;stack=native_stack
+    def call(client,request,deadline,stage,**kwargs):
+        stack.record('diagnostic',stage+'_request',serialize_message(request))
+        assert client.wait_for_service(timeout_sec=max(0.,deadline-time.monotonic()))
+        future=client.call_async(request)
+        while not future.done() and time.monotonic()<deadline:time.sleep(.005)
+        assert future.done(),stage
+        response=future.result()
+        stack.record('diagnostic',stage+'_response',serialize_message(response))
+        return response
+    config=ObserverConfiguration.load(fixture.geometry,fixture.config)
+    port=ObserverSnapshotPort(stack.node,configuration=config,call=call,max_age_ms=1000,
+        recorder=lambda stage,message:stack.record('diagnostic',stage,serialize_message(message)))
+    fixture.advance_clock(fixture.stamp+3)
+    try:
+        for _ in range(2):
+            with pytest.raises(ValueError,match='IDENTITY_OR_VALIDITY'):
+                port.capture(scene_revision='fixture',request_id='stale-planning',
+                    expected_epoch=fixture.epoch,expected_revision=None,deadline=time.monotonic()+10.)
+            receipt=port.capture_diagnostics(expected_epoch=fixture.epoch,deadline=time.monotonic()+10.)
+            assert receipt['stale'] and receipt['age_ns']==3_000_000_000
+            assert receipt['purpose']=='diagnostic_only'
+            assert receipt['surface_columns']==16*16 and receipt['volume_cells']==16*16*10
+            port._await_releases(time.monotonic()+5.)
+        (fixture.directory/'diagnostic_stale.json').write_text(json.dumps(receipt,indent=2))
+    finally:
+        for client in port.clients.values():stack.node.destroy_client(client)

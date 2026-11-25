@@ -159,3 +159,20 @@ individual view Action is bounded by the resolved `operation_execution_budget_s`
 that also configures the runtime server. `pickup_view_budget.json` records the
 requested allowance, effective action budget and both deadlines. Capping one
 action neither renews the box allowance nor changes motion-count/empty-tool gates.
+
+The physical attachment owner keeps one `rigid_attachment_probe --serve` process
+for the spawner's lifetime. Each serialized command retains its own deadline,
+entity identity and evidence directory; there is still one mutation followed by
+read-only reconciliation. Repeated short-lived ignition-transport clients can
+reuse a response address while the server retains its old routing association.
+The persistent endpoint avoids that reuse between this owner's operations.
+Worker exit, timeout, malformed response or explicit refusal is terminal: no
+restart/replay, and unresolved cargo ownership stays held. Spawner teardown
+closes the worker. `process.json` binds the worker PID and transport log; native
+results include response endpoint/identity and per-read transport flags.
+
+Failure-map capture uses `ObserverSnapshotPort.capture_diagnostics`, which can
+archive an old but identity-valid lease. Its receipt explicitly reports age and
+staleness and contains no planning snapshot. Planning freshness and unknown-space
+rules remain enforced by the normal capture API; a diagnostic read cannot renew
+or authorize a plan.

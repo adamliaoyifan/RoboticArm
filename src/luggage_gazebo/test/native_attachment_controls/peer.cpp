@@ -9,6 +9,7 @@
 #include <ignition/msgs/serialized_map.pb.h>
 #include <ignition/msgs/boolean.pb.h>
 #include <ignition/msgs/stringmsg.pb.h>
+#include <ignition/msgs/empty.pb.h>
 #include <ignition/transport/Node.hh>
 #include <fstream>
 #include <mutex>
@@ -49,6 +50,15 @@ bool inject(const ignition::msgs::EntityPlugin_V &,ignition::msgs::Boolean &resp
   if(mode=="late")std::this_thread::sleep_for(std::chrono::milliseconds(2500));
   response.set_data(true);return true;
 }
+void detach(const ignition::msgs::Empty &) {
+  std::lock_guard<std::mutex> lock(mutex);
+  std::vector<sim::Entity> remove;
+  ecm.Each<comp::DetachableJoint>([&](sim::Entity id,const comp::DetachableJoint *) {
+    remove.push_back(id);return true;
+  });
+  for(auto id:remove)ecm.RemoveComponent<comp::DetachableJoint>(id);
+  std::ofstream(logPath,std::ios::app)<<"detach\n";
+}
 int main(int argc,char **argv) {
   if(argc!=4)return 2;
   mode=argv[1];logPath=argv[2];
@@ -58,6 +68,7 @@ int main(int argc,char **argv) {
   if(mode=="duplicate"){joint(parentLink);joint(parentLink);}
   if(mode=="wrong_parent")joint(999);
   ignition::transport::Node node;
+  if(!node.Subscribe("/luggage/physical_attachment/box/detach",detach))return 5;
   if(mode!="missing_state" && !node.Advertise("/world/control/state",state))return 3;
   if(mode!="absent" && !node.Advertise("/world/control/entity/system/add",inject))return 4;
   auto fake=node.Advertise<ignition::msgs::StringMsg>("/luggage/physical_attachment/box/state");

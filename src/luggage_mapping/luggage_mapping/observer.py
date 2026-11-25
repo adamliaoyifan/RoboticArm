@@ -304,18 +304,53 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
 
-    def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+    def _lease_identity(self, lease, expected_epoch, expected_revision=None):
+        """Validate owner/lease identity independently of its acquisition age."""
         identity = identity_record(lease.identity)
         admit_response(lease, identity, lease.validity.generation)
-        if (not lease.handle or not lease_age_admitted(lease, self.max_age_ms,
-                    static_environment=self.static_environment)
-                or identity['epoch'] != expected_epoch
+        if (not lease.handle or identity['epoch'] != expected_epoch
                 or (expected_revision is not None and identity['map_revision'] != expected_revision)
                 or identity['config_digest'] != self.config.config_digest
                 or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
                 or identity['clock_domain'] != 'ros'):
             raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
         return identity
+
+    def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+        identity = self._lease_identity(lease, expected_epoch, expected_revision)
+        if not lease_age_admitted(lease, self.max_age_ms,
+                                  static_environment=self.static_environment):
+            raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
+        return identity
+
+    def capture_diagnostics(self, *, expected_epoch, deadline):
+        """Archive frozen raw pages, including stale data, without a planning snapshot.
+
+        The call recorder owns the raw request/response bytes. Return only an
+        evidence receipt: this path cannot supply a MapSnapshot to a planner.
+        Invalid epochs, owner identities and incomplete pages still fail.
+        """
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        self._await_releases(deadline)
+        request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=True)
+        lease = self._get(request, deadline)
+        try:
+            identity = self._lease_identity(lease, int(epoch))
+            generation = lease.validity.generation
+            nx, ny, nz = self.config.dimensions_xyz
+            columns = self._pages('read_surface', lease.handle, nx*ny,
+                                  identity, generation, deadline)
+            evidence = bytearray()
+            states = self._pages('read_cells', lease.handle, nx*ny*nz,
+                identity, generation, deadline, evidence=evidence)
+            return dict(purpose='diagnostic_only', identity=identity,
+                validity_generation=generation, stale=lease.stale, age_ns=lease.age_ns,
+                surface_columns=len(columns), volume_cells=len(states))
+        finally:
+            self._release(lease)
 
     @contextmanager
     def pin_reference(self, *, scene_revision, request_id, expected_epoch, deadline):

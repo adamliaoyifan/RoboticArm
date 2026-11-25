@@ -1108,6 +1108,12 @@ class PickupBoxSpawner(Node):
         return response
 
 
+    def destroy_node(self):
+        if self._rigid_attachment is not None:
+            self._rigid_attachment.close()
+        return super().destroy_node()
+
+
 def main(argv=None):
     rclpy.init(args=argv)
     node = PickupBoxSpawner()

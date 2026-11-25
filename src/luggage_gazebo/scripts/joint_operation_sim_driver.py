@@ -366,11 +366,13 @@ class OperationSimDriver(Node):
         failures=[]
         for name,read in (
                 ('planning_scene',lambda:self.read_scene('failure_current_scene')),
-                ('map',lambda:self.map_port.capture(
-                    scene_revision=self.launch['scene_revision'],request_id='failed-boundary',
+                ('map',lambda:self.map_port.capture_diagnostics(
                     expected_epoch=self.map_session.validity(stage='failure_validity').epoch,
-                    expected_revision=None,deadline=time.monotonic()+15.,require_latest=False))):
-            try:read()
+                    deadline=time.monotonic()+15.))):
+            try:
+                receipt=read()
+                if name=='map':
+                    self.record('failure_map_receipt',json.dumps(receipt).encode())
             except Exception as error:
                 failures.append(name)
                 self.record('failure_'+name+'_capture_error',json.dumps(dict(

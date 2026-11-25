@@ -299,3 +299,13 @@ as compatibility: nonfinite distortion previously reached native IK and motion.
 Exercise refusal at the driver boundary with zero downstream requests, alongside
 a finite unsupported control that retains the existing guarded baseline. See
 `docs/status/evidence/packing_admission_repair/20261122/view_input_boundary/`.
+
+For repeated native service timeouts, bind both response address and routing
+identity before attributing sensor load or increasing timeouts. A controlled
+receiver callback can finish while its response is unroutable. Qualify fresh,
+reused-address and persistent-client cases separately; keep diagnostic endpoint
+forcing out of product code. Attachment's single native worker owns one endpoint
+and never restarts/replays after uncertainty. This finite transport counterexample
+is in `capacity_closure/20261125/recovery_generation/failure_review/transport_control/`.
+Diagnostic snapshots may retain stale evidence without returning a planning
+snapshot; test that the same lease remains forbidden by planning admission.

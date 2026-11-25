@@ -9,6 +9,7 @@ import time
 import threading
 import uuid
 from pathlib import Path
+from luggage_gazebo.attachment_worker import AttachmentWorker
 import xml.etree.ElementTree as ET
 
 
@@ -55,6 +56,10 @@ class FortressRigidAttachment:
             from ament_index_python.packages import get_package_prefix
             helper = Path(get_package_prefix('luggage_gazebo')) / 'lib/luggage_gazebo/rigid_attachment_probe'
         self.helper = str(helper)
+        self._worker = AttachmentWorker(self.helper, self.evidence_dir)
+
+    def close(self):
+        self._worker.close()
 
     def reserve(self, model):
         with self._lock:
@@ -100,8 +105,7 @@ class FortressRigidAttachment:
         record = {'command': command, 'started_monotonic_ns': time.monotonic_ns(),
                   'stdout': '', 'stderr': '', 'returncode': None}
         try:
-            result = subprocess.run(command, capture_output=True, text=True,
-                                    timeout=remaining + .25)
+            result = self._worker.run(command, timeout=remaining + .25)
             record.update(stdout=result.stdout, stderr=result.stderr,
                           returncode=result.returncode)
         except subprocess.TimeoutExpired as error:
@@ -112,6 +116,8 @@ class FortressRigidAttachment:
         except OSError as error:
             record['transport_error'] = str(error)
         finally:
+            record['worker_pid'] = self._worker.process.pid if self._worker.process else None
+            record['worker_stderr'] = str(self._worker.log_path)
             record['finished_monotonic_ns'] = time.monotonic_ns()
             (directory / 'process.json').write_text(json.dumps(record, indent=2))
         try:

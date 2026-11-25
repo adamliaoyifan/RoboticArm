@@ -416,14 +416,16 @@ def test_failure_scene_error_preserves_cause_and_still_captures_latest_o():
     module=driver_module();events=[]
     def scene(name):raise TimeoutError('scene_unavailable')
     def capture(**kwargs):
-        assert kwargs['expected_epoch']==4 and not kwargs['require_latest']
+        assert kwargs['expected_epoch']==4
         events.append('latest_o')
-    owner=SimpleNamespace(read_scene=scene,map_port=SimpleNamespace(capture=capture),
+        return {'purpose':'diagnostic_only'}
+    owner=SimpleNamespace(read_scene=scene,map_port=SimpleNamespace(capture_diagnostics=capture),
         launch={'scene_revision':'frozen'},validity='validity',
         call=lambda *args:SimpleNamespace(epoch=4),record=lambda *args:events.append(args))
     owner.map_session=session_fixture(owner)
     failures=module.OperationSimDriver.capture_failure_state(owner)
-    assert failures==['planning_scene'] and events[-1]=='latest_o'
+    assert failures==['planning_scene'] and events[-2]=='latest_o'
+    assert json.loads(events[-1][1])=={'purpose':'diagnostic_only'}
     assert 'scene_unavailable' in events[0][1].decode()
 
 

@@ -22,6 +22,7 @@ import time
 from types import SimpleNamespace
 import pytest
 from luggage_gazebo.rigid_attachment import FortressRigidAttachment
+from luggage_gazebo.attachment_worker import AttachmentWorker
 
 
 def adapter(tmp_path):
@@ -40,7 +41,7 @@ def test_unknown_result_is_sticky_and_full_stderr_is_preserved(monkeypatch, tmp_
     def invoke(command, **kwargs):
         calls.append(command)
         return SimpleNamespace(returncode=0, stdout='', stderr='Service call timed out\n')
-    monkeypatch.setattr(subprocess, 'run', invoke)
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( invoke))
     owner = adapter(tmp_path)
     owner.reserve('box')
     with pytest.raises(RuntimeError, match='Service call timed out'):
@@ -59,7 +60,7 @@ def test_native_confirmation_after_ambiguous_rpc_is_admitted(monkeypatch, tmp_pa
     def invoke(command, **kwargs):
         calls.append(command)
         return native_result(rpc_received=False)
-    monkeypatch.setattr(subprocess, 'run', invoke)
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( invoke))
     owner = adapter(tmp_path); owner.reserve('box'); owner.attach('box')
     assert owner.attached_model == 'box'
     owner.detach('box')
@@ -70,14 +71,14 @@ def test_native_confirmation_after_ambiguous_rpc_is_admitted(monkeypatch, tmp_pa
 @pytest.mark.parametrize('reason', ['RECONCILIATION_DEADLINE','ENTITY_IDENTITY_CHANGED',
                                   'DUPLICATE_CHILD_JOINT','BASELINE_UNAVAILABLE'])
 def test_native_refusal_never_authorizes_carry(monkeypatch, tmp_path, reason):
-    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: native_result(success=False, reason=reason))
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( lambda *a, **k: native_result(success=False, reason=reason)))
     owner = adapter(tmp_path); owner.reserve('box')
     with pytest.raises(RuntimeError, match=reason): owner.attach('box')
     assert owner.attached_model is None and owner.pending_model == 'box'
 
 
 def test_expired_shared_budget_does_not_invoke_native(monkeypatch, tmp_path):
-    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: pytest.fail('deadline must prevent command'))
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( lambda *a, **k: pytest.fail('deadline must prevent command')))
     owner = adapter(tmp_path); owner.reserve('box')
     with pytest.raises(RuntimeError, match='PRODUCER_DEADLINE'):
         owner.attach('box', deadline=time.monotonic()-1)
@@ -87,7 +88,7 @@ def test_expired_shared_budget_does_not_invoke_native(monkeypatch, tmp_path):
 def test_helper_timeout_preserves_partial_diagnostics_and_ownership(monkeypatch, tmp_path):
     def timeout(command, **kwargs):
         raise subprocess.TimeoutExpired(command, kwargs['timeout'], output=b'partial', stderr=b'late')
-    monkeypatch.setattr(subprocess, 'run', timeout)
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( timeout))
     owner = adapter(tmp_path); owner.reserve('box')
     with pytest.raises(RuntimeError, match='helper_deadline'): owner.attach('box')
     record = json.loads((tmp_path/'box/attach/process.json').read_text())
@@ -108,7 +109,7 @@ def test_unreserved_attach_and_wrong_release_are_rejected(tmp_path):
 
 def test_failed_detach_keeps_identity_and_relation(monkeypatch, tmp_path):
     replies = iter([native_result(), native_result(success=False, reason='RELEASE_IDENTITY_CHANGED')])
-    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: next(replies))
+    monkeypatch.setattr(AttachmentWorker, 'run', staticmethod( lambda *a, **k: next(replies)))
     owner = adapter(tmp_path); owner.reserve('box'); owner.attach('box')
     with pytest.raises(RuntimeError, match='RELEASE_IDENTITY_CHANGED'): owner.detach('box')
     assert owner.attached_model == 'box' and owner.pending_model == 'box'
@@ -117,7 +118,7 @@ def test_failed_detach_keeps_identity_and_relation(monkeypatch, tmp_path):
 def test_restart_preserves_clear_fence_until_confirmed_release(monkeypatch, tmp_path):
     owner=adapter(tmp_path);owner.reserve('box')
     assert adapter(tmp_path).blocks_replacement('box')
-    monkeypatch.setattr(subprocess,'run',lambda *a,**k:native_result())
+    monkeypatch.setattr(AttachmentWorker,'run',staticmethod(lambda *a,**k:native_result()))
     owner.attach('box');owner.detach('box')
     assert not adapter(tmp_path).blocks_replacement('box')
     adapter(tmp_path).require_replaceable('box')

@@ -11,6 +11,7 @@
 #include <ignition/msgs/empty.pb.h>
 #include <ignition/msgs/serialized_map.pb.h>
 #include <ignition/transport/Node.hh>
+#include <ignition/transport/NodeShared.hh>
 #include <google/protobuf/struct.pb.h>
 #include <google/protobuf/util/json_util.h>
 #include <algorithm>
@@ -19,6 +20,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 
 namespace sim = ignition::gazebo;
 namespace comp = sim::components;
@@ -67,7 +69,7 @@ unsigned joints(sim::EntityComponentManager &ecm, const Identity &id) {
   return matches;
 }
 
-int main(int argc, char **argv) {
+int run(int argc, char **argv, ignition::transport::Node &node) {
   // action world robot parent-link box budget-seconds evidence-dir [four IDs]
   if (argc != 8 && argc != 12) return 2;
   const auto start = Clock::now();
@@ -101,12 +103,18 @@ int main(int argc, char **argv) {
       if (ms <= 0) throw std::runtime_error("RECONCILIATION_DEADLINE");
       return static_cast<unsigned>(ms);
     };
-    ignition::transport::Node node;
+    auto transport = ignition::transport::NodeShared::Instance();
+    fields["response_endpoint"].set_string_value(transport->myRequesterAddress);
+    fields["response_identity"].set_string_value(transport->responseReceiverId.ToString());
+    unsigned snapshot_attempt = 0;
     auto snapshot = [&](const std::string &label) {
       ignition::msgs::SerializedStepMap state;
       bool accepted = false;
       bool received = node.Request("/world/"+world+"/state",
           std::min(remaining(), 1000u), state, accepted);
+      event("snapshot_transport", "attempt="+std::to_string(++snapshot_attempt)+
+          ";received="+std::to_string(received)+";accepted="+std::to_string(accepted)+
+          ";has_state="+std::to_string(state.has_state()));
       event("snapshot", received && accepted ? label : "unavailable");
       if (!received || !accepted || !state.has_state()) return std::unique_ptr<sim::EntityComponentManager>{};
       std::ofstream raw(std::string(argv[7])+"/"+label+".pb", std::ios::binary);
@@ -199,4 +207,28 @@ int main(int argc, char **argv) {
   std::string json; google::protobuf::util::MessageToJsonString(result, &json);
   std::cout << json << std::endl;
   return fields["success"].bool_value() ? 0 : 1;
+}
+
+int main(int argc, char **argv) {
+  ignition::transport::Node node;
+  if (argc != 2 || std::string(argv[1]) != "--serve") return run(argc, argv, node);
+  // One transport endpoint for the owner's lifetime. No command replay or
+  // automatic worker restart: the Python owner preserves uncertain outcomes.
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    google::protobuf::ListValue request;
+    if (!google::protobuf::util::JsonStringToMessage(line, &request).ok()) return 2;
+    std::vector<std::string> args{argv[0]};
+    for (const auto &value : request.values()) {
+      if (value.kind_case() != google::protobuf::Value::kStringValue) return 2;
+      args.push_back(value.string_value());
+    }
+    if (args.size() != 8 && args.size() != 12) return 2;
+    std::vector<char *> pointers;
+    for (auto &arg : args) pointers.push_back(arg.data());
+    // A refusal terminates this worker; it never accepts a follow-up mutation
+    // after an unresolved outcome. The result line is already flushed by run.
+    if (run(pointers.size(), pointers.data(), node) != 0) return 1;
+  }
+  return 0;
 }

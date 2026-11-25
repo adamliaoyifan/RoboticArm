@@ -323,3 +323,50 @@ def test_release_still_runs_when_its_capture_fails_and_blocks_new_capture():
     with pytest.raises(RuntimeError,match='RELEASE_CAPTURE_FAILED'):
         port.capture(scene_revision='scene',request_id='next',expected_epoch=1,expected_revision=7,
                      deadline=time.monotonic()+1.)
+
+
+@pytest.mark.parametrize('stale,age_ns',[(False,0),(True,9_000_000_000)])
+@pytest.mark.parametrize('fault',[None,'epoch','config','page_identity','short_page'])
+def test_diagnostic_pages_preserve_age_without_authorizing_planning(tmp_path,stale,age_ns,fault):
+    from uld_occ_observer.srv import GetSnapshot,ReadSurface,ReadCells
+    config,_,_=configuration(tmp_path)
+    native_identity=SimpleNamespace(**identity(config))
+    if fault=='epoch':native_identity.epoch=2
+    if fault=='config':native_identity.config_digest='b'*64
+    validity=SimpleNamespace(state='VALID',epoch=native_identity.epoch,generation=2)
+    lease=SimpleNamespace(status='OK',handle='diagnostic',identity=native_identity,
+        validity=validity,stale=stale,age_ns=age_ns)
+    port=object.__new__(ObserverSnapshotPort)
+    port.config=config;port.max_age_ms=1000;port.static_environment=False
+    port.services=dict(get_snapshot=GetSnapshot,read_surface=ReadSurface,read_cells=ReadCells)
+    port.clients=dict(read_surface='surface',read_cells='cells')
+    port._await_releases=lambda deadline:None
+    released=[];requests=[]
+    port._release=lambda lease:released.append(lease.handle)
+    port._get=lambda request,deadline:(requests.append(request) or lease)
+    def call(client,request,deadline,stage):
+        page_identity=SimpleNamespace(**vars(native_identity))
+        if fault=='page_identity':page_identity.map_revision+=1
+        common=dict(status='OK',identity=page_identity,validity=validity,done=True)
+        if client=='surface':
+            rows=columns_for(config,[1]*64)
+            return SimpleNamespace(**common,next_cursor=16,
+                **{key:[r[key] for r in rows] for key in rows[0]})
+        count=63 if fault=='short_page' else 64
+        return SimpleNamespace(**common,next_cursor=count,states=[1]*count,evidence_sources=[1]*count)
+    port.call=call
+    if fault:
+        with pytest.raises(ValueError):port.capture_diagnostics(expected_epoch=1,deadline=123.)
+    else:
+        receipt=port.capture_diagnostics(expected_epoch=1,deadline=123.)
+        assert receipt['purpose']=='diagnostic_only'
+        assert receipt['stale']==stale and receipt['age_ns']==age_ns
+        assert receipt['surface_columns']==16 and receipt['volume_cells']==64
+        assert not hasattr(receipt,'source') and not hasattr(receipt,'volume')
+        # The same stale lease remains forbidden at the production admission boundary.
+        if stale:
+            with pytest.raises(ValueError,match='FRESHNESS'):port._admit_lease(lease,1)
+        else:assert port._admit_lease(lease,1)['epoch']==1
+    assert released==['diagnostic']
+    assert requests[0].allow_stale and requests[0].max_age_ms==1000
+    assert port.static_environment is False
