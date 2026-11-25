@@ -23,8 +23,8 @@ class InitializationContext:
     verification: VerifiedEmptyRegion | None = None
 
 
-def _observed_capture(host, validity):
-    deadline = time.monotonic()+10.
+def _observed_capture(host, validity, *, deadline=None):
+    deadline = min(time.monotonic()+10., deadline) if deadline is not None else time.monotonic()+10.
     snapshot = host.map_port.capture(
         scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
         expected_epoch=validity.epoch, expected_revision=None,
@@ -48,7 +48,9 @@ def _observed_capture(host, validity):
     return snapshot
 
 
-def begin_initialization(host):
+def begin_initialization(host, *, deadline=None):
+    if deadline is not None:
+        deadline = min(deadline, time.monotonic()+10.)
     policy = getattr(host.args, 'map_initialization', 'declared-empty')
     if policy == 'declared-empty':
         host.stage('initialize_empty', lambda: host.map_session.initialize_empty(
@@ -68,10 +70,11 @@ def begin_initialization(host):
             geometry_hash=host.map_port.config.descriptor()['geometry_hash'],
             now_ns=host.get_clock().now().nanoseconds)
         host.record('verified_empty_input.json', json.dumps(verification.record(), sort_keys=True).encode())
-    validity = host.map_session.validity(stage='observed_only_initial_validity')
+    validity = host.map_session.validity(stage='observed_only_initial_validity',
+        **({} if deadline is None else dict(deadline=deadline)))
     snapshot = None
     if validity.state == 'VALID':
-        snapshot = _observed_capture(host, validity)
+        snapshot = _observed_capture(host, validity, deadline=deadline)
     elif validity.state != 'BUILDING':
         raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NOT_BUILDING_OR_VALID')
     return InitializationContext(validity.epoch, snapshot, verification)

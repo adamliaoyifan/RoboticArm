@@ -23,6 +23,31 @@ def test_readiness_never_forwards_motion_or_cycle_flags():
     assert runner.client_timeout_s(start=False,three_box=True)==180.
 
 
+def test_entry_survey_is_frozen_forwarded_and_budgeted_once(tmp_path):
+    import json
+    import hashlib
+    from dataclasses import asdict
+    from luggage_gazebo.entry_survey import EntrySurveySettings
+    runner=module('simulation')
+    source=tmp_path/'source.json'
+    source.write_text(json.dumps(asdict(EntrySurveySettings())))
+    target, receipt=runner.freeze_entry_survey_config(source,tmp_path)
+    assert target.read_bytes()==source.read_bytes()
+    assert receipt['sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+    command=runner.client_command('/run','/evidence',start=True,map_initialization='observed-only',
+                                  entry_survey_config=target,entry_survey_only=True)
+    assert command[command.index('--entry-survey-config')+1]==str(target)
+    assert '--entry-survey-only' in command
+    assert runner.client_timeout_s(start=True,box_count=3,entry_survey_receipt=receipt)==3300.
+    assert runner.client_timeout_s(start=False,entry_survey_receipt=receipt)==180.
+    assert runner.client_timeout_s(start=True,driver_timeout_s=700,entry_survey_receipt=receipt)==700
+    manifest=dict(capture_complete=True,residuals_after=[])
+    assert runner.final_result(manifest,0,start=True,three_box=False,entry_survey_only=True)==('ENTRY_SURVEY_COMPLETE',0)
+    assert runner.final_result(manifest,1,start=True,three_box=False,entry_survey_only=True)==('INCOMPLETE',1)
+    with pytest.raises(ValueError,match='OBSERVED_OR_VERIFIED'):
+        runner.client_command('/run','/evidence',start=True,entry_survey_config=target)
+
+
 def test_three_box_reaches_actual_driver_with_capture_and_full_budget():
     runner=module('simulation')
     command=runner.client_command('/run','/evidence',start=True,three_box=True,

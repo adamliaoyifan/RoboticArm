@@ -43,7 +43,12 @@ def reference_run(folder):
 
 
 @pytest.mark.parametrize('damage,reason', [
-    ('healthy', None), ('observation', None), ('initialization', None),
+    ('healthy', None), ('observation', None), ('initialization', None), ('entry_survey', None),
+    ('entry_survey_ik', None),
+    ('entry_survey_spawn', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('entry_survey_product', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('entry_survey_hold', 'REFERENCE_CONTACT_STREAM_EMPTY'),
+    ('entry_survey_execute_record', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('observation_execute', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('execute_goal', 'REFERENCE_CONTACT_STREAM_EMPTY'),
     ('execution_directory', 'REFERENCE_CONTACT_STREAM_EMPTY'),
@@ -75,6 +80,20 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     value.update(capture_complete=False,messages=0,received_bytes=0)
     value['tail_record'].update(bytes=0,sha256=hashlib.sha256(b'').hexdigest())
     (root/'tail.txt.gz').write_bytes(gzip.compress(b''))
+    if damage.startswith('entry_survey'):
+        driver.update(outcome='ENTRY_SURVEY_COMPLETE', product='not_evaluated',
+                      stages=[dict(stage='entry_survey', outcome='pass')])
+        if damage == 'entry_survey_ik':
+            driver['stages'].append(dict(stage='entry_survey_view', outcome='refused',
+                                        reason='INITIAL_OBSERVATION_IK_REFUSED:-31'))
+        elif damage == 'entry_survey_spawn':
+            driver['stages'].append(dict(stage='spawn', outcome='pass'))
+        elif damage == 'entry_survey_product':
+            driver['product'] = 'evaluated'
+        elif damage == 'entry_survey_hold':
+            driver['stages'].append(dict(stage='failure_stationary_capture', outcome='pass'))
+        elif damage == 'entry_survey_execute_record':
+            driver['records'].append(dict(file='000_execute_goal.cdr'))
     if damage in ('observation','observation_execute','initialization'):
         driver['stages']=[dict(stage='map_initialization' if damage=='initialization' else
             'qualify_initial_observation',outcome='refused',reason='INSUFFICIENT_OBSERVATION')]
@@ -104,7 +123,7 @@ def test_official_audit_applies_contact_minimum_only_after_execution(tmp_path, d
     process,report=run_audit(run,tmp_path/'audit.json',2 if damage=='unexpected_exit' else 1)
     (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=process.args,
         exit_code=process.returncode,stdout=process.stdout,stderr=process.stderr)))
-    healthy=damage in ('healthy','observation','initialization')
+    healthy=damage in ('healthy','observation','initialization','entry_survey','entry_survey_ik')
     assert process.returncode==(0 if healthy else 1),process.stderr
     assert report['verdict']==('PASS' if healthy else 'INCOMPLETE')
     if damage not in ('pose_changed','tail_changed','tail_wrong_sha','tail_wrong_size'):

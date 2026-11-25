@@ -67,6 +67,21 @@ def test_only_active_unknown_keys_are_scored_and_object_pose_is_composed(tmp_pat
     assert inputs.record['prediction_only'] is True
 
 
+@pytest.mark.parametrize('sensors,expected', [
+    (('rgbd',),[True,False]), (('lidar',),[False,True]), (('rgbd','lidar'),[True,True])])
+def test_prediction_uses_only_enabled_sensor_origins(tmp_path,monkeypatch,sensors,expected):
+    import luggage_planning.geometry.observation_view_inputs as implementation
+    launch,context,scene,model,info=input_fixture(tmp_path)
+    model.robot.tcp=lambda joints,path:np.eye(4)
+    inputs=StartupViewInputs(launch,context,scene,model,info,lambda:None,enabled_sensors=sensors)
+    # Analytic rays: forward optical Z and horizontal lidar X, with no
+    # occluders. Only aperture clipping is isolated out for this FOV control.
+    inputs.targets=np.array([[0.,0.,1.],[1.,0.,0.]])
+    monkeypatch.setattr(implementation,'through_aperture',lambda eye,points,*a:np.ones(len(points),dtype=bool))
+    assert inputs.visibility([0.]*6).tolist()==expected
+    assert inputs.record['enabled_sensors']==list(sensors)
+
+
 @pytest.mark.parametrize('damage', ['epoch','scene','geometry','config','truncated','nan_origin','scene_geometry'])
 def test_identity_and_incomplete_geometry_refuse_before_prediction(tmp_path, damage):
     launch,context,scene,model,info = input_fixture(tmp_path)

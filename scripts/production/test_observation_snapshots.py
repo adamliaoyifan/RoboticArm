@@ -60,3 +60,18 @@ def test_incomplete_or_refused_view_never_manufactures_capture(tmp_path):
     journal(tmp_path, [dict(stage='observe_uld_aperture_aim', outcome='refused')])
     result = collector.finish()
     assert result['receipts'] == [] and result['journal_read_errors'] == 1
+
+
+def test_entry_four_views_and_return_are_captured_exactly_once(tmp_path):
+    stages=[dict(stage='entry_survey_view',outcome='pass') for _ in range(4)]
+    stages.append(dict(stage='entry_survey_return_pick',outcome='pass'))
+    journal(tmp_path,stages)
+    calls=[]
+    collector=ObservationSnapshots(tmp_path,lambda:calls.append(1) or dict(success=True),max_snapshots=5)
+    collector.poll()
+    result=collector.finish()
+    assert len(calls)==len(result['receipts'])==5 and result['complete']
+    # The sixth request is a capture fault, never another RPC or view.
+    journal(tmp_path,stages+[dict(stage='entry_survey_view',outcome='pass')])
+    result=collector.finish()
+    assert len(calls)==5 and not result['complete']

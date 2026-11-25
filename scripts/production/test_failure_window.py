@@ -130,6 +130,33 @@ def test_success_after_pre_pick_recovery_only_requires_window_if_failure_held(tm
         assert not calls and collector.trigger is None
 
 
+@pytest.mark.parametrize('damage,expected', [('healthy', 'not_evaluated'),
+    ('ik_refusal', 'not_evaluated'), ('held', 'INCOMPLETE'), ('product', 'INCOMPLETE'),
+    ('prepare', 'INCOMPLETE'), ('real_refusal', 'INCOMPLETE')])
+def test_entry_survey_success_applicability_through_official_cli(tmp_path, damage, expected):
+    run = tmp_path/'run'
+    fixture_window(run)
+    stages = [dict(stage='entry_survey', outcome='pass')]
+    if damage in ('ik_refusal', 'real_refusal'):
+        stages.insert(0, dict(stage='entry_survey_view', outcome='refused', begin=0., elapsed_s=0.,
+            reason='INITIAL_OBSERVATION_IK_REFUSED:-31' if damage == 'ik_refusal' else 'OBSERVE_MOVEIT:-6'))
+    if damage == 'held':
+        stages.append(dict(stage='failure_stationary_capture', outcome='pass'))
+    if damage == 'prepare':
+        stages.append(dict(stage='box1_prepare', outcome='pass'))
+    driver = dict(stages=stages, capture_complete=True, outcome='ENTRY_SURVEY_COMPLETE',
+                  product='evaluated' if damage == 'product' else 'not_evaluated', completed_boxes=[])
+    (run/'driver/manifest.json').write_text(json.dumps(driver))
+    output = tmp_path/'audit.json'
+    process = subprocess.run([sys.executable, str(Path(__file__).with_name('failure_window.py')),
+        '--run', str(run), '--output', str(output)], capture_output=True, text=True, timeout=10)
+    report = json.loads(output.read_text())
+    (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=process.args,
+        exit_code=process.returncode, stdout=process.stdout, stderr=process.stderr)))
+    assert report['verdict'] == expected, report
+    assert process.returncode == (0 if expected == 'not_evaluated' else 1)
+
+
 def test_semantic_action_refusal_reaches_actual_window_cli(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from luggage_gazebo.operation_cycle import execute_result_failure

@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import math
+import re
 from pathlib import Path
 import sqlite3
 
@@ -18,9 +19,9 @@ import sqlite3
 TOPICS = dict(raw='/livox/lidar', settled='/luggage/observation/lidar_points_unmasked',
               masked='/luggage/observation/lidar_points', receipts='/uld_occ_observer/receipts')
 MAX_FILE = 8 * 1024**3
-# Up to8 snapshots x2GiB payload, plus8GiB for SQLite overhead/maps/native CDR.
+# Up to9 snapshots x2GiB payload, plus8GiB for SQLite overhead/maps/native CDR.
 # This is a capture-input bound, independent of process memory and case storage.
-MAX_TOTAL_INPUT = 24 * 1024**3
+MAX_TOTAL_INPUT = 26 * 1024**3
 MAX_MESSAGE = 64 * 1024**2
 MAX_ROWS = 250000
 MAX_BOUNDARIES = 20000
@@ -179,6 +180,38 @@ def boundary_records(inputs, missing):
     return rows
 
 
+def entry_survey_records(inputs, missing):
+    """Adapt hash-bound driver CDR records to the existing native page reader."""
+    manifest = inputs.run/'driver/manifest.json'
+    if not manifest.exists():
+        missing.append('NO_ENTRY_SURVEY_DRIVER_MANIFEST')
+        return []
+    driver = json.loads(inputs.read(manifest, 16*1024**2))
+    records = driver.get('records')
+    require(isinstance(records, list), 'ENTRY_SURVEY_RECORDS_REQUIRED')
+    rows = []
+    kinds = {'observer_get_snapshot_response': 'GetSnapshot_Response',
+             'observer_read_cells_request': 'ReadCells_Request',
+             'observer_read_cells_response': 'ReadCells_Response'}
+    for record in records:
+        require(isinstance(record, dict) and isinstance(record.get('file'), str),
+                'ENTRY_SURVEY_RECORD_INVALID')
+        match = re.fullmatch(r'\d+_(observer_(?:get_snapshot|read_cells)_(?:request|response))\.cdr',
+                             Path(record['file']).name)
+        if match is None or match[1] not in kinds:
+            continue
+        name = match[1]
+        require(record.get('ros_type', '').startswith('uld_occ_observer.srv.')
+                and record['ros_type'].endswith('.'+kinds[name]), 'ENTRY_SURVEY_RECORD_TYPE_MISMATCH')
+        path = inputs.path(record['file'], inputs.run/'driver')
+        rows.append(dict(boundary=name, file=str(path), bytes=record['bytes'],
+                         sha256=record['sha256'], stored_sha256=record['sha256']))
+        require(len(rows) <= MAX_BOUNDARIES, 'BOUNDARY_COUNT_LIMIT')
+    if not rows:
+        missing.append('NO_ENTRY_SURVEY_MAP_BOUNDARIES')
+    return rows
+
+
 def boundary_message(inputs, row, kind):
     path = inputs.path(row['file'], inputs.run/'runtime/prepare')
     stored = inputs.read(path)
@@ -220,10 +253,17 @@ def map_configuration(inputs, missing):
             path = inputs.run/'runtime'/Path(*parts[parts.index('map_owner'):])
         config_paths.append(inputs.track(path))
     config = ObserverConfiguration.load(*config_paths)
+    if config.structure_model_sha256:
+        import yaml
+        owner_config = yaml.safe_load(inputs.read(config_paths[1]))
+        # Configuration validation loads this projection; retain its bytes in
+        # the audit identity as well, not just the configuration's declared SHA.
+        inputs.track(inputs.path(owner_config['structure_file'], config_paths[1].parent))
     return config
 
 
-def volume_metrics(states, sources, dimensions):
+def volume_metrics(states, sources, dimensions, *, allow_priors=False,
+                   structure_model_sha256='', verified_empty_sha256=''):
     """X-fastest cells; inactive voxels do not block or establish free columns."""
     import numpy as np
     nx, ny, nz = dimensions
@@ -231,8 +271,15 @@ def volume_metrics(states, sources, dimensions):
     evidence = np.frombuffer(sources, dtype=np.uint8).reshape(nz, ny, nx)
     active, free = values != 3, values == 1
     require(bool(np.all(values <= 3)), 'INVALID_NATIVE_CELL_STATE')
-    require(bool(np.all(evidence <= 1)), 'OBSERVED_ONLY_PROVENANCE_MISMATCH')
-    require(bool(np.all(evidence[(values == 1) | (values == 2)] == 1)), 'KNOWN_CELL_WITHOUT_SENSOR_PROVENANCE')
+    if allow_priors:
+        legal = (((values == 0) | (values == 3)) & (evidence == 0)
+                 | ((values == 1) | (values == 2)) & (evidence == 1)
+                 | (values == 1) & (evidence == 4) & bool(verified_empty_sha256)
+                 | (values == 2) & (evidence == 3) & bool(structure_model_sha256))
+        require(bool(np.all(legal)), 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH')
+    else:
+        require(bool(np.all(evidence <= 1)), 'OBSERVED_ONLY_PROVENANCE_MISMATCH')
+        require(bool(np.all(evidence[(values == 1) | (values == 2)] == 1)), 'KNOWN_CELL_WITHOUT_SENSOR_PROVENANCE')
     active_columns = active.any(axis=0)
     blocked = active & ~free
     starts = blocked.copy()
@@ -249,7 +296,10 @@ def volume_metrics(states, sources, dimensions):
                 length = 0
         if length:
             lengths[str(length)] += 1
-    return dict(dimensions_xyz=list(dimensions), cells=dict(total=int(values.size),
+    return dict(dimensions_xyz=list(dimensions), evidence_source_counts=dict(
+        sensor=int((active & (evidence == 1)).sum()), structure=int((active & (evidence == 3)).sum()),
+        verified_free=int((active & (evidence == 4)).sum()), unknown=int((active & (evidence == 0)).sum())),
+        cells=dict(total=int(values.size),
         active=int(active.sum()), free=int(free.sum()), unknown=int((values == 0).sum()),
         occupied=int((values == 2).sum()), inactive=int((values == 3).sum())),
         columns=dict(total=nx*ny, active=int(active_columns.sum()),
@@ -259,7 +309,7 @@ def volume_metrics(states, sources, dimensions):
             rule='active and state != free; consecutive Z only'))
 
 
-def native_maps(inputs, rows, config, missing):
+def native_maps(inputs, rows, config, missing, *, allow_priors=False):
     from luggage_mapping.observer import identity_record, admit_response
     from uld_occ_observer.srv import GetSnapshot, ReadCells
     maps, leases, pending, current = [], {}, None, None
@@ -305,7 +355,9 @@ def native_maps(inputs, rows, config, missing):
             current['sources'].extend(response.evidence_sources)
             current['pages'] += 1
             if response.done:
-                metrics = volume_metrics(current['states'], current['sources'], config.dimensions_xyz)
+                metrics = volume_metrics(current['states'], current['sources'], config.dimensions_xyz,
+                    allow_priors=allow_priors, structure_model_sha256=config.structure_model_sha256,
+                    verified_empty_sha256=identity.get('verified_empty_sha256', ''))
                 require(metrics['cells']['free'] + metrics['cells']['occupied'] > 0, 'NO_USABLE_OBSERVED_MAP_CELLS')
                 maps.append(dict(identity=identity, validity_generation=generation,
                     pages=current['pages'], states_sha256=hashlib.sha256(current['states']).hexdigest(),
@@ -404,10 +456,12 @@ def join_acquisitions(clouds, receipts, maps, missing):
                 witnesses_truncated=len(witnesses) > MAX_WITNESSES, unmatched_reasons=dict(reasons))
 
 
-def analyze(run, start=None, end=None):
+def analyze(run, start=None, end=None, *, consumer='prepare', allow_priors=False):
+    require(consumer in ('prepare', 'entry-survey'), 'INVALID_EVIDENCE_CONSUMER')
     require(start is None or end is None or start <= end, 'ACQUISITION_SCOPE_REVERSED')
     inputs = Inputs(run)
-    result = dict(schema='lidar-evidence-v1', run=str(inputs.run), verdict='not_evaluated', complete=False, reasons=[],
+    result = dict(schema='lidar-evidence-v1', run=str(inputs.run), consumer=consumer,
+        allow_priors=allow_priors or consumer == 'entry-survey', verdict='not_evaluated', complete=False, reasons=[],
         scope='retained measured acquisitions and immutable native consumers; finite evidence, no performance or reliability bar',
         requested_acquisition_scope_ns=[start, end], limits=dict(file_bytes=MAX_FILE,
             total_input_bytes=MAX_TOTAL_INPUT, message_bytes=MAX_MESSAGE, bag_rows=MAX_ROWS, boundary_rows=MAX_BOUNDARIES,
@@ -416,14 +470,17 @@ def analyze(run, start=None, end=None):
         clouds, receipts, counts, scopes = scan_bags(inputs, start, end, result['reasons'])
         result.update(bag_counts=counts, retained_scope=scopes, receipt_status_counts=dict(Counter(
             receipt.sensor_id+':'+receipt.status for receipt in receipts)))
-        rows = boundary_records(inputs, result['reasons'])
+        rows = (entry_survey_records if consumer == 'entry-survey' else boundary_records)(inputs, result['reasons'])
         config = map_configuration(inputs, result['reasons'])
-        result['maps'] = native_maps(inputs, rows, config, result['reasons'])
-        result['native_requests'] = native_requests(inputs, rows, result['reasons'])
+        result['maps'] = native_maps(inputs, rows, config, result['reasons'],
+                                     allow_priors=allow_priors or consumer == 'entry-survey')
+        result['native_requests'] = (native_requests(inputs, rows, result['reasons'])
+                                     if consumer == 'prepare' else [])
         result['lidar_join'] = join_acquisitions(clouds, receipts, result['maps'], result['reasons'])
         result['verdict'] = 'not_evaluated' if result['reasons'] else 'PASS'
         result['native_metrics_status'] = ('measured' if result['native_requests'] else 'not_evaluated')
-        result['native_metrics_reason'] = None if result['native_requests'] else 'NO_RETAINED_NATIVE_LOCAL_CALLS'
+        result['native_metrics_reason'] = (None if result['native_requests'] else
+            ('ENTRY_SURVEY_BEFORE_PREPARE' if consumer == 'entry-survey' else 'NO_RETAINED_NATIVE_LOCAL_CALLS'))
     except (ValueError, KeyError, OSError, sqlite3.Error, TypeError, RuntimeError) as error:
         result['verdict'] = 'FAIL'
         result['reasons'].append(str(error))
@@ -447,6 +504,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--start-stamp-ns', type=int)
     parser.add_argument('--end-stamp-ns', type=int)
+    parser.add_argument('--consumer', choices=('prepare', 'entry-survey'), default='prepare')
+    parser.add_argument('--allow-priors', action='store_true',
+                        help='Admit identity-bound structural/verified evidence; legacy declarations still fail')
     args = parser.parse_args()
     run, start, end = args.run, args.start_stamp_ns, args.end_stamp_ns
     if args.input:
@@ -454,7 +514,7 @@ def main():
         options = json.loads(args.input.read_text())
         run = Path(options['run'])
         start, end = options.get('start_stamp_ns'), options.get('end_stamp_ns')
-    result = analyze(run, start, end)
+    result = analyze(run, start, end, consumer=args.consumer, allow_priors=args.allow_priors)
     if args.input:
         result['invocation_sha256'] = hashlib.sha256(args.input.read_bytes()).hexdigest()
     args.output.parent.mkdir(parents=True, exist_ok=True)

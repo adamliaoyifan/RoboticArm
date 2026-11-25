@@ -23,6 +23,21 @@ def read_json(path):
     return json.loads(path.read_text())
 
 
+def completed_entry_survey(driver):
+    """Only a terminal survey without product work can waive a failure window."""
+    stages = driver.get('stages', [])
+    return (driver.get('capture_complete') is True
+        and driver.get('outcome') == 'ENTRY_SURVEY_COMPLETE'
+        and driver.get('product') == 'not_evaluated'
+        and driver.get('completed_boxes') == []
+        and any(r.get('stage') == 'entry_survey' and r.get('outcome') == 'pass' for r in stages)
+        and not any(any(marker in r.get('stage', '') for marker in ('prepare', 'spawn', 'execute'))
+                    for r in stages)
+        and all(r.get('stage') == 'entry_survey_view'
+                and 'INITIAL_OBSERVATION_IK_REFUSED:' in r.get('reason', '')
+                for r in stages if r.get('outcome') == 'refused'))
+
+
 class FailureSnapshots:
     """One pre snapshot and one post snapshot, even with repeated journal polls."""
     def __init__(self, run, flush):
@@ -98,16 +113,16 @@ def audit_window(run):
         # Keep that attempt in the journal without requiring a terminal failure
         # window for a completed campaign. A failure hold contradicts success
         # and must still be audited, rather than hidden by the final label.
-        completed = (driver.get('capture_complete') is True and driver.get('outcome') in
-                     ('FULL_CYCLE_PASS', 'TWO_BOX_PASS', 'THREE_BOX_PASS', 'BOX_LIMIT_REACHED'))
+        completed = (completed_entry_survey(driver) or
+                     (driver.get('capture_complete') is True and driver.get('outcome') in
+                     ('FULL_CYCLE_PASS', 'TWO_BOX_PASS', 'THREE_BOX_PASS', 'BOX_LIMIT_REACHED')))
         held_failure = any(r.get('stage') == 'failure_stationary_capture'
                            for r in driver['stages'])
         if completed and refused and not held_failure:
             result.update(verdict='not_evaluated', reasons=['RECOVERED_REFUSALS_ONLY'])
             return result
         if not refused:
-            if (driver.get('capture_complete') is True and driver.get('outcome') in
-                    ('FULL_CYCLE_PASS','TWO_BOX_PASS','THREE_BOX_PASS','BOX_LIMIT_REACHED')):
+            if completed and not held_failure:
                 result.update(verdict='not_evaluated', reasons=['NO_REFUSED_STAGE_REACHED'])
             else:
                 reasons.append('T2_FAILURE_STAGE_MISSING')

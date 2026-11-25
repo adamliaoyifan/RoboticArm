@@ -54,7 +54,20 @@ map pages remain the actual retained consumers. The report includes per-topic
 bag/acquisition brackets and dedup counts. Nonempty WAL files are refused.
 Each consumed original input is SHA-256 hashed before and after analysis.
 
-Resource limits are explicit in the report: 64 bags, 8 GiB per file, 24 GiB
+For an entry-only survey, explicitly select `--consumer entry-survey`. The
+auditor reads the driver's hash-bound native GetSnapshot and ReadCells CDR
+records from `driver/manifest.json`, applies the same complete-map and LiDAR
+acquisition joins, and reports native planning metrics as `not_evaluated`.
+It never constructs a map from a coverage summary. The default `prepare`
+consumer continues to require the existing preparation boundary journal.
+The survey consumer admits structural occupied cells only with the archived
+configuration's structural-model identity, and verified-free cells only with
+the native snapshot's authority digest. Source counts report these separately
+from sensor cells; neither prior claims LiDAR acquisition gain. Preparation
+retains its sensor-only default; `--allow-priors` explicitly enables the same
+bound-prior validation. Legacy declared-free cells remain refused in both modes.
+
+Resource limits are explicit in the report: 64 bags, 8 GiB per file, 26 GiB
 total inputs, 64 MiB per CDR/decompressed boundary, 250,000 bag rows, 20,000
 boundary rows, 64 complete maps and 2,000 native pairs. Only 64 joined witness
 examples are printed; the sample count includes every qualified acquisition.

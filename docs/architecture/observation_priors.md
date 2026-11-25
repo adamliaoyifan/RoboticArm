@@ -15,6 +15,51 @@ roles. Unknown stays unknown without a current, explicitly sourced authority.
 | P3 validate/project structural geometry | `luggage_description/container_structure.py` and O configuration loader | Immutable structural occupied cells |
 | Compose and publish spatial evidence | O `ObservationStore` | One leased surface/volume pair for placement and full-arm collision |
 
+## Entry survey: once per empty ULD, before loading
+
+The explicit `uld_entry_survey_v1` policy performs one bounded survey after
+readiness and operator start, before any spawn, detection/Prepare or carry.
+It supersedes reactive ULD exploration for that loading session: configured
+`max_container_view_jobs` must be zero. Pickup perception recovery and ordinary
+post-placement observation remain separate. There is no observation retry after
+a carry collision refusal.
+
+Coverage is computed in `luggage_mapping.entry_coverage` from every active cell
+of a complete, identity-bound surface/volume lease. Sensor free/occupied,
+immutable structural occupied and currently authorized verified-free cells
+count as known. Legacy declared-free cells do not. The gate requires **zero
+unconfirmed active cells across the entire usable interior**; a sampled lattice,
+free-column percentage or valid-map flag cannot satisfy it. Known occupied
+cells count as surveyed, not as usable space. Coverage is neither proof that
+the ULD is empty nor a carry/path permission.
+
+`luggage_gazebo.entry_survey` owns a ROS-free bounded scheduler;
+`operation_entry_survey` adapts existing O leases/P2 authority and guarded motion.
+`entry_view_intent` ranks the four existing outside-aperture intents by predicted
+remaining-unknown gain, then measured joint travel, then fixed pool order. The
+existing bounded prediction sample is ranking only. Actual full-volume captures
+measure gain and determine completion. Without an initial snapshot, baseline
+is attempted once. Each selected intent receives one native IK and at most one
+MoveGroup action; no automatic target retry. A definite pre-motion IK refusal
+may advance the pool. Uncertain action/transport or identity failures stop.
+
+The experimental config permits at most four views, a600s total deadline and
+a120s return/final-check reserve; each view has at most120s within that same
+deadline. Existing shorter RPC/IK/motion caps remain. This bounds an experiment,
+not a production latency requirement. Return to pickup happens once after the
+survey, followed by a fresh complete capture. Incomplete coverage raises
+`ENTRY_SURVEY_INCOMPLETE` with zero Prepare calls. `--entry-survey-only` stops
+there even on success and reports product `not_evaluated`.
+
+An independent valid P2 record may supplement sensor blind regions using the
+existing owner service after actual observation begins. A survey does not
+manufacture a record or derive deployment geometry from simulator meshes.
+Record expiry and session identity remain enforced. New ULD arrival, owner
+restart, changed pose/calibration or external disturbance requires a new entry
+session; external changes must be signalled to the owner, not assumed detectable.
+Within a loading session, sensor updates and release invalidation continue;
+every Prepare and execution recertification still reads current evidence.
+
 ## P1: before pickup, after qualified refusal
 
 `SEARCH_INCOMPLETE` alone never authorizes movement. On an actual candidate's

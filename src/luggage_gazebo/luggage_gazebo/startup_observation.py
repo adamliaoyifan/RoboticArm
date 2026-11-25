@@ -146,7 +146,11 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None,
     try:
         selector = select_startup_intent
         extra = dict(policy=getattr(host.args, 'map_initialization', 'declared-empty'))
-        if getattr(initialization, 'target_keys', None) is not None:
+        from luggage_gazebo.entry_survey import EntryViewContext
+        if isinstance(initialization, EntryViewContext):
+            from luggage_gazebo.entry_view_intent import select_entry_intent
+            selector, extra = select_entry_intent, {}
+        elif getattr(initialization, 'target_keys', None) is not None:
             from luggage_planning.joint_operation.container_view_intent import select_container_intent
             selector, extra = select_container_intent, {}
         target, refined, refinement, _ = selector(
@@ -178,7 +182,11 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None,
     request.ik_request.timeout.sec = seconds
     request.ik_request.timeout.nanosec = nanoseconds
     began = time.monotonic()
-    solution=host.call(host.view_ik,request,'startup_view_ik', **({} if deadline is None else dict(deadline=deadline)))
+    # Entry survey has a wider motion allowance, but a slow IK reply must not
+    # inherit that allowance after consuming its ten-second computation slice.
+    native_deadline = refinement_began+budget_s if isinstance(initialization, EntryViewContext) else deadline
+    solution=host.call(host.view_ik,request,'startup_view_ik',
+        **({} if native_deadline is None else dict(deadline=native_deadline)))
     ik_elapsed = time.monotonic() - began
     if solution.error_code.val!=1:
         raise RuntimeError('INITIAL_OBSERVATION_IK_REFUSED:'+str(solution.error_code.val))

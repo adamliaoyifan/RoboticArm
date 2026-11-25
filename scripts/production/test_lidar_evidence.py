@@ -65,6 +65,19 @@ def fixture(run, damage='healthy'):
         descriptor_json=canonical, descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest())))
     (owner/'observer.yaml').write_text(yaml.safe_dump(dict(resolution_m=.01,
         depth_z_min_m=.1, depth_z_max_m=8., clock_domain='ros')))
+    if damage == 'healthy_structure':
+        from luggage_description.container_structure import ContainerStructure, project_structure
+        model = ContainerStructure.from_record(dict(schema='uld_structure_v1', frame_id='container_link',
+            length_unit='m', container_instance_id='synthetic-only', geometry_hash=geometry['geometry_hash'],
+            source_kind='metrology', source_sha256='d'*64,
+            boxes=[dict(name='rib', center_container=[-.005, -.005, .535], dimensions=[.002]*3,
+                        quaternion_xyzw=[0, 0, 0, 1], uncertainty_m=0.)]))
+        projection = owner/'structure.json'
+        projection.write_text(json.dumps(project_structure(model, geometry, .01)))
+        raw_config = yaml.safe_load((owner/'observer.yaml').read_text())
+        raw_config.update(structure_file='structure.json',
+                          structure_sha256=hashlib.sha256(projection.read_bytes()).hexdigest())
+        (owner/'observer.yaml').write_text(yaml.safe_dump(raw_config))
     config = ObserverConfiguration.load(owner/'geometry.yaml', owner/'observer.yaml')
     nx, ny, nz = config.dimensions_xyz
     assert (nx, ny) == (2, 2) and nz >= 5
@@ -77,6 +90,8 @@ def fixture(run, damage='healthy'):
         config_digest=config.config_digest, clock_domain='ros')
     if damage == 'declared_provenance':
         identity.initialization_id = 'synthetic-declaration'
+    if damage == 'healthy_prior':
+        identity.verified_empty_sha256 = 'c'*64
     cloud = PointCloud2(header=__import__('std_msgs.msg', fromlist=['Header']).Header(
         stamp=Time(sec=2), frame_id='livox_frame'), height=1, width=1, point_step=12,
         row_step=12, fields=[PointField(name=name, offset=i*4, datatype=7, count=1)
@@ -124,6 +139,10 @@ def fixture(run, damage='healthy'):
     sources = [1 if value in (1, 2) else 0 for value in states]
     if damage == 'cell_declared_provenance':
         sources[0] = 2
+    if damage in ('healthy_prior', 'missing_authority'):
+        sources[0] = 4
+    if damage in ('healthy_structure', 'missing_structure'):
+        states[0], sources[0] = 2, 3
     request = ReadCells.Request(handle=lease.handle, begin=[0, 0, 0], end=[nx, ny, nz],
         cursor=0, limit=65536)
     page = ReadCells.Response(status='OK', identity=copy.deepcopy(identity), validity=validity,
@@ -170,14 +189,99 @@ def make_run(path):
     return Path(path)
 
 
-def invoke(options, directory):
+def invoke(options, directory, *, consumer='prepare', allow_priors=False):
     config = directory/'invocation.json'
     config.write_text(json.dumps(options))
     output = directory/'report.json'
-    command = [sys.executable, str(SCRIPTS/'lidar_evidence.py'), '--input', str(config), '--output', str(output)]
+    command = [sys.executable, str(SCRIPTS/'lidar_evidence.py'), '--input', str(config), '--output', str(output),
+               '--consumer', consumer]
+    if allow_priors:
+        command.append('--allow-priors')
     completed = subprocess.run(command, capture_output=True, text=True, timeout=20)
     assert output.exists(), completed.stderr
     return completed, json.loads(output.read_text())
+
+
+def entry_fixture(run, damage='healthy'):
+    options = fixture(run, damage)
+    directory = Path(run)/'runtime/prepare'
+    driver = Path(run)/'driver'
+    driver.mkdir()
+    records = []
+    kinds = {'observer_get_snapshot_response': 'uld_occ_observer.srv._get_snapshot.GetSnapshot_Response',
+             'observer_read_cells_request': 'uld_occ_observer.srv._read_cells.ReadCells_Request',
+             'observer_read_cells_response': 'uld_occ_observer.srv._read_cells.ReadCells_Response'}
+    for row in map(json.loads, (directory/'boundaries.jsonl').read_text().splitlines()):
+        name = row['boundary']
+        if name not in kinds:
+            continue
+        raw = gzip.decompress((directory/row['file']).read_bytes())
+        filename = str(len(records))+'_'+name+'.cdr'
+        (driver/filename).write_bytes(raw)
+        records.append(dict(file=filename, ros_type=kinds[name], bytes=len(raw), sha256=row['sha256']))
+    if damage == 'wrong_type':
+        records[0]['ros_type'] = 'raw_bytes'
+    (driver/'manifest.json').write_text(json.dumps(dict(records=records, stages=[],
+        outcome='ENTRY_SURVEY_COMPLETE', product='not_evaluated')))
+    shutil.rmtree(directory)
+    return options
+
+
+@pytest.mark.parametrize('damage,reason', [('healthy', None), ('healthy_prior', None),
+    ('healthy_structure', None), ('missing_structure', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+    ('missing_authority', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+    ('cell_declared_provenance', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+    ('missing_raw', 'NO_RAW_SAMPLES'),
+    ('wrong_identity', 'NO_USABLE_MAP_MATCHING_LIDAR_RECEIPT'),
+    ('missing_page', 'MAP_PAGES_INCOMPLETE'), ('raw_hash', 'BOUNDARY_STORED_HASH_MISMATCH'),
+    ('wrong_type', 'ENTRY_SURVEY_RECORD_TYPE_MISMATCH')])
+def test_entry_survey_official_cli_requires_native_map_and_acquisition_chain(tmp_path, damage, reason):
+    options = entry_fixture(tmp_path/'run', damage)
+    completed, report = invoke(options, tmp_path, consumer='entry-survey')
+    (tmp_path/'command_result.json').write_text(json.dumps(dict(argv=completed.args,
+        exit_code=completed.returncode, stdout=completed.stdout, stderr=completed.stderr)))
+    assert completed.returncode == (0 if reason is None else 1), report
+    assert report['complete'] is (reason is None)
+    if reason:
+        assert reason in report['reasons']
+    else:
+        assert report['verdict'] == 'PASS' and report['lidar_join']['samples'] == 1
+        assert report['native_requests'] == []
+        assert report['native_metrics_status'] == 'not_evaluated'
+        assert report['native_metrics_reason'] == 'ENTRY_SURVEY_BEFORE_PREPARE'
+        assert 'driver/manifest.json' in report['inputs']
+        assert report['maps'][0]['evidence_source_counts']['verified_free'] == (damage == 'healthy_prior')
+        assert report['maps'][0]['evidence_source_counts']['structure'] == (damage == 'healthy_structure')
+        if damage == 'healthy_structure':
+            assert 'runtime/map_owner/synthetic/structure.json' in report['inputs']
+
+
+@pytest.mark.parametrize('damage,allow_priors,reason', [
+    ('healthy_prior', False, 'OBSERVED_ONLY_PROVENANCE_MISMATCH'),
+    ('healthy_prior', True, None),
+    ('missing_authority', True, 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+    ('cell_declared_provenance', True, 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH')])
+def test_prepare_prior_admission_is_explicit_and_identity_bound(tmp_path, damage, allow_priors, reason):
+    options = fixture(tmp_path/'run', damage)
+    process, report = invoke(options, tmp_path, allow_priors=allow_priors)
+    assert process.returncode == (0 if reason is None else 1), report
+    if reason:
+        assert reason in report['reasons']
+    else:
+        assert report['maps'][0]['evidence_source_counts']['verified_free'] == 1
+        assert report['lidar_join']['samples'] == 1
+
+
+@pytest.mark.parametrize('authority,accepted', [('', False), ('c'*64, True)])
+def test_structural_cells_require_configured_model(authority, accepted):
+    from lidar_evidence import volume_metrics, EvidenceError
+    if accepted:
+        result = volume_metrics(bytes([2, 1]), bytes([3, 1]), (2, 1, 1),
+                                allow_priors=True, structure_model_sha256=authority)
+        assert result['evidence_source_counts'] == dict(sensor=1, structure=1, verified_free=0, unknown=0)
+    else:
+        with pytest.raises(EvidenceError, match='PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'):
+            volume_metrics(bytes([2, 1]), bytes([3, 1]), (2, 1, 1), allow_priors=True)
 
 
 @pytest.mark.parametrize('damage', CASES)

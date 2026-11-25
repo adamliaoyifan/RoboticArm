@@ -71,6 +71,10 @@ not a plan: content revisions may advance during its native lease read. It
 must still reject declarations or lifecycle state/epoch/generation changes.
 Preparation and execution independently retain their current-map and native
 path certification requirements.
+For the once-per-empty-ULD policy, select an explicit `--entry-survey-config`.
+It replaces that legacy initial-view sequence with the full-volume entry gate
+defined in [observation_priors.md](observation_priors.md). It does not run on
+subsequent boxes, and rejects reactive ULD-view jobs in the recovery config.
 Sensors share one map
 owner and source resolution. Startup and execution authorization stay unchanged.
 

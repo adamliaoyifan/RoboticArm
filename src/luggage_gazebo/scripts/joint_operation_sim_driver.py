@@ -440,7 +440,7 @@ class OperationSimDriver(Node):
         return self.call(self.scene,request,name, **({} if deadline is None else dict(deadline=deadline)))
 
     def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
-                     initialization=None, deadline=None, extra_collision_objects=()):
+                     initialization=None, deadline=None, extra_collision_objects=(), planning_attempts=3):
         if name == APERTURE_VIEW:
             # Reuse the existing read before selecting an intent; no extra RPC.
             before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
@@ -457,7 +457,9 @@ class OperationSimDriver(Node):
             target = site_view(self.launch, self.extra_views, name)
             self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         goal = MoveGroup.Goal()
-        goal.request.group_name='elfin_arm';goal.request.num_planning_attempts=3
+        from luggage_gazebo.entry_survey import EntryViewContext
+        goal.request.group_name='elfin_arm'
+        goal.request.num_planning_attempts = 1 if isinstance(initialization, EntryViewContext) else planning_attempts
         goal.request.allowed_planning_time=10.
         goal.request.max_velocity_scaling_factor=.2;goal.request.max_acceleration_scaling_factor=.1
         goal.request.start_state.is_diff=True
@@ -540,19 +542,31 @@ class OperationSimDriver(Node):
             if getattr(self.args,'capture_operation',False):
                 self.trigger_operation_capture()
             # --start is an explicit operator authorization for this diagnostic.
-            initialization = self.stage('map_initialization',lambda:begin_initialization(self))
-            views=initial_view_names(self.args,self.extra_views)
-            protected=getattr(self.args,'map_initialization','declared-empty') in ('observed-only','verified-empty')
-            # Resolve every intent before executing the first motion.
-            for pose in views:
-                if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
-            for pose in views:
-                self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
-                    protect_unknown_interior=protected, initialization=initialization))
-            self.stage('return_pick_observe',lambda:self.observe_pose(
-                self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
-                protect_unknown_interior=protected))
-            self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
+            if getattr(self.args, 'entry_survey_config', None):
+                from luggage_gazebo.operation_entry_survey import initialize_with_entry_survey
+                self.stage('entry_survey', lambda: initialize_with_entry_survey(self))
+                if getattr(self.args, 'entry_survey_only', False):
+                    capture_errors = self.close_captures() if (getattr(self, 'failure_capture', None) is not None
+                        or getattr(self, '_operation_capture', None) is not None) else []
+                    if capture_errors:
+                        raise RuntimeError('ENTRY_SURVEY_CAPTURE_INCOMPLETE')
+                    self.flush(outcome='ENTRY_SURVEY_COMPLETE', capture_complete=True, replay_possible=True,
+                               product='not_evaluated', stop_classification='entry_survey_only')
+                    return 0
+            else:
+                initialization = self.stage('map_initialization',lambda:begin_initialization(self))
+                views=initial_view_names(self.args,self.extra_views)
+                protected=getattr(self.args,'map_initialization','declared-empty') in ('observed-only','verified-empty')
+                # Resolve every intent before executing the first motion.
+                for pose in views:
+                    if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
+                for pose in views:
+                    self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
+                        protect_unknown_interior=protected, initialization=initialization))
+                self.stage('return_pick_observe',lambda:self.observe_pose(
+                    self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
+                    protect_unknown_interior=protected))
+                self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
             box_count=workload_count(self.args)
             modes=(None,)*box_count
             epoch=None
@@ -628,6 +642,8 @@ def main():
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
     parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
+    parser.add_argument('--entry-survey-config',help='Explicit once-per-empty-ULD full-volume survey policy JSON')
+    parser.add_argument('--entry-survey-only',action='store_true',help='Stop before spawn/Prepare after entry coverage; no product sample')
     parser.add_argument('--view-poses',help='Exact model/scene-bound diagnostic observation goals JSON')
     parser.add_argument('--failure-hold-s',type=float,default=0.,
         help='Diagnostic stationary observer capture after a terminal source refusal (0..60 s)')
@@ -641,6 +657,8 @@ def main():
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     args = parser.parse_args()
+    if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
+        parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
     if bool(args.verified_empty_record) != (args.map_initialization == 'verified-empty'):
         parser.error('verified-empty policy and verified-empty-record must be supplied together')
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')

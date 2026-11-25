@@ -20,8 +20,10 @@ def stopped_before_execution(run, driver):
     """
     stages = driver.get('stages')
     records = driver.get('records')
+    survey = (driver.get('outcome') == 'ENTRY_SURVEY_COMPLETE'
+              and driver.get('product') == 'not_evaluated')
     if (driver.get('capture_complete') is not True
-            or driver.get('outcome') != 'INCOMPLETE'
+            or (driver.get('outcome') != 'INCOMPLETE' and not survey)
             or driver.get('completed_boxes') != []
             or not isinstance(stages, list) or not isinstance(records, list)):
         return False
@@ -37,11 +39,21 @@ def stopped_before_execution(run, driver):
         (row['stage'].endswith('_prepare') or row['stage'] == 'prepare'
          or row['stage'] in early_stages or row['stage'].startswith('observe_'))
         and row.get('outcome') == 'refused' for row in stages)
+    if survey:
+        refused_before_execution = (any(row['stage'] == 'entry_survey'
+            and row.get('outcome') == 'pass' for row in stages)
+            and not any(any(marker in row['stage'] for marker in ('prepare', 'spawn', 'execute'))
+                        or row['stage'] == 'failure_stationary_capture' for row in stages)
+            and all(row['stage'] == 'entry_survey_view'
+                    and 'INITIAL_OBSERVATION_IK_REFUSED:' in row.get('reason', '')
+                    for row in stages if row.get('outcome') == 'refused'))
     if not refused_before_execution or any(
             row['stage'] == 'execute' or row['stage'].endswith('_execute') for row in stages):
         return False
     if any('_execute_goal.' in row.get('file', '')
-           or '_physics_release_report.' in row.get('file', '') for row in records):
+           or '_physics_release_report.' in row.get('file', '')
+           or (survey and any(marker in row['file'] for marker in ('_spawn_', '_prepare_')))
+           for row in records):
         return False
     return not any((run/'runtime/execution').glob('*'))
 

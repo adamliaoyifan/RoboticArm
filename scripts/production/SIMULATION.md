@@ -23,6 +23,27 @@ Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
 only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
 are not this entry. Check installed hashes with `check_install.py`.
 
+For one empty-ULD entry survey, supply
+`--map-initialization observed-only --entry-survey-config scripts/production/config/entry_survey_v1.json`.
+This is an explicit new policy; historical configs retain their original behavior.
+The runner freezes exact config bytes and adds its600s diagnostic allowance once
+per session, not per box. An explicit `--driver-timeout-s` remains the outer cap.
+Recovery configs must set `max_container_view_jobs: 0`; explicit initial
+`--view-poses` cannot be combined with the survey's owned four-intent pool.
+
+For the first **unscored survey-only** experiment, also pass `--start
+--entry-survey-only` under a fresh build/freeze and the normal sim ownership and
+capture gates. This authorizes observation motion and return only, with zero
+spawn/Prepare/product units. Success is `ENTRY_SURVEY_COMPLETE`, never
+`FULL_CYCLE_PASS`. Each whole-volume coverage result, source identity, remaining
+unknown keys, selected intent, actual gain and elapsed time is retained in the
+driver's indexed `entry_survey.json` records alongside existing request CDR.
+Only zero unconfirmed active cells passes. Known obstacles still require route
+planning; missing authority or sensor blind areas stop loading without declaring
+unknown free. A valid independent P2 record can be supplied using the existing
+`verified-empty` mode. After a survey-only pass, legal native carry evidence is
+still required before issuing a new product evaluation contract.
+
 For a campaign whose wall allowance is independent of its box cap, pass
 `--driver-timeout-s <seconds>` to `simulation.py --start`. The runner records the
 actual client allowance and gives the reference collector the same allowance plus
@@ -396,7 +417,10 @@ driver windows may retain another1GiB raw payload. Record host/cgroup memory
 headroom separately from disk. For frozen G8 evaluation,64GiB/case and128GiB
 campaign budgets include the existing32GiB metrics cap, up to16GiB snapshot
 payload and remaining bounded captures; keep20GiB disk reserve and record real
-usage. The LiDAR judge allows24GiB total consumed input, including bag overhead
-and native/map records. Snapshot mode does not make increased disk upper bounds
+usage. Entry surveys add a fifth initial-observation snapshot (four views plus
+return), so their maximum is nine snapshots /18GiB payload including readiness,
+failure and terminal captures. The current LiDAR judge allows26GiB total consumed
+input, including8GiB headroom for bag overhead and native/map records; the
+existing64GiB case/128GiB campaign disk and20GiB reserve remain. Snapshot mode does not make increased disk upper bounds
 zero. No topic is removed: preprocessing protects selected acquisitions, while
 raw/settled/masked LiDAR protects source lineage.

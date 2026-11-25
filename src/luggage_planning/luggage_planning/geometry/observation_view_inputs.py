@@ -71,10 +71,15 @@ def package_mesh_path(uri):
 class ObservationViewInputs:
     """One invocation owns geometry and immutable-map sampling; no global cache."""
 
-    def __init__(self, launch, context, scene, model, intrinsics, check_budget):
+    def __init__(self, launch, context, scene, model, intrinsics, check_budget,
+                 *, enabled_sensors=('rgbd', 'lidar')):
         from shape_msgs.msg import SolidPrimitive
 
         self.check_budget = check_budget
+        if (not enabled_sensors or len(set(enabled_sensors)) != len(enabled_sensors)
+                or set(enabled_sensors)-{'rgbd', 'lidar'}):
+            raise ValueError('OBSERVATION_PREDICTION_SENSORS_INVALID')
+        self.enabled_sensors = tuple(enabled_sensors)
         check_budget()
         if scene is None:
             raise ValueError('STARTUP_VIEW_SCENE_REQUIRED')
@@ -193,6 +198,7 @@ class ObservationViewInputs:
                     raise ValueError('STARTUP_VIEW_INVALID_OWN_MESH')
                 self.meshes.append((model.robot.path_to(link.get('name')), collision_origin(collision), triangles))
         self.record = dict(source=asdict(source), target_roi=target_keys is not None, stride=stride, maximum_targets=MAX_VIEW_PREDICTION_TARGETS,
+            enabled_sensors=list(self.enabled_sensors),
             keys=self.keys.tolist(), floor_unknown_denominator=int(self.floor.sum()),
             volume_unknown_denominator=len(self.keys), mesh_identities=identities,
             omissions=self.omissions, model_sha256=model.model_sha256,
@@ -209,7 +215,8 @@ class ObservationViewInputs:
             transform = self.model.robot.tcp(joints, path)@local
             world_meshes.append(triangles@transform[:3, :3].T+transform[:3, 3])
         masks = []
-        for sensor, path in self.sensor_paths.items():
+        for sensor in self.enabled_sensors:
+            path = self.sensor_paths[sensor]
             self.check_budget()
             transform = self.model.robot.tcp(joints, path)
             eye = transform[:3, 3]
