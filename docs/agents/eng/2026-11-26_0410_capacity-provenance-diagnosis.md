@@ -35,3 +35,11 @@ Rejected candidates and limits are explicit in the diagnostic report. Native/liv
 - `docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/canvas_control01/verdict.json`
 - `docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/projection_control01/range_comparison.json`
 - `docs/agents/eng/2026-11-25_2100_capacity-monitor.md`
+
+## Installed O follow-up 2026-11-26T05:32:37.043635+08:00
+
+Installed-O replay completed: 15 fresh observed-only owners / 45 INTEGRATED frames, exact observed revisions 1/2/3, unchanged input identities. Current planar nearest creates19 false iz0 occupied cells versus candidate0; raised current/aligned backgrounds16→0 while analytic real occupied keys5/19/5 are all retained, including one genuine iz0 old-raised obstacle. No free initialization or map policy change. The finite consumer gate passes for candidate, fails nearest; this is not historical six-cell proof, readiness/admission or product acceptance. Current plane free-key sets differ (ideal48531/candidate48591), preserved in full snapshots.
+
+Nine-texel least-squares diagnostic completed two worlds/three frames; fallback and masks unchanged but same3/1 range-regression rays remain, normal maxima28.11/23.25um. Rejected, no raised extension/product integration. First replay compile missed OctoMap linker arguments (zero integrations); fit qualifier had numpy-bool serialization and archived-copy path errors, all retained. No scored units or capacity started; original3 historicalFAIL unchanged. Next work: measure first-pass camera/raster and exact requested UV to locate remaining precision error before further arithmetic patches. Canvas repair remains the only new product change; clean full freeze/scoring pending. All owned native jobs complete; existing timer retained, no new monitor or external wait.
+
+Evidence: `analysis/sensor_direction/owner_replay02/REPORT.md`, `verdict.json`; `fit_control01/verdict.json`.

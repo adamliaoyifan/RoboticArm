@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_owner_replay.py", line 110, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_owner_replay.py", line 55, in main
+    command(['g++', '-std=c++17', '-O2', str(ROOT/'owner_replay.cpp'),
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_owner_replay.py", line 36, in command
+    raise RuntimeError(f'{folder.name}: exit {result.returncode}')
+RuntimeError: build: exit 1

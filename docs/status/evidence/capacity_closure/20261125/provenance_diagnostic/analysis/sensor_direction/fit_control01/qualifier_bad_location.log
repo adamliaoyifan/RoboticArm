@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/fit_control01/qualifier_attempt01.py", line 10, in <module>
+    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+  File "<frozen importlib._bootstrap_external>", line 879, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1016, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1073, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/fit_control01/measure_projection_control.py'

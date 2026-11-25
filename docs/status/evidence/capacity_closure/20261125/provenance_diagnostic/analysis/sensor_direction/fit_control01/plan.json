@@ -1,0 +1,17 @@
+{
+  "scored_units": 0,
+  "worlds": 2,
+  "frames": 3,
+  "capture_s": 90,
+  "cleanup_s": 40,
+  "change": "replace center+four-neighbor fit with least-squares affine fit of all nine texels; add size<3 fallback",
+  "invariants": "same scene, renderer library, indexed publisher, projection; no product mutation",
+  "gates": {
+    "plane_ROI_max_m": 2e-05,
+    "full_plane_normal_max_m": 2e-05,
+    "range_error_increase_max_m": 2e-05,
+    "no_new_misses": true,
+    "fallback_exact": true
+  },
+  "next": "Only a passing plane control permits raised/shape controls; retain every failure"
+}

@@ -68,3 +68,11 @@ Next work must distinguish a numerical benchmark from the actual producer/consum
 ## Remaining work
 
 Installed canvas qualification is complete. Resolve the remaining steady planar/boundary errors before adopting any combined accuracy repair. Qualify planar precision, discontinuities, no-return behavior, supported scan shapes and a nonempty obstacle positive control. Only an actual qualified product change proceeds through a new build, freeze, rehearsal and scored ladder. Do not clear occupied cells or relax admission to recover a pass. Current-policy capacity and mixed-sequence prefixes remain `not_evaluated`.
+
+## Installed O follow-up 2026-11-26T05:32:37.043635+08:00
+
+Installed-O replay completed: 15 fresh observed-only owners / 45 INTEGRATED frames, exact observed revisions 1/2/3, unchanged input identities. Current planar nearest creates19 false iz0 occupied cells versus candidate0; raised current/aligned backgrounds16→0 while analytic real occupied keys5/19/5 are all retained, including one genuine iz0 old-raised obstacle. No free initialization or map policy change. The finite consumer gate passes for candidate, fails nearest; this is not historical six-cell proof, readiness/admission or product acceptance. Current plane free-key sets differ (ideal48531/candidate48591), preserved in full snapshots.
+
+Nine-texel least-squares diagnostic completed two worlds/three frames; fallback and masks unchanged but same3/1 range-regression rays remain, normal maxima28.11/23.25um. Rejected, no raised extension/product integration. First replay compile missed OctoMap linker arguments (zero integrations); fit qualifier had numpy-bool serialization and archived-copy path errors, all retained. No scored units or capacity started; original3 historicalFAIL unchanged. Next work: measure first-pass camera/raster and exact requested UV to locate remaining precision error before further arithmetic patches. Canvas repair remains the only new product change; clean full freeze/scoring pending. All owned native jobs complete; existing timer retained, no new monitor or external wait.
+
+Evidence: `analysis/sensor_direction/owner_replay02/REPORT.md`, `verdict.json`; `fit_control01/verdict.json`.
