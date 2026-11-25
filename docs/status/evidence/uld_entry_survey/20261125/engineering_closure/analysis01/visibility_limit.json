@@ -1,0 +1,100 @@
+{
+  "scope": "portal-only upper bound for four archived FK endpoints, not whole trajectory or other possible viewpoints",
+  "unknown_count": 28402,
+  "portal_eligible_union": 10906,
+  "outside_portal_union": 17496,
+  "views": [
+    {
+      "file": "0074_startup_view_joint_selection.json.cdr",
+      "sensors": [
+        {
+          "link": "camera_depth_optical_frame",
+          "origin_container": [
+            -1.381102922595647,
+            -0.5964999998714465,
+            1.302999999931352
+          ],
+          "portal_eligible": 10906
+        },
+        {
+          "link": "livox_frame",
+          "origin_container": [
+            -1.4686189415610333,
+            -0.5917667579505387,
+            1.2321564068081714
+          ],
+          "portal_eligible": 10416
+        }
+      ]
+    },
+    {
+      "file": "0123_startup_view_joint_selection.json.cdr",
+      "sensors": [
+        {
+          "link": "camera_depth_optical_frame",
+          "origin_container": [
+            -2.01720584545712,
+            -0.26499999999999946,
+            1.3029999999999993
+          ],
+          "portal_eligible": 6788
+        },
+        {
+          "link": "livox_frame",
+          "origin_container": [
+            -2.0926277492964465,
+            -0.22035704337955161,
+            1.2321564068763398
+          ],
+          "portal_eligible": 6200
+        }
+      ]
+    },
+    {
+      "file": "0172_startup_view_joint_selection.json.cdr",
+      "sensors": [
+        {
+          "link": "camera_depth_optical_frame",
+          "origin_container": [
+            -1.381102922727725,
+            -0.2649999999973809,
+            1.3029999999975612
+          ],
+          "portal_eligible": 9234
+        },
+        {
+          "link": "livox_frame",
+          "origin_container": [
+            -1.4565248265669513,
+            -0.22035704337685336,
+            1.232156406873845
+          ],
+          "portal_eligible": 8591
+        }
+      ]
+    },
+    {
+      "file": "0221_startup_view_joint_selection.json.cdr",
+      "sensors": [
+        {
+          "link": "camera_depth_optical_frame",
+          "origin_container": [
+            -1.3811029227283047,
+            0.06649999999988436,
+            1.3030000000000017
+          ],
+          "portal_eligible": 6954
+        },
+        {
+          "link": "livox_frame",
+          "origin_container": [
+            -1.4273554766826317,
+            0.14094567420105092,
+            1.2321564068763449
+          ],
+          "portal_eligible": 5701
+        }
+      ]
+    }
+  ]
+}

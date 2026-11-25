@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="3" failures="0" skipped="0" tests="3" time="0.145" timestamp="2026-11-25T15:37:02.415540+08:00" hostname="adamliao-X870-EAGLE-WIFI7"><testcase classname="" name="work.elfin_humble_ws.src.luggage_planning.test.test_entry_view_proposals" time="0.000"><error message="collection failure">ImportError while importing test module '/home/adamliao/work/elfin_humble_ws/src/luggage_planning/test/test_entry_view_proposals.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.10/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+../../work/elfin_humble_ws/src/luggage_planning/test/test_entry_view_proposals.py:3: in &lt;module&gt;
+    from geometry_msgs.msg import PoseStamped
+E   ModuleNotFoundError: No module named 'geometry_msgs'</error></testcase><testcase classname="" name="work.elfin_humble_ws.src.luggage_gazebo.test.test_entry_view_intent" time="0.000"><error message="collection failure">ImportError while importing test module '/home/adamliao/work/elfin_humble_ws/src/luggage_gazebo/test/test_entry_view_intent.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.10/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+../../work/elfin_humble_ws/src/luggage_gazebo/test/test_entry_view_intent.py:6: in &lt;module&gt;
+    import luggage_gazebo.entry_view_intent as selector
+../../work/elfin_humble_ws/src/luggage_gazebo/luggage_gazebo/entry_view_intent.py:4: in &lt;module&gt;
+    from luggage_gazebo.entry_survey import NoRemainingEntryView
+../../work/elfin_humble_ws/src/luggage_gazebo/luggage_gazebo/entry_survey.py:13: in &lt;module&gt;
+    from luggage_mapping.entry_coverage import evaluate_entry_coverage
+../../work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/entry_coverage.py:10: in &lt;module&gt;
+    from luggage_mapping.regions import NativeGrid
+../../work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/regions.py:11: in &lt;module&gt;
+    from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
+E   ModuleNotFoundError: No module named 'luggage_description'</error></testcase><testcase classname="" name="work.elfin_humble_ws.src.luggage_gazebo.test.test_entry_survey" time="0.000"><error message="collection failure">ImportError while importing test module '/home/adamliao/work/elfin_humble_ws/src/luggage_gazebo/test/test_entry_survey.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.10/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+../../work/elfin_humble_ws/src/luggage_gazebo/test/test_entry_survey.py:8: in &lt;module&gt;
+    from luggage_gazebo.entry_survey import EntrySurveySettings, run_entry_survey, NoRemainingEntryView
+../../work/elfin_humble_ws/src/luggage_gazebo/luggage_gazebo/entry_survey.py:13: in &lt;module&gt;
+    from luggage_mapping.entry_coverage import evaluate_entry_coverage
+../../work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/entry_coverage.py:10: in &lt;module&gt;
+    from luggage_mapping.regions import NativeGrid
+../../work/elfin_humble_ws/src/luggage_mapping/luggage_mapping/regions.py:11: in &lt;module&gt;
+    from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
+E   ModuleNotFoundError: No module named 'luggage_description'</error></testcase></testsuite></testsuites>

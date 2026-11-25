@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/run.sh",
+    "/usr/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/test_failure_window.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/test_lidar_evidence.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/test_observation_snapshots.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/test_reference_capture_cli.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/scripts/production/test_simulation.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_entry_survey.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_entry_view_intent.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_operation_entry_survey.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_operation_initialization.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_operation_sim_driver.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_startup_observation.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_startup_view_inputs.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/test/test_startup_view_intent.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_mapping/test/test_entry_coverage.py",
+    "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_planning/test/test_entry_view_proposals.py",
+    "--junitxml=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/engineering_closure/installed03_reproduction/tests.xml"
+  ],
+  "cwd": "/home/adamliao/.cache/elfin-entry-ranked-20261125",
+  "started_at": "2026-11-25T16:19:45.706849+08:00",
+  "reason": "Restore auditable invocation for same installed test-ID set; prior results retained",
+  "exit_code": 4,
+  "elapsed_s": 2.5871221628040075,
+  "finished_at": "2026-11-25T16:19:48.294033+08:00"
+}

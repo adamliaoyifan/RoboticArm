@@ -250,3 +250,5 @@ rows, so ids of completed and removed rows are never reused.
 ## 2026-11-25
 
 - Q-20261125-1
+
+- Q-20261125-2

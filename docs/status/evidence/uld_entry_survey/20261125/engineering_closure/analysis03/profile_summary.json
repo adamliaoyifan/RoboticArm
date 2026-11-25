@@ -1,0 +1,22 @@
+{
+  "outcome": "returned",
+  "elapsed_s": 0.505720579996705,
+  "seed_source": "before_observe_scene",
+  "seed_names": [
+    "elfin_joint1",
+    "elfin_joint2",
+    "elfin_joint3",
+    "elfin_joint4",
+    "elfin_joint5",
+    "elfin_joint6"
+  ],
+  "seed": [
+    1.8806,
+    -1.7736,
+    -1.0491,
+    4.4439,
+    1.7721,
+    1.8473
+  ],
+  "limitation": "Driver did not archive its exact pre-selector joint callback; scene state used, no path feasibility conclusion"
+}

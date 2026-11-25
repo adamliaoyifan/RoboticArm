@@ -1,0 +1,237 @@
+{
+  "schema": "uld_entry_engineering_result_v1",
+  "task_execution": "partial_blocked",
+  "authority": "Direct user engineering takeover; no independent acceptance release claimed",
+  "product_revision": "3a4d9cec6efd0a79e081378edca7acd6f67b611a",
+  "cases": [
+    {
+      "case": "survey01",
+      "revision": "27f53afd8b0d52cb816ca23f9f8a2b38dc7e1dc4",
+      "entry": "incomplete",
+      "reason": "RuntimeError:ENTRY_SURVEY_INCOMPLETE",
+      "survey_wall_s": 38.03764931857586,
+      "view_results": [
+        {
+          "actual_newly_confirmed": 454740,
+          "attempt": 1,
+          "elapsed_s": 10.887966632843018,
+          "remaining_s": 468.2823012582958,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "half_plus_center_aim"
+        },
+        {
+          "actual_newly_confirmed": 25037,
+          "attempt": 2,
+          "elapsed_s": 5.714647208340466,
+          "remaining_s": 462.5568868955597,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "baseline"
+        },
+        {
+          "actual_newly_confirmed": 574,
+          "attempt": 3,
+          "elapsed_s": 6.235810160636902,
+          "remaining_s": 456.3180829985067,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "half_center_center_aim"
+        },
+        {
+          "actual_newly_confirmed": 28,
+          "attempt": 4,
+          "elapsed_s": 5.417329975403845,
+          "remaining_s": 450.89636195264757,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "half_minus_center_aim"
+        }
+      ],
+      "capture_complete": true,
+      "missing": [],
+      "failure_window": "PASS",
+      "lidar_evidence_complete": true,
+      "residuals_after": [],
+      "product": "not_evaluated",
+      "product_boxes": 0,
+      "active_count": 533700,
+      "unconfirmed_count": 28402,
+      "confirmed_fraction": 0.9467828367997002,
+      "source_counts": {
+        "legacy_declared": 0,
+        "sensor": 505298,
+        "structure": 0,
+        "unknown": 28402,
+        "verified_free": 0
+      },
+      "final_source": {
+        "clock_domain": "ros",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "content_sha256": "05b3073f8b7063b910f7cce7c3680433ca891ec9e977f1e4362a7459a030a074",
+        "declared_by": "",
+        "epoch": "1",
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "initialization_id": "",
+        "initialization_stamp_ns": 0,
+        "last_integrated_stamp_ns": 56600000000,
+        "map_revision": 149,
+        "observed_revision": 672,
+        "producer": "observer",
+        "scene_revision": "413055f4740a733fb8ef18867db86adb",
+        "validity_generation": 2,
+        "verified_empty_sha256": ""
+      }
+    },
+    {
+      "case": "survey02",
+      "revision": "ff7d910ef584b602007d24bd07dcf4c9673a53f7",
+      "entry": "incomplete",
+      "reason": "TimeoutError:ENTRY_SURVEY_INTENT_DEADLINE",
+      "survey_wall_s": 10.879980177618563,
+      "view_results": [],
+      "capture_complete": true,
+      "missing": [],
+      "failure_window": "PASS",
+      "lidar_evidence_complete": true,
+      "residuals_after": [],
+      "product": "not_evaluated",
+      "product_boxes": 0
+    },
+    {
+      "case": "survey03",
+      "revision": "3a4d9cec6efd0a79e081378edca7acd6f67b611a",
+      "entry": "incomplete",
+      "reason": "RuntimeError:ENTRY_SURVEY_INCOMPLETE",
+      "survey_wall_s": 39.91876804176718,
+      "view_results": [
+        {
+          "actual_newly_confirmed": 455945,
+          "attempt": 1,
+          "elapsed_s": 10.290416897274554,
+          "remaining_s": 468.8960681334138,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "entry_d1_u2_v1"
+        },
+        {
+          "actual_newly_confirmed": 31241,
+          "attempt": 2,
+          "elapsed_s": 7.779964356683195,
+          "remaining_s": 461.1068525100127,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "baseline"
+        },
+        {
+          "actual_newly_confirmed": 8564,
+          "attempt": 3,
+          "elapsed_s": 7.938701696693897,
+          "remaining_s": 453.1638366226107,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "entry_d2_u2_v1"
+        },
+        {
+          "actual_newly_confirmed": 2385,
+          "attempt": 4,
+          "elapsed_s": 4.919391082599759,
+          "remaining_s": 448.24015781935304,
+          "result": "observed",
+          "stage": "view_result",
+          "view": "entry_d2_u2_v2"
+        }
+      ],
+      "capture_complete": true,
+      "missing": [],
+      "failure_window": "PASS",
+      "lidar_evidence_complete": true,
+      "residuals_after": [],
+      "product": "not_evaluated",
+      "product_boxes": 0,
+      "active_count": 533700,
+      "unconfirmed_count": 10751,
+      "confirmed_fraction": 0.9798557241896196,
+      "source_counts": {
+        "legacy_declared": 0,
+        "sensor": 522949,
+        "structure": 0,
+        "unknown": 10751,
+        "verified_free": 0
+      },
+      "final_source": {
+        "clock_domain": "ros",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "content_sha256": "bb189334e40ef8e17f0846e7bb9b262e213091667327215bb40090be73ed86d4",
+        "declared_by": "",
+        "epoch": "1",
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "initialization_id": "",
+        "initialization_stamp_ns": 0,
+        "last_integrated_stamp_ns": 59334000000,
+        "map_revision": 219,
+        "observed_revision": 761,
+        "producer": "observer",
+        "scene_revision": "413055f4740a733fb8ef18867db86adb",
+        "validity_generation": 2,
+        "verified_empty_sha256": ""
+      }
+    }
+  ],
+  "tests": {
+    "focused02": {
+      "tests": 28,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "focused03": {
+      "tests": 31,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "installed02/tests": {
+      "tests": 355,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "installed03/tests": {
+      "tests": 358,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  },
+  "installed_reproduction": {
+    "matched_test_ids": 358,
+    "exact_multiset_match": true,
+    "product_source_imports": 0,
+    "loaded_product_module_count": 122
+  },
+  "failed_reproduction_invocations": [
+    "installed03_reproduction: collection exit4",
+    "installed03_reproduction02: one missing fixture collection error"
+  ],
+  "code_repairs": "implemented_and_finite_verified",
+  "entry_survey": "incomplete",
+  "native_legal_carry_witness": "not_evaluated",
+  "single_box": "not_evaluated",
+  "original3": "not_evaluated",
+  "mixed_sequence": "not_evaluated",
+  "capacity": "not_evaluated",
+  "finite_endpoint_audit": {
+    "unknown_count": 10751,
+    "prediction_sample_count": 1195,
+    "whole_unknown_voxels_excluded_by_every_refined_endpoint": 5575,
+    "union_sample_predicted_visible": 458
+  },
+  "finite_endpoint_audit_scope": "23 refined endpoints of 27 at final selected seed; four unrefined are not proven unreachable; transit and other endpoints excluded from claim",
+  "deployment_authority": "unavailable; user identified repository airport_container_real only",
+  "forbidden_changes_applied": false,
+  "independent_release_fabricated": false,
+  "safety_threshold_changes": false,
+  "unknown_cleared_without_evidence": false,
+  "remaining": "Full-volume zero-unknown gate not met. Current finite outside-only views are insufficient in this run; global infeasibility is not established."
+}

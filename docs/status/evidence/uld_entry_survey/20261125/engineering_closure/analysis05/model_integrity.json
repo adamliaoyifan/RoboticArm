@@ -1,0 +1,46 @@
+{
+  "scope": "offline simulator-asset audit only; no measured deployment authority, no inside/outside classification",
+  "trimesh_version": "4.11.4",
+  "rows": [
+    {
+      "path": "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/models/airport_container_real/meshes/container_collision.stl",
+      "sha256": "ee2f32572a80f527d66cf03a01d3c93ed1353fbe58252021462e122970102c87",
+      "vertices": 3270,
+      "faces": 8000,
+      "watertight": false,
+      "winding_consistent": true,
+      "bounds": [
+        [
+          -0.7894690632820129,
+          -1.0568821430206299,
+          0.0011522434651851654
+        ],
+        [
+          0.778261125087738,
+          1.005287766456604,
+          2.117807388305664
+        ]
+      ]
+    },
+    {
+      "path": "/home/adamliao/.cache/elfin-entry-ranked-20261125/src/luggage_gazebo/models/airport_container_real/meshes/container_collision_physics.stl",
+      "sha256": "331e981ab0ad3f0fd5223c2feb290f8d65c3e51a146eedbb2b0e61f4880a0700",
+      "vertices": 2126,
+      "faces": 2000,
+      "watertight": false,
+      "winding_consistent": true,
+      "bounds": [
+        [
+          -0.7894690632820129,
+          -1.046402931213379,
+          0.011863378807902336
+        ],
+        [
+          0.7739742994308472,
+          0.9746108055114746,
+          2.117807388305664
+        ]
+      ]
+    }
+  ]
+}
