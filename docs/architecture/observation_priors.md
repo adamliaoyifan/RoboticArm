@@ -44,6 +44,12 @@ The scheduler still permits at most four actual view attempts, each selected
 proposal once. Prediction samples actual remaining unknown cells before
 decimation so thin shadows are not lost to a domain lattice. Legacy startup
 and reactive-view pools remain unchanged. The
+ranking first computes a cheap gain upper bound with the same sensor FK,
+aperture, FOV and public boxes, then checks own-robot mesh occlusion only while
+a proposal can beat the best fully scored result. This preserves the full-score
+ordering while avoiding 27 expensive mesh predictions. Coarse/fine scores and
+the exact measured joint seed are archived before native IK.
+The
 existing bounded prediction sample is ranking only. Actual full-volume captures
 measure gain and determine completion. Without an initial snapshot, baseline
 is attempted once. Each selected intent receives one native IK and at most one

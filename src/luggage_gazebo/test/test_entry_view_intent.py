@@ -9,7 +9,7 @@ from luggage_gazebo.entry_survey import EntryViewContext, NoRemainingEntryView
 
 def test_remaining_gain_then_travel_then_pool_order(monkeypatch):
     pool = [('baseline',0), ('half_center_center_aim',1), ('half_plus_center_aim',2), ('half_minus_center_aim',3)]
-    inputs = NS(corners=None, axes=None, record={}, visibility=lambda hint: np.ones(4 if hint[0]>0 else 8))
+    inputs = NS(corners=None, axes=None, record={}, visibility=lambda hint, **kw: np.ones(4 if hint[0]>0 else 8))
     monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a,**kw: inputs)
     monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a: pool)
     monkeypatch.setattr(selector, 'refine', lambda m,n,s,p: ([p], {'status':'fixture'}))
@@ -39,3 +39,31 @@ def test_missing_snapshot_uses_baseline_once_and_does_not_claim_coverage(monkeyp
     context.tried=frozenset(['baseline'])
     with pytest.raises(NoRemainingEntryView):
         selector.select_entry_intent(**kwargs)
+
+
+@pytest.mark.parametrize('bounds,scores,winner,fully_scored', [
+    ([18, 14, 10], [18, 14, 10], 'p0', [0]),
+    ([18, 14, 10], [4, 9, 1], 'p1', [0, 1, 2]),
+])
+def test_visibility_bounds_prune_work_without_accepting_an_occluded_leader(
+        monkeypatch, bounds, scores, winner, fully_scored):
+    calls = []
+    def visibility(hint, *, include_robot_occlusion=True):
+        index = hint[0]
+        if include_robot_occlusion:
+            calls.append(index)
+        return np.ones((scores if include_robot_occlusion else bounds)[index])
+    inputs = NS(corners=None, axes=None, record={}, visibility=visibility)
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a: [('p'+str(i), i) for i in range(3)])
+    monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: ([p], {'status':'fixture'}))
+    context = EntryViewContext(1, object(), frozenset())
+    records = []
+    selector.select_entry_intent(launch={'observer_inputs':{'integrated_sensors':['rgbd']}},
+        context=context, scene=None, model=None, intrinsics=None, joint_names=['j'],
+        measured=NS(name=['j'],position=[0.]), baseline=None, deadline=10,
+        clock=lambda:0, record=records.append)
+    assert context.selected == winner
+    assert calls == fully_scored
+    assert records[0]['stage'] == 'coarse_ranked'
+    assert all(r['prediction_only'] for r in records)

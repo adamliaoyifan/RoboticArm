@@ -224,10 +224,16 @@ class ObservationViewInputs:
             lidar_range_m=list(LIDAR_RANGE_M),
             prediction_only=True, physical_visibility='not_evaluated')
 
-    def visibility(self, joints):
-        """Pointwise union of actual optical/LiDAR origins, FOV and occluders."""
+    def visibility(self, joints, *, include_robot_occlusion=True):
+        """Pointwise optical/LiDAR prediction; omitting own meshes is an upper bound.
+
+        The inexpensive bound retains the same sensor FK, aperture, FOV and
+        public boxes. Full prediction only subtracts own-mesh occlusion, so a
+        caller may prune a bound that cannot beat its best fully scored view.
+        Neither mode grants motion or updates sensor evidence.
+        """
         world_meshes = []
-        for path, local, triangles in self.meshes:
+        for path, local, triangles in self.meshes if include_robot_occlusion else ():
             self.check_budget()
             transform = self.model.robot.tcp(joints, path)@local
             world_meshes.append(triangles@transform[:3, :3].T+transform[:3, 3])

@@ -128,6 +128,7 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None,
     measured_seed = copy.deepcopy(host.joint)
     intrinsics = copy.deepcopy(host.images['info'])
     named_positions(measured_seed, joint_names)
+    host.record('startup_view_measured_joints', measured_seed)
     host.record('startup_view_camera_info',intrinsics)
     request=GetPositionIK.Request()
     request.ik_request.group_name='elfin_arm'

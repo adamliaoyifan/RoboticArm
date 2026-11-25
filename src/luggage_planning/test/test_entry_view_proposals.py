@@ -1,10 +1,11 @@
 """Boundary shadows and rigid scene transforms, without simulated map writes."""
 import numpy as np
+from types import SimpleNamespace as NS
 from geometry_msgs.msg import PoseStamped
 from scipy.spatial.transform import Rotation
 
 from luggage_planning.geometry.observation_intents import entry_intent_pool
-from luggage_planning.geometry.observation_view_inputs import remaining_unknown_sample
+from luggage_planning.geometry.observation_view_inputs import ObservationViewInputs, remaining_unknown_sample
 
 
 def test_thin_unknown_strip_is_sampled_before_domain_decimation():
@@ -63,3 +64,25 @@ def test_eye_sampling_follows_scene_transform_and_dimensions():
         point = np.array([pose.pose.position.x, pose.pose.position.y, pose.pose.position.z])
         actual = [other.pose.position.x, other.pose.position.y, other.pose.position.z]
         np.testing.assert_allclose(actual, rotation.apply(point*1.7)+translation, atol=1e-12)
+
+
+def test_cheap_visibility_is_an_upper_bound_and_keeps_sensor_geometry():
+    inputs = ObservationViewInputs.__new__(ObservationViewInputs)
+    inputs.check_budget = lambda: None
+    inputs.model = NS(robot=NS(tcp=lambda *a: np.eye(4)))
+    inputs.enabled_sensors = ('rgbd',)
+    inputs.sensor_paths = {'rgbd': ()}
+    inputs.targets = np.array([[0., 0., 1.], [.5, 0., 1.]])
+    inputs.corners = np.array([[-1., -1., .5], [1., -1., .5],
+                               [1., 1., .5], [-1., 1., .5]])
+    inputs.axes = np.array([[0., 0., -1.], [1., 0., 0.], [0., 1., 0.]])
+    inputs.intrinsics = NS(k=[100., 0., 100., 0., 100., 100., 0., 0., 1.], width=201, height=201)
+    inputs.depth_range = (.1, 5.)
+    inputs.boxes = []
+    triangles = np.array([[[-.1, -.1, .75], [.1, -.1, .75], [0., .1, .75]]])
+    inputs.meshes = [((), np.eye(4), triangles)]
+    coarse = inputs.visibility([], include_robot_occlusion=False)
+    full = inputs.visibility([])
+    assert coarse.tolist() == [True, True]
+    assert full.tolist() == [False, True]
+    assert np.all(~full | coarse)
