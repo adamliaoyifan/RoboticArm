@@ -50,6 +50,7 @@ for case in cases:
 for row in json.loads((eng/'asset_receipt.json').read_text())['links']:
     link=Path(row['link']);paths.update([link] if link.is_file() else [link/name for name in row['files']])
 paths.update(p for p in root.iterdir() if p.is_file() and p.suffix in ('.py','.md'))
+paths.update(eng.glob('*.py'))
 paths.update([old_path,eng/'asset_receipt.json',eng/'build01/manifest.json',Path(old['semantic_receipt'])])
 files={str(p):sha(p) for p in sorted(paths)}
 save(root/'protected_inputs.json',dict(product_revision=revision,files=files))
