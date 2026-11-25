@@ -26,7 +26,8 @@ snapshot flush/split. One native split-at-trigger replay reproduces RGB1.274s,
 info1.013s and TF1.014s gaps. The same archived input/rate/cache with deferred
 flush passes; the actual new owner also passes (largest gap0.659s). Keep the
 full window in the existing2GiB cache and flush after the post interval with a
-boundary sample. Strengthen startup's recorded-history check from10 to15s;
+boundary sample. Strengthen startup's recorded-history check from10 to16s
+(10s pre +5s post +1s boundary reserve);
 final10s/5s/1s audit is unchanged. Derive snapshot-count bounds from actual view
 limits, including entry return, rather than an unrelated fixed count.
 

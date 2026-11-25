@@ -392,11 +392,11 @@ policy for coverage qualification and any dependent formal case; switching back
 to declared-empty after a coverage refusal does not qualify observed-only.
 
 Before a started product driver is launched, the owned runner waits for actual
-recorded history on color/depth/info/joints/TF: at least fifteen simulation seconds
+recorded history on color/depth/info/joints/TF: at least sixteen simulation seconds
 each, no gap above one second, within a 90 wall-second allowance shared with the
 existing startup deadline. `capture_readiness.json` binds one recorder snapshot
 and its per-topic byte-derived coverage. This qualifies retention for the full
-10s pre +5s post interval; the final failure audit remains mandatory.
+10s pre +5s post interval and1s boundary reserve; the final failure audit remains mandatory.
 Readiness-only runs send no motions.
 Earlier startup failures retain their genuinely short windows and are unscored.
 

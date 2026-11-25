@@ -14,7 +14,7 @@ from luggage_gazebo.sensor_window_progress import (
 
 # A failure is flushed after the post interval: the cache must retain both
 # sides in one continuous window, not just the ten-second prehistory.
-REQUIRED_HISTORY_SECONDS = PRE_SECONDS+POST_SECONDS
+REQUIRED_HISTORY_SECONDS = PRE_SECONDS+POST_SECONDS+MAX_GAP_SECONDS
 
 
 def recorded_history(run, latest_sim_ns):
@@ -43,7 +43,8 @@ def wait_capture_history(node, run, flush, *, deadline, alive, clock=time.monoto
     from sensor_msgs.msg import Image, CameraInfo, JointState
     from tf2_msgs.msg import TFMessage
 
-    progress = SensorWindowProgress()
+    # Retain the qualification span and samples bracketing its two endpoints.
+    progress = SensorWindowProgress(retention_s=REQUIRED_HISTORY_SECONDS+2*MAX_GAP_SECONDS)
     subscriptions = []
     started = clock()
     result = dict(complete=False,reason='CAPTURE_PREHISTORY_TIMEOUT',

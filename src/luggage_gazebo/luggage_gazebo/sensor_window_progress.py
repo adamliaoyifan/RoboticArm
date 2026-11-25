@@ -19,7 +19,8 @@ MAX_STAMPS_PER_TOPIC = 65536
 
 
 class SensorWindowProgress:
-    def __init__(self):
+    def __init__(self, *, retention_s=PRE_SECONDS+POST_SECONDS+MAX_GAP_SECONDS):
+        self.retention_ns = int(retention_s*1e9)
         self.lock = threading.Lock()
         self.stamps = {topic: deque() for topic in FAILURE_SENSOR_TOPICS}
         self.latest_clock_ns = None
@@ -47,7 +48,7 @@ class SensorWindowProgress:
             rows = self.stamps[topic]
             if not rows or stamp > rows[-1]:
                 rows.append(stamp)
-            cutoff = stamp-int((PRE_SECONDS+POST_SECONDS+MAX_GAP_SECONDS)*1e9)
+            cutoff = stamp-self.retention_ns
             while len(rows) > 1 and rows[1] < cutoff:
                 rows.popleft()
             while len(rows)>MAX_STAMPS_PER_TOPIC:
