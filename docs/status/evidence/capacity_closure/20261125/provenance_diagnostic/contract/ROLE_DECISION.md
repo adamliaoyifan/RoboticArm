@@ -1,0 +1,11 @@
+# Non-scored floor endpoint diagnostic
+
+User authorizes Codex as engineering, reviewer and tester; same-owner review is not independent. Historical clock generation remains single PASS/original3 FAIL0/3 with partial certification timing. Capacity remains not_evaluated.
+
+Product e9fafc5e adds opt-in endpoint provenance and unique certification RPC caller terminals; no occupancy, safety, geometry, margin, support or search change. Build clean16-package install. Require424 installed exact collected/executed tests,zero failed/error/skip/noninstalled imports;302 install checks. Native safety3,realO3(stale/future/provenance),installedcore3(clock/expiry/evidence) all pass. RealO capture summary complete,positive source endpoint/receipt/transform binding. Official dispatch17 healthy/negative controls pass. Prior unchanged attachment/capture/IK/view evidence remains scoped,not a new run.
+
+Freeze product/install/config/instrument/commands before fresh nonmotion rehearsal. Require STARTUP_READY,complete capture,zero residuals and paired installed renderer identity. Local release must truthfully identify same-owner authority.
+
+One NON-SCORED first-box diagnostic using the unchanged original3 profile and entry/recovery policies,box-count1.1200s wall budget plus90s cleanup. No product seed or capacity attempt; no automatic retry. Environment ELFIN_OBSERVER_FLOOR_EVIDENCE points to this run's new producer directory;512MiB cap. Existing ring2GiB,32GiB memory/16GiB run disk bounds retained. Stop on first cycle or first failure. Outer campaign preserves failed artifacts and owns cleanup. Rehearsal has no provenance directory to avoid mixing identities.
+
+Report product outcome separately as diagnostic/not_evaluated for capacity. Verify before/after hashes;capture completeness;all receipt identity→endpoint indices/transforms/subvoxel height→map cells→admission lineage. Instrumented latency is not a performance benchmark. Minimum causal sample: at least one retained endpoint in an implicated cell with matching receipt/map ancestry; if absent reportnot_evaluated. Even a passing box cannot establish a repaired floor cause or capacity. Native result absent after caller stop remainsnot_evaluated; never fabricate elapsed/completion. Preserve all historical verdicts.
