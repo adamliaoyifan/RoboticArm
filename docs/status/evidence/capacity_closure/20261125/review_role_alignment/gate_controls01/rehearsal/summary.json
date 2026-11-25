@@ -1,0 +1,10 @@
+{
+  "outcome": "STARTUP_READY",
+  "scored_units": 0,
+  "attempts": [
+    {
+      "reason": "STARTUP_READY",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/rehearsal/attempt01"
+    }
+  ]
+}

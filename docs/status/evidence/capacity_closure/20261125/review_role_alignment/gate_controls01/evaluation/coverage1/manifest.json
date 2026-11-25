@@ -1,0 +1,9 @@
+{
+  "capture_complete": true,
+  "missing": [],
+  "residuals_after": [],
+  "reference_audit": {
+    "complete": true
+  },
+  "outcome": "FULL_CYCLE_PASS"
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "current-policy-capacity-dispatch-v1",
+  "workspace": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/work",
+  "product_revision": "8b7949ced9a6158dd3575a78d665c015f37e328b",
+  "review_authority": {
+    "reviewer_agent": "codex",
+    "user_decision": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/authority.json"
+  },
+  "protected_files": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/input": "ffb304816a1090313e833215c08dae3d209cfad1ffd1f674f0909a2ae99e1394",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/authority.json": "c2b64309a523ecd3e24901e6699976290af851e6a1cadeadbfa487fe885b6849"
+  },
+  "asset_receipt": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/assets.json",
+  "semantic_receipt": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/semantic/DEPLOYED.json",
+  "reviews_live_release": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/release.json",
+  "rehearsal_summary": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/rehearsal/summary.json",
+  "evaluation": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/evaluation",
+  "cases": [
+    {
+      "id": "coverage1",
+      "box_count": 1,
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/evaluation/coverage1",
+      "predecessors": [],
+      "allow_bounded_stop": false,
+      "disk_limit_bytes": 0
+    }
+  ],
+  "resources": {
+    "disk_reserve_bytes": 0,
+    "memory_available_bytes": 0,
+    "campaign_disk_limit_bytes": 1099511627776
+  }
+}

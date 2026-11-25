@@ -1,0 +1,26 @@
+{
+  "authority_role": "reviews",
+  "reviewer_agent": "codex",
+  "reviewer_model": "gpt-6",
+  "reviewer_is_implementer": true,
+  "independent_of_implementation": false,
+  "evaluator_may_issue_release": false,
+  "live_authorized": true,
+  "scope": "current-policy-capacity-g3",
+  "product_revision": "55b1f13f677c8ebfe023a5fcbd09f87a0a752070",
+  "bundle_sha256": "dd288a530639c1d5e2e705a2c0bfe6ccb8de4ea347fccc0a03db8345ae210cf4",
+  "authority_basis_sha256": "3b1065a19b6dae137c9dcc8bfcec1fbbf50685082583aeab1cb173e5bb1d902e",
+  "offline_audit": {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/dispatch_review_g3/offline_review.json",
+    "sha256": "42e5c4e7a2092a09a42baf900a1fc8ab5a6de1acdc9f883ff43bc5a1630c27a7"
+  },
+  "rehearsal_sha256": "0be7835e9b537aeb178fa1764bead44446c874ea552650a31e2b070ae7c3e70f",
+  "rehearsal_identity_sha256": "ba7093fb564558ffecfd185bf2e798f7caa2b54fc072cbee309a073843341b0b",
+  "rehearsal_manifest_sha256": "8cc84539129092c46c88adf9e51ad0dafa6d6a8445b6eff53c33f3d99db4edc7",
+  "conditions": [
+    "Claude verifies new bundle and this release before any case",
+    "No product or safety changes",
+    "Reuse exact prior zero-score rehearsal; no scored retries",
+    "Maximum 94 units across superseded and current dispatch"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/dispatch_review_g3/case_gate.py",
+    "--bundle",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/bundle.json",
+    "--case",
+    "coverage1",
+    "--evidence",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/gate_controls01/evaluation/coverage1",
+    "--box-count",
+    "1",
+    "--check-only"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"passed\": true, \"admitted\": \"coverage1\"}\n",
+  "stderr": ""
+}
