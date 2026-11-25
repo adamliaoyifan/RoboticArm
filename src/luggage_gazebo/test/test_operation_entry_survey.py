@@ -63,6 +63,38 @@ def test_real_driver_one_unknown_blocks_product_with_four_views(tmp_path, monkey
     assert sum(isinstance(e,tuple) and e[0]=='motion' for e in events)==5
 
 
+def test_v2_real_driver_partial_map_reaches_cycle_without_declaring_free(tmp_path, monkeypatch):
+    module, host, events = driver_fixture(tmp_path, known=False, only=False)
+    config = {**asdict(EntrySurveySettings()), 'schema': 'uld_entry_survey_v2'}
+    Path(host.args.entry_survey_config).write_text(json.dumps(config))
+    class PlanningReached(BaseException):
+        pass
+    def cycle(driver, **kwargs):
+        assert driver.map_port.capture().volume.states[7] == 0
+        raise PlanningReached()
+    monkeypatch.setattr(module, 'run_observed_cycle', cycle)
+    with pytest.raises(PlanningReached):
+        module.OperationSimDriver.run(host)
+    assert sum(isinstance(e,tuple) and e[0]=='motion' for e in events)==5
+
+
+def test_return_failure_keeps_placed_box_but_not_completed_cycle(tmp_path, monkeypatch):
+    from luggage_msgs.msg import JointOperationPlanV2
+    module, host, events = driver_fixture(tmp_path, only=False)
+    host.completed_boxes = []
+    plan = JointOperationPlanV2(plan_digest='plan', request_id='request')
+    monkeypatch.setattr(module, 'run_observed_cycle', lambda *a,**kw:
+        (plan, NS(final_map_source=NS(epoch=1, map_revision=2))))
+    def failed_return(*a, **kw):
+        raise RuntimeError('RETURN_FAULT')
+    host.return_to_pick_observation = failed_return
+    assert module.OperationSimDriver.run(host) == 1
+    assert host.completed_boxes == []
+    assert host.cycles[0]['placed'] is True
+    assert host.cycles[0]['status'] == 'failed'
+    assert host.cycles[0]['reason'] == 'RuntimeError:RETURN_FAULT'
+
+
 @pytest.mark.parametrize('field,value,reason', [
     ('map_initialization','declared-empty','OBSERVED_OR_VERIFIED'), ('views','a','OWNS_INITIAL_VIEWS'),
     ('view_poses','/named.json','OWNS_INITIAL_VIEWS')])

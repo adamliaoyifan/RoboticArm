@@ -14,6 +14,7 @@ from pathlib import Path
 
 from packing_diagnosis.evidence import raw_record, driver_message, interval_union, decode
 from timing_measurements import trajectory_measurement, settling_windows, measurement_coverage
+from box_timing import box_ledger, export_boxes
 
 
 def account(intervals, start, end):
@@ -114,6 +115,8 @@ def analyze(run):
         if pending_prepare is not None:
             request_row,request_message = pending_prepare
             item['request_id'] = request_message.request_id
+            item['start_host_s'] = request_row['wall_monotonic']
+            item['end_host_s'] = row['wall_monotonic']
             item['configured_budget_s'] = request_message.budget_s
             item['driver_host_account'] = account(
                 [(r['start_host_s'],r['end_host_s']) for r in intervals],
@@ -128,6 +131,17 @@ def analyze(run):
             item.update(request_id=message.plan.request_id, plan_digest=message.plan.plan_digest,
                         trajectories=trajectory_summary(message.plan))
         result['preparation'].append(item)
+
+    if pending_prepare is not None:
+        row,message = pending_prepare
+        result['preparation'].append(dict(request_id=message.request_id,
+            start_host_s=row['wall_monotonic'], end_host_s=None,
+            file=row['file'], success=None, reason='response missing',
+            configured_budget_s=message.budget_s, intervals=[], trajectories=[]))
+        result['missing'].append(row['file']+': preparation response')
+    result['box_ledger'] = box_ledger(driver, result['preparation'])
+    if result['box_ledger']['status'] == 'incomplete':
+        result['missing'].append('per-box measurement coverage')
 
     boundary = run/'runtime/prepare/boundaries.jsonl'
     if boundary.exists():
@@ -270,8 +284,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--boxes-directory', type=Path, help='New JSONL/CSV per-box output directory')
     args = parser.parse_args()
     result = analyze(args.run.resolve())
+    if args.output.exists() or (args.boxes_directory and args.boxes_directory.exists()):
+        raise FileExistsError('timing output already exists')
+    if args.boxes_directory:
+        export_boxes(result['box_ledger'], args.boxes_directory)
     with args.output.open('x') as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write('\n')

@@ -161,3 +161,42 @@ def test_invalid_policy_refuses(field,value):
     raw=asdict(EntrySurveySettings());raw[field]=value
     with pytest.raises(ValueError):
         EntrySurveySettings.from_record(raw)
+
+
+def test_v2_partial_sensor_map_returns_unchanged_without_motion_permission():
+    snapshots = [snapshot((7,), revision=i+1) for i in range(6)]
+    ports = Ports(snapshots)
+    settings = EntrySurveySettings.from_record({**asdict(EntrySurveySettings()),
+                                               'schema': 'uld_entry_survey_v2'})
+    result = run_entry_survey(ports, settings, clock=lambda: ports.now)
+    assert result is snapshots[-1]
+    assert result.volume.states[7] == 0
+    assert sum(e[0] == 'observe' for e in ports.events) == 4
+    assert sum(e[0] == 'return' for e in ports.events) == 1
+    final = ports.records[-1]
+    assert final['survey_completed'] and not final['coverage']['complete']
+    assert final['coverage']['unknown_keys'] == [7]
+    assert final['motion_permission'] is False
+
+
+@pytest.mark.parametrize('case', ['unknown', 'legacy', 'verified_only'])
+def test_v2_requires_actual_in_domain_sensor_evidence(case):
+    sample = snapshot(tuple(range(8))) if case == 'unknown' else snapshot(authority='c'*64)
+    if case == 'legacy':
+        sample = replace(sample, volume=replace(sample.volume, evidence_sources=bytes([2]*8)))
+    ports = Ports([sample]*6)
+    with pytest.raises(RuntimeError, match='ENTRY_SURVEY_NO_OBSERVED_CELLS'):
+        run_entry_survey(ports, EntrySurveySettings(schema='uld_entry_survey_v2'), clock=lambda: ports.now)
+
+
+def test_v2_final_map_change_retains_new_unknown_for_planner():
+    ports = Ports([snapshot(), snapshot((3,), revision=2)])
+    result = run_entry_survey(ports, EntrySurveySettings(schema='uld_entry_survey_v2'), clock=lambda: ports.now)
+    assert result.volume.states[3] == 0
+    assert ports.records[-1]['coverage']['unknown_keys'] == [3]
+
+
+def test_v2_identity_failure_is_not_partial_coverage_success():
+    ports = Ports([snapshot((7,)), snapshot((7,), epoch=2)])
+    with pytest.raises(RuntimeError, match='ENTRY_SURVEY_IDENTITY_CHANGED'):
+        run_entry_survey(ports, EntrySurveySettings(schema='uld_entry_survey_v2'), clock=lambda: ports.now)

@@ -2,7 +2,8 @@
 
 Coverage counts the complete owner volume. Visibility predictions only order
 the bounded outside-aperture proposals. This module never writes free space
-or authorizes a carry route. Unknown after the bounded survey stops loading.
+or authorizes a carry route. V1 requires complete coverage; V2 permits planning
+on a measured partial map, with unknown still blocked by the motion consumers.
 """
 from dataclasses import dataclass
 import json
@@ -26,7 +27,7 @@ class EntrySurveySettings:
         if set(record) != set(cls.__dataclass_fields__):
             raise ValueError('ENTRY_SURVEY_CONFIG_FIELDS')
         result = cls(**record)
-        if (result.schema != 'uld_entry_survey_v1' or type(result.max_views) is not int
+        if (result.schema not in ('uld_entry_survey_v1', 'uld_entry_survey_v2') or type(result.max_views) is not int
                 or not 1 <= result.max_views <= 4):
             raise ValueError('ENTRY_SURVEY_CONFIG_VIEWS')
         times = (result.total_budget_s, result.return_reserve_s, result.view_budget_s)
@@ -141,10 +142,18 @@ def run_entry_survey(ports, settings, *, clock=time.monotonic):
             raise TimeoutError('ENTRY_SURVEY_DEADLINE')
         ports.return_to_pick(deadline)
         snapshot = capture(deadline, 'final')
-        if snapshot is None or coverage is None or not coverage.complete:
+        if snapshot is None or coverage is None:
             raise RuntimeError('ENTRY_SURVEY_INCOMPLETE')
+        if settings.schema == 'uld_entry_survey_v1':
+            if not coverage.complete:
+                raise RuntimeError('ENTRY_SURVEY_INCOMPLETE')
+        elif dict(coverage.source_counts)['sensor'] == 0:
+            # An integrated frame alone may contain no in-domain rays. Never
+            # substitute predicted visibility or a declared-empty prior here.
+            raise RuntimeError('ENTRY_SURVEY_NO_OBSERVED_CELLS')
         ports.record(dict(stage='complete', elapsed_s=clock()-began,
-                          tried=sorted(tried), coverage=coverage.record(), motion_permission=False))
+                          tried=sorted(tried), survey_completed=True,
+                          policy=settings.schema, coverage=coverage.record(), motion_permission=False))
         return snapshot
     except Exception as exc:
         ports.record(dict(stage='failed', reason=type(exc).__name__+':'+str(exc),

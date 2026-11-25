@@ -428,3 +428,27 @@ input, including8GiB headroom for bag overhead and native/map records; the
 existing64GiB case/128GiB campaign disk and20GiB reserve remain. Snapshot mode does not make increased disk upper bounds
 zero. No topic is removed: preprocessing protects selected acquisitions, while
 raw/settled/masked LiDAR protects source lineage.
+
+## Current-policy capacity experiments
+
+Use explicit `--map-initialization observed-only --observation-sources rgbd_lidar`
+and `--entry-survey-config scripts/production/config/entry_survey_v2.json`.
+The resolved sensor inputs in the launch receipt are authoritative; the base
+profile remains a single-sensor historical baseline. V2 permits planning on a
+valid measured partial map; it does not declare unknown free or grant motion.
+V1 retains the historical full-volume entry gate. Keep reactive ULD jobs zero.
+
+The driver records `cycles` with host-monotonic begin/end, task/plan identity,
+placement confirmation and complete/failed status. A cycle completes only after
+return to pickup-ready, including the final box. `placed=null` means physical
+placement has not been established by the completed operation; inspect the
+execution journal on an interrupted release/retreat, never count null as false.
+The next box is not spawned before this boundary; map epoch and placed bodies
+persist. Entry observation is a separate one-time session cost.
+
+Run the existing timing CLI with `--boxes-directory NEW_DIRECTORY` to export
+`boxes.jsonl`, `boxes.csv` and measurement summary. The report retains failed
+requests and all preparation attempts; missing samples are not zero. Historical
+runs without explicit cycle boundaries remain not_evaluated for this ledger.
+The timing tool is diagnostic, not a product judge. Capacity sequences stop on
+the first failed box or configured cap; no refusal automatically means full.

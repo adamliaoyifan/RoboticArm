@@ -297,7 +297,8 @@ class OperationSimDriver(Node):
             # terminal result. Keep that result when refreshing the index.
             self._final_status={**getattr(self,'_final_status',{}),**result}
             (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
-                stages=self.stages,completed_boxes=self.completed_boxes, **self._final_status),indent=2)+'\n')
+                stages=self.stages,completed_boxes=self.completed_boxes,
+                cycles=getattr(self,'cycles',[]), **self._final_status),indent=2)+'\n')
 
     def wait(self, predicate, timeout, reason):
         deadline = time.monotonic()+timeout
@@ -532,6 +533,8 @@ class OperationSimDriver(Node):
         return self.pickup_preparation.plan(task_mode=task_mode)
 
     def run(self):
+        self.cycles = []
+        current_cycle = None
         try:
             self.stage('readiness',self.readiness)
             if not self.args.start:
@@ -573,22 +576,34 @@ class OperationSimDriver(Node):
             for index,mode in enumerate(modes):
                 if index:
                     self.rotate_capture()
-                    self.stage('return_pick_box'+str(index+1),lambda:self.return_to_pick_observation(
-                        previous_plan,pickup_present=False))
                 prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''
+                self.pickup_task_id = None
+                current_cycle = dict(index=index+1, prefix=prefix,
+                    begin=time.monotonic(), status='running', placed=None)
+                self.cycles.append(current_cycle)
+                self.flush()
                 plan,outcome=run_observed_cycle(self,task_mode=mode,prefix=prefix)
                 source=outcome.final_map_source
                 if epoch is None:epoch=source.epoch
                 if source.epoch!=epoch:raise RuntimeError('PERSISTENT_MAP_EPOCH_CHANGED')
-                self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
-                    map_epoch=source.epoch,map_revision=source.map_revision,success=True))
+                current_cycle.update(placed=True, task_id=self.pickup_task_id,
+                    request_id=plan.request_id, plan_digest=plan.plan_digest,
+                    measured_dimensions=list(plan.predicted_attachment.measured_dimensions_wdh),
+                    map_epoch=source.epoch, map_revision=source.map_revision)
                 if self.failure_capture is not None:self.failure_capture.trigger()
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
                 if mode is not None or box_count>1:
                     final=self.call(self.finalize,FinalizeCurrentBox.Request(),'physics_finalize')
                     if not final.success:raise RuntimeError('PHYSICS_FINALIZE_REFUSED')
-                previous_plan=plan
+                # Complete the same physical cycle even for the final box.
+                # A release alone is not readiness to accept the next box.
+                self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
+                    plan,pickup_present=False))
+                current_cycle.update(status='complete', end=time.monotonic())
+                self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
+                    map_epoch=source.epoch,map_revision=source.map_revision,success=True))
+                self.flush()
             if getattr(self,'failure_capture',None) is not None:
                 if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
@@ -598,6 +613,10 @@ class OperationSimDriver(Node):
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
         except Exception as error:
+            if current_cycle is not None and current_cycle['status'] == 'running':
+                current_cycle.update(status='failed', end=time.monotonic(),
+                    task_id=self.pickup_task_id, reason=type(error).__name__+':'+str(error))
+                self.flush()
             # This boundary is terminal: recoverable refusals stay inside the
             # cycle. Preserve the configured post-failure window for every
             # terminal stage, including single-box observation qualification.

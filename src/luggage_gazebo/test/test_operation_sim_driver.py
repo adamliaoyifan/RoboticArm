@@ -85,6 +85,7 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
     probe.launch['resolved']['robot_poses_config']=str(poses)
     probe.extra_views={name:dict(valid=True,values=[0.]*6) for name in ('authorized-one','authorized-two')}
     probe.readiness=lambda:None
+    probe.flush=lambda **kwargs:None
     probe.launch['resolved']['observe_pose_name']='pickup'
     def observe(name,**kwargs):
         events.append(('view',name))
@@ -204,7 +205,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
             'geometry_file':str(geometry),'config_file':str(config_file)}},
         validity='validity',initialize='initialize',spawn='spawn',execute='execute',call=call,
         readiness=lambda:None,observe_pose=lambda p,**kwargs:poses.append(p),
-        return_to_pick_observation=lambda plan:poses.append('retry_pick'),
+        return_to_pick_observation=lambda plan,**kwargs:poses.append('next_ready' if kwargs else 'retry_pick'),
         plan=lambda **kw:(JointOperationPlanV2(),DetectedLuggage(),SuctionTopDomainV2(instance_id='observed-instance')),
         action=action,execute_prepared=lambda plan,detection,domain,name:action('execute',
             module.ExecuteJointOperationV2.Goal(plan=plan,detection=detection,top_domain=domain),name,610.),
@@ -214,7 +215,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
     probe.map_session=session_fixture(probe)
     assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if held_failure else 0)
     retried=replan and not held_failure
-    assert poses==(['pickup','retry_pick'] if retried else ['pickup'])
+    assert poses==(['pickup','retry_pick'] if retried else ['pickup'])+([] if held_failure else ['next_ready'])
     assert [c for c,_ in calls]==['validity','initialize','spawn']
     assert len(actions)==1+int(retried)
     executed=[row for row in probe.stages if row['stage'].startswith('execute')]
@@ -463,7 +464,9 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
     else:
         assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[('cycle',None)]*count
         assert events.count('finalize')==count
-        assert events.count(('return',False))==count-1
+        assert events.count(('return',False))==count
+        assert len(probe.cycles)==count
+        assert all(row['status']=='complete' and row['placed'] for row in probe.cycles)
         assert events[-1][1]['outcome']==('THREE_BOX_PASS' if count==3 else 'BOX_LIMIT_REACHED')
         assert events[-1][1]['stop_classification']=='experiment_limit'
 

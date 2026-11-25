@@ -11,7 +11,7 @@ def failure_classification(reason):
     if any(code in reason for code in ('EVIDENCE_BUDGET','EVIDENCE_CAP','WINDOW_DROPPED','CAPTURE_')):
         return 'diagnostic_capture_exhausted'
     if any(code in reason for code in ('OBSERVATION_TIMEOUT','OBSERVATION_UNAVAILABLE','INSUFFICIENT_OBSERVATION',
-                                      'ENTRY_SURVEY_INCOMPLETE')):
+                                      'ENTRY_SURVEY_INCOMPLETE','ENTRY_SURVEY_NO_OBSERVED_CELLS')):
         return 'observation_insufficient'
     if 'SEARCH_INCOMPLETE' in reason:
         return 'search_incomplete'

@@ -17,7 +17,7 @@ roles. Unknown stays unknown without a current, explicitly sourced authority.
 
 ## Entry survey: once per empty ULD, before loading
 
-The explicit `uld_entry_survey_v1` policy performs one bounded survey after
+The explicit entry-survey policy performs one bounded survey after
 readiness and operator start, before any spawn, detection/Prepare or carry.
 It supersedes reactive ULD exploration for that loading session: configured
 `max_container_view_jobs` must be zero. Pickup perception recovery and ordinary
@@ -27,9 +27,13 @@ a carry collision refusal.
 Coverage is computed in `luggage_mapping.entry_coverage` from every active cell
 of a complete, identity-bound surface/volume lease. Sensor free/occupied,
 immutable structural occupied and currently authorized verified-free cells
-count as known. Legacy declared-free cells do not. The gate requires **zero
-unconfirmed active cells across the entire usable interior**; a sampled lattice,
-free-column percentage or valid-map flag cannot satisfy it. Known occupied
+count as known. Legacy declared-free cells do not. The historical `uld_entry_survey_v1` gate requires **zero
+unconfirmed active cells across the entire usable interior**. The current
+`uld_entry_survey_v2` completes the bounded procedure on a valid identity-bound
+final snapshot with actual in-domain sensor evidence, even with unknown cells.
+It permits Prepare only: unknown remains blocked by placement, payload,
+whole-arm release/retreat and current-map certification. Neither a sampled
+lattice nor a coverage percentage grants motion permission. Known occupied
 cells count as surveyed, not as usable space. Coverage is neither proof that
 the ULD is empty nor a carry/path permission.
 
@@ -60,8 +64,11 @@ The experimental config permits at most four views, a600s total deadline and
 a120s return/final-check reserve; each view has at most120s within that same
 deadline. Existing shorter RPC/IK/motion caps remain. This bounds an experiment,
 not a production latency requirement. Return to pickup happens once after the
-survey, followed by a fresh complete capture. Incomplete coverage raises
-`ENTRY_SURVEY_INCOMPLETE` with zero Prepare calls. `--entry-survey-only` stops
+survey, followed by a fresh complete capture. V1 incomplete coverage raises
+`ENTRY_SURVEY_INCOMPLETE` with zero Prepare calls. V2 keeps `coverage.complete`
+false on partial maps and records `survey_completed=true`; no in-domain sensor
+cells raises `ENTRY_SURVEY_NO_OBSERVED_CELLS`. Both versions require return and
+fresh final capture and preserve identity, evidence rollback and motion errors. `--entry-survey-only` stops
 there even on success and reports product `not_evaluated`.
 
 An independent valid P2 record may supplement sensor blind regions using the
