@@ -124,3 +124,15 @@ def test_nearby_rgb_does_not_relax_exact_depth_and_late_rgb_cannot_upgrade_freez
     frozen = (tmp_path/'case/manifest.json').read_bytes()
     capture.add(RGB_TOPIC, 'Image', 1_000_000_000, b'exact-later')
     assert (tmp_path/'case/manifest.json').read_bytes() == frozen
+
+
+def test_missing_rgb_keeps_full_retained_stamp_inventory(tmp_path):
+    capture = AcquisitionCapture()
+    stamp = 2_000_000_000
+    for offset in (-131_000_000, 131_000_000):
+        capture.add(RGB_TOPIC, 'Image', stamp+offset, b'context')
+    result = capture.write(tmp_path/'case', stamp, required_topics=(RGB_TOPIC,))
+    assert not result['selected_acquisition_complete']
+    assert result['capture_diagnostics']['retained_rgb_stamps_ns'] == [
+        stamp-131_000_000, stamp+131_000_000]
+    assert result['rgb_association'] is None

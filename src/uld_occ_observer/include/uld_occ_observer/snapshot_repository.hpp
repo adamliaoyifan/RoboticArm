@@ -16,6 +16,16 @@ struct SnapshotLease {
   bool stale{};
 };
 
+// Keep the wire status stable while preserving the exact rejected operands.
+class SnapshotQueryTimeError : public Error {
+ public:
+  SnapshotQueryTimeError(std::int64_t query, std::int64_t evidence, SnapshotIdentity selected)
+      : Error("INVALID_QUERY_TIME"), query_time_ns(query), evidence_time_ns(evidence),
+        identity(std::move(selected)) {}
+  std::int64_t query_time_ns, evidence_time_ns;
+  SnapshotIdentity identity;
+};
+
 class SnapshotRepository;
 
 // Adds its bytes on construction and removes them on destruction. Concurrent
@@ -48,6 +58,12 @@ class SnapshotRepository {
   SnapshotLease acquire(std::int64_t now_ns, std::int64_t max_age_ns,
       bool allow_stale = false, std::uint64_t expected_epoch = 0,
       std::optional<std::uint64_t> expected_revision = std::nullopt);
+  SnapshotLease acquire(const std::function<std::int64_t()>& read_clock, std::int64_t max_age_ns,
+      bool allow_stale = false, std::uint64_t expected_epoch = 0,
+      std::optional<std::uint64_t> expected_revision = std::nullopt);
+  std::optional<SnapshotLease> try_acquire(const std::function<std::int64_t()>& read_clock,
+      std::int64_t max_age_ns, bool allow_stale = false, std::uint64_t expected_epoch = 0,
+      std::optional<std::uint64_t> expected_revision = std::nullopt);
   // Empty when the store mutex is busy. Does not wait.
   std::optional<SnapshotLease> try_acquire(std::int64_t now_ns, std::int64_t max_age_ns,
       bool allow_stale = false, std::uint64_t expected_epoch = 0,
@@ -69,6 +85,10 @@ class SnapshotRepository {
   static constexpr std::chrono::seconds kDefaultTtl{5};
  private:
   friend class InflightResponse;
+  SnapshotLease lease_snapshot(const SnapshotRead& read, std::int64_t max_age_ns,
+      bool allow_stale, std::uint64_t expected_epoch,
+      std::optional<std::uint64_t> expected_revision);
+
   using Clock = std::chrono::steady_clock;
   struct Entry { std::shared_ptr<const Snapshot> snapshot; Clock::time_point expires; };
   void expire_unlocked(Clock::time_point now, std::uint64_t current_epoch);

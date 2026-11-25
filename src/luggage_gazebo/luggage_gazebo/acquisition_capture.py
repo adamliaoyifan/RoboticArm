@@ -141,6 +141,7 @@ class AcquisitionCapture:
                 topics={key:dict(value) for key,value in self._topic_stats.items()},
                 untracked_topic_records=self._untracked_topics,
                 recent_evictions=list(self._evictions),
+                retained_rgb_stamps_ns=[row[2] for row in self.rows if row[0] == RGB_TOPIC],
                 scope='receiver callbacks and eviction only; publisher/transport cause unknown')
             for topic in missing:
                 self._missing_after_freeze[(topic,stamp_ns)] = (folder,frozen_ns)

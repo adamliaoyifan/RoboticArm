@@ -72,6 +72,11 @@ int main() {
   check(!restored.snapshot()->cell({2,2,2}).known, "restart does not restore prior authority");
   check(restored.verification_history().size() == 1, "restart retains auditable replay tombstone");
   refuses([&]{ restored.apply_verified_empty(2, record, 204); }, "VERIFICATION_NO_LONGER_ACTIVE");
+  SnapshotRepository expiry_repository(store);
+  const auto expired_lease = expiry_repository.acquire([] { return 1000; }, 1000);
+  check(expired_lease.identity.verified_empty_sha256.empty(), "clock-sampled lease expires authority at read time");
+  check(!expiry_repository.get(expired_lease.handle)->cell({2,2,2}).known, "expired inferred free absent from lease");
+  expiry_repository.release(expired_lease.handle);
   check(store.snapshot(1000)->identity().verified_empty_sha256.empty(), "expiry removes authority identity");
   check(!store.snapshot(1000)->cell({2,2,2}).known, "expiry removes inferred free only");
   check(store.snapshot(1000)->cell({9,4,4}).value.occupied, "expiry preserves sensor hit");

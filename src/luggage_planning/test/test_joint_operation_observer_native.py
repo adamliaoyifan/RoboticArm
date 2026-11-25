@@ -80,7 +80,7 @@ def observer_owner(native_stack):
         assert lease.status=='OK' and lease.validity.state=='VALID',str(lease)
         assert call('release_snapshot',ReleaseSnapshot.Request(handle=lease.handle)).status=='OK'
         state=SimpleNamespace(lease=lease,geometry=geometry,config=config_file,call=call,directory=directory,
-                              stamp=12,epoch=lease.identity.epoch,sequence=0)
+                              stamp=12,epoch=lease.identity.epoch,sequence=0, observation_request=request)
         def acquire():
             latest=call('get_snapshot',GetSnapshot.Request(expected_epoch=state.epoch,max_age_ms=1000))
             assert latest.status=='OK',str(latest)
@@ -357,3 +357,21 @@ def test_stale_failure_capture_reads_real_owner_without_planning_admission(obser
         (fixture.directory/'diagnostic_stale.json').write_text(json.dumps(receipt,indent=2))
     finally:
         for client in port.clients.values():stack.node.destroy_client(client)
+
+
+def test_native_snapshot_future_stamp_is_not_clamped(observer_owner):
+    from uld_occ_observer.srv import GetSnapshot, ReleaseSnapshot
+    fixture = observer_owner
+    request = copy.deepcopy(fixture.observation_request)
+    future_stamp = fixture.stamp + 1
+    request.observation_id = 'future-clock-control'
+    request.cloud.header.stamp.sec = future_stamp
+    request.uld_from_optical.header.stamp.sec = future_stamp
+    response = fixture.call('integrate_observation', request)
+    assert response.receipt.status == 'INTEGRATED', response.receipt.status
+    rejected = fixture.call('get_snapshot', GetSnapshot.Request(max_age_ms=1000, allow_stale=True))
+    assert rejected.status == 'INVALID_QUERY_TIME' and not rejected.handle
+    fixture.advance_clock(future_stamp)
+    accepted = fixture.call('get_snapshot', GetSnapshot.Request(max_age_ms=1000))
+    assert accepted.status == 'OK' and accepted.age_ns == 0
+    assert fixture.call('release_snapshot', ReleaseSnapshot.Request(handle=accepted.handle)).status == 'OK'

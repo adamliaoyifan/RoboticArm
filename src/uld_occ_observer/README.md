@@ -105,7 +105,7 @@ All endpoints are under `/uld_occ_observer`:
 | Endpoint | Contract |
 |---|---|
 | integrate_observation | Service mode only; raw optical PointCloud2 + same-stamp T + sensor/id/epoch/geometry identity; returns receipt. Subscription and service writes are mutually exclusive. |
-| get_snapshot | Acquisition time comes from node ROS clock; caller supplies max_age_ms, allow_stale and optional exact revision/epoch. Returns pinned identity, age and stale flag. |
+| get_snapshot | Acquisition time is sampled from the node ROS clock after acquiring the store writer lock, alongside snapshot selection and verified-empty expiry; caller supplies max_age_ms, allow_stale and optional exact revision/epoch. Returns pinned identity, age and stale flag. |
 | read_cells | Handle, half-open integer ROI, cursor, limit (1..65536); x-fastest state/logodds page with original snapshot identity. |
 | read_surface | Handle, cursor, limit (1..65536); x-fastest XY columns; has_occupied=false means top_z has no geometric meaning. |
 | release_snapshot | Idempotent handle release. |
@@ -376,3 +376,10 @@ segmentation are not supplied by this adapter.
 The joint_operation diagnostic client still requires --start. Its default
 initial condition is the user's declared empty ULD; it no longer requests
 portal_observe_sim unless explicitly supplied through diagnostic view arguments.
+
+Snapshot reads sample the local clock while holding the store lock, then release
+that lock before taking the lease-directory lock. Clock callbacks must be local,
+nonblocking and must not call the store. GetSnapshot and WaitSnapshot share this
+boundary; fixed-time offline callers retain exact supplied-time semantics.
+Evidence genuinely ahead of that clock remains INVALID_QUERY_TIME (including
+allow_stale); the server logs query/evidence times and selected map identity.

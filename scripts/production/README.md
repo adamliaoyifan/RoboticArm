@@ -134,7 +134,11 @@ identities for this audit. An incomplete acquisition contributes one failed
 selection, not another selected case; malformed, duplicate or orphan evidence
 still fails closed. The independent consumed-input case never replaces a missing
 raw acquisition. Receiver freeze/eviction counters and optional
-`post_freeze.jsonl` provide diagnostics. RGB context alone may use the nearest
+`post_freeze.jsonl` provide diagnostics. The receipt also lists all retained RGB
+timestamps, including future frames outside the allowed association window.
+Each acquisition stream has its own ordered callback group, so unrelated
+service/domain callbacks do not block its bounded sensor queue; this does not
+guarantee delivery by the best-effort transport. RGB context alone may use the nearest
 retained frame within inclusive67ms under `rgb-nearest-15hz-v1`; ties prefer the
 earlier frame. The audit verifies the saved RGB bytes, original timestamp and
 optical frame, and records its signed offset. Depth/mask/cloud acquisition and

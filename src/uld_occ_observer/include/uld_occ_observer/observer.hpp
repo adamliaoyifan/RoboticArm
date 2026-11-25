@@ -9,6 +9,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace uld_occ_observer {
@@ -40,6 +41,11 @@ struct Diagnostics {
   std::uint64_t received{}, integrated{}, rejected{}, duplicates{}, full_serializations{};
 };
 
+struct SnapshotRead {
+  std::shared_ptr<const Snapshot> snapshot;
+  std::int64_t query_time_ns{};
+};
+
 // Single mutation authority. Every update is fully prepared before touching the tree.
 // ROS scheduling/queues, file IO, handles and clock conversion live outside this core.
 class ObservationStore {
@@ -51,6 +57,9 @@ class ObservationStore {
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   std::shared_ptr<const Snapshot> snapshot(std::int64_t now_ns = 0);
+  // Sample a nonblocking, non-reentrant local clock after the writer lock.
+  SnapshotRead snapshot_at(const std::function<std::int64_t()>& read_clock);
+  std::optional<SnapshotRead> try_snapshot_at(const std::function<std::int64_t()>& read_clock);
   // Null when integrate holds the store mutex. Does not wait.
   std::shared_ptr<const Snapshot> try_snapshot(std::int64_t now_ns = 0);
   // The snapshot the store itself still owns. Does not build one and does not
@@ -81,6 +90,7 @@ class ObservationStore {
   Checkpoint checkpoint() const;
   std::uint64_t restore(const Checkpoint& checkpoint, std::uint64_t expected_epoch);
  private:
+  std::shared_ptr<const Snapshot> snapshot_unlocked(std::int64_t now_ns);
   SnapshotIdentity identity_unlocked() const;
   BlockRegistry composed_blocks_unlocked() const;
   void expire_verified_unlocked(std::int64_t now_ns);

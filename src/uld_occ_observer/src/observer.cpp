@@ -199,19 +199,25 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
 }
 
 std::shared_ptr<const Snapshot> ObservationStore::snapshot(std::int64_t now_ns) {
+  return snapshot_at([now_ns] { return now_ns; }).snapshot;
+}
+SnapshotRead ObservationStore::snapshot_at(const std::function<std::int64_t()>& read_clock) {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (!active_verifications_.empty() && now_ns <= 0) throw Error("VERIFICATION_QUERY_TIME_REQUIRED");
-  if (now_ns > 0) expire_verified_unlocked(now_ns);
-  if (!last_integrated_stamp_ns_ && initialization_id_.empty()) throw Error("NO_DATA");
-  if (cached_snapshot_) return cached_snapshot_;
-  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_,
-      composed_blocks_unlocked());
-  cached_snapshot_ = result;
-  return result;
+  const auto now_ns = read_clock();
+  return {snapshot_unlocked(now_ns), now_ns};
 }
 std::shared_ptr<const Snapshot> ObservationStore::try_snapshot(std::int64_t now_ns) {
+  auto result = try_snapshot_at([now_ns] { return now_ns; });
+  return result ? result->snapshot : nullptr;
+}
+std::optional<SnapshotRead> ObservationStore::try_snapshot_at(
+    const std::function<std::int64_t()>& read_clock) {
   std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return nullptr;
+  if (!lock.owns_lock()) return std::nullopt;
+  const auto now_ns = read_clock();
+  return SnapshotRead{snapshot_unlocked(now_ns), now_ns};
+}
+std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t now_ns) {
   if (!active_verifications_.empty() && now_ns <= 0) throw Error("VERIFICATION_QUERY_TIME_REQUIRED");
   if (now_ns > 0) expire_verified_unlocked(now_ns);
   if (!last_integrated_stamp_ns_ && initialization_id_.empty()) throw Error("NO_DATA");

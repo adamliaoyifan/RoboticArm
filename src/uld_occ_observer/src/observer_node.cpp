@@ -47,6 +47,15 @@
 #include <thread>
 
 namespace uld_occ_observer {
+namespace {
+void log_snapshot_time_refusal(const rclcpp::Logger& logger, const std::exception& error) {
+  if (const auto* time = dynamic_cast<const SnapshotQueryTimeError*>(&error)) {
+    RCLCPP_WARN(logger, "snapshot_time_refused query_ns=%ld evidence_ns=%ld epoch=%lu revision=%lu observed=%lu",
+        time->query_time_ns, time->evidence_time_ns, time->identity.epoch,
+        time->identity.map_revision, time->identity.observed_revision);
+  }
+}
+}  // namespace
 // Lock order table (never acquire in a different order; documented per the
 // unified delivery contract §3). Acquirer -> what it protects:
 //   1. ObservationStore::mutex_ (writer lock, held by integrate/reset/restore
@@ -390,9 +399,8 @@ class ObserverNode : public rclcpp::Node {
           response.status = "TIMEOUT";
           response.handle.clear();
         } else {
-          const auto now_ns = now().nanoseconds();
           const auto lease = repository_->try_acquire(
-              now_ns, waiter.board_request.max_age_ms * 1000000LL, false,
+              [this] { return now().nanoseconds(); }, waiter.board_request.max_age_ms * 1000000LL, false,
               waiter.board_request.expected_epoch, std::nullopt);
           if (!lease) return false;
           if (std::chrono::steady_clock::now() >= deadline) {
@@ -427,6 +435,7 @@ class ObserverNode : public rclcpp::Node {
       } catch (const std::exception& error) {
         response.status = error.what();
         response.handle.clear();
+        log_snapshot_time_refusal(get_logger(), error);
       }
     } else if (latest) {
       response.identity = ros_identity(*latest);
@@ -504,7 +513,8 @@ class ObserverNode : public rclcpp::Node {
     // readiness re-fires on the next stored observation.
     std::shared_ptr<const Snapshot> snapshot;
     try {
-      snapshot = store_->try_snapshot(now().nanoseconds());
+      const auto read = store_->try_snapshot_at([this] { return now().nanoseconds(); });
+      if (read) snapshot = read->snapshot;
     } catch (const Error&) {
       return;
     }
@@ -615,7 +625,7 @@ class ObserverNode : public rclcpp::Node {
             response->validity = ros_validity(validity);
             return;
           }
-          const auto lease = repository_->acquire(now().nanoseconds(),request->max_age_ms*1000000,
+          const auto lease = repository_->acquire([this] { return now().nanoseconds(); },request->max_age_ms*1000000,
               request->allow_stale,request->expected_epoch,request->exact_revision ?
                 std::optional<std::uint64_t>(request->expected_revision) : std::nullopt);
           // Deterministic V1 injection boundary, after the lease exists.
@@ -636,6 +646,7 @@ class ObserverNode : public rclcpp::Node {
         } catch (const std::exception& error) {
           response->status = error.what();
           response->validity = ros_validity(validity_.load());
+          log_snapshot_time_refusal(get_logger(), error);
         }
       });
     cells_ = service<srv::ReadCells>("read_cells",

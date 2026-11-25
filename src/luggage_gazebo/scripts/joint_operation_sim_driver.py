@@ -130,9 +130,7 @@ class OperationSimDriver(Node):
                 (self.pickup_capture_required[5],PointCloud2),
                 ('/luggage/preprocessed/camera/color/camera_info',CameraInfo),
                 ('/luggage/perception/detection_frame',DetectionFrame)])
-            for topic,cls in inputs:
-                self.create_subscription(cls,topic,
-                    lambda msg,t=topic,c=cls:self.capture_pickup_input(t,c,msg),qos_profile_sensor_data)
+            self.subscribe_pickup_inputs(inputs)
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
                 memory_limit=512*1024*1024,
@@ -234,6 +232,16 @@ class OperationSimDriver(Node):
                                      self.args.failure_hold_s)
         self.record('failure_capture_wait.json',json.dumps(result).encode())
         return result
+
+    def subscribe_pickup_inputs(self, inputs):
+        # Exact-input recording must not wait behind domain/service callbacks.
+        # Keep each stream ordered, with the existing bounded sensor QoS.
+        for topic, cls in inputs:
+            group = MutuallyExclusiveCallbackGroup()
+            self._sensor_callback_groups.append(group)
+            self.create_subscription(cls, topic,
+                lambda msg, t=topic, c=cls: self.capture_pickup_input(t, c, msg),
+                qos_profile_sensor_data, callback_group=group)
 
     def capture_pickup_input(self,topic,cls,message):
         stamp=message.header.stamp
