@@ -151,6 +151,71 @@ def test_single_known_branch_keeps_full_remaining_planning_time():
     assert len(carry) == 1 and carry[0][3]['deadline'] == pytest.approx(14.8)
 
 
+@pytest.mark.parametrize('certificate_result', ['valid', 'refused', 'late'])
+def test_scored_candidate_keeps_certification_reserve_after_search_slice(
+        monkeypatch, certificate_result):
+    """A timely geometric route still needs timing and independent certification."""
+    import luggage_planning.joint_operation.planner as core
+    bundle = ports(max_branch_attempts=1)
+    _, _, endpoints, connection, certifier, clock, _ = bundle
+    endpoints.evidence = replace(endpoints.evidence,
+        pick_branches=endpoints.evidence.pick_branches[:1])
+    connect = connection.connect
+    timed_leg = core.timed_operation_leg
+
+    def timely_route(snapshot, start, goal, **kwargs):
+        result = connect(snapshot, start, goal, **kwargs)
+        if kwargs['request_id'].endswith(':carry'):
+            clock.now = kwargs['deadline'] - .01
+        return result
+
+    def parameterize(*args, **kwargs):
+        result = timed_leg(*args, **kwargs)
+        if args[0] == 'align':
+            clock.now += .04  # Accepted geometry, then timing crosses the slice.
+        return result
+
+    def certification(receipt):
+        limit = certifier.calls[-1][2]['deadline']
+        assert limit == pytest.approx(11.2)  # Existing .2s reserve, not the 15s total.
+        clock.now = limit + .001 if certificate_result == 'late' else clock.now + .03
+        return replace(receipt, passed=certificate_result != 'refused')
+
+    connection.connect = timely_route
+    certifier.alter = certification
+    monkeypatch.setattr(core, 'timed_operation_leg', parameterize)
+    result = prepare(bundle, candidate_deadline=lambda _: 11., solution_score=lambda _: ())
+    assert len(certifier.calls) == 1
+    assert (result.status == 'PLAN_READY') == (certificate_result == 'valid')
+    assert (result.plan is not None) == (certificate_result == 'valid')
+    assert clock.now < 15.
+
+
+def test_scored_candidate_certification_reserve_never_extends_request_deadline():
+    bundle = ports()
+    result = prepare(bundle, candidate_deadline=lambda _: 20., solution_score=lambda _: ())
+    assert result.status == 'PLAN_READY'
+    assert bundle[4].calls[0][2]['deadline'] == pytest.approx(15.)
+
+
+def test_scored_candidate_late_geometry_cannot_use_certification_reserve():
+    bundle = ports(max_branch_attempts=1)
+    _, _, endpoints, connection, certifier, clock, _ = bundle
+    endpoints.evidence = replace(endpoints.evidence,
+        pick_branches=endpoints.evidence.pick_branches[:1])
+    connect = connection.connect
+
+    def late_route(snapshot, start, goal, **kwargs):
+        result = connect(snapshot, start, goal, **kwargs)
+        if kwargs['request_id'].endswith(':carry'):
+            clock.now = kwargs['deadline'] + .001
+        return result
+
+    connection.connect = late_route
+    result = prepare(bundle, candidate_deadline=lambda _: 11., solution_score=lambda _: ())
+    assert result.plan is None and not certifier.calls
+
+
 @pytest.mark.parametrize('field,value', [('complete',False), ('model_sha256','stale'),
     ('candidate_id','other'), ('phase_scene_digests',('stale',)*3), ('attachment_digest','stale'),
     ('pick_branches',()), ('place_branches',())])

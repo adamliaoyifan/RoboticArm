@@ -180,6 +180,11 @@ The simulation profile exposes per-edge connection time and global/per-candidate
 branch limits. Its diagnostic search uses 5s per edge and 8 total branches,
 at most 2 per coupled candidate, within the existing 300s preparation watchdog.
 These are search budgets, not reachability decisions or a production latency SLA.
+Regional candidate slices end geometric search. A complete route found within
+its slice may use the existing `certification_reserve_s` for time parameterization
+and independent whole-chain certification, including when layout scoring is
+enabled. This reserve is capped by the original request deadline; it does not
+admit a late geometric result, relax certification, or add branch credits.
 Production preparation also proposes a uniform integer-turn variant of each
 native place branch using the loaded revolute-joint bounds and the entire local
 path. Each place family gets its preferred winding before raw fallbacks; every

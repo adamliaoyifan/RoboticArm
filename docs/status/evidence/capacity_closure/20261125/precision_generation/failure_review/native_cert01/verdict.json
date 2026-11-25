@@ -1,0 +1,188 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "positive",
+      "elapsed_s": 0.9839393384754658,
+      "result": 0,
+      "all_valid": true,
+      "detail": "",
+      "model_sha256": "7677ba0f6d18bb89eccfb983a4a664bf3dac5f9ebe10094f594c54b6becbd715",
+      "identity_equal": true,
+      "legs": [
+        {
+          "edge_id": "align",
+          "valid": true,
+          "reason": "",
+          "n_samples": 239,
+          "first_invalid_sample": 239,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_contact",
+          "valid": true,
+          "reason": "",
+          "n_samples": 284,
+          "first_invalid_sample": 284,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_lift",
+          "valid": true,
+          "reason": "",
+          "n_samples": 321,
+          "first_invalid_sample": 321,
+          "contacts": 0
+        },
+        {
+          "edge_id": "carry",
+          "valid": true,
+          "reason": "",
+          "n_samples": 3960,
+          "first_invalid_sample": 3960,
+          "contacts": 0
+        },
+        {
+          "edge_id": "place_release",
+          "valid": true,
+          "reason": "",
+          "n_samples": 198,
+          "first_invalid_sample": 198,
+          "contacts": 0
+        },
+        {
+          "edge_id": "place_retreat",
+          "valid": true,
+          "reason": "",
+          "n_samples": 258,
+          "first_invalid_sample": 258,
+          "contacts": 0
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "archive_box3",
+      "elapsed_s": 1.100238872691989,
+      "result": 0,
+      "all_valid": true,
+      "detail": "",
+      "model_sha256": "7677ba0f6d18bb89eccfb983a4a664bf3dac5f9ebe10094f594c54b6becbd715",
+      "identity_equal": true,
+      "legs": [
+        {
+          "edge_id": "align",
+          "valid": true,
+          "reason": "",
+          "n_samples": 234,
+          "first_invalid_sample": 234,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_contact",
+          "valid": true,
+          "reason": "",
+          "n_samples": 284,
+          "first_invalid_sample": 284,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_lift",
+          "valid": true,
+          "reason": "",
+          "n_samples": 321,
+          "first_invalid_sample": 321,
+          "contacts": 0
+        },
+        {
+          "edge_id": "carry",
+          "valid": true,
+          "reason": "",
+          "n_samples": 10624,
+          "first_invalid_sample": 10624,
+          "contacts": 0
+        },
+        {
+          "edge_id": "place_release",
+          "valid": true,
+          "reason": "",
+          "n_samples": 186,
+          "first_invalid_sample": 186,
+          "contacts": 0
+        },
+        {
+          "edge_id": "place_retreat",
+          "valid": true,
+          "reason": "",
+          "n_samples": 254,
+          "first_invalid_sample": 254,
+          "contacts": 0
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "obstacle",
+      "elapsed_s": 0.9743266990408301,
+      "result": 0,
+      "all_valid": false,
+      "detail": "",
+      "model_sha256": "7677ba0f6d18bb89eccfb983a4a664bf3dac5f9ebe10094f594c54b6becbd715",
+      "identity_equal": true,
+      "legs": [
+        {
+          "edge_id": "align",
+          "valid": true,
+          "reason": "",
+          "n_samples": 234,
+          "first_invalid_sample": 234,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_contact",
+          "valid": true,
+          "reason": "",
+          "n_samples": 284,
+          "first_invalid_sample": 284,
+          "contacts": 0
+        },
+        {
+          "edge_id": "pick_lift",
+          "valid": true,
+          "reason": "",
+          "n_samples": 321,
+          "first_invalid_sample": 321,
+          "contacts": 0
+        },
+        {
+          "edge_id": "carry",
+          "valid": false,
+          "reason": "COLLISION",
+          "n_samples": 10624,
+          "first_invalid_sample": 9988,
+          "contacts": 1
+        },
+        {
+          "edge_id": "place_release",
+          "valid": false,
+          "reason": "COLLISION",
+          "n_samples": 186,
+          "first_invalid_sample": 0,
+          "contacts": 12
+        },
+        {
+          "edge_id": "place_retreat",
+          "valid": true,
+          "reason": "",
+          "n_samples": 254,
+          "first_invalid_sample": 254,
+          "contacts": 0
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "native_exit": 0,
+  "worker_joined": true,
+  "scored_units": 0
+}

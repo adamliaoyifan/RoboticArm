@@ -278,7 +278,12 @@ class JointOperationPlanner:
                 if not self._candidate_matches(candidate, identity):
                     trace.append((getattr(candidate, 'candidate_id', '<invalid>'), "CANDIDATE_IDENTITY_MISMATCH"))
                     continue
-                certificate_deadline = work_deadline if solution_score is not None else deadline
+                # Regional slices bound geometric search. A route found within
+                # that slice still needs timing and independent certification;
+                # give it the existing reserve without extending the request.
+                # Late geometric results remain rejected at carry_deadline.
+                certificate_deadline = (min(deadline, work_deadline+self.reserve_s)
+                    if solution_score is not None else deadline)
                 if self.path_cache is not None:
                     cached = timing.call('successful_path_lookup',self.path_cache.proposal,identity,start,candidate)
                     if cached is not None:
