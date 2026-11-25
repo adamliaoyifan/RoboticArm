@@ -320,7 +320,7 @@ def main():
         help='Optional exact selected depth/TF/top inputs for offline perception replay')
     parser.add_argument('--view-poses',type=Path,help='Explicit model/scene-bound diagnostic observation goals')
     parser.add_argument('--entry-survey-config',type=Path,
-        help='Once-per-empty-ULD survey; full active volume must be confirmed before Prepare')
+        help='Once-per-empty-ULD survey policy: v1 full coverage; v2 measured partial map before Prepare')
     parser.add_argument('--entry-survey-only',action='store_true',help='Unscored survey; stop before spawn/Prepare')
     parser.add_argument('--pickup-recovery-config',type=Path,
         help='Explicit count/time/sampling/association policy; archived and forwarded only to started driver')

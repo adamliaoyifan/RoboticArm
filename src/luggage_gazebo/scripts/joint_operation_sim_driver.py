@@ -661,7 +661,7 @@ def main():
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
     parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
-    parser.add_argument('--entry-survey-config',help='Explicit once-per-empty-ULD full-volume survey policy JSON')
+    parser.add_argument('--entry-survey-config',help='Explicit once-per-empty-ULD survey policy JSON (strict v1 or partial-map v2)')
     parser.add_argument('--entry-survey-only',action='store_true',help='Stop before spawn/Prepare after entry coverage; no product sample')
     parser.add_argument('--view-poses',help='Exact model/scene-bound diagnostic observation goals JSON')
     parser.add_argument('--failure-hold-s',type=float,default=0.,
