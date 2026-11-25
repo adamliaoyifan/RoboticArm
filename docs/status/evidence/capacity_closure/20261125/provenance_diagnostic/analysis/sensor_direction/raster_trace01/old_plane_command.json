@@ -1,0 +1,22 @@
+[
+  "/home/adamliao/.cache/elfin-capacity-provenance-20261126/scripts/production/run.sh",
+  "/usr/bin/env",
+  "IGN_RENDERING_RESOURCE_PATH=/home/adamliao/.cache/elfin-rendering-raster-trace-20261126/install/share/ignition/ignition-rendering6",
+  "ELFIN_RENDERER_TRACE_DIR=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/raster_trace01/old_plane_textures",
+  "/usr/bin/python3",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_native_sequence.py",
+  "--world",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/g3_failure_review/native_g7/patched_plane/world.sdf",
+  "--out",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/raster_trace01/old_plane",
+  "--stop-script",
+  "/home/adamliao/.cache/elfin-capacity-provenance-20261126/scripts/stop_sim.sh",
+  "--plugin-path",
+  "/home/adamliao/.cache/elfin-rendering-raster-trace-20261126/install/lib",
+  "--library-path",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/raster_trace01/libraries",
+  "--expected-renderer-sha",
+  "9f7e6068457658c003cd0f41e4f92ba8fbdfc54b21c8f6071d8c722af8368f14",
+  "--expected-sensor-sha",
+  "a8f0a2a7562ab1af31270aab160a57f3fe82e447e257a7d3f2e4ff9c16ab87ca"
+]

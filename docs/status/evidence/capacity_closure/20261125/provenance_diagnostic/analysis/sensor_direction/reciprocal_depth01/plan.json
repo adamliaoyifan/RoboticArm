@@ -1,0 +1,17 @@
+{
+  "scored_units": 0,
+  "worlds": 2,
+  "frames_per_world": 3,
+  "capture_s": 90,
+  "cleanup_s": 40,
+  "source": "raster_trace01: all nine first-pass texels already carry residual at each of four regression rays",
+  "intervention": "first-pass reciprocal camera depth from gl_FragCoord.w and actual projection/viewport",
+  "invariants": "same renderer binary, projection, indexed publisher, second-pass V2 stencil; no floor or per-ray condition",
+  "gates": {
+    "plane_ROI_max_m": 2e-05,
+    "full_interpolated_normal_max_m": 2e-05,
+    "range_error_increase_max_m": 2e-05,
+    "no_new_finite_or_missing": true
+  },
+  "next": "No adoption from two planes; passing planes require real obstacle, boundary, one-row and installed-owner controls"
+}

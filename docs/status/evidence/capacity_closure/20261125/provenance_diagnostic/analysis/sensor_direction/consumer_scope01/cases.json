@@ -1,0 +1,27 @@
+[
+  {
+    "name": "current_minus5",
+    "world": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/current_minus5.sdf",
+    "shape": "normal"
+  },
+  {
+    "name": "current_plus5",
+    "world": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/current_plus5.sdf",
+    "shape": "normal"
+  },
+  {
+    "name": "old_minus5",
+    "world": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/old_minus5.sdf",
+    "shape": "normal"
+  },
+  {
+    "name": "old_plus5",
+    "world": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/old_plus5.sdf",
+    "shape": "normal"
+  },
+  {
+    "name": "one_row",
+    "world": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/one_row.sdf",
+    "shape": "one_row"
+  }
+]

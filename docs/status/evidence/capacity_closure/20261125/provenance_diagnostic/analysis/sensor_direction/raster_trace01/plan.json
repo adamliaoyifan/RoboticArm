@@ -1,0 +1,18 @@
+{
+  "scored_units": 0,
+  "worlds": 2,
+  "frames_per_world": 3,
+  "texture_frames": 1,
+  "budget": {
+    "wall_s": 900,
+    "retained_bytes": 1073741824,
+    "capture_s": 90,
+    "cleanup_s": 40
+  },
+  "inputs": "unchanged projection_control01 current/old plane, indexed publisher, original V2 stencil",
+  "intervention": "first-render readback of three RGB32F textures plus actual view/projection matrices; range algorithm unchanged",
+  "qualification": "captured finite masks and XYZ bit-equal to projection_control01 at all three frames; actual library identities; zero residuals",
+  "outputs": "all first-pass texels, view/projection matrices, optical FOV and texture dimensions, all output clouds, hashes",
+  "interpretation": "compare finite SDF plane in each actual camera frame, exact requested UV and CPU replay; no causal claim from error-name equality",
+  "limit": "texture readback perturbs timing; no performance/reliability/product claim or changed 20um gates"
+}

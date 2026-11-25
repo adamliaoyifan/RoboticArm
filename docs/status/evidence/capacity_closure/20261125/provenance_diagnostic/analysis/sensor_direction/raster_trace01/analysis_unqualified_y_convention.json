@@ -1,0 +1,419 @@
+{
+  "analytic_control": "pass",
+  "cases": [
+    {
+      "case": "plane",
+      "xyz_bit_parity": [
+        true,
+        true,
+        true
+      ],
+      "cameras": [
+        {
+          "camera": 0,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 237,
+                "max": 8.351294596494144,
+                "p50": 2.1889072373668785,
+                "p99": 7.228237273564197
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 3046,
+                "max": 0.00043545403338640654,
+                "p50": 6.588082076541824e-07,
+                "p99": 0.00011668706022711647
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 478,
+            "max": 1.645668084258725,
+            "p50": 6.399403520429559e-07,
+            "p99": 1.007311276600479e-05
+          },
+          "camera_truth_vs_nominal": {
+            "count": 478,
+            "max": 9.014084898459025,
+            "p50": 2.3505468334805943,
+            "p99": 7.851700160413006
+          },
+          "texel_error_at_output_stencil": {
+            "count": 4292,
+            "max": 9.369327034844728,
+            "p50": 2.335145143390786,
+            "p99": 7.942718037122903
+          },
+          "origin": [
+            -2.089959114287929,
+            -0.21784328524411717,
+            1.2321080456548121
+          ]
+        },
+        {
+          "camera": 1,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 0,
+                "status": "not_evaluated",
+                "max": null,
+                "p50": null,
+                "p99": null
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 2632,
+                "max": 0.0003032237468989507,
+                "p50": 9.16108410353722e-07,
+                "p99": 0.00018425607639407853
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "camera_truth_vs_nominal": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "texel_error_at_output_stencil": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "origin": [
+            -2.0899591460537774,
+            -0.21784323773909559,
+            1.2321081111542034
+          ]
+        },
+        {
+          "camera": 2,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 244,
+                "max": 8.676221785480477,
+                "p50": 2.196952423508461,
+                "p99": 7.020024530529432
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 3056,
+                "max": 4.220172238511566e-05,
+                "p50": 1.4387152219574872e-07,
+                "p99": 1.248317569437767e-05
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 502,
+            "max": 1.267671740790897,
+            "p50": 6.536073553498056e-07,
+            "p99": 1.1587600858522526e-05
+          },
+          "camera_truth_vs_nominal": {
+            "count": 502,
+            "max": 8.686118679062826,
+            "p50": 2.342866964132873,
+            "p99": 7.941736602881465
+          },
+          "texel_error_at_output_stencil": {
+            "count": 4505,
+            "max": 8.965673852315062,
+            "p50": 2.3083240274092365,
+            "p99": 7.828535272739669
+          },
+          "origin": [
+            -2.089959194304418,
+            -0.21784324873161498,
+            1.2321080464674408
+          ]
+        }
+      ],
+      "remaining_regression_rays": [
+        {
+          "key": [
+            8,
+            80
+          ],
+          "camera": 0,
+          "uv": [
+            0.3936575651168823,
+            0.46990901231765747
+          ],
+          "nominal_range": 4.043220500764052,
+          "camera_range": "inf",
+          "observed_range": 4.043172256012949,
+          "cpu_replay_range": 4.043170928955078,
+          "texture_range_errors_m": [
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf"
+          ]
+        },
+        {
+          "key": [
+            11,
+            131
+          ],
+          "camera": 1,
+          "uv": [
+            0.8278422951698303,
+            0.42666205763816833
+          ],
+          "nominal_range": 9.679345582023664,
+          "camera_range": "inf",
+          "observed_range": 9.679540680882875,
+          "cpu_replay_range": 9.679549217224121,
+          "texture_range_errors_m": [
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf"
+          ]
+        },
+        {
+          "key": [
+            11,
+            228
+          ],
+          "camera": 1,
+          "uv": [
+            0.17215770483016968,
+            0.42666205763816833
+          ],
+          "nominal_range": 8.637696060955317,
+          "camera_range": "inf",
+          "observed_range": 8.637798257746985,
+          "cpu_replay_range": 8.637804985046387,
+          "texture_range_errors_m": [
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "old_plane",
+      "xyz_bit_parity": [
+        true,
+        true,
+        true
+      ],
+      "cameras": [
+        {
+          "camera": 0,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 609,
+                "max": 9.464564711129364,
+                "p50": 2.816034102603186,
+                "p99": 8.947608553987902
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 2796,
+                "max": 0.0001382700167038564,
+                "p50": 1.1109899611394525e-06,
+                "p99": 5.633520312660068e-05
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 726,
+            "max": 0.021296204223771653,
+            "p50": 3.767278471400459e-07,
+            "p99": 5.30673734600029e-06
+          },
+          "camera_truth_vs_nominal": {
+            "count": 726,
+            "max": 9.26867457732315,
+            "p50": 2.056143533016144,
+            "p99": 8.712407621857293
+          },
+          "texel_error_at_output_stencil": {
+            "count": 6527,
+            "max": 9.319548443579336,
+            "p50": 2.049403197398709,
+            "p99": 8.72473535584926
+          },
+          "origin": [
+            -1.3984452277728516,
+            -0.37182455470779663,
+            2.484122280263001
+          ]
+        },
+        {
+          "camera": 1,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 0,
+                "status": "not_evaluated",
+                "max": null,
+                "p50": null,
+                "p99": null
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 1635,
+                "max": 2.605705913794054e-05,
+                "p50": 1.087339698280232e-06,
+                "p99": 1.7306091229620805e-05
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "camera_truth_vs_nominal": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "texel_error_at_output_stencil": {
+            "count": 0,
+            "status": "not_evaluated",
+            "max": null,
+            "p50": null,
+            "p99": null
+          },
+          "origin": [
+            -1.3984451872934438,
+            -0.371824385022328,
+            2.4841223407776347
+          ]
+        },
+        {
+          "camera": 2,
+          "texture_conventions": [
+            {
+              "flip_y": false,
+              "range_error": {
+                "count": 933,
+                "max": 13.150616045569,
+                "p50": 2.7493443832156537,
+                "p99": 10.590857709114095
+              }
+            },
+            {
+              "flip_y": true,
+              "range_error": {
+                "count": 3356,
+                "max": 6.733148289761459e-05,
+                "p50": 8.047157400437044e-07,
+                "p99": 4.198654854743464e-05
+              }
+            }
+          ],
+          "replay_vs_output": {
+            "count": 1385,
+            "max": 0.0008073118605516072,
+            "p50": 2.6527732677195104e-07,
+            "p99": 2.5273914415180393e-06
+          },
+          "camera_truth_vs_nominal": {
+            "count": 1385,
+            "max": 12.699262211780471,
+            "p50": 1.8024433283027967,
+            "p99": 10.841965049430184
+          },
+          "texel_error_at_output_stencil": {
+            "count": 12455,
+            "max": 12.841425935093609,
+            "p50": 1.8127369475989399,
+            "p99": 10.86033891436991
+          },
+          "origin": [
+            -1.3984451672129028,
+            -0.371824368817096,
+            2.484122259599323
+          ]
+        }
+      ],
+      "remaining_regression_rays": [
+        {
+          "key": [
+            21,
+            89
+          ],
+          "camera": 0,
+          "uv": [
+            0.3383479714393616,
+            0.3548023998737335
+          ],
+          "nominal_range": 7.103129964374794,
+          "camera_range": "inf",
+          "observed_range": 7.103107992835731,
+          "cpu_replay_range": 7.1031060218811035,
+          "texture_range_errors_m": [
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf",
+            "-inf"
+          ]
+        }
+      ]
+    }
+  ],
+  "scored_units": 0,
+  "product": "not_evaluated"
+}

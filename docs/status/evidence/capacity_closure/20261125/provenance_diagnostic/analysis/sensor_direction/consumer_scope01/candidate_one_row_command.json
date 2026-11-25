@@ -1,0 +1,21 @@
+[
+  "/home/adamliao/.cache/elfin-capacity-provenance-20261126/scripts/production/run.sh",
+  "/usr/bin/env",
+  "IGN_RENDERING_RESOURCE_PATH=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/candidate_resources",
+  "/usr/bin/python3",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_native_sequence.py",
+  "--world",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/one_row.sdf",
+  "--out",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/consumer_scope01/candidate_one_row",
+  "--stop-script",
+  "/home/adamliao/.cache/elfin-capacity-provenance-20261126/scripts/stop_sim.sh",
+  "--plugin-path",
+  "/home/adamliao/.cache/elfin-rendering-projection-20261126/install/lib",
+  "--library-path",
+  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/projection_control01/plane_libraries",
+  "--expected-renderer-sha",
+  "da199d511b39d010c7fe16671dcd004bca3b369a0070a714bc0ad42524898e74",
+  "--expected-sensor-sha",
+  "a8f0a2a7562ab1af31270aab160a57f3fe82e447e257a7d3f2e4ff9c16ab87ca"
+]

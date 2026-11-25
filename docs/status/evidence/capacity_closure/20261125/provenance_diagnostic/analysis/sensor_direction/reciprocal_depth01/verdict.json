@@ -1,0 +1,119 @@
+{
+  "passed": false,
+  "controls": [
+    {
+      "case": "plane",
+      "frame": 1,
+      "mask_equal": true,
+      "fit_samples": 9282,
+      "ROI_samples": 5,
+      "plane_normal_max_m": 2.811760804632968e-05,
+      "ROI_max_m": 4.9541714944867365e-06,
+      "range_error_increase_max_m": 0.00015423940745762366,
+      "regression_keys": [
+        [
+          8,
+          80
+        ],
+        [
+          11,
+          131
+        ],
+        [
+          11,
+          228
+        ]
+      ],
+      "passed": false
+    },
+    {
+      "case": "plane",
+      "frame": 2,
+      "mask_equal": true,
+      "fit_samples": 9282,
+      "ROI_samples": 5,
+      "plane_normal_max_m": 2.811760804632968e-05,
+      "ROI_max_m": 4.9541714944867365e-06,
+      "range_error_increase_max_m": 0.00015423940745762366,
+      "regression_keys": [
+        [
+          8,
+          80
+        ],
+        [
+          11,
+          131
+        ],
+        [
+          11,
+          228
+        ]
+      ],
+      "passed": false
+    },
+    {
+      "case": "plane",
+      "frame": 3,
+      "mask_equal": true,
+      "fit_samples": 9282,
+      "ROI_samples": 5,
+      "plane_normal_max_m": 2.811760804632968e-05,
+      "ROI_max_m": 4.9541714944867365e-06,
+      "range_error_increase_max_m": 0.00015423940745762366,
+      "regression_keys": [
+        [
+          8,
+          80
+        ],
+        [
+          11,
+          131
+        ],
+        [
+          11,
+          228
+        ]
+      ],
+      "passed": false
+    },
+    {
+      "case": "old_plane",
+      "frame": 1,
+      "mask_equal": true,
+      "fit_samples": 6916,
+      "ROI_samples": 9,
+      "plane_normal_max_m": 2.343988741959624e-05,
+      "ROI_max_m": 1.375731604968955e-06,
+      "range_error_increase_max_m": 1.8014188184700686e-05,
+      "regression_keys": [],
+      "passed": false
+    },
+    {
+      "case": "old_plane",
+      "frame": 2,
+      "mask_equal": true,
+      "fit_samples": 6916,
+      "ROI_samples": 9,
+      "plane_normal_max_m": 2.343988741959624e-05,
+      "ROI_max_m": 1.375731604968955e-06,
+      "range_error_increase_max_m": 1.8014188184700686e-05,
+      "regression_keys": [],
+      "passed": false
+    },
+    {
+      "case": "old_plane",
+      "frame": 3,
+      "mask_equal": true,
+      "fit_samples": 6916,
+      "ROI_samples": 9,
+      "plane_normal_max_m": 2.343988741959624e-05,
+      "ROI_max_m": 1.375731604968955e-06,
+      "range_error_increase_max_m": 1.8014188184700686e-05,
+      "regression_keys": [],
+      "passed": false
+    }
+  ],
+  "scored_units": 0,
+  "product": "not_evaluated",
+  "scope": "two planes; real obstacles and other shapes still required"
+}

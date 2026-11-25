@@ -1,0 +1,87 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "case": "plane",
+      "frame": 1,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "plane",
+      "frame": 2,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "plane",
+      "frame": 3,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "aligned_raised",
+      "frame": 1,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "aligned_raised",
+      "frame": 2,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "aligned_raised",
+      "frame": 3,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 9293,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "one_row",
+      "frame": 1,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 148,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "one_row",
+      "frame": 2,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 148,
+      "intensity_preserved": true,
+      "passed": true
+    },
+    {
+      "case": "one_row",
+      "frame": 3,
+      "mask_equal": true,
+      "xyz_exact": true,
+      "finite": 148,
+      "intensity_preserved": true,
+      "passed": true
+    }
+  ],
+  "scored_units": 0
+}
