@@ -25,3 +25,5 @@ Native evidence/clock/concurrency3/3 pass. Evidence controls include0.001/0.019m
 - `docs/agents/eng/2026-11-25_2100_capacity-monitor.md`
 
 Source certification/timing31pass, including official CLI response/caller-stop/ambiguous controls for both IK and certification. First source invocation referenced a nonexistent test filename and executed0tests; log retained. New actualO provenance control prepared for installed build.
+
+Pre-freeze contract alignment: existing qualification_campaign owns180s cleanup, not90s (90s remains rehearsal cleanup). Newdiagnostic ROLE_DECISION states1200+180; no timeout implementation edit. Clean16packagebuild158s,installed424tests/146modules pass; native installed qualification active.
