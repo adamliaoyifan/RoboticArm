@@ -4,7 +4,7 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: done
 
 ## Summary
 
@@ -15,11 +15,12 @@ payload targets intersect only unknown cells; it does not establish a carry rout
 
 ## Verification
 
-Source controls and existing startup regression:227 passed before the final
-audit-compatibility additions. First collection failed due to ROS pytest plugin
-autoload importing unrelated fixtures; retained, then scoped collection used
-explicit test paths and disabled plugin autoload. Build/install and final focused
-controls are pending; no live/product result is claimed.
+Product commit `27f53afd8b0d52cb816ca23f9f8a2b38dc7e1dc4`, clean isolated
+worktree production build: 15 packages, exit 0, no concurrent source changes.
+Installed checks 300/300; final installed focused tests 351 passed, zero
+failure/error/skip; driver/runner CLI controls passed. Earlier source collection
+and evaluator attempts are retained in the evidence report. No live run, native
+carry witness, product or capacity success is claimed.
 
 ## Pointers
 
@@ -27,3 +28,5 @@ controls are pending; no live/product result is claimed.
 - `docs/status/evidence/uld_entry_survey/20261125/provenance/REPORT.md`
 - `docs/architecture/observation_priors.md`
 - `src/luggage_gazebo/luggage_gazebo/entry_survey.py`
+
+- `docs/status/evidence/uld_entry_survey/20261125/REPORT.md`

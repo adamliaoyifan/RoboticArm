@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/provenance/join_provenance.py", line 269, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/uld_entry_survey/20261125/provenance/join_provenance.py", line 183, in main
+    assert sha(serialize_message(attached[0]))==binding['attached_sha256']
+AssertionError

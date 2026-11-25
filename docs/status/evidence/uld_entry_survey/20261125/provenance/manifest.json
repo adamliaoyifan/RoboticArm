@@ -1,0 +1,120 @@
+{
+  "schema": "archived-payload-provenance-v1",
+  "product_revision": "9281eb37c0e8f174335b98dd421f5f85bd30dbeb",
+  "isolated_product_tracked_dirty_count_at_packaging": 0,
+  "native_calls": 0,
+  "rpc_calls": 0,
+  "elapsed_decode_commands_s": 8.604305941611528,
+  "capture_complete": true,
+  "replay_possible": true,
+  "replay_scope": "offline provenance analysis only; no runtime replay authorization",
+  "missing_provenance_inputs": [],
+  "outputs": {
+    "REPORT.md": {
+      "bytes": 5324,
+      "sha256": "18976831ae0d7817d1340bcf1712cc36f09ea56a67579855a5b3e251d02f184e"
+    },
+    "analysis01.log": {
+      "bytes": 422,
+      "sha256": "f280f1f4c799239b713a942a03a8454edcc4b11d54891e7b090a362f14fee3e6"
+    },
+    "analysis02.log": {
+      "bytes": 4668,
+      "sha256": "bd60b07e1f9ae53af7bcbc0c619af6123360a129cc5c969975d87f357f3fcd0a"
+    },
+    "analysis03.log": {
+      "bytes": 1726,
+      "sha256": "880fcd50af62840fa1e88a3bc5fb855462ab7457a16c70eb94e9bc57a6b4d327"
+    },
+    "attached0.cdr": {
+      "bytes": 372,
+      "sha256": "a42c4b6670a25a21894a518c981e997ed59d6902932a272a20edf883d3d78c4c"
+    },
+    "attached1.cdr": {
+      "bytes": 372,
+      "sha256": "a42c4b6670a25a21894a518c981e997ed59d6902932a272a20edf883d3d78c4c"
+    },
+    "attached2.cdr": {
+      "bytes": 372,
+      "sha256": "a42c4b6670a25a21894a518c981e997ed59d6902932a272a20edf883d3d78c4c"
+    },
+    "attached3.cdr": {
+      "bytes": 372,
+      "sha256": "a42c4b6670a25a21894a518c981e997ed59d6902932a272a20edf883d3d78c4c"
+    },
+    "attached4.cdr": {
+      "bytes": 372,
+      "sha256": "a42c4b6670a25a21894a518c981e997ed59d6902932a272a20edf883d3d78c4c"
+    },
+    "check_submessage_serialization.py": {
+      "bytes": 1819,
+      "sha256": "42ec87c215b7d871e0d920360ee4fb233c60ce3e3fbcdf3bbb93d8cc8a815f34"
+    },
+    "command01.json": {
+      "bytes": 589,
+      "sha256": "6c927eb3310104d772bbf9c61de82ba3ad3b328cb60f1671f1df358e0107e3e4"
+    },
+    "command02.json": {
+      "bytes": 574,
+      "sha256": "de7e56991aac85e49666d41afbf25ab92727a900c610afadba448331aa6416a6"
+    },
+    "command03.json": {
+      "bytes": 589,
+      "sha256": "ce22493fa6606ba525cebfe50d59b37daee34764654bab41b14894340017d1d0"
+    },
+    "input_receipts.json": {
+      "bytes": 57035,
+      "sha256": "b9267cfbd302e5140fb3f4809b41e6b4a88cd14bcbec819dfeb5a890de326cab"
+    },
+    "join_provenance.py": {
+      "bytes": 17056,
+      "sha256": "74a1399da8dcae19487fa7037f7e581b43199bb35e58aee7a6c0cfa96ccc09bd"
+    },
+    "join_provenance_attempt01.py": {
+      "bytes": 15019,
+      "sha256": "c601f8c33975104bf168b9e8b5d3ecf732c01a7fc216fa5d65cf725a8d60fecd"
+    },
+    "map_cells.npz": {
+      "bytes": 18498,
+      "sha256": "d58a840f059fa3893f20fdd8e37b1dbffe3da22362e9584a32b345e5844a15b3"
+    },
+    "overlapping_cell_indices.npz": {
+      "bytes": 81290,
+      "sha256": "8923b5a613294771e3aa503277f3861eff0788a4447697e1707cf6c108000c74"
+    },
+    "results.json": {
+      "bytes": 171044,
+      "sha256": "d3ac3aecfbf35e5f7044ee3de84eda6f3fd1717db158812ab4edce67e4d889ba"
+    },
+    "role_note.md": {
+      "bytes": 885,
+      "sha256": "bbbdacd971bcef57daee48769141bdf2d743d44023ba150e6d57204768fe57f3"
+    },
+    "serialization_diagnostic.json": {
+      "bytes": 4667,
+      "sha256": "f560babf9d984e8c89ef41c0d34f5f9260537de1dda4c6439fb05f7059f7d7cf"
+    },
+    "world0.cdr": {
+      "bytes": 1719608,
+      "sha256": "0982589a51e7b20ab2b9ee8dd8c051d542ab4fa921956a0c13797efee8f83d20"
+    },
+    "world1.cdr": {
+      "bytes": 1719608,
+      "sha256": "7893392795ddde3221e1e8aa3b8f828885b5c2a476f12b89cde100be3456795b"
+    },
+    "world2.cdr": {
+      "bytes": 1719608,
+      "sha256": "a6999ab26867f23eabb14424911b606de40f21a27a6a61b290759da704b8a12b"
+    },
+    "world3.cdr": {
+      "bytes": 1719608,
+      "sha256": "a6999ab26867f23eabb14424911b606de40f21a27a6a61b290759da704b8a12b"
+    },
+    "world4.cdr": {
+      "bytes": 1719608,
+      "sha256": "a6999ab26867f23eabb14424911b606de40f21a27a6a61b290759da704b8a12b"
+    }
+  },
+  "total_output_bytes": 8981105,
+  "packaged_unix_s": 1795582238.8836105
+}

@@ -1,0 +1,70 @@
+{
+  "scope": "Exact archived native cell provenance under archived collision inflation; not physical occupancy, IK, arm, route, or exploration-success proof",
+  "product_revision": "9281eb37c0e8f174335b98dd421f5f85bd30dbeb",
+  "native_calls": 0,
+  "rpc_calls": 0,
+  "planes": 192,
+  "overlapping_planes": 112,
+  "per_category_planes": {
+    "unknown": 112
+  },
+  "per_category_cell_plane_pairs": {
+    "unknown": 27044
+  },
+  "unique_overlapping_cells_by_category": {
+    "unknown": 1327
+  },
+  "unknown_only_planes": 112,
+  "mixed_unknown_sensor_planes": 0,
+  "original_map_state_source_counts": {
+    "(1, 1)": 478076,
+    "(0, 0)": 51882,
+    "(2, 1)": 3742,
+    "(3, 0)": 15750
+  },
+  "grid": {
+    "dimensions_xyz": [
+      75,
+      99,
+      74
+    ],
+    "origin_container": [
+      -0.745,
+      -0.985,
+      0.53
+    ],
+    "resolution_m": 0.02,
+    "cell_index": "x + nx*(y + ny*z)",
+    "height_datum": "container absolute"
+  },
+  "collision_margin_xyz": [
+    0.02,
+    0.02,
+    0.0
+  ],
+  "world_from_container": {
+    "translation": [
+      -1.5,
+      0.6,
+      0.0
+    ],
+    "rpy": [
+      0.0,
+      0.0,
+      3.1416
+    ]
+  },
+  "source_join": "Same capture lease identity/generation on all pages; regenerated ordered boxes equal every scene voxel ID/pose/size within 1e-12; per-plane scene SHA matches independent bindings, own attached geometry reproduces overlap input within 1e-12",
+  "serialization_diagnostic": {
+    "attached": {
+      "distinct_serialized_hashes": 1,
+      "distinct_canonical_field_hashes": 1
+    },
+    "world": {
+      "distinct_serialized_hashes": 3,
+      "distinct_canonical_field_hashes": 1
+    }
+  },
+  "synthetic_comparisons": 252,
+  "elapsed_s": 6.2467024847865105
+}

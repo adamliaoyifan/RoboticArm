@@ -1,0 +1,2783 @@
+{
+  "scope": "Exact archived native cell provenance under archived collision inflation; not physical occupancy, IK, arm, route, or exploration-success proof",
+  "product_revision": "9281eb37c0e8f174335b98dd421f5f85bd30dbeb",
+  "native_calls": 0,
+  "rpc_calls": 0,
+  "planes": 192,
+  "overlapping_planes": 112,
+  "per_category_planes": {
+    "unknown": 112
+  },
+  "per_category_cell_plane_pairs": {
+    "unknown": 27044
+  },
+  "unique_overlapping_cells_by_category": {
+    "unknown": 1327
+  },
+  "unknown_only_planes": 112,
+  "mixed_unknown_sensor_planes": 0,
+  "original_map_state_source_counts": {
+    "(1, 1)": 478076,
+    "(0, 0)": 51882,
+    "(2, 1)": 3742,
+    "(3, 0)": 15750
+  },
+  "grid": {
+    "dimensions_xyz": [
+      75,
+      99,
+      74
+    ],
+    "origin_container": [
+      -0.745,
+      -0.985,
+      0.53
+    ],
+    "resolution_m": 0.02,
+    "cell_index": "x + nx*(y + ny*z)",
+    "height_datum": "container absolute"
+  },
+  "collision_margin_xyz": [
+    0.02,
+    0.02,
+    0.0
+  ],
+  "world_from_container": {
+    "translation": [
+      -1.5,
+      0.6,
+      0.0
+    ],
+    "rpy": [
+      0.0,
+      0.0,
+      3.1416
+    ]
+  },
+  "source_join": "Same capture lease identity/generation on all pages; regenerated ordered boxes equal every scene voxel ID/pose/size within 1e-12; per-plane scene SHA matches independent bindings, own attached geometry reproduces overlap input within 1e-12",
+  "serialization_diagnostic": {
+    "attached": {
+      "distinct_serialized_hashes": 1,
+      "distinct_canonical_field_hashes": 1
+    },
+    "world": {
+      "distinct_serialized_hashes": 3,
+      "distinct_canonical_field_hashes": 1
+    }
+  },
+  "synthetic_comparisons": 252,
+  "pages": [
+    {
+      "file": "00012.cdr.gz",
+      "cursor": 0,
+      "next_cursor": 65536,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00014.cdr.gz",
+      "cursor": 65536,
+      "next_cursor": 131072,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00016.cdr.gz",
+      "cursor": 131072,
+      "next_cursor": 196608,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00018.cdr.gz",
+      "cursor": 196608,
+      "next_cursor": 262144,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00020.cdr.gz",
+      "cursor": 262144,
+      "next_cursor": 327680,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00022.cdr.gz",
+      "cursor": 327680,
+      "next_cursor": 393216,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00024.cdr.gz",
+      "cursor": 393216,
+      "next_cursor": 458752,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00026.cdr.gz",
+      "cursor": 458752,
+      "next_cursor": 524288,
+      "done": false,
+      "status": "OK"
+    },
+    {
+      "file": "00028.cdr.gz",
+      "cursor": 524288,
+      "next_cursor": 549450,
+      "done": true,
+      "status": "OK"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "review_attached_serialized_sha256": "2c183429375c713f2a6a58f10dfb2f15a0aae157d3eadb3212f6cff58a64884b",
+      "review_world_serialized_sha256": "8daeaf6e3d84c94ba0aa2723b5a1f049355576fe6d39e12ba3be6ca36f6b0af9",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "world_sha256": "8fc8e6bb28b4a0ede36356c2d4a28e2acfd40f841bfc394ff3a6f77fd80908f2",
+      "child_hash_encoding": "canonical ROS field JSON, sorted keys; full scene CDR is original SHA-verified source",
+      "snapshot_ids": [
+        "91299f75b5d9959b0fa20a725d86f660c467331767c03aca9a10e5d8cbb2428b"
+      ],
+      "matched_run_boxes": 4089,
+      "maximum_geometry_error": 4.440892098500626e-16,
+      "map_identity": {
+        "epoch": 1,
+        "map_revision": 39,
+        "observed_revision": 669,
+        "last_integrated_stamp_ns": 43428000000,
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "initialization_id": "",
+        "declared_by": "",
+        "initialization_stamp_ns": 0,
+        "verified_empty_sha256": ""
+      },
+      "validity_generation": 2,
+      "state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400"
+    },
+    {
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "review_attached_serialized_sha256": "2c183429375c713f2a6a58f10dfb2f15a0aae157d3eadb3212f6cff58a64884b",
+      "review_world_serialized_sha256": "95404141100de2c82465f5ad9c999f95151ddda43d7114a6dfa93c120330e3bc",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "world_sha256": "8fc8e6bb28b4a0ede36356c2d4a28e2acfd40f841bfc394ff3a6f77fd80908f2",
+      "child_hash_encoding": "canonical ROS field JSON, sorted keys; full scene CDR is original SHA-verified source",
+      "snapshot_ids": [
+        "95ee5d6740db824dcf3389d2b26407ea36ea482c0c6c66f8cf5e20bb03312ac6"
+      ],
+      "matched_run_boxes": 4089,
+      "maximum_geometry_error": 4.440892098500626e-16,
+      "map_identity": {
+        "epoch": 1,
+        "map_revision": 39,
+        "observed_revision": 669,
+        "last_integrated_stamp_ns": 43428000000,
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "initialization_id": "",
+        "declared_by": "",
+        "initialization_stamp_ns": 0,
+        "verified_empty_sha256": ""
+      },
+      "validity_generation": 2,
+      "state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400"
+    },
+    {
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "review_attached_serialized_sha256": "3b3bb485e1f09be9ac3b2d7301b53a31a1fe6f8d5d823af7d514bc2b8ba7a57b",
+      "review_world_serialized_sha256": "643c375a7075eea83fbd8d623982d7ab9901a77a4acee1e7513344d243b06ae0",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "world_sha256": "8fc8e6bb28b4a0ede36356c2d4a28e2acfd40f841bfc394ff3a6f77fd80908f2",
+      "child_hash_encoding": "canonical ROS field JSON, sorted keys; full scene CDR is original SHA-verified source",
+      "snapshot_ids": [
+        "777d0e158128af3929b788772b4e06fc921d86c79700917416b700ac25705655"
+      ],
+      "matched_run_boxes": 4089,
+      "maximum_geometry_error": 4.440892098500626e-16,
+      "map_identity": {
+        "epoch": 1,
+        "map_revision": 39,
+        "observed_revision": 669,
+        "last_integrated_stamp_ns": 43428000000,
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "initialization_id": "",
+        "declared_by": "",
+        "initialization_stamp_ns": 0,
+        "verified_empty_sha256": ""
+      },
+      "validity_generation": 2,
+      "state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400"
+    },
+    {
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "review_attached_serialized_sha256": "3b3bb485e1f09be9ac3b2d7301b53a31a1fe6f8d5d823af7d514bc2b8ba7a57b",
+      "review_world_serialized_sha256": "b464539827626ac010008e227f5b6a94b6e3e2c2ed4b71d805f4a36561247f4f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "world_sha256": "8fc8e6bb28b4a0ede36356c2d4a28e2acfd40f841bfc394ff3a6f77fd80908f2",
+      "child_hash_encoding": "canonical ROS field JSON, sorted keys; full scene CDR is original SHA-verified source",
+      "snapshot_ids": [
+        "5090967b159aef08a595c3b7b5636177b78b67afd2b552c979992a5c180a1c3b"
+      ],
+      "matched_run_boxes": 4089,
+      "maximum_geometry_error": 4.440892098500626e-16,
+      "map_identity": {
+        "epoch": 1,
+        "map_revision": 39,
+        "observed_revision": 669,
+        "last_integrated_stamp_ns": 43428000000,
+        "geometry_hash": "cb41f55f243786d50ab30997291083ab40467507abcf78a00e55da77ffc00856",
+        "config_digest": "42f7ad854005351484321381cbdd2ab43e135611381653d298c82f86e12a8c56",
+        "clock_domain": "ros",
+        "initialization_id": "",
+        "declared_by": "",
+        "initialization_stamp_ns": 0,
+        "verified_empty_sha256": ""
+      },
+      "validity_generation": 2,
+      "state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400"
+    }
+  ],
+  "rows": [
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:0",
+      "request_file": "0008_ik_request.cdr.gz",
+      "request_sha256": "e0a9d8ffeed701b0207949c3fc43ebd399a57315fbc1cc936c4603a09abc184e",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_0"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:1",
+      "request_file": "0012_ik_request.cdr.gz",
+      "request_sha256": "a70eafa77f813fc1541a34474b26798b2bc31ba5a12a6586f78be8b56b51e20f",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 162,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 863
+      },
+      "cell_indices_array": "plane_1"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:2",
+      "request_file": "0016_ik_request.cdr.gz",
+      "request_sha256": "e966a817fb65b971d9ae7ec7a759e228a555bce4ac9c06830de51dc16efc1e53",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_2"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:3",
+      "request_file": "0020_ik_request.cdr.gz",
+      "request_sha256": "7e47a478db9b5e11b7c40a34aa409651329937b948319fc3e82656154776c341",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_3"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:4",
+      "request_file": "0024_ik_request.cdr.gz",
+      "request_sha256": "03352592425471534ce18d2e039b1d2e5d8b4f6fb372288205b02a7f190b36c2",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_4"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:0:5",
+      "request_file": "0028_ik_request.cdr.gz",
+      "request_sha256": "dafc67976c13db6b364a12ba5d08f53e851c79a5bfcc9e58415444270a076674",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_5"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:0",
+      "request_file": "0032_ik_request.cdr.gz",
+      "request_sha256": "c6475e569793dd4a3ac8be4d66a4b08a27438d5abb7107ac64a9da9892b42f23",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_6"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:1",
+      "request_file": "0036_ik_request.cdr.gz",
+      "request_sha256": "96a4144ccafc1f16c57b4ac21e0a6ba9635711e71220acef34f14c00acccf99e",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 616
+      },
+      "cell_indices_array": "plane_7"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:2",
+      "request_file": "0040_ik_request.cdr.gz",
+      "request_sha256": "6d5066a121840c3cf5943f626af86c3494906142e70dd6356d189e43586cefa3",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_8"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:3",
+      "request_file": "0044_ik_request.cdr.gz",
+      "request_sha256": "f79b8897dd75ba795476b655b1fa4bd37705453de2046b67d22c5f708fb6940f",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_9"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:4",
+      "request_file": "0048_ik_request.cdr.gz",
+      "request_sha256": "89847df65dde3a09aaf4d1efebe4ed18675c95df698d2d6645b32c70384649e4",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_10"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:1:5",
+      "request_file": "0052_ik_request.cdr.gz",
+      "request_sha256": "c68ec2c6a297a82bf8491d0b384560d23ff22bc108ae4a6f7c74e6a26a41f4d5",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_11"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:0",
+      "request_file": "0056_ik_request.cdr.gz",
+      "request_sha256": "8ca1456a6ca34524bb7c77c0cfb54a34d100a750f24fb1e26eed9f87362151c1",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_12"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:1",
+      "request_file": "0060_ik_request.cdr.gz",
+      "request_sha256": "9cac2316f68d847a08b10be7bed3ba158fa9499554a4e465ee0e7e5cb3f6ca88",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 283,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 828
+      },
+      "cell_indices_array": "plane_13"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:2",
+      "request_file": "0064_ik_request.cdr.gz",
+      "request_sha256": "d668be558cce39229b9f596e5456e3c783c132be47e5b9f50b01b27653505cda",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_14"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:3",
+      "request_file": "0068_ik_request.cdr.gz",
+      "request_sha256": "cbfd5946c4892003b33621ea079031c2eac5125255b8aad4670e22d831cf4972",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_15"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:4",
+      "request_file": "0072_ik_request.cdr.gz",
+      "request_sha256": "6833cef2150be594f61aa907dc443c807d2132774be73cbd2d05dcab616548c0",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_16"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:2:5",
+      "request_file": "0076_ik_request.cdr.gz",
+      "request_sha256": "d672da5a4e2da861b5a80342c70e268f9a778f9a0c78b18333616d43cef723b3",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_17"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:0",
+      "request_file": "0080_ik_request.cdr.gz",
+      "request_sha256": "20c246a933d7f706d5fe5c28e0d78c30583462d3e946bce85f9593c797c5e479",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_18"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:1",
+      "request_file": "0084_ik_request.cdr.gz",
+      "request_sha256": "5b88528324b69830ec16dbbeb7142f245b83b34f22b4ab5fca22fb8752f0f8c6",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 190,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 796
+      },
+      "cell_indices_array": "plane_19"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:2",
+      "request_file": "0088_ik_request.cdr.gz",
+      "request_sha256": "6afc43b4f599c5ae44bc74cd4604a316493ccea54123b3d0473ef073c28c4e6f",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_20"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:3",
+      "request_file": "0092_ik_request.cdr.gz",
+      "request_sha256": "8815a65071d410cb5d688937600c22b76829a273eb7c6c56c16cee3d2ca68056",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_21"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:4",
+      "request_file": "0096_ik_request.cdr.gz",
+      "request_sha256": "675211afc62cbe53840a67b78aa7cbb736e1ef839391a87ec8b0d2b9ab50b62e",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_22"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-0:carry:aperture:3:5",
+      "request_file": "0100_ik_request.cdr.gz",
+      "request_sha256": "b9f06a275cef6706a52ebf036759d957017b43a2e8dc234bf8a19907a656c609",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_23"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:0",
+      "request_file": "0104_ik_request.cdr.gz",
+      "request_sha256": "8680fa23995f0c225b007410bc872d460e3ee05e9aee2d575d11fb7e28b36863",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_24"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:1",
+      "request_file": "0108_ik_request.cdr.gz",
+      "request_sha256": "942ee792c4ddb2432251ce1b63adb6ec1748791d629e8dab1751cc556bfcf1db",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 162,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 863
+      },
+      "cell_indices_array": "plane_25"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:2",
+      "request_file": "0112_ik_request.cdr.gz",
+      "request_sha256": "68ecf70a519a0461c65f40bcfc3aad9fce65049ec814b6d6acead06e1c32fa70",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_26"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:3",
+      "request_file": "0116_ik_request.cdr.gz",
+      "request_sha256": "90fbe4c069aecaf8330cbb277f0655ed81d6653d8009dce40e1973ec099032b8",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_27"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:4",
+      "request_file": "0120_ik_request.cdr.gz",
+      "request_sha256": "db121bfd4da0b37294b394cf918c8d0d0962f41488e184386ac691b0145a754c",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_28"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:0:5",
+      "request_file": "0124_ik_request.cdr.gz",
+      "request_sha256": "680787df58c2865aa46f867813fb46a52b755371f30314b0d5923fa524ff3be4",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_29"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:0",
+      "request_file": "0128_ik_request.cdr.gz",
+      "request_sha256": "cca07be47b06f806034fd2e7f4b1b76de5943017bf769ad0222b8e2d2c20baae",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_30"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:1",
+      "request_file": "0132_ik_request.cdr.gz",
+      "request_sha256": "5607a987c1514802244d0bf9920a589f38f3d33f1d5ed6fb21cc29f10af5b772",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 616
+      },
+      "cell_indices_array": "plane_31"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:2",
+      "request_file": "0136_ik_request.cdr.gz",
+      "request_sha256": "b1e9cc15755d56930a67975be6fa358aad25122c4b1459529e83326994591c52",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_32"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:3",
+      "request_file": "0140_ik_request.cdr.gz",
+      "request_sha256": "cb75f016788e90c72f7eab6a27e62c3f81527eaab0a6009fb18765ff2b57ba2d",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_33"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:4",
+      "request_file": "0144_ik_request.cdr.gz",
+      "request_sha256": "43f2898555897ce4424342664253f8968caeb4367e0dfbc1d7f7b64e06c31402",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_34"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:1:5",
+      "request_file": "0148_ik_request.cdr.gz",
+      "request_sha256": "961a0a72d31e033da8f0e8384593e0e4f4fd3d44927f573511d068b590843c27",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_35"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:0",
+      "request_file": "0152_ik_request.cdr.gz",
+      "request_sha256": "314589ed5a5a90ce50424461644faf91f43201cd77a4ec176b16c7b0e7fd9c3d",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_36"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:1",
+      "request_file": "0156_ik_request.cdr.gz",
+      "request_sha256": "1f2765752ecf8fb1ec97d77a424eda5d0e271e50ab4cb364896268b8febb4e5c",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 283,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 828
+      },
+      "cell_indices_array": "plane_37"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:2",
+      "request_file": "0160_ik_request.cdr.gz",
+      "request_sha256": "9b0aaf42108575e90744195c988419b8b411e188448fc0db3f9609e3c0d62f4f",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_38"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:3",
+      "request_file": "0164_ik_request.cdr.gz",
+      "request_sha256": "424399c83a21ca2ea33e633730bdfbfb0366e2cc622f0f313694f953b1e0c756",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_39"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:4",
+      "request_file": "0168_ik_request.cdr.gz",
+      "request_sha256": "4b5f55ec58d6a68606c1c1c47df3a0f593789b114deff7041bd438e9a3be1fed",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_40"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:2:5",
+      "request_file": "0172_ik_request.cdr.gz",
+      "request_sha256": "69f09e53c3fa03359ef112275388e35bbcc536ead2b29d13cdf00136559e01ce",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_41"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:0",
+      "request_file": "0176_ik_request.cdr.gz",
+      "request_sha256": "accebf8732ba279e0666cbbb16bf0f664ee8f86946490dea6541627e915a8ad1",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_42"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:1",
+      "request_file": "0180_ik_request.cdr.gz",
+      "request_sha256": "eace3639eb39766bd0be0e6f5dfd71d5b1c8889ea8d640c5b943e4b471560b44",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 190,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 796
+      },
+      "cell_indices_array": "plane_43"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:2",
+      "request_file": "0184_ik_request.cdr.gz",
+      "request_sha256": "b50038e05acd8c6d95aa6914cc0cea2f38ad01f045bde2f064fa655bba83930a",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_44"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:3",
+      "request_file": "0188_ik_request.cdr.gz",
+      "request_sha256": "a793a648f513b3afbb931bdbec2e70ad4a78c85a139265f551c3bfe0c52537d1",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_45"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:4",
+      "request_file": "0192_ik_request.cdr.gz",
+      "request_sha256": "fce8ae8738dc77ba4b623ab6b5ddcf0da2515a9d6b63426a608e74a7b2c7280c",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_46"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-0:0:05d2a796d3fec809:pick:generic-0:place:generic-1:turns:1,0,0,1,0,1:carry:aperture:3:5",
+      "request_file": "0196_ik_request.cdr.gz",
+      "request_sha256": "87800664121d9d72ea125db96ba5ec50becc251b593f34df4c5e278647d48387",
+      "scene_sha256": "f66c809283de29ad7529402ce253300ec3728eab2eff02d85254b219c3bff93d",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_47"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:0",
+      "request_file": "0200_ik_request.cdr.gz",
+      "request_sha256": "bd2b05c4738e5665c2a498ca38624238f2b11eb22fa24cf2302cd12ad7c64b6c",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_48"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:1",
+      "request_file": "0204_ik_request.cdr.gz",
+      "request_sha256": "18dcf15ed7767e04255c7b7525b414b10aa041f72c475b483f7a89688deab510",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 851
+      },
+      "cell_indices_array": "plane_49"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:2",
+      "request_file": "0208_ik_request.cdr.gz",
+      "request_sha256": "fab0d8a7e70ab1af52eecab42eb026a96c420bb1e7270585899d1921869a10d7",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_50"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:3",
+      "request_file": "0212_ik_request.cdr.gz",
+      "request_sha256": "c1408075283b22a8f23839cb072442992b960a61c4408aed9730dc4f5b415c6b",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_51"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:4",
+      "request_file": "0216_ik_request.cdr.gz",
+      "request_sha256": "3ac03ace3c1bb5775d43d1972734989916f903848779d35e128a45f10871b30a",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_52"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:0:5",
+      "request_file": "0220_ik_request.cdr.gz",
+      "request_sha256": "60e42d73ca3fd0d6f1462fd07a7ab8c0e21a341d7f8beb8568a6f5242505b039",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_53"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:0",
+      "request_file": "0224_ik_request.cdr.gz",
+      "request_sha256": "bff2ce836d76f8cfe60fc73729459befb26219333ca8e68f0385ffecab1d3570",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_54"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:1",
+      "request_file": "0228_ik_request.cdr.gz",
+      "request_sha256": "a35dce6c6d4fe6b78e53baa53e8dc7a7a0465f686acb442847a9c317d8ba2e17",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 139,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 958
+      },
+      "cell_indices_array": "plane_55"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:2",
+      "request_file": "0232_ik_request.cdr.gz",
+      "request_sha256": "ec6aad9fe22fd502b11832f5830341fc29e3dd70a3473455a282db5dea825745",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_56"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:3",
+      "request_file": "0236_ik_request.cdr.gz",
+      "request_sha256": "a1630fc2fab9224d0d141ed66c8e1e3554001b4a939185f0ae9be05205d7cfbe",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_57"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:4",
+      "request_file": "0240_ik_request.cdr.gz",
+      "request_sha256": "ce1d0c06be027837852c75528e4b5955a2de6f1806e314600f7770b03370907b",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_58"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:1:5",
+      "request_file": "0244_ik_request.cdr.gz",
+      "request_sha256": "fe9e5095f90927fe6403300bad9bdbb80ca5f7fb025be59b6cd033713f0899b0",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_59"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:0",
+      "request_file": "0248_ik_request.cdr.gz",
+      "request_sha256": "dfcdbc2995ded6716f1f1ac76663133333185194bbf5358ddac94eb525777718",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_60"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:1",
+      "request_file": "0252_ik_request.cdr.gz",
+      "request_sha256": "eb1365b830613cc33b783a8cc7a6d3ad1a08904ee8b2f9d1277377102819d04f",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 142,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 779
+      },
+      "cell_indices_array": "plane_61"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:2",
+      "request_file": "0256_ik_request.cdr.gz",
+      "request_sha256": "5a783d47e65317e6e4158e4452e0d3f01a886073567db1bc6037b809142a3282",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_62"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:3",
+      "request_file": "0260_ik_request.cdr.gz",
+      "request_sha256": "77076828d40097c4ffe2a87e5a21d83beec9cd867d65689fbe23528c2e0392c3",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_63"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:4",
+      "request_file": "0264_ik_request.cdr.gz",
+      "request_sha256": "a15516eae48d01db9a3daae73bdd73b72f2fa0d9910b6ece701ac1b92dd6bc9c",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_64"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:2:5",
+      "request_file": "0268_ik_request.cdr.gz",
+      "request_sha256": "ef49c2703d744ff840eca99b7ab239946c9e87d58632444ddfda480a90652e4e",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_65"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:0",
+      "request_file": "0272_ik_request.cdr.gz",
+      "request_sha256": "309a9b15762a674cd5b50f654cce97819c3511404763010c36801e61f8455c62",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_66"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:1",
+      "request_file": "0276_ik_request.cdr.gz",
+      "request_sha256": "4b2d9cdc38b62291b1a0c6f8c99f99a040431452760bb55123d1849391509398",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 205,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 898
+      },
+      "cell_indices_array": "plane_67"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:2",
+      "request_file": "0280_ik_request.cdr.gz",
+      "request_sha256": "4b0286de11acc5997d41a2dc36d46d68325f5b68fd81b9bc1259b00b7d5ca614",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_68"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:3",
+      "request_file": "0284_ik_request.cdr.gz",
+      "request_sha256": "84ee04a702164c3554a3ef9ff44e4c4ee5068279b5b030d55b4b3438d7e75df7",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_69"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:4",
+      "request_file": "0288_ik_request.cdr.gz",
+      "request_sha256": "3f2751670f00884e59127a7ce098ba58f5ac4bccd610f6dc69be9b3e04333ae1",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_70"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-0:carry:aperture:3:5",
+      "request_file": "0292_ik_request.cdr.gz",
+      "request_sha256": "113b12426d537a6f5159fa47633e4201fd953172acb38e0d6f2906d6d743875f",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_71"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:0",
+      "request_file": "0296_ik_request.cdr.gz",
+      "request_sha256": "d22a405fed703f9e73ac8e28b7e846837cc9c1de23f220af5157727f376e06a4",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_72"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:1",
+      "request_file": "0300_ik_request.cdr.gz",
+      "request_sha256": "9ce4f69561444890a38c0cc10ca7561ded369ac755e7bea6d983ea86ec9a8f82",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 851
+      },
+      "cell_indices_array": "plane_73"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:2",
+      "request_file": "0304_ik_request.cdr.gz",
+      "request_sha256": "0121b14900d0aa40a4841e28afaf03e0fa83d2a34b5eb0f6c98ecde320d3deab",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_74"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:3",
+      "request_file": "0308_ik_request.cdr.gz",
+      "request_sha256": "952d560bfab70311c088ebf83cbd68e62bd63bc26a30f531825d1b691a4c37da",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_75"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:4",
+      "request_file": "0312_ik_request.cdr.gz",
+      "request_sha256": "040c076e3077d970bd6520fa9caba735201712e20675b8914caa390f4b673d3d",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_76"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:5",
+      "request_file": "0316_ik_request.cdr.gz",
+      "request_sha256": "7544c1a8b2a71eb12770adcb0bbb5d650384d6fbcacd052a2fb8bed59d0de58a",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_77"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:0",
+      "request_file": "0320_ik_request.cdr.gz",
+      "request_sha256": "0c6df1998eefd668df2c6a8d9e18d9c11e1bb3a0e7def756943cf7837e2cbe9c",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_78"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:1",
+      "request_file": "0324_ik_request.cdr.gz",
+      "request_sha256": "5040e31bec4cc70f8baa67999921d85e2275cc66c822f48bf179aee2603e91a0",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 139,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 958
+      },
+      "cell_indices_array": "plane_79"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:2",
+      "request_file": "0328_ik_request.cdr.gz",
+      "request_sha256": "feeb543467f9ef524bfba1038951720e098fc93f0d978f2ef3847a2628dd184e",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_80"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:3",
+      "request_file": "0332_ik_request.cdr.gz",
+      "request_sha256": "52979f2317a4f60ed93e17377cd18fef0256de394a92bc109ff22a96ee494f14",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_81"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:4",
+      "request_file": "0336_ik_request.cdr.gz",
+      "request_sha256": "9277adc92399a2170fe43fe79826ae31388919eda54191d7f3d55e1be4b76445",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_82"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:5",
+      "request_file": "0340_ik_request.cdr.gz",
+      "request_sha256": "80ce397abed25c7c0481ec1a7a55262abcc1d11bffab7b7905b2d65654950697",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_83"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:0",
+      "request_file": "0344_ik_request.cdr.gz",
+      "request_sha256": "0104b980c9d6947bac60e1bfe99f903247839c013c8d197515312d16a6178e55",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_84"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:1",
+      "request_file": "0348_ik_request.cdr.gz",
+      "request_sha256": "ff29967951b37e09a55ef6cde3750f07c923b8e3025200d1377c18964bd9ace0",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 142,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 779
+      },
+      "cell_indices_array": "plane_85"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:2",
+      "request_file": "0352_ik_request.cdr.gz",
+      "request_sha256": "940a5e0f9355d328e3db5c883c985f1f6498d204c774ade7121f70932d9d8790",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_86"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:3",
+      "request_file": "0356_ik_request.cdr.gz",
+      "request_sha256": "dcc6a903e37b181b9803f21e7c43f06a6938d117bf205633b901d1e02a8bcd6c",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_87"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:4",
+      "request_file": "0360_ik_request.cdr.gz",
+      "request_sha256": "b19b893b5321b7a54c64c68bd4381c3ab74f19be5cc7bb351fe928ee65f7ab93",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_88"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:5",
+      "request_file": "0364_ik_request.cdr.gz",
+      "request_sha256": "56c567dc815dd03abbcbb620471bcb4aa7a9c600a7a74c964c047dbf053dd5fa",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_89"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:0",
+      "request_file": "0368_ik_request.cdr.gz",
+      "request_sha256": "c4b90bbb3a299900e8d80a63e9459158c312621ef7320963971cad704303e9bb",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_90"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:1",
+      "request_file": "0372_ik_request.cdr.gz",
+      "request_sha256": "01a2e833f5ea165275d737d6fb101a4f02c08638d6857ebd01f4b223e1714f5a",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 205,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 898
+      },
+      "cell_indices_array": "plane_91"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:2",
+      "request_file": "0376_ik_request.cdr.gz",
+      "request_sha256": "96d4f761b52268321fc0e74adff9468d1f578a57022f951acd7d0f344efbf3ad",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_92"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:3",
+      "request_file": "0380_ik_request.cdr.gz",
+      "request_sha256": "377affc8aa044bf8971a7e6f6d48c60071d5ac833a0ea1e0b38c88a6676efde7",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_93"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:4",
+      "request_file": "0384_ik_request.cdr.gz",
+      "request_sha256": "bf5b6bda051ad81da49a2abe53cb43e6f657dcfbec3cb3faa360965c70efb46f",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_94"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-0:0:8caf33542d3ba939:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:5",
+      "request_file": "0388_ik_request.cdr.gz",
+      "request_sha256": "1e9f87630cb9546d9d411657d18a7a773cd229a4aef9359e5e863f9f6b615645",
+      "scene_sha256": "6dd6594cf7c7af29c924ee9c749e7e2145c7ed11a4e0f7cfb4af954f8604e5af",
+      "attached_sha256": "1f2ee6caee414518e8f44b7b7403460f60bdd7a019fa1ff146b8f516a96eb950",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_95"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:0",
+      "request_file": "0392_ik_request.cdr.gz",
+      "request_sha256": "a65a2952ade3b23a4901fedb02ed2a9c962fc4da29be4f97593b7122b549e53a",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_96"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:1",
+      "request_file": "0396_ik_request.cdr.gz",
+      "request_sha256": "9a3749e9d4ef8738b813952081b98675ed706fca4d68fac46aa86bb29f7febc5",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 162,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 863
+      },
+      "cell_indices_array": "plane_97"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:2",
+      "request_file": "0400_ik_request.cdr.gz",
+      "request_sha256": "93bc27c2c30aa2e2c1fa20d25b17e74f9967ade5d7413e2344c18a255cb2c633",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_98"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:3",
+      "request_file": "0404_ik_request.cdr.gz",
+      "request_sha256": "752d906703910795aa5d90db9a9b5843efb5491a9e3051a0af096a0563442e81",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_99"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:4",
+      "request_file": "0408_ik_request.cdr.gz",
+      "request_sha256": "d7e6d626bb37a89089a815fe8084de146f3a7877726fd3803f7bdd8278da9c17",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_100"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:0:5",
+      "request_file": "0412_ik_request.cdr.gz",
+      "request_sha256": "1402eb42198451fd695d99527ccb7d4c69d2665ef0caf36b6d4e510942f5fd27",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_101"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:0",
+      "request_file": "0416_ik_request.cdr.gz",
+      "request_sha256": "aacb4c5a256b0fb8ffb215efd1b57a0e3974051d41dcd8ae7b2838a80e27e200",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_102"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:1",
+      "request_file": "0420_ik_request.cdr.gz",
+      "request_sha256": "22912695d5f2647d5686aa652769a7e3e6caea12e0d922d6a7a83a05e3952c8b",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 616
+      },
+      "cell_indices_array": "plane_103"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:2",
+      "request_file": "0424_ik_request.cdr.gz",
+      "request_sha256": "733a03af7a26027f2e08ab9221a47da21a8fa5ac5182523725d287b3aeeb0c55",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_104"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:3",
+      "request_file": "0428_ik_request.cdr.gz",
+      "request_sha256": "7c94f48586eaa872c12de0a75aaa9b9df5cf7d495c3e1ce4d4d126e5a9028b03",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_105"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:4",
+      "request_file": "0432_ik_request.cdr.gz",
+      "request_sha256": "797440f4ac024d04391d21c2cfbf156e07ac981c0560f52b4ddbb53e5a569351",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_106"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:1:5",
+      "request_file": "0436_ik_request.cdr.gz",
+      "request_sha256": "89ba9184e88011d2557530b66567ff783bf11bb811af15d5ff83af2626058dba",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_107"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:0",
+      "request_file": "0440_ik_request.cdr.gz",
+      "request_sha256": "093afe097459040d77f239724c75472d8365d1afc31c533684b8fc5ba8600f30",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_108"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:1",
+      "request_file": "0444_ik_request.cdr.gz",
+      "request_sha256": "1a6b7084939728d88a9c9254787555f27a68f28ddfbf544f04ebe3074ac52727",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 283,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 828
+      },
+      "cell_indices_array": "plane_109"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:2",
+      "request_file": "0448_ik_request.cdr.gz",
+      "request_sha256": "4591db257b814724286aa41b6a4bce7993626be2f260b447d70c4d601e529afe",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_110"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:3",
+      "request_file": "0452_ik_request.cdr.gz",
+      "request_sha256": "1752e728ee3ed44e8b5d3111375c46268242b78adce3c38bbfa5daf637cba397",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_111"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:4",
+      "request_file": "0456_ik_request.cdr.gz",
+      "request_sha256": "34d5a49f97cec33a98f0a371f5faf2a52239ee03221634e92c0585063efd1f04",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_112"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:2:5",
+      "request_file": "0460_ik_request.cdr.gz",
+      "request_sha256": "5af4dafd5d790bb859914fb31644e1555e3921a07a4e78941dfb2926a30e5ad6",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_113"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:0",
+      "request_file": "0464_ik_request.cdr.gz",
+      "request_sha256": "30503720e565f675d899041d1d80b58d2dfb5f6cfec875426e05daa16000d470",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_114"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:1",
+      "request_file": "0468_ik_request.cdr.gz",
+      "request_sha256": "162e907b160000f64ba20c3102589348cf648cf187de8b2bd4887bc0a7930662",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 190,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 796
+      },
+      "cell_indices_array": "plane_115"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:2",
+      "request_file": "0472_ik_request.cdr.gz",
+      "request_sha256": "d43fc62f74db0b1e85667bc5572c7cc0b551b78dd95c6af7fced7279d7b7a3c7",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_116"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:3",
+      "request_file": "0476_ik_request.cdr.gz",
+      "request_sha256": "83c58d0dae50f6f4e995ef7be62383d63ba6bc387b4284c7faf91decaf5b4254",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_117"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:4",
+      "request_file": "0480_ik_request.cdr.gz",
+      "request_sha256": "a189a9d649ef26ab376dc2e95d82d272c638bb0300b16fae7aa0a4a458780d2a",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_118"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-0:carry:aperture:3:5",
+      "request_file": "0484_ik_request.cdr.gz",
+      "request_sha256": "e9d5f02a5a6aef4364bfbaf0e76e4bf2b6e6d51cd0df52bca1a171c8bb674057",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_119"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:0",
+      "request_file": "0488_ik_request.cdr.gz",
+      "request_sha256": "9a3b5ab7a998ad0bc3d59cbdbcb626ab9ec526c1d82f97e79b5f08716b7ed798",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_120"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:1",
+      "request_file": "0492_ik_request.cdr.gz",
+      "request_sha256": "abff01d02f98beabe6249c0d8c57c0b8c866da9201680338deb75e7e06477d87",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 162,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 863
+      },
+      "cell_indices_array": "plane_121"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:2",
+      "request_file": "0496_ik_request.cdr.gz",
+      "request_sha256": "9cf55fac90fc80a423800f6a403e9a5e9a0dde554d5abafd80bc726b0abfcd87",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_122"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:3",
+      "request_file": "0500_ik_request.cdr.gz",
+      "request_sha256": "c0d2f3f2c145dc589dc4b285391d5c3bff186e12f3ef63060ced5ce28f67ab83",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_123"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:4",
+      "request_file": "0504_ik_request.cdr.gz",
+      "request_sha256": "aa3b7a35ae273579743dd9a9930ff20c761c5444fcbfdc7b6e8e6c36c7f76ad0",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_124"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:0:5",
+      "request_file": "0508_ik_request.cdr.gz",
+      "request_sha256": "28c4bbad671d74312cc116b02bef9e51a5496f9013624cbb1f28f2fed65295e2",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_125"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:0",
+      "request_file": "0512_ik_request.cdr.gz",
+      "request_sha256": "6026df03fa5eff0f844f1da4b5340f21a38b7582138cd2539c3408c04685f8d6",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_126"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:1",
+      "request_file": "0516_ik_request.cdr.gz",
+      "request_sha256": "4bdfffb6e08074f8849e00c9933f3e7dc029823f40dd291bfd9a077cb0b22e63",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 616
+      },
+      "cell_indices_array": "plane_127"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:2",
+      "request_file": "0520_ik_request.cdr.gz",
+      "request_sha256": "6fb6de5b79d57ce147be057f18d43a546501b02beeb3a405c6efb92850ace396",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_128"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:3",
+      "request_file": "0524_ik_request.cdr.gz",
+      "request_sha256": "9c0bc7022a6bc738cd79a92b2b23c36f881673b29abc11ce61b2df4d013a5fa8",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_129"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:4",
+      "request_file": "0528_ik_request.cdr.gz",
+      "request_sha256": "686f16196619628fdf386576536a18b9985a5cfc1f7126178f35326a908de0cf",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_130"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:1:5",
+      "request_file": "0532_ik_request.cdr.gz",
+      "request_sha256": "fc8a71b224487b05689b53a689227c717131e4b433ca1d5d6d4c5122bae4c694",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_131"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:0",
+      "request_file": "0536_ik_request.cdr.gz",
+      "request_sha256": "8b14ea3aa34b4a93cb2d6c0434cd5e2ae191359dc57d945b963a469a112f4efd",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_132"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:1",
+      "request_file": "0540_ik_request.cdr.gz",
+      "request_sha256": "b65f1e3360054ec29eb4dea345b4748c196ff1b95fa7964975442117f348bb6a",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 283,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 828
+      },
+      "cell_indices_array": "plane_133"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:2",
+      "request_file": "0544_ik_request.cdr.gz",
+      "request_sha256": "62eb6d7521aab15e7acbaaf29153c4557b088a48a856446939f1dcdafccc6c4f",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_134"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:3",
+      "request_file": "0548_ik_request.cdr.gz",
+      "request_sha256": "96de1c2dde5c9d359480cc70eccf082d197bd9ff4a62b609145e412a2574ce6a",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_135"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:4",
+      "request_file": "0552_ik_request.cdr.gz",
+      "request_sha256": "e274322873fba84305cf53e7f51c3d3e3586e9196a81c1157ac99587bc43dbe8",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_136"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:2:5",
+      "request_file": "0556_ik_request.cdr.gz",
+      "request_sha256": "78b3029ba0d66fa0ca24347944af2d8fc02130d1509f691cd913afb4632ffc6d",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_137"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:0",
+      "request_file": "0560_ik_request.cdr.gz",
+      "request_sha256": "f7c10a452645b5b69c4ebc328282596135d77de7382e5dd1b0836fb72dc04a52",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_138"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:1",
+      "request_file": "0564_ik_request.cdr.gz",
+      "request_sha256": "c969a419dd9de80b25db3d9272ef10fa042f5462e41ac2cc339e6a191d97a84d",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 190,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 796
+      },
+      "cell_indices_array": "plane_139"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:2",
+      "request_file": "0568_ik_request.cdr.gz",
+      "request_sha256": "ccf9db7981c08dc066617ec705516764c2a26aaa6d427e0ae08a3996d5555552",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_140"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:3",
+      "request_file": "0572_ik_request.cdr.gz",
+      "request_sha256": "5bf36c5d5f8981be6b1ff4d653dab74894d06e5702138a23b0ee8a67cd773002",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_141"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:4",
+      "request_file": "0576_ik_request.cdr.gz",
+      "request_sha256": "ddfe32f9babc3099c2d5202f2a584bc893938f223df7e09d4d26b6050c00debc",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_142"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c041_028_f1_h0:c048_045_f0_h0:heading-1:0:79e541df6f552d50:pick:generic-0:place:generic-1:turns:1,0,0,1,0,0:carry:aperture:3:5",
+      "request_file": "0580_ik_request.cdr.gz",
+      "request_sha256": "0bfd9f0a1ab5206cd6de71bf25140c7f7f8639d4ef9236caacc5f8576cc2475c",
+      "scene_sha256": "b3e2ec369eaa498cf308765d3f89b71574ef635bf06c3601f3de2d39df7b3521",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_143"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:0",
+      "request_file": "0584_ik_request.cdr.gz",
+      "request_sha256": "2330e577903bc2eebed76fed1f1197b3f24fbccab7ca4168b2013df2ad64771a",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_144"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:1",
+      "request_file": "0588_ik_request.cdr.gz",
+      "request_sha256": "80c2c43fd869252fcf3d6a9a474c756b6cb100fbcbee5dab71857e0b718f2b6c",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 851
+      },
+      "cell_indices_array": "plane_145"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:2",
+      "request_file": "0592_ik_request.cdr.gz",
+      "request_sha256": "467fdd10ca8408d2c959815fdf6367f0564df2bde89786918bf45131917f2185",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_146"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:3",
+      "request_file": "0596_ik_request.cdr.gz",
+      "request_sha256": "7b7eae84a2e53b723fad4cc0a9dcfa3aac4fe2f6536348abc928ad9a0ad3244d",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_147"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:4",
+      "request_file": "0600_ik_request.cdr.gz",
+      "request_sha256": "315c8da28c129777ef3de0bd86fd24d0248272229cc2097373f902947c2a746a",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_148"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:0:5",
+      "request_file": "0604_ik_request.cdr.gz",
+      "request_sha256": "8a893b909d4a21f3f65790be38bbef562d218954eaa42cbfb54c0b92fcd669d7",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_149"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:0",
+      "request_file": "0608_ik_request.cdr.gz",
+      "request_sha256": "c577802ed1649db05f59fe5b91aeee492ee0291e5b2b3c318c809f87cd60cb44",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_150"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:1",
+      "request_file": "0612_ik_request.cdr.gz",
+      "request_sha256": "ac05dfd49323ad7b2d62413f146df50ace524fabe9dcb05cfa5660d581fbd6c9",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 139,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 958
+      },
+      "cell_indices_array": "plane_151"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:2",
+      "request_file": "0616_ik_request.cdr.gz",
+      "request_sha256": "292b13161b98e7e2d97107727d0b91dea23e3d2058d5a9ad8c2e0b4281c95917",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_152"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:3",
+      "request_file": "0620_ik_request.cdr.gz",
+      "request_sha256": "ddccdc3ad2c03a9723227ac723d057ab9ca395b2936d04d74ce451f1eaaa5617",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_153"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:4",
+      "request_file": "0624_ik_request.cdr.gz",
+      "request_sha256": "f5ac681baf75f0004db1559b3fc6a06f8b9f36817fc9bc5497bebb29d7afae73",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_154"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:1:5",
+      "request_file": "0628_ik_request.cdr.gz",
+      "request_sha256": "27c3fe82d1816bc9544698b31d484894ee475920471da3f0b2afcfbe04020861",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_155"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:0",
+      "request_file": "0632_ik_request.cdr.gz",
+      "request_sha256": "1cc532ddd7297e470d2e9bd44083d84b767d55403688ce17a265b91b863f5022",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_156"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:1",
+      "request_file": "0636_ik_request.cdr.gz",
+      "request_sha256": "9dccafcd2a596f6d1f89253e5f0f85be5754f71a73bf2a928a9b8b2aad20a898",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 142,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 779
+      },
+      "cell_indices_array": "plane_157"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:2",
+      "request_file": "0640_ik_request.cdr.gz",
+      "request_sha256": "b95056187895adf5771ee37820568a71f80ebb90c58adcc2939ade4928d6300d",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_158"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:3",
+      "request_file": "0644_ik_request.cdr.gz",
+      "request_sha256": "2cb2c6e15aa0e1171ab3435d6431110a6581e3d702a6a1938f84d49856404c7c",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_159"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:4",
+      "request_file": "0648_ik_request.cdr.gz",
+      "request_sha256": "f59ad706338ecd2bb05b16026f4cd3848acc7414121b2629fbf32e54bef0fba3",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_160"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:2:5",
+      "request_file": "0652_ik_request.cdr.gz",
+      "request_sha256": "76cd51963c8f112a151c0e5bcefdfe545e785fc4b3a48273fa2e2df3a87eeebf",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_161"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:0",
+      "request_file": "0656_ik_request.cdr.gz",
+      "request_sha256": "e968740dce7a6a0e74612c22b42aba097588c33bdd4b153aafaeaf8fed9be1e3",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_162"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:1",
+      "request_file": "0660_ik_request.cdr.gz",
+      "request_sha256": "199771a74b9ea07d7c0885072e66fd1939454ddb2de7cc09c7e0be2d8147f3ef",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 205,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 898
+      },
+      "cell_indices_array": "plane_163"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:2",
+      "request_file": "0664_ik_request.cdr.gz",
+      "request_sha256": "90444f6bb31568daa8fa2527e46b3b1984e2d9ecafe7aaf5896b0fd79cd01aff",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_164"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:3",
+      "request_file": "0668_ik_request.cdr.gz",
+      "request_sha256": "f65b532a8ee66320b9fefea7c4a48942c31d1cd80c8138083252b53962759650",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_165"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:4",
+      "request_file": "0672_ik_request.cdr.gz",
+      "request_sha256": "d5ee23b6647e2d57c1e8d5ccfe981427a581e278df3d0ba3346904af3935901b",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_166"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-0:carry:aperture:3:5",
+      "request_file": "0676_ik_request.cdr.gz",
+      "request_sha256": "a130c124a5cc28fee6f09ab4ad334219d1c542038d5561bb063d1fdd48ee8df7",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_167"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:0",
+      "request_file": "0680_ik_request.cdr.gz",
+      "request_sha256": "c3350b890640ee7bf134299fafbaf5eec400fbaa9985665ae0d54bbba426fa91",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_168"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:1",
+      "request_file": "0684_ik_request.cdr.gz",
+      "request_sha256": "fb4cc819625c0ec01761920ff343a54258534b42e9864418645cee9b216945e6",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 153,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 851
+      },
+      "cell_indices_array": "plane_169"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:2",
+      "request_file": "0688_ik_request.cdr.gz",
+      "request_sha256": "2e7c37bd0d629e1d3420f6f7af1c335dee654bf70d5aad0b4925db503ee472b9",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_170"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:3",
+      "request_file": "0692_ik_request.cdr.gz",
+      "request_sha256": "75e9331767911b25486508191de9153e28832c4a8582a87b25e4bb840b2338d2",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_171"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:4",
+      "request_file": "0696_ik_request.cdr.gz",
+      "request_sha256": "adc83eae08da24901029eb0b38226a1178de59bf02e98ceb32b8ee8dd896e3ac",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 14,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 17
+      },
+      "cell_indices_array": "plane_172"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:0:5",
+      "request_file": "0700_ik_request.cdr.gz",
+      "request_sha256": "d54d4999abfdc48e2f1f48adbcfac6124c4da817a114082d5a46172d8f48d722",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_173"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:0",
+      "request_file": "0704_ik_request.cdr.gz",
+      "request_sha256": "c9879fa29dc1b26c280c33166c82fe25d468e35be45d8622f524da621fafdc9a",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_174"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:1",
+      "request_file": "0708_ik_request.cdr.gz",
+      "request_sha256": "4e560a4bcdd317894c80e193bebe1d072c045f6c603962f73c9716b73e54a7be",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 139,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 958
+      },
+      "cell_indices_array": "plane_175"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:2",
+      "request_file": "0712_ik_request.cdr.gz",
+      "request_sha256": "0a49798b2e963572574ac05922017538c5b9bb87278bc80a60378397652147cd",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_176"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:3",
+      "request_file": "0716_ik_request.cdr.gz",
+      "request_sha256": "ddbbfbfb581fd29c743ddb117a115c2c1ddb9240419729d61560aa8bba5bbaf0",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_177"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:4",
+      "request_file": "0720_ik_request.cdr.gz",
+      "request_sha256": "a9e8db09ced43be107be3678398d60aa6a2c92a9939fa213adb643da69dc8400",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_178"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:1:5",
+      "request_file": "0724_ik_request.cdr.gz",
+      "request_sha256": "d3a27ba74f639f8f3051875ed8e13aca58537d2aa877eec57c39860901fb0fa6",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_179"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:0",
+      "request_file": "0728_ik_request.cdr.gz",
+      "request_sha256": "7457c9fd886a52deddfa94ba7cfbfaac551a80ed263a1ee38bfa629fed5b5286",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_180"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:1",
+      "request_file": "0732_ik_request.cdr.gz",
+      "request_sha256": "012590ca3567731fb13e1d0b4752053dbe5a7da017af1447d769b5bba7f0d7c1",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 142,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 779
+      },
+      "cell_indices_array": "plane_181"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:2",
+      "request_file": "0736_ik_request.cdr.gz",
+      "request_sha256": "e9c38c7686544a787324e9822743c207c9e5e3d23c274922a0a131437fdedd42",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_182"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:3",
+      "request_file": "0740_ik_request.cdr.gz",
+      "request_sha256": "d907d7d7a2a004938274a72eb5e5692c3431c9c94adb9e12106cbddf76ba9bf8",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 2,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 2
+      },
+      "cell_indices_array": "plane_183"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:4",
+      "request_file": "0744_ik_request.cdr.gz",
+      "request_sha256": "07f067e6e3bb58e238e44f0d745dbfac63d6cf6bccc7e1b55664614b5727f147",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 13,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 15
+      },
+      "cell_indices_array": "plane_184"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:2:5",
+      "request_file": "0748_ik_request.cdr.gz",
+      "request_sha256": "d1e5b7c4a01e397a331a3b6e8497bf06cb66a37b3639f80a4e5d4290983f8129",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_185"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:0",
+      "request_file": "0752_ik_request.cdr.gz",
+      "request_sha256": "529e1dcf6f8e6f8cd1ec265c140a4ff19eb07682d9cac65d961ca1c488e21580",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_186"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:1",
+      "request_file": "0756_ik_request.cdr.gz",
+      "request_sha256": "003b0b46784e5df0c02c1b010f8a586039343c4f81eafd6fd7387fc0e89cd077",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 205,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 898
+      },
+      "cell_indices_array": "plane_187"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:2",
+      "request_file": "0760_ik_request.cdr.gz",
+      "request_sha256": "8cf0fe6b849b1fd41b52b178bb4f20199284915ca02346a5fb39f6f79f31cd1e",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 3,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 4
+      },
+      "cell_indices_array": "plane_188"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:3",
+      "request_file": "0764_ik_request.cdr.gz",
+      "request_sha256": "2c321b12b87f00d784a9ab0bf32fd8fd5fbfb4b4e327b5e01d15df8fc7f87b8b",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 1,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 1
+      },
+      "cell_indices_array": "plane_189"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:4",
+      "request_file": "0768_ik_request.cdr.gz",
+      "request_sha256": "b9dc2200bd115743d3f52628c36f92616ad754391ea3fda4b87d7bee4f196c20",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 17,
+      "overlapping_inflated_native_cell_counts": {
+        "unknown": 20
+      },
+      "cell_indices_array": "plane_190"
+    },
+    {
+      "plane_id": "observed-1795513403295384516:c036_036_f0_h0:c036_036_f0_h0:heading-1:0:1d12ee20abae8066:pick:generic-0:place:generic-1:turns:1,0,0,0,0,1:carry:aperture:3:5",
+      "request_file": "0772_ik_request.cdr.gz",
+      "request_sha256": "4fe436957b7293bfe620be049ca62ef8aeeda01e313d6246de31b9927e9b0f83",
+      "scene_sha256": "a8349b622f9c6a14d639097f56029f2ee4a7c7182ebfbc4adfbfbf1e31777e3f",
+      "attached_sha256": "1870c46a9e13a969edc97896fda99e26fa3f6e21361badacff5763bf487f5c33",
+      "map_state_sha256": "ad871f21c08011b1260035fbfece602729d8eec82836a8ab0823f768f5c5cf9a",
+      "map_evidence_sources_sha256": "364c770df40056dcb11f82d8f456391f93b2385fa9474b23086439f9a7f1a400",
+      "run_overlap_count": 0,
+      "overlapping_inflated_native_cell_counts": {},
+      "cell_indices_array": "plane_191"
+    }
+  ],
+  "elapsed_s": 6.2467024847865105
+}

@@ -1,0 +1,35 @@
+{
+  "scope": "Offline synthetic audit CLI controls only; no live/native robot run",
+  "revision": "2c000f6b2c493fe736aabeacdf0c41a1e8f77805",
+  "environment": "/opt/ros/humble/setup.bash + install-production/local_setup.bash; source mapping/description/gazebo/planning/packing imports; PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+  "runs": [
+    {
+      "path": "audit_tests_v2",
+      "passed": 67,
+      "deselected": 44
+    },
+    {
+      "path": "audit_tests_remaining",
+      "passed": 43,
+      "failed": 1,
+      "reason": "Source driver required atlas_activation absent installed planning package"
+    },
+    {
+      "path": "audit_tests_source_env",
+      "passed": 1,
+      "reason": "Previously failed control passed with source planning path"
+    },
+    {
+      "path": "audit_tests_priors",
+      "passed": 37
+    },
+    {
+      "path": "audit_tests_structure",
+      "passed": 2,
+      "deselected": 37
+    }
+  ],
+  "collection_failure": "Initial ROS launch_testing plugin auto-loaded unrelated test_depth_dropout_diagnostic requiring pickup_continuation_fixtures; corrected by disabling plugin auto-load.",
+  "remaining_failures": [],
+  "limitations": "Synthetic CDR/SQLite fixtures establish auditor behavior only; no live visibility or operational reliability claim."
+}
