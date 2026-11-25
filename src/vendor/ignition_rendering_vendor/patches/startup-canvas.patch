@@ -1,13 +1,7 @@
 --- a/ogre/src/OgreGpuRays.cc
 +++ b/ogre/src/OgreGpuRays.cc
-@@ -928,7 +928,9 @@
-   canvasMaterial->SetAmbient(math::Color(0, 1, 0, 1));
-   this->dataPtr->visual->SetMaterial(canvasMaterial);
- 
+@@ -931 +931,3 @@
 -  this->dataPtr->visual->SetVisible(true);
 +  // Internal stitching canvas must not enter the first physical scene pass.
 +  // Render() enables it only for the second pass, then hides it again.
 +  this->dataPtr->visual->SetVisible(false);
- }
- 
- /////////////////////////////////////////////////
