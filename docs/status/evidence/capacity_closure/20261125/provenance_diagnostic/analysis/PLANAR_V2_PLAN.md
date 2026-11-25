@@ -1,0 +1,5 @@
+# Planar inverse-depth candidate (not product)
+
+V1 remains rejected: newROI3um,oldROI488um,global error increase922/913um; no-return/seam pass;newbox interior0samples=not_evaluated. Alloriginal thresholds retained. Quaternion/source-index/setup corrections remain disclosed. No liveproduct or capacity authorization.
+
+V2 uses affine reciprocal camera depth instead of subtracting3D normals,avoiding numerical amplification at grazing incidence. A3x3 inverse-depth planarity check retains nearest sampling across steps/no-return; one-sided stencil handles texture-boundaryrays. Same float rounding allowance,not relaxed. Same4nativeworld inputs,90s capture/40s cleanup each,isolated v2source/build/install; v1 binaries/shaders remainuntouched. Same qualification gates; zero interior sample remainsnot_evaluated,not a pass. No productadoption until finite obstacle/step/no-return controls and all claimed accuracy domains pass. Additional positive fixture only if its geometric ray/sample coverage is prospectively fixed and logged separately; never silently rerunorremap oldverdicts.

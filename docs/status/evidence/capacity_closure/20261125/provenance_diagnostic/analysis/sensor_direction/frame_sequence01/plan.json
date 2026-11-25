@@ -1,0 +1,14 @@
+{
+  "scored_units": 0,
+  "attempts": 4,
+  "frames_per_world": 3,
+  "capture_s": 90,
+  "cleanup_s": 40,
+  "hypothesis": "visible second-pass canvas contaminates first frame only",
+  "controls": [
+    "original renderer at both archived poses",
+    "v2 renderer at both poses"
+  ],
+  "expected": "compare every frame against finite plane, preserve violations and every frame hash",
+  "boundary": "not a corrected product; no changed gates or discarded first frames"
+}

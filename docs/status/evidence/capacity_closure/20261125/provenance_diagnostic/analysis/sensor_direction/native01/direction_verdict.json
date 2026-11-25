@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "name": "rebuilt_original",
+      "h_error_max_rad": 6.346289249670178e-06,
+      "v_error_max_rad": 1.9789069094500178e-07,
+      "samples": 9302,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "stock_max_xyz_difference_m": 0.0,
+      "finite_mask_equal": true,
+      "passed": true
+    },
+    {
+      "name": "indexed_original",
+      "h_error_max_rad": 4.504672324046055e-08,
+      "v_error_max_rad": 5.4658356507530925e-08,
+      "samples": 9302,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "passed": true
+    },
+    {
+      "name": "combined_plane",
+      "h_error_max_rad": 4.809671017014239e-08,
+      "v_error_max_rad": 5.033895700279345e-08,
+      "samples": 9302,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "passed": true
+    },
+    {
+      "name": "combined_raised",
+      "h_error_max_rad": 4.809671017014239e-08,
+      "v_error_max_rad": 5.033895700279345e-08,
+      "samples": 9302,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "passed": true
+    },
+    {
+      "name": "combined_old_plane",
+      "h_error_max_rad": 5.3912328379368546e-08,
+      "v_error_max_rad": 5.126807722799498e-08,
+      "samples": 6933,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "passed": true
+    },
+    {
+      "name": "combined_old_raised",
+      "h_error_max_rad": 5.3912328379368546e-08,
+      "v_error_max_rad": 5.126807722799498e-08,
+      "samples": 6933,
+      "sensor_identity": true,
+      "renderer_identity": true,
+      "passed": true
+    }
+  ]
+}

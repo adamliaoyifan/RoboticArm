@@ -103,6 +103,16 @@ mismatches separately from product failures. The Fortress last-ray controls and
 colcon installation proof are in
 `docs/status/evidence/capacity_closure/20261125/g3_failure_review/`.
 
+For native rendered-sensor controls, retain the first frame and subsequent
+steady frames separately. An internal stitching canvas initially visible to
+the physical scene produced first-frame-only obstacles; hiding it at creation
+restored first/steady equality without changing steady data. Do not discard
+the first frame to qualify the sensor. Bind the analytic oracle to finite
+fixture extents and range limits: an infinite-plane distance outside the SDF
+is not ground truth. Keep those out-of-domain returns in a separate error
+count, rather than silently omitting them. Controls and rejected precision
+candidates: `capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/`.
+
 Check diagnostic budgets at their ownership boundary: request, box and campaign
 are different lifetimes. In particular, a box's recovery allowance cannot be
 sent unchanged as a single Action budget: bind its cap to the same resolved

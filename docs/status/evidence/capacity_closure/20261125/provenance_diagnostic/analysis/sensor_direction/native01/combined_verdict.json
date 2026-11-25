@@ -1,0 +1,91 @@
+{
+  "passed": false,
+  "controls": [
+    {
+      "name": "plane_planar_accuracy",
+      "passed": true,
+      "samples": 5,
+      "max_height_error_m": 3.6285248025125227e-06,
+      "limit_m": 2e-05
+    },
+    {
+      "name": "plane_no_return_mask",
+      "passed": true
+    },
+    {
+      "name": "plane_seam",
+      "passed": true,
+      "max_m": 2.2097891822170368e-05
+    },
+    {
+      "name": "raised_whole_obstacle_measurement",
+      "passed": true,
+      "measurement_only": true,
+      "samples": 5,
+      "max_range_error_m": 0.0026049701289045935
+    },
+    {
+      "name": "raised_obstacle_interior",
+      "passed": false,
+      "samples": 0,
+      "max_range_error_m": null,
+      "limit_m": 0.001,
+      "status": "not_evaluated"
+    },
+    {
+      "name": "raised_no_accuracy_regression",
+      "passed": false,
+      "compared": 9298,
+      "max_error_increase_m": 0.000977867495009832,
+      "limit_m": 2e-05
+    },
+    {
+      "name": "raised_no_return_mask",
+      "passed": true
+    },
+    {
+      "name": "old_plane_planar_accuracy",
+      "passed": false,
+      "samples": 9,
+      "max_height_error_m": 2.5954350594603603e-05,
+      "limit_m": 2e-05
+    },
+    {
+      "name": "old_plane_no_return_mask",
+      "passed": true
+    },
+    {
+      "name": "old_plane_seam",
+      "passed": true,
+      "max_m": 7.494715103284477e-05
+    },
+    {
+      "name": "old_raised_whole_obstacle_measurement",
+      "passed": true,
+      "measurement_only": true,
+      "samples": 22,
+      "max_range_error_m": 5.24884010664195e-05
+    },
+    {
+      "name": "old_raised_obstacle_interior",
+      "passed": true,
+      "samples": 6,
+      "max_range_error_m": 3.6469706655939405e-05,
+      "limit_m": 0.001,
+      "status": "measured"
+    },
+    {
+      "name": "old_raised_no_accuracy_regression",
+      "passed": false,
+      "compared": 6931,
+      "max_error_increase_m": 0.00585609526356734,
+      "limit_m": 2e-05
+    },
+    {
+      "name": "old_raised_no_return_mask",
+      "passed": true
+    }
+  ],
+  "scored_units": 0,
+  "product_adoption": "not_authorized_by_this_result"
+}

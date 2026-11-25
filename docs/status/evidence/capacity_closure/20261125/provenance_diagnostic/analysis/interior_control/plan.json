@@ -1,0 +1,22 @@
+{
+  "schema": "native-ray-interior-control-v1",
+  "scored_units": 0,
+  "attempts_per_artifact": 1,
+  "purpose": "previous fixture has zero central top-face rays; this is new coverage, not a retry or old-verdict replacement",
+  "source_ray_index": 7028,
+  "expected_top_xyz": [
+    0.3619918694490867,
+    -0.545141906523698,
+    0.5590057226850782
+  ],
+  "floor_z": 0.5290057226850782,
+  "expected": {
+    "minimum_samples": 1,
+    "selected_ray_top_error_max_m": 0.001,
+    "range_error_increase_max_m": 2e-05,
+    "no_return_mask_equal": true
+  },
+  "workload": "same static sensor, original baseline and v2 candidate, one world each,90s capture +40s cleanup",
+  "world_sha256": "158d8172cc23848ed5744204e15dbff2f1b6fa203f4b56a88a610bb140784e59",
+  "source_plan_sha256": "3101edd7902328c82045ed7fd99db30cd7efe50d9231d6e2076e3929714c3540"
+}

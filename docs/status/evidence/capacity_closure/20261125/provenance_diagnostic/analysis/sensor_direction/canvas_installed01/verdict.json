@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "case": "plane",
+      "control": "first_vs_second",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 9293
+    },
+    {
+      "case": "plane",
+      "control": "second_vs_third",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 9293
+    },
+    {
+      "case": "plane",
+      "control": "steady_vs_baseline",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 9293
+    },
+    {
+      "case": "plane",
+      "control": "negative_original_first_differs",
+      "passed": true,
+      "observation": {
+        "passed": false,
+        "finite_mask_equal": false,
+        "xyz_difference_max_m": 0.0,
+        "common_samples": 9293
+      }
+    },
+    {
+      "case": "old_plane",
+      "control": "first_vs_second",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 6925
+    },
+    {
+      "case": "old_plane",
+      "control": "second_vs_third",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 6925
+    },
+    {
+      "case": "old_plane",
+      "control": "steady_vs_baseline",
+      "passed": true,
+      "finite_mask_equal": true,
+      "xyz_difference_max_m": 0.0,
+      "common_samples": 6925
+    },
+    {
+      "case": "old_plane",
+      "control": "negative_original_first_differs",
+      "passed": true,
+      "observation": {
+        "passed": false,
+        "finite_mask_equal": false,
+        "xyz_difference_max_m": 3.516594143142799,
+        "common_samples": 6925
+      }
+    }
+  ],
+  "scored_units": 0,
+  "scope": "startup canvas; steady plane accuracy remains unresolved"
+}

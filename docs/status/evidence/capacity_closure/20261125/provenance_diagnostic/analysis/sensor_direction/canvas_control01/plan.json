@@ -1,0 +1,15 @@
+{
+  "scored_units": 0,
+  "hypothesis": "internal canvas is visible in first physical render only",
+  "intervention": "only initial canvas visibility true to false; no sensor/shader changes",
+  "controls": "two archived poses, three frames per pose, original publisher and renderer shaders",
+  "required": [
+    "actual paired library identity",
+    "first equals later frames within 20um",
+    "no first-only false finite points",
+    "later frame equals prior baseline within 20um"
+  ],
+  "capture_s": 90,
+  "cleanup_s": 40,
+  "attempts": 2
+}

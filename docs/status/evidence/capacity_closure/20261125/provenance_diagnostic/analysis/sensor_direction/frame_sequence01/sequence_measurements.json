@@ -1,0 +1,194 @@
+{
+  "analytic_controls_passed": 4,
+  "cases": [
+    {
+      "case": "candidate_old_plane",
+      "frames": [
+        {
+          "frame": "cloud.json",
+          "stamp": {
+            "nsec": 2000000
+          },
+          "finite": 6933,
+          "false_finite_count": 8,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 2.5954350594603603e-05,
+          "ROI_pass": false,
+          "range_max_m": 3.5075500797754238,
+          "max_finite_plane_height_error_m": 1.1699044181328881
+        },
+        {
+          "frame": "cloud02.json",
+          "stamp": {
+            "nsec": 100000000
+          },
+          "finite": 6925,
+          "false_finite_count": 0,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 2.5954350594603603e-05,
+          "ROI_pass": false,
+          "range_max_m": 0.07632578261376999,
+          "max_finite_plane_height_error_m": 0.011747500625571505
+        },
+        {
+          "frame": "cloud03.json",
+          "stamp": {
+            "nsec": 200000000
+          },
+          "finite": 6925,
+          "false_finite_count": 0,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 2.5954350594603603e-05,
+          "ROI_pass": false,
+          "range_max_m": 0.07632578261376999,
+          "max_finite_plane_height_error_m": 0.011747500625571505
+        }
+      ]
+    },
+    {
+      "case": "candidate_plane",
+      "frames": [
+        {
+          "frame": "cloud.json",
+          "stamp": {
+            "nsec": 2000000
+          },
+          "finite": 9302,
+          "false_finite_count": 12,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 3.6285248025125227e-06,
+          "ROI_pass": true,
+          "range_max_m": 0.123694071699326,
+          "max_finite_plane_height_error_m": 0.008432365217129978
+        },
+        {
+          "frame": "cloud02.json",
+          "stamp": {
+            "nsec": 100000000
+          },
+          "finite": 9293,
+          "false_finite_count": 3,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 3.6285248025125227e-06,
+          "ROI_pass": true,
+          "range_max_m": 0.123694071699326,
+          "max_finite_plane_height_error_m": 0.008432365217129978
+        },
+        {
+          "frame": "cloud03.json",
+          "stamp": {
+            "nsec": 200000000
+          },
+          "finite": 9293,
+          "false_finite_count": 3,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 3.6285248025125227e-06,
+          "ROI_pass": true,
+          "range_max_m": 0.123694071699326,
+          "max_finite_plane_height_error_m": 0.008432365217129978
+        }
+      ]
+    },
+    {
+      "case": "original_old_plane",
+      "frames": [
+        {
+          "frame": "cloud.json",
+          "stamp": {
+            "nsec": 2000000
+          },
+          "finite": 6933,
+          "false_finite_count": 8,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 0.0006698532691441494,
+          "ROI_pass": false,
+          "range_max_m": 3.5075499551772573,
+          "max_finite_plane_height_error_m": 1.1699010467662911
+        },
+        {
+          "frame": "cloud02.json",
+          "stamp": {
+            "nsec": 100000000
+          },
+          "finite": 6925,
+          "false_finite_count": 0,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 0.0006698532691441494,
+          "ROI_pass": false,
+          "range_max_m": 0.07746839625764856,
+          "max_finite_plane_height_error_m": 0.01228845143099877
+        },
+        {
+          "frame": "cloud03.json",
+          "stamp": {
+            "nsec": 200000000
+          },
+          "finite": 6925,
+          "false_finite_count": 0,
+          "missed_hit_count": 3,
+          "ROI_samples": 9,
+          "ROI_height_max_m": 0.0006698532691441494,
+          "ROI_pass": false,
+          "range_max_m": 0.07746839625764856,
+          "max_finite_plane_height_error_m": 0.01228845143099877
+        }
+      ]
+    },
+    {
+      "case": "original_plane",
+      "frames": [
+        {
+          "frame": "cloud.json",
+          "stamp": {
+            "nsec": 2000000
+          },
+          "finite": 9302,
+          "false_finite_count": 12,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 0.0015259424471958383,
+          "ROI_pass": false,
+          "range_max_m": 0.16761953461247714,
+          "max_finite_plane_height_error_m": 0.009428953162038511
+        },
+        {
+          "frame": "cloud02.json",
+          "stamp": {
+            "nsec": 100000000
+          },
+          "finite": 9293,
+          "false_finite_count": 3,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 0.0015259424471958383,
+          "ROI_pass": false,
+          "range_max_m": 0.16761953461247714,
+          "max_finite_plane_height_error_m": 0.009428953162038511
+        },
+        {
+          "frame": "cloud03.json",
+          "stamp": {
+            "nsec": 200000000
+          },
+          "finite": 9293,
+          "false_finite_count": 3,
+          "missed_hit_count": 1,
+          "ROI_samples": 5,
+          "ROI_height_max_m": 0.0015259424471958383,
+          "ROI_pass": false,
+          "range_max_m": 0.16761953461247714,
+          "max_finite_plane_height_error_m": 0.009428953162038511
+        }
+      ]
+    }
+  ],
+  "limitation": "finite plane and exact declared angular grid; no product/capacity verdict"
+}

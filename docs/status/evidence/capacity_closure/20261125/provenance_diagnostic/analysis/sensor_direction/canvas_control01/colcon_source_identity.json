@@ -1,0 +1,11 @@
+{
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/package.xml": "d30d76103fafef3f09288b6aa4383c40c246d42e5e6cdfb5f909e812c9b44273",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/LICENSE": "e1925845017bf307c7d465af432e8bb20cbb6ce17b10cd323af59da717753075",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/PROVENANCE.md": "04e7cc6296ad6dccf3694eb7f9526a58071adb61ebbc6bcacf0f704816adab2c",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/ignition-rendering6-6.6.4-core-ogre.tar.gz": "a035e3edd49510ae6c444bfdc3d38d8820fa938c2055ffde788eed0c26acb0d8",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/CMakeLists.txt": "1c0a91409017d47655eb2bcb08237ee5bb3527aa698f2f04443433708921327d",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/upstream_files.json": "fc7f55f6ddfb9dbf8e44a98ba5afd7ce3287e85c71a0a02f89fb5e6b219d6c56",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/env/renderer.dsv.in": "84c06cf5e279739c4e0d8da172da55a222374e9702d4fae3b7fead1385ee7b3a",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/patches/startup-canvas.patch": "69a960c770771bb1f1e71006c6be335db354568402d756fdc6c7e614d5380f3a",
+  "/home/adamliao/work/elfin_humble_ws/src/vendor/ignition_rendering_vendor/patches/last-ray.patch": "4ef62f4517e8e54716f4f3ea6057db472bd4577d5b9547f0c00151b8f52b7c3b"
+}
