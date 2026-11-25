@@ -382,7 +382,7 @@ def test_native_bottom_layer_evidence_matches_committed_receipt(observer_owner):
     import yaml
     fixture = observer_owner
     directory = Path(os.environ['ELFIN_OBSERVER_FLOOR_EVIDENCE'])
-    before = fixture.lease.identity.observed_revision
+    before = fixture.acquire().identity.observed_revision
     fixture.observe(hit_container=(.15, .15, .601))
     rows = list(yaml.safe_load_all((directory/'observations.yaml').read_text()))
     row = rows[-1]
