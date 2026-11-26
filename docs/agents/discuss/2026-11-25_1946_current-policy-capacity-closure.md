@@ -1,6 +1,6 @@
 # 2026-11-25 -- current-policy-capacity-closure
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6
@@ -137,3 +137,13 @@ Codex continues eng/reviews/test under user authorization. Product `eb1ba6e2`, p
 
 ## Reply — 2026-11-26T07:31:11.660998+08:00 — certified main ladder and capacity
 Clean product5219d090 / plan cbf18085 / bundle aa91be00:429 installed tests,303 install checks, native gates and fresh rehearsal pass. Single and original3 now FULL_CYCLE_PASS; post7535 identities unchanged,capture/timing complete,zero residuals. Previous precision2/3FAIL unchanged. Successful live certifications stayed within old slices; reserve-boundary live exercise not_evaluated. Capacity resource projection67.922GiB passes128GiB withfree266.813GiB, same-owner release disclosed. Frozen mixed seed0/1/2 ladder running once viaexec5681, currentseed0box1complete/box2prepare. No external dispatch or new monitor.
+## Result -- eng/codex -- 2026-11-26 08:34 -- codex/gpt-6
+
+- outcome: pass
+- completed_at: 2026-11-26T08:34:53+08:00
+- revision: a26377468a2cd9a6e04b131670cb44dadcaa8bde
+- tests: Product5219d090: installed429/install303/native gates; singlePASS/original3PASS3/3; mixed completed3,1,2; typed-judge30 tests+17CLI; post7605; capture/timing complete; monitoring cadence deviation disclosed
+- summary: Current-policy capacity measurement complete under user-authorized Codex eng/reviews/test. Mixed seeds0/1/2 completed3/1/2 and stopped on next-box SEARCH_INCOMPLETE/NATIVE_CAP; not physical ULD maximum. Zero scored retries; original owner audit failure preserved, new typed judge continuation only unstarted seeds. Historical FAILs retained. Eight manual resource-inspection gaps over60s disclosed, continuous traces complete. Both existing follow-up timers stopped. Future search/trajectory/view-loop optimization is separate work.
+- evidence: docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/REPORT.md
+- evidence: docs/status/evidence/capacity_closure/20261125/CERTRESERVE_FINAL_BINDING.json
+
