@@ -124,6 +124,8 @@ class FrontierRanking:
         self.states = np.asarray(surface['state'])
         self.cache = {}
         self.layers = {}
+        self.boundaries = {}
+        self.rectangles = {}
         occupied = np.argwhere((self.states != 'unknown') & (self.heights > 1e-9))
         self.cargo_bounds = None if not len(occupied) else (
             self.origin+occupied.min(axis=0)*self.resolution,
@@ -153,8 +155,42 @@ class FrontierRanking:
         rectangle, opening_area = remaining_space_quality(free)
         # Replace connected-component size with rectangle/opening preferences;
         # retain fragmentation/contact/expansion and omit the exact-X tie.
-        score = (*key[:3], -rectangle, -opening_area, *key[4:8])
+        gap = self.side_gap(placement)
+        score = (*key[:3], -rectangle, -opening_area, key[4],
+                 gap.distance_m, -gap.overlap_m, key[6], key[7])
         return tuple(value.item() if isinstance(value, np.generic) else value for value in score)
+
+    def side_gap(self, placement):
+        from .compact_layout import MeasuredBoundaries, SideGap
+        pose = placement.container_from_box
+        x, y, z = pose.translation
+        yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
+        w, d, h = self.dimensions
+        half = np.array((abs(math.cos(yaw))*w+abs(math.sin(yaw))*d,
+                         abs(math.sin(yaw))*w+abs(math.cos(yaw))*d))/2
+        low, high = np.array((x, y))-half, np.array((x, y))+half
+        bottom = round(z-h/2-self.hull.floor_z, 9)
+        if bottom not in self.boundaries:
+            self.boundaries[bottom] = MeasuredBoundaries(
+                self.states, self.heights, bottom, self.origin, self.resolution)
+        measured = self.boundaries[bottom].gap(low, high)
+        if measured is not None:
+            return measured
+        # Empty cargo layer: prefer an admitted hull edge; this is only a hint.
+        wall = min(low[0]+self.hull.half_x, self.hull.half_x-high[0],
+                   low[1]+self.hull.half_y, self.hull.half_y-high[1])
+        return SideGap(max(0., float(wall)), 0., 'hull_bound_hint')
+
+    def free_rectangles(self, bottom, stop_requested):
+        from .compact_layout import maximal_free_rectangles
+        layer = round(bottom, 9)
+        if layer not in self.rectangles:
+            free = (self.states != 'unknown') & (self.heights <= bottom+1e-9)
+            rows = tuple(maximal_free_rectangles(free, stop_requested))
+            if stop_requested():
+                return ()  # A truncated scan must never be cached as complete.
+            self.rectangles[layer] = rows
+        return self.rectangles[layer]
 
     def key(self, placement, index):
         pose = placement.container_from_box
@@ -209,7 +245,9 @@ class FrontierRanking:
             self.cache[key] = (-largest, count, -contact)
         boundary_gap = min(low[0]+self.hull.half_x, self.hull.half_x-high[0],
                            low[1]+self.hull.half_y, self.hull.half_y-high[1])
-        return (abs(bottom) > 1e-8, layer, region, *self.cache[key], boundary_gap, expansion, -x, index)
+        gap = self.side_gap(placement)
+        return (abs(bottom) > 1e-8, layer, region, *self.cache[key][:2],
+                gap.distance_m, boundary_gap, expansion, -gap.overlap_m, -x, index)
 
 
 def rank_placements(placements, measured_dimensions, surface, *, ranking=None):
@@ -544,3 +582,50 @@ def pair_boundary_continuations(new_placements, old_placements, geometry, admiss
     groups = pair_boundary_groups(new_placements, old_placements, geometry, admission,
                                  ranking=ranking, stop_requested=stop_requested)
     return tuple(placement for group in groups for placement in group)
+
+
+def compact_placements(placement, geometry, admission, ranking, *, stop_requested):
+    """EMS-edge proposals for one directed support/depth slice; never a gate.
+
+    The 2D rectangle may hide a high obstacle: every yielded pose still passes
+    BoundPlacementAdmission and native full-arm/retreat checks. Existing grid
+    and frontier streams remain independent, including interrupted scans.
+    """
+    pose = placement.container_from_box
+    z = pose.translation[2]
+    q = pose.quaternion_xyzw
+    yaw = 2*math.atan2(q[2], q[3])
+    bounds = eroded_xy_bounds(ranking.surface['geometry_descriptor'], geometry, yaw, z,
+        admission.release_gap_m, nominal_hull_margin_m=ranking.resolution)
+    if bounds is None:
+        return
+    bottom = z-ranking.dimensions[2]/2-ranking.hull.floor_z
+    region = ranking.key(placement, 0)[2]
+    region_low = ranking.hull.half_x-(region+1)*ranking.region_width
+    region_high = ranking.hull.half_x-region*ranking.region_width
+    bound = placement_geometry(geometry)
+    center, axes = bound.at_release((0., 0., z), q, admission.release_gap_m)
+    corners = box_corners(center, bound.conservative_dimensions_wdh, axes)
+    extent_low, extent_high = corners.min(axis=0)[:2], corners.max(axis=0)[:2]
+    proposals = {}
+    for rectangle in ranking.free_rectangles(bottom, stop_requested):
+        if stop_requested():
+            return
+        first, stop = np.array(rectangle[:2]), np.array(rectangle[2:])
+        low = np.maximum(bounds[0], ranking.origin+first*ranking.resolution-extent_low+admission.margin[:2])
+        high = np.minimum(bounds[1], ranking.origin+stop*ranking.resolution-extent_high-admission.margin[:2])
+        low[0], high[0] = max(low[0], region_low), min(high[0], region_high)
+        if np.any(low > high):
+            continue
+        # Four supported edge alignments; no centering-only EMS rule.
+        for x in (low[0], high[0]):
+            for y in (low[1], high[1]):
+                target = Transform((float(x), float(y), z), q)
+                identity = hashlib.sha256(repr((geometry.digest(), target)).encode()).hexdigest()[:20]
+                proposal = PlacementCandidate('compact-'+identity, target)
+                if ranking.key(proposal, 0)[:3] == ranking.key(placement, 0)[:3]:
+                    proposals[target] = proposal
+    # Sorting is local to this slice. Do not use an empty/cancelled source to
+    # infer a full bin; retained coverage and bound frontier are still pending.
+    yield from rank_placements(tuple(proposals.values()), ranking.dimensions,
+                               ranking.surface, ranking=ranking)

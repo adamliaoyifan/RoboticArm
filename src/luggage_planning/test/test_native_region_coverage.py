@@ -56,6 +56,9 @@ def test_rejected_representatives_do_not_hide_later_nominal_region_members(monke
                 raw_generated_count=self.steps, admission_count=self.steps,
                 pending_count=0, buffered_count=0, exhausted=self.exhausted)
     monkeypatch.setattr(core, 'FrontierCursor', Cursor)
+    # This fixture isolates retained-pool recovery while extra proposal sources
+    # refuse. The new EMS source must obey that same fixture premise.
+    monkeypatch.setattr(core, 'compact_placements', lambda *a, **kw: iter(()))
     response = owner.prepare(request, PrepareJointOperationV2.Response(), inputs,
         deadline=40., revalidate=lambda *args:True)
     assert response.reason == 'SEARCH_INCOMPLETE', response.reason

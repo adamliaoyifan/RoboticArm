@@ -68,7 +68,7 @@ class SearchSchedule:
         self.turn = 0
         self.region_count = 0
         self.improvement_deadline = planning_deadline
-        self.improvement_turn = None
+        self.improvement_started_at = None
         self.terminal_reason = 'NOT_STARTED'
         self.regions = set()
         self.native_regions = set()
@@ -107,16 +107,16 @@ class SearchSchedule:
         return True
 
     def begin_improvement(self):
-        if self.improvement_turn is None:
+        if self.improvement_started_at is None:
             now = self.clock()
             self.improvement_deadline = now + max(0., self.deadline - now) / 2
-            self.improvement_turn = self.turn + max(1, self.region_count)
+            self.improvement_started_at = now
             self.trace.append(('improvement_started', now, self.improvement_deadline,
-                               self.improvement_turn))
+                               self.turn))
 
     def improvement_done(self):
-        return self.improvement_turn is not None and (
-            self.clock() >= self.improvement_deadline or self.turn >= self.improvement_turn)
+        return self.improvement_started_at is not None and (
+            self.clock() >= self.improvement_deadline)
 
     def stopped(self):
         return (self.cancelled() or self.clock() >= min(self.active_deadline,

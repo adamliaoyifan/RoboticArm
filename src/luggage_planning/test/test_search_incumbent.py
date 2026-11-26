@@ -26,7 +26,9 @@ def test_replacement_requires_strict_improvement_and_certification(second_score,
         candidate_deadline=lambda value:min(schedule.active_deadline, schedule.improvement_deadline))
     assert result.status == 'PLAN_READY'
     assert result.plan.candidate_id == result.candidate.candidate_id == expected
-    assert all(call[2]['deadline'] <= 14.8 for call in certifier.calls)
+    # Certification may use the existing reserve, never exceed the 15s request.
+    assert certifier.calls[0][2]['deadline'] == 15.
+    assert all(call[2]['deadline'] <= 15. for call in certifier.calls)
 
 
 def test_improvement_expiration_keeps_incumbent_and_closes_producer():

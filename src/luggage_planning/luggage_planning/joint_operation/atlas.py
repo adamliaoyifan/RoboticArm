@@ -67,6 +67,23 @@ class AtlasOperationHints:
         self.max_refinement_s,self.fallback_time_fraction=max_refinement_s,fallback_time_fraction
         self.prefer_branch_quality = prefer_branch_quality
 
+    def rank_bound(self, candidate, snapshot):
+        """Read-only exact bound-tool query before materializing any scene.
+
+        Zero seeds is unknown search quality, never a hard unreachability gate.
+        Runtime/scene identity matches the later native refinement boundary.
+        """
+        if (snapshot.scene_revision, snapshot.model_hash, snapshot.geometry_hash) != (
+                self.scene_revision, self.model_sha256, self.operation_geometry_hash):
+            return (0,), dict(reason='ATLAS_CURRENT_IDENTITY_MISMATCH', branches=0)
+        target = snapshot.world_from_container.inverse().compose(candidate.world_from_release_tool)
+        x_axis = target.compose(Transform((1.,0.,0.), (0.,0.,0.,1.))).translation
+        yaw = math.atan2(x_axis[1]-target.translation[1], x_axis[0]-target.translation[0]) % (2*math.pi)
+        hints = self.reader.query(*target.translation, yaw)
+        count = len(hints.branches)
+        return (-count,), dict(reason=hints.reason, branches=count,
+                               target_xyz=list(target.translation), yaw=yaw)
+
     def augment(self,candidate,*,request_id,deadline,cancelled,clock):
         scene=candidate.scenes.carry
         source=self.reader.source

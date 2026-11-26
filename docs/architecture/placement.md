@@ -678,3 +678,30 @@ never feed perception, placement or map construction. The sequence seed does
 not control OMPL. `BOX_LIMIT_REACHED` means only the experiment cap was reached;
 candidate exhaustion and unclassified failures do not prove geometric capacity.
 Failures retain the original boundary reason and completed count.
+
+
+## Compact placement proposals and selection (2026-11-26)
+
+The complete-operation route combines observed-boundary frontier, support-layer
+maximal empty rectangles and retained interior coverage on every measured box.
+The first retained target remains an opportunity before compact target pairs;
+additional proposals never remove retained poses or enlarge search credits.
+Rectangles and side-gap metrics are pure per-snapshot hints, not another map or
+support authority. Their 2D projection may miss a high obstacle: all targets
+still receive actual bound-envelope/volume/support admission and full native
+motion certification. Unknown is neither free nor a measured cargo boundary.
+
+Within a support layer/depth region, certified solutions compare largest remaining
+free rectangle, opening-connected area, fragmentation, continuous occupied-face
+gap, projected side overlap, wall gap and layout expansion, in that order.
+Only then compare certified trajectory duration and stable identity. Distances
+to grid faces are labelled as such; unequal neighbor heights do not disqualify
+adjacency above the support plane. This is a bounded online heuristic with no
+future sequence access and no assertion of optimal capacity.
+
+Qualified atlas lookup may rank a bounded pair of geometrically admitted tool
+targets before expensive scene materialization; no-seed/mismatched hints never
+reject a placement. Native refinement and full-arm trajectory checks keep their
+existing authority. Incumbent improvement uses the original remaining-time
+fraction and credits; regional round count is diagnostic rather than a second
+stop limit. Every new map requires a new snapshot-local layout context.

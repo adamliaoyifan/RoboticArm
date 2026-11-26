@@ -134,6 +134,25 @@ parsed map revision. Support queries still include each footprint, support
 height and threshold. A support model from another surface is rejected; a map
 change requires the existing fresh admission/recertification path.
 
+Compact placement (2026-11-26) keeps the first retained opportunity in each
+region, then interleaves EMS-edge proposals, retained interior coverage and the
+existing bound frontier. `compact_layout` extracts inclusion-maximal known-free
+rectangles per support layer and measured occupied side boundaries. These are
+snapshot-local 2D hints, not full-height clearance or reachability certificates;
+every proposal uses the actual directed attachment and unchanged admission.
+Unequal-height neighbors count above the support bottom. Gap metrics name their
+source (`observed_occupied_grid_face` or `hull_bound_hint`); they do not claim
+subvoxel physical box-face measurements. Unknown never supplies a neighbor.
+Qualified atlas lookup can order a bounded admitted target pair before scene
+materialization. Missing seeds keep the target eligible for online planning.
+Full refinement, entry/release/retreat checking and certification remain required.
+Certified selection keeps floor/layer/depth region, largest remaining rectangle,
+opening-connected area and fragmentation ahead of side gap/alignment, wall gap
+and layout expansion; certified motion duration and stable identity break ties.
+Improvement retains the first certificate and may continue beyond one regional
+round, within the unchanged improvement deadline and request/native/branch caps.
+A compactness metric is not a certificate of future capacity.
+
 For an offline finite-domain investigation, `scripts/production/audit_placement_admission.py`
 accepts a frozen JSON domain (`schema=measured_admission_domain_v1`,
 `snapshot_sha256`, `binding_records`, `points_xy`) and explicit call/time limits.

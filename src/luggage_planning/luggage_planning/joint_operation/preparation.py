@@ -17,7 +17,7 @@ from luggage_planning.joint_operation.contact_search import ContactSearchCache
 from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
 from luggage_planning.joint_operation.search_accounting import SearchAccounting
 from luggage_planning.joint_operation.placement_frontier import (
-    FrontierCursor, rank_placements, is_floor_placement, FrontierRanking,
+    FrontierCursor, rank_placements, is_floor_placement, FrontierRanking, compact_placements,
     pair_boundary_groups,
 )
 from luggage_planning.joint_operation.contracts import OperationIdentity, MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS
@@ -227,12 +227,23 @@ class JointOperationPreparation:
                             if region(p) == key)
                     coverage_cache[key] = timing.call('placement_coverage',
                         lambda:tuple(progressive_placements(rows)))
-                interior = ((p,) for p in coverage_cache[key])
-                yield from interleave_work((interior, frontier_groups(contact, placement, rank)))
+                def retained():
+                    yield from ((p,) for p in coverage_cache[key])
+                geometry = bind(contact, placement, rank).predicted_attachment
+                def compact_groups():
+                    proposals = iter(compact_placements(placement, geometry,
+                        inputs.placement_admission, frontier_ranking, stop_requested=check_stop))
+                    for first in proposals:
+                        second = next(proposals, None)
+                        yield (first,) if second is None else (first, second)
+                yield from interleave_work((compact_groups(), retained(),
+                                             frontier_groups(contact, placement, rank)))
 
             def admitted_candidates(contact, targets, rank):
                 nonlocal selected
+                admitted = []
                 for target in targets:
+                    register(target)
                     if stopped() or self.clock() >= planning_deadline:return
                     candidate = bind(contact,target,rank)
                     bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
@@ -249,14 +260,26 @@ class JointOperationPreparation:
                         if not verdict['accepted']:
                             yield None
                             continue
-                    # Suspend this exact admitted branch across the layer handoff.
-                    # Advancing to the next target here would lose it: its dedup
-                    # key has already been consumed, but no native work ran.
+                    hint_key = ()
+                    lookup = getattr(self.atlas, 'rank_bound', None)
+                    if lookup is not None:
+                        hint_key, hint = timing.call('atlas_rank_hint', lookup, candidate, snapshot)
+                        trace.append(('atlas_rank_hint', candidate.candidate_id, hint))
+                    admitted.append((hint_key, len(admitted), candidate, target))
+                # Hint ordering is bounded by this target group, never a gate.
+                for _, _, candidate, target in sorted(admitted, key=lambda row: row[:2]):
                     while check_stop():
                         if stopped() or self.clock() >= planning_deadline:return
                         yield None
-                    # Regional cursors retain lightweight geometry only.
+                    if frontier_ranking is not None:
+                        gap = frontier_ranking.side_gap(target)
+                        trace.append(('placement_layout', candidate.candidate_id, dict(
+                            source=('compact' if target.slot_id.startswith('compact-') else
+                                    'frontier' if target.slot_id.startswith('frontier-') else 'retained'),
+                            gap_m=gap.distance_m, overlap_m=gap.overlap_m,
+                            gap_source=gap.source)))
                     yield candidate, target
+
             def candidates_for_placement(placement, groups):
                 nonlocal selected
                 timing.unit = placement.slot_id

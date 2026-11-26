@@ -30,7 +30,7 @@ class SearchAccounting:
         spatial = {tuple(row['position']) for row in self.positions.values()}
         attempted_spatial = {tuple(row['position']) for row in self.positions.values() if row['attempted']}
         return dict(schema='preparation_search_accounting_v1',
-            scope='retained nominal pool plus bound frontier proposals',
+            scope='retained nominal pool plus bound frontier and compact proposals',
             pose_count=len(self.positions), attempted_poses=attempted,
             unattempted_poses=len(self.positions)-attempted,
             position_count=len(spatial), attempted_positions=len(attempted_spatial),

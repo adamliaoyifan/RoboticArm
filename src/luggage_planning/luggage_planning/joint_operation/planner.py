@@ -234,6 +234,10 @@ class JointOperationPlanner:
         def retain(plan, candidate):
             nonlocal incumbent, incumbent_score
             score = timing.call('certified_layout_score', solution_score, candidate) if solution_score is not None else ()
+            if solution_score is not None:
+                # Layout dominates time; compare only already-certified plans.
+                duration_ns = sum(leg.knots[-1].time_from_start_ns for leg in plan.legs)
+                score = (*score, duration_ns, candidate.candidate_id)
             if incumbent is None or score < incumbent_score:
                 incumbent, incumbent_score = (plan, candidate), score
                 trace.append(('incumbent', candidate.candidate_id, score, self.clock()))
