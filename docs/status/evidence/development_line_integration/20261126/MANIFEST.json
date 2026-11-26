@@ -1,0 +1,30 @@
+{
+  "source_revision": "378a5027c76154c6b2d2e4d9f7c817c147d41ce8",
+  "files": {
+    "docs/status/evidence/development_line_integration/20261126/COMMANDS.md": "0f19aa3cf0f7cbe6200236e3f40f484fa8b7e2c654eb556b9d8e1ac49c7a4787",
+    "docs/status/evidence/development_line_integration/20261126/REPORT.md": "94287d3b93cd08a7e50feefecfaccb4038ba98c4b0f066d56b107a1c30d55847",
+    "docs/status/evidence/development_line_integration/20261126/atlas_asset_locations.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "docs/status/evidence/development_line_integration/20261126/atlas_asset_search.errors": "fd32e431db05eb6702095df63de7b4d45e9b8d5a89a8bc8359b2f5d4376d161c",
+    "docs/status/evidence/development_line_integration/20261126/atlas_asset_search.txt": "254593292819f4af57a87d26b0f890b590e7fab6142b31cdf005ff8868ab6b9d",
+    "docs/status/evidence/development_line_integration/20261126/atlas_diagnosis.json": "4c1208712952b8825127d7b685fc0efce112bf710eb3fbe8d030ba21c7d42a61",
+    "docs/status/evidence/development_line_integration/20261126/atlas_restoration.json": "996096d3708557e4cf045401a6fe2a220fc6b051f34f47d521f6ec1b7af26085",
+    "docs/status/evidence/development_line_integration/20261126/before_dirty_hashes.json": "9dab30de0c33dae0715a21708336b50e52f528bad769c4e858f9623f3ed55f24",
+    "docs/status/evidence/development_line_integration/20261126/before_status.txt": "72bfb632bfa82d75960eede1bcc6baab13a012ba99a0c106b97fcb93d0b9df02",
+    "docs/status/evidence/development_line_integration/20261126/dry_run_motion_comparison.json": "29d7fc73e2139c0a8eef815e288ab563592515ec173a520b67e76eecff9a1f21",
+    "docs/status/evidence/development_line_integration/20261126/hardware_after.log": "60a2e6a942f63121e95cf180a022313fce0e403f40b000c1ae1e3a59f65a29ad",
+    "docs/status/evidence/development_line_integration/20261126/hardware_after.xml": "b0fbf7d65101a03aa7429bd7ac4ced12a2c1782a1a66e36450dab16a7b279ced",
+    "docs/status/evidence/development_line_integration/20261126/hardware_driver_before.py": "b315584a9464b022185595ee7ec1d006f3e0ab3cb0359268fd715bd4fc3d4f79",
+    "docs/status/evidence/development_line_integration/20261126/hardware_final.log": "25469f986171840907d57a142375d47f0150db460afc52e46c021f97bed203fb",
+    "docs/status/evidence/development_line_integration/20261126/hardware_final.xml": "587e755dceb58f7e81b54249248c66af2922e9f5b63763c07952e0a2d77abc9c",
+    "docs/status/evidence/development_line_integration/20261126/hardware_red.log": "9c00b9c611cee462d257e6cfef53aece8663575155356245ad4b6d4d54393f09",
+    "docs/status/evidence/development_line_integration/20261126/hardware_red.xml": "b455dd522d0f9f1081abc5ccb34426ea100950cd7393740354c2f8ba4c8af0ae",
+    "docs/status/evidence/development_line_integration/20261126/ignored_path_preflight.json": "51bfde86619b819fcf1b5e41d96e758824a4c21c141bb46b8833eb1c3580d686",
+    "docs/status/evidence/development_line_integration/20261126/integration_verification.json": "63d59313035876dba563f98ed7028495acf45acd091f8a20e2b9fdb231252fbc",
+    "docs/status/evidence/development_line_integration/20261126/primary_upper_plan_before.md": "8f2d623fcd82a38b9e1e895f871f0d52b9f38277fac1b580e37b13d20900b450",
+    "docs/status/evidence/development_line_integration/20261126/reference_scene_parity.json": "e0aeb67241d3b3fcb8edce1c24e8df8cc90bdd1939bf3ea2f5464f4c7cdc92d3",
+    "docs/status/evidence/development_line_integration/20261126/research_attempt01.log": "f20af0df03959c50169543d80b81e72b237ac7e6a9c71a2243b6ac7586af894d",
+    "docs/status/evidence/development_line_integration/20261126/research_attempt02.log": "9a9bc4fb55101f9d3bb4a96e7580299abce04b1e06befeb8f3cdbd5ea00a0757",
+    "docs/status/evidence/development_line_integration/20261126/research_attempt03.log": "5d9ecb2da064e909434c6ae8c0ab5cc8bcdb3a84036ef7278e8484db9bd5a5d7",
+    "docs/status/evidence/development_line_integration/20261126/upper_plan_preservation.json": "e30709f15faa3946dd6846020b4de964adca000f8c05a82e65115c4983672909"
+  }
+}

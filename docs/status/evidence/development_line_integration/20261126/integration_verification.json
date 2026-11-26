@@ -1,0 +1,14 @@
+{
+  "source_head": "378a5027c76154c6b2d2e4d9f7c817c147d41ce8",
+  "master_unchanged": "632a794cb9fefc0d832da5964c5f348f5caeae60",
+  "primary_preexisting_dirty_hashes_matched": 103,
+  "task_owned_exception": "OPEN.md self-owned lifecycle",
+  "other_worktrees_head_and_status_matched": 27,
+  "research_tests": 296,
+  "hardware_tests": 128,
+  "hardware_subtests": 79,
+  "hardware_failures": 0,
+  "research_failures": 0,
+  "new_live_runs": 0,
+  "install_rebuilt": false
+}
