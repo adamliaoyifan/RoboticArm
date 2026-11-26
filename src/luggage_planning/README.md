@@ -146,9 +146,13 @@ subvoxel physical box-face measurements. Unknown never supplies a neighbor.
 Qualified atlas lookup can order a bounded admitted target pair before scene
 materialization. Missing seeds keep the target eligible for online planning.
 Full refinement, entry/release/retreat checking and certification remain required.
-Certified selection keeps floor/layer/depth region, largest remaining rectangle,
-opening-connected area and fragmentation ahead of side gap/alignment, wall gap
-and layout expansion; certified motion duration and stable identity break ties.
+Certified selection first keeps the preferred floor/support layer, then compares
+only the deepest certified region and its adjacent shallower region. The anchor
+never follows a shallower winner toward the door. Within that window, the largest
+rectangle in opening-connected known-free space, connected area and fragmentation
+precede side gap/alignment, wall gap and layout expansion. Actual aperture lateral
+bounds seed connectivity; depth, certified motion duration and stable identity
+break later ties. All these are geometric preferences, not motion permission.
 Improvement retains the first certificate and may continue beyond one regional
 round, within the unchanged improvement deadline and request/native/branch caps.
 A compactness metric is not a certificate of future capacity.
@@ -205,6 +209,9 @@ Local Cartesian contact, lift, release and retreat keep their existing timing.
 The simulation profile exposes per-edge connection time and global/per-candidate
 branch limits. Its diagnostic search uses 5s per edge and 8 total branches,
 at most 2 per coupled candidate, within the existing 300s preparation watchdog.
+An explicit capacity exploration profile raises preparation/execution budgets to
+1200/1200s and position/native/branch quotas to32/64/32, keeping two branches per
+candidate and all local solver/safety limits. Normal defaults remain unchanged.
 These are search budgets, not reachability decisions or a production latency SLA.
 Regional candidate slices end geometric search. A complete route found within
 its slice may use the existing `certification_reserve_s` for time parameterization
@@ -367,3 +374,12 @@ native suffix revalidation changes map evidence while retaining that plan.
 `SelectedPoseAdmission.pose_verdict` is shared by standalone, bound and replay
 consumers: malformed pose input is a refusal; predicate/storage failures remain
 errors. Quaternion tilt and directed-yaw tolerances retain distinct meanings.
+
+
+Post-release observation uses the existing maximum three checked empty-tool
+motions. Top coverage remains the adoption gate; remaining view opportunities
+can target predicted lower side faces without occupied map evidence. Prediction
+only ranks where to look; actual sensors update the map. Incomplete side coverage
+is recorded as best effort and never clears occupied cells or relaxes the next
+placement's complete admission. See `joint_operation/release_side_views.py` and
+`post_place_explore.py` for the focused geometry/coordination boundary.
