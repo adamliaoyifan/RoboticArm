@@ -516,3 +516,12 @@ The driver journals the request as `resource_limit` before spawning new cargo.
 Crossing a hard collector limit still terminates the owned runner; neither stop
 is a packing-capacity result. Ordinary runs retain their existing8/32GiB case
 and128GiB campaign collector limits unless explicitly overridden.
+
+
+Preparation CDR storage follows the configured preparation watchdog: the normal
+300-second profile retains a 256 MiB request allowance; 1200-second exploration
+retains 1 GiB. This is a stored-byte limit, not a guarantee that every workload
+fits. Each request also reserves 16 MiB for terminal response/issuance-failure
+records so search exhaustion remains diagnosable. The separate admission replay
+store retains its content-deduplicated 256 MiB cap. These per-request allowances
+do not replace the case/campaign disk limits or the pre-box resource gate.

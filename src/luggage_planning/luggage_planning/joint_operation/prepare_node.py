@@ -59,6 +59,7 @@ from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
 from luggage_planning.joint_operation.preparation_profile import (
     DEFAULT_MAX_PREPARATION_BUDGET_S, PreparationBudget, StageTimings,
+    PREPARATION_TERMINAL_EVIDENCE_BYTES,
 )
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAULT_PLACE_CLEARANCE_Z
 
@@ -248,7 +249,10 @@ class JointOperationPrepareNode(Node):
         # keeps those exact replay inputs without spending the budget on copies
         # of the same mesh. Budget counts bytes actually retained on disk.
         stored = gzip.compress(raw,compresslevel=1,mtime=0)
-        if self._request_evidence_bytes+len(stored) > 256*1024*1024:
+        limit = self.budget.evidence_byte_limit
+        if boundary in ('prepare_response', 'issuance_failure_response'):
+            limit += PREPARATION_TERMINAL_EVIDENCE_BYTES
+        if self._request_evidence_bytes+len(stored) > limit:
             raise RuntimeError('OPERATION_EVIDENCE_BUDGET_EXHAUSTED')
         self._evidence_seq += 1;self._evidence_bytes += len(stored)
         self._request_evidence_bytes+=len(stored)
@@ -455,7 +459,9 @@ class JointOperationPrepareNode(Node):
         self.pickup_views.contexts.forget(request.request_id)
         budget_value = request.budget_s if math.isfinite(request.budget_s) else str(request.budget_s)
         root_trace = [('preparation_budget',budget_value,self.budget.max_budget_s,
-                       'diagnostic_watchdog_not_latency_target')]
+                       'diagnostic_watchdog_not_latency_target'),
+                      ('preparation_evidence_budget',self.budget.evidence_byte_limit,
+                       PREPARATION_TERMINAL_EVIDENCE_BYTES,'stored_bytes_per_request')]
         timing = StageTimings('root',root_trace,unit=request.request_id)
         def admit_request():
             if (not self.budget.admits(request.budget_s)
@@ -579,6 +585,8 @@ class JointOperationPrepareNode(Node):
                 # strand the ROS request by escaping from the service callback.
                 response.success = False;response.plan = JointOperationPlanV2()
                 response.reason = 'PREPARATION_EVIDENCE_FAILED:'+type(error).__name__
+                if str(error) == 'OPERATION_EVIDENCE_BUDGET_EXHAUSTED':
+                    response.reason += ':'+str(error)
                 response.unresolved_contacts = []
                 self.get_logger().error(response.reason+':'+str(error))
             else:

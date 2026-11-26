@@ -10,6 +10,9 @@ import time
 
 
 DEFAULT_MAX_PREPARATION_BUDGET_S = 300.
+DEFAULT_PREPARATION_EVIDENCE_BYTES = 256 * 1024 * 1024
+# A search must not consume the space needed to record its terminal response.
+PREPARATION_TERMINAL_EVIDENCE_BYTES = 16 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,17 @@ class PreparationBudget:
     def admits(self, requested_s):
         return (not isinstance(requested_s, bool) and math.isfinite(requested_s)
                 and 0 < requested_s <= self.max_budget_s)
+
+    @property
+    def evidence_byte_limit(self):
+        """Stored CDR allowance per request, scaled with the owner watchdog.
+
+        Retain the normal 256 MiB allowance for budgets up to 300 seconds.
+        Extended exploration retains the same bytes-per-second allowance;
+        the campaign's independent disk cap still bounds the whole run.
+        """
+        scale = max(1., self.max_budget_s / DEFAULT_MAX_PREPARATION_BUDGET_S)
+        return math.ceil(DEFAULT_PREPARATION_EVIDENCE_BYTES * scale)
 
 
 def execution_observation_age_limit_ns(max_preparation_budget_s):
