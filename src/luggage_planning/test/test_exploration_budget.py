@@ -15,3 +15,4 @@ def test_default_native_cap_unchanged_and_expanded_limit_reaches_later_candidate
                          deadline=1210.,revalidate=lambda *args:True)
     assert result.reason == 'SEARCH_INCOMPLETE'
     assert 16 < len(local) <= 64
+    assert 8 < len(set(local)) <= 32

@@ -12,6 +12,9 @@ from uld_occ_observer.srv import GetSnapshot,GetValidity,ReleaseSnapshot
 
 def capture_host(module, probe):
     """Bind the capture boundary when the rest of the node is a test port."""
+    probe.resource_records=[]
+    if not hasattr(probe,'record'):
+        probe.record=lambda *args:probe.resource_records.append(args)
     probe.close_captures=lambda:module.OperationSimDriver.close_captures(probe)
     if not hasattr(probe,'trigger_operation_capture'):
         probe.trigger_operation_capture=lambda:probe.failure_capture.trigger()
@@ -79,6 +82,7 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
     from test_operation_initialization import host
     module=driver_module()
     probe,validity,events=host()
+    probe.args.run_dir=str(tmp_path/'runtime')
     probe.args.start=True;probe.args.views='authorized-one,authorized-two'
     poses=tmp_path/'explicit-poses.yaml'
     poses.write_text('poses: {}\n')
@@ -198,7 +202,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
         return SimpleNamespace(result=SimpleNamespace(success=not refused,outcome='CARRY_FAULT' if held_failure else 'STOPPED',
             motion_terminal=True,may_have_payload=held_failure,reason='BOUND_NATIVE_ADMISSION_REQUIRED',
             final_map_source=SimpleNamespace(epoch=2,map_revision=len(actions))))
-    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,prepick_replans=int(replan),capture_operation=capture,failure_hold_s=0.),
+    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,prepick_replans=int(replan),capture_operation=capture,failure_hold_s=0.),
         failure_capture=SimpleNamespace(dropped=0,trigger=lambda:capture_events.append('trigger'),close=lambda:capture_events.append('close')),
         extra_views={},folder=tmp_path,completed_boxes=[],stages=[],sensor_diagnostics={},joint=None,record=lambda *a:None,
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{
@@ -429,9 +433,9 @@ def test_failure_scene_error_preserves_cause_and_still_captures_latest_o():
     assert 'scene_unavailable' in events[0][1].decode()
 
 
-@pytest.mark.parametrize('changed_epoch',[False,True])
+@pytest.mark.parametrize('changed_epoch,resource_stop',[(False,False),(True,False),(False,True)])
 @pytest.mark.parametrize('count',[3,4,64])
-def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch,count):
+def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch,resource_stop,count):
     module=driver_module()
     from test_joint_operation_observer import configuration
     from luggage_msgs.msg import JointOperationPlanV2
@@ -447,9 +451,12 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         index=len(outputs);events.append(('cycle',task_mode))
         result=SimpleNamespace(final_map_source=SimpleNamespace(epoch=3 if changed_epoch and index else 2,map_revision=10+index))
         outputs.append(result)
+        if resource_stop and index==0:
+            (tmp_path/'metrics').mkdir()
+            (tmp_path/'metrics/boundary_stop.json').write_text('{"reason":"CAPACITY_RESOURCE_LIMIT"}')
         return JointOperationPlanV2(plan_digest='plan'+str(index)),result
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
-    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,three_box=count==3,
+    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,three_box=count==3,
         box_count=1 if count==3 else count,failure_hold_s=0.),
         failure_capture=None,extra_views={},folder=tmp_path,completed_boxes=[],stages=[],
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{'geometry_file':str(geometry),'config_file':str(config_file)}},
@@ -459,9 +466,15 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         flush=lambda **kw:events.append(('flush',kw)),capture_failure_state=lambda:[],
         sensor_diagnostics={},domain=None,images={},joint=None)
     probe.map_session=session_fixture(probe)
-    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if changed_epoch else 0)
+    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if changed_epoch or resource_stop else 0)
     assert events.count('initialize')==1
-    if changed_epoch:
+    if resource_stop:
+        assert len(outputs)==len(probe.completed_boxes)==1
+        assert events.count('finalize')==events.count(('return',False))==1
+        assert probe.cycles[0]['status']=='complete'
+        assert events[-1][1]['stop_classification']=='resource_limit'
+        assert len(probe.resource_records)==1
+    elif changed_epoch:
         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
     else:
         assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[('cycle',None)]*count

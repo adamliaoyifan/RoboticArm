@@ -20,7 +20,7 @@ def driver_fixture(tmp_path, *, known=True, only=True):
     snap = snapshot(() if known else (7,))
     snap = replace(snap, volume=replace(snap.volume, origin_container=(-.1,-.1,.53)))
     events=[]
-    host=NS(args=NS(start=True, entry_survey_config=str(config), entry_survey_only=only,
+    host=NS(args=NS(run_dir=str(tmp_path/'runtime'),start=True, entry_survey_config=str(config), entry_survey_only=only,
         map_initialization='observed-only', views=None, view_poses=None), map_backend='observer',
         launch=dict(scene_revision='scene', resolved=dict(observe_pose_name='pickup'),
                     observer_inputs=dict(selected='rgbd',integrated_sensors=['rgbd'])),
