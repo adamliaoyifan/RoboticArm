@@ -1,0 +1,5 @@
+# Archived comparison continuation
+
+After scored main generation terminated, run the five unfinished archived cases in three independent processes. Audit time bound900s/case permits raw-record parity validation; this is not a changed preparation/native/search budget. Candidate baseline windows remain128 per binding, same poses and actual admission, no native calls. Resume seed0_4 from hash-bound partial parity rows; retain and check raw source identity plus expected outcome. Reused rows are explicit. Full preparation A/B stays not_evaluated: no qualified arbitrary-query retained contact-context replay adapter exists; raw sensor reconstruction is not asserted impossible.
+
+Attempt01 lacked a parity-loop deadline and was interrupted. Attempt02 enforced300s and seed0_4 reached it; complete seed0_3 result preserved. No completed case is rerun. Synthetic resume positive, corrupt-hash and corrupt-outcome controls passed in controls04 after a duplicate-key bug was caught in controls03. No product source or frozen contract changed.

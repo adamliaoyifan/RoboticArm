@@ -1,0 +1,354 @@
+{
+  "scope": "Issued nominal footprints, not physical mesh gaps or capacity proof.",
+  "controls": 4,
+  "cases": {
+    "baseline": {
+      "boxes": [
+        {
+          "index": 1,
+          "completed": true,
+          "support_height_floor_relative_m": -3.3306690738754696e-16,
+          "plan_digest": "acc5ff834e44f25d6deeb8b7bbaacf72856ca7e1bc7a32415abb0ded2806b255",
+          "candidate_id": "c044_029_f0_h1:c048_046_f0_h1:heading-0:0:67ca9421d80cebdf",
+          "pose": {
+            "translation": [
+              0.38500000000000023,
+              -0.21499999999999997,
+              0.6535755804013652
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.9999999999999999,
+              6.1232435273487e-17
+            ]
+          },
+          "dimensions": [
+            0.4947001328283992,
+            0.3731575315536149,
+            0.24715116080273103
+          ],
+          "polygon": [
+            [
+              0.6323500664141998,
+              -0.40157876577680746
+            ],
+            [
+              0.1376499335858006,
+              -0.4015787657768074
+            ],
+            [
+              0.13764993358580066,
+              -0.028421234223192482
+            ],
+            [
+              0.6323500664141999,
+              -0.028421234223192537
+            ],
+            [
+              0.6323500664141998,
+              -0.40157876577680746
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/evaluation/original3/driver/0337_prepare_response.cdr",
+          "sha256": "52bc76b57d01a96398f08604f09f7f7033668d908dabcb2e6b06aa6227278495"
+        },
+        {
+          "index": 2,
+          "completed": true,
+          "support_height_floor_relative_m": -1.1102230246251565e-16,
+          "plan_digest": "82b6bdba87e8b4660471ab24cfb88aa05c72b37e387d7a746194c90c851137c5",
+          "candidate_id": "c008_025_f1_h0:c001_046_f1_h1:heading-0:0:334196df72a667e1",
+          "pose": {
+            "translation": [
+              -0.3949999999999998,
+              -0.22499999999999987,
+              0.6535810378088647
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.7071067811865474,
+              0.7071067811865476
+            ]
+          },
+          "dimensions": [
+            0.5001734928737832,
+            0.3610318787070759,
+            0.24716207561772952
+          ],
+          "polygon": [
+            [
+              -0.2144840606464619,
+              -0.4750867464368916
+            ],
+            [
+              -0.5755159393535378,
+              -0.47508674643689147
+            ],
+            [
+              -0.5755159393535377,
+              0.02508674643689185
+            ],
+            [
+              -0.21448406064646172,
+              0.025086746436891738
+            ],
+            [
+              -0.2144840606464619,
+              -0.4750867464368916
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/evaluation/original3/driver/0442_prepare_response.cdr",
+          "sha256": "2a5d53555a2a299de999b6f110b566b97d5e7742019f2c18fda8c21b178df269"
+        },
+        {
+          "index": 3,
+          "completed": true,
+          "support_height_floor_relative_m": 0.2599999999999999,
+          "plan_digest": "e061e8623408443d4aa4b714818fab49d93e62feb89dfffd4beda5d5fbd84fa8",
+          "candidate_id": "c042_029_f0_h0:c047_029_f0_h0:heading-0:0:c4a99d78e8f8234f",
+          "pose": {
+            "translation": [
+              0.3450000000000002,
+              -0.22499999999999998,
+              0.9135861866240341
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              0.9999999999999999
+            ]
+          },
+          "dimensions": [
+            0.4962609194238134,
+            0.358839845112396,
+            0.24717237324806834
+          ],
+          "polygon": [
+            [
+              0.0968695402880935,
+              -0.40441992255619796
+            ],
+            [
+              0.0968695402880935,
+              -0.045580077443801964
+            ],
+            [
+              0.5931304597119069,
+              -0.045580077443801964
+            ],
+            [
+              0.5931304597119069,
+              -0.40441992255619796
+            ],
+            [
+              0.0968695402880935,
+              -0.40441992255619796
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/certreserve_generation/evaluation/original3/driver/0544_prepare_response.cdr",
+          "sha256": "d006bdf85fe532eb6421f81b4c1dd976f3c6fbad61eabfaee0706e13669aec7c"
+        }
+      ],
+      "pairs": [
+        {
+          "a": 1,
+          "b": 2,
+          "both_completed": true,
+          "same_support_level": true,
+          "nominal_planar_gap_m": 0.3521339942322624
+        },
+        {
+          "a": 1,
+          "b": 3,
+          "both_completed": true,
+          "same_support_level": false,
+          "nominal_planar_gap_m": 0.0
+        },
+        {
+          "a": 2,
+          "b": 3,
+          "both_completed": true,
+          "same_support_level": false,
+          "nominal_planar_gap_m": 0.3113536009345552
+        }
+      ]
+    },
+    "compact": {
+      "boxes": [
+        {
+          "index": 1,
+          "completed": true,
+          "support_height_floor_relative_m": 1.1102230246251565e-16,
+          "plan_digest": "d50a8a6dd782f08946b883930143fd81ce117c496c504c56cf99706b95b77d50",
+          "candidate_id": "compact-386c3ada488028d6ee62:c048_046_f0_h1:heading-0:0:0adc366e915e1a21",
+          "pose": {
+            "translation": [
+              0.38352932323474453,
+              0.27240024235032534,
+              0.6535684631115003
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.9999999999999999,
+              6.1232435273487e-17
+            ]
+          },
+          "dimensions": [
+            0.4954957765709931,
+            0.3726302765376178,
+            0.24713692622300032
+          ],
+          "polygon": [
+            [
+              0.6312772115202411,
+              0.0860851040815164
+            ],
+            [
+              0.13578143494924796,
+              0.08608510408151646
+            ],
+            [
+              0.13578143494924802,
+              0.4587153806191343
+            ],
+            [
+              0.6312772115202411,
+              0.4587153806191342
+            ],
+            [
+              0.6312772115202411,
+              0.0860851040815164
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/driver/0337_prepare_response.cdr",
+          "sha256": "813e0781d57e0627195c135694954e4def04a3b31670274ad4df5941adab6b43"
+        },
+        {
+          "index": 2,
+          "completed": true,
+          "support_height_floor_relative_m": -3.3306690738754696e-16,
+          "plan_digest": "d2bd82ecc47208718c35e86d00ad0562c3f5624d2cf16318a643a5a20cc7801d",
+          "candidate_id": "compact-de3cda56cd849b304802:c002_047_f1_h1:heading-0:0:141585432ece89be",
+          "pose": {
+            "translation": [
+              -0.4701576649723904,
+              0.2688027334785059,
+              0.6535759857952431
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.7071067811865476,
+              -0.7071067811865474
+            ]
+          },
+          "dimensions": [
+            0.5006568519154895,
+            0.36313528522130367,
+            0.2471519715904868
+          ],
+          "polygon": [
+            [
+              -0.28859002236173864,
+              0.01847430752076107
+            ],
+            [
+              -0.6517253075830424,
+              0.01847430752076118
+            ],
+            [
+              -0.6517253075830423,
+              0.5191311594362508
+            ],
+            [
+              -0.2885900223617385,
+              0.5191311594362507
+            ],
+            [
+              -0.28859002236173864,
+              0.01847430752076107
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/driver/0439_prepare_response.cdr",
+          "sha256": "4f628fc0fa89c919e99316700881251abc37f8d376609c8276b9939ae4f1f038"
+        },
+        {
+          "index": 3,
+          "completed": false,
+          "support_height_floor_relative_m": -1.1102230246251565e-16,
+          "plan_digest": "0f92432c7f2bf24d560a7c4233b5390b09aef265a14212086281c8b3729558f5",
+          "candidate_id": "compact-f655ef95a8fe7bb23c94:c001_030_f0_h1:heading-0:0:2812e78165773bdc",
+          "pose": {
+            "translation": [
+              -0.41825286698823927,
+              -0.27037129333292365,
+              0.6535670576327784
+            ],
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.9999999999999999,
+              6.1232435273487e-17
+            ]
+          },
+          "dimensions": [
+            0.4956301636748408,
+            0.37596190171224053,
+            0.24713411526555706
+          ],
+          "polygon": [
+            [
+              -0.1704377851508189,
+              -0.45835224418904397
+            ],
+            [
+              -0.6660679488256597,
+              -0.45835224418904386
+            ],
+            [
+              -0.6660679488256597,
+              -0.08239034247680335
+            ],
+            [
+              -0.17043778515081884,
+              -0.08239034247680341
+            ],
+            [
+              -0.1704377851508189,
+              -0.45835224418904397
+            ]
+          ],
+          "input": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/driver/0541_prepare_response.cdr",
+          "sha256": "e352f91eca278ac7fc9a1eb09df375f5db13c4f466eb035be6e3596729b12fcb"
+        }
+      ],
+      "pairs": [
+        {
+          "a": 1,
+          "b": 2,
+          "both_completed": true,
+          "same_support_level": true,
+          "nominal_planar_gap_m": 0.42437145731098647
+        },
+        {
+          "a": 1,
+          "b": 3,
+          "both_completed": false,
+          "same_support_level": true,
+          "nominal_planar_gap_m": 0.3495056320743894
+        },
+        {
+          "a": 2,
+          "b": 3,
+          "both_completed": false,
+          "same_support_level": true,
+          "nominal_planar_gap_m": 0.10086464999756446
+        }
+      ]
+    }
+  }
+}

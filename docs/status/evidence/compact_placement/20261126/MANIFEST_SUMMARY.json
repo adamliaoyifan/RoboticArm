@@ -1,0 +1,10 @@
+{
+  "files": 15580,
+  "bytes": 12963489119,
+  "manifest_sha256": "24206b39782b33d5784641b92acf049d67d78ca28da2d5e89b060c648d2103b5",
+  "root": "docs/status/evidence/compact_placement/20261126",
+  "excludes": [
+    "MANIFEST.sha256",
+    "MANIFEST_SUMMARY.json"
+  ]
+}

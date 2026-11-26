@@ -1,0 +1,259 @@
+{
+  "scope": "offline admission; no motion/recovery/capacity authority",
+  "results": [
+    {
+      "map": "early",
+      "revision": 2675,
+      "geometry": "predicted",
+      "digest": "c4a9960233d0c40a65caf5dbc8981217a802e0b1539d6b92e3f7e76297deaf34",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "map": "early",
+      "revision": 2675,
+      "geometry": "actual",
+      "digest": "c0095f286c8b6ac4602ba134755b0a35a1fb46a474cf612cd7c1b7e69497f07f",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "map": "late",
+      "revision": 2983,
+      "geometry": "predicted",
+      "digest": "c4a9960233d0c40a65caf5dbc8981217a802e0b1539d6b92e3f7e76297deaf34",
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied"
+    },
+    {
+      "map": "late",
+      "revision": 2983,
+      "geometry": "actual",
+      "digest": "c0095f286c8b6ac4602ba134755b0a35a1fb46a474cf612cd7c1b7e69497f07f",
+      "accepted": false,
+      "reason": "release_envelope_volume_occupied",
+      "occupied_colliders": [
+        {
+          "key": [
+            11,
+            48,
+            2
+          ],
+          "center_container": [
+            -0.515,
+            -0.015000000000000022,
+            0.5800000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            12,
+            48,
+            2
+          ],
+          "center_container": [
+            -0.495,
+            -0.015000000000000022,
+            0.5800000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            11,
+            48,
+            3
+          ],
+          "center_container": [
+            -0.515,
+            -0.015000000000000022,
+            0.6000000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            12,
+            48,
+            3
+          ],
+          "center_container": [
+            -0.495,
+            -0.015000000000000022,
+            0.6000000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            13,
+            48,
+            3
+          ],
+          "center_container": [
+            -0.475,
+            -0.015000000000000022,
+            0.6000000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            14,
+            48,
+            3
+          ],
+          "center_container": [
+            -0.45499999999999996,
+            -0.015000000000000022,
+            0.6000000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        },
+        {
+          "key": [
+            15,
+            48,
+            3
+          ],
+          "center_container": [
+            -0.435,
+            -0.015000000000000022,
+            0.6000000000000001
+          ],
+          "early_state": 1,
+          "late_state": 2,
+          "evidence_source": 1
+        }
+      ],
+      "release_box": {
+        "center": [
+          -0.41641627359383027,
+          -0.27979606650633204,
+          0.7035669201071791
+        ],
+        "dimensions": [
+          0.5954379456355987,
+          0.4825117369486215,
+          0.3065777166514653
+        ],
+        "axes": [
+          [
+            -0.9989254806182969,
+            0.04634526552683874,
+            2.3124691022377504e-05
+          ],
+          [
+            -0.046345265769850104,
+            -0.9989254808237708,
+            -1.0085647987700944e-05
+          ],
+          [
+            2.2632421064429356e-05,
+            -1.1146530714738877e-05,
+            0.9999999996817642
+          ]
+        ],
+        "margin": [
+          0.02,
+          0.02,
+          0.0
+        ]
+      },
+      "volume_sha256": "48c56c5d8eb65db17ce12a54563219aade2c2b5c0aaa2bfe2a57338f6f203979"
+    },
+    {
+      "map": "counterfactual_late_revert_seven_cells",
+      "geometry": "actual",
+      "accepted": true,
+      "reason": null,
+      "changed_cells": 7,
+      "not_a_live_map": true,
+      "volume_sha256": "7a671f2b07a2b8709fa0a684d01571b27fed449cc2527121b8d0263000cd045e"
+    }
+  ],
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00573_confirm_attachment_response.gz": "1fc344581ce232f37662a75eabe7f1bd473d099c552f5fab5e69dfb473621675",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01474_settled_box_admission.json.gz": "4ddaeb864ebd495ab5881abf856304cdf4dde4c565df5f529e5d2ac3d7826ac6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01073_settled_box_admission.json.gz": "09373fdd17c0a2c591118d2d388240ca6fca80ce73855fbe58ec3ad40ecd9e52",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/map_owner/5918f8905a3bb8e6c981a0cce87cb4b26f02c0bc2c2d8997bf3facfb5718b67c/geometry.yaml": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/map_owner/5918f8905a3bb8e6c981a0cce87cb4b26f02c0bc2c2d8997bf3facfb5718b67c/observer.yaml": "0347497e157e16592c1cf6b14abf9295d4c7262ccc1b7e223d0b429a1e9e3cb5",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00011_observer_get_snapshot_response.gz": "7dcec7a84c15b19b439b353803bb3a9d634aab67cae732b17e29503b421f15b0",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00042_observer_get_snapshot_response.gz": "ee02ae9393352bad34f314c4d97aa69e617193fccc037399779befbf2a2914b3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00074_observer_get_snapshot_response.gz": "c9b87b28ab21189a2280ebbfe091c4f524b410d3e2ecf42b5e3d125bdc633e89",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00110_observer_get_snapshot_response.gz": "12f2eee9e3bddf84a8f9cf90d49e1b9a9f252a3185f416313c239cabbf6423ff",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00144_observer_get_snapshot_response.gz": "cd94232afcce4aaa27ac800d5629c8e2b11d3e1e8e0e315164f55cc4f3110926",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00171_observer_get_snapshot_response.gz": "cb8ad9fd2741533debd160561b592e7faa3550a7ab7e787a37da8fea790c4fe9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00203_observer_get_snapshot_response.gz": "ee4eee59097079cb199c02db265aebd6d15d216c7c01bae32124c4b8874c3329",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00239_observer_get_snapshot_response.gz": "544b7da1a934f9255a901c2813460a6be96e517e5bd5de3f99efe72ff83e938f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00273_observer_get_snapshot_response.gz": "7a3407056dae23237c750d93e96867939203088e5c4e1697944aeab88263e03d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00311_observer_get_snapshot_response.gz": "ea1f39e9a54079d2b28b9af2e064a57fbd12e9a662b52d13679beb7498c3da80",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00339_observer_get_snapshot_response.gz": "2f1e3244b452b9c5c53d56f48f0f4bacfb8fe11d55524c941c767b300dbbb1dc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00369_observer_get_snapshot_response.gz": "45ae9098ac8443828954d26c3a8ec13f50d788ddc825ab15fe5213873e1608af",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00396_observer_get_snapshot_response.gz": "e0ae107cdb4cfb6f52518c5662b7e3037f513dfb95b80783778a0201285bdf1f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00428_observer_get_snapshot_response.gz": "cb3d386bdf805f190346692e5c3f950082508e337e6cccea7f1b47d7ce2cc16b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00464_observer_get_snapshot_response.gz": "83b54a806faab5259093d3f6fb38f4ae9c09802c0f5cd476dd524a0c142aef9a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00498_observer_get_snapshot_response.gz": "35b8555b60b88295303a4cd187ac01675ec73d5bd7bb15353dcf086075205e5e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00595_observer_get_snapshot_response.gz": "eb3b79a574ffd32795a0610a323190b092bf01cd5981df41a07bf2eaf6af87d9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00627_observer_get_snapshot_response.gz": "11544635ffeff1aee02328285709c94f32a87355412450b1595038c17d8ea3bd",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00665_observer_get_snapshot_response.gz": "49250814c50747faf922165023c08e15db8078c4edc2b68fceaaa5ce310355d8",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00699_observer_get_snapshot_response.gz": "501182eab09fc965286c6e8580a2e66e7d31450127a4c42bd846ce44de5df05f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00726_observer_get_snapshot_response.gz": "27f0ce6adc3584f8f508bd3e9c1f67a248cd5572679cec2e91ba71bb56785756",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00758_observer_get_snapshot_response.gz": "0a141850713b6200656e94d2b44d47e2edefa5466115b727af63858eb9f6b80a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00796_observer_get_snapshot_response.gz": "846f2ba7ac96d49341ba674772a7a34fa869c008ed28fa4f09f2b923cba1cd0c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00830_observer_get_snapshot_response.gz": "6b6d90a8558900977d91ab3c992b313d84515a821dcdd9a0b20def5b9d35e0b0",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00868_observer_get_snapshot_response.gz": "afe974cfcb071d7f0d39944818dc1fd94a14d8c44b8aa8d265ed118c4c1aa743",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00895_observer_get_snapshot_response.gz": "2f73b61e4dc7d5884fa3a28e44ec04bd69a767585656b8e842d2830cba039a83",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00927_observer_get_snapshot_response.gz": "00fa1493d42edc915db67dd47448aec44fd672c222cbbb2694ef7697a1ec894f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00956_observer_get_snapshot_response.gz": "0c6a99683fd936d07dc6b650d83b336a5738bc995444011c559ab676cf309e62",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/00986_observer_get_snapshot_response.gz": "9a598406c2f24abc5af38dc6cdec0dad9744fc51820c1444cdbe16f27e1f6ca6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01013_observer_get_snapshot_response.gz": "51d66508dda8b919556d7dbed619c7677d26bf3e72c1ec8c0382c1629592cd85",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01045_observer_get_snapshot_response.gz": "22a8dffb78e60888e0b77545cee660698b027506f30245781b0a196f834650af",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01047_observer_read_surface_response.gz": "c25fc8d7142104376cf9b5a4ff3749d32fd4f225a3b82bf658d081835d4887ee",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01049_observer_read_cells_response.gz": "3f87006dd8749ffc99547f1d9b6c5e988ad7528bb064b3104b0ef9c08910d5d5",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01051_observer_read_cells_response.gz": "23d71d8161760f9c3306a2d67cd6bcefb0b5bf2752ab2e089c59709f8ecb56be",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01053_observer_read_cells_response.gz": "577f8bf4fc88a9aaed9f68eee8f3e34b133fc6a4ee90fb694b5c5d68a6878b6f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01055_observer_read_cells_response.gz": "b0addc0ff82038dba6672c83bfdb215844c1656219c99216955de3633278a20d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01057_observer_read_cells_response.gz": "c348b2f0087fcf50cc47f38be20f6de5f3e1bfdaa24511a9d3d5155931e943cc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01059_observer_read_cells_response.gz": "a3923c459cc6388d2ffdd04201c94ebba625dc60ae5e91574b065e7f2bbe1eb7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01061_observer_read_cells_response.gz": "5eaca069a2bcf368b878bf46ced24f29172464feb9507ec7199d01ddd48786a2",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01063_observer_read_cells_response.gz": "9f964273f4f1775e284b93bbcbb5fea19007251495ad2a82f4e1b97681a6fcdb",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01065_observer_read_cells_response.gz": "46e396dcb316a6a9a90c1968c444200721017c31b60befd561bcb285b5a72d52",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01083_observer_get_snapshot_response.gz": "424fce3643c698f34f0901ea1e36fb6338252934a7a4623b9f73b9e26e2165d2",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01117_observer_get_snapshot_response.gz": "69f558dd9812ea1320cad552235447c23db98aa286076d76e76cf5e8af81c229",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01155_observer_get_snapshot_response.gz": "23260e2d56c161e2f180b0edef9f9564734d013a6d216806d61dd8a92fddead6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01183_observer_get_snapshot_response.gz": "d311a41d8abafe49749c2d647af3e8bd83c2aa8f97f0cde14a9537026d70f840",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01213_observer_get_snapshot_response.gz": "f218638992506af0ec3db7fe118f4b32adfc36c26b1f957275bc9b5882c6a3f9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01241_observer_get_snapshot_response.gz": "ea1422e1f12e5a1f1a558ea541072276e41b0ac61b9b63b593a59c0106f45b9b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01271_observer_get_snapshot_response.gz": "25e4b2e9b802e644b67b11a01c5c06a287b3ef1eb7a4dc16fae95e8449d6d0eb",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01299_observer_get_snapshot_response.gz": "082e8f0ea98df76b22612c80c9d4265a261c2a1468d02ea29b4f0b00d691cb1c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01329_observer_get_snapshot_response.gz": "ad540c3feb61493a8056f718e6d572353c5921f12eaf96a45b1990141aef2219",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01357_observer_get_snapshot_response.gz": "cae10aaecb03f741fa5c412da8f23e395969a1eba11adb745c5cee1f538d691f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01387_observer_get_snapshot_response.gz": "79fa0cea239d71c6aac81fff3325256562e7e7e821ab03be0beef74c338a88af",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01414_observer_get_snapshot_response.gz": "cc6a38b7edf02367a9d82cf2941ede9b94cb19a9f17a3488ff84080fe0d03db7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01446_observer_get_snapshot_response.gz": "c91a4eb4913a0508a48f49df51c5e49c8349d841bd226ad2f73d0159e8804d59",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01416_observer_read_surface_response.gz": "8f0e65af7961d7e896730e0d8481c0785da9ede9a4bd53ddb1cbc620b1e8be02",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01418_observer_read_cells_response.gz": "f0eaa64efa46ce7afbb311a5e8a226cbd53fa1e418c49240b9895eb2cdb96c94",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01420_observer_read_cells_response.gz": "ca96583bffe7538580c95e630be78dab5a0edf351d7ff4f9754655798c88cdb2",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01422_observer_read_cells_response.gz": "7a52e1ce812b81e99b0c629a3cf9c51989fba340f4aef23e53097c4cc3676814",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01424_observer_read_cells_response.gz": "d0cc3b7d3b94edcce3b310d82e3a991ddd69a3cb1f18af4eaeb1ab77cfb29fd8",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01426_observer_read_cells_response.gz": "2a75b6943dc797fab4c6873dccc20b3aa1468adcd9e1a23d5521b07b4b150518",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01428_observer_read_cells_response.gz": "fcbbaf805fa9ae936de87b7780bb6541182a5994836df6cc5dc4d25089041343",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01430_observer_read_cells_response.gz": "ac6bd1fdb9e433e19eca445366095c6f8a09114eb4289a6acab6308979f23eb7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01432_observer_read_cells_response.gz": "3941111da84aded40862eedb9a6a1efbf23d7bb6711cc7510c27b202832a33d5",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_placement/20261126/evaluation/original3/runtime/execution/6296510487526981_0f92432c7f2bf24d/01434_observer_read_cells_response.gz": "bae15a4311edf39f4d2b1b4e811754107cb2815bda3fc503ca38863949a47156"
+  }
+}
