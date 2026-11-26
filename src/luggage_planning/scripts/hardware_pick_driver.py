@@ -128,6 +128,14 @@ class RosPickSessionPorts:
     def sleep(self, dt):
         time.sleep(max(0.0, dt))
 
+    def detect(self):
+        """Read measured candidates for the detection-only session."""
+        response = self._driver.detect()
+        if response is None or not response.success or not response.luggage:
+            reason = response.message if response is not None else "timeout"
+            raise RuntimeError("detect unavailable: %s" % reason)
+        return self._driver._detection_view(response.luggage[0])
+
     def probe(self, segment, candidate_id):
         incoming=getattr(self,'_incoming',{})
         if (candidate_id,segment.name) in incoming:
@@ -551,7 +559,7 @@ class HardwarePickDriver(Node):
         needed = [
             (self._detect, "DetectLuggage", "service"),
         ]
-        if self._typed is not None:
+        if self._typed is not None and not self._args.dry_run:
             needed.extend([(self._typed._build,'BuildMotionSequenceV2','service'),
                 (self._typed._vacuum,'VacuumCommandV2','service')])
         if (self._args.use_vacuum
@@ -562,7 +570,8 @@ class HardwarePickDriver(Node):
         for client, name, kind in needed:
             if not self._wait_ready(client, name, kind, deadline, timeout):
                 return False, "%s missing after %.0fs" % (name, timeout)
-        if not self._args.skip_observe and self._args.observe_pose not in ('current','here'):
+        if (not self._args.dry_run and not self._args.skip_observe
+                and self._args.observe_pose not in ('current','here')):
             if not self._wait_ready(
                     self._goto, "GoToRobotPose", "action", deadline, timeout):
                 return False, "GoToRobotPose missing after %.0fs" % timeout
@@ -744,7 +753,11 @@ class HardwarePickDriver(Node):
             return 1
         self.get_logger().info(ready_msg)
 
-        if self._args.skip_observe:
+        if self._args.dry_run:
+            # Detection-only even when a named observe pose was requested.
+            self.get_logger().warn(
+                "dry-run: no motion commanded; arm must already view the pickup area")
+        elif self._args.skip_observe:
             self.get_logger().warn(
                 "skip-observe: detect/pick from current joints, no %s"
                 % self._args.observe_pose)
@@ -805,6 +818,9 @@ class HardwarePickDriver(Node):
                     "dry run complete: %d detections, no motion/vacuum"
                     % self._args.dry_run_count)
                 return result.exit_code
+            except RuntimeError as error:
+                self.get_logger().error("dry-run detection failed: %s" % error)
+                return 3
             finally:
                 ports.close()
 

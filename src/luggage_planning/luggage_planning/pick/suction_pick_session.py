@@ -291,7 +291,10 @@ class PickSession:
                              candidate.contact.position.z),
                     model_version=candidate.model_version,
                     model_hash=candidate.model_hash,
-                    score=candidate.score)
+                    score=candidate.score,
+                    valid_coverage=candidate.valid_coverage,
+                    p95_residual=candidate.p95_residual,
+                    boundary_clearance=candidate.boundary_clearance)
         return SessionResult(
             reason_code="DRY_RUN_COMPLETE", detail="", exit_code=EXIT_OK,
             completed=True, selected_candidate_id="",
