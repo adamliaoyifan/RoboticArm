@@ -32,8 +32,15 @@ vertical blocked runs (`active && state != free`). Inactive cells neither
 block nor establish a free column. Native `CheckGraspLocalPaths` request/response
 pairs report actual scene object counts, request budget, caller monotonic
 interval, server elapsed time and available IK/collision counters. Absent
-native requests are `native_metrics_status=not_evaluated`; a missing response
-is incomplete capture. Counter omissions are explicit per sample and do not
+native requests are `native_metrics_status=not_evaluated`. A request with no
+response requires an identity/hash-bound `local_terminal` with an ordered caller
+interval and an explicit deadline/cancellation/transport outcome; otherwise
+capture is incomplete. Caller-only records retain null server elapsed/completion
+and empty counters. `native_call_counts` separates caller records, server
+responses and caller-only outcomes; server metrics are `partial` for a mixed set,
+`not_evaluated` when no server response exists. A complete evidence chain does
+not make an abandoned call successful. Old missing terminals are never inferred.
+Counter omissions are explicit per sample and do not
 become performance claims. Server elapsed time does not identify its absolute
 start or split queue, construction and search costs.
 
