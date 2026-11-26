@@ -525,3 +525,11 @@ fits. Each request also reserves 16 MiB for terminal response/issuance-failure
 records so search exhaustion remains diagnosable. The separate admission replay
 store retains its content-deduplicated 256 MiB cap. These per-request allowances
 do not replace the case/campaign disk limits or the pre-box resource gate.
+
+Local native path requests retain a hash/identity-bound caller terminal even
+when the caller deadline or transport failure prevents a response. The LiDAR
+evidence judge reports caller-only outcomes separately from server measurements:
+unknown server elapsed time, completion and counters remain null/unavailable.
+A request missing both its response and a valid caller terminal is incomplete
+evidence. A caller terminal does not certify a path or retrospectively complete
+an older journal.

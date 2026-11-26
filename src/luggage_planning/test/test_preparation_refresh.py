@@ -45,7 +45,8 @@ def capture(revision, baseline, transform, *, blocked=False, support_changed=Fal
         cells[0], cells[1] = 0, 2  # Remote unknown and occupied, not target-box cells.
     volume = ObserverVolume(current, .1, (-2., -2., .7), (40, 40, 20), bytes(cells), (True,)*len(cells))
     surface = ConfirmedSurface(freeze(record), b'explicit-admitted-fixture-surface',
-        freeze(dict(source='observer', observer_source=asdict(current))))
+        freeze(dict(source='observer', observer_source=asdict(current),
+                    geometry_descriptor=dict(length=4., width=4., floor_z=.7, ceiling_z=2.7))))
     snap = build_private_snapshot(surface, baseline, 'model', transform, collision_margin_m=.05, volume=volume)
     return RefreshCapture(surface, volume, current, baseline, snap)
 
@@ -330,7 +331,7 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
     def run(query, response, inputs, **kwargs):
         prepared.append(query.expected_map_revision)
         # This fixture exercises issuance/finalization only; its synthetic
-        # surface has no physical hull. Geometry admission has separate full
+        # surface has a declared synthetic hull. Geometry admission has separate full
         # surface/volume tests and is not claimed by this scripted planner.
         inputs=replace(inputs,placement_admission=None)
         result = kwargs['finalize'](f.plan, f.candidate, inputs, kwargs['deadline'])

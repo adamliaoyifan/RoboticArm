@@ -2,6 +2,10 @@
 
 ROS 2 Humble workspace for measured luggage perception, ULD occupancy,
 placement planning and certified pick/carry/place execution.
+Certified placement selection keeps the floor/support and adjacent-depth window,
+prefers less release-envelope overlap with fixed-hull boundary voxels, then ranks
+opening-connected remaining space and measured adjacency. This changes ranking
+only; map evidence, safety margins and full-motion certification remain authoritative.
 
 Start with [the project guide](docs/README.md) for current entry points,
 configuration, module ownership and validation boundaries. The guide separates

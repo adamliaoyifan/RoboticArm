@@ -518,7 +518,14 @@ class JointOperationPrepareNode(Node):
                 replay_store=(Path(self._evidence)/'admission'/hashlib.sha256(
                     request.request_id.encode()).hexdigest() if self._evidence else None),
                 request_id=request.request_id, observation_id=request.observation_id)
-            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed,bound_admission)
+            from luggage_planning.joint_operation.hull_boundary_voxels import HullBoundaryVoxels
+            from luggage_description.container_geometry import normalize_descriptor
+            boundary_voxels = timing.call('hull_boundary_voxels', HullBoundaryVoxels,
+                normalize_descriptor(json.loads(confirmed.confirmation_json)['geometry_descriptor']),
+                bound_admission.volume.origin, bound_admission.volume.resolution,
+                bound_admission.volume.dimensions)
+            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,
+                                       observed,bound_admission,boundary_voxels)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):
                 checked = self.observed_contacts.retain(domain,request.detection,

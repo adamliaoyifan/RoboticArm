@@ -38,6 +38,7 @@ class PreparationInputs:
     pickup_object_id: str
     retained_observation: object = None
     placement_admission: object = None
+    boundary_voxels: object = None
 
     def __post_init__(self):
         placements = tuple(self.placements)
@@ -432,7 +433,17 @@ class JointOperationPreparation:
                     if close is not None:close()
             def solution_score(candidate):
                 pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
-                return frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
+                score = frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
+                if inputs.boundary_voxels is None:
+                    return score
+                from luggage_packing.attachment_geometry_adapter import placement_geometry
+                geometry = placement_geometry(candidate.predicted_attachment)
+                centre, axes = geometry.at_release(pose.translation, pose.quaternion_xyzw,
+                    inputs.placement_admission.release_gap_m)
+                overlap = inputs.boundary_voxels.overlap_count(centre,
+                    geometry.conservative_dimensions_wdh, axes, inputs.placement_admission.margin)
+                trace.append(('certified_hull_boundary_voxels', candidate.candidate_id, overlap))
+                return (*score[:3], overlap, *score[3:])
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,

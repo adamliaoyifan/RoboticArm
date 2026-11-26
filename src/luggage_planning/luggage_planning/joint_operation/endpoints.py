@@ -6,6 +6,7 @@ that checker's coordinates. Hints retain provenance but confer no validity.
 Output stays untimed and must pass the separate whole-operation certifier.
 """
 import hashlib
+import json
 import math
 import threading
 import time
@@ -166,23 +167,43 @@ class NativeOperationEndpointPort:
         if stopped():
             return refused('CANCELLED_OR_DEADLINE')
         query.budget_s = min(self.max_query_s, deadline-time.monotonic())
+        raw_request = serialize_message(query)
         if self.recorder:
-            self.recorder('request', serialize_message(query))
-        event = threading.Event()
-        self.inflight = self.client.call_async(query)
-        self.inflight.add_done_callback(lambda _: event.set())
-        while not event.wait(min(.01, max(0., deadline-time.monotonic()))):
-            if stopped():
-                return refused('CANCELLED_OR_DEADLINE')
+            self.recorder('request', raw_request)
+        began = time.monotonic_ns()
+        reason, received = 'CALL_ERROR', False
         try:
-            response = self.inflight.result()
-        except Exception as error:
-            return refused('LOCAL_PATH_TRANSPORT_ERROR:'+type(error).__name__)
-        if self.recorder:
-            self.recorder('response', serialize_message(response))
-        if stopped():
-            return refused('CANCELLED_OR_DEADLINE')
-        return endpoint_evidence(response, query, candidate, place_only=place_only)
+            event = threading.Event()
+            self.inflight = self.client.call_async(query)
+            self.inflight.add_done_callback(lambda _: event.set())
+            while not event.wait(min(.01, max(0., deadline-time.monotonic()))):
+                if stopped():
+                    reason = 'CANCELLED_OR_DEADLINE'
+                    return refused(reason)
+            try:
+                response = self.inflight.result()
+            except Exception as error:
+                reason = 'LOCAL_PATH_TRANSPORT_ERROR:'+type(error).__name__
+                return refused(reason)
+            received = True
+            if self.recorder:
+                self.recorder('response', serialize_message(response))
+            if stopped():
+                reason = 'CANCELLED_OR_DEADLINE'
+                return refused(reason)
+            result = endpoint_evidence(response, query, candidate, place_only=place_only)
+            reason = result.reason
+            return result
+        finally:
+            # A caller deadline says nothing about the server's eventual result.
+            # Preserve that distinction, including the exact submitted bytes.
+            if self.recorder:
+                self.recorder('terminal', json.dumps(dict(
+                    request_id=query.request_id, snapshot_id=query.snapshot_id,
+                    model_sha256=query.model_sha256,
+                    request_sha256=hashlib.sha256(raw_request).hexdigest(),
+                    start_monotonic_ns=began, end_monotonic_ns=time.monotonic_ns(),
+                    reason=reason, response_received=received)).encode())
 
     def solve_place(self, candidate, *, request_id, deadline, cancelled):
         """Independent carried placement; unused pickup is not an admission gate.

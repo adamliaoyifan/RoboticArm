@@ -694,7 +694,12 @@ motion certification. Unknown is neither free nor a measured cargo boundary.
 Within the preferred floor/support layer, the deepest certified region anchors
 a fixed window containing that region and its next shallower neighbor. Selecting
 a shallower winner never advances the anchor; uncertified hints cannot anchor it.
-Eligible certified solutions compare the largest rectangle in opening-connected
+Eligible certified solutions first minimize overlap of their bound release
+envelope with represented grid cubes crossing fixed configured hull faces,
+using the existing volume obstacle margin. The -X doorway is excluded. This
+request-local geometry count is an observation-stability ranking hint, never a
+new obstacle, admission override or probability estimate. No occupancy is changed.
+Then compare the largest rectangle in opening-connected
 known-free space, opening-connected area, fragmentation, continuous occupied-face
 gap, projected side overlap, wall gap and layout expansion, in that order.
 Only then compare depth region, certified trajectory duration and stable identity.

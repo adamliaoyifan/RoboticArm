@@ -212,7 +212,7 @@ def entry_survey_records(inputs, missing):
     return rows
 
 
-def boundary_message(inputs, row, kind):
+def boundary_bytes(inputs, row):
     path = inputs.path(row['file'], inputs.run/'runtime/prepare')
     stored = inputs.read(path)
     require(hashlib.sha256(stored).hexdigest() == row['stored_sha256'], 'BOUNDARY_STORED_HASH_MISMATCH')
@@ -224,7 +224,11 @@ def boundary_message(inputs, row, kind):
         raw = stored
     require(len(raw) == row['bytes'] and hashlib.sha256(raw).hexdigest() == row['sha256'],
             'BOUNDARY_RAW_HASH_OR_SIZE_MISMATCH')
-    return decode(raw, kind)
+    return raw
+
+
+def boundary_message(inputs, row, kind):
+    return decode(boundary_bytes(inputs, row), kind)
 
 
 def map_configuration(inputs, missing):
@@ -374,12 +378,13 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False):
 
 def native_requests(inputs, rows, missing):
     from luggage_msgs.srv import CheckGraspLocalPaths
-    pending, events = None, []
+    pending, responded, events = None, None, []
     for row in rows:
         name = row['boundary']
         if name == 'local_request':
             require(pending is None, 'UNPAIRED_NATIVE_REQUEST')
             pending = (row, boundary_message(inputs, row, CheckGraspLocalPaths.Request))
+            responded = None
         elif name == 'local_response':
             require(pending is not None, 'UNPAIRED_NATIVE_RESPONSE')
             start, request = pending
@@ -402,10 +407,40 @@ def native_requests(inputs, rows, missing):
                 world_objects=len(objects), voxel_objects=sum('occ-voxel-' in o.id for o in objects),
                 caller_start_monotonic_ns=start['monotonic_ns'], caller_end_monotonic_ns=row['monotonic_ns'],
                 caller_elapsed_s=(row['monotonic_ns']-start['monotonic_ns'])/1e9,
-                server_elapsed_s=response.elapsed_s, reason=response.reason, complete=response.complete,
+                response_received=True, server_elapsed_s=response.elapsed_s, reason=response.reason, complete=response.complete,
                 counters=counters, counters_complete=len(counters) == 4, request_file=start['file'], response_file=row['file']))
             require(len(events) <= MAX_NATIVE, 'NATIVE_SAMPLE_LIMIT')
+            responded = pending
             pending = None
+        elif name == 'local_terminal':
+            require(pending is not None or responded is not None, 'UNPAIRED_NATIVE_TERMINAL')
+            start, request = pending if pending is not None else responded
+            terminal = json.loads(boundary_bytes(inputs, row), parse_constant=reject_nonfinite_json)
+            require(all(terminal.get(field) == getattr(request, field) for field in
+                        ('request_id', 'snapshot_id', 'model_sha256')) and
+                    terminal.get('request_sha256') == start['sha256'], 'NATIVE_TERMINAL_IDENTITY_MISMATCH')
+            began, ended = terminal.get('start_monotonic_ns'), terminal.get('end_monotonic_ns')
+            require(type(began) is int and type(ended) is int and
+                    start['monotonic_ns'] <= began <= ended <= row['monotonic_ns'] and
+                    math.isfinite(request.budget_s) and request.budget_s > 0, 'NATIVE_TERMINAL_TIMING_INVALID')
+            received = pending is None
+            require(type(terminal.get('response_received')) is bool and
+                    terminal['response_received'] == received, 'NATIVE_TERMINAL_RESPONSE_MISMATCH')
+            reason = terminal.get('reason')
+            require(isinstance(reason, str) and bool(reason), 'NATIVE_TERMINAL_REASON_INVALID')
+            if not received:
+                require(reason in ('CANCELLED_OR_DEADLINE', 'CALL_ERROR') or
+                        reason.startswith('LOCAL_PATH_TRANSPORT_ERROR:'), 'NATIVE_TERMINAL_REASON_INVALID')
+                objects = request.scene.world.collision_objects
+                events.append(dict(request_id=request.request_id, snapshot_id=request.snapshot_id,
+                    model_sha256=request.model_sha256, budget_s=request.budget_s,
+                    world_objects=len(objects), voxel_objects=sum('occ-voxel-' in o.id for o in objects),
+                    response_received=False, server_elapsed_s=None, complete=None, reason=None,
+                    counters={}, counters_complete=False, request_file=start['file'], response_file=None))
+                require(len(events) <= MAX_NATIVE, 'NATIVE_SAMPLE_LIMIT')
+            events[-1].update(caller_start_monotonic_ns=began, caller_end_monotonic_ns=ended,
+                caller_elapsed_s=(ended-began)/1e9, caller_reason=reason, terminal_file=row['file'])
+            pending, responded = None, None
     if pending is not None:
         missing.append('NATIVE_RESPONSE_MISSING')
     return events
@@ -478,9 +513,15 @@ def analyze(run, start=None, end=None, *, consumer='prepare', allow_priors=False
                                      if consumer == 'prepare' else [])
         result['lidar_join'] = join_acquisitions(clouds, receipts, result['maps'], result['reasons'])
         result['verdict'] = 'not_evaluated' if result['reasons'] else 'PASS'
-        result['native_metrics_status'] = ('measured' if result['native_requests'] else 'not_evaluated')
-        result['native_metrics_reason'] = (None if result['native_requests'] else
-            ('ENTRY_SURVEY_BEFORE_PREPARE' if consumer == 'entry-survey' else 'NO_RETAINED_NATIVE_LOCAL_CALLS'))
+        calls = result['native_requests']
+        responses = sum(call['response_received'] for call in calls)
+        result['native_call_counts'] = dict(caller_recorded=len(calls), server_responses=responses,
+                                          caller_only=len(calls)-responses)
+        result['native_metrics_status'] = ('measured' if responses == len(calls) and responses else
+                                           'partial' if responses else 'not_evaluated')
+        result['native_metrics_reason'] = ('SERVER_OUTCOME_UNKNOWN_FOR_CALLER_TERMINALS' if len(calls) > responses else
+            None if responses else 'ENTRY_SURVEY_BEFORE_PREPARE' if consumer == 'entry-survey' else
+            'NO_RETAINED_NATIVE_LOCAL_CALLS')
     except (ValueError, KeyError, OSError, sqlite3.Error, TypeError, RuntimeError) as error:
         result['verdict'] = 'FAIL'
         result['reasons'].append(str(error))

@@ -21,6 +21,15 @@ import yaml
 SCRIPTS = Path(__file__).parent.resolve()
 CASES = {
     'healthy': ('PASS', None),
+    'native_caller_deadline': ('PASS', None),
+    'native_caller_transport': ('PASS', None),
+    'native_response_terminal': ('PASS', None),
+    'native_terminal_identity': ('FAIL', 'NATIVE_TERMINAL_IDENTITY_MISMATCH'),
+    'native_terminal_hash': ('FAIL', 'NATIVE_TERMINAL_IDENTITY_MISMATCH'),
+    'native_terminal_time': ('FAIL', 'NATIVE_TERMINAL_TIMING_INVALID'),
+    'native_terminal_received': ('FAIL', 'NATIVE_TERMINAL_RESPONSE_MISMATCH'),
+    'native_terminal_reason': ('FAIL', 'NATIVE_TERMINAL_REASON_INVALID'),
+    'native_missing_terminal': ('not_evaluated', 'NATIVE_RESPONSE_MISSING'),
     'any_height_trap': ('PASS', None),
     'unknown_fragmentation': ('PASS', None),
     'snapshot_duplicate': ('PASS', None),
@@ -164,10 +173,29 @@ def fixture(run, damage='healthy'):
     messages = [('observer_get_snapshot_response', lease), ('observer_read_cells_request', request)]
     if damage != 'missing_page':
         messages.append(('observer_read_cells_response', page))
-    messages.extend([('local_request', native), ('local_response', response)])
+    native_raw = serialize_message(native)
+    messages.append(('local_request', native_raw))
+    terminal_case = damage.startswith('native_terminal_') or damage in (
+        'native_caller_deadline', 'native_caller_transport', 'native_response_terminal')
+    received = not terminal_case or damage == 'native_response_terminal'
+    if received and damage != 'native_missing_terminal':
+        messages.append(('local_response', response))
+    if terminal_case:
+        began = 4_000_000_000
+        terminal = dict(request_id=native.request_id, snapshot_id=native.snapshot_id,
+            model_sha256=native.model_sha256, request_sha256=hashlib.sha256(native_raw).hexdigest(),
+            start_monotonic_ns=began, end_monotonic_ns=began+10**9,
+            reason='LOCAL_PATH_TRANSPORT_ERROR:RuntimeError' if damage == 'native_caller_transport' else
+                   'SYNTHETIC_REFUSAL' if received else 'CANCELLED_OR_DEADLINE', response_received=received)
+        if damage == 'native_terminal_identity': terminal['snapshot_id'] = 'other'
+        if damage == 'native_terminal_hash': terminal['request_sha256'] = '0'*64
+        if damage == 'native_terminal_time': terminal['end_monotonic_ns'] = began-1
+        if damage == 'native_terminal_received': terminal['response_received'] = True
+        if damage == 'native_terminal_reason': terminal['reason'] = 'LOCAL_PATHS_VALID'
+        messages.append(('local_terminal', json.dumps(terminal).encode()))
     with (directory/'boundaries.jsonl').open('w') as journal:
         for i, (name, message) in enumerate(messages):
-            raw = serialize_message(message)
+            raw = message if isinstance(message, bytes) else serialize_message(message)
             stored = gzip.compress(raw, mtime=0)
             filename = str(i)+'.cdr.gz'
             (directory/filename).write_bytes(stored)
@@ -303,7 +331,14 @@ def test_official_cli(damage, tmp_path):
         assert report['native_requests'][0]['world_objects'] == 2
         assert report['native_requests'][0]['voxel_objects'] == 1
         assert report['native_requests'][0]['caller_elapsed_s'] == 1.
-        assert report['native_requests'][0]['server_elapsed_s'] == .5
+        if damage in ('native_caller_deadline', 'native_caller_transport'):
+            assert report['native_requests'][0]['server_elapsed_s'] is None
+            assert report['native_requests'][0]['complete'] is None
+            assert report['native_call_counts'] == dict(caller_recorded=1, server_responses=0, caller_only=1)
+            assert report['native_metrics_status'] == 'not_evaluated'
+        else:
+            assert report['native_requests'][0]['server_elapsed_s'] == .5
+            assert report['native_metrics_status'] == 'measured'
     if damage == 'snapshot_duplicate':
         assert report['bag_counts']['raw_snapshot_duplicates'] == 1
 

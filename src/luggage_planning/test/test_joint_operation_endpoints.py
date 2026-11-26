@@ -148,3 +148,68 @@ def test_reserved_local_payload_identity_does_not_remove_an_obstacle():
     phases=replace(candidate.scenes,pick=replace(candidate.scenes.pick,scene_cdr=serialize_message(scene)))
     with pytest.raises(ValueError,match='conflicts'):
         query(replace(candidate,scenes=phases))
+
+
+@pytest.mark.parametrize('outcome', ['success', 'deadline', 'cancel', 'transport', 'late'])
+def test_local_caller_terminal_binds_request_without_inventing_server_result(monkeypatch, outcome):
+    import hashlib
+    import json
+    from luggage_planning.joint_operation import endpoints
+    _, candidate = fixture()
+    clock = NS(now=1., cancel=False)
+    monkeypatch.setattr(endpoints.time, 'monotonic', lambda: clock.now)
+    monkeypatch.setattr(endpoints.time, 'monotonic_ns', lambda: int(clock.now*1e9))
+    class Future:
+        completed = False
+        def done(self): return self.completed
+        def add_done_callback(self, callback): self.callback = callback
+        def result(self):
+            if outcome == 'transport': raise RuntimeError('transport')
+            return response(self.query)
+    future = Future()
+    submitted, records = [], []
+    def submit(query):
+        submitted.append(query)
+        future.query = query
+        return future
+    class Event:
+        def set(self): pass
+        def wait(self, timeout):
+            if outcome in ('success', 'transport'):
+                future.completed = True
+                return True
+            if outcome == 'cancel': clock.cancel = True
+            else: clock.now = 3.
+            return False
+    monkeypatch.setattr(endpoints.threading, 'Event', Event)
+    client = NS(service_is_ready=lambda: True, call_async=submit)
+    port = NativeOperationEndpointPort(NS(create_client=lambda *args: client),
+        recorder=lambda kind, raw: records.append((kind, raw)))
+    result = port.solve(candidate, request_id='req', deadline=2., cancelled=lambda: clock.cancel)
+    assert len(submitted) == 1
+    assert records[0][0] == 'request' and records[-1][0] == 'terminal'
+    terminal = json.loads(records[-1][1])
+    request = deserialize_message(records[0][1], CheckGraspLocalPaths.Request)
+    assert terminal['request_sha256'] == hashlib.sha256(records[0][1]).hexdigest()
+    assert all(terminal[key] == getattr(request, key) for key in ('request_id', 'snapshot_id', 'model_sha256'))
+    assert terminal['start_monotonic_ns'] <= terminal['end_monotonic_ns']
+    assert terminal['reason'] == result.reason
+    assert terminal['response_received'] == (outcome == 'success')
+    assert [name for name, _ in records].count('response') == (outcome == 'success')
+    assert result.complete == (outcome == 'success')
+    if outcome == 'late':
+        before = tuple(records)
+        # While the server is outstanding, a new request is refused, not retried.
+        assert port.solve(candidate, request_id='second', deadline=4., cancelled=lambda: False).reason == 'LOCAL_PATH_BACKEND_BUSY'
+        future.completed = True
+        future.callback(future)
+        assert tuple(records) == before and len(submitted) == 1
+
+
+def test_stopped_local_call_records_no_unsent_request():
+    records = []
+    port = NativeOperationEndpointPort(NS(create_client=lambda *args: None),
+        recorder=lambda *args: records.append(args))
+    _, candidate = fixture()
+    assert port.solve(candidate, request_id='req', deadline=0., cancelled=lambda: False).reason == 'CANCELLED_OR_DEADLINE'
+    assert records == []
