@@ -319,6 +319,9 @@ def main():
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
     parser.add_argument('--driver-timeout-s',type=float,
         help='Explicit campaign driver wall allowance; leaves per-request and readiness budgets unchanged')
+    parser.add_argument('--case-disk-limit-gib',type=int,choices=range(1,129))
+    parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
+    parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
@@ -505,7 +508,9 @@ def main():
             metrics_command=['/usr/bin/python3',str(ROOT/'scripts/production/runtime_metrics.py'),
                 '--output',str(folder/'metrics'),'--launch-pid',str(launch.pid),
                 '--run-root',str(folder),'--disk-limit-gib',
-                str(32 if args.box_count>1 else 8)]
+                str(args.case_disk_limit_gib or (32 if args.box_count>1 else 8)),
+                '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib)]
+            if args.boundary_resource_stop:metrics_command.append('--boundary-resource-stop')
             manifest['metrics_command']=metrics_command;write()
             metrics_log=(folder/'metrics.log').open('w')
             metrics=subprocess.Popen(metrics_command,env=env,stdout=metrics_log,

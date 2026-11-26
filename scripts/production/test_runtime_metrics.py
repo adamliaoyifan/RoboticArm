@@ -12,6 +12,15 @@ import time
 import pytest
 
 
+def test_storage_stops_at_next_box_with_existing_reserve_before_hard_cap():
+    from runtime_metrics import storage_state
+    assert storage_state(50,100,50,run_limit=128,campaign_limit=384,reserve=20)=='continue'
+    assert storage_state(109,100,50,run_limit=128,campaign_limit=384,reserve=20)=='stop_before_next_box'
+    assert storage_state(50,365,50,run_limit=128,campaign_limit=384,reserve=20)=='stop_before_next_box'
+    assert storage_state(50,100,39,run_limit=128,campaign_limit=384,reserve=20)=='stop_before_next_box'
+    assert storage_state(129,100,50,run_limit=128,campaign_limit=384,reserve=20)=='hard_limit'
+
+
 def test_writer_limit_refuses_without_fabricating_a_record(tmp_path):
     spec=importlib.util.spec_from_file_location('runtime_metrics',Path(__file__).with_name('runtime_metrics.py'))
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

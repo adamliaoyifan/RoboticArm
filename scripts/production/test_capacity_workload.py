@@ -10,6 +10,20 @@ from collections import Counter
 from luggage_gazebo.operation_workload import failure_classification
 
 
+def test_capacity_resource_stop_is_preserved_and_never_called_a_full_bin(tmp_path):
+    from luggage_gazebo.operation_workload import require_capacity_resource_headroom
+    records=[]
+    record=lambda *args:records.append(args)
+    require_capacity_resource_headroom(tmp_path/'runtime',record)
+    (tmp_path/'metrics').mkdir()
+    raw=b'{"reason":"CAPACITY_RESOURCE_LIMIT","run_bytes":123}'
+    (tmp_path/'metrics/boundary_stop.json').write_bytes(raw)
+    with pytest.raises(RuntimeError,match='CAPACITY_RESOURCE_LIMIT'):
+        require_capacity_resource_headroom(tmp_path/'runtime',record)
+    assert records==[('capacity_resource_stop.json',raw)]
+    assert failure_classification('CAPACITY_RESOURCE_LIMIT')=='resource_limit'
+
+
 def load(name):
     spec=importlib.util.spec_from_file_location(name,Path(__file__).with_name(name+'.py'))
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

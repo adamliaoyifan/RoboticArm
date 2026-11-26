@@ -584,6 +584,8 @@ class OperationSimDriver(Node):
             modes=(None,)*box_count
             epoch=None
             for index,mode in enumerate(modes):
+                from luggage_gazebo.operation_workload import require_capacity_resource_headroom
+                require_capacity_resource_headroom(self.args.run_dir,self.record)
                 if index:
                     self.rotate_capture()
                 prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''

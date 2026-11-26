@@ -497,3 +497,12 @@ from the frozen profile's preparation/execution budgets. An explicit
 exhaustion, never as a full ULD. The 64-box cap establishes only a completed-prefix
 lower bound; three sequences do not estimate per-unit reliability. Freeze the
 entire profile and capture/judge identity before the first scored unit.
+
+For this extended campaign pass `--case-disk-limit-gib 128
+--campaign-disk-limit-gib 384 --boundary-resource-stop`. The existing20GiB
+reserve also supplies finishing headroom: a passive collector requests a stop
+before the next box when any storage budget has less than that reserve left.
+The driver journals the request as `resource_limit` before spawning new cargo.
+Crossing a hard collector limit still terminates the owned runner; neither stop
+is a packing-capacity result. Ordinary runs retain their existing8/32GiB case
+and128GiB campaign collector limits unless explicitly overridden.

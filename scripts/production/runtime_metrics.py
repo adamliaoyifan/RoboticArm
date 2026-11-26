@@ -64,12 +64,27 @@ def tree_bytes(root):
                if not p.is_symlink() and p.is_file())
 
 
+def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20*1024**3):
+    """Reserve one existing headroom allowance for finishing the active box.
+
+    Boundary stop prevents spawning more cargo; a crossed hard limit still
+    stops the owned runner. This is resource exhaustion, never bin capacity.
+    """
+    if used > run_limit or campaign > campaign_limit or free < reserve:
+        return 'hard_limit'
+    if used + reserve > run_limit or campaign + reserve > campaign_limit or free < 2*reserve:
+        return 'stop_before_next_box'
+    return 'continue'
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--launch-pid',required=True,type=int)
     parser.add_argument('--run-root',required=True,type=Path)
     parser.add_argument('--disk-limit-gib',required=True,type=int)
+    parser.add_argument('--campaign-disk-limit-gib',default=128,type=int)
+    parser.add_argument('--boundary-resource-stop',action='store_true')
     args=parser.parse_args()
     import rclpy
     from rclpy.qos import qos_profile_sensor_data
@@ -157,7 +172,14 @@ def main():
                     campaign=tree_bytes(args.run_root.parent)
                     free=shutil.disk_usage(args.run_root).free
                     writer.add('disk',run_bytes=used,campaign_bytes=campaign,free_bytes=free)
-                    if used>args.disk_limit_gib*1024**3 or campaign>128*1024**3 or free<20*1024**3:
+                    state=storage_state(used,campaign,free,run_limit=args.disk_limit_gib*1024**3,
+                                        campaign_limit=args.campaign_disk_limit_gib*1024**3)
+                    if args.boundary_resource_stop and state!='continue':
+                        pending=args.output/'boundary_stop.pending'
+                        pending.write_text(json.dumps(dict(reason='CAPACITY_RESOURCE_LIMIT',
+                            run_bytes=used,campaign_bytes=campaign,free_bytes=free)))
+                        pending.replace(args.output/'boundary_stop.json')
+                    if state=='hard_limit':
                         raise ValueError('CAMPAIGN_STORAGE_BUDGET_EXHAUSTED')
                 tick+=1
             except Exception as error:
