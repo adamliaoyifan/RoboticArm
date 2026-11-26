@@ -1,0 +1,16 @@
+{
+  "manifest": "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/ARTIFACTS.json",
+  "manifest_sha256": "5f79affbb6da4f8a34e0ea8d984b03b23c264206a807ccba59354b11eb29eb27",
+  "file_count": 210481,
+  "retained_bytes": 34063689198,
+  "deliverables": {
+    "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/REPORT.md": "dc24fc0d27bc56a934608f40fef0c74b60a1a0c8caef8324e2f9e1630b34d14c",
+    "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/summary.json": "bb2654afc1f82c18b2869a0d8d011893c504a68f4731c24da17abce76b6d6b74",
+    "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/boxes.csv": "278a15f0912188d7e286767a10de3819d5bfcd0c0c874f3ebbdc4a1b912086fa",
+    "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/box_times.png": "b2ef8575ebd614860c886827a9fcd2f37ee66c74062903432408e19b2b41295b",
+    "docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/timer_stop.json": "58f8bdfc9b9a6345618cc2291e9c44bb080fb3a69641f4981caa62d3c580609d"
+  },
+  "product_revision": "5219d0901ceb68b1f1b9906fd3b75fe7d8a9488e",
+  "judge_revision": "d63ae797",
+  "same_owner": true
+}

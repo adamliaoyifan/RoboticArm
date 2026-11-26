@@ -287,3 +287,77 @@ Next measured step: define a bounded actual-O replay of archived native plane/ra
 Installed-O replay completed: 15 fresh observed-only owners / 45 INTEGRATED frames, exact observed revisions 1/2/3, unchanged input identities. Current planar nearest creates19 false iz0 occupied cells versus candidate0; raised current/aligned backgrounds16→0 while analytic real occupied keys5/19/5 are all retained, including one genuine iz0 old-raised obstacle. No free initialization or map policy change. The finite consumer gate passes for candidate, fails nearest; this is not historical six-cell proof, readiness/admission or product acceptance. Current plane free-key sets differ (ideal48531/candidate48591), preserved in full snapshots.
 
 Nine-texel least-squares diagnostic completed two worlds/three frames; fallback and masks unchanged but same3/1 range-regression rays remain, normal maxima28.11/23.25um. Rejected, no raised extension/product integration. First replay compile missed OctoMap linker arguments (zero integrations); fit qualifier had numpy-bool serialization and archived-copy path errors, all retained. No scored units or capacity started; original3 historicalFAIL unchanged. Next work: measure first-pass camera/raster and exact requested UV to locate remaining precision error before further arithmetic patches. Canvas repair remains the only new product change; clean full freeze/scoring pending. All owned native jobs complete; existing timer retained, no new monitor or external wait.
+
+## Scoped repair integrated; full build active -- 2026-11-26T05:59:42.450010+08:00
+
+Product repair committed eb1ba6e2. Scoped qualification was prospectively superseded by review2026-11-26_0543; old20m global FAILs retained, no changed safety policy. Four NEW +/-5-degree views pass complete O-floor footprint20um bound (335–626 rays/view, max2.97–5.23um); actual O nearest false-floor15/35/1/3 versus candidate0/0/0/0; analytic controls pass,36 integrations. One-row shape passes. Actual colcon-installed five-case/three-frame native XYZ exactly matches qualified candidate, intensity preserved, mapped libraries verified, zero residuals.41 runner tests pass. Canvas/projection/interpolation/indexed-publisher only; rejected least-squares/reciprocal-W not integrated.
+
+Fresh clean worktree /home/adamliao/.cache/elfin-capacity-precision-20261126 at eb1ba6e2. Full17-package build active exec51993, evidence precision_generation/engineering/build01. Continue build→shared assets→424 installed tests/303 checks/native gates→new freeze→fresh rehearsal→coverage1/original3→resource-gated mixed capacity. Same-owner authority explicit; no Claude/external wait. Historical product FAIL unchanged, no new scored units yet. Existing timer retained; do not launch duplicate simulation.
+
+## Precision generation frozen -- 2026-11-26T06:06:02.998521+08:00
+
+Producteb1ba6e2; full17-package clean build153.48s,424 exact installed tests/303 install checks/native3safety+3O+3core/9 actual-installed sensor frames/17CLI pass. One intended test-name change accounted,146 installed modules/no source import. Bundle25f17a52 protects7534files; new scope explicit sameowner, no independent-review claim. Fresh rehearsal exec83660 active. Next localrelease/livecheck→mainonce coverage1/original3; only passes admit resource-gated capacity seeds. Existingclock original3FAIL0/3 and all numerical diagnostic FAILs retained; no new scored units yet. NoClaude/externalwait/newmonitor.
+
+## Precision scored ladder active -- 2026-11-26T06:07:34.684696+08:00
+
+Freshrehearsal STARTUP_READY35.56s/completecapture/zeroresiduals,actualnewrenderer+sensorhashesverified. Same-ownerrelease149f88df,livecheck7534pass. Owned main exec44166 running coverage1→original3;capacitynotstarted. Do not duplicate/retry. Bound per-case floorprovenance512MiB enabled for middle-carry ancestry. Producteb1ba6e2,planefab7ad0,bundle25f17a52. Continuepollownedjob;thenofficialtiming/capture/productgate,capacityresourcecheck onlyafter3/3. Existingtimerunchanged,noexternalwait.
+
+## Precision single PASS; original3 active -- 2026-11-26T06:18:59.162476+08:00
+
+coverage1 FULL_CYCLE_PASS; officialtimingcomplete/capturecomplete/missing[]/zeroresiduals. Prepare208.447/execute271.313/return45.683s; carry planned96.465/action96.667s(stage107.358),post-placeobserve40.429s. Original3 freshworldactive viaownedmainexec44166. No retry;capacityunstarted. ROLE_DECISION prose inherited wrongdiskfigures versus executablebundle; RESOURCE_CLARIFICATION prospectivelyhonorsstricter16GiBcase/128GiBcampaign additionally, nofrozenhashrewrite. Checkstorageprojectionbeforecapacity; existingtimeractive.
+
+## Precision original3 1/3 -- 2026-11-26T06:26:20.022175+08:00
+
+Ownedmainexec44166 stillactive;coverage1PASS,original3box1complete(prepare82.282/execute191.937/return54.828s),box2prepareactive. Historical release-boundary refusal didnotrecurinthisfinitebox;do notclaimreliabilityor6cellroot. Original3captureabout3.43GiB;capacitynotstarted. Continuecurrentownedprocess,no scoredretry.
+
+## Precision terminal2/3; certification reserve defect -- 2026-11-26T06:37:42.848962+08:00
+
+Mainexec44166 ended1,coverage1PASS/original3FAIL2/3(box3prepareSEARCH_INCOMPLETE141.362s),capacityunstarted. Officialtimingcomplete/capturecomplete/missing[]/zeroresiduals/post7534pass. Exactlastbranchfoundcarry then timeparameterization crossed candidate deadline2.72ms;certificationstartedafterdeadline,zero nativecertRPC,thenBRANCH_CAP8. Global300s notexhausted. Existing reserve5s disabledfor scored-layout candidate path by certificate_deadline=work_deadline. Next localengineering: deterministic expired-slice positive/negativecontrols, narrowreservewiringfix,noquota/safetychange,archivedroute nativeverification. No scoredretry;existingtimeractive.
+
+## Certification reserve repair committed/building -- 2026-11-26T06:48:27.474771+08:00
+
+Product5219d090 narrowreservewiringfix,5 boundarycontrols(before4fail/1pass→after5pass),120scopedregressionpass. Archived thirdbox exactsixlegreconstruction/nativeall_valid1.100s,positive0.984s,obstacleCOLLISION0.974s;3RPC/1process/zeroresiduals. Priororiginal3FAIL2/3unchanged. Cleanworktree /home/adamliao/.cache/elfin-capacity-certreserve-20261126 productionbuildexec36814 active,evidence certreserve_generation/engineering/build01. NewprospectiveROLE_DECISION restoresoriginalcapacityresourcefiguresexplicitly(64/128/384GiB),429installedIDs=prior424+5. Continuebuild/assets→gates→freeze/rehearsal/newscoredladder. NoClaude/newmonitor/externalwait.
+
+## Certreserve generation frozen -- 2026-11-26T06:53:32.416178+08:00
+
+Product5219d090;plan cbf18085;bundle aa91be00 protects7535. Clean17build160.68s/no drift;429 exactinstalled/303install/native3safety+3O+3core/9sensorframes/17CLIpass;3archivednativecontrolsboundwithunchangednativeC++sources. Firstinstalledselection424passedbutomittednew5(notproductfailure),preserved installed01;correctedexact429 installed02allpass/noassertionchange. Freshrehearsalexec96651active. Nextrelease/livecheck/mainonce. Resourcecontract64GiBmain/128capacity/384campaign,capacityprojection<=128+free>=148,no16GiBdiagnosticcap. Existingtimeronly;noClaude/externalwait.
+
+## Certreserve scored ladder active -- 2026-11-26T06:55:00.151704+08:00
+
+FreshrehearsalREADY35.75s/capturecomplete/zeroresiduals/actualnewlibraryhashes. Same-ownerrelease4165a6e7,livecheck7535pass. Owned mainexec82595 launched coverage1→original3 under certreserve_generation/evaluation. Product5219d090,plan cbf18085,bundleaa91be00. No capacitysamplesyet;keepmonitoringownedjob anduseofficialauditsbeforecapacityresourcegate. Historicalprecision2/3unchanged;noClaude/newmonitor/externalwait.
+
+## Certreserve single PASS/original3 active -- 2026-11-26T07:03:30.240772+08:00
+
+Mainexec82595active;coverage1FULL_CYCLE_PASS/completecapture/missing[]/timinggatepass. Prepare120.283/execute179.587/return24.753s. Bothsinglecertificationsendedwithinoldcandidateslices;newreserve liveboundary remainsnot_evaluated(offline controls/nativewitnesspass),notclaimedlivefixexercise. Original3entrysurvey/box1preparecurrent;capacityunstarted. Keepownedprocess,noretry/newtimer/dispatch.
+
+## Certreserve original3 2/3 -- 2026-11-26T07:16:00.705514+08:00
+
+Ownedmainexec82595active,coverage1PASS;original3box1+box2complete,box3prepareactive37s. Box1prepare160.058s;box2prepare71.358s/return21.594s. No scoredretry/capacitylaunch. Continueexactownedrun,thenofficialaudit/postidentity/resourceprojection if3/3. Existingtimeronly.
+
+## Certreserve original3 PASS; mixed capacity active -- 2026-11-26T07:23:53.154367+08:00
+
+Ownedmain82595 exited0: coverage1FULL_CYCLE_PASS + original3 3/3PASS; original3 finalaudit0, capturecomplete/missing[], timingcomplete, zeroresiduals, post7535pass. Third prepare149.537/execute203.074/return43.028s. Reserve boundary not exercised live (all certificates within old slice), offline/new native witness remains evidence. Capacity resource admission passed: projection67.922GiB vs128,free266.813GiB>=148,MemAvailable110.092GiB>=20; sumRSS peaks5.958/6.139GiB (shared counts). Script/results under certreserve_generation/analysis/resource_projection.py and engineering/capacity_resource_admission.json. Frozen capacity launched ONCE, owned exec5681, stdout engineering/capacity_driver.log. seed0/1/2 <=30 each serial viaowner, noClaude/externalwait/newtimer. Monitor owner/trace<=60s, box10checkpoint, ownercontrolstop at limits. Goalongoing; do not launch duplicate or retry.
+
+## Capacity seed0 3 complete -- 2026-11-26T07:45:08.980133+08:00
+
+Ownedcapacityexec5681 active,seed0completed3/box4prepare. Original3allpass/capturetimingcomplete/post7535pass. Activecase4.77GiB/free261.86GiB/RTF~1/sumRSS6.07GiB, resourceprogress engineering/capacity_progress.jsonl. No scoredretry/newmonitor/Claude. Continueownedcapacity process, eachseed freshworld/30cap; finalreportpending. Third mixed box preparation144.9s and longerexecution retained, not failure.
+
+## Capacity seed0 terminal and judge repair -- 2026-11-26T07:56:19.484554+08:00
+
+Ownedcapacity5681 exited1. seed0completed3/attempted4; fourthprepare132.871s SEARCH_INCOMPLETE/NATIVE_CAP(native16/16,branches0),16NO_PLACE_LOCAL_BRANCH+45NO_VALID_IK. 40empty pickup-view actions all refusedNO_LOCALIZED_MISSING_MEASUREMENT,zero submitted motion. Capturecomplete/residuals[],root anddrivercomplete. Nextseed1 gate exited2 BEFORE sim/evidence because timing_report suffix-matched pickup_view_execute_goal as ExecuteJointOperationV2. No seed1/2 product samples. Sourcejudge repair d63ae797 committed: exactprotocoldecode,separatepickup_view_execution,preserveerrors/missingterminals.30focusedCLI/timingtests pass; environment/invalidfixture failures preserved. Newjudge archivedseed0 rejudge complete/nomissing,3operations+40views. OriginalownerBLOCKED andbad audit retained.
+
+Proceed audit_continuation: same frozen product5219d090/workspace/argv, newimmutable offlinejudge,17CLIcontrols,newaudit paths, freshrehearsal/newfreeze/same-ownerrelease; ONLY unstartedseed1/2. No rebuilding or retryingproductneeded: original7535mustmatch and429/303/native evidence bound. Neverrerunseed0. Oldtimer remains, noClaude/externalwait. Plan at certreserve_generation/audit_continuation/contract/ROLE_DECISION.md.
+
+## Remaining seeds resumed under typed audit -- 2026-11-26T07:59:57.297468+08:00
+
+Product5219d090 unchanged; judge d63ae797/plan f40c6829; new bundle73270150,protected7605. Newaudit coverage1/full1,original3/full3,seed0/bounded3 allpass;30 tests+17CLIcontrols. Oldowner report remainsFAIL missingcases, originalscore preserved. FreshrehearsalREADY33.343s/capturecomplete/zeroresiduals, sameownerreleaseb3e8e30d, livecheck7605pass. Ownedcontinuation exec96311 ACTIVE, stdout certreserve_generation/audit_continuation/engineering/capacity_driver.log; owner audit_continuation/evaluation/capacity_owner/result.json; control audit_continuation/contract/capacity_control.json. Onlyunstartedseed1/seed2; evidence paths remain certreserve_generation/evaluation/seed1|seed2. Do not rerunseed0 orlaunchanotherworld. Continue resourcechecks<=60s/box10checkpoint. Existingtimerretained,noexternaldispatch.
+
+## Remaining-seed progress -- 2026-11-26T08:14:31.860513+08:00
+
+Ownedcontinuation96311 active,seed1terminal1completed/2attempted SEARCH_INCOMPLETE219.763sprepare, nativecap16(3LOCAL_PATHS_VALID+13NO_PLACE,connection24valid+13deadline,340apertureIK). Four pickup-viewrejections,no localizedgap. Newofficialtyped auditcomplete, no missing. seed2startedfreshworld entrysurvey/returnnow;0completed. seed0immutable3/4 result remains. Resourcesnormal;read original C evaluation seed2 but owner C/audit_continuation/evaluation/capacity_owner. Final mixed summary pendingseed2; no scoredretry.
+
+## Final closure -- 2026-11-26T08:33:31.985661+08:00
+
+Current-policy capacity measurement COMPLETE with disclosed manual-monitoring cadence deviation. coverage1PASS + original3PASS3/3. Mixed seed0=3/4attempted,seed1=1/2,seed2=2/3; all next-box prepares SEARCH_INCOMPLETE/NATIVE_CAP, no physical-full claim. Complete capture/timing/reference and zeroresiduals, post7605unchanged. Product5219d090 unchanged acrossallscoredcases; judge d63ae797 fixedtypedpickup-viewdecoding; continuationownerPASS afternewfreeze73270150/rehearsal33.343s, no scoredretry. OldownerBLOCKED andseed1preflight-onlyfailure preserved.82viewrequests all refusedno-localized-gap,0submitted. Main4+capacity6 boxescompleted; capacity9attempted. Resource limitsunreached;8recordedmanualinspectiongaps>60s(max70.595),continuoussamplesmaxgap5.481s; notclaimedinspectioncadencepass. Both elfin-capacity-followup-01a1e886.timer and -expiry.timer stopped/inactive. No activeownedjobs; no newmonitor.
+
+Authoritativefinal report: docs/status/evidence/capacity_closure/20261125/certreserve_generation/final/REPORT.md; summary.json,boxes.csv,box_times.png,stop/details/nativeintervals linked. Physicalmaximum/deploymentcapacity/reliability remainnot_evaluated; follow-oncandidate/connection andno-progress-view optimization are future work, not reasons to rerun this frozenstrategy.

@@ -1,0 +1,18 @@
+{
+  "stop_exit": 0,
+  "stop_stderr": "",
+  "checks": [
+    {
+      "unit": "elfin-capacity-followup-01a1e886.timer",
+      "exit_code": 3,
+      "state": "inactive",
+      "stderr": ""
+    },
+    {
+      "unit": "elfin-capacity-followup-01a1e886-expiry.timer",
+      "exit_code": 3,
+      "state": "inactive",
+      "stderr": ""
+    }
+  ]
+}
