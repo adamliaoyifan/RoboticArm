@@ -1,0 +1,1446 @@
+{
+  "scope": "Aggregate completed frozen runs without changing their product judgments.",
+  "cases": [
+    {
+      "case": "coverage1",
+      "status": "finished",
+      "product_outcome": "FULL_CYCLE_PASS",
+      "completed_boxes": 1,
+      "stop_classification": "requested_cycle_complete",
+      "reason": null,
+      "capture_complete": true,
+      "missing": [],
+      "residuals_after": [],
+      "reference_complete": true,
+      "timing_coverage": "complete",
+      "run_host_s": 971.69356537,
+      "stages": [
+        {
+          "stage": "readiness",
+          "outcome": "pass",
+          "elapsed_s": 1.5699085276573896,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey",
+          "outcome": "pass",
+          "elapsed_s": 39.579021736979485,
+          "reason": null
+        },
+        {
+          "stage": "map_initialization",
+          "outcome": "pass",
+          "elapsed_s": 0.37485927157104015,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 9.617738015949726,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.082321680150926,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.367238024249673,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 4.366625316441059,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_return_pick",
+          "outcome": "pass",
+          "elapsed_s": 7.648417935706675,
+          "reason": null
+        },
+        {
+          "stage": "physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.6845090966671705,
+          "reason": null
+        },
+        {
+          "stage": "prepare",
+          "outcome": "pass",
+          "elapsed_s": 586.3048981791362,
+          "reason": null
+        },
+        {
+          "stage": "execute",
+          "outcome": "pass",
+          "elapsed_s": 260.2071445705369,
+          "reason": null
+        },
+        {
+          "stage": "return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 18.886267787776887,
+          "reason": null
+        },
+        {
+          "stage": "capture_close",
+          "outcome": "pass",
+          "elapsed_s": 1.367144487798214,
+          "reason": null
+        }
+      ],
+      "searches": [
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 26.455004325136542,
+          "improvement_s": 556.5103975273669,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 19,
+            "native": 21,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 13,
+            "native": 43,
+            "branches": 0
+          }
+        }
+      ],
+      "native": {
+        "aperture_ik": {
+          "calls": 1548,
+          "timed_calls": 1547,
+          "host_union_s": 70.95726859290153,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 903,
+            "NO_VALID_IK": 644,
+            "None": 1
+          }
+        },
+        "atlas_ik": {
+          "calls": 107,
+          "timed_calls": 106,
+          "host_union_s": 3.702000758610666,
+          "reasons": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 92,
+            "None": 1,
+            "NO_VALID_IK": 13
+          }
+        },
+        "certification": {
+          "calls": 17,
+          "timed_calls": 17,
+          "host_union_s": 25.782110556028783,
+          "reasons": {
+            "None": 17
+          }
+        },
+        "connection": {
+          "calls": 213,
+          "timed_calls": 213,
+          "host_union_s": 391.87188374623656,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 162,
+            "DEADLINE": 51
+          }
+        },
+        "local": {
+          "calls": 21,
+          "timed_calls": 21,
+          "host_union_s": 6.065137688070536,
+          "reasons": {
+            "LOCAL_PATHS_VALID": 21
+          }
+        }
+      },
+      "terminal_prepare_calls": null,
+      "layout": {
+        "completed_boxes": 1,
+        "floor_boxes": 1,
+        "first_stacked_box": null,
+        "actual_hull_floor_area_m2": 2.28715,
+        "nominal_grounded_footprint_union_m2": 0.1839423689085347,
+        "nominal_floor_utilization": 0.08042426990295114,
+        "same_layer_pair_count": 0,
+        "same_layer_gaps_m": [],
+        "same_layer_nearest_neighbor": [],
+        "gap_summary": null,
+        "scope": "Offline descriptive layout measures; neither reachable capacity nor mesh clearance.",
+        "physical_mesh_gaps": "not_evaluated",
+        "layout": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_coverage1_layout/layout.json",
+        "layout_sha256": "4380ce20821ec4b3a731c5a73832927dbd585f8056cf73f75e51ec5c6f940bb8"
+      }
+    },
+    {
+      "case": "original3",
+      "status": "finished",
+      "product_outcome": "THREE_BOX_PASS",
+      "completed_boxes": 3,
+      "stop_classification": "experiment_limit",
+      "reason": null,
+      "capture_complete": true,
+      "missing": [],
+      "residuals_after": [],
+      "reference_complete": true,
+      "timing_coverage": "complete",
+      "run_host_s": 2944.441114559,
+      "stages": [
+        {
+          "stage": "readiness",
+          "outcome": "pass",
+          "elapsed_s": 3.1800688290968537,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey",
+          "outcome": "pass",
+          "elapsed_s": 41.00074093043804,
+          "reason": null
+        },
+        {
+          "stage": "map_initialization",
+          "outcome": "pass",
+          "elapsed_s": 0.40099015086889267,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 9.847390285693109,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.529624216258526,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.66281464882195,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 4.573875801637769,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_return_pick",
+          "outcome": "pass",
+          "elapsed_s": 7.720560965128243,
+          "reason": null
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.6606289288029075,
+          "reason": null
+        },
+        {
+          "stage": "box1_prepare",
+          "outcome": "pass",
+          "elapsed_s": 599.6519150407985,
+          "reason": null
+        },
+        {
+          "stage": "box1_execute",
+          "outcome": "pass",
+          "elapsed_s": 180.09361030627042,
+          "reason": null
+        },
+        {
+          "stage": "box1_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 19.096648630686104,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.6656299838796258,
+          "reason": null
+        },
+        {
+          "stage": "box2_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.563620296306908,
+          "reason": null
+        },
+        {
+          "stage": "box2_prepare",
+          "outcome": "pass",
+          "elapsed_s": 598.1953571168706,
+          "reason": null
+        },
+        {
+          "stage": "box2_execute",
+          "outcome": "pass",
+          "elapsed_s": 337.47704277653247,
+          "reason": null
+        },
+        {
+          "stage": "box2_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 41.78686783183366,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.517745685763657,
+          "reason": null
+        },
+        {
+          "stage": "box3_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.55907391756773,
+          "reason": null
+        },
+        {
+          "stage": "box3_prepare",
+          "outcome": "pass",
+          "elapsed_s": 611.2846293207258,
+          "reason": null
+        },
+        {
+          "stage": "box3_execute",
+          "outcome": "pass",
+          "elapsed_s": 387.3622278133407,
+          "reason": null
+        },
+        {
+          "stage": "box3_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 45.711101565510035,
+          "reason": null
+        },
+        {
+          "stage": "capture_close",
+          "outcome": "pass",
+          "elapsed_s": 0.9011608073487878,
+          "reason": null
+        }
+      ],
+      "searches": [
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 21.647883038967848,
+          "improvement_s": 574.4231337197125,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 19,
+            "native": 22,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 13,
+            "native": 42,
+            "branches": 0
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 62.97131615038961,
+          "improvement_s": 531.1647842368111,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 24,
+            "native": 26,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 8,
+            "native": 38,
+            "branches": 0
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 43.505631567910314,
+          "improvement_s": 564.2104991097003,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 16,
+            "native": 24,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 16,
+            "native": 40,
+            "branches": 0
+          }
+        }
+      ],
+      "native": {
+        "aperture_ik": {
+          "calls": 4381,
+          "timed_calls": 4371,
+          "host_union_s": 220.4853398455307,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 2555,
+            "NO_VALID_IK": 1816,
+            "None": 10
+          }
+        },
+        "atlas_ik": {
+          "calls": 281,
+          "timed_calls": 281,
+          "host_union_s": 10.651031448505819,
+          "reasons": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 239,
+            "NO_VALID_IK": 41
+          }
+        },
+        "certification": {
+          "calls": 41,
+          "timed_calls": 41,
+          "host_union_s": 52.0676555596292,
+          "reasons": {
+            "None": 41
+          }
+        },
+        "connection": {
+          "calls": 693,
+          "timed_calls": 693,
+          "host_union_s": 1126.068049880676,
+          "reasons": {
+            "DEADLINE": 186,
+            "CHECKED_GEOMETRIC_CONNECTION": 507
+          }
+        },
+        "local": {
+          "calls": 72,
+          "timed_calls": 72,
+          "host_union_s": 20.643468219786882,
+          "reasons": {
+            "LOCAL_PATHS_VALID": 62,
+            "NO_PLACE_LOCAL_BRANCH": 10
+          }
+        }
+      },
+      "terminal_prepare_calls": null,
+      "layout": {
+        "completed_boxes": 3,
+        "floor_boxes": 3,
+        "first_stacked_box": null,
+        "actual_hull_floor_area_m2": 2.28715,
+        "nominal_grounded_footprint_union_m2": 0.5462394393900927,
+        "nominal_floor_utilization": 0.23882973980285188,
+        "same_layer_pair_count": 3,
+        "same_layer_gaps_m": [
+          0.2506916725069869,
+          0.13728299206335295,
+          0.3567947798572953
+        ],
+        "same_layer_nearest_neighbor": [
+          {
+            "index": 1,
+            "gap_m": 0.13728299206335295
+          },
+          {
+            "index": 2,
+            "gap_m": 0.2506916725069869
+          },
+          {
+            "index": 3,
+            "gap_m": 0.13728299206335295
+          }
+        ],
+        "gap_summary": {
+          "min": 0.13728299206335295,
+          "median": 0.2506916725069869,
+          "max": 0.3567947798572953
+        },
+        "scope": "Offline descriptive layout measures; neither reachable capacity nor mesh clearance.",
+        "physical_mesh_gaps": "not_evaluated",
+        "layout": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_original3_layout/layout.json",
+        "layout_sha256": "4247db767c5f59fd847c41c5472824a876b03b2631f94759318426397d7350d1"
+      }
+    },
+    {
+      "case": "seed0",
+      "status": "finished",
+      "product_outcome": "INCOMPLETE",
+      "completed_boxes": 3,
+      "stop_classification": "search_incomplete",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "capture_complete": true,
+      "missing": [],
+      "residuals_after": [],
+      "reference_complete": true,
+      "timing_coverage": "complete",
+      "run_host_s": 3142.092326465,
+      "stages": [
+        {
+          "stage": "readiness",
+          "outcome": "pass",
+          "elapsed_s": 2.392213810235262,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey",
+          "outcome": "pass",
+          "elapsed_s": 40.06218026764691,
+          "reason": null
+        },
+        {
+          "stage": "map_initialization",
+          "outcome": "pass",
+          "elapsed_s": 0.3797557111829519,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 9.621688624843955,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.282762133516371,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.559949300251901,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 4.385508073493838,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_return_pick",
+          "outcome": "pass",
+          "elapsed_s": 7.681189604103565,
+          "reason": null
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.68769409134984,
+          "reason": null
+        },
+        {
+          "stage": "box1_prepare",
+          "outcome": "pass",
+          "elapsed_s": 598.3294258434325,
+          "reason": null
+        },
+        {
+          "stage": "box1_execute",
+          "outcome": "pass",
+          "elapsed_s": 241.90655228309333,
+          "reason": null
+        },
+        {
+          "stage": "box1_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 25.06000488717109,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.5486375521868467,
+          "reason": null
+        },
+        {
+          "stage": "box2_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5791914258152246,
+          "reason": null
+        },
+        {
+          "stage": "box2_prepare",
+          "outcome": "pass",
+          "elapsed_s": 537.3798422496766,
+          "reason": null
+        },
+        {
+          "stage": "box2_execute",
+          "outcome": "pass",
+          "elapsed_s": 226.14933444932103,
+          "reason": null
+        },
+        {
+          "stage": "box2_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 23.47016122378409,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.3993220869451761,
+          "reason": null
+        },
+        {
+          "stage": "box3_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5764198657125235,
+          "reason": null
+        },
+        {
+          "stage": "box3_prepare",
+          "outcome": "pass",
+          "elapsed_s": 806.984688417986,
+          "reason": null
+        },
+        {
+          "stage": "box3_execute",
+          "outcome": "pass",
+          "elapsed_s": 293.16514155175537,
+          "reason": null
+        },
+        {
+          "stage": "box3_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 71.60600315965712,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.4729328965768218,
+          "reason": null
+        },
+        {
+          "stage": "box4_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5617886623367667,
+          "reason": null
+        },
+        {
+          "stage": "box4_prepare",
+          "outcome": "refused",
+          "elapsed_s": 175.7480217665434,
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE"
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "outcome": "pass",
+          "elapsed_s": 5.183961343951523,
+          "reason": null
+        }
+      ],
+      "searches": [
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 60.622987694106996,
+          "improvement_s": 534.4751003077254,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 19,
+            "native": 23,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 13,
+            "native": 41,
+            "branches": 0
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 37.08675324730575,
+          "improvement_s": 496.7879834305495,
+          "terminal_reason": "SLOTS_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 32,
+            "native": 44,
+            "branches": 25
+          },
+          "remaining": {
+            "slots": 0,
+            "native": 20,
+            "branches": 7
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 410.5216908464208,
+          "improvement_s": 392.436965781264,
+          "terminal_reason": "IMPROVEMENT_LIMIT",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 11,
+            "native": 17,
+            "branches": 23
+          },
+          "remaining": {
+            "slots": 21,
+            "native": 47,
+            "branches": 9
+          }
+        },
+        {
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "first_solution_s": null,
+          "improvement_s": null,
+          "terminal_reason": "SLOTS_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 32,
+            "native": 44,
+            "branches": 0
+          },
+          "remaining": {
+            "slots": 0,
+            "native": 20,
+            "branches": 32
+          }
+        }
+      ],
+      "native": {
+        "aperture_ik": {
+          "calls": 2685,
+          "timed_calls": 2683,
+          "host_union_s": 139.4415275445208,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 1506,
+            "NO_VALID_IK": 1177,
+            "None": 2
+          }
+        },
+        "atlas_ik": {
+          "calls": 386,
+          "timed_calls": 386,
+          "host_union_s": 20.8373988205567,
+          "reasons": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 194,
+            "NO_VALID_IK": 191
+          }
+        },
+        "certification": {
+          "calls": 45,
+          "timed_calls": 45,
+          "host_union_s": 53.92486882209778,
+          "reasons": {
+            "None": 45
+          }
+        },
+        "connection": {
+          "calls": 741,
+          "timed_calls": 741,
+          "host_union_s": 1353.1488184845075,
+          "reasons": {
+            "DEADLINE": 216,
+            "CHECKED_GEOMETRIC_CONNECTION": 525
+          }
+        },
+        "local": {
+          "calls": 126,
+          "timed_calls": 126,
+          "host_union_s": 54.920669205486774,
+          "reasons": {
+            "LOCAL_PATHS_VALID": 56,
+            "NO_PLACE_LOCAL_BRANCH": 70
+          }
+        }
+      },
+      "terminal_prepare_calls": {
+        "stage": "box4_prepare",
+        "scope": "Calls submitted inside refused prepare interval; not unique candidates or branches.",
+        "kinds": {
+          "atlas_ik": {
+            "NO_VALID_IK": 116
+          },
+          "local": {
+            "NO_PLACE_LOCAL_BRANCH": 44
+          }
+        }
+      },
+      "layout": {
+        "completed_boxes": 3,
+        "floor_boxes": 3,
+        "first_stacked_box": null,
+        "actual_hull_floor_area_m2": 2.28715,
+        "nominal_grounded_footprint_union_m2": 0.6030271328598713,
+        "nominal_floor_utilization": 0.26365875996758903,
+        "same_layer_pair_count": 3,
+        "same_layer_gaps_m": [
+          0.2861022667904161,
+          0.17285503475991995,
+          0.16995467264543077
+        ],
+        "same_layer_nearest_neighbor": [
+          {
+            "index": 1,
+            "gap_m": 0.17285503475991995
+          },
+          {
+            "index": 2,
+            "gap_m": 0.16995467264543077
+          },
+          {
+            "index": 3,
+            "gap_m": 0.16995467264543077
+          }
+        ],
+        "gap_summary": {
+          "min": 0.16995467264543077,
+          "median": 0.17285503475991995,
+          "max": 0.2861022667904161
+        },
+        "scope": "Offline descriptive layout measures; neither reachable capacity nor mesh clearance.",
+        "physical_mesh_gaps": "not_evaluated",
+        "layout": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed0_layout/layout.json",
+        "layout_sha256": "47f7dbb72fdbf2c4fee5099b074662c0c4bcbeae972ade56ed1d8b1ebe0871e3"
+      }
+    },
+    {
+      "case": "seed1",
+      "status": "finished",
+      "product_outcome": "INCOMPLETE",
+      "completed_boxes": 0,
+      "stop_classification": "search_incomplete",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "capture_complete": true,
+      "missing": [],
+      "residuals_after": [],
+      "reference_complete": true,
+      "timing_coverage": "complete",
+      "run_host_s": 602.991739832,
+      "stages": [
+        {
+          "stage": "readiness",
+          "outcome": "pass",
+          "elapsed_s": 2.1570262890309095,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey",
+          "outcome": "pass",
+          "elapsed_s": 41.125449755229056,
+          "reason": null
+        },
+        {
+          "stage": "map_initialization",
+          "outcome": "pass",
+          "elapsed_s": 0.3601853512227535,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 10.042373451404274,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.401918466202915,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.717599391937256,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 4.502028592862189,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_return_pick",
+          "outcome": "pass",
+          "elapsed_s": 7.710529210977256,
+          "reason": null
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.6631254982203245,
+          "reason": null
+        },
+        {
+          "stage": "box1_prepare",
+          "outcome": "refused",
+          "elapsed_s": 488.51251047011465,
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE"
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "outcome": "pass",
+          "elapsed_s": 5.187355346046388,
+          "reason": null
+        }
+      ],
+      "searches": [
+        {
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "first_solution_s": null,
+          "improvement_s": null,
+          "terminal_reason": "BRANCH_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 9,
+            "native": 18,
+            "branches": 32
+          },
+          "remaining": {
+            "slots": 23,
+            "native": 46,
+            "branches": 0
+          }
+        }
+      ],
+      "native": {
+        "aperture_ik": {
+          "calls": 2772,
+          "timed_calls": 2772,
+          "host_union_s": 185.4549721395597,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 492,
+            "NO_VALID_IK": 2280
+          }
+        },
+        "atlas_ik": {
+          "calls": 76,
+          "timed_calls": 75,
+          "host_union_s": 2.827522661536932,
+          "reasons": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 64,
+            "None": 1,
+            "NO_VALID_IK": 10
+          }
+        },
+        "connection": {
+          "calls": 109,
+          "timed_calls": 109,
+          "host_union_s": 200.62784695345908,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 79,
+            "DEADLINE": 30
+          }
+        },
+        "local": {
+          "calls": 18,
+          "timed_calls": 18,
+          "host_union_s": 6.011743102222681,
+          "reasons": {
+            "LOCAL_PATHS_VALID": 16,
+            "NO_PLACE_LOCAL_BRANCH": 2
+          }
+        }
+      },
+      "terminal_prepare_calls": {
+        "stage": "box1_prepare",
+        "scope": "Calls submitted inside refused prepare interval; not unique candidates or branches.",
+        "kinds": {
+          "aperture_ik": {
+            "EXACT_TARGET_CHECKED": 492,
+            "NO_VALID_IK": 2280
+          },
+          "atlas_ik": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 64,
+            "None": 1,
+            "NO_VALID_IK": 10
+          },
+          "connection": {
+            "CHECKED_GEOMETRIC_CONNECTION": 79,
+            "DEADLINE": 30
+          },
+          "local": {
+            "LOCAL_PATHS_VALID": 16,
+            "NO_PLACE_LOCAL_BRANCH": 2
+          }
+        }
+      },
+      "layout": {
+        "completed_boxes": 0,
+        "floor_boxes": 0,
+        "first_stacked_box": null,
+        "actual_hull_floor_area_m2": 2.28715,
+        "nominal_grounded_footprint_union_m2": 0.0,
+        "nominal_floor_utilization": 0.0,
+        "same_layer_pair_count": 0,
+        "same_layer_gaps_m": [],
+        "same_layer_nearest_neighbor": [],
+        "gap_summary": null,
+        "scope": "Offline descriptive layout measures; neither reachable capacity nor mesh clearance.",
+        "physical_mesh_gaps": "not_evaluated",
+        "layout": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed1_layout/layout.json",
+        "layout_sha256": "31a6b2520162589a2cc10b3f59ae5a98fbb2d793e2acd8d9900517df1f42bc95"
+      }
+    },
+    {
+      "case": "seed2",
+      "status": "finished",
+      "product_outcome": "INCOMPLETE",
+      "completed_boxes": 3,
+      "stop_classification": "search_incomplete",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "capture_complete": true,
+      "missing": [],
+      "residuals_after": [],
+      "reference_complete": true,
+      "timing_coverage": "complete",
+      "run_host_s": 3147.523107012,
+      "stages": [
+        {
+          "stage": "readiness",
+          "outcome": "pass",
+          "elapsed_s": 2.416323333978653,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey",
+          "outcome": "pass",
+          "elapsed_s": 40.49772514309734,
+          "reason": null
+        },
+        {
+          "stage": "map_initialization",
+          "outcome": "pass",
+          "elapsed_s": 0.38005712907761335,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 10.032829371280968,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 6.638550044968724,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 7.771288202144206,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_view",
+          "outcome": "pass",
+          "elapsed_s": 4.601230307482183,
+          "reason": null
+        },
+        {
+          "stage": "entry_survey_return_pick",
+          "outcome": "pass",
+          "elapsed_s": 7.706265729852021,
+          "reason": null
+        },
+        {
+          "stage": "box1_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.6687789848074317,
+          "reason": null
+        },
+        {
+          "stage": "box1_prepare",
+          "outcome": "pass",
+          "elapsed_s": 612.0973553145304,
+          "reason": null
+        },
+        {
+          "stage": "box1_execute",
+          "outcome": "pass",
+          "elapsed_s": 264.98946997430176,
+          "reason": null
+        },
+        {
+          "stage": "box1_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 20.440039097331464,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.470144558697939,
+          "reason": null
+        },
+        {
+          "stage": "box2_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5719499615952373,
+          "reason": null
+        },
+        {
+          "stage": "box2_prepare",
+          "outcome": "pass",
+          "elapsed_s": 700.368269010447,
+          "reason": null
+        },
+        {
+          "stage": "box2_execute",
+          "outcome": "pass",
+          "elapsed_s": 177.63023797702044,
+          "reason": null
+        },
+        {
+          "stage": "box2_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 36.01741189695895,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.5280463760718703,
+          "reason": null
+        },
+        {
+          "stage": "box3_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5616022162139416,
+          "reason": null
+        },
+        {
+          "stage": "box3_prepare",
+          "outcome": "pass",
+          "elapsed_s": 576.2858420312405,
+          "reason": null
+        },
+        {
+          "stage": "box3_execute",
+          "outcome": "pass",
+          "elapsed_s": 269.2303718784824,
+          "reason": null
+        },
+        {
+          "stage": "box3_return_pick_ready",
+          "outcome": "pass",
+          "elapsed_s": 32.6531621767208,
+          "reason": null
+        },
+        {
+          "stage": "capture_rotation",
+          "outcome": "pass",
+          "elapsed_s": 1.3368626730516553,
+          "reason": null
+        },
+        {
+          "stage": "box4_physics_spawn",
+          "outcome": "pass",
+          "elapsed_s": 2.5594678465276957,
+          "reason": null
+        },
+        {
+          "stage": "box4_prepare",
+          "outcome": "refused",
+          "elapsed_s": 305.48319528624415,
+          "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE"
+        },
+        {
+          "stage": "failure_stationary_capture",
+          "outcome": "pass",
+          "elapsed_s": 6.270119396969676,
+          "reason": null
+        }
+      ],
+      "searches": [
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 21.652687973342836,
+          "improvement_s": 586.6754219131544,
+          "terminal_reason": "IMPROVEMENT_LIMIT",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 19,
+            "native": 24,
+            "branches": 31
+          },
+          "remaining": {
+            "slots": 13,
+            "native": 40,
+            "branches": 1
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 197.22132109478116,
+          "improvement_s": 499.0091695226729,
+          "terminal_reason": "IMPROVEMENT_LIMIT",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 13,
+            "native": 18,
+            "branches": 21
+          },
+          "remaining": {
+            "slots": 19,
+            "native": 46,
+            "branches": 11
+          }
+        },
+        {
+          "success": true,
+          "reason": "PLAN_READY",
+          "first_solution_s": 179.3909638468176,
+          "improvement_s": 392.503906942904,
+          "terminal_reason": "NATIVE_CAP",
+          "floor_search_incomplete": true,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 28,
+            "native": 64,
+            "branches": 25
+          },
+          "remaining": {
+            "slots": 4,
+            "native": 0,
+            "branches": 7
+          }
+        },
+        {
+          "success": false,
+          "reason": "SEARCH_INCOMPLETE",
+          "first_solution_s": null,
+          "improvement_s": null,
+          "terminal_reason": "SLOTS_CAP",
+          "floor_search_incomplete": false,
+          "limits": {
+            "slots": 32,
+            "native": 64,
+            "branches": 32
+          },
+          "consumed": {
+            "slots": 32,
+            "native": 63,
+            "branches": 0
+          },
+          "remaining": {
+            "slots": 0,
+            "native": 1,
+            "branches": 32
+          }
+        }
+      ],
+      "native": {
+        "aperture_ik": {
+          "calls": 3427,
+          "timed_calls": 3423,
+          "host_union_s": 214.98622975498438,
+          "reasons": {
+            "EXACT_TARGET_CHECKED": 1094,
+            "NO_VALID_IK": 2329,
+            "None": 4
+          }
+        },
+        "atlas_ik": {
+          "calls": 470,
+          "timed_calls": 468,
+          "host_union_s": 28.933430436998606,
+          "reasons": {
+            "DEADLINE_OR_CHECK_CAP": 1,
+            "EXACT_TARGET_CHECKED": 184,
+            "None": 2,
+            "NO_VALID_IK": 283
+          }
+        },
+        "certification": {
+          "calls": 23,
+          "timed_calls": 23,
+          "host_union_s": 37.087344645522535,
+          "reasons": {
+            "None": 23
+          }
+        },
+        "connection": {
+          "calls": 621,
+          "timed_calls": 621,
+          "host_union_s": 1199.4126638956368,
+          "reasons": {
+            "CHECKED_GEOMETRIC_CONNECTION": 422,
+            "DEADLINE": 199
+          }
+        },
+        "local": {
+          "calls": 164,
+          "timed_calls": 163,
+          "host_union_s": 88.82364567741752,
+          "reasons": {
+            "LOCAL_PATHS_VALID": 46,
+            "None": 1,
+            "NO_PLACE_LOCAL_BRANCH": 117
+          }
+        }
+      },
+      "terminal_prepare_calls": {
+        "stage": "box4_prepare",
+        "scope": "Calls submitted inside refused prepare interval; not unique candidates or branches.",
+        "kinds": {
+          "atlas_ik": {
+            "NO_VALID_IK": 144
+          },
+          "local": {
+            "NO_PLACE_LOCAL_BRANCH": 63
+          }
+        }
+      },
+      "layout": {
+        "completed_boxes": 3,
+        "floor_boxes": 3,
+        "first_stacked_box": null,
+        "actual_hull_floor_area_m2": 2.28715,
+        "nominal_grounded_footprint_union_m2": 0.685062730001428,
+        "nominal_floor_utilization": 0.2995268041017983,
+        "same_layer_pair_count": 3,
+        "same_layer_gaps_m": [
+          0.11753126470992112,
+          0.35470105802484025,
+          0.22494890537318193
+        ],
+        "same_layer_nearest_neighbor": [
+          {
+            "index": 1,
+            "gap_m": 0.11753126470992112
+          },
+          {
+            "index": 2,
+            "gap_m": 0.11753126470992112
+          },
+          {
+            "index": 3,
+            "gap_m": 0.22494890537318193
+          }
+        ],
+        "gap_summary": {
+          "min": 0.11753126470992112,
+          "median": 0.22494890537318193,
+          "max": 0.35470105802484025
+        },
+        "scope": "Offline descriptive layout measures; neither reachable capacity nor mesh clearance.",
+        "physical_mesh_gaps": "not_evaluated",
+        "layout": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed2_layout/layout.json",
+        "layout_sha256": "4c516832bb085d2d19d227f52414e6ea2db613239b7d7f93473ba12dcb789262"
+      }
+    }
+  ],
+  "source_sha256": {
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/coverage1/manifest.json": "3dfcf14e96eb169579ca2d3c30f2db01f67ca2a7ba5fbd9e403c902765fa5f0a",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/coverage1/driver/manifest.json": "b79a1eacc165f5cde5abe51148dcd018eb3333f0e2ed7e8d3370d07b2c30f875",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/audits/coverage1/timing.json": "7b84021415aab6ac5340280f4f10101847f287576595b44168c28f3463610369",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_coverage1_timing_summary.json": "55a08e7122f2f0158aed1df6a28734e52fa29dc522e67c4f791b8d4bfe970131",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_coverage1_layout/metrics.json": "679ad743bd9b6e1857b8495853ddd70eeb7e28cbda0bac3811ba2d08aae56a81",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/manifest.json": "0524d7b382d691478dfc07aa96fcc207bbbb17366c07d7f9ed093e28618ad76c",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/driver/manifest.json": "8cc6d7ffb4e576c1303f67ff1842c17f7c421838ced6dbb7f1a0bae06b287789",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/audits/original3/timing.json": "94cc871cd346c8f97732c471e246c280e55b3cff7550787b9a1e5079c03b6d38",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_original3_timing_summary.json": "b0aea829b7744edd88178f451fd31511839e8981aec5c5098e81ddda682fd225",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_original3_layout/metrics.json": "f04f84d486bb8794f4d3a7ba0786f53d7a837ac9acd09ee335fbbc64f6a34bcd",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed0/manifest.json": "6850c37564ef61106d8081552029abf86ad1a8a6182419523d02472bf6591b31",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed0/driver/manifest.json": "187451b0ea5a475fcd15ede98c94b0abd29df5131bfc312ef83fe8f54ac97bdf",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/audits/seed0/timing.json": "162e89940d2b6dcd115ad6291142bc563f2b849fabc9784fdb54e31157583393",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed0_timing_summary.json": "ce173e96404149af7ecfc06b1e70f593514dc456339030a1ac944b1be12929f4",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed0_layout/metrics.json": "ce9dc9f184af1bbd9959327625e48ea9f83b8e6d3657cb6e4dbab2ad2b7bd720",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/manifest.json": "fb138f935ad040da0190bdac0dd4cd0121ce6899bf3e4447ba9201ec428772fc",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/driver/manifest.json": "02324fae6ab79db00c28105e240e4975ac1752194521bd2ee26ef47997f07003",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/audits/seed1/timing.json": "51515a4235a9d1c1d35f2f66fa17a082d1ef4feee4aac0b285498dc14d633ec1",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed1_timing_summary.json": "42a8dd16027bbe18a5b0a2f27902b9f0371688cb1f3c063818fd293fdb11c4c0",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed1_layout/metrics.json": "5adec116a415113d4405349602d709bf65ef19707180296b4e653ced5912db25",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed2/manifest.json": "e8317c71b9cf53822fb6582e8e5ef44cca3e72b23f4d552aa501bf6f52d2d418",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed2/driver/manifest.json": "4a2eaace7cee2457d614ed2817b9a311f89711be9f8b610455e7325197d09b57",
+    "docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/audits/seed2/timing.json": "ebfc97754e7d854c32678d1b55a08864fa259d2bf2c041186d636013d63602f3",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed2_timing_summary.json": "5656e88f97bf93a0d0f371dd8c3e292762a58781cea21dca031b59503298a8eb",
+    "docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_seed2_layout/metrics.json": "eb5389dbd5b9cb661e84f4bd614be525ed8c81bc6f9f8d8dd5784ea7ea0516f9"
+  },
+  "interpretation": "Finite completed prefixes under frozen policy, inputs and budgets; not physical capacity, reliability, or isolated policy-improvement proof.",
+  "physical_maximum": "not_evaluated",
+  "success_rate": "not_evaluated",
+  "timing_note": "Native child intervals overlap prepare; never add them to parent durations."
+}
