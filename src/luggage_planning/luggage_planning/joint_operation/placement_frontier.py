@@ -114,7 +114,7 @@ class FrontierRanking:
     context across a map change. Cached entries describe native footprint cell
     ranges only, so the actual geometry admission remains independent.
     """
-    def __init__(self, measured_dimensions, surface):
+    def __init__(self, measured_dimensions, surface, *, aperture=None):
         self.surface, self.hull = _surface(surface)
         self.dimensions = tuple(measured_dimensions)
         self.region_width = common_region_width(measured_dimensions)
@@ -122,6 +122,9 @@ class FrontierRanking:
         self.origin = np.asarray(surface_origin_xy_container(surface, legacy_origin_xy_container=None))
         self.heights = np.asarray(surface['height'], dtype=float)
         self.states = np.asarray(surface['state'])
+        from .remaining_space import aperture_columns
+        self.opening_columns = (None if aperture is None else aperture_columns(
+            aperture, self.origin, self.resolution, self.states.shape[1]))
         self.cache = {}
         self.layers = {}
         self.boundaries = {}
@@ -152,7 +155,7 @@ class FrontierRanking:
         free = ((self.states != 'unknown') &
                 (self.heights <= z-h/2-self.hull.floor_z+1e-9))
         free[first[0]:stop[0], first[1]:stop[1]] = False
-        rectangle, opening_area = remaining_space_quality(free)
+        rectangle, opening_area = remaining_space_quality(free, self.opening_columns)
         # Replace connected-component size with rectangle/opening preferences;
         # retain fragmentation/contact/expansion and omit the exact-X tie.
         gap = self.side_gap(placement)

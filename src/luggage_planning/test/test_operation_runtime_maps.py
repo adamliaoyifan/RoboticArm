@@ -153,6 +153,18 @@ def test_release_adoption_requires_actual_fresh_observed_top(runtime_map):
     assert ports.records[-1][1]['actual_acquisition_stamp_ns'] == current.source.last_integrated_stamp_ns
 
 
+def test_top_acceptance_still_offers_existing_view_budget_to_side_coverage(runtime_map):
+    _,ports=runtime_map
+    current=release_target(ports)
+    calls=[]
+    def explore(captured,stamp):
+        calls.append((captured,stamp))
+        return captured
+    result=ports.adopt_observed_release(current.source.last_integrated_stamp_ns,explore=explore)
+    assert len(calls)==1 and result is calls[0][0]
+    assert ports.last_release_coverage['accepted']
+
+
 def test_pre_release_observation_cannot_satisfy_post_release_adoption(runtime_map):
     _, ports = runtime_map
     current = release_target(ports)

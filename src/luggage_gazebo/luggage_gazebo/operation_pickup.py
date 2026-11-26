@@ -83,7 +83,7 @@ class ObservedPickupPreparation:
             expected_map_epoch=str(identity.epoch), expected_model_sha256=host.launch['model_sha256'],
             robot_state_stamp_valid=True,
             robot_state_stamp_ns=joint.header.stamp.sec*10**9+joint.header.stamp.nanosec,
-            start_joints=[positions[name] for name in JOINTS], candidate_limit=8,
+            start_joints=[positions[name] for name in JOINTS], candidate_limit=int(host.launch['resolved'].get('operation_candidate_limit',8)),
             placement_task_mode=task_mode or '', budget_s=budget)
         from luggage_planning.place.place_service import pose_message
         request.slots = [pose_message(dict(contract_version=2, kind='pose', frame_id='container_link', length_unit='m',

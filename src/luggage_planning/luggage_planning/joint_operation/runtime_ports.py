@@ -428,8 +428,8 @@ class OperationRuntimePorts:
                     release_stamp_ns=self.release_stamp_ns,
                     actual_acquisition_stamp_ns=captured.source.last_integrated_stamp_ns,
                     source=captured.source.__dict__),sort_keys=True).encode())
-                if accepted:return captured
                 if explore is not None:return explore(captured,settled_view_stamp_ns)
+                if accepted:return captured
             time.sleep(.01)
         reason='POST_RELEASE_OBSERVATION_NOT_EVALUATED' if last_count==0 else 'POST_RELEASE_TARGET_NOT_OBSERVED'
         raise ValueError(reason)

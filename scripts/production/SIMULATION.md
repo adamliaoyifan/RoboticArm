@@ -478,3 +478,22 @@ claim native completion. Historical records without this boundary remain
 partial; timing reduction matches request/response scene identities and never
 guesses between ambiguous repeated IDs. Keep that diagnostic verdict separate
 from physical cycle success.
+
+
+### Extended capacity exploration profile
+
+`freeze_capacity_workload.py --exploration-budgets` creates a separate profile:
+1200s preparation, 1200s execution, 32 distinct placement positions, 64 bound
+native candidates, 32 total branch attempts, two per candidate. Normal defaults
+remain 300/600s and 8/16/8. Local solver limits and all safety thresholds are
+unchanged. `--prefix-profile` preserves that profile's exact spawn-only prefix;
+the remaining choices are deterministic from the declared seed/catalog. Prefix
+identity and count are recorded in the workload manifest. Online consumers still
+see only the current measured box.
+
+The runner derives its box-level outer timeout and reference-capture lifetime
+from the frozen profile's preparation/execution budgets. An explicit
+`--driver-timeout-s 43200` imposes the 12h seed cap. Report a timeout as budget
+exhaustion, never as a full ULD. The 64-box cap establishes only a completed-prefix
+lower bound; three sequences do not estimate per-unit reliability. Freeze the
+entire profile and capture/judge identity before the first scored unit.

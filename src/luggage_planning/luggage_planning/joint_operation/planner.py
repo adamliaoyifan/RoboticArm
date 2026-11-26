@@ -13,7 +13,7 @@ import time
 from luggage_planning.joint_operation.contracts import (
     JointKnot, JointOperationPlan, OperationBarrier, OperationIdentity, OperationLeg,
     OPERATION_JOINTS, operation_digest, seal_operation_plan,
-    MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS,
+    DEFAULT_NATIVE_CANDIDATES, MAX_NATIVE_CANDIDATES, DIRECTED_CONTACT_REVERSALS,
 )
 from luggage_planning.joint_operation.scenes import OperationScenes
 from luggage_planning.joint_operation.connection import GeometricConnection
@@ -181,7 +181,7 @@ class JointOperationPlanner:
     """
     def __init__(self, endpoint_port, connection_port, certification_port, *,
                  velocity_scale, acceleration_scale, certification_reserve_s,
-                 max_candidates=MAX_PLACEMENT_CANDIDATES * len(DIRECTED_CONTACT_REVERSALS),
+                 max_candidates=DEFAULT_NATIVE_CANDIDATES,
                  max_branch_attempts=3,
                  max_branch_attempts_per_candidate=None, aperture_router=None, path_cache=None,
                  branch_search=None, clock=time.monotonic):
@@ -190,7 +190,7 @@ class JointOperationPlanner:
             if type(value) not in (int, float) or not math.isfinite(value) or not 0 < value <= 1:
                 raise ValueError(name+" must be in (0,1]")
         if (not math.isfinite(certification_reserve_s) or certification_reserve_s <= 0
-                or type(max_candidates) is not int or not 1 <= max_candidates <= 32
+                or type(max_candidates) is not int or not 1 <= max_candidates <= MAX_NATIVE_CANDIDATES
                 or type(max_branch_attempts) is not int or not 1 <= max_branch_attempts <= 32):
             raise ValueError("explicit finite budgets and bounded attempt counts required")
         if (max_branch_attempts_per_candidate is not None and
@@ -209,7 +209,8 @@ class JointOperationPlanner:
         self.clock = clock
 
     def prepare(self, identity, start_joints, candidates, *, budget_s, cancelled=lambda: False,
-                absolute_deadline=None, candidate_deadline=None, schedule=None, solution_score=None):
+                absolute_deadline=None, candidate_deadline=None, schedule=None, solution_score=None,
+                adjacent_depth_regions=False):
         if not isinstance(identity, OperationIdentity) or not math.isfinite(budget_s) or budget_s <= 0:
             raise ValueError("operation identity and finite positive budget required")
         start = finite_tuple(start_joints, 6, "actual planning start")
@@ -229,6 +230,8 @@ class JointOperationPlanner:
 
         incumbent = None
         incumbent_score = None
+        from luggage_planning.joint_operation.certified_layout import CertifiedLayoutSelection
+        layout_selection = CertifiedLayoutSelection() if adjacent_depth_regions else None
         iterator = iter(candidates)
 
         def retain(plan, candidate):
@@ -238,7 +241,12 @@ class JointOperationPlanner:
                 # Layout dominates time; compare only already-certified plans.
                 duration_ns = sum(leg.knots[-1].time_from_start_ns for leg in plan.legs)
                 score = (*score, duration_ns, candidate.candidate_id)
-            if incumbent is None or score < incumbent_score:
+            if layout_selection is not None:
+                chosen_score, chosen = layout_selection.retain(score, (plan, candidate))
+                if chosen is not incumbent:
+                    incumbent = chosen
+                    trace.append(('incumbent', chosen[1].candidate_id, chosen_score, self.clock()))
+            elif incumbent is None or score < incumbent_score:
                 incumbent, incumbent_score = (plan, candidate), score
                 trace.append(('incumbent', candidate.candidate_id, score, self.clock()))
             if schedule is not None:

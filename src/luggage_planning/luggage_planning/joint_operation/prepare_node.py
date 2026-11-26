@@ -34,7 +34,7 @@ from luggage_planning.joint_operation.geometric_check import NativeGeometricPath
 from luggage_planning.joint_operation.contacts import DirectedContactPort
 from luggage_planning.joint_operation.actual_contact import FrozenActualContactPort
 from luggage_perception.frozen_suction_service import binding_to_message
-from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, OperationIdentity, MAX_PLACEMENT_CANDIDATES
+from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, OperationIdentity, MAX_PLACEMENT_CANDIDATES, DEFAULT_NATIVE_CANDIDATES
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.issuance import IssuedOperationRegistry
 from luggage_planning.joint_operation.map_source import map_source_to_message
@@ -152,6 +152,7 @@ class JointOperationPrepareNode(Node):
         path_cache = SuccessfulPathCache(cache_directory) if cache_directory else None
         planner = JointOperationPlanner(endpoints,connections,certifier,velocity_scale=velocity,
             acceleration_scale=acceleration,certification_reserve_s=float(param('certification_reserve_s',5.)),
+            max_candidates=param('max_native_candidates',DEFAULT_NATIVE_CANDIDATES),
             max_branch_attempts=param('max_branch_attempts',3),
             max_branch_attempts_per_candidate=param('max_branch_attempts_per_candidate',2),
             aperture_router=aperture_router,path_cache=path_cache,

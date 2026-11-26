@@ -1,7 +1,8 @@
 """Bounded post-release camera views using existing native IK/path/check ports.
 
-No new planner or map writer. Views rank missing measured top-column coverage;
-only fresh sensor O can finish adoption. Controller transport and motion ownership
+No new planner or map writer. Views rank top coverage and visible lower sides
+within the same three-motion cap; only fresh sensor O can finish adoption.
+Side prediction is a view hint, never an occupancy write. Controller transport and motion ownership
 are the complete operation's existing ones; unresolved transport retains them.
 """
 import hashlib
@@ -21,6 +22,7 @@ from luggage_planning.joint_operation.polyline_timing import time_parameterize_j
 from luggage_planning.joint_operation.release_coverage import projected_missing_columns,camera_aimed_at_missing
 from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Transform
+from luggage_planning.joint_operation.release_side_views import missing_side_samples, visible_side_samples
 
 
 class PostPlaceExplorer:
@@ -103,15 +105,22 @@ class PostPlaceExplorer:
             accepted,_=ports.observed_target(captured)
             coverage=ports.last_release_coverage
             self.record('explore_coverage.json',json.dumps(coverage).encode())
-            if accepted:return captured
+            side_points, side_normals = self.side_samples(captured)
+            fresh=(captured.source.last_integrated_stamp_ns>=settled_stamp
+                   and captured.source.last_integrated_stamp_ns>ports.release_stamp_ns)
+            if accepted and fresh and not len(side_points):return captured
             current_tool=Transform.from_matrix(ports.model.urdf.tcp(ports.joints().positions,ports.model.path))
             current_camera=current_tool.compose(tool_from_camera)
             ranked=[]
             for view in views:
                 if view['name'] in tried:continue
                 camera=world_from_base.compose(Transform(tuple(view['camera_xyz']),tuple(view['orientation_quat'])))
-                camera=camera_aimed_at_missing(camera.translation,coverage['missing_points_container'],ports.container)
-                count=projected_missing_columns(coverage['missing_points_container'],ports.container,camera,intrinsics)
+                camera_container=ports.container.inverse().compose(camera).translation
+                visible=visible_side_samples(side_points,side_normals,camera_container)
+                targets=(coverage['missing_points_container'] if not accepted else visible)
+                if not len(targets):continue
+                camera=camera_aimed_at_missing(camera.translation,targets,ports.container)
+                count=projected_missing_columns(targets,ports.container,camera,intrinsics)
                 distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                 ranked.append((-count,distance,view['name'],camera))
             self.record('explore_view_ranking.json',json.dumps([dict(name=row[2],
@@ -151,5 +160,16 @@ class PostPlaceExplorer:
                     self.record('explore_view_observation.json',json.dumps(dict(view=name,
                         capture_index=capture_index,source=captured.source.__dict__,
                         coverage=ports.last_release_coverage)).encode())
-                    if accepted:return captured
+                    break  # Rerank using this actual map; do not reuse predicted visibility.
+        accepted,_=ports.observed_target(captured)
+        self.record('explore_side_completion.json',json.dumps(dict(
+            executed_views=executed,top_accepted=accepted,
+            remaining_side_samples=len(self.side_samples(captured)[0]),
+            scope='best_effort_visibility_not_admission')).encode())
+        if (accepted and captured.source.last_integrated_stamp_ns>=settled_stamp
+                and captured.source.last_integrated_stamp_ns>ports.release_stamp_ns):return captured
         raise ValueError('BOUNDED_POST_PLACE_VIEWS_EXHAUSTED')
+
+    def side_samples(self,captured):
+        target=self.ports.container.inverse().compose(self.ports.plan.world_from_settled_box)
+        return missing_side_samples(captured.volume,target,self.ports.geometry.measured_dimensions_wdh)

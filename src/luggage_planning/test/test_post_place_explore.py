@@ -8,10 +8,10 @@ from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.geometry.interior_view_scorer import CameraIntrinsics
 
 
-@pytest.mark.parametrize('fresh',(True,False))
-def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh):
+@pytest.mark.parametrize('fresh,side_pending',[(True,False),(False,False),(True,True),(False,True)])
+def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh,side_pending):
     import luggage_planning.joint_operation.post_place_explore as module
-    initial=NS(source=NS(last_integrated_stamp_ns=5),accepted=False)
+    initial=NS(source=NS(last_integrated_stamp_ns=5),accepted=side_pending)
     stale=NS(source=NS(last_integrated_stamp_ns=9),accepted=True)
     latest=NS(source=NS(last_integrated_stamp_ns=11),accepted=True)
     captures=iter([initial,stale,latest if fresh else stale,stale])
@@ -29,6 +29,8 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh):
     explorer=object.__new__(PostPlaceExplorer);explorer.ports=ports;explorer.config={}
     explorer.max_views=1;explorer.velocity_scale=.2;explorer.acceleration_scale=.1
     explorer.camera_geometry=lambda:(CameraIntrinsics(100,100,50,50),identity,identity)
+    explorer.side_samples=lambda captured:((np.array([[0.,0.,1.]]),np.array([[0.,0.,1.]]))
+        if side_pending else (np.empty((0,3)),np.empty((0,3))))
     explorer.ik=NS(refine=lambda *a,**k:NS(success=True,joints=(.01,0.,0.,0.,0.,0.)))
     explorer.connection=NS(connect=lambda *a,**k:NS(success=True,positions=((0.,)*6,(.01,0.,0.,0.,0.,0.))))
     explorer.checkpoint=lambda stage:None;explorer.settled=lambda:10

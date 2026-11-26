@@ -44,6 +44,28 @@ def test_capacity_command_budget_and_terminal_cap_have_same_count():
         start=True,three_box=False,box_count=64)==('BOX_LIMIT_REACHED',0)
 
 
+def test_exploration_profile_preserves_prefix_safety_and_expands_outer_timeout(tmp_path):
+    module=load('freeze_capacity_workload')
+    profile=tmp_path/'source.yaml'
+    profile.write_text('runtime:\n  operation_o_sources: rgbd_lidar\n  operation_connection_max_edge_s: 5.0\nspawner:\n  sequence_ids: [carryon, large, standard]\n')
+    result=module.freeze_workload(profile,module.default_box_catalog_path(),tmp_path/'new',
+        seed=1,count=64,prefix_profile=profile,exploration_budgets=True)
+    frozen=yaml.safe_load((tmp_path/'new/profile.yaml').read_text())
+    assert frozen['spawner']['sequence_ids'][:3]==['carryon','large','standard']
+    assert len(frozen['spawner']['sequence_ids'])==64 and result['prefix_count']==3
+    runtime=frozen['runtime']
+    assert runtime['operation_o_sources']=='rgbd_lidar'
+    assert runtime['operation_connection_max_edge_s']==5.
+    assert (runtime['operation_candidate_limit'],runtime['operation_max_native_candidates'],
+        runtime['operation_max_branch_attempts'])==(32,64,32)
+    runner=load('simulation')
+    assert runner.client_timeout_s(start=True,box_count=64,
+        preparation_budget_s=runtime['operation_prepare_budget_s'],
+        execution_budget_s=runtime['operation_execution_budget_s'])==64*2400.
+    assert runner.client_timeout_s(start=True,driver_timeout_s=43200.,box_count=64,
+        preparation_budget_s=1200.,execution_budget_s=1200.)==43200.
+
+
 def test_balanced_campaign_has_same_mix_but_different_orders(tmp_path):
     module=load('freeze_capacity_workload')
     profile=tmp_path/'profile.yaml'

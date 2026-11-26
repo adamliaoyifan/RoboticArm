@@ -109,16 +109,20 @@ def freeze_pickup_recovery_config(source, folder):
 
 
 def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None,
-                     box_count=1, driver_timeout_s=None, entry_survey_receipt=None):
+                     box_count=1, driver_timeout_s=None, entry_survey_receipt=None,
+                     preparation_budget_s=300., execution_budget_s=600.):
     # Diagnostic action budgets, not a production latency requirement.
     if driver_timeout_s is not None:
         if not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0:
             raise ValueError("FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED")
         if start:return driver_timeout_s
+    if any(not math.isfinite(value) or value <= 0 for value in
+           (preparation_budget_s, execution_budget_s)):
+        raise ValueError('FINITE_POSITIVE_OPERATION_BUDGETS_REQUIRED')
     recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
                 recovery_receipt['max_extra_view_motions'] > 0 else 0.)
     survey = entry_survey_receipt['total_budget_s'] if entry_survey_receipt else 0.
-    return survey+(3 if three_box else box_count)*(900.+650.*prepick_replans+recovery) if start else 180.
+    return survey+(3 if three_box else box_count)*(preparation_budget_s+execution_budget_s+(preparation_budget_s+350.)*prepick_replans+recovery) if start else 180.
 
 
 def freeze_entry_survey_config(source, folder):
@@ -475,6 +479,12 @@ def main():
     manifest['profile_source']=str(profile)
     manifest['profile_sha256']=hashlib.sha256(frozen_profile.read_bytes()).hexdigest()
     profile=frozen_profile
+    import yaml
+    profile_runtime=yaml.safe_load(frozen_profile.read_text()).get('runtime',{})
+    operation_budgets=dict(
+        preparation_budget_s=float(profile_runtime.get('operation_prepare_budget_s',300.)),
+        execution_budget_s=float(profile_runtime.get('operation_execution_budget_s',600.)))
+    manifest['operation_budgets']=operation_budgets
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources)
     manifest['launch_command']=command;write()
@@ -549,7 +559,7 @@ def main():
                         row['wall_budget_s']=client_timeout_s(start=start,
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
                             recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count,
-                            driver_timeout_s=args.driver_timeout_s,entry_survey_receipt=manifest.get('entry_survey_config'))
+                            driver_timeout_s=args.driver_timeout_s,entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)
                         write()
                         deadline=time.monotonic()+row['wall_budget_s']
                         if not start:deadline=min(deadline,startup_deadline)
@@ -619,7 +629,7 @@ def main():
                             '--duration-s',str(client_timeout_s(start=args.start,three_box=args.three_box,
                                 prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
                                 box_count=args.box_count,driver_timeout_s=args.driver_timeout_s,
-                                entry_survey_receipt=manifest.get('entry_survey_config'))+60.)]
+                                entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)+60.)]
                         manifest['physics_command']=physics_command;write()
                         with (folder/'physics.log').open('w') as physics_log:
                             physics=subprocess.Popen(physics_command,env=env,stdout=physics_log,

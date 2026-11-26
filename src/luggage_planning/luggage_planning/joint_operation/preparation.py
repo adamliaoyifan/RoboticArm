@@ -130,7 +130,9 @@ class JointOperationPreparation:
                     inputs.placement_admission.surface = _placement_surface(
                         inputs.placement_admission.confirmed)[0]
                 ranking_surface = inputs.placement_admission.surface
-                frontier_ranking = FrontierRanking(domain.box_wdh, ranking_surface)
+                router = getattr(self.planner, 'aperture_router', None)
+                frontier_ranking = FrontierRanking(domain.box_wdh, ranking_surface,
+                    aperture=router.aperture if router is not None else None)
                 placements = rank_placements(placements, domain.box_wdh, ranking_surface,
                     ranking=frontier_ranking)
             else:
@@ -435,7 +437,7 @@ class JointOperationPreparation:
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:min(schedule.current_candidate_deadline, schedule.improvement_deadline),
-                **(dict(schedule=schedule, solution_score=solution_score)
+                **(dict(schedule=schedule, solution_score=solution_score, adjacent_depth_regions=True)
                    if frontier_ranking is not None else {}))
             trace.extend(result.trace)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')

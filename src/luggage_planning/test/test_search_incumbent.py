@@ -3,7 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from luggage_planning.joint_operation.remaining_space import remaining_space_quality
+from luggage_planning.joint_operation.remaining_space import remaining_space_quality, largest_rectangle_area
 from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
 from luggage_planning.placement_prior.contracts import Transform
 from test_joint_operation_planner import ports, joints
@@ -66,7 +66,7 @@ def test_shape_quality_distinguishes_connected_ring_from_usable_rectangle():
     assert remaining_space_quality(rectangle) == (15, 15)
     disconnected = rectangle.copy()
     disconnected[0, :] = False
-    assert remaining_space_quality(disconnected) == (10, 0)
+    assert remaining_space_quality(disconnected) == (0, 0)
     assert remaining_space_quality(np.zeros((5, 5), dtype=bool)) == (0, 0)
 
 
@@ -76,7 +76,7 @@ def test_rectangle_metric_matches_exhaustive_small_masks():
         mask = rng.integers(0, 2, (4, 5)).astype(bool)
         expected = max((b-a)*(d-c) for a in range(4) for b in range(a+1, 5)
             for c in range(5) for d in range(c+1, 6) if mask[a:b, c:d].all()) if mask.any() else 0
-        assert remaining_space_quality(mask)[0] == expected
+        assert largest_rectangle_area(mask) == expected
 
 
 def test_quaternion_sign_does_not_buy_a_second_placement_credit():

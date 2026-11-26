@@ -646,7 +646,7 @@ planned slots do not create cargo. It does not predict future box arrivals or
 prove optimal packing. Clearance and remaining score distinguish later ties.
 
 Preparation consumes one immutable admitted pool through a bounded cursor.
-`placement_batch_size` (default4, range1..8) partitions traversal for continuation
+`placement_batch_size` (default4, range1..32) partitions traversal for continuation
 and traceability; it does not enlarge the request's candidate_limit, global native
 candidate/branch limits or deadline. Each batch records offsets and pinned-map
 scope; each placement attempt records rank and why later fallback was reached.
@@ -691,10 +691,15 @@ support authority. Their 2D projection may miss a high obstacle: all targets
 still receive actual bound-envelope/volume/support admission and full native
 motion certification. Unknown is neither free nor a measured cargo boundary.
 
-Within a support layer/depth region, certified solutions compare largest remaining
-free rectangle, opening-connected area, fragmentation, continuous occupied-face
+Within the preferred floor/support layer, the deepest certified region anchors
+a fixed window containing that region and its next shallower neighbor. Selecting
+a shallower winner never advances the anchor; uncertified hints cannot anchor it.
+Eligible certified solutions compare the largest rectangle in opening-connected
+known-free space, opening-connected area, fragmentation, continuous occupied-face
 gap, projected side overlap, wall gap and layout expansion, in that order.
-Only then compare certified trajectory duration and stable identity. Distances
+Only then compare depth region, certified trajectory duration and stable identity.
+Connectivity seeds use the actual aperture lateral projection, not the entire
+-X wall; connectivity is a 2D ranking hint, never payload/arm reachability proof. Distances
 to grid faces are labelled as such; unequal neighbor heights do not disqualify
 adjacency above the support plane. This is a bounded online heuristic with no
 future sequence access and no assertion of optimal capacity.
@@ -705,3 +710,12 @@ reject a placement. Native refinement and full-arm trajectory checks keep their
 existing authority. Incumbent improvement uses the original remaining-time
 fraction and credits; regional round count is diagnostic rather than a second
 stop limit. Every new map requires a new snapshot-local layout context.
+
+
+Post-release views retain the existing maximum of three motions and empty-tool
+native safety checks. Measured top verification remains the adoption requirement;
+once it passes, predicted lower side-face samples with no occupied map evidence
+may still rank the remaining views. Facing/field-of-view predictions only select
+measurements, never fill the map. Side coverage is best effort, not a new safety
+threshold or a reason to clear a measured obstacle. Every next preparation and
+execution uses the updated map and unchanged complete admission.
