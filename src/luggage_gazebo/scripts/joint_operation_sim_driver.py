@@ -259,7 +259,11 @@ class OperationSimDriver(Node):
             earlier = self.failure_capture
             self.failure_capture = earlier.fork_window(earlier.folder.with_name(earlier.folder.name+'_terminal'))
             self._operation_capture = earlier
-            earlier.trigger()
+            # Automatic post-place evidence is a bounded stage window. Keeping
+            # it open through every view and the return motion exhausts a fixed
+            # disk cap. Explicit --capture-operation remains a separate stream.
+            earlier.trigger(post_window_s=(None if getattr(self.args,'capture_operation',False)
+                                          else earlier.window_s))
 
     def close_captures(self):
         errors = []
@@ -281,6 +285,9 @@ class OperationSimDriver(Node):
             memory_limit=512*1024*1024,disk_limit=384*1024*1024)
         for key,(topic,kind,raw) in tuple(self._static_tf_blocks.items()):
             self.failure_capture.add(topic,kind,raw,persistent=key)
+
+    def require_capture_closure(self):
+        if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
 
     def record(self, name, message):
         with self._record_lock:self._record_locked(name,message)
@@ -587,7 +594,7 @@ class OperationSimDriver(Node):
                 from luggage_gazebo.operation_workload import require_capacity_resource_headroom
                 require_capacity_resource_headroom(self.args.run_dir,self.record)
                 if index:
-                    self.rotate_capture()
+                    self.stage('capture_rotation',self.rotate_capture)
                 prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''
                 self.pickup_task_id = None
                 current_cycle = dict(index=index+1, prefix=prefix,
@@ -602,7 +609,6 @@ class OperationSimDriver(Node):
                     request_id=plan.request_id, plan_digest=plan.plan_digest,
                     measured_dimensions=list(plan.predicted_attachment.measured_dimensions_wdh),
                     map_epoch=source.epoch, map_revision=source.map_revision)
-                if self.failure_capture is not None:self.failure_capture.trigger()
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
                 if mode is not None or box_count>1:
@@ -612,12 +618,16 @@ class OperationSimDriver(Node):
                 # A release alone is not readiness to accept the next box.
                 self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
                     plan,pickup_present=False))
+                # A return-motion failure needs recent prehistory, not a stream
+                # already frozen at release. Keep this terminal ring rolling
+                # until the full cycle has actually reached next-ready.
+                if self.failure_capture is not None:self.failure_capture.trigger()
                 current_cycle.update(status='complete', end=time.monotonic())
                 self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
                     map_epoch=source.epoch,map_revision=source.map_revision,success=True))
                 self.flush()
             if getattr(self,'failure_capture',None) is not None:
-                if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+                self.stage('capture_close',self.require_capture_closure)
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
                           else 'TWO_BOX_PASS' if box_count==2
                           else 'BOX_LIMIT_REACHED' if box_count>1 else 'FULL_CYCLE_PASS')

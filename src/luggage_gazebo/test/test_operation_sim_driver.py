@@ -16,6 +16,7 @@ def capture_host(module, probe):
     if not hasattr(probe,'record'):
         probe.record=lambda *args:probe.resource_records.append(args)
     probe.close_captures=lambda:module.OperationSimDriver.close_captures(probe)
+    probe.require_capture_closure=lambda:module.OperationSimDriver.require_capture_closure(probe)
     if not hasattr(probe,'trigger_operation_capture'):
         probe.trigger_operation_capture=lambda:probe.failure_capture.trigger()
     return probe

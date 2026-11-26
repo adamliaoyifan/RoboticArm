@@ -55,6 +55,59 @@ def test_real_driver_entry_only_success_cannot_spawn_prepare_or_execute(tmp_path
     assert 'return_pick_observe' not in events  # old path must not run too
 
 
+@pytest.mark.parametrize('failure', [None,'return','rotation','close'])
+def test_two_cycles_keep_terminal_ring_live_and_journal_capture_failures(tmp_path, monkeypatch, failure):
+    import threading
+    from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
+    from luggage_msgs.msg import JointOperationPlanV2
+    module, host, events=driver_fixture(tmp_path,only=False)
+    host.args.box_count=2
+    host.args.capture_operation=False
+    host.completed_boxes=[];host.stages=[]
+    host.pickup_capture=None;host._capture_number=1
+    host._operation_capture=None;host._capture_lock=threading.Lock();host._static_tf_blocks={}
+    host.failure_capture=ObserverFailureCapture(tmp_path/'initial')
+    host.stage=lambda name,fn:module.OperationSimDriver.stage(host,name,fn)
+    for method in ('close_captures','require_capture_closure','rotate_capture','trigger_operation_capture'):
+        setattr(host,method,lambda *a,_method=method,**kw:getattr(module.OperationSimDriver,_method)(host,*a,**kw))
+    host.finalize='finalize';host.call=lambda *a,**kw:NS(success=True)
+    attempts=[]
+    def feed(second):
+        for capture in (host.failure_capture,host._operation_capture):
+            if capture is not None:capture.add('/points','PC',b'point',stamp_ns=second*10**9)
+    def cycle(*args,**kwargs):
+        index=len(attempts)+1;attempts.append(index)
+        if (failure=='rotation' and index==1) or (failure=='close' and index==2):
+            host.failure_capture.disk_limit=1
+        for second in range(11):feed(index*1000+second)
+        host.trigger_operation_capture()
+        assert host._operation_capture.post_window_s==10.
+        for second in range(11,101):feed(index*1000+second)
+        return JointOperationPlanV2(plan_digest='plan'+str(index),request_id='request'+str(index)),NS(final_map_source=NS(epoch=1,map_revision=index))
+    monkeypatch.setattr(module,'run_observed_cycle',cycle)
+    def return_ready(*args,**kwargs):
+        # Release did not prematurely freeze the late-failure ring.
+        assert host.failure_capture.worker is None
+        for second in range(101,151):feed(len(attempts)*1000+second)
+        if failure=='return':raise RuntimeError('RETURN_FAULT')
+    host.return_to_pick_observation=return_ready
+    def hold():
+        for second in range(151,157):feed(len(attempts)*1000+second)
+        return dict(complete=True)
+    host.hold_failure_capture=hold
+    result=module.OperationSimDriver.run(host)
+    terminal=[e[1] for e in events if isinstance(e,tuple) and e[0]=='flush'][-1]
+    assert result==(0 if failure is None else 1)
+    assert attempts==([1] if failure in ('return','rotation') else [1,2])
+    if failure is None:
+        assert len(host.completed_boxes)==2 and terminal['capture_complete']
+    else:
+        expected={'return':'box1_return_pick_ready','rotation':'capture_rotation','close':'capture_close'}[failure]
+        assert any(s['stage']==expected and s['outcome']=='refused' for s in host.stages)
+        if failure=='rotation':assert len(host.completed_boxes)==1
+        if failure=='close':assert len(host.completed_boxes)==2
+
+
 def test_real_driver_one_unknown_blocks_product_with_four_views(tmp_path, monkeypatch):
     module, host, events=driver_fixture(tmp_path,known=False,only=False)
     monkeypatch.setattr(module,'run_observed_cycle',lambda *a,**kw:pytest.fail('Prepare after incomplete survey'))

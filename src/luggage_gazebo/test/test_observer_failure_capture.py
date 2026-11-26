@@ -183,3 +183,66 @@ def test_drain_timeout_never_claims_immutable_or_complete_bytes(tmp_path,monkeyp
     capture.close()
     summary=json.loads((capture.folder/'summary.json').read_text())
     assert summary['immutable'] and not summary['complete']
+
+
+def test_bounded_post_window_keeps_each_topic_right_bracket_and_late_in_window(tmp_path):
+    capture=module.ObserverFailureCapture(tmp_path/'bounded',clock=lambda:10000.)
+    capture.add('/tf_static','TF',b'static',persistent='camera',stamp_ns=0)
+    for second in range(11):
+        capture.add('/fast','PC',b'pre',stamp_ns=second*10**9)
+    capture.trigger(post_window_s=10.)
+    for second in range(11,151):
+        capture.add('/fast','PC',b'post',stamp_ns=second*10**9)
+        if second%5==0:capture.add('/slow','Info',b'info',stamp_ns=second*10**9)
+    capture.add('/fast','PC',b'late_delivery',stamp_ns=19*10**9)
+    capture.add('/tf_static','TF',b'outside',persistent='camera',stamp_ns=0)
+    capture.close()
+    rows=[json.loads(line) for line in (capture.folder/'index.jsonl').read_text().splitlines()]
+    assert max(r['source_stamp_ns'] for r in rows if r['topic']=='/fast')==21*10**9
+    assert max(r['source_stamp_ns'] for r in rows if r['topic']=='/slow')==25*10**9
+    assert rows[-1]['source_stamp_ns']==19*10**9
+    summary=json.loads((capture.folder/'summary.json').read_text())
+    assert summary['complete'] and summary['dropped_records']==0
+    assert summary['post_deadline_source_s']==20.
+    assert summary['outside_post_window_records']>100
+
+
+def test_bounded_capture_without_initial_dynamic_stamp_uses_first_source_clock(tmp_path):
+    capture=module.ObserverFailureCapture(tmp_path/'empty',clock=lambda:10000.)
+    capture.trigger(post_window_s=10.)
+    for second in (1,10,12,30):
+        capture.add('/points','PC',b'p',stamp_ns=second*10**9)
+    capture.close()
+    summary=json.loads((capture.folder/'summary.json').read_text())
+    assert summary['post_deadline_source_s']==11.
+    assert summary['outside_post_window_records']==1
+
+
+def test_operation_window_finishes_while_terminal_ring_retains_late_failure(tmp_path):
+    now=[0.]
+    early=module.ObserverFailureCapture(tmp_path/'operation',clock=lambda:now[0])
+    for second in range(11):
+        now[0]=second;early.add('/points','PC',b'pre',stamp_ns=second*10**9)
+    terminal=early.fork_window(tmp_path/'terminal')
+    early.trigger(post_window_s=10.)
+    for second in range(11,151):
+        now[0]=second
+        for capture in (early,terminal):capture.add('/points','PC',b'new',stamp_ns=second*10**9)
+    terminal.trigger()
+    for second in range(151,156):
+        now[0]=second;terminal.add('/points','PC',b'failure_post',stamp_ns=second*10**9)
+    early.close();terminal.close()
+    rows=[json.loads(line) for line in (terminal.folder/'index.jsonl').read_text().splitlines()]
+    assert min(r['source_stamp_ns'] for r in rows)<=140*10**9
+    assert max(r['source_stamp_ns'] for r in rows)==155*10**9
+    assert early.dropped==terminal.dropped==0
+
+
+def test_bounded_window_cannot_hide_in_window_disk_exhaustion(tmp_path):
+    capture=module.ObserverFailureCapture(tmp_path/'small',disk_limit=1)
+    capture.add('/points','PC',b'required',stamp_ns=10**9)
+    capture.trigger(post_window_s=10.)
+    capture.add('/points','PC',b'required_post',stamp_ns=2*10**9)
+    capture.close()
+    assert capture.dropped==2
+    assert not json.loads((capture.folder/'summary.json').read_text())['complete']

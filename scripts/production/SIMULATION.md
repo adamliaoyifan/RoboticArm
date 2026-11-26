@@ -424,6 +424,16 @@ overflow or unsettled writer remains incomplete. G6's measured simulation-stamp
 pre10/post5 unit fits the unchanged terminal caps in offline replay; its actual
 sensor gaps still fail, and this replay does not establish live throughput.
 
+Automatic post-place capture retains ten source-clock seconds before and after
+its trigger, plus each topic's right-bracketing sample. It does not stream through
+all subsequent views and the return motion: a fixed disk cap cannot cover an
+unbounded operation duration. Out-of-window records are counted separately;
+in-window overflow still fails capture. Explicit `--capture-operation` retains
+its whole-operation diagnostic semantics and its own resource limits.
+The independent terminal ring remains rolling through return-to-pick and freezes
+at actual completion or failure. Capture rotation/closure have explicit driver
+stages, so their failures can trigger the outer sensor-window recorder as well.
+
 
 Snapshot cache sizing uses aggregate serialized bytes per **simulation** second
 for a simulation-time window. G7 retained536211380 bytes against512MiB and only

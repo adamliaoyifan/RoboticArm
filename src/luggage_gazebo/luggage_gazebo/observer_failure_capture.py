@@ -7,6 +7,7 @@ from collections import deque
 import gzip
 import hashlib
 import json
+import math
 import threading
 import time
 
@@ -40,6 +41,9 @@ class ObserverFailureCapture:
         self.closed = False
         self.writer_error = None
         self.latest_stamp_s = None
+        self.post_window_s = self.post_deadline_s = None
+        self.post_brackets = set()
+        self.outside_post_window = 0
 
     def _drop(self, reason):
         self.dropped += 1
@@ -52,6 +56,20 @@ class ObserverFailureCapture:
         row = (now, topic, ros_type, bytes(raw), stamp_s, stamp_ns)
         with self.lock:
             if self.closed:return
+            if (self.worker is not None and self.post_window_s is not None
+                    and self.post_deadline_s is None and not persistent):
+                self.post_deadline_s = stamp_s + self.post_window_s
+            if self.post_deadline_s is not None:
+                # Preserve each stream's first right-bracketing sample. Later
+                # samples are outside this declared window, not lost evidence.
+                after = stamp_s > self.post_deadline_s
+                if persistent:
+                    after = (self.latest_stamp_s or stamp_s) > self.post_deadline_s
+                if after:
+                    if persistent or topic in self.post_brackets:
+                        self.outside_post_window += 1
+                        return
+                    self.post_brackets.add(topic)
             if self.writer_error:
                 self._drop('writer_unavailable')
                 return
@@ -123,9 +141,21 @@ class ObserverFailureCapture:
             other.drop_reasons = dict(self.drop_reasons)
             return other
 
-    def trigger(self):
+    def trigger(self, *, post_window_s=None):
+        """Freeze prehistory, optionally bound posthistory in the source clock.
+
+        None retains explicit whole-operation diagnostic streaming. Automatic
+        stage captures pass a duration; terminal captures have their own owner
+        and remain rolling until the actual terminal boundary.
+        """
         with self.lock:
             if self.closed or self.worker is not None:return
+            if post_window_s is not None:
+                if not math.isfinite(post_window_s) or post_window_s <= 0:
+                    raise ValueError('finite positive post window required')
+                self.post_window_s = post_window_s
+                if self.latest_stamp_s is not None:
+                    self.post_deadline_s = self.latest_stamp_s + post_window_s
             self.trigger_time = self.clock()
             retained = sorted((*self.static.values(),
                 *(row for rows in self.rows.values() for row in rows)), key=lambda row:row[0])
@@ -197,6 +227,10 @@ class ObserverFailureCapture:
                 record_bytes_limit=self.record_bytes_limit,
                 peak_memory_bytes=self.peak_memory_bytes, peak_record_count=self.peak_record_count,
                 pending_records=self.record_count, writer_error=self.writer_error)
+            summary.update(post_window_s=self.post_window_s,
+                post_deadline_source_s=self.post_deadline_s,
+                post_bracket_topics=sorted(self.post_brackets),
+                outside_post_window_records=self.outside_post_window)
         # If opening the destination failed, preserve the error for the driver
         # and let its existing terminal exception handler classify it.
         if not self.folder.exists():raise RuntimeError('OBSERVER_WRITER_FAILED:'+str(self.writer_error))
