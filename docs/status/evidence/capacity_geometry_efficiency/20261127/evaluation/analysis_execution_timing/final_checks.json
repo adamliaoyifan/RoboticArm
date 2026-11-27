@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "case": "coverage1",
+      "box": 1,
+      "guard_brackets_disjoint": true,
+      "partition_residual_s": 1.3579892765847035e-10,
+      "motions": 9
+    },
+    {
+      "case": "original3",
+      "box": 1,
+      "guard_brackets_disjoint": true,
+      "partition_residual_s": 3.241780177631881e-10,
+      "motions": 9
+    },
+    {
+      "case": "original3",
+      "box": 2,
+      "guard_brackets_disjoint": true,
+      "partition_residual_s": 4.388880370242987e-10,
+      "motions": 9
+    },
+    {
+      "case": "original3",
+      "box": 3,
+      "guard_brackets_disjoint": true,
+      "partition_residual_s": 2.2635049390373752e-10,
+      "motions": 9
+    }
+  ],
+  "summary_identity_unchanged": true,
+  "extractor_identity_unchanged": true
+}
