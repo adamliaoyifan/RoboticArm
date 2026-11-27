@@ -1,0 +1,94 @@
+{
+  "atlas_ik": {
+    "requests": 51,
+    "responses": 51,
+    "cache": {
+      "diagnostic_rows": 51,
+      "hits": 32,
+      "misses": 19,
+      "hit_fraction": 0.6274509803921569,
+      "positive_scene_build_rows": 19,
+      "maximum_retained_scenes": 1,
+      "maximum_retained_cdr_bytes": 776329,
+      "preparation_s": {
+        "count": 51,
+        "total_s": 0.7344712919999999,
+        "median_s": 3.2852e-05,
+        "p95_s": 0.021624942,
+        "maximum_s": 0.367106403
+      },
+      "hit_elapsed_s": {
+        "count": 32,
+        "total_s": 0.057054852,
+        "median_s": 0.0012103015000000002,
+        "p95_s": 0.001574791,
+        "maximum_s": 0.019253469
+      },
+      "miss_elapsed_s": {
+        "count": 19,
+        "total_s": 0.78817848,
+        "median_s": 0.022002238,
+        "p95_s": 0.367458022,
+        "maximum_s": 0.367458022
+      },
+      "all_hit_decode_and_build_zero": true
+    },
+    "elapsed_total_s": 0.8452333320000001
+  },
+  "aperture_ik": {
+    "requests": 1727,
+    "responses": 1726,
+    "cache": {
+      "diagnostic_rows": 1726,
+      "hits": 1726,
+      "misses": 0,
+      "hit_fraction": 1.0,
+      "positive_scene_build_rows": 0,
+      "maximum_retained_scenes": 1,
+      "maximum_retained_cdr_bytes": 776329,
+      "preparation_s": {
+        "count": 1726,
+        "total_s": 0.05465215000000005,
+        "median_s": 2.82185e-05,
+        "p95_s": 5.1888e-05,
+        "maximum_s": 0.000155485
+      },
+      "hit_elapsed_s": {
+        "count": 1726,
+        "total_s": 41.69944952800005,
+        "median_s": 0.004731224500000001,
+        "p95_s": 0.052318298,
+        "maximum_s": 0.0540311
+      },
+      "miss_elapsed_s": {
+        "count": 0,
+        "total_s": null,
+        "median_s": null,
+        "p95_s": null,
+        "maximum_s": null
+      },
+      "all_hit_decode_and_build_zero": true
+    },
+    "elapsed_total_s": 41.69944952800005
+  },
+  "local": {
+    "requests": 19,
+    "responses": 19,
+    "cache": {
+      "diagnostic_rows": 0,
+      "status": "not_observed",
+      "reason": "This service exposes no scene_cache, separate scene_decode or scene_build field."
+    },
+    "elapsed_total_s": 4.960465844000001
+  },
+  "connection": {
+    "requests": 192,
+    "responses": 192,
+    "cache": {
+      "diagnostic_rows": 0,
+      "status": "not_observed",
+      "reason": "This service exposes no scene_cache, separate scene_decode or scene_build field."
+    },
+    "elapsed_total_s": 451.590853599
+  }
+}

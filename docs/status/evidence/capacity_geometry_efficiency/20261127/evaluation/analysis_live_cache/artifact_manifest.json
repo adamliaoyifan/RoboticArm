@@ -1,0 +1,48 @@
+{
+  "schema": "live-scene-cache-analysis-artifacts-v1",
+  "recorded_at": "2026-11-27T20:08:12.144375+08:00",
+  "files": {
+    "analyze_attempt1.py": {
+      "sha256": "e927bfcea4016d40b988529bbf3f9b59f5155170da2d7f4789d0e33686d23509",
+      "bytes": 12312
+    },
+    "analysis_attempt1.log": {
+      "sha256": "8061d4424714a14b3eed2b16054ff5a71f4db3427b66129a1d9108501545fdd6",
+      "bytes": 267
+    },
+    "input_manifest.json": {
+      "sha256": "381bcb6dbc4dfd9889081b08216a68dfbc99967075de42c8ce46dc6557ca6a1a",
+      "bytes": 1537458
+    },
+    "attempt1_manifest.json": {
+      "sha256": "dafb18bb4250fc5cfe976a4dd277adb52aa335bc27a55009dd1e9a0486bd72d5",
+      "bytes": 457
+    },
+    "write_report.py": {
+      "sha256": "d9c6fe29a8e98ccf63bd6bd740fd754453ad35e52356a64fdabf60195cd790c4",
+      "bytes": 8391
+    },
+    "analysis.log": {
+      "sha256": "fb545cdc506578c6c1e93698ebab7d4dee2c3ab2cb9245eb9bb53dc579068f7a",
+      "bytes": 2467
+    },
+    "summary.json": {
+      "sha256": "97b65c29e7c8faa0546f74d161953b1657b10d574ce7746c2e27371541665ccd",
+      "bytes": 19438
+    },
+    "REPORT.md": {
+      "sha256": "5257bdada2e07db57f4fd48f18310978d25582760a202989c0a3e3c58ffe8d85",
+      "bytes": 6815
+    },
+    "analyze.py": {
+      "sha256": "e6e3f6a2a8066dda47bbef2b449af4314f2a7298fd041aaca509f77afa030981",
+      "bytes": 12988
+    },
+    "rows.jsonl": {
+      "sha256": "a34771516866469e06990d214ca8aafbe9fa50f7601371c0ded499eb306c814e",
+      "bytes": 3053150
+    }
+  },
+  "successful_analysis_log": "analysis.log",
+  "preserved_failed_attempt": "attempt1_manifest.json"
+}

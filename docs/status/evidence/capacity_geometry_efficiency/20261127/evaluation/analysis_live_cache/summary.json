@@ -1,0 +1,648 @@
+{
+  "schema": "live-scene-cache-analysis-v1",
+  "case": "coverage1",
+  "completed_outcome": "FULL_CYCLE_PASS",
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "model_sha256": "a6c1f128e9b7a9e874b7dea9775bbfbe2085ba8034eb5112c9b42b3bca806f5d",
+  "installed_binary": "/tmp/elfin-capacity-geometry-20261127/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node",
+  "installed_binary_sha256": "c25881d8dcc2d07991a13cf2f9f0318d3f1bb397a1d6e061d501c5b1eda79880",
+  "runtime_package_shares": {
+    "luggage_gazebo": "/tmp/elfin-capacity-geometry-20261127/install-production/luggage_gazebo/share/luggage_gazebo",
+    "luggage_planning": "/tmp/elfin-capacity-geometry-20261127/install-production/luggage_planning/share/luggage_planning",
+    "luggage_perception": "/tmp/elfin-capacity-geometry-20261127/install-production/luggage_perception/share/luggage_perception",
+    "luggage_description": "/tmp/elfin-capacity-geometry-20261127/install-production/luggage_description/share/luggage_description"
+  },
+  "capture_boundary_counts": {
+    "atlas_activation": 1,
+    "prepare_request": 1,
+    "latest_rejected_domain_input": 3,
+    "latest_rejected_domain_transition": 3,
+    "domain_admission_input": 1,
+    "observation_retain_request": 3,
+    "observation_retain_response": 3,
+    "observer_get_snapshot_request": 2,
+    "observer_get_snapshot_response": 2,
+    "observer_read_surface_request": 2,
+    "observer_read_surface_response": 2,
+    "observer_read_cells_request": 18,
+    "observer_read_cells_response": 18,
+    "observer_release_request": 2,
+    "scene_request": 2,
+    "observer_release_response": 2,
+    "scene_response": 2,
+    "quality_frozen_request": 6,
+    "quality_frozen_response": 6,
+    "local_candidate_prefilter": 19,
+    "atlas_ik_request": 51,
+    "atlas_ik_response": 51,
+    "atlas_ik_terminal": 51,
+    "connection_request": 192,
+    "connection_response": 192,
+    "local_request": 19,
+    "local_prefilter": 19,
+    "local_response": 19,
+    "local_terminal": 19,
+    "aperture_ik_request": 1727,
+    "aperture_ik_response": 1726,
+    "aperture_ik_terminal": 1727,
+    "connection_check_request": 8,
+    "connection_check_response": 8,
+    "certification_request": 13,
+    "certification_response": 13,
+    "certification_terminal": 13,
+    "prepare_response": 1
+  },
+  "consumers": {
+    "atlas_ik": {
+      "requests": 51,
+      "responses": 51,
+      "requests_without_response": [],
+      "repeated_request_id_counts": {},
+      "elapsed_s": {
+        "count": 51,
+        "total_s": 0.8452333320000001,
+        "median_s": 0.001395009,
+        "p95_s": 0.030296839,
+        "maximum_s": 0.367458022
+      },
+      "boundary_interval_s": {
+        "count": 51,
+        "total_s": 0.9949062870000001,
+        "median_s": 0.003899307,
+        "p95_s": 0.033038257,
+        "maximum_s": 0.379884267
+      },
+      "stages": {
+        "initialization": {
+          "count": 51,
+          "total_s": 0.016612771999999998,
+          "median_s": 0.000325117,
+          "p95_s": 0.000334374,
+          "maximum_s": 0.00036352
+        },
+        "scene_lookup": {
+          "count": 51,
+          "total_s": 0.017541815,
+          "median_s": 3.2141e-05,
+          "p95_s": 0.00113318,
+          "maximum_s": 0.00118534
+        },
+        "scene_decode": {
+          "count": 51,
+          "total_s": 0.008531692999999998,
+          "median_s": 0,
+          "p95_s": 0.00052167,
+          "maximum_s": 0.00080498
+        },
+        "scene_build": {
+          "count": 51,
+          "total_s": 0.708397784,
+          "median_s": 0,
+          "p95_s": 0.020130895,
+          "maximum_s": 0.366301042
+        },
+        "seed_prepare": {
+          "count": 51,
+          "total_s": 0.0007531829999999999,
+          "median_s": 1.5149e-05,
+          "p95_s": 2.086e-05,
+          "maximum_s": 3.3053e-05
+        },
+        "ik": {
+          "count": 51,
+          "total_s": 0.07740125500000003,
+          "median_s": 0.000531188,
+          "p95_s": 0.009506182,
+          "maximum_s": 0.018624345
+        },
+        "final_validation": {
+          "count": 51,
+          "total_s": 0.015802805999999982,
+          "median_s": 0.00030055,
+          "p95_s": 0.000423284,
+          "maximum_s": 0.00047898
+        }
+      },
+      "reasons": {
+        "DEADLINE_OR_CHECK_CAP": 1,
+        "EXACT_TARGET_CHECKED": 50
+      },
+      "complete_count": 50,
+      "responses_over_request_budget": 1,
+      "distinct_reported_scene_hashes": 19,
+      "diagnostics_fields": [
+        "last_contact",
+        "scene_cache",
+        "terminal_stage",
+        "timings_s"
+      ],
+      "cache": {
+        "diagnostic_rows": 51,
+        "hits": 32,
+        "misses": 19,
+        "hit_fraction": 0.6274509803921569,
+        "positive_scene_build_rows": 19,
+        "maximum_retained_scenes": 1,
+        "maximum_retained_cdr_bytes": 776329,
+        "preparation_s": {
+          "count": 51,
+          "total_s": 0.7344712919999999,
+          "median_s": 3.2852e-05,
+          "p95_s": 0.021624942,
+          "maximum_s": 0.367106403
+        },
+        "hit_elapsed_s": {
+          "count": 32,
+          "total_s": 0.057054852,
+          "median_s": 0.0012103015000000002,
+          "p95_s": 0.001574791,
+          "maximum_s": 0.019253469
+        },
+        "miss_elapsed_s": {
+          "count": 19,
+          "total_s": 0.78817848,
+          "median_s": 0.022002238,
+          "p95_s": 0.367458022,
+          "maximum_s": 0.367458022
+        },
+        "all_hit_decode_and_build_zero": true
+      }
+    },
+    "aperture_ik": {
+      "requests": 1727,
+      "responses": 1726,
+      "requests_without_response": [
+        {
+          "request": {
+            "request_id": "observed-1795777596270105800:compact-21903c5d46b2a1e91ddd:c054_046_f1_h0:heading-0:0:1be46432a09a1008:pick:generic-0:place:generic-1:turns:1,0,0,1,-1,0:carry:aperture:1:5:current-carry:outside:rpc:1727",
+            "snapshot_id": "e0c7cbf89b3364820293208ae919fafcc2930eb482c6b1ccf2502f111744feab",
+            "file": "05911.cdr.gz",
+            "raw_sha256": "51c24dd75d204716b44e31b81514ccfcaf40dab550eb5860c7ed21c7197e6d96",
+            "budget_s": 0.003872780129313469,
+            "monotonic_ns": 6390680987752927,
+            "occurrence": 1,
+            "scene_sha256": "d726b81263db68c1bfa7146327a80a4e6b0aecdd305bdba6610330f7be1e7a36",
+            "scene_cdr_bytes": 776329
+          },
+          "terminals": [
+            {
+              "value": {
+                "request_id": "observed-1795777596270105800:compact-21903c5d46b2a1e91ddd:c054_046_f1_h0:heading-0:0:1be46432a09a1008:pick:generic-0:place:generic-1:turns:1,0,0,1,-1,0:carry:aperture:1:5:current-carry:outside:rpc:1727",
+                "start_monotonic_ns": 6390680988087782,
+                "end_monotonic_ns": 6390680988307138,
+                "reason": "CANCELLED_OR_DEADLINE",
+                "response_received": false
+              },
+              "file": "05912.cdr.gz",
+              "monotonic_ns": 6390680988721935
+            }
+          ]
+        }
+      ],
+      "repeated_request_id_counts": {},
+      "elapsed_s": {
+        "count": 1726,
+        "total_s": 41.69944952800005,
+        "median_s": 0.004731224500000001,
+        "p95_s": 0.052318298,
+        "maximum_s": 0.0540311
+      },
+      "boundary_interval_s": {
+        "count": 1726,
+        "total_s": 46.07348949799996,
+        "median_s": 0.0083955545,
+        "p95_s": 0.054833058,
+        "maximum_s": 0.064955895
+      },
+      "stages": {
+        "initialization": {
+          "count": 1726,
+          "total_s": 0.5621706050000008,
+          "median_s": 0.000325097,
+          "p95_s": 0.000338202,
+          "maximum_s": 0.000530537
+        },
+        "scene_lookup": {
+          "count": 1726,
+          "total_s": 0.05465215000000005,
+          "median_s": 2.82185e-05,
+          "p95_s": 5.1888e-05,
+          "maximum_s": 0.000155485
+        },
+        "scene_decode": {
+          "count": 1726,
+          "total_s": 0,
+          "median_s": 0.0,
+          "p95_s": 0,
+          "maximum_s": 0
+        },
+        "scene_build": {
+          "count": 1726,
+          "total_s": 0,
+          "median_s": 0.0,
+          "p95_s": 0,
+          "maximum_s": 0
+        },
+        "seed_prepare": {
+          "count": 1726,
+          "total_s": 0.028854097999999974,
+          "median_s": 1.7283e-05,
+          "p95_s": 2.4246e-05,
+          "maximum_s": 7.408e-05
+        },
+        "ik": {
+          "count": 1726,
+          "total_s": 40.893226637000055,
+          "median_s": 0.0041703475,
+          "p95_s": 0.051935511,
+          "maximum_s": 0.053664895
+        },
+        "final_validation": {
+          "count": 1726,
+          "total_s": 0.15522411899999974,
+          "median_s": 0.000122342,
+          "p95_s": 0.000209528,
+          "maximum_s": 0.000392856
+        }
+      },
+      "reasons": {
+        "EXACT_TARGET_CHECKED": 943,
+        "NO_VALID_IK": 783
+      },
+      "complete_count": 1726,
+      "responses_over_request_budget": 0,
+      "distinct_reported_scene_hashes": 15,
+      "diagnostics_fields": [
+        "last_contact",
+        "scene_cache",
+        "terminal_stage",
+        "timings_s"
+      ],
+      "cache": {
+        "diagnostic_rows": 1726,
+        "hits": 1726,
+        "misses": 0,
+        "hit_fraction": 1.0,
+        "positive_scene_build_rows": 0,
+        "maximum_retained_scenes": 1,
+        "maximum_retained_cdr_bytes": 776329,
+        "preparation_s": {
+          "count": 1726,
+          "total_s": 0.05465215000000005,
+          "median_s": 2.82185e-05,
+          "p95_s": 5.1888e-05,
+          "maximum_s": 0.000155485
+        },
+        "hit_elapsed_s": {
+          "count": 1726,
+          "total_s": 41.69944952800005,
+          "median_s": 0.004731224500000001,
+          "p95_s": 0.052318298,
+          "maximum_s": 0.0540311
+        },
+        "miss_elapsed_s": {
+          "count": 0,
+          "total_s": null,
+          "median_s": null,
+          "p95_s": null,
+          "maximum_s": null
+        },
+        "all_hit_decode_and_build_zero": true
+      }
+    },
+    "local": {
+      "requests": 19,
+      "responses": 19,
+      "requests_without_response": [],
+      "repeated_request_id_counts": {},
+      "elapsed_s": {
+        "count": 19,
+        "total_s": 4.960465844000001,
+        "median_s": 0.258662069,
+        "p95_s": 0.34524283,
+        "maximum_s": 0.34524283
+      },
+      "boundary_interval_s": {
+        "count": 19,
+        "total_s": 5.487281387,
+        "median_s": 0.284755125,
+        "p95_s": 0.370848898,
+        "maximum_s": 0.370848898
+      },
+      "stages": {
+        "initialization_s": {
+          "count": 19,
+          "total_s": 0.33889210000000003,
+          "median_s": 0.0177049,
+          "p95_s": 0.0196606,
+          "maximum_s": 0.0196606
+        },
+        "pick_search_s": {
+          "count": 19,
+          "total_s": 1.6604195000000002,
+          "median_s": 0.0801076,
+          "p95_s": 0.133944,
+          "maximum_s": 0.133944
+        },
+        "place_search_s": {
+          "count": 19,
+          "total_s": 2.9382740000000003,
+          "median_s": 0.166817,
+          "p95_s": 0.252076,
+          "maximum_s": 0.252076
+        },
+        "ik_inclusive_s": {
+          "count": 19,
+          "total_s": 1.844774,
+          "median_s": 0.0904573,
+          "p95_s": 0.158129,
+          "maximum_s": 0.158129
+        },
+        "collision_s": {
+          "count": 19,
+          "total_s": 3.9023999999999996,
+          "median_s": 0.205485,
+          "p95_s": 0.267048,
+          "maximum_s": 0.267048
+        }
+      },
+      "reasons": {
+        "LOCAL_PATHS_VALID": 19
+      },
+      "complete_count": 19,
+      "responses_over_request_budget": 0,
+      "distinct_reported_scene_hashes": 0,
+      "diagnostics_fields": [
+        "branches_per_end",
+        "collision_checks",
+        "collision_rejections",
+        "collision_s",
+        "collision_samples",
+        "ik_attempts",
+        "ik_inclusive_s",
+        "initialization_s",
+        "joint_jump_rejections",
+        "joint_step_rad",
+        "last_contact",
+        "last_pickup_support_reason",
+        "phase_counts",
+        "pick_hint_count",
+        "pick_search_s",
+        "pickup_support_rejections",
+        "place_hint_count",
+        "place_search_s",
+        "seed_limit",
+        "seed_outcomes",
+        "translation_step_m"
+      ],
+      "cache": {
+        "diagnostic_rows": 0,
+        "status": "not_observed",
+        "reason": "This service exposes no scene_cache, separate scene_decode or scene_build field."
+      }
+    },
+    "connection": {
+      "requests": 192,
+      "responses": 192,
+      "requests_without_response": [],
+      "repeated_request_id_counts": {
+        "observed-1795777596270105800:atlas-pair:2": 16,
+        "observed-1795777596270105800:atlas-pair:4": 2
+      },
+      "elapsed_s": {
+        "count": 192,
+        "total_s": 451.590853599,
+        "median_s": 1.14591331,
+        "p95_s": 6.141724303,
+        "maximum_s": 9.836033353
+      },
+      "boundary_interval_s": {
+        "count": 192,
+        "total_s": 454.72060525999996,
+        "median_s": 1.151475948,
+        "p95_s": 6.144065156,
+        "maximum_s": 9.838224354
+      },
+      "stages": {
+        "initialization_s": {
+          "count": 192,
+          "total_s": 4.104894200000001,
+          "median_s": 0.019541049999999997,
+          "p95_s": 0.0209067,
+          "maximum_s": 0.373984
+        },
+        "endpoint_check_s": {
+          "count": 192,
+          "total_s": 0.08094709900000004,
+          "median_s": 0.00036741249999999997,
+          "p95_s": 0.000757449,
+          "maximum_s": 0.000995911
+        },
+        "direct_check_s": {
+          "count": 192,
+          "total_s": 2.101214787,
+          "median_s": 0.00767166,
+          "p95_s": 0.0308789,
+          "maximum_s": 0.050348
+        },
+        "pipeline_s": {
+          "count": 192,
+          "total_s": 437.2417590000001,
+          "median_s": 1.0661800000000001,
+          "p95_s": 6.11727,
+          "maximum_s": 9.80543
+        },
+        "pipeline_reported_s": {
+          "count": 192,
+          "total_s": 296.049234,
+          "median_s": 0.0,
+          "p95_s": 5.91283,
+          "maximum_s": 9.38164
+        },
+        "output_check_s": {
+          "count": 192,
+          "total_s": 7.8283501599999985,
+          "median_s": 0.0,
+          "p95_s": 0.241313,
+          "maximum_s": 0.386286
+        }
+      },
+      "reasons": {
+        "DEADLINE": 72,
+        "CHECKED_GEOMETRIC_CONNECTION": 120
+      },
+      "complete_count": 120,
+      "responses_over_request_budget": 72,
+      "distinct_reported_scene_hashes": 45,
+      "diagnostics_fields": [
+        "direct_check_s",
+        "direct_checked_states",
+        "direct_result",
+        "endpoint_check_s",
+        "initialization_s",
+        "joint_check_step_rad",
+        "last_contact",
+        "max_checked_states",
+        "output_check_s",
+        "output_vertices",
+        "pipeline_reported_s",
+        "pipeline_s",
+        "planner_code",
+        "planner_invoked"
+      ],
+      "cache": {
+        "diagnostic_rows": 0,
+        "status": "not_observed",
+        "reason": "This service exposes no scene_cache, separate scene_decode or scene_build field."
+      }
+    }
+  },
+  "prepare_response": {
+    "file": "05947.cdr.gz",
+    "success": true,
+    "reason": "PLAN_READY",
+    "elapsed_s": 607.4710530927405
+  },
+  "root_and_consumer_timing": [
+    {
+      "category": "candidate_preparation",
+      "name": "candidate_scenes",
+      "count": 19,
+      "total_s": 24.625708906911314,
+      "median_s": 1.3026768956333399,
+      "p95_s": 1.4157925797626376,
+      "maximum_s": 1.4157925797626376
+    },
+    {
+      "category": "candidate_preparation",
+      "name": "atlas_augmentation",
+      "count": 19,
+      "total_s": 15.920072191394866,
+      "median_s": 1.0005724476650357,
+      "p95_s": 1.0011148927733302,
+      "maximum_s": 1.0011148927733302
+    },
+    {
+      "category": "native_planner",
+      "name": "local_paths",
+      "count": 19,
+      "total_s": 8.569486504420638,
+      "median_s": 0.4663410531356931,
+      "p95_s": 0.5266387350857258,
+      "maximum_s": 0.5266387350857258
+    },
+    {
+      "category": "native_planner",
+      "name": "align_connection",
+      "count": 23,
+      "total_s": 1.3883497146889567,
+      "median_s": 0.0878906836733222,
+      "p95_s": 0.10511809680610895,
+      "maximum_s": 0.10726725962013006
+    },
+    {
+      "category": "native_planner",
+      "name": "carry_connection",
+      "count": 24,
+      "total_s": 511.77489305846393,
+      "median_s": 17.223709360230714,
+      "p95_s": 56.901160445064306,
+      "maximum_s": 70.57891598064452
+    },
+    {
+      "category": "root",
+      "name": "input_admission",
+      "count": 1,
+      "total_s": 0.00020838622003793716,
+      "median_s": 0.00020838622003793716,
+      "p95_s": 0.00020838622003793716,
+      "maximum_s": 0.00020838622003793716
+    },
+    {
+      "category": "root",
+      "name": "domain_admission",
+      "count": 1,
+      "total_s": 0.002075224183499813,
+      "median_s": 0.002075224183499813,
+      "p95_s": 0.002075224183499813,
+      "maximum_s": 0.002075224183499813
+    },
+    {
+      "category": "root",
+      "name": "frozen_observation",
+      "count": 1,
+      "total_s": 0.005815633572638035,
+      "median_s": 0.005815633572638035,
+      "p95_s": 0.005815633572638035,
+      "maximum_s": 0.005815633572638035
+    },
+    {
+      "category": "root",
+      "name": "map_capture",
+      "count": 1,
+      "total_s": 0.3191335052251816,
+      "median_s": 0.3191335052251816,
+      "p95_s": 0.3191335052251816,
+      "maximum_s": 0.3191335052251816
+    },
+    {
+      "category": "root",
+      "name": "base_scene",
+      "count": 1,
+      "total_s": 0.09250750951468945,
+      "median_s": 0.09250750951468945,
+      "p95_s": 0.09250750951468945,
+      "maximum_s": 0.09250750951468945
+    },
+    {
+      "category": "root",
+      "name": "private_scene",
+      "count": 1,
+      "total_s": 0.6844469644129276,
+      "median_s": 0.6844469644129276,
+      "p95_s": 0.6844469644129276,
+      "maximum_s": 0.6844469644129276
+    },
+    {
+      "category": "root",
+      "name": "placement_candidates",
+      "count": 1,
+      "total_s": 1.9135231403633952,
+      "median_s": 1.9135231403633952,
+      "p95_s": 1.9135231403633952,
+      "maximum_s": 1.9135231403633952
+    },
+    {
+      "category": "root",
+      "name": "hull_boundary_voxels",
+      "count": 1,
+      "total_s": 0.06323010381311178,
+      "median_s": 0.06323010381311178,
+      "p95_s": 0.06323010381311178,
+      "maximum_s": 0.06323010381311178
+    },
+    {
+      "category": "root",
+      "name": "whole_preparation",
+      "count": 1,
+      "total_s": 604.0566078312695,
+      "median_s": 604.0566078312695,
+      "p95_s": 604.0566078312695,
+      "maximum_s": 604.0566078312695
+    },
+    {
+      "category": "root",
+      "name": "plan_issuance",
+      "count": 1,
+      "total_s": 0.015529677271842957,
+      "median_s": 0.015529677271842957,
+      "p95_s": 0.015529677271842957,
+      "maximum_s": 0.015529677271842957
+    }
+  ],
+  "excluded_boundaries": {
+    "connection_check_response": 8,
+    "certification_response": 13
+  },
+  "scope": "Recorded response diagnostics for four named services; no metrics scan, ROS initialization, native replay, simulation or old/new live experiment."
+}
