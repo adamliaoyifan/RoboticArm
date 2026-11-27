@@ -1,0 +1,118 @@
+{
+  "schema": "capacity-geometry-prefilter-count-correction-v1",
+  "supersedes": "Count/independence wording only in REPORT.md and original role note; original row results stay unchanged.",
+  "counts": {
+    "indexed_local_memberships": 128,
+    "unique_native_witnesses": 127,
+    "terminal_negative_memberships": 107,
+    "unique_terminal_negatives": 107,
+    "positive_memberships": 19,
+    "unique_positive_witnesses": 18,
+    "additional_negative_memberships": 2,
+    "unique_additional_negatives": 2,
+    "positive_false_rejections": 0
+  },
+  "groups": [
+    {
+      "case": "seed0",
+      "control": false,
+      "native_reason": "NO_PLACE_LOCAL_BRANCH",
+      "memberships": 44
+    },
+    {
+      "case": "seed0",
+      "control": true,
+      "native_reason": "LOCAL_PATHS_VALID",
+      "memberships": 1
+    },
+    {
+      "case": "seed1",
+      "control": false,
+      "native_reason": "LOCAL_PATHS_VALID",
+      "memberships": 16
+    },
+    {
+      "case": "seed1",
+      "control": false,
+      "native_reason": "NO_PLACE_LOCAL_BRANCH",
+      "memberships": 2
+    },
+    {
+      "case": "seed1",
+      "control": true,
+      "native_reason": "LOCAL_PATHS_VALID",
+      "memberships": 1
+    },
+    {
+      "case": "seed2",
+      "control": false,
+      "native_reason": "NO_PLACE_LOCAL_BRANCH",
+      "memberships": 63
+    },
+    {
+      "case": "seed2",
+      "control": true,
+      "native_reason": "LOCAL_PATHS_VALID",
+      "memberships": 1
+    }
+  ],
+  "duplicates": [
+    {
+      "identity": {
+        "case": "seed1",
+        "request": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/runtime/prepare/00051.cdr.gz",
+        "response": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/runtime/prepare/00052.cdr.gz",
+        "request_sha256": "26c270c0c86ce1a771171dec15fbcfd594e38cd23563add467ff7aa4626eb2a1",
+        "response_sha256": "d81652c71dd9ec65d2f2468727e7a2ddabcffa9ec8f43260c254d358f57210fd",
+        "request_id": "observed-1795719426420173890:compact-46fdf2f8411276f36c87:c049_038_f1_h0:heading-0:0:6e0d3905697f5b2e"
+      },
+      "replay_row_indices_zero_based": [
+        45,
+        63
+      ],
+      "index_case_indices_zero_based": [
+        45,
+        93
+      ],
+      "control_roles": [
+        false,
+        true
+      ],
+      "same_semantic_replay_result_except_elapsed_s": true,
+      "native_complete": true,
+      "pick_branches": 2,
+      "place_branches": 2,
+      "snapshot_id": "05fcb4c1ecd337e9cb8e45c45a099fb4a495c2fce3f625627190cc38ef603554",
+      "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+      "raw_inputs": {
+        "request": {
+          "stored_bytes": 124679,
+          "stored_sha256": "7fe4d93aece05caf510fae58b5e1f0b9859d840d5b63cc646469f9422de7a370",
+          "raw_bytes": 785644,
+          "raw_sha256": "26c270c0c86ce1a771171dec15fbcfd594e38cd23563add467ff7aa4626eb2a1"
+        },
+        "response": {
+          "stored_bytes": 19544,
+          "stored_sha256": "66d5206d67a4ee5630e122e2d6c7ccb683c5efbd73b49a9c848d11dfd02500f2",
+          "raw_bytes": 41916,
+          "raw_sha256": "d81652c71dd9ec65d2f2468727e7a2ddabcffa9ec8f43260c254d358f57210fd"
+        }
+      }
+    }
+  ],
+  "index_local_membership_counter_matches": true,
+  "index_local_order_matches": true,
+  "index_role_identity_unique": true,
+  "plan_has_numeric_independent_positive_requirement": false,
+  "plan_requirement": "Identify107 terminal release overlaps; qualified native positive controls have zero false rejection.",
+  "validation": "Read-only JSON joins and duplicate pair decompression/hash checks; no prefilter/native replay.",
+  "original_artifacts_unchanged": true,
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/archive_replay.json": "993fac8079a948e972d75af4d1903d69eaad5a2f378d9b735fbe6093f865b0c5",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/placement_feasibility/20261127/input_index.json": "eadc0dcbb53b367a0e0170c1cdcd2819137c1a20512b197640388bf691c9cb7c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/placement_feasibility/20261127/index_inputs.py": "efb23c727ebd3fff6bc03a2ad24bfc86064c56e1933a5afaeccc76d0a93daabe",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/manifest.json": "bf9b175e615fd77eddf356420a7868bf5e8ffe6e4d28afe9a1faf56fc6ef92ed",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/REPORT.md": "713c91e7db81b6123b4e8b43bd551a56f2b6674c22f362756d0cc7dc5c790215",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/replay_archived.py": "acf3925f8bceac18cb5244028da8208397d6d23a9d22773db6ce1741511eb24e"
+  }
+}
