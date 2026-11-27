@@ -84,6 +84,12 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   and the first failed probe's missing intermediate bytes are disclosed. This
   development commit is not part of the running generation, not installed/live
   certified, and does not prove a carry witness or capacity increase.
+- Mainline integration36702f0b follows an exact bundle-path check: neither
+  changed primary file is protected or loaded by this isolated campaign. Frozen
+  6ca6abfb source hashes and clean tree remain unchanged. The integration receipt
+  binds old/new files; no build or install mutation occurs during the live case.
+  Thus current scored outcomes still certify only6ca6abfb. A separate installed
+  check is required before treating the scene-copy change as deployed.
 
 ## Result
 
