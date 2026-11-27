@@ -17,8 +17,9 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
   64 boxes/12h per mixed case remain unchanged. Future sequence stays with
   the generator/evaluator. Product safety bounds and unknown semantics stay
   unchanged. A bounded stop never establishes physical maximum capacity.
-- Current generation has not yet run a live/scored case. Native performance
-  qualification has finished; engineering gate, freeze and rehearsal follow.
+- Current generation is running the single-box→original3 ladder. Native and
+  engineering gates passed;7,611 protected files are frozen. Fresh non-scored
+  rehearsal passed once in32.58s with complete capture and zero residuals.
 
 ## Implementation and scope
 
@@ -28,7 +29,7 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
 | O2 geometric prefilter | Exact current payload/scene/ACM proof before native credit and Atlas; recheck cancellation and slice expiry after filtering. Unsupported geometry defers to the existing native boundary. |128 archived rows,127 distinct requests:107/107 terminal overlaps identified;19 positive rows contain18 distinct native positive controls, zero false rejection.75 scheduling/integration controls. No safety margin reduction or permanent reachability veto. |
 | O3 certified layout selection | Retain all bounded certified alternatives, preserve floor/support/depth priority, compare spatial value within grid-resolution bands, then compactness; log each score and deciding component. |9 archived decisions,84 certified candidates,18 incumbent vectors reproduced. Two alternative selections have smaller gaps but also area/path tradeoffs; this is not a live capacity gain. See `layout/REPLAY_REVIEW.md`. |
 | O4 identical native scene reuse | One full-CDR/model-identity native scene, independent query state, bounded ownership and serialized mutable native backend. |Five alternating old/new pairs completed:144,590 responses; preparation median reduced97.044644%, native response P95 ratio0.738974. New sampled RSS peak186,449,920B, retained scenes≤1. Full-corpus collision parity14,459/14,459, zero mismatch; whole-process corpus RSS peak196,124,672B. |
-| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |No new live outcome yet. Unstarted cases remain `not_evaluated`; no scored retry. |
+| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |Single-box in progress; original3 and mixed seeds not yet evaluated. No scored retry. |
 | O6 evidence cleanup | Exact classified deletion and lossless cold compression, with retention/deletion ledgers and unchanged original manifests. |16,009 qualified files handled; attributable net allocated release25,493,704,704B (23.743GiB).191,218 protected files and1006 dependency proofs unchanged;40 stream restores pass; actual7075-message ROS bag restore passes. See `cleanup/REPORT.md`. |
 
 ## Engineering verification
@@ -44,7 +45,7 @@ retaining the refusal semantics and asserting complete wait rounds. Twenty
 focused controls preceded a new build and installed regression. The failed
 attempt is neither discarded nor aggregated into a first-attempt pass.
 
-The engineering auditor has39 synthetic controls; the dispatch boundary has26
+The corrected engineering auditor has63 synthetic controls; the dispatch boundary has26
 official-CLI controls; the completed-placement reporter has10 controls and
 reconstructs G7 counts1/3/3/0/3 from Execute targets, paired against Prepare.
 Their actual engineering/campaign verdicts are separate from these controls.
@@ -58,6 +59,11 @@ predeclared128-row workload. Original rows remain unchanged; the corrected repor
 unique positives. Auditor corrections and
 their negative controls precede a new audit attempt; they do not rerun or change
 the tested product. The freezer now requires the explicit passing `--gate` path.
+`engineering_gate02.json` passes all seven named checks. Post-freeze
+`engineering/offline_audit.json` and live-check pass, binding bundle
+`b78c433927ec1f137e62313b82146775d00019965735fd58722a44448251f4e3`.
+The release explicitly discloses that the user authorized one Codex owner for
+engineering/reviews/test; it does not claim independent certification.
 
 ## Measurement boundaries
 
@@ -81,8 +87,7 @@ must be reported separately from product search or packing capacity.
 
 ## Outstanding acceptance
 
-Independently audit the completed native numeric/identity gates; freeze the
-installed artifact and tools; run fresh
-non-scored rehearsal; then the authorized one-attempt-per-case live ladder.
+Finish the authorized one-attempt-per-case live ladder, beginning with single-box
+and original3. Downstream mixed cases require product, capture and timing gates.
 O1 spatial qualification, physical maximum capacity and population reliability
 remain outside any claim made by partial offline evidence.

@@ -58,6 +58,11 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   the128-row predeclared prefilter input. Correct the auditor and unique-count
   disclosure with controls before a separate audit attempt; no product rerun.
   Freeze takes an explicit `--gate` path rather than overwriting failed evidence.
+- Auditor repair5f11f9d9:63 behavioral controls; engineering_gate02 seven checks
+  pass. Product6ca6abfb frozen in7,611 protected paths, bundleb78c4339. Fresh
+  rehearsal1/1 STARTUP_READY32.58s, complete capture, no scored units or residuals.
+  Post-freeze audit/live-check pass. Same-owner review is explicitly disclosed
+  under the user's authority. Live main ladder is running; no scored retry.
 
 ## Result
 

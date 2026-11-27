@@ -1,0 +1,19 @@
+{
+  "authority_role": "reviews",
+  "live_authorized": true,
+  "scope": "compact-placement-current-policy",
+  "independent_of_implementation": false,
+  "reviewer_is_implementer": true,
+  "reviewer_agent": "codex",
+  "evaluator_may_issue_release": true,
+  "authority_basis_sha256": "b7584f394734300e52b8ae2842d15f598d017a723e20c0bbfa43aba5047a8119",
+  "bundle_sha256": "b78c433927ec1f137e62313b82146775d00019965735fd58722a44448251f4e3",
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "offline_audit": {
+    "path": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit.json",
+    "sha256": "7ffef36f32817178879dde6cc90b27bc99ba5d40b0424815be7408b8a7f99f34"
+  },
+  "rehearsal_sha256": "7ccefb8395e2c0e3b623329dddf85b4369000b272fee81a0d87b1073169ad4a3",
+  "rehearsal_identity_sha256": "f9d45c092c8d9f9e59b7a9d494f6ab86973c5c841a07c5889290769dfb7d6281",
+  "rehearsal_manifest_sha256": "1c7f908f0dee03ba3920394420602cae3db8c8015b8158bb69174de3986a779d"
+}

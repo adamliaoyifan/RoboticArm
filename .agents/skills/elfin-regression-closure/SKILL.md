@@ -274,7 +274,15 @@ For observed-map admission failures, join records by their producer and exact
 identity before subtracting counts. G11's384 release-reason rows were352 bound
 branches plus32 frontier checks; the reproduced nominal feasible pool matched
 all22 admitted preparation poses. Different stage units did not establish lost
-candidates. `audit_placement_admission.py` retains exact point/binding keys and
+candidates. If one archived request belongs to both a terminal cohort and a
+positive-control cohort, compare the frozen index's exact identity multiset and
+report memberships separately from unique witnesses. Do not silently deduplicate
+or claim independent extra samples. The20261127 prefilter's128 memberships were
+127 requests and19 positive rows were18 witnesses; its corrected auditor rejects
+arbitrary duplicate substitution and preserves the first failed audit. Its pytest
+selection controls also distinguish complete parameter IDs from similar name
+prefixes (`engineering/test_offline_audit.py`).
+`audit_placement_admission.py` retains exact point/binding keys and
 lossless pair verdicts; its finite-domain completion does not prove continuous
 infeasibility. Native surface top is a voxel upper face, not measured obstacle
 height. A compatible measured hit is not its unique historical cause, and
