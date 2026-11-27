@@ -1,0 +1,97 @@
+{
+  "control": {
+    "expire_first": false,
+    "response": "SEARCH_INCOMPLETE",
+    "screened": [
+      {
+        "candidate": "slot-0:slot-0:heading-0:0:4962140efcaaa34e",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-1:slot-1:heading-0:0:f8fbe728bd719e76",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-2:slot-2:heading-0:0:82784b8e1f3316d1",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-0:slot-0:heading-1:0:b08eb8be179e15ec",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-1:slot-1:heading-1:0:04d1b83f47158880",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-2:slot-2:heading-1:0:80aba35800011c8e",
+        "deadline": 19.93333333333333
+      }
+    ],
+    "augmented": [
+      "slot-0:slot-0:heading-0:0:4962140efcaaa34e",
+      "slot-1:slot-1:heading-0:0:f8fbe728bd719e76",
+      "slot-2:slot-2:heading-0:0:82784b8e1f3316d1",
+      "slot-0:slot-0:heading-1:0:b08eb8be179e15ec",
+      "slot-1:slot-1:heading-1:0:04d1b83f47158880",
+      "slot-2:slot-2:heading-1:0:80aba35800011c8e"
+    ],
+    "actual_endpoint_calls": 6,
+    "consumed": {
+      "slots": 3,
+      "native": 6,
+      "branches": 0
+    },
+    "expired": []
+  },
+  "expired": {
+    "expire_first": true,
+    "response": "SEARCH_INCOMPLETE",
+    "screened": [
+      {
+        "candidate": "slot-0:slot-0:heading-0:0:d8e2742bc1ee3ad6",
+        "deadline": 19.93333333333333
+      },
+      {
+        "candidate": "slot-1:slot-1:heading-0:0:af873b757d6cd773",
+        "deadline": 26.55622222222222
+      },
+      {
+        "candidate": "slot-2:slot-2:heading-0:0:48057ff8b0fb2931",
+        "deadline": 26.55622222222222
+      },
+      {
+        "candidate": "slot-0:slot-0:heading-1:0:30e46c5be88700d4",
+        "deadline": 26.55622222222222
+      },
+      {
+        "candidate": "slot-1:slot-1:heading-1:0:ff5c60fe635f4baf",
+        "deadline": 26.55622222222222
+      },
+      {
+        "candidate": "slot-2:slot-2:heading-1:0:98a0fc62e0cd0a8d",
+        "deadline": 26.55622222222222
+      }
+    ],
+    "augmented": [
+      "slot-0:slot-0:heading-0:0:d8e2742bc1ee3ad6",
+      "slot-1:slot-1:heading-0:0:af873b757d6cd773",
+      "slot-2:slot-2:heading-0:0:48057ff8b0fb2931",
+      "slot-0:slot-0:heading-1:0:30e46c5be88700d4",
+      "slot-1:slot-1:heading-1:0:ff5c60fe635f4baf",
+      "slot-2:slot-2:heading-1:0:98a0fc62e0cd0a8d"
+    ],
+    "actual_endpoint_calls": 5,
+    "consumed": {
+      "slots": 3,
+      "native": 6,
+      "branches": 0
+    },
+    "expired": [
+      [
+        "slot-0:slot-0:heading-0:0:d8e2742bc1ee3ad6",
+        "CANDIDATE_SLICE_EXPIRED"
+      ]
+    ]
+  }
+}
