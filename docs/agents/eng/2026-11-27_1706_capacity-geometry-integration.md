@@ -134,6 +134,13 @@ The primary architecture file is outside this live bundle's protected set; no
 frozen source/install/contract changes. The regression skill also requires checking
 the original artifact before claiming a field absent from a diagnostic projection.
 
+`evaluation/scene_copy_install/PLAN.md` declares the separate installed check
+for the integrated scene-copy repair: full isolated build/install parity and106
+exact affected parent tests, no skip/error or source import. The runner is syntax
+checked only at this point. Build waits for the capacity owner to close; it does
+not compete with the measured live workload. The small closure-field supplement
+also distinguishes count-only target flags from product/capture/timing acceptance.
+
 ## Pointers
 
 - `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`

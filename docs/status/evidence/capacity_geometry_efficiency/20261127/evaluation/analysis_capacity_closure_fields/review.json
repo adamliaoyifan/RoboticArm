@@ -1,0 +1,206 @@
+{
+  "checks": {
+    "campaign_outcome": "not_evaluated_by_this_review",
+    "report_target_equality": true,
+    "seed1_terminal_reason_consistency": true,
+    "source_identity": true
+  },
+  "contract": {
+    "capacity_targets": {
+      "coverage1": 1,
+      "original3": 3,
+      "seed0": 4,
+      "seed1": 1,
+      "seed2": 4
+    },
+    "limits": {
+      "entry_budget_s": 600,
+      "entry_return_reserve_s": 120,
+      "entry_views": 4,
+      "execution_budget_s": 1200,
+      "maximum_scored_boxes": 196,
+      "native_candidates": 64,
+      "per_seed_wall_s": 43200,
+      "placement_positions": 32,
+      "preparation_budget_s": 1200,
+      "scored_retries": 0,
+      "total_branches": 32,
+      "total_seed_wall_s": 129600
+    },
+    "resources": {
+      "campaign_disk_limit_bytes": 412316860416,
+      "disk_reserve_bytes": 21474836480,
+      "memory_available_bytes": 21474836480,
+      "resource_poll_s": 60
+    },
+    "scope": "simulation compact placement finite-prefix evaluation; no hardware/population/physical upper capacity claim",
+    "spatial_geometry_update": "not_evaluated; temporal evidence only; retained bound unchanged",
+    "target_rule": "Each finite case separately; continue seeds to stop/64, no reliability estimate or stitched prefix."
+  },
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "report": {
+    "exit_code_semantics": "nonzero only for evidence_invalid cases; zero alone does not establish closure",
+    "null_field_validation": false,
+    "protected_sha256": "a20802a9ba74f3c56994e3805e5f1c6e7def056953911973ce08a3a681ab8227",
+    "source_sha256": "a20802a9ba74f3c56994e3805e5f1c6e7def056953911973ce08a3a681ab8227",
+    "target_counts": {
+      "coverage1": 1,
+      "original3": 3,
+      "seed0": 4,
+      "seed1": 1,
+      "seed2": 4
+    },
+    "target_counts_match_contract": true,
+    "target_met_semantics": "completed_boxes >= per-case target; not an aggregate acceptance verdict",
+    "terminal_source_fields": [
+      "driver.reason",
+      "driver.stop_classification"
+    ]
+  },
+  "schema": "capacity-closure-static-field-review-v1",
+  "scope": "Static contract/report review plus closed seed1 only; no campaign verdict or other case runtime inputs.",
+  "seed1": {
+    "analysis_projection_fields_present": {
+      "reason": false,
+      "stop_classification": false
+    },
+    "completed_boxes": [
+      {
+        "index": 1,
+        "map_epoch": "1",
+        "map_revision": 1478,
+        "plan_digest": "4979babb2614f2f667fe82bf3997c8fd0887ce41d177ad6831e4c2f2ab42f1d9",
+        "success": true,
+        "task_mode": null
+      }
+    ],
+    "correction": "The analysis projection omitted root fields; the original closed driver has non-null reason and stop_classification. Do not infer original absence from projection absence.",
+    "count_target_met": true,
+    "cycles": [
+      {
+        "index": 1,
+        "placed": true,
+        "prefix": "box1_",
+        "reason": null,
+        "status": "complete"
+      },
+      {
+        "index": 2,
+        "placed": null,
+        "prefix": "box2_",
+        "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+        "status": "failed"
+      }
+    ],
+    "response": {
+      "request_budget_s": 1200.0,
+      "response_elapsed_s": 1200.1012352677062,
+      "response_reason": "SEARCH_INCOMPLETE",
+      "response_success": false
+    },
+    "root_fields": {
+      "capture_complete": true,
+      "outcome": "INCOMPLETE",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "replay_possible": true,
+      "stop_classification": "search_incomplete"
+    },
+    "root_fields_present": {
+      "reason": true,
+      "stop_classification": true
+    },
+    "run_fields": {
+      "capture_complete": true,
+      "finished_monotonic_ns": 6400750864063378,
+      "missing": [],
+      "outcome": "INCOMPLETE",
+      "residuals_after": [],
+      "started_monotonic_ns": 6398405175754188
+    },
+    "search_completion": {
+      "consumed": {
+        "branches": 25,
+        "native": 13,
+        "slots": 7
+      },
+      "floor_search_incomplete": true,
+      "limits": {
+        "branches": 32,
+        "native": 64,
+        "slots": 32
+      },
+      "native_regions": [
+        [
+          false,
+          0.0,
+          1
+        ]
+      ],
+      "phase": "upper",
+      "policy": "native-regional-coverage-v2",
+      "regions": [
+        [
+          false,
+          0.0,
+          0
+        ],
+        [
+          false,
+          0.0,
+          1
+        ],
+        [
+          true,
+          0.32,
+          0
+        ],
+        [
+          true,
+          0.32,
+          1
+        ]
+      ],
+      "regions_without_native_attempt": [
+        [
+          false,
+          0.0,
+          0
+        ],
+        [
+          true,
+          0.32,
+          0
+        ],
+        [
+          true,
+          0.32,
+          1
+        ]
+      ],
+      "remaining": {
+        "branches": 7,
+        "native": 51,
+        "slots": 25
+      },
+      "terminal_reason": "SEARCH_DEADLINE",
+      "turns": 135
+    },
+    "terminal_prepare_stage": {
+      "begin": 6399448.882033811,
+      "elapsed_s": 1263.9650997361168,
+      "outcome": "refused",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "stage": "box2_prepare"
+    }
+  },
+  "sources": {
+    "docs/plans/2026-11-27_capacity-geometry-efficiency-cleanup.md": "e482925b47dde518e79672f1f8725bb51917414d7f48b5878c39ab3b9e64496e",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/contract/dispatch_bundle.json": "b78c433927ec1f137e62313b82146775d00019965735fd58722a44448251f4e3",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/campaign_report.py": "a20802a9ba74f3c56994e3805e5f1c6e7def056953911973ce08a3a681ab8227",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/driver_manifest.json": "43389eb17e43d86d40098775a6687a0c536785437dcbf5f6be696c93191f06a7",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/manifest.json": "2650e29098c08456f090892eed44162dcb3b2fe66b37b052d587e9797d341e1e",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/result.json": "ffd202da61c53fd2fa08b44bb71f5aefe913f55da37bd2a83fb741f17d81a9b5",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed1/driver/manifest.json": "63ce6ae09c169d7752b51fdf753cd127830b0875fa8c1e4bff4aae9f79e20115",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed1/manifest.json": "fc13619a3966c5efcdb310875d5cc75fc93f994e4d1d79667770bc35dbd522b5"
+  }
+}
