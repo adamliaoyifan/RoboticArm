@@ -1,0 +1,80 @@
+{
+  "implementation_revision": "f40d2e1ef8f45c4867f8a04054a564574bb6f663",
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "ros": "humble",
+    "install": "/tmp/elfin-compact-capacity-20261126/install-production",
+    "pytest_disable_plugin_autoload": "1"
+  },
+  "source_files": [
+    {
+      "path": "src/luggage_planning/luggage_planning/joint_operation/target_geometry_prefilter.py",
+      "sha256": "86d3409e0f56cde9fbc75a7f278b82334025820043acfa458ad8a0fa154e6f09"
+    },
+    {
+      "path": "src/luggage_planning/luggage_planning/joint_operation/endpoints.py",
+      "sha256": "9d99afd5fd650343bb5c3ab416620d64cbd994b16ff27ab9acbfbda0789ca277"
+    },
+    {
+      "path": "src/luggage_planning/test/test_joint_operation_target_geometry_prefilter.py",
+      "sha256": "85ba602d445883dfd1444a9b49816934a1067c9b419a539c7e4ba1ca5da27bd9"
+    },
+    {
+      "path": "src/luggage_planning/test/test_joint_operation_endpoints.py",
+      "sha256": "5112958be399f37d843795f3d0ae0fc506179d170979d44b3a8f2b3504ee6c2c"
+    },
+    {
+      "path": "docs/architecture/placement.md",
+      "sha256": "ba12c7a631e71f6ba306d39f0d6b88540cb3c16e6062c60ea9b363eab45dc4d9"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/REPORT.md",
+      "bytes": 4152,
+      "sha256": "7fa5cbeca06fef0d2121d269d407f5d025350ccf906bea4626df4a740412fcde"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/archive_replay.json",
+      "bytes": 210021,
+      "sha256": "993fac8079a948e972d75af4d1903d69eaad5a2f378d9b735fbe6093f865b0c5"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/archive_replay.log",
+      "bytes": 1228,
+      "sha256": "7a41bfbfb07c2b60a358319cd898c2da1b4a7e9f40f2e06c9a8cfdc98547ee9e"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/pytest01.log",
+      "bytes": 5919,
+      "sha256": "465b27915f412a8f9ecd2fc38d8c6bc2b7daf1d95468f468c704f905b2393c29"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/pytest02.log",
+      "bytes": 99,
+      "sha256": "382697b0d3bd60b48f739f251185e2c58a3751faa7d269e9733d4e22e7b39680"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/pytest03.log",
+      "bytes": 99,
+      "sha256": "755908e158fd3f671988d4aeb217c50aa09e5a73c014505e950b52673fe837b1"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/pytest04.log",
+      "bytes": 99,
+      "sha256": "23cb8d3f4ec92b381e27c2cbf1be9c18ceccd035ec8e43512b6d75789d3630d8"
+    },
+    {
+      "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/replay_archived.py",
+      "bytes": 4886,
+      "sha256": "acf3925f8bceac18cb5244028da8208397d6d23a9d22773db6ce1741511eb24e"
+    }
+  ],
+  "scored_runs": 0,
+  "native_rpcs": 0,
+  "simulator_processes": 0,
+  "teardown": "No process launched",
+  "capture_complete": true,
+  "replay_possible": true
+}
