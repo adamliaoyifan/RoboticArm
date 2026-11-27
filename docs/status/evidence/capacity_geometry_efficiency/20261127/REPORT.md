@@ -111,6 +111,12 @@ are2.87/2.92GB, below the existing4GiB uncompressed cap, but neither estimate is
 a guaranteed long-run bound. The case gate independently checks resources and
 predecessor product/capture/timing evidence before each launch.
 
+The closed seed0 case completes3 boxes and stops at box4 Prepare with
+`SEARCH_INCOMPLETE`. The owner records `bounded_sequence_stop` / `search_incomplete`;
+capture is complete, missing=[], residuals_after=[]. This does not meet the
+seed0>=4 target and does not establish physical fullness. The frozen owner then
+starts seed1 once; seed0 terminal-cause analysis is separate from the live run.
+
 `evaluation/analysis_original3_final/` provides the completed-target comparison
 figure and companion JSON. New nominal pair gaps are96.076/455.698/203.158mm;
 G7 gaps are250.692/137.283/356.795mm. Minimum and median decrease, maximum
@@ -141,6 +147,18 @@ first-stacked-box label and grounded-area ratio are retained as raw outputs but
 must not be interpreted as physical stacking or zero utilization. The comparison
 adds separately labelled reference XY gaps without changing the frozen helper,
 introducing a height tolerance, or treating those poses as online inputs.
+
+`evaluation/analysis_seed0_prefix/README.md` separately binds the three completed
+seed0 targets and the G7 three-box prefix:375 Execute checks,409 input hashes,
+and byte-identical repeated analysis/figure outputs. Nominal pair gaps change
+286.102/172.855/169.955→104.025/313.649/114.573mm. Each box's nearest neighbour
+is closer, but the largest pair separation increases. All six commanded nominal
+targets are on the floor. New boxes1 and3 retain their first certified candidate;
+550.349/429.395s of later search do not change those issued candidates. Box2
+changes twice, retaining the same largest-rectangle count while changing other
+spatial scores and planned motion duration42.760→34.852s. These are observations
+on completed prefixes, not causal capacity claims. This analysis neither reads
+the later attempted box's geometry nor feeds future information to the policy.
 
 Wall and simulation time are separate. Native intervals are children of
 preparation, not extra time to add to it. Cache decode/build/lookup diagnostics

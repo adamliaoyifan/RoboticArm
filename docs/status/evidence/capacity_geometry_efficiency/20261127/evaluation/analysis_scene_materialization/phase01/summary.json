@@ -1,0 +1,57 @@
+{
+  "scope": "one local-query-derived baseline, actual archived payload/targets; no native planning",
+  "phase_results": [
+    {
+      "phase": "pick",
+      "full_field_parity": true,
+      "wire_parity": false,
+      "old_sha256": "fe7cfa70171ca3d851afdf43e2e400b3e5cdd44efeeaae79b8c4b7118b994f64",
+      "new_sha256": "c9819b51c2a49f1f6dd403e4804b7fe0e3bf07250a269b56fd7c995c739d82f0"
+    },
+    {
+      "phase": "carry",
+      "full_field_parity": true,
+      "wire_parity": false,
+      "old_sha256": "e5204844f177be4955cc76d926a300ad708c80b06dfde5cefd9de9a286620cae",
+      "new_sha256": "8e3e553920b05f7e3e94a187de81e1621154f3021d7c291d57588397d98af7c4"
+    },
+    {
+      "phase": "retreat",
+      "full_field_parity": true,
+      "wire_parity": false,
+      "old_sha256": "803884807e0100777ea96e1530a67552dd546c8c97ef4f084165b78f2577cb00",
+      "new_sha256": "f951ea4d0bc8bc41f1fdc1edf62613a432a9585eecf781b1302ec2cf1b63d183"
+    }
+  ],
+  "old": {
+    "cpu_ns": 1749117721,
+    "wall_ns": 1749607620
+  },
+  "new": {
+    "cpu_ns": 240660376,
+    "wall_ns": 240771980
+  },
+  "sample_count_per_mode": 1,
+  "order": [
+    "old",
+    "new"
+  ],
+  "objects": 1734,
+  "geometry_digest": "adffb699ee01431c0cf0d1a450d42094a92815631dd771ca150e050f6d1aeb38",
+  "candidate_id": "c016_006_f0_h0:c005_013_f0_h1:heading-0:0:4013768259be09cb",
+  "request_id": "observed-1795784643653940252:c016_006_f0_h0:c005_013_f0_h1:heading-0:0:4013768259be09cb",
+  "input_unchanged": true,
+  "phase_payload_validation": true,
+  "inputs": {
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/scenes.py": "d46fcf16f31b76586b217318f9e3d6d4ed03c5aa6b98a1c87eb332700521c91b",
+    "/tmp/elfin-phase-scene-copy-20261127/src/luggage_planning/luggage_planning/joint_operation/scenes.py": "be4312dfded2401464e9744c0b6c8d93af9f7ed15c62508779067e40b5b94f83",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/runtime/prepare/17192.cdr.gz": "9688567b7520d4d241a75e61cec6a18517e6f5aaca5e532862efae8cbbc321f8",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/trace.json": "294d3a997f71827b79b818e96c27ad81dd638212046596fc0485428d1055f226",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_scene_materialization/phase_parity.py": "ba597b7b197cece27f34891019821bbb091a8b220bda34c1b1925691578e1096"
+  },
+  "limitations": [
+    "baseline reconstructed from local query, not original baseline bytes",
+    "not an online latency or capacity measurement",
+    "wire equality recorded separately; earlier wire-parity failures retained"
+  ]
+}

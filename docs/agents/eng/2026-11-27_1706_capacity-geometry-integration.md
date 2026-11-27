@@ -71,6 +71,19 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   Original3 subsequently completes3/3 THREE_BOX_PASS with complete capture and
   zero residuals; main owner PASS/exit0. Frozen mixed-capacity owner launched
   once after the closed-case resource check. Capacity verdict is pending.
+- Seed0 completes3 and stops on fourth Prepare SEARCH_DEADLINE with complete
+  capture and zero residuals. Its terminal analysis separates906.929s of Python
+  phase construction from121.817s prefilter and138.747s carry work. The frozen
+  owner continues seed1 without retrying seed0. Source/contract remain unchanged.
+- Post-failure isolated development commit a8cffcd5 removes unnecessary mesh
+  deep copies inside the private phase builder, retaining immutable CDR outputs.
+  Scene/endpoint41 and related65 source controls pass. One archived-input-derived
+  comparison has three-phase decoded-field parity,1.749608→0.240772s builder
+  wall time. Raw byte-equality experiments fail even on repeated serialization
+  of the unchanged original and are preserved, not rerated. Collection failures
+  and the first failed probe's missing intermediate bytes are disclosed. This
+  development commit is not part of the running generation, not installed/live
+  certified, and does not prove a carry witness or capacity increase.
 
 ## Result
 
