@@ -1,0 +1,18 @@
+{
+  "scope": "Small schema/identity compatibility only; not full engineering gate. Native benchmark running; no corpus or performance files processed.",
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "build_source_count": 2259,
+  "install_checks": 305,
+  "collected": 870,
+  "executed": 870,
+  "exact_test_identity_parity": true,
+  "loaded_product_modules": 248,
+  "reported_noninstalled_imports": {},
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/build02/manifest.json": "4e028d9ddb34222ae0ec89219a11c8cd113c421893481782c93ca19c90885e7c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/install02.json": "c7657900c15e14d958141978e7df20ff3dbf8ea20fe22d4957598609ea2fc33f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/collected.json": "73c2aa4e88e638105926ce187f8eebb6896e270a2552aa2f955ebe76260d3c42",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/execution.json": "5bec39563f053c381ad00b5c0ea4e71273209439d5e1840e383410029c398b10",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/tests.xml": "a3003d68e3c17d416000986fc7d6cc73963006b38ffa0067d7948b3bdf0dac77"
+  }
+}

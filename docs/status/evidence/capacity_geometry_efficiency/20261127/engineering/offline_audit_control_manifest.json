@@ -1,0 +1,27 @@
+{
+  "schema": "offline-audit-tool-controls-v1",
+  "timestamp": "2026-11-27T17:47:31.875370+08:00",
+  "passed": true,
+  "control_count": 39,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "Synthetic judge controls; no actual engineering gate or live evaluation executed.",
+  "reviewed_by": "/root/prefilter_impl",
+  "review_result": "No blocking false-pass found; explicit bundle engineering_gate path binding added with negative control.",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/test_offline_audit.py",
+  "files": {
+    "offline_audit.py": "621c73b9ca4b4cb3d22191905e6d8a6e1e7e0be285d36f96a4d316cf4a5acd4f",
+    "test_offline_audit.py": "e96e045e5f9cb0cbb69764598af3594dfcd4323b4dba1b3afcc427ebbf97e8be",
+    "OFFLINE_AUDIT_TOOL.md": "f24365ea10976d91b44504bdc704f0c069ba05d5fb0bf7562c5a4e03404231f1",
+    "offline_audit_controls01.log": "b94868f37d490c049d68ca6520b4dd7338955511671bceb7743f94a67c88b0db",
+    "offline_audit_controls01.xml": "d4bfee13b5cec21c1a796fbd21cb3387205b885b6708cb6c80da3895d72541ea",
+    "offline_audit_controls02.log": "050845fce8c06d3dea067be8c80b17c271d4722f48545adb088be9e9438eb4e2",
+    "offline_audit_controls02.xml": "d749816d58015b4421a5feeea791d6df8964ba96a9bb929bb105e2127e9a1cd2",
+    "offline_audit_controls03.log": "52bf36083c33d32f0f9df9c3792b172cfe45ccf8714479e3d32b61ce2ddfb16b",
+    "offline_audit_controls03.xml": "b528c3d8876d0b6abe1904c438dcc8f459f22ba2090d04ac2e77bd4fd739f842",
+    "offline_audit_controls04.log": "48d9cdf85c64d1545ff8cd79d30fe6fd7bc1dbb3b2fe37d407184b0fc77913d5",
+    "offline_audit_controls04.xml": "334ccb09366d22ffe33ce7fefec0766e00412f8db6cfb12a58c32c8fff753b44",
+    "offline_audit_controls05.log": "aee76b0b5300ee35ace9c6cbd995b88ca286c5bb05105ce3429be4c4ae946913",
+    "offline_audit_controls05.xml": "24b8d40326dae1e964208095516de5be0487c235e25982bde1b1fc3346bdf64a"
+  }
+}
