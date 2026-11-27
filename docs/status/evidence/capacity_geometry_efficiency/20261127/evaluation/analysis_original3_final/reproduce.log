@@ -1,0 +1,97 @@
+/home/adamliao/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+{
+  "output": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_original3_final/reproduced.json",
+  "inputs": 431,
+  "nominal": {
+    "old": {
+      "min": 0.13728299206335295,
+      "median": 0.2506916725069869,
+      "max": 0.3567947798572953
+    },
+    "new": {
+      "min": 0.09607597346777892,
+      "median": 0.20315775415898607,
+      "max": 0.45569784329322616
+    }
+  },
+  "reference": {
+    "old": {
+      "status": "measured",
+      "pairs": [
+        {
+          "a": 1,
+          "b": 2,
+          "xy_projection_gap_m": 0.2485124063266193
+        },
+        {
+          "a": 1,
+          "b": 3,
+          "xy_projection_gap_m": 0.12017160430130032
+        },
+        {
+          "a": 2,
+          "b": 3,
+          "xy_projection_gap_m": 0.3764475826442967
+        }
+      ],
+      "summary": {
+        "min": 0.12017160430130032,
+        "median": 0.2485124063266193,
+        "max": 0.3764475826442967
+      },
+      "bottom_minus_floor_m": [
+        0.00041438389028014555,
+        0.00043052702399903886,
+        0.0004361806563301096
+      ],
+      "scope": "Final simulator poses with the same measured nominal sizes; XY projection only, without support grouping.",
+      "ground_contact_and_stacking": "not_evaluated: frozen exact-bottom grouping is not qualified for reference pose plus measured-size offsets",
+      "physical_mesh_clearance": "not_evaluated"
+    },
+    "new": {
+      "status": "measured",
+      "pairs": [
+        {
+          "a": 1,
+          "b": 2,
+          "xy_projection_gap_m": 0.07945809302471864
+        },
+        {
+          "a": 1,
+          "b": 3,
+          "xy_projection_gap_m": 0.4604461099190864
+        },
+        {
+          "a": 2,
+          "b": 3,
+          "xy_projection_gap_m": 0.21342387853213213
+        }
+      ],
+      "summary": {
+        "min": 0.07945809302471864,
+        "median": 0.21342387853213213,
+        "max": 0.4604461099190864
+      },
+      "bottom_minus_floor_m": [
+        0.0004718592343053718,
+        0.0004243767456242331,
+        0.00041132129929621897
+      ],
+      "scope": "Final simulator poses with the same measured nominal sizes; XY projection only, without support grouping.",
+      "ground_contact_and_stacking": "not_evaluated: frozen exact-bottom grouping is not qualified for reference pose plus measured-size offsets",
+      "physical_mesh_clearance": "not_evaluated"
+    }
+  },
+  "third_prepare": {
+    "first_s": 279.10302952863276,
+    "improvement_s": 427.02906122244895,
+    "stop": "BRANCH_CAP",
+    "winner_changes": 2,
+    "prefilter": {
+      "attempts": 22,
+      "rejected": 4,
+      "deferred": 0
+    }
+  }
+}
