@@ -126,6 +126,14 @@ This evidence supports bounded immutable-acquisition reuse investigation, not an
 implemented cache or authority to skip target-specific checks. No new native or
 live call was made for the analysis.
 
+Closest-document audit found the old single-regional-sweep stopping statement
+still present beside the newer complete selection contract. It is aligned with
+the already implemented time/credit stopping rule; existing turn=30/region=3
+behavior control demonstrates that sweep count alone does not stop improvement.
+The primary architecture file is outside this live bundle's protected set; no
+frozen source/install/contract changes. The regression skill also requires checking
+the original artifact before claiming a field absent from a diagnostic projection.
+
 ## Pointers
 
 - `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`

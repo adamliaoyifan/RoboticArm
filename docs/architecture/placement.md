@@ -126,14 +126,16 @@ pulling/materializing another candidate. Pose identity, not proposal name, charg
 placement credits at dispatch, never speculative generation. Request-local
 region/pose/branch progress is observable. Region-opportunity receipts identify
 admitted turns, exhausted streams and time deferrals separately from nominal
-proposal attempts. Improvement sweeps count admitted turns, not producer ticks.
-An optional certified incumbent retains its own candidate and exact scene identity.
-Production continues at most one regional sweep and half the remaining search
-time after first certification; a failed improvement cannot erase that solution.
-Cancellation or latest-map/observation refusal still forbids issuance. Certified
-solutions rank by floor/support/depth region, largest known-free rectangle,
-opening-connected free area, fragmentation and adjacency/expansion. These are soft
-geometry preferences, never reachability or future-capacity certificates. Atlas
+proposal attempts. Regional turns count admitted opportunities, not producer
+ticks; their count is diagnostic, not an additional improvement stop limit.
+After first certification, improvement gets half the remaining search time,
+subject to the existing phase, request and discrete-credit limits. Retain the
+bounded certified contender set and each contender's exact scene identity; a
+failed improvement cannot erase the incumbent. Cancellation or latest-map/
+observation refusal still forbids issuance. The fixed certified-depth window,
+grid-resolution area bands and complete comparison order are specified under
+"Compact placement proposals and selection" below. They are soft geometry
+preferences, never reachability or future-capacity certificates. Atlas
 missing/zero seeds do not reject candidates; exact native checks remain decisive.
 Contact geometry uses request-local exact-input caches; no yaw quantization,
 quality-evidence reuse without identity, or future cargo knowledge is introduced.

@@ -16,6 +16,9 @@ primary records and relevant diffs for candidate families. Count search hits
 as leads, not bugs. Separate requirement changes, valid exploration, tool bugs,
 product bugs and incomplete evidence. Record unavailable chats, discarded edits
 and missing original bytes as limits; do not manufacture effort totals.
+Before claiming an artifact lacks a field or event, inspect its bound original.
+A diagnostic projection may intentionally omit it; absence from that projection
+does not establish absence from the run. Cite the original path and identity.
 
 For an active recurring repair, identify the violated invariant and trace the
 whole producer → transport → actual consumer → verdict path. A second local
