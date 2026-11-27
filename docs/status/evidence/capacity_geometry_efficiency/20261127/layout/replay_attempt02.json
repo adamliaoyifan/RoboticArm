@@ -1,0 +1,29 @@
+{
+  "status": "not_evaluated",
+  "scope": "Archived G7 decision A/B, each on its own actual map and certified set.\n\nRun using run_replay.sh. This never rolls a counterfactual winner into a later\nmap and never certifies a new pose, path, or physical capacity claim.\n",
+  "inputs": {
+    "/tmp/elfin-compact-capacity-20261126/src/luggage_description/config/scene_tf_deploy_update.yaml": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f"
+  },
+  "score_fields": [
+    "upper_layer",
+    "support_height_m",
+    "depth_region",
+    "hull_boundary_voxels",
+    "negative_remaining_rectangle_cells",
+    "negative_opening_area_cells",
+    "fragments",
+    "neighbor_gap_m",
+    "negative_alignment_m",
+    "wall_gap_m",
+    "layout_expansion_m2",
+    "motion_duration_ns",
+    "candidate_id"
+  ],
+  "decisions": [],
+  "physical_capacity": "not_evaluated",
+  "counterfactual_prefix": "not_run",
+  "missing_inputs": [
+    "[Errno 2] No such file or directory: '/home/adamliao/work/src/luggage_planning/luggage_planning/joint_operation/certified_layout.py'"
+  ],
+  "failure_traceback": "Traceback (most recent call last):\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 270, in <module>\n    main(result)\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 175, in main\n    current_sources = {name: read(ROOT / CODE / (name+'.py')) for name in ('certified_layout', 'placement_frontier')}\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 175, in <dictcomp>\n    current_sources = {name: read(ROOT / CODE / (name+'.py')) for name in ('certified_layout', 'placement_frontier')}\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 51, in read\n    data = path.read_bytes()\n  File \"/usr/lib/python3.10/pathlib.py\", line 1126, in read_bytes\n    with self.open(mode='rb') as f:\n  File \"/usr/lib/python3.10/pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: '/home/adamliao/work/src/luggage_planning/luggage_planning/joint_operation/certified_layout.py'\n"
+}

@@ -1,0 +1,56 @@
+{
+  "status": "pass",
+  "confirmed_defects": [],
+  "scope": "Read-only O3 selector/ranking/preparation/planner and focused tests; runtime_ports/O1 and O4 excluded.",
+  "timestamp": "2026-11-27T17:22:07.389604+08:00",
+  "source_sha256": {
+    "src/luggage_planning/luggage_planning/joint_operation/certified_layout.py": "77ebe91f73ff589d6b17772ef220aa4d978c57d9a1aa9856850998141fe785a4",
+    "src/luggage_planning/luggage_planning/joint_operation/placement_frontier.py": "3e31dce7278112ac5d4fad2302354b9439f997eda1beb1d7bcede86c28dab6de",
+    "src/luggage_planning/luggage_planning/joint_operation/preparation.py": "a8d1e5c86c3384ed692b635411e6ec4f2aafd2545e1b4eb12cad93be18a6ec66",
+    "src/luggage_planning/luggage_planning/joint_operation/planner.py": "fb6bf5ec96febb761586141d672b76c1946535b89cfb253fae951b41c8ce053a",
+    "src/luggage_planning/test/test_certified_layout_resolution.py": "9bab6400587bbe0a78176355ad34d766066ec07ea7e34662a38839b22bc0e565",
+    "src/luggage_planning/test/test_preparation_geometry_prefilter.py": "cf00ad4d4821f08b0ccb901d15659d79518d5d9f051d10d17789e2b94ee4f52d",
+    "docs/architecture/placement.md": "b23da8449e7a33146d6c65be93d7b7124af48dc2b82d992d7ab0c9cb1fed2b75"
+  },
+  "tests": {
+    "own_focused": "6 passed",
+    "artifact": "review_focused02.log",
+    "initial_collection_failure": "review_focused.log: missing perception test fixture path; no product test executed",
+    "root_reported": [
+      {
+        "artifact": "tests_attempt03.log",
+        "passed": 51
+      },
+      {
+        "artifact": "integration01.log",
+        "passed": 59
+      },
+      {
+        "artifact": "runtime_attempt01.log",
+        "passed": 41
+      }
+    ]
+  },
+  "replay": {
+    "decisions": 9,
+    "certified_candidates": 84,
+    "archived_incumbents": 18,
+    "score_fields": 13,
+    "arrival_order_checks": 144,
+    "changed_decisions": [
+      {
+        "case": "original3",
+        "box_index": 3
+      },
+      {
+        "case": "seed0",
+        "box_index": 3
+      }
+    ],
+    "limitations": [
+      "Historical set only; earlier prefilter may change future certified candidate opportunities.",
+      "Per-decision original maps; no counterfactual prefix rollout, new native certification, physical capacity, throughput or reliability measurement.",
+      "Original G7 records only incumbent scores, so direct archived full-score parity covers all 18 incumbents; the other 66 scores are recomputed from exact retained inputs using source-bound old/new rankers."
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "status": "not_evaluated",
+  "scope": "Archived G7 decision A/B, each on its own actual map and certified set.\n\nRun using run_replay.sh. This never rolls a counterfactual winner into a later\nmap and never certifies a new pose, path, or physical capacity claim.\n",
+  "inputs": {
+    "/tmp/elfin-compact-capacity-20261126/src/luggage_description/config/scene_tf_deploy_update.yaml": "989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_planning/luggage_planning/joint_operation/certified_layout.py": "77ebe91f73ff589d6b17772ef220aa4d978c57d9a1aa9856850998141fe785a4",
+    "/home/adamliao/work/elfin_humble_ws/src/luggage_planning/luggage_planning/joint_operation/placement_frontier.py": "3e31dce7278112ac5d4fad2302354b9439f997eda1beb1d7bcede86c28dab6de",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/manifest.json": "0524d7b382d691478dfc07aa96fcc207bbbb17366c07d7f9ed093e28618ad76c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/engineering/build07/manifest.json": "d77653e23c3592012ca4377bea217b9e47c047513d32c59b9c0c211ec9ed7d3e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime_sources.tar.gz": "b4b610a95f69abae06fa2a35c5be2d1a410195ff0490095f38c36eef95182809",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/boundaries.jsonl": "38d5a3e2289bb7be8eef8056d3432ef4f969320e00ab814d62ab73b42ef3e6b0",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/00011.cdr.gz": "bd0454a93306c1f5145e43e47348bf9cf4b24b656a57be974bcefd661278fb4b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/05272.cdr.gz": "d73a4540d94dbb8a1f3479b2b2b301b8d939b5a22e2317067a3319ddbdcd0c00",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/05303.cdr.gz": "c2b62ee8262b066033ce267020b71497f874216fe5cf4caa1eec03b862e72e25",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/10425.cdr.gz": "df3d92bb893bb4137d920a00b6df30190aff72a559f1c664dec6eb93950dfd30",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/10456.cdr.gz": "f7999080cf87be7f763cfcf507a19e76cdfb0c3bdf3cb79846a8427b03a7cfdd",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/15958.cdr.gz": "d1a14c1f4c3ae903629bd809374d9b113e8d0d0e1bc23f66aa2228ff30811282",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/comparison/g7_original3_layout/layout.json": "4247db767c5f59fd847c41c5472824a876b03b2631f94759318426397d7350d1",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/driver/0337_prepare_response.cdr": "87a2db6ad55ea789e95c41c3833bba6294169ae193d354dc91e1f30ec2cf7497",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/runtime/prepare/admission/51929e6ac0c0b785e0379ee2772fd8de1b05b59b6ef2310a230729e8aa518202/be15758750f7709af694ce43f172cb022e7796f5cc291ec6036c5cb8d396fca0.json.gz": "af9505c2bfa34b9d6767aa2d30206db20140976212f083edf0ba4a2a40f09934"
+  },
+  "score_fields": [
+    "upper_layer",
+    "support_height_m",
+    "depth_region",
+    "hull_boundary_voxels",
+    "negative_remaining_rectangle_cells",
+    "negative_opening_area_cells",
+    "fragments",
+    "neighbor_gap_m",
+    "negative_alignment_m",
+    "wall_gap_m",
+    "layout_expansion_m2",
+    "motion_duration_ns",
+    "candidate_id"
+  ],
+  "decisions": [],
+  "physical_capacity": "not_evaluated",
+  "counterfactual_prefix": "not_run",
+  "missing_inputs": [
+    "'origin_local'"
+  ],
+  "failure_traceback": "Traceback (most recent call last):\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 268, in <module>\n    main(result)\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 209, in main\n    surface, binding = bind_surface(run, response, first, surfaces, descriptor)\n  File \"/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/layout/replay.py\", line 124, in bind_surface\n    require(reconstructed[field] == surface[field], ('snapshot/ReadSurface differs', field))\nKeyError: 'origin_local'\n"
+}
