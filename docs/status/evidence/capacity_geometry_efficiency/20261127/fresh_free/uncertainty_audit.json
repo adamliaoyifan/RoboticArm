@@ -1,0 +1,78 @@
+{
+  "source_files": {
+    "src/luggage_planning/config/attachment_geometry.yaml": "6d5a99bd549f6fadaf15c963c0fcf0c379c212dd64f30f3bb6f0d3efdafde930",
+    "src/luggage_description/luggage_description/payload_geometry/attachment_geometry.py": "6cda1bab6cd19104d5f61485ef31f4b2761af6b51427b3c9905a61d0d718b1ca",
+    "src/luggage_description/luggage_description/payload_geometry/payload_envelope.py": "551659ee562f1de24e96a3479b4b585cfcb7ce3751d2f0d5228a00429d4fd140",
+    "src/luggage_planning/luggage_planning/joint_operation/scenes.py": "d46fcf16f31b76586b217318f9e3d6d4ed03c5aa6b98a1c87eb332700521c91b",
+    "src/luggage_planning/luggage_planning/joint_operation/runtime_ports.py": "6cf077b42336f3e9ed20f51659b78b9c9b0ebf5719dd55947e384d210d485d59",
+    "src/luggage_planning/luggage_planning/placement_prior/snapshot.py": "b2f2a66a282bb46a27f6dd412525a0e56a1931397b7f2c7dcc4bb2066a40ae53",
+    "src/luggage_planning/luggage_planning/joint_operation/released_geometry_evidence.py": "2f8bb6d5ad015686c7e9a90ac75e401517e9ddce98c51c3e12b421e05a11e965"
+  },
+  "rows": [
+    {
+      "quantity": "attachment size/yaw/contact enclosure",
+      "owner": "freeze_geometry/build_envelope",
+      "frame": "suction_contact_frame",
+      "phase": [
+        "pick",
+        "carry",
+        "retreat",
+        "retained world"
+      ],
+      "source": "measured dimensions/contact transform + attachment_geometry.yaml",
+      "consumers": [
+        "placement admission",
+        "full arm motion scenes"
+      ],
+      "finding": "Same frozen geometry transformed; no second build_envelope applied in consumers. Independent error components are not statistically calibrated."
+    },
+    {
+      "quantity": "O blocked volume and per-axis obstacle margin",
+      "owner": "build_private_snapshot",
+      "frame": "container absolute transformed to world",
+      "phase": [
+        "prepare",
+        "execute revalidation"
+      ],
+      "source": "current surface/volume + configured margin",
+      "consumers": [
+        "native full arm scene",
+        "placement volume check"
+      ],
+      "finding": "Exact blocked-cell union is expanded once in private scene; generated columns replaced each snapshot. Retained payload object also remains, forming a union of obstacles, not arithmetically summing two object sizes."
+    },
+    {
+      "quantity": "retained placed object",
+      "owner": "finalize_world",
+      "frame": "world",
+      "phase": [
+        "after confirmed release and retreat",
+        "next prepare"
+      ],
+      "source": "actual attachment geometry at settled target",
+      "consumers": [
+        "MoveIt baseline world"
+      ],
+      "finding": "Own ID changes to plan_digest; conservative geometry survives. Sensor reobservation does not currently replace it. Other object IDs remain unchanged."
+    },
+    {
+      "quantity": "post-release temporal free evidence",
+      "owner": "ObserverSnapshotPort.qualified_free_transitions",
+      "frame": "container absolute, x-fastest voxel indices",
+      "phase": [
+        "post-release observations"
+      ],
+      "source": "complete acquisition receipt interval + two immutable snapshots",
+      "consumers": [
+        "released_geometry_evidence.json only"
+      ],
+      "finding": "Temporal freshness proven under stated interval conditions. No bound on spatial false-free inference; no static mutation authorized."
+    }
+  ],
+  "static_replacement": "not_evaluated",
+  "unresolved": [
+    "negative-observation spatial error bound",
+    "settled-object association and stationary pose qualification",
+    "positive static replacement control"
+  ]
+}

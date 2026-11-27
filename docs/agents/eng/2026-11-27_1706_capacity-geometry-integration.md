@@ -1,0 +1,57 @@
+# 2026-11-27 -- Capacity geometry and efficiency integration
+
+- role: eng
+- agent: codex
+- model: gpt-6
+- cli: codex
+- status: open
+- parent: CAPACITY-GEOMETRY-20261127
+- subtask: O1-O6
+- base_revision: 4d6571200c663938f47903bb27e7f960d8e4f101
+- started_at: 2026-11-27T16:36:34+08:00
+
+## Summary
+
+Integrating exact carried-target rejection before native credit charging,
+resolution-scale certified layout selection and bounded identical IK scene reuse.
+Evidence cleanup completed separately. Offline controls and paired performance
+runs precede installed freeze and the authorized single-owner live ladder.
+
+## Requirement
+
+User-approved capacity, geometry, performance and evidence plan44596440.
+Whole objective remains open: original3=3/3; mixed seeds at least4/1/4 and
+continue to justified stop/64. No claim of physical maximum or reliability.
+
+## Changed
+
+Production selector retains all bounded certified contenders and traces every
+score/eligibility decision. Exact geometric target refusals consume no native
+opportunity. Post-release evidence hooks preserve existing static world objects.
+
+## Verification
+
+- Layout/preparation/planner focused integration:59 passed. Independent review
+  exposed an expired-prefilter slice still charging native credit; fixed before
+  quota/Atlas work. Controlled slice/request/cancel cases plus regression:75 passed.
+- Runtime/map adoption including temporal-qualified and temporal-refused controls:
+  41 passed; current and neighbouring static world objects remain byte-identical.
+- O2 archived proof:107/107 terminal overlaps;19 native positive controls, no false
+  rejection; separate two additional native negatives are not connection verdicts.
+- O4 paired native benchmark ongoing, not yet qualified by its five-pair gate.
+- Copied existing campaign gate behavior:18 official CLI controls passed.
+
+## Result
+
+Work in progress. O1 automatic model replacement remains not_evaluated: complete
+per-acquisition receipts can qualify temporal freshness, but no spatial negative-
+observation error bound establishes permission to discard the independent
+attachment uncertainty. Existing margin/size/yaw policy stays unchanged. This is
+an implementation prerequisite discovered in review, not a successful geometry
+update. Tests must retain a positive temporal-window/no-static-mutation control.
+
+## Pointers
+
+- `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`
+- `docs/plans/2026-11-27_capacity-geometry-efficiency-cleanup.md`
+- `docs/status/evidence/capacity_geometry_efficiency/20261127/`
