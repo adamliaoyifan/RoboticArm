@@ -77,3 +77,33 @@ root's claimed Q-20261127-1.
 - `docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/corpus_collision_parity_manifest.json`
 - `docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/functional_controls_summary.json`
 - `docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/final_identity_check.json`
+
+## Read-only dispatch review -- 2026-11-27T18:56:45.499468+08:00
+
+Root requested a bounded review of current `contract/freeze.py`,
+`verify_dispatch.py`, `case_gate.py`, G7 argv/profile equivalence and the O4
+installed path. No new issue affecting this generation's safety or acceptance
+was found. No gate, full hash walk, test, native replay or live run was executed.
+
+- The isolated workspace HEAD is `6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd`.
+  Build02 records that revision and its four native runtime digests equal the
+  scene-cache product identity. This review compares recorded identities; root's
+  engineering gate performs the actual final byte checks.
+- Applying the exact freeze substitution to five old case argv and rehearsal
+  leaves no old workspace, evaluation or contract runtime entry. All build
+  receipts become `engineering/build02/manifest.json`.
+- The four YAML profiles differ only in the relocated catalog path; referenced
+  old/new catalog bytes agree. Budgets remain 1200/1200, placement/native/branch
+  limits 32/64/32; mixed-case driver/owner limits remain 42000/43200 seconds.
+- Install02 identifies the actual native executable at
+  `/tmp/elfin-capacity-geometry-20261127/install-production/luggage_planning/lib/luggage_planning/grasp_local_check_node`.
+  It, installed launch, and KDL configuration exist as files under this prefix.
+  `readelf -d` shows no RPATH/RUNPATH to an older workspace. `run.sh` clears old
+  overlay environment variables and sources this workspace's local setup.
+- Freeze protects sources/install, profiles/catalogs, engineering evidence and
+  the gate; verify binds revision, protected inputs, gate, live release and fresh
+  rehearsal; case_gate executes only the adapted case after predecessor and
+  resource checks. The model still loads from current package resources and
+  creates one SnapshotToolIK instance in the single-threaded service entry.
+- Actual dispatch bundle was not yet generated at review time; no freeze/live
+  authorization is inferred from this review.
