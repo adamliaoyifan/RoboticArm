@@ -1,4 +1,5 @@
 """Freeze the new installed artifact; preserve prior judgments and workloads."""
+import argparse
 import copy
 import hashlib
 import json
@@ -39,13 +40,17 @@ def adapt(value):
         .replace(str(PRIOR/'contract_g7'), str(ROOT)))
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--gate', type=Path, required=True,
+                    help='Passing engineering audit to bind; prior attempts stay unchanged.')
+args = parser.parse_args()
 assert not (ROOT/'dispatch_bundle.json').exists()
 assert not subprocess.check_output(['git','-C',str(WORK),'status','--porcelain'],text=True).strip()
 revision = subprocess.check_output(['git','-C',str(WORK),'rev-parse','HEAD'],text=True).strip()
 build = json.loads((ENG/'build02/manifest.json').read_text())
 assert build['passed'] and not build['concurrent_changes'] and build['revision'] == revision
 assert json.loads((ENG/'install02.json').read_text())['passed']
-gate_path = ENG/'engineering_gate.json'
+gate_path = args.gate.resolve()
 gate = verify_engineering_gate(gate_path, workspace=str(WORK), product_revision=revision)
 EVALUATION.mkdir(exist_ok=False)
 run = str(WORK/'scripts/production/run.sh')

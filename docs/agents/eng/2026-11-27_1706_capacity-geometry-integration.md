@@ -37,9 +37,12 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   quota/Atlas work. Controlled slice/request/cancel cases plus regression:75 passed.
 - Runtime/map adoption including temporal-qualified and temporal-refused controls:
   41 passed; current and neighbouring static world objects remain byte-identical.
-- O2 archived proof:107/107 terminal overlaps;19 native positive controls, no false
+- O2 archived proof:107/107 terminal overlaps;19 positive rows contain18 distinct
+  native positive controls, no false
   rejection; separate two additional native negatives are not connection verdicts.
-- O4 paired native benchmark ongoing, not yet qualified by its five-pair gate.
+- O4 five-pair native gate:97.044644% preparation median reduction, response P95
+  ratio0.738974;14,459/14,459 full-corpus fixed-state collision parity, zero mismatch.
+  This measures native handlers, not live end-to-end throughput or capacity.
 - Copied existing campaign gate behavior:18 official CLI controls passed.
 - Isolated installed build02:17 packages; installation305/305. Installed02:
   870 passed,248 product modules all from the isolated install. Installed01's
@@ -50,6 +53,11 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   1/3/3/0/3. No live case has run in this generation.
 - Existing regression-closure skill now points to the controlled-clock and
   post-prefilter deadline/actual-credit controls; it grants no new retry scope.
+- First actual engineering gate preserved with two evidence-accounting failures:
+  requested parameterized-test selector matching and one duplicate positive in
+  the128-row predeclared prefilter input. Correct the auditor and unique-count
+  disclosure with controls before a separate audit attempt; no product rerun.
+  Freeze takes an explicit `--gate` path rather than overwriting failed evidence.
 
 ## Result
 
