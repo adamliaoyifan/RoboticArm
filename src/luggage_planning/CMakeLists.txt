@@ -77,6 +77,26 @@ install(PROGRAMS
 )
 
 if(BUILD_TESTING)
+  add_executable(test_snapshot_scene_cache test/test_snapshot_scene_cache.cpp)
+  target_include_directories(test_snapshot_scene_cache PRIVATE include)
+  ament_target_dependencies(test_snapshot_scene_cache rclcpp moveit_core moveit_msgs urdf srdfdom)
+  target_compile_options(test_snapshot_scene_cache PRIVATE -Wall -Wextra)
+  add_test(NAME snapshot_scene_cache COMMAND test_snapshot_scene_cache)
+  find_package(ZLIB REQUIRED)
+  add_executable(snapshot_tool_ik_replay test/snapshot_tool_ik_replay.cpp)
+  target_include_directories(snapshot_tool_ik_replay PRIVATE include)
+  ament_target_dependencies(snapshot_tool_ik_replay rclcpp moveit_core moveit_ros_planning moveit_msgs luggage_msgs)
+  target_link_libraries(snapshot_tool_ik_replay OpenSSL::Crypto ZLIB::ZLIB)
+  target_compile_options(snapshot_tool_ik_replay PRIVATE -Wall -Wextra)
+  # Supply an archived header directory to compile the identical harness against
+  # the prior implementation. This affects only the offline test executable.
+  if(SNAPSHOT_IK_BASELINE_INCLUDE_DIR)
+    add_executable(snapshot_tool_ik_replay_baseline test/snapshot_tool_ik_replay.cpp)
+    target_include_directories(snapshot_tool_ik_replay_baseline BEFORE PRIVATE ${SNAPSHOT_IK_BASELINE_INCLUDE_DIR} include)
+    ament_target_dependencies(snapshot_tool_ik_replay_baseline rclcpp moveit_core moveit_ros_planning moveit_msgs luggage_msgs)
+    target_link_libraries(snapshot_tool_ik_replay_baseline OpenSSL::Crypto ZLIB::ZLIB)
+    target_compile_options(snapshot_tool_ik_replay_baseline PRIVATE -Wall -Wextra)
+  endif()
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(luggage_planning_pytest test
     APPEND_ENV PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test

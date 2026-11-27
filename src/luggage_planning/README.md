@@ -77,6 +77,19 @@ evaluators and replay tests; this retirement does not remove their wires.
 
 ## Whole-operation route
 
+Native snapshot IK retains at most one decoded full message and one constructed
+private `PlanningScene` per fixed loaded model. The full CDR bytes must match,
+including snapshot state, world, attachments, transforms, padding/scaling and
+ACM. A miss destroys the previous scene before constructing its replacement;
+invalid replacements are never retained. The existing 64 MiB input limit bounds
+wire storage; the single native scene bound includes collision backend ownership,
+and benchmark RSS includes its actual native allocations (no exact byte bound is
+inferred from CDR length). The complete query holds the instance mutex, including
+KDL and collision callbacks, because const backend APIs do not promise separate
+scratch state. Every request copies an independent `RobotState` and query ACM,
+checks limits and collisions, and validates final FK. No target, IK outcome or
+reachability verdict is cached. Cache timings and occupancy are diagnostic only.
+
 ```text
 joint_operation_prepare_node.py
   → joint_operation.prepare_node
