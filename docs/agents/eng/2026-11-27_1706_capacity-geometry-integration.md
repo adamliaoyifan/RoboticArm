@@ -211,3 +211,31 @@ but outside that scored generation. No new product tests or live runs were
 performed for this progress review. Sources: REPORT.md, layout/REPLAY_REVIEW.md,
 fresh_free/REVIEW.md and STATIC_GEOMETRY_PREREQUISITES_REVIEW.md under the
 capacity_geometry_efficiency/20261127 evidence root, plus exact commits above.
+
+## Post-place observation and combined acceptance clarification — 2026-11-28T00:00+08:00
+
+Source/profile review confirms operation_post_place_views=3 in the scored
+coverage and mixed profiles. After six-leg completion and settling, finalize_world
+retains the conservative owned box under its placed digest; adopt_observed_release
+waits for a fresh map and invokes the configured explorer. Top coverage is the
+completion gate; missing side samples are a best-effort objective and may request
+moves even after top coverage passes. Each proposed view requires IK, connection
+and current whole-arm motion certification, consumes the shared Execute deadline,
+and feeds only actual sensor updates to O. Existing views are not a new afternoon
+action allowance. The closed original3 execution audit records three actual view
+motions per box. Setting views=0 would disable extra motions, not the fresh-map/top
+observation gate. This review changes no configuration or product behavior.
+
+O1's new temporal recorder never replaces or shrinks the released world object.
+Sensors update O surface/volume; finalize_world changes the owned object identity
+while retaining its conservative geometry and settled-plan pose. Freshness/top
+coverage alone does not qualify a complete-body observed static model.
+
+The frozen6ca6abfb campaign jointly exercised O2 prefilter, O3 certified-layout
+selection, O4 native scene cache and O1 temporal recording, after separate offline
+controls/replays. Cases ran serially (coverage1, original3, seed0/1/2), not
+concurrently. It was not a factorial per-module live A/B experiment; success or
+count differences cannot assign causal benefit to one module. The later36702f0b
+Python deep-copy repair was not in that scored version. Sources: runtime.py:280,
+runtime_ports.py:369/416, post_place_explore.py:94, frozen contract profiles,
+evaluation/analysis_execution_timing/REPORT.md and root REPORT.md.
