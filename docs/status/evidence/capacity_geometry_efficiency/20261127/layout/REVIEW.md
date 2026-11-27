@@ -10,6 +10,10 @@
 
 Severity: medium; search coverage/accounting, without a safety bypass.
 
+**Status: closed after independent verification at
+`a100f0936105ba2ebc5ceb100f27537d7ced1dfb`.** The following original
+description and failure artifacts are retained to explain the defect.
+
 In `preparation.py` the check after `candidate_prefilter` calls `stopped()`,
 which covers cancellation and the whole-operation deadline. It does not cover
 the candidate, improvement, or planning deadline passed to the prefilter.
@@ -31,7 +35,29 @@ continuing on an expired candidate slice; cancellation/whole-operation expiry
 can retain their existing terminal path. Add a behavior regression asserting
 that the expired candidate neither reaches Atlas/native nor consumes credits,
 and that later regions retain the opportunity. This finding is open at the
-captured product revision; an owner fix must be verified separately.
+captured product revision. The subsequent owner fix was verified below.
+
+### R1 closure verification
+
+Root added the missing minimum-deadline check before both credit charging and
+Atlas, with a `time_deferred` branch record and continuation to other scheduled
+regions. Cancellation and whole-request expiry retain the earlier return.
+
+The reviewer reran **the unchanged original probe**, writing new output to
+`review_deadline_fixed.json`. Both control and delayed-prefilter cases now
+consume six native credits and make six actual endpoint calls. The first
+expired candidate is absent from Atlas calls, and no expired candidate reaches
+the planner. The delayed run visits one additional valid pose (four slot
+credits versus three in the control), while preserving all six endpoint
+opportunities. The original `review_deadline_probe.json` remains unchanged.
+
+Independent focused verification of `test_preparation_geometry_prefilter.py`
+and `test_search_coverage.py` passes **8 tests** in 0.69 seconds, including
+candidate-slice expiry, whole-request expiry and cancellation controls.
+`review_deadline_fix_tests.log` retains output;
+`review_deadline_fix_manifest.json` binds the product revision, product/test
+hashes, unchanged probe, and both before/after artifacts. No product files were
+edited by the reviewer.
 
 ## Other reviewed behavior
 
