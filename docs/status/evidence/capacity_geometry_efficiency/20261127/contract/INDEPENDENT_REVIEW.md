@@ -1,0 +1,82 @@
+# Freeze and installed-check contract review
+
+Reviewer: Codex `/root/prefilter_impl`, 2026-11-27. Governing plan:
+`44596440bf00bef58232c8f0c57556c11317a378`. Scope: new freeze/dispatch scripts,
+G7 bundle equivalence, and `engineering/run_installed_checks.py`. No live run,
+scored case or product modification was performed.
+
+## Finding F1 and resolution
+
+The initial freeze required build/install aggregate success, while release
+accepted an offline audit containing only `passed=true` and a bundle hash.
+Neither boundary required the five-pair scene-cache performance evidence or
+installed test provenance. A missing or failed engineering prerequisite could
+therefore be accidentally omitted by the release writer without gate refusal.
+
+Root authorized a narrow repair of the new `freeze.py`, `verify_dispatch.py`
+and `qualify_dispatch.py`. The engineering auditor is owned independently by
+`/root/cleanup_impl`; these dispatch boundaries now require its versioned gate
+with seven named passing checks: isolated build, installed artifact, installed
+tests, layout replay, geometry prefilter, scene-cache performance and
+scene-cache collision controls. The gate must match the installed workspace
+and product revision, disclose O1 spatial update as `not_evaluated`, and bind
+nonempty absolute input paths to exact SHA256 values. Freeze protects the gate
+and all inputs; verification rechecks them and their protected membership.
+The final offline audit must have its own versioned schema and bind both the
+bundle and engineering gate hashes. A bare aggregate boolean is refused.
+
+`engineering/cli_controls02/summary.json`: **26 synthetic actual-CLI controls
+pass**. New negative controls cover missing/failed performance checks, wrong
+gate product, missing gate/inputs, an input omitted from protection, a bare
+offline boolean, and a wrong final audit-to-gate hash. Existing controls retain
+same-owner release disclosure, rehearsal identity, predecessor completeness,
+capture/product gates and changed cached-audit refusal. They invoke only the
+synthetic gate/verification commands; no simulator or release of a real campaign
+is involved. Reproduce with:
+
+```
+python3 docs/status/evidence/capacity_geometry_efficiency/20261127/contract/qualify_dispatch.py --output <new-empty-directory>
+```
+
+The auditor remains responsible for computing the numeric requirements from
+real evidence: five alternating pairs on 14459 response-backed requests with
+identical workload/budgets, median scene preparation reduction >=20%, no
+per-request P95 regression, collision parity 100%, and native resource-bound
+controls. This review verifies the enforcing boundary, not a still-pending
+performance measurement. No live authorization follows from synthetic controls.
+
+## Other reviewed contracts
+
+- All four new profile mappings equal their G7 mappings after removing only
+  the relocated catalog path. Catalog bytes equal G7; each path names its new
+  frozen catalog. Seed lengths remain 64. Planning/execution budgets remain
+  1200 seconds, placement/native/branch limits 32/64/32, and each seed has a
+  43200-second owner timeout. `review_manifest.json` binds the exact inputs.
+- Sequence and catalog configuration are routed to the simulation box spawner
+  and workload/report tools. The reviewed planning/packing source consumers
+  receive current geometry; no new online future-sequence input was found.
+  The launch wiring is unchanged by this task.
+- Freeze adapts the G7 argv and preserves predecessor order: coverage1,
+  original3, seed0, seed1, seed2. Coverage/original demand complete success;
+  mixed-case bounded stops remain separate from target improvement. Case
+  evidence paths and campaign-owner output directories refuse existing runs;
+  no scored retry or concatenated prefix is introduced.
+- The case gate audits predecessor timing, capture, reference and product
+  outcomes; cached audit inputs include manifest and judge/report hashes.
+  Same-owner reviews are disclosed and allowed only under the bound user
+  decision, with a fresh non-scored rehearsal required by the release gate.
+- Source files, installed files, production scripts, explicit shared assets,
+  profile/catalog inputs, collector/gate scripts and semantic dependency
+  receipts are frozen. Shared assets additionally verify symlink destinations
+  and exact inventory. The engineering gate now adds its measurement/test
+  evidence dependencies to this protected set.
+- Installed tests prepend only repository test/fixture and production-script
+  directories, disable plugin autoload, save collection and pytest argv, and
+  reject loaded product modules resolving outside `install-production`.
+  The 20 inherited XML module paths exist. New O1/O2/O3 tests and certification
+  deadline controls are explicitly added. Native performance/parity is a
+  separate mandatory engineering check, not inferred from Python tests.
+
+No actual dispatch bundle was generated by this reviewer. The final engineering
+gate, installed-test execution result, freeze output and final offline audit
+must still pass with their real artifacts before a same-owner live release.
