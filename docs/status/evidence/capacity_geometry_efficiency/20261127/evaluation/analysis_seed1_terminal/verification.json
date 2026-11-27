@@ -1,0 +1,163 @@
+{
+  "status": "pass",
+  "reproduction_byte_identical": true,
+  "result_sha256": "ffd202da61c53fd2fa08b44bb71f5aefe913f55da37bd2a83fb741f17d81a9b5",
+  "supplement_sha256": "1e44855352202c5e1c8a2d43d64931abed6529ee7ca4899aeea26741e6618eb7",
+  "unique_payload_objects_verified": 2071,
+  "source_snapshots_verified": 15,
+  "unique_physical_signatures": 20,
+  "signatures_with_negative_assessment": 16,
+  "signatures_not_evaluated": 4,
+  "coverage": [
+    {
+      "physical_signature": "5cea45c64a0c184c0518098fb25e74a3d01eb884db8c2ff36dd5293a98c3eb98",
+      "query_count": 45,
+      "physical_placement_pose_count": 45,
+      "assessed_queries": 43,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "a55b8455d5cc5b1094f3a71362049cc624be8303014d65df4591757badd4b1f5",
+      "query_count": 45,
+      "physical_placement_pose_count": 45,
+      "assessed_queries": 43,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "9dcffb3749ef908f0ebbab05dfcb8a1c74c32322f1eda639acd2348a098853d9",
+      "query_count": 16,
+      "physical_placement_pose_count": 16,
+      "assessed_queries": 16,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "ac0ac6178e42f4618688d40f2b20ffeff61dd2ed5e23fb5f001db4496ae2b08a",
+      "query_count": 16,
+      "physical_placement_pose_count": 16,
+      "assessed_queries": 16,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "b2cc025810ab170426c6b6503449b4f7cba0781995809acb53eff42816b32481",
+      "query_count": 21,
+      "physical_placement_pose_count": 21,
+      "assessed_queries": 18,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "dd1a33c0555caa694ba80ec18fbc356c148fcf543aa15f3b093806dc85fa9803",
+      "query_count": 21,
+      "physical_placement_pose_count": 21,
+      "assessed_queries": 18,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "5ef549caa8725727d8cdbb051c9c32534daaeacd2a25d571572a3cb33906cb05",
+      "query_count": 24,
+      "physical_placement_pose_count": 24,
+      "assessed_queries": 24,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "0a5b4265667354c8dadb880fcf02414704b70b8b2150042afa8557dcba85a1e1",
+      "query_count": 24,
+      "physical_placement_pose_count": 24,
+      "assessed_queries": 24,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "baee0bc8a76be2d4ea51cf14af1e1bc06acfe3d1434ba657ca881e71e49211a8",
+      "query_count": 30,
+      "physical_placement_pose_count": 30,
+      "assessed_queries": 30,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "306de27fd1ed4d15a902cd06fde1c95240fe2dc9e7e18cd34e5d9f7a9ba5b81a",
+      "query_count": 30,
+      "physical_placement_pose_count": 30,
+      "assessed_queries": 30,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "9cb03fac94e5f7eb9a9d508608a9e692846613270a2cd7d8557d3c57cf2c8941",
+      "query_count": 9,
+      "physical_placement_pose_count": 9,
+      "assessed_queries": 9,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "8e64956af96f24c4222bf47f83e9492202696ca71b99a9d422fc4ac60c303754",
+      "query_count": 9,
+      "physical_placement_pose_count": 9,
+      "assessed_queries": 9,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "c1f69ea2000caacbddc4235d9d1fb0a5c7ee89a4062652bc897e6bc6c5724224",
+      "query_count": 1,
+      "physical_placement_pose_count": 1,
+      "assessed_queries": 1,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "997a04e3cf9fcac903f92dfb1ea732c51c2a76fb02248e0351df85177998f02c",
+      "query_count": 1,
+      "physical_placement_pose_count": 1,
+      "assessed_queries": 1,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "2b9a56958b0f598d1e6bad91d3f7f3101ed8bb98710a22f3ef105225fcb5d035",
+      "query_count": 4,
+      "physical_placement_pose_count": 4,
+      "assessed_queries": 4,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "cdcfe4efaa980be0ee30718fbc21bbccf6120c9185f5bd32c6973ab4486de9df",
+      "query_count": 4,
+      "physical_placement_pose_count": 4,
+      "assessed_queries": 4,
+      "status": "NO_LOCALIZED_MISSING_MEASUREMENT"
+    },
+    {
+      "physical_signature": "5a7c8a0f46242b5efa7d29888eb2b7fa9007814a2589ee29cd582cccb1728200",
+      "query_count": 2,
+      "physical_placement_pose_count": 2,
+      "assessed_queries": 0,
+      "status": "not_evaluated"
+    },
+    {
+      "physical_signature": "1b6a33c06c8bbfa3e34e175ee660a108ff6a6e74b76f3c24ee6150fc5fdaf658",
+      "query_count": 2,
+      "physical_placement_pose_count": 2,
+      "assessed_queries": 0,
+      "status": "not_evaluated"
+    },
+    {
+      "physical_signature": "32c6afca7f912f0b1f7d0667d537db1b9f5cc42910ced8c7fc83b2a84cff0f18",
+      "query_count": 1,
+      "physical_placement_pose_count": 1,
+      "assessed_queries": 0,
+      "status": "not_evaluated"
+    },
+    {
+      "physical_signature": "332e817f40409d867007a67d30710c4e49aae454c94848110de3d8435229db98",
+      "query_count": 1,
+      "physical_placement_pose_count": 1,
+      "assessed_queries": 0,
+      "status": "not_evaluated"
+    }
+  ],
+  "missing_rpc_terminal_verified": true,
+  "original_request_identity_verified": true,
+  "controls": {
+    "interval_union": true,
+    "native_credit_count": true,
+    "action_owner_request_identity": true,
+    "all_probe_ids_used_once": true
+  },
+  "clock": "host monotonic only",
+  "scope": "Offline closed-box2 evidence only; no product changes, online calls, reliability or physical capacity inference."
+}

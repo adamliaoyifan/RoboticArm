@@ -116,6 +116,16 @@ service requests are not native quota usage. Input snapshots, interpreter
 identities, controls and a byte-identical independent recomputation are retained
 in evaluation/analysis_seed1_prefix. No active second-box inputs were analyzed.
 
+The closed seed1 terminal audit separates1200.543s Prepare from60.638s recovery;
+306 actions dispatch zero motions. Identical decoded acquisition fields occur in
+290 replies, but queries bind different placement targets. Four of20 physical
+probe signatures were never assessed before the context became unavailable.
+Main and supplemental analysis each reproduce byte-identically;40 archived files
+bind scripts, source, inputs and results. Seed1 completes1; seed2 is still running.
+This evidence supports bounded immutable-acquisition reuse investigation, not an
+implemented cache or authority to skip target-specific checks. No new native or
+live call was made for the analysis.
+
 ## Pointers
 
 - `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`

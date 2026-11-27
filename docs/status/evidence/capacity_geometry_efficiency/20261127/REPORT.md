@@ -187,5 +187,24 @@ uses16/64 and slots8/32. The closed first-box audit binds all61 Execute checks
 and independently reproduces its result from archived inputs. Carry interval
 union is527.789s, of which496.372s occurs before the first certificate. These
 are host intervals, not additive parent/child costs or planned motion time.
-See `evaluation/analysis_seed1_prefix/REPORT.md`; the ongoing second box is
-outside that analysis.
+See `evaluation/analysis_seed1_prefix/REPORT.md`; the second box is outside
+that prefix analysis and has since closed separately.
+
+`evaluation/analysis_seed1_terminal/REPORT.md` records the second-box refusal:
+one Prepare RPC takes1200.543s, followed by60.638s of recovery. The outer
+1263.965s stage is not a single1264s planning request. Search ends in the upper
+phase with7/32 slots,13/64 native and25/32 branches, no certificate; capture is
+complete and there are no residuals. Seed1 completes1 and meets its count target,
+without establishing reliability or physical fullness. Seed2 remains running.
+
+Unlike seed0, seed1's carry interval union is648.180s; phase construction takes
+264.282s. The last267.990s after native work is mostly scene construction and
+prefiltering. Recovery makes306 distinct zero-motion actions:290 have no localized
+missing measurement and16 lose their retained context. The290 valid assessments
+cover16 physical probe signatures; four additional signatures remain unevaluated.
+All290 acquisition responses decode to identical fields, while68 raw CDR hashes
+differ. Their30.299s nested RPC union is an observed cost, not a promised saving.
+Different actions retain different placement targets; they cannot be merged by
+contact signature. Both analyses preserve their input snapshots and independently
+reproduce their output bytes. No source or scored-run modification follows from
+these measurements alone.

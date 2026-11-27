@@ -1,0 +1,69 @@
+{
+  "missing_aperture_response_count": 1,
+  "completed_terminal_pairs": 2110,
+  "unmatched_pending": 0,
+  "missing": [
+    {
+      "request": {
+        "file": "16332.cdr.gz",
+        "boundary": "aperture_ik_request",
+        "bytes": 873636,
+        "encoding": "gzip",
+        "stored_bytes": 134293,
+        "stored_sha256": "ef65c02e7877e0fee4dadf49d447cbc47419f88bbad1a7fa89e06b5bd35cebd8",
+        "monotonic_ns": 6400380678567453,
+        "sha256": "5eee37fd245df67e4dcfc37ec29983ae1858aa5072463570d40b61245224e914"
+      },
+      "response": null,
+      "terminal": {
+        "file": "16333.cdr.gz",
+        "boundary": "aperture_ik_terminal",
+        "bytes": 343,
+        "encoding": "gzip",
+        "stored_bytes": 262,
+        "stored_sha256": "a585a88fc8fc8ccecdee889548229832452390776d088fa19503f2c68e5940f8",
+        "monotonic_ns": 6400380689730071,
+        "sha256": "916a29feb66a239c7980ed407ba0b2a0e0e7e114d3603e5a32a443892eb68928"
+      },
+      "terminal_metadata": {
+        "request_id": "observed-1795786973518572847:c005_006_f1_h1:c001_052_f0_h0:heading-0:0:a62ef8839cc6e7c6:pick:generic-0:place:generic-0:turns:0,0,0,0,0,1:carry:aperture:1:4:current-carry:plane:rpc:4768",
+        "start_monotonic_ns": 6400380679253394,
+        "end_monotonic_ns": 6400380689329090,
+        "reason": "CANCELLED_OR_DEADLINE",
+        "response_received": false
+      }
+    }
+  ],
+  "sources": [
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed1/runtime/prepare/16332.cdr.gz",
+      "snapshot": "missing_rpc/request.cdr.gz",
+      "sha256": "ef65c02e7877e0fee4dadf49d447cbc47419f88bbad1a7fa89e06b5bd35cebd8",
+      "record": {
+        "file": "16332.cdr.gz",
+        "boundary": "aperture_ik_request",
+        "bytes": 873636,
+        "encoding": "gzip",
+        "stored_bytes": 134293,
+        "stored_sha256": "ef65c02e7877e0fee4dadf49d447cbc47419f88bbad1a7fa89e06b5bd35cebd8",
+        "monotonic_ns": 6400380678567453,
+        "sha256": "5eee37fd245df67e4dcfc37ec29983ae1858aa5072463570d40b61245224e914"
+      }
+    },
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed1/runtime/prepare/16333.cdr.gz",
+      "snapshot": "missing_rpc/terminal.cdr.gz",
+      "sha256": "a585a88fc8fc8ccecdee889548229832452390776d088fa19503f2c68e5940f8",
+      "record": {
+        "file": "16333.cdr.gz",
+        "boundary": "aperture_ik_terminal",
+        "bytes": 343,
+        "encoding": "gzip",
+        "stored_bytes": 262,
+        "stored_sha256": "a585a88fc8fc8ccecdee889548229832452390776d088fa19503f2c68e5940f8",
+        "monotonic_ns": 6400380689730071,
+        "sha256": "916a29feb66a239c7980ed407ba0b2a0e0e7e114d3603e5a32a443892eb68928"
+      }
+    }
+  ]
+}
