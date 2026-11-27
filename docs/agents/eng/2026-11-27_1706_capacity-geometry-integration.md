@@ -40,6 +40,15 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   rejection; separate two additional native negatives are not connection verdicts.
 - O4 paired native benchmark ongoing, not yet qualified by its five-pair gate.
 - Copied existing campaign gate behavior:18 official CLI controls passed.
+- Isolated installed build02:17 packages; installation305/305. Installed02:
+  870 passed,248 product modules all from the isolated install. Installed01's
+  25ms fake-RPC/CDR wall-clock race is preserved; commit6ca6abfb replaces only
+  the test clock, with20 focused controls before the new build/test generation.
+- New engineering gate:39 synthetic controls; frozen-dispatch boundary:26
+  controls; final campaign reporter:10 controls and authoritative G7 reconstruction
+  1/3/3/0/3. No live case has run in this generation.
+- Existing regression-closure skill now points to the controlled-clock and
+  post-prefilter deadline/actual-credit controls; it grants no new retry scope.
 
 ## Result
 

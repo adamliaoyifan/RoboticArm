@@ -261,6 +261,15 @@ winning poses are hypotheses until checked against the current map and grasp.
 Controls: `src/luggage_planning/test/test_native_region_coverage.py`; preserved
 stage correction: `docs/status/evidence/packing_search_coverage/20261119/g3_review/`.
 
+After a cheap prefilter, recheck cancellation and the owning slice deadline
+before charging native credit or querying Atlas: the filter itself can exhaust
+the slice. Assert actual native dispatches equal charged credits. For logical
+timeout tests that write CDR or issue fake RPCs, share a controlled clock between
+the loop and RPC boundary; a tiny real-time allowance tests machine load instead.
+Preserve the original failure and validate unchanged refusal semantics, rather
+than rerunning unchanged bytes to green. Controls: `test_preparation_geometry_prefilter.py`
+and `test_operation_runtime_maps.py`; evidence: `capacity_geometry_efficiency/20261127/`.
+
 For observed-map admission failures, join records by their producer and exact
 identity before subtracting counts. G11's384 release-reason rows were352 bound
 branches plus32 frontier checks; the reproduced nominal feasible pool matched

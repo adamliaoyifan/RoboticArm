@@ -1,4 +1,5 @@
 """Installed product tests with test-only fixture paths and import provenance."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,9 @@ files.append(workspace/'scripts/production/test_lidar_evidence.py')
 files += [workspace/'src/luggage_planning/test'/name for name in ('test_certified_layout_resolution.py','test_preparation_geometry_prefilter.py','test_joint_operation_target_geometry_prefilter.py','test_operation_runtime_maps.py','test_joint_operation_runtime.py')]
 files += [workspace/'src/luggage_mapping/test/test_receipt_window.py']
 files = sorted(set(files))
-output = root/'installed01'; output.mkdir(exist_ok=False)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output', type=Path, required=True)
+output = parser.parse_args().output.resolve(); output.mkdir(exist_ok=False)
 fixtures = [workspace/'src'/p/'test' for p in
             ('luggage_planning','luggage_mapping','luggage_gazebo','luggage_perception','luggage_packing')]
 fixtures += [workspace/'scripts/production']
