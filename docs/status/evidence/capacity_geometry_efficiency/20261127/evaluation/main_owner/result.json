@@ -1,0 +1,62 @@
+{
+  "schema": "qualification-campaign-result-v1",
+  "campaign_id": "capacity-geometry-20261127-g1-main",
+  "contract_sha256": "ec6ac8cba13ee9ddb399663eeab51e12abb3e56aad025cf306ff14ad2af7d26b",
+  "verdict": "PASS",
+  "scope": "serial_case_ownership",
+  "reason": "DECLARED_CASES_FINISHED",
+  "cases": [
+    {
+      "id": "coverage1",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/case_gate.py",
+        "--bundle",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/dispatch_bundle.json",
+        "--case",
+        "coverage1",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1",
+        "--box-count",
+        "1"
+      ],
+      "started_monotonic_ns": 6389990105887887,
+      "signals_sent": 0,
+      "pid": 2184515,
+      "exit_code": 0,
+      "finished_monotonic_ns": 6391009455368023,
+      "classification": "product_success",
+      "product_outcome": "FULL_CYCLE_PASS",
+      "stop_classification": "requested_cycle_complete",
+      "completed_boxes": 1
+    },
+    {
+      "id": "original3",
+      "evidence": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/original3",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/case_gate.py",
+        "--bundle",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/dispatch_bundle.json",
+        "--case",
+        "original3",
+        "--evidence",
+        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/original3",
+        "--box-count",
+        "3"
+      ],
+      "started_monotonic_ns": 6391010482421804,
+      "signals_sent": 0,
+      "pid": 2196853,
+      "exit_code": 0,
+      "finished_monotonic_ns": 6393992902700865,
+      "classification": "product_success",
+      "product_outcome": "THREE_BOX_PASS",
+      "stop_classification": "experiment_limit",
+      "completed_boxes": 3
+    }
+  ],
+  "started_monotonic_ns": 6389989585483723,
+  "finished_monotonic_ns": 6393993427063235
+}

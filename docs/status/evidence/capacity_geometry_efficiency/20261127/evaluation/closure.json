@@ -1,0 +1,296 @@
+{
+  "baseline_counts": {
+    "coverage1": 1,
+    "original3": 3,
+    "seed0": 3,
+    "seed1": 0,
+    "seed2": 3
+  },
+  "cases": [
+    {
+      "capture_complete": true,
+      "case": "coverage1",
+      "completed_boxes": 1,
+      "driver_stage_host_durations": [
+        {
+          "execute": [
+            264.7109726071358
+          ],
+          "index": 1,
+          "physics_spawn": [
+            2.653843190521002
+          ],
+          "prepare": [
+            609.8305313307792
+          ],
+          "return_pick_ready": [
+            34.685795372352004
+          ]
+        }
+      ],
+      "missing": [],
+      "product_outcome": "FULL_CYCLE_PASS",
+      "residuals_after": [],
+      "run_host_s": 1014.996645426,
+      "status": "finished",
+      "stop_classification": "requested_cycle_complete",
+      "target_met": true,
+      "timing_coverage": "complete"
+    },
+    {
+      "capture_complete": true,
+      "case": "original3",
+      "completed_boxes": 3,
+      "driver_stage_host_durations": [
+        {
+          "execute": [
+            203.21863892767578
+          ],
+          "index": 1,
+          "physics_spawn": [
+            2.6873092483729124
+          ],
+          "prepare": [
+            615.1632424592972
+          ],
+          "return_pick_ready": [
+            19.56382709275931
+          ]
+        },
+        {
+          "execute": [
+            311.3583003664389
+          ],
+          "index": 2,
+          "physics_spawn": [
+            2.556124177761376
+          ],
+          "prepare": [
+            600.1252512698993
+          ],
+          "return_pick_ready": [
+            25.84737362153828
+          ]
+        },
+        {
+          "execute": [
+            325.51114595122635
+          ],
+          "index": 3,
+          "physics_spawn": [
+            2.5572673873975873
+          ],
+          "prepare": [
+            709.3403068045154
+          ],
+          "return_pick_ready": [
+            38.13198603503406
+          ]
+        }
+      ],
+      "missing": [],
+      "product_outcome": "THREE_BOX_PASS",
+      "residuals_after": [],
+      "run_host_s": 2968.464465608,
+      "status": "finished",
+      "stop_classification": "experiment_limit",
+      "target_met": true,
+      "timing_coverage": "complete"
+    },
+    {
+      "capture_complete": true,
+      "case": "seed0",
+      "completed_boxes": 3,
+      "driver_stage_host_durations": [
+        {
+          "execute": [
+            302.24649877566844
+          ],
+          "index": 1,
+          "physics_spawn": [
+            2.680376990698278
+          ],
+          "prepare": [
+            608.3570322636515
+          ],
+          "return_pick_ready": [
+            41.79599530994892
+          ]
+        },
+        {
+          "execute": [
+            221.5277344537899
+          ],
+          "index": 2,
+          "physics_spawn": [
+            2.5563613288104534
+          ],
+          "prepare": [
+            613.17316238489
+          ],
+          "return_pick_ready": [
+            18.930923646315932
+          ]
+        },
+        {
+          "execute": [
+            312.0705414293334
+          ],
+          "index": 3,
+          "physics_spawn": [
+            2.656583659350872
+          ],
+          "prepare": [
+            772.9041937272996
+          ],
+          "return_pick_ready": [
+            76.74960050359368
+          ]
+        },
+        {
+          "index": 4,
+          "physics_spawn": [
+            2.5490639628842473
+          ],
+          "prepare": [
+            1198.911727739498
+          ]
+        }
+      ],
+      "missing": [],
+      "product_outcome": "INCOMPLETE",
+      "residuals_after": [],
+      "run_host_s": 4302.723022964,
+      "status": "finished",
+      "stop_classification": "search_incomplete",
+      "target_met": false,
+      "timing_coverage": "complete"
+    },
+    {
+      "capture_complete": true,
+      "case": "seed1",
+      "completed_boxes": 1,
+      "driver_stage_host_durations": [
+        {
+          "execute": [
+            325.5381758240983
+          ],
+          "index": 1,
+          "physics_spawn": [
+            2.672673476859927
+          ],
+          "prepare": [
+            581.535988856107
+          ],
+          "return_pick_ready": [
+            55.342632319778204
+          ]
+        },
+        {
+          "index": 2,
+          "physics_spawn": [
+            2.5547018898651004
+          ],
+          "prepare": [
+            1263.9650997361168
+          ]
+        }
+      ],
+      "missing": [],
+      "product_outcome": "INCOMPLETE",
+      "residuals_after": [],
+      "run_host_s": 2345.68830919,
+      "status": "finished",
+      "stop_classification": "search_incomplete",
+      "target_met": true,
+      "timing_coverage": "complete"
+    },
+    {
+      "capture_complete": true,
+      "case": "seed2",
+      "completed_boxes": 2,
+      "driver_stage_host_durations": [
+        {
+          "execute": [
+            389.45040025375783
+          ],
+          "index": 1,
+          "physics_spawn": [
+            2.6613046266138554
+          ],
+          "prepare": [
+            655.4831014564261
+          ],
+          "return_pick_ready": [
+            24.71049064025283
+          ]
+        },
+        {
+          "execute": [
+            215.84916679933667
+          ],
+          "index": 2,
+          "physics_spawn": [
+            2.583634131588042
+          ],
+          "prepare": [
+            643.846528002061
+          ],
+          "return_pick_ready": [
+            30.15932186692953
+          ]
+        },
+        {
+          "index": 3,
+          "physics_spawn": [
+            2.5683066779747605
+          ],
+          "prepare": [
+            1199.4629624960944
+          ]
+        }
+      ],
+      "missing": [],
+      "product_outcome": "INCOMPLETE",
+      "residuals_after": [],
+      "run_host_s": 3288.950655905,
+      "status": "finished",
+      "stop_classification": "search_incomplete",
+      "target_met": false,
+      "timing_coverage": "complete"
+    }
+  ],
+  "count_flags_do_not_replace_product_capture_timing_gates": true,
+  "count_target_objective": "not_met",
+  "physical_maximum": "not_evaluated",
+  "schema": "capacity-geometry-closure-v1",
+  "scored_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "source_sha256": {
+    "analysis_seed0_terminal/REPORT.md": "44e20047c64092cdac37387c961eca9eab97747afb0da49824557dd2f2d984b9",
+    "analysis_seed1_terminal/REPORT.md": "521b3fba145908372badb3d9528f82474334059ae8414b849da583c703c48673",
+    "analysis_seed2_terminal/REPORT.md": "61ee77cdf7f55d41d4cc56b9028ad976622f82aeb65bb817f079df5244fa4bcc",
+    "campaign_report.json": "574ef5e59e8861aca63c40848fbc025c1d010a20d01c8f328a7fc0f0551e3d8e",
+    "capacity_owner/result.json": "8fe727600af291fed5fd244528c8d96e7f4c3b56a3349b6fddbda04a19b791a5",
+    "capacity_report/summary.json": "070137b5a22196e4cc3c8a2eb70593554ef9ed79738376bfd0ea829512e19689",
+    "main_owner/result.json": "f5eba563709f1367cdac24943aae34bb3874c989e401d0edafdba0118d8421c8",
+    "scene_copy_install/manifest.json": "2916f8f0c4eb33a14a9bdfb3af7aaa4e2480bf7819a8db2dcaa088a585b203d4",
+    "summarize_closure.py": "046bb68514fa1d6b720ae6b9c808e6df6b8dd0f71788d241643ed83dfa2b5b45",
+    "verify_post.log": "dde1df2759bcd025f66a4c12a2ff5c8e0ee1324896f27066b8385707f8664b7a"
+  },
+  "static_geometry_replacement": "not_evaluated",
+  "subsequent_scene_copy_repair": {
+    "installed_verification": "pass",
+    "isolated_revision": "a8cffcd5bb1bb10ecb1308d5319b2220f8e427a6",
+    "live_verification": "not_evaluated",
+    "mainline_commit": "36702f0b95a3a1c161f2aebb8a3043101ebf7605"
+  },
+  "success_rate": "not_evaluated",
+  "target_counts": {
+    "coverage1": 1,
+    "original3": 3,
+    "seed0": 4,
+    "seed1": 1,
+    "seed2": 4
+  },
+  "task_execution": "complete"
+}

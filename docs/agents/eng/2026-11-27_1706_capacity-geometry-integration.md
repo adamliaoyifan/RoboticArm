@@ -4,19 +4,20 @@
 - agent: codex
 - model: gpt-6
 - cli: codex
-- status: open
+- status: blocked
 - parent: CAPACITY-GEOMETRY-20261127
 - subtask: O1-O6
 - base_revision: 4d6571200c663938f47903bb27e7f960d8e4f101
 - started_at: 2026-11-27T16:36:34+08:00
-- completed_at: n/a
+- completed_at: 2026-11-27T23:19:22+08:00
 
 ## Summary
 
-Integrating exact carried-target rejection before native credit charging,
+Implemented exact carried-target rejection before native credit charging,
 resolution-scale certified layout selection and bounded identical IK scene reuse.
 Evidence cleanup completed separately. Offline controls and paired performance
-runs precede installed freeze and the authorized single-owner live ladder.
+runs preceded installed freeze and the now-completed single-owner live ladder.
+The finite work item is complete; its capacity objective is not met.
 
 ## Requirement
 
@@ -62,7 +63,7 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   pass. Product6ca6abfb frozen in7,611 protected paths, bundleb78c4339. Fresh
   rehearsal1/1 STARTUP_READY32.58s, complete capture, no scored units or residuals.
   Post-freeze audit/live-check pass. Same-owner review is explicitly disclosed
-  under the user's authority. Live main ladder is running; no scored retry.
+  under the user's authority. At that checkpoint the live main ladder was running; no scored retry occurred.
 - Coverage1 completed1/1 FULL_CYCLE_PASS with complete capture, physical
   reference, LiDAR and official timing; zero residuals. Driver Prepare609.831s,
   execute264.711s, return34.686s. Archived analysis separates first certificate
@@ -70,7 +71,7 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   An ownerless occupied-grid face score is not a measured inter-box gap.
   Original3 subsequently completes3/3 THREE_BOX_PASS with complete capture and
   zero residuals; main owner PASS/exit0. Frozen mixed-capacity owner launched
-  once after the closed-case resource check. Capacity verdict is pending.
+  once after the closed-case resource check. Final mixed counts are3/1/2; the4/1/4 target is not met.
 - Seed0 completes3 and stops on fourth Prepare SEARCH_DEADLINE with complete
   capture and zero residuals. Its terminal analysis separates906.929s of Python
   phase construction from121.817s prefilter and138.747s carry work. The frozen
@@ -82,8 +83,8 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   wall time. Raw byte-equality experiments fail even on repeated serialization
   of the unchanged original and are preserved, not rerated. Collection failures
   and the first failed probe's missing intermediate bytes are disclosed. This
-  development commit is not part of the running generation, not installed/live
-  certified, and does not prove a carry witness or capacity increase.
+  development commit is not part of the running generation, not yet installed/live
+  certified at that checkpoint, and does not prove a carry witness or capacity increase.
 - Mainline integration36702f0b follows an exact bundle-path check: neither
   changed primary file is protected or loaded by this isolated campaign. Frozen
   6ca6abfb source hashes and clean tree remain unchanged. The integration receipt
@@ -99,7 +100,8 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
 
 ## Result
 
-Work in progress. O1 automatic model replacement remains not_evaluated: complete
+Finite engineering/evaluation work complete; overall capacity target unmet.
+O1 automatic model replacement remains not_evaluated: complete
 per-acquisition receipts can qualify temporal freshness, but no spatial negative-
 observation error bound establishes permission to discard the independent
 attachment uncertainty. Existing margin/size/yaw policy stays unchanged. This is
@@ -121,7 +123,7 @@ The closed seed1 terminal audit separates1200.543s Prepare from60.638s recovery;
 290 replies, but queries bind different placement targets. Four of20 physical
 probe signatures were never assessed before the context became unavailable.
 Main and supplemental analysis each reproduce byte-identically;40 archived files
-bind scripts, source, inputs and results. Seed1 completes1; seed2 is still running.
+bind scripts, source, inputs and results. Seed1 completes1; seed2 subsequently completes2 and stops at box3 Prepare.
 This evidence supports bounded immutable-acquisition reuse investigation, not an
 implemented cache or authority to skip target-specific checks. No new native or
 live call was made for the analysis.
@@ -136,10 +138,49 @@ the original artifact before claiming a field absent from a diagnostic projectio
 
 `evaluation/scene_copy_install/PLAN.md` declares the separate installed check
 for the integrated scene-copy repair: full isolated build/install parity and106
-exact affected parent tests, no skip/error or source import. The runner is syntax
-checked only at this point. Build waits for the capacity owner to close; it does
+exact affected parent tests, no skip/error or source import. The runner was syntax
+checked before execution. Build waited for the capacity owner to close and did
 not compete with the measured live workload. The small closure-field supplement
 also distinguishes count-only target flags from product/capture/timing acceptance.
+
+
+## Final closure
+
+All five frozen cases ran exactly once:coverage1=1, original3=3,
+seed0/1/2=3/1/2. The mixed4/1/4 count target is not met; the historical
+G7 baseline is3/0/3. All five capture/timing gates complete with missing=[]
+and zero residuals. Final identity gate passes7,611/7,611. Capacity-report
+PASS means valid bounded-stop reporting, not a capacity gain. Finite search
+stops do not establish physical fullness. `evaluation/closure.json` records
+these distinct judgments and binds the original reports.
+
+Seed2's final Prepare RPC uses1195.564s, within1200s. Floor's25 branches
+produce23 carry misses and2 align misses; upper then takes999.974s with no
+native candidate. Scene construction898.173s and prefilter114.183s are
+separate cost centers; four recovery refusals dispatch no motion in0.811s.
+The seed0/seed2 large construction tail motivated the isolated scene-copy fix.
+
+After the scored owner closed, the new isolateda8cffcd5 build passed17 packages,
+305 installation checks and106 installed parent tests with74 isolated product
+imports. Fifteen evidence-file hashes verify. This qualifies the mainline
+36702f0b scene-copy repair at the installed boundary, not a new live generation.
+The architecture now explains one shared environment with three payload-ownership
+snapshots; native local checks already share one PlanningScene per request and
+whole-chain certification retains six legs and attachment/release barriers.
+A second read-only reviewer confirmed source/description agreement and the
+count-target distinction. No new native call, simulator case or scored retry
+was used in this closure.
+
+Remaining work: qualify spatial bounds before static-geometry replacement;
+validate resumable floor/upper scheduling and native branch diversity with
+behavior controls and a legal carry witness; then freeze a new generation.
+Do not cache randomized IK outcomes as if they were immutable scenes, relax
+unknown/margins, or infer capacity success from the reporting owner's PASS.
+
+Commit-preparation whitespace checking first included the raw build log and
+reported CMake trailing spaces. Raw evidence and its hashes were preserved;
+authored documents/scripts were checked separately. No test was rerun or
+result changed to address log formatting.
 
 ## Pointers
 

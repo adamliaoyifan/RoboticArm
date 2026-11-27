@@ -1,0 +1,1677 @@
+{
+  "passed": true,
+  "exit_code": 0,
+  "elapsed_s": 0.7635979251936078,
+  "expected": 106,
+  "collected": 106,
+  "passed_calls": 106,
+  "reports": [
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[0.0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[0.0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[0.0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[3.141592653589793]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[3.141592653589793]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[3.141592653589793]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[-1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[-1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_target_hint_backprojects_to_fully_supported_eccentric_pick[-1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-0.0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-0.0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-0.0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-3.141592653589793]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-3.141592653589793]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0-3.141592653589793]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0--1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0--1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.0--1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-0.0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-0.0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-0.0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-3.141592653589793]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-3.141592653589793]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02-3.141592653589793]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02--1.5707963267948966]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02--1.5707963267948966]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_measured_quality_to_complete_candidate_and_endpoint_cdr[0.02--1.5707963267948966]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometric_hole_and_cap_never_create_quality_permission",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometric_hole_and_cap_never_create_quality_permission",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometric_hole_and_cap_never_create_quality_permission",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_internal_unknown_cell_is_not_filled_to_satisfy_target",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_internal_unknown_cell_is_not_filled_to_satisfy_target",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_internal_unknown_cell_is_not_filled_to_satisfy_target",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_far_target_does_not_spend_contact_budget_on_impossible_edge_centres",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_far_target_does_not_spend_contact_budget_on_impossible_edge_centres",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_far_target_does_not_spend_contact_budget_on_impossible_edge_centres",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometry_proposal_can_still_fail_real_surface_quality",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometry_proposal_can_still_fail_real_surface_quality",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_geometry_proposal_can_still_fail_real_surface_quality",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_opposite_tool_hint_changes_directed_query_without_equating_it_to_J6",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_opposite_tool_hint_changes_directed_query_without_equating_it_to_J6",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_opposite_tool_hint_changes_directed_query_without_equating_it_to_J6",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[none]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[none]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[none]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[size]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[size]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[size]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[position]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[position]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[position]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[orientation]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[orientation]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[orientation]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[duplicate]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[duplicate]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[duplicate]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[frame]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[frame]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[frame]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[extra_shape]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[extra_shape]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_pickup_association_never_deletes_same_id_unrelated_geometry[extra_shape]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_ranking_envelope_keeps_measured_normal_and_measured_dimensions",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_ranking_envelope_keeps_measured_normal_and_measured_dimensions",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_candidates.py::test_ranking_envelope_keeps_measured_normal_and_measured_dimensions",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_complete_chain_admitted_and_keeps_directed_grasp",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_complete_chain_admitted_and_keeps_directed_grasp",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_complete_chain_admitted_and_keeps_directed_grasp",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_settled_target_is_independent_and_digest_bound",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_settled_target_is_independent_and_digest_bound",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_settled_target_is_independent_and_digest_bound",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_rotated_settled_pose_refused",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_rotated_settled_pose_refused",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_rotated_settled_pose_refused",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[request_id-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[request_id-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[request_id-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[scene_revision-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[scene_revision-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[scene_revision-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[snapshot_id-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[snapshot_id-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[snapshot_id-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[geometry_hash-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[geometry_hash-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[geometry_hash-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[model_sha256-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[model_sha256-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[model_sha256-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[map_revision-8]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[map_revision-8]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[map_revision-8]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_id-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_id-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_id-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_stamp_ns-13]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_stamp_ns-13]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[observation_stamp_ns-13]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[robot_state_stamp_ns-16]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[robot_state_stamp_ns-16]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[robot_state_stamp_ns-16]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[box_id-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[box_id-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[box_id-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[generation-3]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[generation-3]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[generation-3]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[contact_model_hash-other]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[contact_model_hash-other]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_independently_pinned_identity_must_match[contact_model_hash-other]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases1]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases1]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases1]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases2]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases2]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases2]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases3]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases3]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases3]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases4]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases4]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_partial_or_regressing_chain_cannot_be_sealed[phases4]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers1]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers1]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers1]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers2]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers2]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers2]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers3]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers3]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_missing_or_misordered_event_barriers_reject[barriers3]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_postplan_joint6_rewrite_rejected_even_if_endpoints_unchanged",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_postplan_joint6_rewrite_rejected_even_if_endpoints_unchanged",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_postplan_joint6_rewrite_rejected_even_if_endpoints_unchanged",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_winding_mismatch_not_hidden_by_modulo_2pi",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_winding_mismatch_not_hidden_by_modulo_2pi",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_winding_mismatch_not_hidden_by_modulo_2pi",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-REQUEST_IDENTITY_MISMATCH]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-REQUEST_IDENTITY_MISMATCH]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-REQUEST_IDENTITY_MISMATCH]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-CALIBRATION_REVISION_MISMATCH]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-CALIBRATION_REVISION_MISMATCH]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-CALIBRATION_REVISION_MISMATCH]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_TRAJECTORY]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_TRAJECTORY]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_TRAJECTORY]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_NAMES]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_NAMES]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_JOINT_NAMES]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_TRAJECTORY_TIME]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_TRAJECTORY_TIME]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-INVALID_TRAJECTORY_TIME]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-NONSTATIONARY_OPERATION_BARRIER]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-NONSTATIONARY_OPERATION_BARRIER]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_bad_trajectory_cannot_be_sealed[<lambda>-NONSTATIONARY_OPERATION_BARRIER]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_changing_pick_tool_without_matching_box_is_rejected",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_changing_pick_tool_without_matching_box_is_rejected",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_changing_pick_tool_without_matching_box_is_rejected",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_plan_input_lists_are_frozen_and_not_aliased",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_plan_input_lists_are_frozen_and_not_aliased",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_contracts.py::test_plan_input_lists_are_frozen_and_not_aliased",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.0]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.0]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.0]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.02]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.02]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_private_request_removes_exact_target_only_and_never_double_inflates[0.02]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_seed_hints_preserve_zero_values_order_and_branch_provenance",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_seed_hints_preserve_zero_values_order_and_branch_provenance",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_seed_hints_preserve_zero_values_order_and_branch_provenance",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[request_id]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[request_id]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[request_id]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[snapshot_id]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[snapshot_id]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[snapshot_id]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[model_sha256]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[model_sha256]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_foreign_endpoint_receipt_refuses[model_sha256]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[timed]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[timed]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[timed]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[nan]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[nan]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[nan]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[step]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[step]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[step]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[names]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[names]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[names]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[disconnect]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[disconnect]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[disconnect]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[empty]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[empty]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[empty]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[duplicate]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[duplicate]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[duplicate]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[seed_index]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[seed_index]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_malformed_untimed_local_witness_never_admitted[seed_index]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_hint_changes_identity_but_is_never_treated_as_a_trajectory",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_hint_changes_identity_but_is_never_treated_as_a_trajectory",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_hint_changes_identity_but_is_never_treated_as_a_trajectory",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_busy_and_cancelled_ports_never_submit_another_request",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_busy_and_cancelled_ports_never_submit_another_request",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_busy_and_cancelled_ports_never_submit_another_request",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_reserved_local_payload_identity_does_not_remove_an_obstacle",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_reserved_local_payload_identity_does_not_remove_an_obstacle",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_reserved_local_payload_identity_does_not_remove_an_obstacle",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[success]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[success]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[success]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[deadline]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[deadline]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[deadline]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[cancel]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[cancel]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[cancel]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[transport]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[transport]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[transport]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[late]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[late]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_local_caller_terminal_binds_request_without_inventing_server_result[late]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_stopped_local_call_records_no_unsent_request",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_stopped_local_call_records_no_unsent_request",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_endpoints.py::test_stopped_local_call_records_no_unsent_request",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_geometry_admission_normalized_pose_and_unrelated_world",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_geometry_admission_normalized_pose_and_unrelated_world",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_geometry_admission_normalized_pose_and_unrelated_world",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[empty]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[empty]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[empty]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[pose]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[pose]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[pose]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[geometry]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[geometry]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[geometry]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[diff]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[diff]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[diff]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[duplicate]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[duplicate]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scene_admission.py::test_static_admission_rejects_missing_or_changed_environment[duplicate]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[none]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[none]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[none]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[size]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[size]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[size]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[position]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[position]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[position]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[frame]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[frame]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[frame]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[extra_shape]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[extra_shape]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_changes[extra_shape]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[absent-pick]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[absent-pick]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[absent-pick]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-pick]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-pick]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-pick]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-carry]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-carry]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[pick-carry]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-carry]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-carry]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-carry]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-retreat]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-retreat]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects[carry-retreat]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_box_changes_world_to_attachment_to_settled_world_without_owner_mutation",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_box_changes_world_to_attachment_to_settled_world_without_owner_mutation",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_box_changes_world_to_attachment_to_settled_world_without_owner_mutation",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_conservative_geometry_is_transformed_once_and_contact_face_preserved",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_conservative_geometry_is_transformed_once_and_contact_face_preserved",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_conservative_geometry_is_transformed_once_and_contact_face_preserved",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_tilted_phase_geometry_preserves_full_pose_and_rejects_flattening",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_tilted_phase_geometry_preserves_full_pose_and_rejects_flattening",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_tilted_phase_geometry_preserves_full_pose_and_rejects_flattening",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[scene_diff]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[scene_diff]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[scene_diff]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[state_diff]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[state_diff]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[state_diff]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[attached]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[attached]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[attached]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[bad_acm]",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[bad_acm]",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_incomplete_or_already_loaded_baseline_refuses[bad_acm]",
+      "when": "teardown",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_retained_phase_bytes_and_nonowned_scene_survive_later_composition",
+      "when": "setup",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_retained_phase_bytes_and_nonowned_scene_survive_later_composition",
+      "when": "call",
+      "outcome": "passed"
+    },
+    {
+      "nodeid": "src/luggage_planning/test/test_joint_operation_scenes.py::test_retained_phase_bytes_and_nonowned_scene_survive_later_composition",
+      "when": "teardown",
+      "outcome": "passed"
+    }
+  ],
+  "loaded_product_modules": {
+    "luggage_perception": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/__init__.py",
+    "luggage_perception.suction_footprint_containment": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/suction_footprint_containment.py",
+    "luggage_perception.observed_contact_footprint": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/observed_contact_footprint.py",
+    "luggage_perception.depth_deprojection": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/depth_deprojection.py",
+    "luggage_perception.instance_depth_component": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/instance_depth_component.py",
+    "luggage_perception.box_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/box_geometry.py",
+    "luggage_perception.luggage_box_estimator": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/luggage_box_estimator.py",
+    "luggage_perception.top_support_estimator": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/top_support_estimator.py",
+    "luggage_perception.dynamic_top_surface": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/dynamic_top_surface.py",
+    "luggage_perception.suction_height_map": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/suction_height_map.py",
+    "luggage_perception.suction_top_domain": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/suction_top_domain.py",
+    "luggage_perception.suction_patch_evaluator": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/suction_patch_evaluator.py",
+    "luggage_perception.directed_suction_quality": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/directed_suction_quality.py",
+    "luggage_perception.observed_suction_domain": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/observed_suction_domain.py",
+    "luggage_perception.ros_suction_domain": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/ros_suction_domain.py",
+    "luggage_perception.suction_acquisition_history": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/suction_acquisition_history.py",
+    "luggage_perception.directed_suction_service": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/directed_suction_service.py",
+    "luggage_planning": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/__init__.py",
+    "luggage_planning.joint_operation": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/__init__.py",
+    "luggage_planning.placement_prior": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/__init__.py",
+    "luggage_description": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/__init__.py",
+    "luggage_description.frame_contracts": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/frame_contracts.py",
+    "luggage_description.frame_transforms": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/frame_transforms.py",
+    "luggage_planning.placement_prior.contracts": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/contracts.py",
+    "luggage_planning.place": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/place/__init__.py",
+    "luggage_planning.geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/geometry/__init__.py",
+    "luggage_planning.geometry.pose": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/geometry/pose.py",
+    "luggage_description.payload_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/__init__.py",
+    "luggage_description.payload_geometry.phases": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/phases.py",
+    "luggage_planning.place.waypoint_generator": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/place/waypoint_generator.py",
+    "luggage_planning.joint_operation.contacts": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/contacts.py",
+    "luggage_planning.joint_operation.contact_observation": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/contact_observation.py",
+    "luggage_description.payload_geometry._base": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/_base.py",
+    "luggage_planning.planning_contract._base": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/_base.py",
+    "luggage_planning.planning_contract.reasons": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/reasons.py",
+    "luggage_description.payload_geometry.payload_envelope": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/payload_envelope.py",
+    "luggage_planning.planning_contract.payload_envelope": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/payload_envelope.py",
+    "luggage_description.payload_geometry.transforms": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/transforms.py",
+    "luggage_planning.planning_contract.attachment": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/attachment.py",
+    "luggage_planning.planning_contract.certification": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/certification.py",
+    "luggage_planning.planning_contract.graph": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/graph.py",
+    "luggage_planning.planning_contract.planning": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/planning.py",
+    "luggage_planning.planning_contract.protocols": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/protocols.py",
+    "luggage_planning.planning_contract": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/__init__.py",
+    "luggage_description.payload_geometry.attachment_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/payload_geometry/attachment_geometry.py",
+    "luggage_planning.planning_contract.attachment_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/planning_contract/attachment_geometry.py",
+    "luggage_planning.joint_operation.candidates": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/candidates.py",
+    "luggage_description.frame_sequence_contracts": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/frame_sequence_contracts.py",
+    "luggage_planning.joint_operation.contracts": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/contracts.py",
+    "luggage_planning.joint_operation.scenes": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/scenes.py",
+    "luggage_planning.joint_operation.connection": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/connection.py",
+    "luggage_planning.motion": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/motion/__init__.py",
+    "luggage_planning.motion.trajectory_timing": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/motion/trajectory_timing.py",
+    "luggage_planning.joint_operation.planner": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/planner.py",
+    "luggage_planning.joint_operation.target_geometry_prefilter": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py",
+    "luggage_planning.joint_operation.endpoints": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/endpoints.py",
+    "luggage_planning.routing": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/routing/__init__.py",
+    "luggage_planning.routing.grid_search": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/routing/grid_search.py",
+    "luggage_planning.routing.producer": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/routing/producer.py",
+    "luggage_description.suction_contact_model": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/suction_contact_model.py",
+    "luggage_perception.eval": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/eval/__init__.py",
+    "luggage_perception.eval.dynamic_suction_renderer": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_perception/local/lib/python3.10/dist-packages/luggage_perception/eval/dynamic_suction_renderer.py",
+    "luggage_planning.joint_operation.aperture_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/aperture_geometry.py",
+    "luggage_description._share": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/_share.py",
+    "luggage_description.container_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/container_geometry.py",
+    "luggage_description.scene_tf_config_utils": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/scene_tf_config_utils.py",
+    "luggage_planning.motion.static_workspace": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/motion/static_workspace.py",
+    "luggage_planning.joint_operation.scene_admission": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/scene_admission.py",
+    "luggage_description.stl_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/stl_geometry.py",
+    "luggage_planning.motion.planning_scene_client": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/motion/planning_scene_client.py",
+    "luggage_planning.joint_operation.candidate_geometry": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/candidate_geometry.py",
+    "luggage_planning.joint_operation.place_targets": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/place_targets.py",
+    "luggage_planning.joint_operation.pickup_departure": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/pickup_departure.py",
+    "luggage_description.scene_mesh_utils": "/tmp/elfin-phase-scene-copy-20261127/install-production/luggage_description/local/lib/python3.10/dist-packages/luggage_description/scene_mesh_utils.py"
+  },
+  "noninstalled_product_imports": {}
+}

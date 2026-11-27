@@ -1,7 +1,7 @@
 # Capacity geometry, efficiency and evidence closure
 
-Implementation and verification are in progress. This report does not claim a
-completed capacity experiment. Governing plan:44596440bf00bef58232c8f0c57556c11317a378.
+The frozen five-case experiment and its bounded engineering work are complete;
+the capacity objective is **not met**. Governing plan:44596440bf00bef58232c8f0c57556c11317a378.
 The user authorizes Codex to own engineering, review and test; this is disclosed
 same-owner review. Historical judgments and failed attempts remain unchanged.
 
@@ -17,10 +17,27 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
   64 boxes/12h per mixed case remain unchanged. Future sequence stays with
   the generator/evaluator. Product safety bounds and unknown semantics stay
   unchanged. A bounded stop never establishes physical maximum capacity.
-- Current generation passed the single-box→original3 ladder and is running the
-  mixed-sequence capacity cases. Native and
+- Current generation passed the single-box→original3 ladder and completed all
+  three mixed-sequence capacity cases once. Native and
   engineering gates passed;7,611 protected files are frozen. Fresh non-scored
   rehearsal passed once in32.58s with complete capture and zero residuals.
+
+| Case | Completed | Required | Product result / stop |
+|---|---:|---:|---|
+| coverage1 |1|1|FULL_CYCLE_PASS|
+| original3 |3|3|THREE_BOX_PASS|
+| seed0 |3|at least4|INCOMPLETE / search_incomplete at box4|
+| seed1 |1|at least1|INCOMPLETE / search_incomplete at box2|
+| seed2 |2|at least4|INCOMPLETE / search_incomplete at box3|
+
+All five cases have complete capture and official timing, missing=[], and zero
+residuals. Post-run identity verification passes7,611/7,611. The frozen reporter
+binds1,709 source files in `evaluation/campaign_report.json`; the supplemental
+`evaluation/closure.json` separates task completion from capacity acceptance.
+The capacity-prefix report's PASS means the bounded-stop reporting contract was
+satisfied; it does not mean the4/1/4 objective passed. Compared with G7's3/0/3,
+seed1 improves by one and seed2 decreases by one. No overall capacity gain,
+physical maximum or population reliability is established.
 
 ## Implementation and scope
 
@@ -30,7 +47,7 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
 | O2 geometric prefilter | Exact current payload/scene/ACM proof before native credit and Atlas; recheck cancellation and slice expiry after filtering. Unsupported geometry defers to the existing native boundary. |128 archived rows,127 distinct requests:107/107 terminal overlaps identified;19 positive rows contain18 distinct native positive controls, zero false rejection.75 scheduling/integration controls. No safety margin reduction or permanent reachability veto. |
 | O3 certified layout selection | Retain all bounded certified alternatives, preserve floor/support/depth priority, compare spatial value within grid-resolution bands, then compactness; log each score and deciding component. |9 archived decisions,84 certified candidates,18 incumbent vectors reproduced. Two alternative selections have smaller gaps but also area/path tradeoffs; this is not a live capacity gain. See `layout/REPLAY_REVIEW.md`. |
 | O4 identical native scene reuse | One full-CDR/model-identity native scene, independent query state, bounded ownership and serialized mutable native backend. |Five alternating old/new pairs completed:144,590 responses; preparation median reduced97.044644%, native response P95 ratio0.738974. New sampled RSS peak186,449,920B, retained scenes≤1. Full-corpus collision parity14,459/14,459, zero mismatch; whole-process corpus RSS peak196,124,672B. |
-| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |Single-box1/1 FULL_CYCLE_PASS and original3=3/3 THREE_BOX_PASS, complete capture and zero residuals. Mixed campaign running, no final capacity verdict. No scored retry. |
+| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |Single-box1/1 and original3=3/3 pass; mixed3/1/2 fails the4/1/4 target. All five cases have complete capture/timing and zero residuals. No scored retry. |
 | O6 evidence cleanup | Exact classified deletion and lossless cold compression, with retention/deletion ledgers and unchanged original manifests. |16,009 qualified files handled; attributable net allocated release25,493,704,704B (23.743GiB).191,218 protected files and1006 dependency proofs unchanged;40 stream restores pass; actual7075-message ROS bag restore passes. See `cleanup/REPORT.md`. |
 
 ## Engineering verification
@@ -115,7 +132,7 @@ The closed seed0 case completes3 boxes and stops at box4 Prepare with
 `SEARCH_INCOMPLETE`. The owner records `bounded_sequence_stop` / `search_incomplete`;
 capture is complete, missing=[], residuals_after=[]. This does not meet the
 seed0>=4 target and does not establish physical fullness. The frozen owner then
-starts seed1 once; seed0 terminal-cause analysis is separate from the live run.
+completed seed1 and seed2 once; terminal-cause analyses are separate from live runs.
 
 `evaluation/analysis_original3_final/` provides the completed-target comparison
 figure and companion JSON. New nominal pair gaps are96.076/455.698/203.158mm;
@@ -173,12 +190,11 @@ G7 case exceeded it. Full12h coverage remains unmeasured. Resource estimates
 from completed new cases will not be called bounds; capture/resource exhaustion
 must be reported separately from product search or packing capacity.
 
-## Outstanding acceptance
+## Terminal analysis and remaining objective
 
-Finish the authorized one-attempt-per-case mixed ladder. Each subsequent case
-requires predecessor product, capture and timing gates.
-O1 spatial qualification, physical maximum capacity and population reliability
-remain outside any claim made by partial offline evidence.
+The authorized one-attempt-per-case ladder is complete. O1 spatial qualification,
+the mixed-sequence count target, physical maximum capacity and population
+reliability remain unestablished. Historical failed runs are not reclassified.
 
 The completed seed1 first box has a different cost profile from the long
 post-certificate searches: Prepare581.536s, request-to-first-certificate538.835s,
@@ -195,7 +211,8 @@ one Prepare RPC takes1200.543s, followed by60.638s of recovery. The outer
 1263.965s stage is not a single1264s planning request. Search ends in the upper
 phase with7/32 slots,13/64 native and25/32 branches, no certificate; capture is
 complete and there are no residuals. Seed1 completes1 and meets its count target,
-without establishing reliability or physical fullness. Seed2 remains running.
+without establishing reliability or physical fullness. Seed2 completes2 and
+does not meet its count target.
 
 Unlike seed0, seed1's carry interval union is648.180s; phase construction takes
 264.282s. The last267.990s after native work is mostly scene construction and
@@ -208,3 +225,39 @@ Different actions retain different placement targets; they cannot be merged by
 contact signature. Both analyses preserve their input snapshots and independently
 reproduce their output bytes. No source or scored-run modification follows from
 these measurements alone.
+
+`evaluation/analysis_seed2_terminal/REPORT.md` separates the1195.564s Prepare RPC
+from its1199.463s outer stage. It consumes11/32 slots,13/64 native and25/32
+branches; all13 local calls return LOCAL_PATHS_VALID, but23 carry and2 align
+misses yield no certificate. After floor's25-branch allowance is consumed, upper
+work lasts999.974s with no further native attempt. Scene materialization takes
+898.173s and prefilter114.183s, separately timed. Four recovery actions dispatch
+no motion and use0.811s; this is not seed1's long recovery mechanism. The search
+deadline ends a finite attempt, not proof of unreachable poses or a full ULD.
+
+## Follow-up repair and priorities
+
+The shared hotspot in seed0/seed2 is materializing phase scenes before an exact
+rejection. Mainline36702f0b removes three redundant deep copies of unchanged
+obstacles: one call-local decoded scene resets its payload state and serializes
+each immutable phase snapshot. The native local checker already uses one scene
+per request and switches payload ownership; six-leg whole-chain certification
+and attachment/release barriers remain. No safety geometry or ACM is relaxed.
+
+The repair has a separate isolated revisiona8cffcd5 and verification in
+`evaluation/scene_copy_install/REPORT.md`:17 packages,305 installation checks,
+106 exact installed parent tests passed,74 product imports inside that install.
+Its build began after the scored owner stopped. It is **not live-certified** by
+the older6ca6abfb generation. One archived-input-derived comparison measures
+1.749608→0.240772s with decoded-field parity; this is not a performance
+distribution or proof that any failed carry will now succeed.
+
+Next policy work should preserve resumable floor/upper candidates and diversify
+native branches within the original total budget, with controlled scheduling
+tests and a legal carry witness before another frozen scored generation.
+The existing `evaluation/analysis_search_continuation_review/` review records why caching finite IK
+outcomes is not equivalent to reusing immutable scenes: identical successful
+inputs can produce different joints. Pickup-acquisition reuse is lower priority
+and needs producer availability/TTL/identity controls; target-specific decisions
+cannot be merged merely because their camera acquisition matches. The evidence
+does not authorize smaller safety envelopes or inferred free occupancy.

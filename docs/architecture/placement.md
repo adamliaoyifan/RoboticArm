@@ -343,6 +343,19 @@ finite IK/connection failures do not enter this geometry verdict. No verdict
 cache is maintained. Rejected requests retain their exact CDR and geometry
 witness with `native_submitted=false`, separate from actual native RPCs.
 
+The three operation phase snapshots express payload ownership, not three
+independent worlds or tasks. `scenes.build_operation_scenes` decodes one private
+baseline, preserves unrelated obstacles, switches the owned payload between
+world and attached state, and serializes each phase before the next mutation.
+Only immutable snapshots escape; neither another candidate nor the scene owner
+shares this mutable message. Unchanged meshes need no per-phase deep copy.
+Native local checking already uses one `PlanningScene`, switching payload state
+while searching pickup and placement branches. The operation planner connects
+those branches into six legs and requires whole-chain certification, with explicit
+attachment/release barriers. Sharing static geometry must preserve these phase
+states, exact scene/ACM identity and the independent query robot state; it does
+not justify an unchanged payload collision state or reuse of a finite IK failure.
+
 ## Reachability atlas on the live node
 
 `placement_planner_node` may annotate solver candidates from the reachability
