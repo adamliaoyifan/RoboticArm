@@ -187,3 +187,27 @@ result changed to address log formatting.
 - `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`
 - `docs/plans/2026-11-27_capacity-geometry-efficiency-cleanup.md`
 - `docs/status/evidence/capacity_geometry_efficiency/20261127/`
+
+## Afternoon progress review — 2026-11-27 23:54 +08:00
+
+Read-only source/history check requested by the user: afternoon placement work
+is f40d2e1e (16:47 exact bound target prefilter), d5cb4c26/5e34d3c3
+(17:09/17:12 temporal evidence and retained spatial bounds), and a100f093
+(17:21 certified selection/runtime integration). No today commit changes
+luggage_packing or attachment_geometry.yaml; current src has no uncommitted diff.
+The existing EP/edge/neighbour/EMS generation is not a new implementation in
+this batch. The changed selection compares only certified plans, retaining
+floor/support priority and a deepest-certified-plus-one-region window, then
+area preference bands and compactness. These bands are ranking tolerances,
+not collision margins. Existing10% growth/5-degree yaw/5mm away-contact bound,
+release/support/unknown policy remain unchanged. O1 adds temporal receipts,
+not a smaller released-object world model; spatial qualification is missing.
+
+Nine archived decisions/84 certified candidates reproduce18 incumbent vectors;
+two new choices trade geometry/path scores. Live original3 passes3/3, mixed3/1/2
+fails4/1/4, so tighter placement or overall capacity improvement is not established.
+The21:40 scene-copy optimization is a later performance repair, installed-tested
+but outside that scored generation. No new product tests or live runs were
+performed for this progress review. Sources: REPORT.md, layout/REPLAY_REVIEW.md,
+fresh_free/REVIEW.md and STATIC_GEOMETRY_PREREQUISITES_REVIEW.md under the
+capacity_geometry_efficiency/20261127 evidence root, plus exact commits above.
