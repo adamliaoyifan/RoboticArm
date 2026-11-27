@@ -239,3 +239,30 @@ count differences cannot assign causal benefit to one module. The later36702f0b
 Python deep-copy repair was not in that scored version. Sources: runtime.py:280,
 runtime_ports.py:369/416, post_place_explore.py:94, frozen contract profiles,
 evaluation/analysis_execution_timing/REPORT.md and root REPORT.md.
+
+## First-box side-space concern — 2026-11-28
+
+Read-only response to the user's first-box layout concern. Current frontier
+already proposes eroded hull X/Y bounds and EMS rectangle corner alignments
+(placement_frontier.py:_events/compact_placements). Therefore absence of an
+extreme-point generator is not established. Source-confirmed ranking limitation:
+side_gap's empty-obstacle fallback is the minimum distance to any hull wall, so
+back-wall proximity does not independently reward lateral-edge proximity. The
+fallback applies only when no measured boundary is found; first cargo does not
+necessarily mean no structural OCC boundary. remaining_space_quality retains
+only maximum opening-connected rectangle area plus connected area, losing the
+rectangle width/depth spectrum. Lateral narrow strips can remain connected and
+therefore need not appear as extra components. These are representation limits,
+not proof of why a specific live first-box candidate won or that a certified
+better corner existed.
+
+Suggested bounded follow-up: replay the first-box original snapshot/grasp bounds
+and separate generation, admission, offered/native/certified, and selector losses
+for lateral-edge/corner/centre candidates. Preserve full-arm/release/retreat gates
+and current margins. Compare residual width/depth and opening connectivity,
+without future box identities or invented minimum future dimensions. Prefer a
+side-aligned certified plan when its remaining-space measures are not worse;
+keep centre fallback when alternatives fail. Do not require raw physical corners
+outside the loaded operational range, assume all small strips are useless, or
+change global safety policy based on a footprint illustration. No product edit,
+new experiment, or causal capacity claim in this discussion.
