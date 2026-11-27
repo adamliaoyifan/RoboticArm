@@ -1,0 +1,18 @@
+{
+  "controls_passed": 8,
+  "checks": [
+    "capture/sample immutability",
+    "same-binding different camera cannot replace original",
+    "rolling camera conflict does not invalidate already-frozen camera",
+    "duplicate retain does not renew TTL",
+    "camera-only eviction preserves exact quality identity",
+    "same-binding camera cannot be restored after eviction",
+    "revoke removes old binding and recreation changes token",
+    "revoke_all removes retained entry"
+  ],
+  "camera_eviction_reason": "FROZEN_PICKUP_VIEW_RESOURCE_EVICTED",
+  "quality_bytes": 593497,
+  "camera_bytes": 1504,
+  "ros_imported": false,
+  "scope": "in-memory producer controls only; no ROS/native planning/simulation or seed replay"
+}
