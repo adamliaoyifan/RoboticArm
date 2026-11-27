@@ -322,6 +322,25 @@ Stacking wins once no feasible floor slot remains (floor tiled, remaining
 floor lost to overlap / hull / corridor, or clearance under a full-floor
 occupied map).
 
+## Bound carried-payload target prefilter
+
+Whole-operation and standalone carried-place endpoint transport check the
+actual local request before native IK: current conservative payload dimensions,
+box-to-tool transform, release/entry targets, full private scene and its ACM.
+The checker composes each world CollisionObject pose with its BOX primitive
+pose. A strict overlap is a rejection only for that exact binding; it never
+vetoes another grasp or placement. A proof-only inner box accounts for the
+native checker's accepted TCP position/orientation residuals, so exact-target
+touching or small overlaps within that tolerance cannot become false vetoes.
+Submitted dimensions, geometry and safety margins are unchanged.
+
+The prefilter interprets world-frame boxes only. Unknown frames, unsupported
+shapes, malformed geometry and ambiguous permissions defer to native checking;
+absence of a witness is not a collision-free certificate. Atlas labels and
+finite IK/connection failures do not enter this geometry verdict. No verdict
+cache is maintained. Rejected requests retain their exact CDR and geometry
+witness with `native_submitted=false`, separate from actual native RPCs.
+
 ## Reachability atlas on the live node
 
 `placement_planner_node` may annotate solver candidates from the reachability

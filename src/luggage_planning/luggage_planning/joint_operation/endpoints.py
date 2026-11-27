@@ -16,10 +16,10 @@ from luggage_planning.joint_operation.planner import (
     LocalEndpointEvidence, LocalJointBranch,
 )
 from luggage_planning.joint_operation.scenes import _reset_payload_contacts
+from luggage_planning.joint_operation.target_geometry_prefilter import (
+    LOCAL_PAYLOAD_ID, TargetGeometryResult, prefilter_place_targets,
+)
 from luggage_planning.placement_prior.contracts import Transform
-
-
-LOCAL_PAYLOAD_ID = 'prior-local-box'  # owned by grasp_local_check_node, not a live scene ID
 
 
 def _pose(transform):
@@ -146,6 +146,33 @@ class NativeOperationEndpointPort:
         self.client = node.create_client(self.service, '/placement_prior/check_local_paths')
         self.max_query_s, self.recorder, self.inflight = max_query_s, recorder, None
 
+    def prefilter(self, candidate, *, request_id, deadline, cancelled, place_only=False):
+        """Check a materialized candidate before charging native search credits.
+
+        This hook has no backend readiness dependency and submits no RPC. Its
+        result is diagnostic, never a certificate. Direct solve callers still
+        perform their own current-input check; there is no cross-call cache.
+        """
+        budget = min(self.max_query_s, deadline-time.monotonic())
+        if cancelled() or budget <= 0:
+            return TargetGeometryResult(reason='CANCELLED_OR_DEADLINE')
+        query = build_local_query(candidate, service=self.service, request_id=request_id,
+            budget_s=budget, place_only=place_only)
+        began = time.monotonic_ns()
+        result = prefilter_place_targets(query)
+        ended = time.monotonic_ns()
+        if self.recorder:
+            record = dict(request_id=query.request_id, snapshot_id=query.snapshot_id,
+                model_sha256=query.model_sha256, start_monotonic_ns=began,
+                end_monotonic_ns=ended, native_submitted=False, **result.record())
+            if result.rejected:
+                from rclpy.serialization import serialize_message
+                raw = serialize_message(query)
+                self.recorder('prefilter_request', raw)
+                record['request_sha256'] = hashlib.sha256(raw).hexdigest()
+            self.recorder('candidate_prefilter', json.dumps(record).encode())
+        return result
+
     def solve(self, candidate, *, request_id, deadline, cancelled, place_only=False):
         from rclpy.serialization import serialize_message
         def refused(reason):
@@ -164,12 +191,32 @@ class NativeOperationEndpointPort:
             return refused('CANCELLED_OR_DEADLINE')
         query = build_local_query(candidate, service=self.service, request_id=request_id,
             budget_s=budget, place_only=place_only)
+        prefilter_began = time.monotonic_ns()
+        geometry = prefilter_place_targets(query)
+        prefilter_ended = time.monotonic_ns()
+        if geometry.rejected:
+            if self.recorder:
+                raw = serialize_message(query)
+                self.recorder('prefilter_request', raw)
+                self.recorder('prefilter', json.dumps(dict(
+                    request_id=query.request_id, snapshot_id=query.snapshot_id,
+                    model_sha256=query.model_sha256,
+                    request_sha256=hashlib.sha256(raw).hexdigest(),
+                    start_monotonic_ns=prefilter_began, end_monotonic_ns=prefilter_ended,
+                    native_submitted=False, **geometry.record())).encode())
+            return refused(geometry.reason)
         if stopped():
             return refused('CANCELLED_OR_DEADLINE')
         query.budget_s = min(self.max_query_s, deadline-time.monotonic())
         raw_request = serialize_message(query)
         if self.recorder:
             self.recorder('request', raw_request)
+            self.recorder('prefilter', json.dumps(dict(
+                request_id=query.request_id, snapshot_id=query.snapshot_id,
+                model_sha256=query.model_sha256,
+                request_sha256=hashlib.sha256(raw_request).hexdigest(),
+                start_monotonic_ns=prefilter_began, end_monotonic_ns=prefilter_ended,
+                native_submitted=True, **geometry.record())).encode())
         began = time.monotonic_ns()
         reason, received = 'CALL_ERROR', False
         try:
