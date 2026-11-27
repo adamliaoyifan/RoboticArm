@@ -18,8 +18,9 @@ Implementation `f40d2e1ef8f45c4867f8a04054a564574bb6f663`, O2 of
 The107 terminal cases include release Atlas reachable86/marginal8/unreachable13;
 entry reachable88/unreachable14/unknown5. These labels are reported from the
 independent historical Atlas analysis and are not prefilter inputs or vetoes.
-The2 remaining native-negative seed1 requests have no established target
-collision; the prefilter leaves them to native search.
+The2 remaining native-negative seed1 local requests also produce target
+collision witnesses. They are recorded separately from the107 predeclared
+terminal controls; this does not reclassify seed1 connection timeouts.
 
 ## Behavior and scope
 

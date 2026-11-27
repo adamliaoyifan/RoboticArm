@@ -32,8 +32,8 @@
   "artifacts": [
     {
       "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/REPORT.md",
-      "bytes": 4152,
-      "sha256": "7fa5cbeca06fef0d2121d269d407f5d025350ccf906bea4626df4a740412fcde"
+      "bytes": 4241,
+      "sha256": "713c91e7db81b6123b4e8b43bd551a56f2b6674c22f362756d0cc7dc5c790215"
     },
     {
       "path": "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/archive_replay.json",
