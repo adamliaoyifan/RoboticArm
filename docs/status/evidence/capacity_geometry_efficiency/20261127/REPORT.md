@@ -111,12 +111,36 @@ are2.87/2.92GB, below the existing4GiB uncompressed cap, but neither estimate is
 a guaranteed long-run bound. The case gate independently checks resources and
 predecessor product/capture/timing evidence before each launch.
 
+`evaluation/analysis_original3_final/` provides the completed-target comparison
+figure and companion JSON. New nominal pair gaps are96.076/455.698/203.158mm;
+G7 gaps are250.692/137.283/356.795mm. Minimum and median decrease, maximum
+increases; this is not universal tightening or a capacity-gain claim.
+
+`evaluation/analysis_execution_timing/REPORT.md` partitions original3 execute
+wall times203.219/311.358/325.511s. Nine motion-owned dispatch-to-terminal
+intervals union to67.785/183.387/179.278s; the remaining135.434/127.972/146.233s
+are disjointly accounted to broader validation, leg, attachment/release and
+observation stages, closing within1microsecond. Native suffix RPCs are only
+4.422/5.079/7.480s of their parent workflows, so all pre-dispatch work cannot be
+called native checking. Motion intervals include transport/terminal handling,
+not exact nonzero joint-velocity endpoints. Recorded ROS/host clock brackets
+remain separate; missing terminal stamps are not reconstructed from plan time.
+
 ## Measurement boundaries
 
 Actual completed plan identities and Execute `world_from_settled_box` are the
 layout authority. Unexecuted admission attempts cannot add boxes or stacking.
 Nominal pose/gap/footprint measures and offline simulator references remain
 separate. All transforms use the active scene; dimensions remain sizes.
+
+The frozen reference-layout helper's exact-bottom classification is not
+qualified for simulator-reference poses combined with measured nominal sizes:
+the six old/new reference bottoms differ from the floor by0.411321–0.471859mm,
+which its1micrometre grouping calls ungrounded. Its reference floor-box count,
+first-stacked-box label and grounded-area ratio are retained as raw outputs but
+must not be interpreted as physical stacking or zero utilization. The comparison
+adds separately labelled reference XY gaps without changing the frozen helper,
+introducing a height tolerance, or treating those poses as online inputs.
 
 Wall and simulation time are separate. Native intervals are children of
 preparation, not extra time to add to it. Cache decode/build/lookup diagnostics
