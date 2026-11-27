@@ -1,0 +1,4009 @@
+[
+  {
+    "candidate_id": "compact-df7244349a7ec7017ca6:c001_051_f0_h0:heading-0:0:4e4d431a94ad1906",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "441eac3aed10ceddb612ce17b6de6e5c9c6ebce69ad932f1b311ac51bdc349bd",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.491627694,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 118,
+      "place_entry.collision_rejections": 118,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.054680686258519795,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05468164896418287,
+        "nominal_sat_margin_m": -0.015428166289786938,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5170760085618948,
+        0.20068784851432497,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5170760085618948,
+        0.20068784851432497,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "193a102f4c9c597f418499e15800ab578df320207deecdfb66a9fe0c3b58efb7",
+    "response_cdr_sha256": "50166d1f7418d805723aaf41585d604f0362a8cde8fdbe0155840963cb7957b7"
+  },
+  {
+    "candidate_id": "compact-90187c064861cb14eaf4:c001_051_f0_h0:heading-1:0:d9139d56e12cd44e",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "1ff157765f6263486a1e3288c1ae9c6a5a83a32f2e9e3fdfc38e97266bbbf659",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.49589568,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 7,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 124,
+      "place_entry.collision_rejections": 124,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05468068625851996,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05468164896418287,
+        "nominal_sat_margin_m": -0.015428166289786938,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.5170760085618948,
+        0.20068784851432492,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.5170760085618948,
+        0.20068784851432486,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "852a37e1375eccc1ef367ede1e596c9556d668666ae47da52ae085e5739fd0ce",
+    "response_cdr_sha256": "7181e1a9aa6f3ddc3a1f11452ba77ef4254dc99880fa9863c3cffe7222142b36"
+  },
+  {
+    "candidate_id": "compact-fa15d21a5b337c509ffe:c001_051_f0_h0:heading-0:0:fa582d908a02bb02",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "3c07ab9383d8a2191490194bbe8ea4cae6e0b9ad5a3bae420707099b9ab133e9",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.477040399,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 113,
+      "place_entry.collision_rejections": 113,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05581893784510672,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055819808938322446,
+        "nominal_sat_margin_m": -0.01370123559756331,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432497,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432497,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "b9bd4ffcce195e1342ad8dbe80798317b71e432f4a4676fd4c150c5ba091a54c",
+    "response_cdr_sha256": "04a8e004ec1c21e2f24b8553b8e301dafd9c0ffd08f9e8f0c48615bd4718e35a"
+  },
+  {
+    "candidate_id": "compact-89f759d79b0f1132ca9e:c001_051_f0_h0:heading-1:0:9961b0e90ecdc80e",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "5732b16f0347c86ffaaad36712a79261c8b930203a08da9a7e4c7667f20859b0",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.478798879,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 546,
+      "pick_contact.ik_attempts": 182,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 119,
+      "place_entry.collision_rejections": 119,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.055818937845106886,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055819808938322446,
+        "nominal_sat_margin_m": -0.0137012355975632,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432492,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432486,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "e322b0140575a512f8c4ae890bc55fbb1c04597031046d2829c6655d69ace4bb",
+    "response_cdr_sha256": "453d23e0762ab7fbf8bb75d9c3a930ca34f5257f6d76301266fd7320eab75bfd"
+  },
+  {
+    "candidate_id": "c006_052_f0_h1:c001_051_f0_h0:heading-0:0:f8bc0b74f60058ec",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "9baab78568fce85f21f3a46eea8d60135767f54ae3b4c9b031993a1ca5be9db4",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.495984781,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 122,
+      "place_entry.collision_rejections": 122,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.056457826708969594,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05645695561575398,
+        "nominal_sat_margin_m": 0.003130006659285811,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.09634923601951018,
+        0.34685118025590667,
+        0.8767090324977991
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.09634923601951018,
+        0.34685118025590667,
+        1.0267090324977992
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "request_cdr_sha256": "ee73435e7debe67cc4b4e687bffafe230690334b9acade7fed8466c28f35e51f",
+    "response_cdr_sha256": "a444759ccf426ecdbef59865d695a25bd9304c82fcde859e4fd0d1470340ec15"
+  },
+  {
+    "candidate_id": "c006_052_f0_h1:c001_051_f0_h0:heading-1:0:21356f99c2e76321",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "338b5044260f3061867aa1928bdd6c5699fa506bc2bc9a0a09dc0c4f71cf656a",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.476265388,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 6,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 116,
+      "place_entry.collision_rejections": 116,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05645782670896976,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.056456955615754145,
+        "nominal_sat_margin_m": 0.003130006659285811,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.09634923601951018,
+        0.34685118025590667,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.09634923601951018,
+        0.34685118025590667,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "a09ffe595372d9082888a1ee9e2128bedaf2a95a650fe0833e193d5554f32cea",
+    "response_cdr_sha256": "0506fc73af712c0605f26924c938b13a5df4cfb36b2c9bcab3d0d62da571a640"
+  },
+  {
+    "candidate_id": "frontier-2651d73a4189ca1b1841:c001_051_f0_h0:heading-0:0:96aef4486d61efe6",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "ec35816a50d62d9e3095e78334d91018b2dc77c1cd815d1a6ea9c9be20d4740f",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.529118051,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 720,
+      "pick_contact.ik_attempts": 240,
+      "pick_departure.checks": 640,
+      "pick_departure.ik_attempts": 212,
+      "pick_entry.checks": 11,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 4,
+      "place_entry.checks": 119,
+      "place_entry.collision_rejections": 119,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05584205988878577,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05584118879557015,
+        "nominal_sat_margin_m": 0.0030203037214400763,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.3480410033271664,
+        0.8767090324977991
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.3480410033271664,
+        1.0267090324977992
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "request_cdr_sha256": "f2ae98057541e99349485995806eeb060aad76b07e107faa00ca30c689a4dceb",
+    "response_cdr_sha256": "f8894968e694aa3f1e1f15bc1e1a4be79d370b9ccd4a3d6ef7a29780622af27f"
+  },
+  {
+    "candidate_id": "frontier-85f74573184418615183:c001_051_f0_h0:heading-1:0:3b4ca51a95b7e149",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "01cadeafe199396c72710802048b9afa6d93b7365b05258b6a9ee4bc8366981f",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.503204264,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 98,
+      "place_entry.collision_rejections": 98,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05457126348968966,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.0545703923964741,
+        "nominal_sat_margin_m": 0.0017504000619267823,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.3493121514856752,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.34931215148567524,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "d82123961e3e52eb287fd3e01585cf8490b611fe5295a81d1eb3c2d4aa1f4f61",
+    "response_cdr_sha256": "c3084d69fddbf9df55ca983470d43f419d3848391c72513c988ce5bde7f1dab9"
+  },
+  {
+    "candidate_id": "frontier-a697d13fd10167c12f8c:c001_051_f0_h0:heading-0:0:3299cead487bc87a",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "90a2e998f2af50a19abda996b4499377df5ef21927263700852b5039c3056342",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.498411832,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 96,
+      "place_entry.collision_rejections": 96,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05457126348968966,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05457039239647404,
+        "nominal_sat_margin_m": 0.0017504000619269489,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.34931215148567507,
+        0.8767090324977991
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.34931215148567507,
+        1.0267090324977992
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "request_cdr_sha256": "8a60c4f6234767b0858468aa019137c88614ab360638aa788affde01a344da6e",
+    "response_cdr_sha256": "6d767202b53b7891cf818c4e61b2f61407e39ce7489b44816fc130da79e73931"
+  },
+  {
+    "candidate_id": "frontier-f85a9afe8f1100dc5f92:c001_051_f0_h0:heading-1:0:61702af560b1f7f9",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "fa85d0abc757c54455df4ac28cf8fa2f9268a8088d3b6b07ec256dcf1bdfde1f",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.477754118,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 6,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 139,
+      "place_entry.collision_rejections": 139,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05584205988878599,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05584118879557037,
+        "nominal_sat_margin_m": 0.003020303721440132,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.34804100332716637,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07196014743553114,
+        0.34804100332716637,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "bd7fff5c75007cbed9c2e7643139b678a48cce3c7d344f0fd1056c461246af1d",
+    "response_cdr_sha256": "f349b09a14e331ce05f30b4648f838d98f93224098f3556147ddb60ccf6924d2"
+  },
+  {
+    "candidate_id": "frontier-d86f04b52f24211430a7:c001_051_f0_h0:heading-0:0:ebb73569d4b45f40",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "6581f4fbea12d8833d3ecd9933be788d633fe9a4ab4b7e5cb9d7b186cbbe7412",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.489432969,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 117,
+      "place_entry.collision_rejections": 117,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05454859009938645,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.054547719006170836,
+        "nominal_sat_margin_m": 0.0017077603155679633,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.34931215148567507,
+        0.8767090324977991
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.34931215148567507,
+        1.0267090324977992
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "request_cdr_sha256": "7bd7b66ff0db970759eb78a3a144f5d152f6d65579772ddcdad285ba21cbcdad",
+    "response_cdr_sha256": "3456b5de08f99dfb2f3f6378c9ae23248b354723ad9b020073cd9f442bd49464"
+  },
+  {
+    "candidate_id": "frontier-3c4193659e5b9d4896dd:c001_051_f0_h0:heading-1:0:cda86629ee97fc22",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "376163e17c152c4f3ae90af75cccfa6ce9b15b4b06c90db4de1a391a7857e111",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.489743499,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 101,
+      "place_entry.collision_rejections": 101,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05454859009938645,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05454771900617089,
+        "nominal_sat_margin_m": 0.0017077603155677967,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.3493121514856752,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.34931215148567524,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "a519170a031b090ede11e6fd1a7fce71d25b2fad69ea13172c3c357830902831",
+    "response_cdr_sha256": "9b4ba5f566c3fd064f24419c10576933576838beb1fd36da5c42c564b6670e77"
+  },
+  {
+    "candidate_id": "frontier-fa78c6c7d4d96e9f06aa:c001_051_f0_h0:heading-0:0:4814511bd54ef0d1",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "2bf2bd1f7a3fe6bc42cd50ecdc37d87247dd2464ccde8929e494c20145779059",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.484080414,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 426,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 117,
+      "place_entry.collision_rejections": 117,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05581938649848256,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055818515405266944,
+        "nominal_sat_margin_m": 0.002977663975081035,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.3480410033271664,
+        0.8767090324977991
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.3480410033271664,
+        1.0267090324977992
+      ],
+      "yaw": 0.02352609143860424
+    },
+    "request_cdr_sha256": "0be4439afb209c615b9df62ec0196c2c503f51d4fa203bf358d47b9f93a5b482",
+    "response_cdr_sha256": "9a77150b503e29511098389cffd11d1c69689dea47256bbcb6d88ba315b00f6a"
+  },
+  {
+    "candidate_id": "frontier-5da5235bee642c97ecfe:c001_051_f0_h0:heading-1:0:cedda4515c904d76",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "2b01d1c51595773fe1c49874e9bbd43b304d7f74217204b6e2a2031717bdc755",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.510347431,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 131,
+      "place_entry.collision_rejections": 131,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05581938649848278,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055818515405267166,
+        "nominal_sat_margin_m": 0.0029776639750810907,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.34804100332716637,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.07292399143810502,
+        0.34804100332716637,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "3e5d715af3f1ec764bf26db6a8d5507349634f25cb6437be5b950f71aef0c7e6",
+    "response_cdr_sha256": "a1f88bfb5a9efbef16027181f9e0a0f0426eaf5bb7a91f48aa97f46743a34a41"
+  },
+  {
+    "candidate_id": "frontier-167f562c7721a0cd651b:c001_051_f0_h0:heading-0:0:febe4c26d0c02366",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "4dd1231d38b1d97c13cf454bec1e565abb40c111b27f09140265aa06c6695150",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.483738334,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 7,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 120,
+      "place_entry.collision_rejections": 120,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.054570814836313764,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05457168592952938,
+        "nominal_sat_margin_m": -0.014928499510717508,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20195899667283373,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20195899667283362,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "3d4762c6d0f167d6f6c33fcb150a361f1c1d01bbd01a155e714e62d9d0c67035",
+    "response_cdr_sha256": "7a045cb2031efed3cceb7c0d3f9268a6e1904b5a73392e416a75af44ce249f7c"
+  },
+  {
+    "candidate_id": "frontier-b695ba15c7490bf74607:c001_051_f0_h0:heading-1:0:8c89666eb6fc1e5c",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "b4d787b8c77ee65e93d7e32f6063ca7c0f94bfd42c138e10aa3588417bdf50d1",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.489161785,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 12,
+      "pick_entry.collision_rejections": 6,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 98,
+      "place_entry.collision_rejections": 98,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05584161123540998,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05584248232862554,
+        "nominal_sat_margin_m": -0.013658595851204436,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20068784851432497,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20068784851432492,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "1d12d5dc1d4e6b3a2e34127aad0ef60dcb8c503d1428b15bf98bbf44a589a92d",
+    "response_cdr_sha256": "1c3103c6d0a752a6269cdad6e5cbe2d5fe36880863d1a476be96f66812fd9740"
+  },
+  {
+    "candidate_id": "frontier-2f01d0c8114da93e4e02:c001_051_f0_h0:heading-0:0:157c8a2e90cdfdb4",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "98144de1f0f32cb3362eb8f57e28172304f8690e839ab8799ca47b3023b7539b",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.530837659,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 720,
+      "pick_contact.ik_attempts": 240,
+      "pick_departure.checks": 640,
+      "pick_departure.ik_attempts": 212,
+      "pick_entry.checks": 14,
+      "pick_entry.collision_rejections": 6,
+      "pick_entry.ik_attempts": 4,
+      "place_entry.checks": 146,
+      "place_entry.collision_rejections": 146,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.055841611235409816,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05584248232862554,
+        "nominal_sat_margin_m": -0.013658595851204436,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20068784851432503,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20068784851432503,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "01fcbe85d31a929fbf90a6c3e388d04429e2213d406169ec812f81660ccf2c4e",
+    "response_cdr_sha256": "b2f697d1f372f2d2b5578f34b5e7dc2279aa03bba81d5213ef35c268e740acee"
+  },
+  {
+    "candidate_id": "frontier-277d8297acc0945a8128:c001_051_f0_h1:heading-0:0:6cf240e5f22dcc8e",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "46f17015b96573d61ff9b2fedff422fbd4e20efac67e8222a7ab66cc90dadfaf",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757282,
+      0.3665197953766765
+    ],
+    "geometry_digest": "1f95f6460a8ccc462fcb2e9d84d607632de1d34136ab0a6791323c154aae5aba",
+    "elapsed_s": 0.509015512,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 8,
+      "pick_entry.collision_rejections": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 99,
+      "place_entry.collision_rejections": 99,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05573734128120944,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055814084130042796,
+        "nominal_sat_margin_m": 0.0011178053150379674,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.10034988766430408,
+        0.3345334423274719,
+        0.8767235844909111
+      ],
+      "yaw": 0.023528128171730854
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.10034988766430386,
+        0.33453344232747195,
+        1.026723584490911
+      ],
+      "yaw": 0.023528128171730854
+    },
+    "request_cdr_sha256": "406a6f7cae8b84897820c11d1a3d66faf79311627445d86f0b7e8665d200ba65",
+    "response_cdr_sha256": "01aeb6eef57c1c67a0249ef9a4bb282afe13d321d77872863767583a0e85d2c6"
+  },
+  {
+    "candidate_id": "frontier-5b4ed2b37a932d3ee3c1:c001_051_f0_h1:heading-1:0:6eae20a3cc0abb9d",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "e06d6612624ea982ec6d1867fe7e328a1d9b923101e210fbe25ee7007067d29d",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757283,
+      0.3665197953766765
+    ],
+    "geometry_digest": "e43f162b3d3febc9fed22b4805450c842b5749831929b2bf91942a458faac75d",
+    "elapsed_s": 0.518076502,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 120,
+      "place_entry.collision_rejections": 120,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05573734128120955,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05581408413004302,
+        "nominal_sat_margin_m": 0.0011178053150378564,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.10034988766430386,
+        0.334533442327472,
+        0.8767235844909111
+      ],
+      "yaw": 3.1651207817615234
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.10034988766430386,
+        0.33453344232747206,
+        1.026723584490911
+      ],
+      "yaw": 3.1651207817615234
+    },
+    "request_cdr_sha256": "498b0aecce84d976b0da0718d44494c878fb121681a8d3f0fa506a1e0269685b",
+    "response_cdr_sha256": "ede511713c831da545658d9780b9a4bdaed8cd1c2bca9befcdd8a553f7093c33"
+  },
+  {
+    "candidate_id": "frontier-56eac94e340331b9de94:c001_051_f0_h1:heading-0:0:443bb2573dd64f12",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "f9306f43c2dd699c65bb451b0539261dd6125b36438928a68cdbe88240cb5e4b",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757282,
+      0.3665197953766765
+    ],
+    "geometry_digest": "1f95f6460a8ccc462fcb2e9d84d607632de1d34136ab0a6791323c154aae5aba",
+    "elapsed_s": 0.489539292,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 121,
+      "place_entry.collision_rejections": 121,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05578394094216427,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05586068379099757,
+        "nominal_sat_margin_m": 0.001164404868602309,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.0992965347703274,
+        0.3345334423274719,
+        0.8767235844909111
+      ],
+      "yaw": 0.023528128171730854
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.0992965347703274,
+        0.3345334423274719,
+        1.026723584490911
+      ],
+      "yaw": 0.023528128171730854
+    },
+    "request_cdr_sha256": "9b38364b15763eb92e4a5aa5e0c01f76efa5627085a4e8b78030aaf3f3b803ed",
+    "response_cdr_sha256": "170f2adc86a917a92908054dd31a82b5274a6c60fccdab9da5a89e741bd2b70e"
+  },
+  {
+    "candidate_id": "frontier-03368c81183f5142e9c3:c001_051_f0_h1:heading-1:0:6f4043a9036e99e8",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "8d52962bb63890c7c59a90be0dd3afc9ccbf69f65f6cafce426637216b4f21ff",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757283,
+      0.3665197953766765
+    ],
+    "geometry_digest": "e43f162b3d3febc9fed22b4805450c842b5749831929b2bf91942a458faac75d",
+    "elapsed_s": 0.49418704,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 100,
+      "place_entry.collision_rejections": 100,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05578394094216438,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05586068379099779,
+        "nominal_sat_margin_m": 0.001164404868602198,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.09929653477032718,
+        0.334533442327472,
+        0.8767235844909111
+      ],
+      "yaw": 3.1651207817615234
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.0992965347703274,
+        0.334533442327472,
+        1.026723584490911
+      ],
+      "yaw": 3.1651207817615234
+    },
+    "request_cdr_sha256": "19ca9509a9961ff71937e123cd11a7ea5c8abbb8873e918eef44f90c790e3e1f",
+    "response_cdr_sha256": "442e487cf9888d02ee206c9fb7038a428fdbeee51fea2c5da369011797fb0e4e"
+  },
+  {
+    "candidate_id": "frontier-fb9e9c11eba0fb2a8c3e:c001_051_f0_h0:heading-1:0:9d300c723ef3ac83",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "1f2d91f9c8b77da588476ee416d0b6b3ff1f2fef3ae5c932111c323a2e4d8142",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.494873744,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 10,
+      "pick_entry.collision_rejections": 4,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 105,
+      "place_entry.collision_rejections": 105,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05457081483631382,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05457168592952938,
+        "nominal_sat_margin_m": -0.014928499510717508,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20195899667283368,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4770760085618946,
+        0.20195899667283362,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "9458280c2c9446b599486488f2b88a5a402dc0aab57b3c700931156b1060d465",
+    "response_cdr_sha256": "634bacda08dc671cda2ba71f6902e14685e98504c8f380a5a6ea7c2175948399"
+  },
+  {
+    "candidate_id": "frontier-6a27b72b13f43c5cd903:c001_051_f0_h0:heading-0:0:4dafe6b1eb6c41d1",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "9415aa85e1dfdef1bb799193d208a2af01e721b6818f0a3710f4de1acf2d86b6",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.499420931,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 7,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 116,
+      "place_entry.collision_rejections": 116,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.054548141446010556,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05454901253922617,
+        "nominal_sat_margin_m": -0.014971139257076493,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.2019589966728338,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20195899667283368,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "b8002a4cef29a4d5ca0cd95a56241f89521754b855b278e662c8e5920812790f",
+    "response_cdr_sha256": "4b1937fd09782dc4f7d6323a6fcce090fe536593373e0b37d04876aff8001525"
+  },
+  {
+    "candidate_id": "frontier-04f83fe2ddea372bd425:c001_051_f0_h0:heading-1:0:4af18138d4634e3d",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "427c7e59fc049fd2938be6fbddec2dd2d57d002c72011163c48f10901632cfca",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.508516937,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 15,
+      "pick_entry.collision_rejections": 9,
+      "pick_entry.ik_attempts": 3,
+      "place_entry.checks": 130,
+      "place_entry.collision_rejections": 130,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.055818937845106775,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055819808938322335,
+        "nominal_sat_margin_m": -0.01370123559756331,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432503,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432497,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "a46fe76a01455761684b08e78e8dbceef06f0e6fd55fe34c83ea95f025166e79",
+    "response_cdr_sha256": "9176c5a2cc11f846339d7c12c9793b049a3d80c39365d853d12bed590d09380b"
+  },
+  {
+    "candidate_id": "frontier-fea041fcf9bea50e3884:c001_051_f0_h0:heading-0:0:925e5fe9fa7a0dff",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "abb650d18b4beaa00a841125d73351f98fe22fc512498e53dca283e24349e7d5",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "e6894034231b76f6283a4beeab125a5fd26c0926d9f5b3a2495c3cb9ba05f08a",
+    "elapsed_s": 0.492837297,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 123,
+      "place_entry.collision_rejections": 123,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05581893784510661,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055819808938322335,
+        "nominal_sat_margin_m": -0.013701235597563421,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432508,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20068784851432508,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "387cbd5691e6aa0f03d87a5f6f9052e7721370175da2cbcaf66fd162e0b679ca",
+    "response_cdr_sha256": "fc576606894b36249ceb7aca9da6df8930c28749945fb5e60d05ccab3a568c09"
+  },
+  {
+    "candidate_id": "frontier-3ca397c4a75e1572eb23:c001_051_f0_h1:heading-0:0:bf68b146467c766a",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "794579249efbf85512d7da605e7320e24d79d8e7299a9c9062439f3a37ef452d",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757282,
+      0.3665197953766765
+    ],
+    "geometry_digest": "1f95f6460a8ccc462fcb2e9d84d607632de1d34136ab0a6791323c154aae5aba",
+    "elapsed_s": 0.517629244,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 6,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 130,
+      "place_entry.collision_rejections": 130,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05585617509782437,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05581333334586369,
+        "nominal_sat_margin_m": -0.01539299202199007,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5296501123356959,
+        0.2142505774790716,
+        0.8767235844909111
+      ],
+      "yaw": 3.165120781761524
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5296501123356958,
+        0.2142505774790716,
+        1.026723584490911
+      ],
+      "yaw": 3.165120781761524
+    },
+    "request_cdr_sha256": "14e101dac0402159e93b0a570712fe5d3d6413f8cfc50e6e052cea5ab2263335",
+    "response_cdr_sha256": "c834168128bafdebef5845a22bd76768250da3f263709737a62da2b15b28172f"
+  },
+  {
+    "candidate_id": "frontier-556161e9c65529994adf:c001_051_f0_h0:heading-1:0:51b77ae59b6b5843",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "0e1e3f1bca3e3528d144b00309773603cc628520e87f967d7f1d9bc81a314676",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.488001713,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 729,
+      "pick_contact.ik_attempts": 243,
+      "pick_departure.checks": 430,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 4,
+      "place_entry.checks": 122,
+      "place_entry.collision_rejections": 122,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05454814144601061,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05454901253922617,
+        "nominal_sat_margin_m": -0.014971139257076493,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20195899667283373,
+        0.8767090324977991
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.4780398525644691,
+        0.20195899667283368,
+        1.0267090324977992
+      ],
+      "yaw": 0.023526091438604232
+    },
+    "request_cdr_sha256": "d7735720cb78a038aec154b083795746cdc2551984ff9b094c8930e99360e717",
+    "response_cdr_sha256": "108962c69a7b030c57d8cf722926b7f6bd12da80dc35e33a458fc248b7720568"
+  },
+  {
+    "candidate_id": "frontier-374301c0eb154c43136c:c001_051_f0_h1:heading-1:0:5a0e0be311f31942",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "de44f0062105ac1eda3636c0d723481abbab8507bfc94dfada601d5f55aa5b2a",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.766202631927059,
+      0.5431451517757283,
+      0.3665197953766765
+    ],
+    "geometry_digest": "e43f162b3d3febc9fed22b4805450c842b5749831929b2bf91942a458faac75d",
+    "elapsed_s": 0.498325581,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_entry.checks": 105,
+      "place_entry.collision_rejections": 105,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.05585617509782459,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.05581333334586386,
+        "nominal_sat_margin_m": -0.01539299202198996,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.5296501123356958,
+        0.2142505774790715,
+        0.8767235844909111
+      ],
+      "yaw": 0.02352812817173054
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.5296501123356958,
+        0.21425057747907145,
+        1.026723584490911
+      ],
+      "yaw": 0.02352812817173054
+    },
+    "request_cdr_sha256": "c4eb51c836b0812360688dde8ee6cd586cc172e7434c0227a47f5a765988b802",
+    "response_cdr_sha256": "97399a49508392defd49ca0cf5308ae9c6626d57b0b8dea27e287df252a33a03"
+  },
+  {
+    "candidate_id": "frontier-178e590492577118a2ef:c001_051_f0_h0:heading-1:0:082a672db19496ff",
+    "layer": "floor",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "7884faf1d688ac8bfdf220cd83443849749b6e7fdec1a81eab471c03a0053064",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7684439073027378,
+      0.5407998206438287,
+      0.36595672178419336
+    ],
+    "geometry_digest": "bf2af264896723df9c4d8de87dff23a4d15649086531187e25ba74c8d1428aca",
+    "elapsed_s": 0.517565944,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 723,
+      "pick_contact.ik_attempts": 241,
+      "pick_departure.checks": 430,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 4,
+      "place_entry.checks": 122,
+      "place_entry.collision_rejections": 122,
+      "place_entry.ik_attempts": 8,
+      "place_entry.ik_failed": 8
+    },
+    "entry_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "primitive": 0,
+        "sat_margin_m": 0.055371581466082564,
+        "object_world": [
+          [
+            -0.044246538230077403,
+            -0.9990206174174111,
+            0.00022322542233709777,
+            -1.2233836310503081
+          ],
+          [
+            0.9990206015296296,
+            -0.04424659919814822,
+            -0.0002760050284624079,
+            0.8209198352926528
+          ],
+          [
+            0.0002856116797378118,
+            0.00021079452865635745,
+            0.9999999369958156,
+            0.6684240381951467
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "dimensions": [
+          0.5456015526784815,
+          0.7475955471662075,
+          0.34250385306882103
+        ]
+      }
+    ],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.055370710372867005,
+        "nominal_sat_margin_m": 0.00213551850214877,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.09196014743553116,
+        0.34804100332716637,
+        0.8767090324977991
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.09196014743553116,
+        0.3480410033271664,
+        1.0267090324977992
+      ],
+      "yaw": 3.1651187450283973
+    },
+    "request_cdr_sha256": "7a128c1118c94b55156294940eab62042326ae41d21c61ea22b70036d3c235be",
+    "response_cdr_sha256": "f96fccf76933d551fd4f497df19cbf47376ce7d79e853437a1344f9cd629afd9"
+  },
+  {
+    "candidate_id": "c017_027_f0_h1:c017_027_f0_h1:heading-0:0:c17170bedd9612f7",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "741877786c2a3b4f9316165e97171e97028391d7f0e79e3513e7a41b4d54d97b",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862403,
+      0.36595160718611336
+    ],
+    "geometry_digest": "2611257cd268c9d4e12b8cc2613305fa7473ce01c11d20d8da9955483e9a07f5",
+    "elapsed_s": 0.653045495,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 5,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 901,
+      "place_contact.collision_rejections": 238,
+      "place_contact.ik_attempts": 229,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 20,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014495506226728516,
+        "nominal_sat_margin_m": -0.020178655547861524,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.2863347100782323,
+        -0.20825700104364975,
+        1.1567072127996028
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.2863347100782321,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "request_cdr_sha256": "14c7e820e9e22770f682ffd37200dd49d7ac8fa3707a66b6e63fafddbaa9299c",
+    "response_cdr_sha256": "f4740693e133d1f8f50782e769550aff45d850a929a5be36c965ff0be37a153d"
+  },
+  {
+    "candidate_id": "c017_027_f0_h1:c017_027_f0_h1:heading-1:0:0c00461d59e13d79",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "18c9b4264a3fff74dcdc53314bef5c74fea44452f1f3feeebef77ef52a2abf29",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862402,
+      0.36595160718611336
+    ],
+    "geometry_digest": "94bccd13b4e7d68550fda9c7a3693927f1f13bc1a5dcfc197cf08e35032b9fb8",
+    "elapsed_s": 0.667472736,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 6,
+      "pick_entry.ik_attempts": 3,
+      "place_contact.checks": 931,
+      "place_contact.collision_rejections": 271,
+      "place_contact.ik_attempts": 228,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 23,
+      "place_entry.collision_rejections": 7,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014495506226728516,
+        "nominal_sat_margin_m": -0.020178655547861524,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "marginal",
+      "branches": 3,
+      "target_xyz": [
+        -0.2863347100782323,
+        -0.20825700104364975,
+        1.1567072127996025
+      ],
+      "yaw": 0.02352836628646768
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.2863347100782321,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 0.023528366286467685
+    },
+    "request_cdr_sha256": "851385111b87ac3dbb9c38b0564e926ea12514b5b07abab345d4d2f7dfd05c8c",
+    "response_cdr_sha256": "cb95d72e1383dc056193e4280c657f0a8812483f93c112a03d7f229f0dc281d4"
+  },
+  {
+    "candidate_id": "c017_027_f0_h0:c017_027_f0_h0:heading-0:0:dc574266549efaf8",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "77da91d42289af16b241b9395010b5e92b198fd30060aef83d23c34118a7bae0",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "69752eba5751e90f77cee19424e0515e873e14bb0cbf92b6e5adb422a1617962",
+    "elapsed_s": 0.628260852,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 935,
+      "place_contact.collision_rejections": 275,
+      "place_contact.ik_attempts": 228,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 20,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014495364468848415,
+        "nominal_sat_margin_m": -0.020178655547861524,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.27367978806425164,
+        -0.20685118330122554,
+        1.1567057549359392
+      ],
+      "yaw": 3.165118740822855
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.27367978806425164,
+        -0.20685118330122554,
+        1.306705754935939
+      ],
+      "yaw": 3.165118740822855
+    },
+    "request_cdr_sha256": "f8a284ad67c11848fd1fbd38702d8e5d716e9055121d44626a469479dd30ebaa",
+    "response_cdr_sha256": "5df60744366c28c32f58b73ec72dcf5eee5b0a5211918ea02d76505e390216dd"
+  },
+  {
+    "candidate_id": "c017_027_f0_h0:c017_027_f0_h0:heading-1:0:6b99a3633f2e7797",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "c1a645ebe4e11ecbc5ab38eb096b21eae92e8c4ff49486dc415eb41b8978bda2",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "358d23db5ce7bdb8b64020d2b5cf47297f3a911f880aba2c27bd0495f5d03467",
+    "elapsed_s": 0.670953588,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 3,
+      "place_contact.checks": 900,
+      "place_contact.collision_rejections": 237,
+      "place_contact.ik_attempts": 229,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 21,
+      "place_entry.collision_rejections": 5,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014495364468848415,
+        "nominal_sat_margin_m": -0.020178655547861524,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "marginal",
+      "branches": 3,
+      "target_xyz": [
+        -0.27367978806425164,
+        -0.20685118330122554,
+        1.1567057549359392
+      ],
+      "yaw": 0.023526087233061918
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.27367978806425164,
+        -0.20685118330122554,
+        1.306705754935939
+      ],
+      "yaw": 0.023526087233061918
+    },
+    "request_cdr_sha256": "17f548b7e433a08d0b749de17bfd04364654eeaafdbb84fe1f4a1aa1851b071c",
+    "response_cdr_sha256": "64d2bd22641bd887eacc143ac7b146f031011871cfc5c30ade18432c37d0d1cc"
+  },
+  {
+    "candidate_id": "c009_027_f0_h1:c017_027_f0_h1:heading-0:0:d8993ca278f6b6c6",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "9aad0c55ef81b12c4daede8e636780b7c55d3b04dcd6d47a7d0688b41401d442",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862403,
+      0.36595160718611336
+    ],
+    "geometry_digest": "2611257cd268c9d4e12b8cc2613305fa7473ce01c11d20d8da9955483e9a07f5",
+    "elapsed_s": 0.642252206,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 908,
+      "place_contact.collision_rejections": 239,
+      "place_contact.ik_attempts": 231,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 26,
+      "place_entry.collision_rejections": 10,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014493532448414781,
+        "nominal_sat_margin_m": -0.020182049491877463,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4463347100782322,
+        -0.20825700104364975,
+        1.1567072127996028
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4463347100782322,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "request_cdr_sha256": "f1fe64ce3f6ee807ee86a58c464b78d6d8bb1d06ad68f05621ef6b5643aa6ecc",
+    "response_cdr_sha256": "4976e877d197ffd538005d60cf015c89b4b76669e5c777fdd6bbb27938459a88"
+  },
+  {
+    "candidate_id": "c009_027_f0_h1:c017_027_f0_h1:heading-1:0:696eb78940469f70",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "001bb2e48114777db4d2e7a8c6bdf733916de5a4c53ef0086a200253b43798f3",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862402,
+      0.36595160718611336
+    ],
+    "geometry_digest": "94bccd13b4e7d68550fda9c7a3693927f1f13bc1a5dcfc197cf08e35032b9fb8",
+    "elapsed_s": 0.663098068,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 7,
+      "pick_entry.collision_rejections": 1,
+      "pick_entry.ik_attempts": 3,
+      "place_contact.checks": 923,
+      "place_contact.collision_rejections": 260,
+      "place_contact.ik_attempts": 229,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 24,
+      "place_entry.collision_rejections": 8,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014493532448414781,
+        "nominal_sat_margin_m": -0.020182049491877463,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4463347100782322,
+        -0.20825700104364975,
+        1.1567072127996025
+      ],
+      "yaw": 0.02352836628646768
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.4463347100782322,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 0.023528366286467685
+    },
+    "request_cdr_sha256": "823a75c318dfaa5ac8739daab0cef7bc427d4a51c59145953b6462915583c8e1",
+    "response_cdr_sha256": "f44ebae66f6dd632c712a9ad446031cafb80edc1475169c5d33f3f7f52e7620a"
+  },
+  {
+    "candidate_id": "c009_027_f0_h1:c017_027_f0_h0:heading-0:0:81a8acb347a2a85b",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "d01b61e8547f8f718943396de0e1f5438efa6e3363556cce1cb13bbf5e6551a8",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "69752eba5751e90f77cee19424e0515e873e14bb0cbf92b6e5adb422a1617962",
+    "elapsed_s": 0.637194681,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 853,
+      "place_contact.collision_rejections": 205,
+      "place_contact.ik_attempts": 224,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 19,
+      "place_entry.collision_rejections": 3,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014527850107372009,
+        "nominal_sat_margin_m": -0.020182049491877463,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.03632021193574797,
+        -0.26314881669877443,
+        1.1567057549359392
+      ],
+      "yaw": 0.02352608723306193
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.03632021193574797,
+        -0.26314881669877443,
+        1.306705754935939
+      ],
+      "yaw": 0.02352608723306193
+    },
+    "request_cdr_sha256": "cbcd7324b40f516c923d6f3f69e4ebd1f59430e3271ca7d9ab9ead4a4048d7a1",
+    "response_cdr_sha256": "9b29ba2298f8274b7e3d92c7543addd50c9f890b8b0041082b8846ae922bd9d3"
+  },
+  {
+    "candidate_id": "c009_027_f0_h1:c017_027_f0_h0:heading-1:0:0f95e562c1b238f4",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "ddc54acb469e40d75afaffdbbf6bfac732c6d508a725078c133dc5977327982f",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "358d23db5ce7bdb8b64020d2b5cf47297f3a911f880aba2c27bd0495f5d03467",
+    "elapsed_s": 0.653538532,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 726,
+      "pick_contact.ik_attempts": 242,
+      "pick_departure.checks": 430,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 10,
+      "pick_entry.collision_rejections": 2,
+      "pick_entry.ik_attempts": 4,
+      "place_contact.checks": 892,
+      "place_contact.collision_rejections": 244,
+      "place_contact.ik_attempts": 224,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 18,
+      "place_entry.collision_rejections": 2,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014527850107372009,
+        "nominal_sat_margin_m": -0.020182049491877463,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.03632021193574797,
+        -0.26314881669877443,
+        1.1567057549359392
+      ],
+      "yaw": 3.1651187408228547
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.03632021193574797,
+        -0.26314881669877443,
+        1.306705754935939
+      ],
+      "yaw": 3.1651187408228547
+    },
+    "request_cdr_sha256": "54cc590664eaa253aa82b752534ce8db8404d038396cea0359e90118e1b63a91",
+    "response_cdr_sha256": "c06eb39023fcf7509b9f9625a81f96678e04fa23c90712e4234f5f9d6f8df62a"
+  },
+  {
+    "candidate_id": "c004_027_f0_h1:c017_027_f0_h1:heading-0:0:fbaf02e2eb3a155f",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "9c11259947fd23ffddbb58fc0b2f9a15034739d72c125d1c93d23adc79b7d7e9",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862403,
+      0.36595160718611336
+    ],
+    "geometry_digest": "2611257cd268c9d4e12b8cc2613305fa7473ce01c11d20d8da9955483e9a07f5",
+    "elapsed_s": 0.61739694,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 366,
+      "pick_contact.ik_attempts": 122,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 1291,
+      "place_contact.collision_rejections": 625,
+      "place_contact.ik_attempts": 230,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 22,
+      "place_entry.collision_rejections": 6,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014480405708268862,
+        "nominal_sat_margin_m": -0.02020437183134599,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.546334710078232,
+        -0.20825700104364975,
+        1.1567072127996028
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.546334710078232,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "request_cdr_sha256": "e96b74db9cbedf7d693aba04cadbd8b37e8ca05cff1a9cdebda830c8fb6cadc7",
+    "response_cdr_sha256": "c887e83ce3d9038d377196022d26ff725375879a6cc3080caaafb2da92bad147"
+  },
+  {
+    "candidate_id": "c004_027_f0_h1:c017_027_f0_h1:heading-1:0:0233b80404f98b45",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "a92d9f3eb9ee89cd6ec91f6ab042c187484290d8c669f731d1d4397b7848c91e",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862402,
+      0.36595160718611336
+    ],
+    "geometry_digest": "94bccd13b4e7d68550fda9c7a3693927f1f13bc1a5dcfc197cf08e35032b9fb8",
+    "elapsed_s": 0.662073493,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 1219,
+      "place_contact.collision_rejections": 553,
+      "place_contact.ik_attempts": 230,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 20,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014480405708268806,
+        "nominal_sat_margin_m": -0.02020437183134599,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5463347100782319,
+        -0.20825700104364975,
+        1.1567072127996025
+      ],
+      "yaw": 0.02352836628646768
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.546334710078232,
+        -0.20825700104364975,
+        1.3067072127996027
+      ],
+      "yaw": 0.023528366286467685
+    },
+    "request_cdr_sha256": "2ca86094eef342f30152506cee2bd3f8d0570a32303c8308e637ad25e8992a76",
+    "response_cdr_sha256": "90e984820570640ecdea6b4a87263b8ec43c8a59d1c4b47e41adc7c0badbfedd"
+  },
+  {
+    "candidate_id": "c004_027_f0_h1:c017_027_f0_h0:heading-0:0:9a2df5e7f0fc3350",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "c82f2402807e200f1acf56ee2960bc638049a7817b1bfbe6287896f13c7e97a5",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "69752eba5751e90f77cee19424e0515e873e14bb0cbf92b6e5adb422a1617962",
+    "elapsed_s": 0.537616837,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 795,
+      "place_contact.collision_rejections": 141,
+      "place_contact.ik_attempts": 224,
+      "place_contact.ik_failed": 5,
+      "place_contact.joint_jump": 3,
+      "place_entry.checks": 23,
+      "place_entry.collision_rejections": 7,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014516696956694608,
+        "nominal_sat_margin_m": -0.02020437183134599,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 2,
+      "target_xyz": [
+        -0.13632021193574784,
+        -0.26314881669877443,
+        1.1567057549359392
+      ],
+      "yaw": 0.02352608723306193
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.13632021193574784,
+        -0.26314881669877443,
+        1.306705754935939
+      ],
+      "yaw": 0.02352608723306193
+    },
+    "request_cdr_sha256": "78ec5b9fd72224bbaafc7b1ea7b0c14c003b46fcfa7ef1bd7747aa22008860ab",
+    "response_cdr_sha256": "78ac9c5eb05265b98ddef52eee6f31ac1289316be6da1db6f2566d8a78c55494"
+  },
+  {
+    "candidate_id": "c004_027_f0_h1:c017_027_f0_h0:heading-1:0:7037c8984164d816",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "1d3faafcd9c1a943ebd2337886ec4bcf5be42c97d6166a7bcadef0142d6be27e",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "358d23db5ce7bdb8b64020d2b5cf47297f3a911f880aba2c27bd0495f5d03467",
+    "elapsed_s": 0.467391681,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "pick_entry",
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 543,
+      "pick_contact.ik_attempts": 181,
+      "pick_departure.checks": 429,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 9,
+      "pick_entry.collision_rejections": 3,
+      "pick_entry.ik_attempts": 3,
+      "place_contact.checks": 787,
+      "place_contact.collision_rejections": 131,
+      "place_contact.ik_attempts": 224,
+      "place_contact.ik_failed": 4,
+      "place_contact.joint_jump": 4,
+      "place_entry.checks": 20,
+      "place_entry.collision_rejections": 4,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014516696956694608,
+        "nominal_sat_margin_m": -0.02020437183134599,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.13632021193574784,
+        -0.26314881669877443,
+        1.1567057549359392
+      ],
+      "yaw": 3.1651187408228547
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.13632021193574784,
+        -0.26314881669877443,
+        1.306705754935939
+      ],
+      "yaw": 3.1651187408228547
+    },
+    "request_cdr_sha256": "2da9e9fbb6d7f1ece6c5b300696905bd6101462962a946c0ef5a84f25b581e64",
+    "response_cdr_sha256": "722ef389f49666f3561cb6091dbccc24a39e3ee3307d4a287b86651504130d68"
+  },
+  {
+    "candidate_id": "compact-eefff9f2f442a354c0a9:c017_027_f0_h1:heading-0:0:d7aab35bf90fbcc4",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "540e27c45962f1a69daeb29ddc172f74c720451b2a670ab1ac68644e0146f67b",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862403,
+      0.36595160718611336
+    ],
+    "geometry_digest": "2611257cd268c9d4e12b8cc2613305fa7473ce01c11d20d8da9955483e9a07f5",
+    "elapsed_s": 0.615373107,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 363,
+      "pick_contact.ik_attempts": 121,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 885,
+      "place_contact.collision_rejections": 222,
+      "place_contact.ik_attempts": 229,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 19,
+      "place_entry.collision_rejections": 3,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014482818877965542,
+        "nominal_sat_margin_m": -0.020191670826492147,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5447054227808042,
+        -0.330524736578072,
+        1.1567072127996028
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5447054227808042,
+        -0.330524736578072,
+        1.3067072127996027
+      ],
+      "yaw": 3.1651210198762607
+    },
+    "request_cdr_sha256": "4d58e81e1de6f6ec4c90689f8fa9cb15f834e2b58e6a9713ed4090df45f43250",
+    "response_cdr_sha256": "15791c0b9a2c2fc4826f7485d1445472a1a09e88421df75a9a871ba81b2669ff"
+  },
+  {
+    "candidate_id": "compact-eb5861e1935384273f1a:c017_027_f0_h1:heading-1:0:a45384aa6ccad52e",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "b22fbb102fe87685c22c332942463e8589806a18a0a06c33af7c59ed5dae10cb",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639427140352342,
+      0.5425694708862402,
+      0.36595160718611336
+    ],
+    "geometry_digest": "94bccd13b4e7d68550fda9c7a3693927f1f13bc1a5dcfc197cf08e35032b9fb8",
+    "elapsed_s": 0.643032039,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 428,
+      "pick_departure.ik_attempts": 142,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 877,
+      "place_contact.collision_rejections": 208,
+      "place_contact.ik_attempts": 231,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 24,
+      "place_entry.collision_rejections": 8,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014482818877965487,
+        "nominal_sat_margin_m": -0.020191670826492147,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5447054227808041,
+        -0.330524736578072,
+        1.1567072127996025
+      ],
+      "yaw": 0.02352836628646768
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5447054227808042,
+        -0.330524736578072,
+        1.3067072127996027
+      ],
+      "yaw": 0.023528366286467685
+    },
+    "request_cdr_sha256": "eb1d97439fe111de4dc5fbe3d7a07bd7b8b662643e66ccd24411f15ba3d22e4c",
+    "response_cdr_sha256": "2df2d16a770b01908c71daccfd793ecbae46710d01bfc777230c04ca8f3b82b0"
+  },
+  {
+    "candidate_id": "compact-a1b1802a58d2e7b5e189:c017_027_f0_h0:heading-0:0:ab7019ec1f2ef7ef",
+    "layer": "upper",
+    "reason": "NO_PLACE_LOCAL_BRANCH",
+    "complete": true,
+    "budget_s": 2.0,
+    "snapshot_id": "2966109e6d3e5cbea0f502ee5a946c399a1a26a45814c9ee52e1554bf2b9a959",
+    "model_sha256": "396253f29eaefc0016e459ead8a08cb876b50940716d97142f5c2ac0ccb30ab7",
+    "box_wdh": [
+      0.7639432253279023,
+      0.5403771013068863,
+      0.3659697111135267
+    ],
+    "geometry_digest": "69752eba5751e90f77cee19424e0515e873e14bb0cbf92b6e5adb422a1617962",
+    "elapsed_s": 0.602086813,
+    "pick_branches": 2,
+    "place_branches": 0,
+    "collision_phases": [
+      "place_contact",
+      "place_entry"
+    ],
+    "phase_counts": {
+      "pick_contact.checks": 360,
+      "pick_contact.ik_attempts": 120,
+      "pick_departure.checks": 425,
+      "pick_departure.ik_attempts": 141,
+      "pick_entry.checks": 4,
+      "pick_entry.ik_attempts": 2,
+      "place_contact.checks": 948,
+      "place_contact.collision_rejections": 291,
+      "place_contact.ik_attempts": 227,
+      "place_contact.ik_failed": 8,
+      "place_entry.checks": 21,
+      "place_entry.collision_rejections": 5,
+      "place_entry.ik_attempts": 8
+    },
+    "entry_intersections": [],
+    "contact_intersections": [
+      {
+        "object_id": "joint-operation-placed:38b3c2b5e68189316e63620c53152db7103770df6151f85f24c1d7fecd30203a",
+        "envelope_sat_margin_m": 0.014492306168499447,
+        "nominal_sat_margin_m": -0.020191666533431796,
+        "payload_collision_allowed": false
+      }
+    ],
+    "release_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5320301546158304,
+        -0.32803577286327,
+        1.1567057549359392
+      ],
+      "yaw": 3.165118740822855
+    },
+    "entry_atlas": {
+      "reason": "reachable",
+      "branches": 3,
+      "target_xyz": [
+        -0.5320301546158304,
+        -0.32803577286327,
+        1.306705754935939
+      ],
+      "yaw": 3.165118740822855
+    },
+    "request_cdr_sha256": "8f791b67d08127ba8ced3594e265c31335d67769d0c2f51e8f6cb5a395eda513",
+    "response_cdr_sha256": "15f7820957be45767197376c4344c330109c03be0d81def66c7a76d18f1419ca"
+  }
+]

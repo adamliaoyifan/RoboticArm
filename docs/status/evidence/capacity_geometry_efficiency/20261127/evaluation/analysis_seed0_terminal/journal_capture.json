@@ -1,0 +1,10 @@
+{
+  "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/runtime/prepare/boundaries.jsonl",
+  "source_sha256": "576251ee28167c48f9626bf5aa8204b04650de189f7012fabcfec379ee59478e",
+  "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/prepare_boundaries_terminal.jsonl",
+  "snapshot_sha256": "a0c2c277a50a3b554c8a7a0e1c8c947979d06ed0c2b300d85523fb4c3d2c4f67",
+  "window": [
+    6397121.801655953,
+    6398318.238533776
+  ]
+}

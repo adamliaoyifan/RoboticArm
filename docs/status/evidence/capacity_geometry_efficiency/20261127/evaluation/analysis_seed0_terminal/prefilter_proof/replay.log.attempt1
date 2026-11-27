@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/prefilter_proof/replay_terminal.py", line 252, in <module>
+    main()
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/prefilter_proof/replay_terminal.py", line 117, in main
+    'frame_id': obj.header.frame_id, 'operation': int(obj.operation),
+ValueError: invalid literal for int() with base 10: b'\x00'

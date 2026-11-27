@@ -1,0 +1,49 @@
+{
+  "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0",
+  "request": {
+    "file": "0641_prepare_request.cdr",
+    "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Request",
+    "bytes": 1468,
+    "sha256": "f95c9fb2ea86c31fad9421d8954967aa421b5e19214103f21533759fef0e8e9c",
+    "wall_monotonic": 6397121.801655953
+  },
+  "response": {
+    "file": "0642_prepare_response.cdr",
+    "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Response",
+    "bytes": 7190408,
+    "sha256": "48aaacb4f732987bf0094ad4f791c452c6fee855aa82f7b75430dbbdc756b2cd",
+    "wall_monotonic": 6398318.238533776
+  },
+  "sources": [
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/driver/manifest.json",
+      "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/driver_manifest.json",
+      "sha256": "265b8ed44ea487db2ef3b05e6afbf902f7e2a2896cb4c524dac4337894aba85f",
+      "bytes": 203511
+    },
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/manifest.json",
+      "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/manifest.json",
+      "sha256": "cb3b2d5f15a9a9ed423bd2903c19b839b64867703c6198cdc8f274fe202591c6",
+      "bytes": 322968
+    },
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/runtime/launch.json",
+      "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/runtime_launch.json",
+      "sha256": "3e09ed90e3ed8d3c2efae7b13e00fb58110c7857769ea04a75b9c0867e57442e",
+      "bytes": 10723
+    },
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/driver/0641_prepare_request.cdr",
+      "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/0641_prepare_request.cdr",
+      "sha256": "f95c9fb2ea86c31fad9421d8954967aa421b5e19214103f21533759fef0e8e9c",
+      "bytes": 1468
+    },
+    {
+      "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed0/driver/0642_prepare_response.cdr",
+      "snapshot": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/0642_prepare_response.cdr",
+      "sha256": "48aaacb4f732987bf0094ad4f791c452c6fee855aa82f7b75430dbbdc756b2cd",
+      "bytes": 7190408
+    }
+  ]
+}

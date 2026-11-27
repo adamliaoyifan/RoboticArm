@@ -1,0 +1,91 @@
+{
+  "search_phase_records": [
+    [
+      "search_phase",
+      "floor",
+      6397126.126805197,
+      6398078.420377726
+    ],
+    [
+      "search_phase",
+      "upper",
+      6397317.692031129,
+      6398316.805018518
+    ]
+  ],
+  "upper_started_since_request_s": 195.89037517644465,
+  "upper_to_response_s": 1000.5465026469901,
+  "phase_branch_cap_records": [
+    [
+      "c007_037_f1_h1:c001_051_f0_h1:heading-0:0:df15fa7a29d0f490",
+      "PHASE_BRANCH_CAP"
+    ],
+    [
+      "c007_037_f1_h1:c001_051_f0_h1:heading-0:0:df15fa7a29d0f490",
+      "PHASE_BRANCH_CAP"
+    ]
+  ],
+  "floor_status_records": [
+    [
+      "floor_search_status",
+      "INCOMPLETE",
+      6398078.420377726
+    ]
+  ],
+  "region_opportunity_outcomes": {
+    "floor": {
+      "ADMITTED_OPPORTUNITY": 13
+    },
+    "upper": {
+      "ADMITTED_OPPORTUNITY": 367
+    },
+    "floor_continuation": {}
+  },
+  "used_pick_branches": {
+    "generic-0": 25
+  },
+  "all_native_last_end_since_request_s": 195.89012483973056,
+  "carry_allocation_s": [
+    190.65832129493356,
+    466.7961616925895
+  ],
+  "carry_elapsed_s": [
+    5.51425588876009,
+    5.602881965227425
+  ],
+  "outside_ik": {
+    "calls": 150,
+    "all_complete": true,
+    "budgets_s": [
+      0.2
+    ],
+    "checked_states_range": [
+      60,
+      180
+    ],
+    "failed": 150
+  },
+  "aperture_unique_inputs": {
+    "plane": {
+      "calls": 1800,
+      "unique_scene_targets": 360,
+      "unique_scenes": 13
+    },
+    "outside": {
+      "calls": 150,
+      "unique_scene_targets": 26,
+      "unique_scenes": 13
+    },
+    "inside": {
+      "calls": 150,
+      "unique_scene_targets": 26,
+      "unique_scenes": 13
+    }
+  },
+  "connections_by_purpose": {
+    "atlas_pair": 26,
+    "align": 13
+  },
+  "explanation": "Floor phase caps its branch credits at 32-ceil(32/5)=25 when upper work exists. Upper starts early on cap, retains the overall planning deadline, and does not exhaust its streams before that deadline. candidates() only resumes floor_continuation when floor is incomplete AND not stopped after upper returns. The time guard is false at upper return; this is neither a permanent phase flag nor expiry of the initial 80% floor-time boundary.",
+  "scope": "Observed scheduler and fixed finite IK workload only. Faster scene copying does not by itself guarantee more floor opportunities or a carry witness."
+}

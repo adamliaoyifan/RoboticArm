@@ -1,0 +1,16 @@
+[
+  {
+    "phase": "place_release",
+    "category": "own_placed_box",
+    "witnesses": 365,
+    "requests": 365,
+    "object_ids": {
+      "joint-operation-placed:fe9bc8daf03df7ef286d331581897d032d090e13b5dc0334fb78d017e6b89522": 365
+    },
+    "sat_margin_m": {
+      "min": 0.013567627848821873,
+      "median": 0.013635923410482365,
+      "max": 0.013808097915824213
+    }
+  }
+]

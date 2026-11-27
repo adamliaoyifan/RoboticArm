@@ -1,0 +1,68 @@
+{
+  "request_host_s": 1196.4368778234348,
+  "first_local_request_since_prepare_s": 8.212169262580574,
+  "materialization_decision_costs": {
+    "geometry_prefilter_rejected": {
+      "count": 365,
+      "scene_union_s": 872.7731736619025,
+      "prefilter_union_s": 118.28295773081481
+    },
+    "native_candidate": {
+      "count": 13,
+      "scene_union_s": 29.33602090831846,
+      "prefilter_union_s": 3.533730486407876
+    },
+    "time_deferred": {
+      "count": 2,
+      "scene_union_s": 4.819338784553111,
+      "prefilter_union_s": 1.700129359960556e-05
+    }
+  },
+  "selected_stage_overlap_s": {
+    "candidate_scenes__candidate_prefilter": 0.0,
+    "candidate_scenes__carry_connection": 0.0,
+    "candidate_prefilter__carry_connection": 0.0
+  },
+  "selected_stage_combined_union_s": 1167.4917587637901,
+  "all_non_whole_stage_union_s": 1194.1724142720923,
+  "all_native_boundary_union_s": 106.60779734142125,
+  "aperture_phase_summary": {
+    "plane": {
+      "calls": 1800,
+      "results": {
+        "NO_VALID_IK": 1650,
+        "EXACT_TARGET_CHECKED": 150
+      },
+      "failed_last_contacts": {
+        "elfin_link2 / pickup_box": 220,
+        "pickup_box / robot_pedestal": 1077,
+        "elfin_link2 / joint-operation-placed:fe9bc8daf03df7ef286d331581897d032d090e13b5dc0334fb78d017e6b89522": 47,
+        "elfin_link1 / pickup_box": 230,
+        "pickup_box / placement-prior-occ-voxel-651": 19,
+        "elfin_link3 / placement-prior-occ-voxel-1163": 5,
+        "elfin_link3 / placement-prior-occ-voxel-1100": 6,
+        "mid360_mount_frame / placement-prior-occ-voxel-1100": 8,
+        "airport_container_real / elfin_link3": 2,
+        "pickup_box / placement-prior-occ-voxel-650": 36
+      }
+    },
+    "outside": {
+      "calls": 150,
+      "results": {
+        "NO_VALID_IK": 150
+      },
+      "failed_last_contacts": {
+        "elfin_link1 / pickup_box": 59,
+        "elfin_link2 / pickup_box": 81,
+        "airport_container_real / elfin_link3": 10
+      }
+    },
+    "inside": {
+      "calls": 150,
+      "results": {
+        "EXACT_TARGET_CHECKED": 150
+      },
+      "failed_last_contacts": {}
+    }
+  }
+}

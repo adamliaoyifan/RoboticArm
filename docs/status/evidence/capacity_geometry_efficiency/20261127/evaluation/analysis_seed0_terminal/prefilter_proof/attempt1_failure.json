@@ -1,0 +1,7 @@
+{
+  "status": "instrumentation_error",
+  "error": "CollisionObject.operation is byte-valued; int(bytes) raised ValueError while recording first collision witness",
+  "product_changed": false,
+  "partial_requests_preserved": "requests.jsonl.attempt1",
+  "traceback": "replay.log.attempt1"
+}
