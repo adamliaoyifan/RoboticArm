@@ -1,0 +1,18 @@
+{
+  "scheduler_pid": 2089459,
+  "native_pid": 2106703,
+  "pair": 2,
+  "mode": "old",
+  "scheduler_stop_observed_at": "2026-11-27T17:21:10.095981+08:00",
+  "scheduler_already_stopped": true,
+  "scheduler_stop_monotonic_s": 6383748.242554207,
+  "scope": "Only scheduler stopped; current native process runs uninterrupted. Native row timers exclude the build pause.",
+  "status": "native_complete_build_slot_ready",
+  "native_exit_observed_at": "2026-11-27T17:27:56.512927+08:00",
+  "native_exit_observed_monotonic_s": 6384154.659499953,
+  "poll_interval_s": 1.0,
+  "rows": 14459,
+  "raw_response_sha256": "0ad474964e293fbef981f0ff657d443798e8d672f7acfc152feca076580ea312",
+  "native_elapsed_sum_s": 676.6025080210017,
+  "parent_elapsed_wall_s_includes_pause": true
+}

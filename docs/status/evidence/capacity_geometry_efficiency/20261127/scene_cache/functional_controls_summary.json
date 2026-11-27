@@ -1,0 +1,28 @@
+{
+  "schema": "snapshot-scene-cache-controls-v1",
+  "capture_complete": true,
+  "pass_gate": true,
+  "fixed_collision_comparisons": 530,
+  "fixed_collision_mismatches": 0,
+  "concurrent_queries": 8,
+  "controls": {
+    "positive-cold": true,
+    "positive-warm": true,
+    "different-seed-target-same-scene": true,
+    "warm-limits-negative": false,
+    "warm-model-negative": false,
+    "warm-scene-sha-negative": false,
+    "collision-negative-cold": false,
+    "collision-negative-warm": false,
+    "evicted-scene-positive": true,
+    "eight-concurrent-independent-queries": true
+  },
+  "native_controls_sha256": "0a22017dec1dd3f3b436eb8c592a547a17ffabcb1481b9227a916d2a805d43bc",
+  "service_controls_sha256": "5cb2d607fbc0b42de9c60aba3b8e5cf0838635a9779363e8f06d19fd42f02a96",
+  "source_identity_sha256": "89bb52294d6797efad59950d75b047f20a478f56be6d73fb7e085fe78b0ccf4a",
+  "model_parameters_sha256": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+  "scope": "Synthetic full-scene cache controls plus real S20/KDL service controls; corpus parity is a separate required gate.",
+  "binary_sha256": "13bb4f9d91919524844e23618a8831fc95a09a11db248f37a00019068688dc7c",
+  "native_fixture_binary_sha256": "c1ecdbf192054eeae4ff42008b1ccc61e3fbcf4c74bb0a81649d7b96629534d9",
+  "product_source_identity_sha256": "a1ae59af61b909d96a3e908731954829cfecb6ffa0a353c5d6de9ed242cce736"
+}

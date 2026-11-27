@@ -1,0 +1,12 @@
+{
+  "schema": "snapshot-ik-product-source-v1",
+  "implementation_revision": "4dc7b23101b96751338c0080ab6f733c7748a76d",
+  "files": {
+    "src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+    "src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+    "src/luggage_planning/include/luggage_planning/pickup_departure.hpp": "5744dda033b3764944f2025a7b53851b4f561e69e6e17c0abe98fec27038ab86",
+    "src/luggage_planning/src/grasp_local_check_node.cpp": "5246ee9dbee2bc939726f5e8bec1610f23b80878768755e1ad5341033ca32440"
+  },
+  "cmake_product_prefix_sha256": "9f609b5200733c06250fefc3f068d665748b198f967ebd498a5eba117673c8c9",
+  "cmake_prefix_rule": "bytes before first if(BUILD_TESTING); supplement adds test targets only"
+}

@@ -1,0 +1,351 @@
+{
+  "schema": "snapshot-ik-final-identity-v1",
+  "checked_at": "2026-11-27T18:49:01.242867+08:00",
+  "inspected_worktree_revision": "549b83e2ed85fdc69293a396676a0432024ca887",
+  "scope": "Identity and completion checks; the separate engineering audit recomputes every raw-row gate.",
+  "checks": [
+    {
+      "label": "benchmark:complete",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "benchmark:gate",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "collision:complete",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "collision:gate",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "controls:complete",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "controls:gate",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "runtime:src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp",
+      "actual": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "expected": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "passed": true
+    },
+    {
+      "label": "runtime:src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp",
+      "actual": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "expected": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "passed": true
+    },
+    {
+      "label": "runtime:src/luggage_planning/include/luggage_planning/pickup_departure.hpp",
+      "actual": "5744dda033b3764944f2025a7b53851b4f561e69e6e17c0abe98fec27038ab86",
+      "expected": "5744dda033b3764944f2025a7b53851b4f561e69e6e17c0abe98fec27038ab86",
+      "passed": true
+    },
+    {
+      "label": "runtime:src/luggage_planning/src/grasp_local_check_node.cpp",
+      "actual": "5246ee9dbee2bc939726f5e8bec1610f23b80878768755e1ad5341033ca32440",
+      "expected": "5246ee9dbee2bc939726f5e8bec1610f23b80878768755e1ad5341033ca32440",
+      "passed": true
+    },
+    {
+      "label": "cmake_product_prefix",
+      "actual": "9f609b5200733c06250fefc3f068d665748b198f967ebd498a5eba117673c8c9",
+      "expected": "9f609b5200733c06250fefc3f068d665748b198f967ebd498a5eba117673c8c9",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp",
+      "actual": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "expected": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "passed": true
+    },
+    {
+      "label": "current_replay_source:src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp",
+      "actual": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "expected": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp",
+      "actual": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "expected": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "passed": true
+    },
+    {
+      "label": "current_replay_source:src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp",
+      "actual": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "expected": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/test/snapshot_tool_ik_replay.cpp",
+      "actual": "e09f80540010cda907d439d5a0b884a30dda32cf8ff4a275b3383771dd5bb892",
+      "expected": "e09f80540010cda907d439d5a0b884a30dda32cf8ff4a275b3383771dd5bb892",
+      "passed": true
+    },
+    {
+      "label": "current_replay_source:src/luggage_planning/test/snapshot_tool_ik_replay.cpp",
+      "actual": "e09f80540010cda907d439d5a0b884a30dda32cf8ff4a275b3383771dd5bb892",
+      "expected": "e09f80540010cda907d439d5a0b884a30dda32cf8ff4a275b3383771dd5bb892",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/test/test_snapshot_scene_cache.cpp",
+      "actual": "21c423bb050f6cd99bdc457a49ed1731339cfc050ef33e79a249077105c1bca3",
+      "expected": "21c423bb050f6cd99bdc457a49ed1731339cfc050ef33e79a249077105c1bca3",
+      "passed": true
+    },
+    {
+      "label": "current_replay_source:src/luggage_planning/test/test_snapshot_scene_cache.cpp",
+      "actual": "21c423bb050f6cd99bdc457a49ed1731339cfc050ef33e79a249077105c1bca3",
+      "expected": "21c423bb050f6cd99bdc457a49ed1731339cfc050ef33e79a249077105c1bca3",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/CMakeLists.txt",
+      "actual": "04df80b5f75f52ef458d7c5c2052066be91129697d9e8a0b0d867fc2f28440d6",
+      "expected": "04df80b5f75f52ef458d7c5c2052066be91129697d9e8a0b0d867fc2f28440d6",
+      "passed": true
+    },
+    {
+      "label": "compiled_revision:src/luggage_planning/README.md",
+      "actual": "74fe2f2a7d98db0afd9791bb01bf3a648b8f4ba8b2e6cd299e08485bac805246",
+      "expected": "74fe2f2a7d98db0afd9791bb01bf3a648b8f4ba8b2e6cd299e08485bac805246",
+      "passed": true
+    },
+    {
+      "label": "corpus_source:src/luggage_planning/test/snapshot_scene_cache_corpus.cpp",
+      "actual": "123eec740da927822f92f2c89be4f045e1cfd4e740d0be5a62e359b9162ec4d6",
+      "expected": "123eec740da927822f92f2c89be4f045e1cfd4e740d0be5a62e359b9162ec4d6",
+      "passed": true
+    },
+    {
+      "label": "corpus_source:src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp",
+      "actual": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "expected": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+      "passed": true
+    },
+    {
+      "label": "corpus_source:src/luggage_planning/CMakeLists.txt",
+      "actual": "941779e0803df02d1f44abb8433bb8e802a197ae968b7d7b6b26be22629d8449",
+      "expected": "941779e0803df02d1f44abb8433bb8e802a197ae968b7d7b6b26be22629d8449",
+      "passed": true
+    },
+    {
+      "label": "frozen_binary:old",
+      "actual": "ee50b6cbc34993ea42e9c40a9f151eb35b8c13bd6b135a2e45b0d7987359f931",
+      "expected": "ee50b6cbc34993ea42e9c40a9f151eb35b8c13bd6b135a2e45b0d7987359f931",
+      "passed": true
+    },
+    {
+      "label": "frozen_binary:new",
+      "actual": "13bb4f9d91919524844e23618a8831fc95a09a11db248f37a00019068688dc7c",
+      "expected": "13bb4f9d91919524844e23618a8831fc95a09a11db248f37a00019068688dc7c",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair1_old.jsonl",
+      "actual": "57bdf34de9e1641dea1381d23a2fb34b2d544d7d4faf34753622b14fae764e3b",
+      "expected": "57bdf34de9e1641dea1381d23a2fb34b2d544d7d4faf34753622b14fae764e3b",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair1_new.jsonl",
+      "actual": "43327849c7029f3171c550ec4576ce88fe910985608a0ebe68cd8a81d966b104",
+      "expected": "43327849c7029f3171c550ec4576ce88fe910985608a0ebe68cd8a81d966b104",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair2_new.jsonl",
+      "actual": "4a2cd0dc0e1d7ede0fb4ef3230efe0452a5a6424a4acca982e080b5141903020",
+      "expected": "4a2cd0dc0e1d7ede0fb4ef3230efe0452a5a6424a4acca982e080b5141903020",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair2_old.jsonl",
+      "actual": "0ad474964e293fbef981f0ff657d443798e8d672f7acfc152feca076580ea312",
+      "expected": "0ad474964e293fbef981f0ff657d443798e8d672f7acfc152feca076580ea312",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair3_old.jsonl",
+      "actual": "4beb6c90a6647e1aef215db7cef01a1b134cb39ce2dbdb3692871f638dc5e8c0",
+      "expected": "4beb6c90a6647e1aef215db7cef01a1b134cb39ce2dbdb3692871f638dc5e8c0",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair3_new.jsonl",
+      "actual": "d5db4328fa2860178beb2c346cfbcea749cf5a71f7329fc11b8441ceb6edaa36",
+      "expected": "d5db4328fa2860178beb2c346cfbcea749cf5a71f7329fc11b8441ceb6edaa36",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair4_new.jsonl",
+      "actual": "8237f153a49b7cf4720acb3357a66d2c5a2b5fadd83521d1701dfd1ddccc2580",
+      "expected": "8237f153a49b7cf4720acb3357a66d2c5a2b5fadd83521d1701dfd1ddccc2580",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair4_old.jsonl",
+      "actual": "22bd554026dec038067ab43ff033006388c78a2bc36a9d6805017373ed0cdad5",
+      "expected": "22bd554026dec038067ab43ff033006388c78a2bc36a9d6805017373ed0cdad5",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair5_old.jsonl",
+      "actual": "8ddbe150d8ff2b93dbc6b48ad0ecee4bfc45e768a51d3e90c5388c7fb4ccbfad",
+      "expected": "8ddbe150d8ff2b93dbc6b48ad0ecee4bfc45e768a51d3e90c5388c7fb4ccbfad",
+      "passed": true
+    },
+    {
+      "label": "benchmark_rows:pair5_new.jsonl",
+      "actual": "544ee91a1b774e4aa9f1a8c30b54eec4166c6206fa729ee76fff5d664b0ee749",
+      "expected": "544ee91a1b774e4aa9f1a8c30b54eec4166c6206fa729ee76fff5d664b0ee749",
+      "passed": true
+    },
+    {
+      "label": "baseline_header",
+      "actual": "586eadd4889617e7ee00c545ea09e85598c89c8c7a2411a8f41c77ad2919ef24",
+      "expected": "586eadd4889617e7ee00c545ea09e85598c89c8c7a2411a8f41c77ad2919ef24",
+      "passed": true
+    },
+    {
+      "label": "frozen_binary:collision",
+      "actual": "48cc31b7859d3f9d3cb051c37e00ce4c36875ae8ad20e59ae1834ae0de5644a1",
+      "expected": "48cc31b7859d3f9d3cb051c37e00ce4c36875ae8ad20e59ae1834ae0de5644a1",
+      "passed": true
+    },
+    {
+      "label": "controls_binary",
+      "actual": "13bb4f9d91919524844e23618a8831fc95a09a11db248f37a00019068688dc7c",
+      "expected": "13bb4f9d91919524844e23618a8831fc95a09a11db248f37a00019068688dc7c",
+      "passed": true
+    },
+    {
+      "label": "native_fixture_binary",
+      "actual": "c1ecdbf192054eeae4ff42008b1ccc61e3fbcf4c74bb0a81649d7b96629534d9",
+      "expected": "c1ecdbf192054eeae4ff42008b1ccc61e3fbcf4c74bb0a81649d7b96629534d9",
+      "passed": true
+    },
+    {
+      "label": "benchmark_input:corpus.jsonl",
+      "actual": "1fdf382305892b35b35f4b67d923a99d5c415668a032066df835e64d37a78d5a",
+      "expected": "1fdf382305892b35b35f4b67d923a99d5c415668a032066df835e64d37a78d5a",
+      "passed": true
+    },
+    {
+      "label": "collision_input:corpus.jsonl",
+      "actual": "1fdf382305892b35b35f4b67d923a99d5c415668a032066df835e64d37a78d5a",
+      "expected": "1fdf382305892b35b35f4b67d923a99d5c415668a032066df835e64d37a78d5a",
+      "passed": true
+    },
+    {
+      "label": "benchmark_input:requests.txt",
+      "actual": "6d6ce2ea98865c7c4ea3746d90707806e693a974874042391c765aab16768f5b",
+      "expected": "6d6ce2ea98865c7c4ea3746d90707806e693a974874042391c765aab16768f5b",
+      "passed": true
+    },
+    {
+      "label": "collision_input:requests.txt",
+      "actual": "6d6ce2ea98865c7c4ea3746d90707806e693a974874042391c765aab16768f5b",
+      "expected": "6d6ce2ea98865c7c4ea3746d90707806e693a974874042391c765aab16768f5b",
+      "passed": true
+    },
+    {
+      "label": "benchmark_input:model_parameters.yaml",
+      "actual": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "expected": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "passed": true
+    },
+    {
+      "label": "collision_input:model_parameters.yaml",
+      "actual": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "expected": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "passed": true
+    },
+    {
+      "label": "collision_artifact:corpus_collision_parity.jsonl",
+      "actual": "851d7565652fc8e27ca533162f8064a21e0bd531ef4c5a853299e6929d89cfe8",
+      "expected": "851d7565652fc8e27ca533162f8064a21e0bd531ef4c5a853299e6929d89cfe8",
+      "passed": true
+    },
+    {
+      "label": "collision_artifact:corpus_collision_parity.log",
+      "actual": "6250d4a8d7deaded61e51657393e16159cf9aeb00486d2bac9aacc78f35a257c",
+      "expected": "6250d4a8d7deaded61e51657393e16159cf9aeb00486d2bac9aacc78f35a257c",
+      "passed": true
+    },
+    {
+      "label": "collision_artifact:corpus_collision_parity_resource.log",
+      "actual": "162d8f3003d3ed721defb6167cc0df39370baffb27dbfe8a12b60395ebc831de",
+      "expected": "162d8f3003d3ed721defb6167cc0df39370baffb27dbfe8a12b60395ebc831de",
+      "passed": true
+    },
+    {
+      "label": "collision_artifact:corpus_build_identity.json",
+      "actual": "9a2388d3738b3204d8eaa6e1890b1372d81ce564f44ff0179594c21950fa68fb",
+      "expected": "9a2388d3738b3204d8eaa6e1890b1372d81ce564f44ff0179594c21950fa68fb",
+      "passed": true
+    },
+    {
+      "label": "collision_artifact:product_source_identity.json",
+      "actual": "a1ae59af61b909d96a3e908731954829cfecb6ffa0a353c5d6de9ed242cce736",
+      "expected": "a1ae59af61b909d96a3e908731954829cfecb6ffa0a353c5d6de9ed242cce736",
+      "passed": true
+    },
+    {
+      "label": "control_artifact:native_controls.log",
+      "actual": "0a22017dec1dd3f3b436eb8c592a547a17ffabcb1481b9227a916d2a805d43bc",
+      "expected": "0a22017dec1dd3f3b436eb8c592a547a17ffabcb1481b9227a916d2a805d43bc",
+      "passed": true
+    },
+    {
+      "label": "control_artifact:service_controls_final.jsonl",
+      "actual": "5cb2d607fbc0b42de9c60aba3b8e5cf0838635a9779363e8f06d19fd42f02a96",
+      "expected": "5cb2d607fbc0b42de9c60aba3b8e5cf0838635a9779363e8f06d19fd42f02a96",
+      "passed": true
+    },
+    {
+      "label": "control_artifact:source_identity.json",
+      "actual": "89bb52294d6797efad59950d75b047f20a478f56be6d73fb7e085fe78b0ccf4a",
+      "expected": "89bb52294d6797efad59950d75b047f20a478f56be6d73fb7e085fe78b0ccf4a",
+      "passed": true
+    },
+    {
+      "label": "control_artifact:model_parameters.yaml",
+      "actual": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "expected": "934c7f1d06e95f79e3a712325851de271a8519b0fbdcdb80dbab23842708235f",
+      "passed": true
+    },
+    {
+      "label": "control_artifact:product_source_identity.json",
+      "actual": "a1ae59af61b909d96a3e908731954829cfecb6ffa0a353c5d6de9ed242cce736",
+      "expected": "a1ae59af61b909d96a3e908731954829cfecb6ffa0a353c5d6de9ed242cce736",
+      "passed": true
+    },
+    {
+      "label": "frozen_G7_tracked_planning_source_diff",
+      "actual": "",
+      "expected": "",
+      "passed": true
+    }
+  ],
+  "pass_gate": true
+}

@@ -1,0 +1,8 @@
+{
+  "failure": "Immediate /proc state assertion raced asynchronous SIGSTOP delivery; scheduler is stopped and native child never interrupted.",
+  "log": "build_pause_attempt1.log",
+  "input": "coordinate_build_pause_attempt1.py",
+  "recovery": "Resume coordination around already-stopped scheduler; do not restart or pause native child.",
+  "capture_complete": true,
+  "replay_possible": true
+}

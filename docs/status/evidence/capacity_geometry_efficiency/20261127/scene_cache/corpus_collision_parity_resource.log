@@ -1,0 +1,23 @@
+	Command being timed: "taskset -c 30 /tmp/elfin-scene-cache-corpus-20261127-build-current/snapshot_scene_cache_corpus /home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/requests.txt --ros-args --params-file /home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/model_parameters.yaml"
+	User time (seconds): 295.48
+	System time (seconds): 0.45
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:56.07
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 191528
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 7
+	Minor (reclaiming a frame) page faults: 45857
+	Voluntary context switches: 1730
+	Involuntary context switches: 4182
+	Swaps: 0
+	File system inputs: 96
+	File system outputs: 14696
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

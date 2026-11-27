@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/scene_cache/coordinate_build_pause.py", line 20, in <module>
+    assert state(scheduler)=='T'
+AssertionError

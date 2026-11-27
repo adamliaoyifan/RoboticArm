@@ -1,0 +1,13 @@
+{
+  "source_revision": "2ab1b88358fb8f9243e45434f92ea11ae2455c2f",
+  "files": {
+    "src/luggage_planning/test/snapshot_scene_cache_corpus.cpp": "123eec740da927822f92f2c89be4f045e1cfd4e740d0be5a62e359b9162ec4d6",
+    "src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+    "src/luggage_planning/CMakeLists.txt": "941779e0803df02d1f44abb8433bb8e802a197ae968b7d7b6b26be22629d8449"
+  },
+  "binary_path": "/tmp/elfin-scene-cache-corpus-20261127-build-current/snapshot_scene_cache_corpus",
+  "binary_sha256": "48cc31b7859d3f9d3cb051c37e00ce4c36875ae8ad20e59ae1834ae0de5644a1",
+  "configuration": "Release, BUILD_TESTING=ON, frozen G7 dependencies, GCC11.4, MoveIt2.5.9",
+  "configure_log_sha256": "9180240e357648adbeb4495cd9567f09a9055db51609e89e6808b9852498dcac",
+  "build_log_sha256": "ec80eba524cbbe1f32c903e70fbaedeee11eaf9ec35390ca691cb41a69eef0b8"
+}

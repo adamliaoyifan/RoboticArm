@@ -1,0 +1,12 @@
+{
+  "implementation_revision": "4dc7b23101b96751338c0080ab6f733c7748a76d",
+  "files": {
+    "src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+    "src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+    "src/luggage_planning/test/snapshot_tool_ik_replay.cpp": "e09f80540010cda907d439d5a0b884a30dda32cf8ff4a275b3383771dd5bb892",
+    "src/luggage_planning/test/test_snapshot_scene_cache.cpp": "21c423bb050f6cd99bdc457a49ed1731339cfc050ef33e79a249077105c1bca3",
+    "src/luggage_planning/CMakeLists.txt": "04df80b5f75f52ef458d7c5c2052066be91129697d9e8a0b0d867fc2f28440d6",
+    "src/luggage_planning/README.md": "74fe2f2a7d98db0afd9791bb01bf3a648b8f4ba8b2e6cd299e08485bac805246"
+  },
+  "baseline_snapshot_header_sha256": "586eadd4889617e7ee00c545ea09e85598c89c8c7a2411a8f41c77ad2919ef24"
+}

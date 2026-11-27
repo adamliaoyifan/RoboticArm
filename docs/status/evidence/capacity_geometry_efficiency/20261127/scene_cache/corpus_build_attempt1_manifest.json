@@ -1,0 +1,5 @@
+{
+  "captured_at": "2026-11-27T17:31:17.847624+08:00",
+  "reason": "Frozen environment wrapper changes cwd: relative cmake source path selected frozen G7 CMake, so new test target was absent. No native replay launched. Retry uses absolute current source path and same separate output build.",
+  "source_cmake_sha256": "941779e0803df02d1f44abb8433bb8e802a197ae968b7d7b6b26be22629d8449"
+}
