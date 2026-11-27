@@ -1,0 +1,14 @@
+{
+  "status": "failed_before_analysis",
+  "exit_code": 2,
+  "reason": "Frozen run.sh changes cwd; relative analysis path did not exist under frozen worktree.",
+  "command": "nice -n 10 /tmp/elfin-capacity-geometry-20261127/scripts/production/run.sh env PYTHONDONTWRITEBYTECODE=1 python3 docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed2_terminal/analyze_terminal.py",
+  "stderr": "python3: can't open file '/tmp/elfin-capacity-geometry-20261127/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed2_terminal/analyze_terminal.py': [Errno 2] No such file or directory",
+  "input_sha256": {
+    "analyze_terminal.py": "62a3371d6137f677c607890fba6dcb74698a2b8938547d21472a6be63582d23c",
+    "capture.json": "2f672e7aaaafaf57cbbf8c94b2a7b6ff42a10ad4dad01c87c6eec7cfddb76c81",
+    "payloads.zip": "eb1d26684d73073e1fa4022c238693eb882852977e3921d7e03a104a020fe54c",
+    "boundaries.jsonl": "89ee779450270b02df3533b78100dd16188803d066c886c0f9dbad7c3ee00dd2"
+  },
+  "correction": "Invoke unchanged analysis via absolute path."
+}

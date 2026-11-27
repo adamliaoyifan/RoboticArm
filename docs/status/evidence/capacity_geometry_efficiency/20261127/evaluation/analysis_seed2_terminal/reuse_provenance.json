@@ -1,0 +1,14 @@
+{
+  "source_files": {
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/capture_terminal.py": "a61551c0cd6b46fda80258fc34e86fbee78f329c8bccb66fefc2451d7a8b3da8",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/analyze_terminal.py": "a064e7fc7f77f1890e58fcc6630b2a3876a219c97c642b8c9fe8227de397308c",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed1_terminal/reproduce.sh": "91c86ae8196bab02326181a21261927df2bcc95b83e40799e88931f482d693da"
+  },
+  "adaptations": [
+    "Select closed seed2 box3 and two completed predecessors.",
+    "Preserve driver root terminal fields in projection.",
+    "Require finished manifest and zero residuals.",
+    "Allow zero owner-unavailable recovery results; do not assume seed1 TTL outcome.",
+    "Omit seed1-only acquisition equivalence supplement; minimal termination scope."
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "records": [
+    {
+      "file": "0525_detect_request.cdr",
+      "ros_type": "luggage_msgs.srv._detect_luggage.DetectLuggage_Request",
+      "bytes": 8,
+      "sha256": "95e8cc0bad0e9489775375831dd6ac7a51a02f3ea51c0b683ff135b46727200c",
+      "wall_monotonic": 6402828.922240608
+    },
+    {
+      "file": "0526_detect_response.cdr",
+      "ros_type": "luggage_msgs.srv._detect_luggage.DetectLuggage_Response",
+      "bytes": 1497,
+      "sha256": "bd9384daebdd3b809fbfc02842263d0c81b097f26ed7314db9c64d2d464925a2",
+      "wall_monotonic": 6402828.931781309
+    },
+    {
+      "file": "0527_top_domain.cdr",
+      "ros_type": "luggage_msgs.msg._suction_top_domain_v2.SuctionTopDomainV2",
+      "bytes": 11116,
+      "sha256": "e8e0548bd993755daca7aa898952e5f1913c4a5a647e0a2fc22f8f431a03aa6d",
+      "wall_monotonic": 6402828.939400729
+    },
+    {
+      "file": "0528_pickup_acquisition_receipt.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 66054,
+      "sha256": "5968722abc74d9259673f1d7e8851f097ec99baff00956b614fb36b9cb2d2d51",
+      "wall_monotonic": 6402829.202768913
+    },
+    {
+      "file": "0529_detection_info.cdr",
+      "ros_type": "sensor_msgs.msg._camera_info.CameraInfo",
+      "bytes": 381,
+      "sha256": "25404c45545e0b975928ecf5d140701af8e5d58d5ac722b689b63e3411cce887",
+      "wall_monotonic": 6402829.20666653
+    },
+    {
+      "file": "0530_detection_rgb.cdr",
+      "ros_type": "sensor_msgs.msg._image.Image",
+      "bytes": 691272,
+      "sha256": "a1b90577f310691a392a0d0f8fa4f70d34f582db3fef4f3d1684b23036f2d6b8",
+      "wall_monotonic": 6402829.211720695
+    },
+    {
+      "file": "0531_detection_depth.cdr",
+      "ros_type": "sensor_msgs.msg._image.Image",
+      "bytes": 460872,
+      "sha256": "aed935b1175f57a63d8e92c6caedb948704fd26bde9bd9d31cfa5aaa059fe814",
+      "wall_monotonic": 6402829.216156184
+    },
+    {
+      "file": "0532_selected_suction_input_request.cdr",
+      "ros_type": "luggage_msgs.srv._get_pickup_view_evidence_v2.GetPickupViewEvidenceV2_Request",
+      "bytes": 1577,
+      "sha256": "940007a835c0695a6e31a348545a0fd2c12666ba5ccb441264494b070df81a16",
+      "wall_monotonic": 6402829.219931639
+    },
+    {
+      "file": "0533_selected_suction_input_response.cdr",
+      "ros_type": "luggage_msgs.srv._get_pickup_view_evidence_v2.GetPickupViewEvidenceV2_Response",
+      "bytes": 1383424,
+      "sha256": "acdff6313324c3ac23cffd00c3c712693c52569d458c0b6f988a632c5e6f174b",
+      "wall_monotonic": 6402829.334157467
+    },
+    {
+      "file": "0534_selected_suction_input_receipt.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 295,
+      "sha256": "d33090840a589ec2d0fb0f36db224739c02aa6e7bd8288f7fa63d18967921418",
+      "wall_monotonic": 6402829.339545166
+    },
+    {
+      "file": "0535_prepare_validity_request.cdr",
+      "ros_type": "uld_occ_observer.srv._get_validity.GetValidity_Request",
+      "bytes": 8,
+      "sha256": "95e8cc0bad0e9489775375831dd6ac7a51a02f3ea51c0b683ff135b46727200c",
+      "wall_monotonic": 6402829.347672221
+    },
+    {
+      "file": "0536_prepare_validity_response.cdr",
+      "ros_type": "uld_occ_observer.srv._get_validity.GetValidity_Response",
+      "bytes": 464,
+      "sha256": "397ae4f55f1e073bd1bdc03bb6b23d89f26b63ff42452c3077559f03cbe91cd8",
+      "wall_monotonic": 6402829.354739041
+    },
+    {
+      "file": "0537_observer_get_snapshot_request.cdr",
+      "ros_type": "uld_occ_observer.srv._get_snapshot.GetSnapshot_Request",
+      "bytes": 40,
+      "sha256": "458539253115798156e66ea03d9202daf4e9df750e99434474c9190077119f08",
+      "wall_monotonic": 6402829.35943201
+    },
+    {
+      "file": "0538_observer_get_snapshot_response.cdr",
+      "ros_type": "uld_occ_observer.srv._get_snapshot.GetSnapshot_Response",
+      "bytes": 297,
+      "sha256": "6cc57ee44b0ab921e932affae1f9c0576eea7902bef17f199850f82f5d62975e",
+      "wall_monotonic": 6402829.367154456
+    },
+    {
+      "file": "0539_prepare_joints.cdr",
+      "ros_type": "sensor_msgs.msg._joint_state.JointState",
+      "bytes": 316,
+      "sha256": "991d7704a5328cf0c55f5f40c5aa9ef42801fcd067836d161feaf55477b4ece8",
+      "wall_monotonic": 6402829.375153838
+    },
+    {
+      "file": "0540_prepare_request.cdr",
+      "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Request",
+      "bytes": 1756,
+      "sha256": "ad165a96203ce2f92fa2cd04a1886605023e68e997cf56733759ea421c888ef0",
+      "wall_monotonic": 6402829.381448471
+    },
+    {
+      "file": "0541_prepare_response.cdr",
+      "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Response",
+      "bytes": 5311836,
+      "sha256": "f1c2540a2324d4faf20783592ed2cdcbffb57ea5ee47575cae17af19bfe5a369",
+      "wall_monotonic": 6404024.945155397
+    },
+    {
+      "file": "0542_observer_release_request.cdr",
+      "ros_type": "uld_occ_observer.srv._release_snapshot.ReleaseSnapshot_Request",
+      "bytes": 14,
+      "sha256": "85f71f11e86a8286c2e042f55eebd06ea1a71c81dce3f9d60ffcb46c5f4f88cd",
+      "wall_monotonic": 6404024.953367432
+    },
+    {
+      "file": "0543_pickup_recovery_opened.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 121,
+      "sha256": "d622ab4025c4aa17d07f5f55501dee1a997d96839339fabd50aeabc3c60121fe",
+      "wall_monotonic": 6404024.960369674
+    },
+    {
+      "file": "0544_observer_release_response.cdr",
+      "ros_type": "uld_occ_observer.srv._release_snapshot.ReleaseSnapshot_Response",
+      "bytes": 11,
+      "sha256": "67f7f7055a3d19c8bae62136f7d624243e7d5556deea4423e3cfb05eb93e57ed",
+      "wall_monotonic": 6404024.966262537
+    },
+    {
+      "file": "0545_pickup_recovery_settings.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 723,
+      "sha256": "490d9bc519b8f1341a407aafb851098d146ecb91582e79f7a9a31daed4eba068",
+      "wall_monotonic": 6404024.970749298
+    },
+    {
+      "file": "0546_pickup_view_budget.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 195,
+      "sha256": "d82664610567c873766e4013cc22308403dc639677a054c19953e458f2afa3f3",
+      "wall_monotonic": 6404024.976661508
+    },
+    {
+      "file": "0547_pickup_extra_view_goal.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_Goal",
+      "bytes": 380,
+      "sha256": "03e228803af6acaf96ae6ff73d9cfb2a95e9706c3d05b5c52fe7a57524b1048e",
+      "wall_monotonic": 6404024.982287006
+    },
+    {
+      "file": "0548_pickup_extra_view_result.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_GetResult_Response",
+      "bytes": 425,
+      "sha256": "e6d329466ea8e46df655f7e9b08f08919f2bbdd3e39a26fa9d6cc12975a81ed2",
+      "wall_monotonic": 6404025.208539364
+    },
+    {
+      "file": "0549_pickup_recovery_progress.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 264,
+      "sha256": "67946503ee9b42a4e0465c9d6e1b6d43d4b502b4f50abb98f2b4afdb780cad74",
+      "wall_monotonic": 6404025.213988852
+    },
+    {
+      "file": "0550_pickup_view_budget.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 194,
+      "sha256": "2b51a2d6ae25228c8032789d77f46d1181324598d89df6038c449df138ca65fc",
+      "wall_monotonic": 6404025.219209438
+    },
+    {
+      "file": "0551_pickup_extra_view_goal.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_Goal",
+      "bytes": 380,
+      "sha256": "0e841fd7bb4c35e75834f75de3fd4148107df06bb67366c239a1576437965a3f",
+      "wall_monotonic": 6404025.223952304
+    },
+    {
+      "file": "0552_pickup_extra_view_result.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_GetResult_Response",
+      "bytes": 425,
+      "sha256": "668f5b8137202973e5a93c746861ca4d5214daa79b09ed67d7128f1bdc9a8556",
+      "wall_monotonic": 6404025.378805742
+    },
+    {
+      "file": "0553_pickup_recovery_progress.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 264,
+      "sha256": "523916c5823cf0e23835a71747623c86c589c3a45132fdf5fa950f7678d9338c",
+      "wall_monotonic": 6404025.387279592
+    },
+    {
+      "file": "0554_pickup_view_budget.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 195,
+      "sha256": "ae65ca200ab4328220fa99bae60c158904393f13360467524cd2923c391f6f1c",
+      "wall_monotonic": 6404025.393386527
+    },
+    {
+      "file": "0555_pickup_extra_view_goal.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_Goal",
+      "bytes": 380,
+      "sha256": "fd1efd640d85e123fb56f2c1d5b51947a79ebaeedcf9c3e4c94bde8861a86e55",
+      "wall_monotonic": 6404025.39724144
+    },
+    {
+      "file": "0556_pickup_extra_view_result.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_GetResult_Response",
+      "bytes": 425,
+      "sha256": "51eef301be7f78cc273339bb5d9acb75a642a6f0ec6aa059959538ecefef03b4",
+      "wall_monotonic": 6404025.572429779
+    },
+    {
+      "file": "0557_pickup_recovery_progress.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 263,
+      "sha256": "2688ef470ec27973506c903949f039bf6b725ac13b46d4969457321c778d97fe",
+      "wall_monotonic": 6404025.578823798
+    },
+    {
+      "file": "0558_pickup_view_budget.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 195,
+      "sha256": "313be94f6a0d3f4929b9d40e5f0563a057ca8de1748d92218a28b34f1d732d9f",
+      "wall_monotonic": 6404025.585482427
+    },
+    {
+      "file": "0559_pickup_extra_view_goal.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_Goal",
+      "bytes": 380,
+      "sha256": "5cf2d4d3d08096fea0c19cd1f348e94024c8f7cc8b29a1b64c615f0a6ad9e7bf",
+      "wall_monotonic": 6404025.59038985
+    },
+    {
+      "file": "0560_pickup_extra_view_result.cdr",
+      "ros_type": "luggage_msgs.action._execute_pickup_view_v2.ExecutePickupViewV2_GetResult_Response",
+      "bytes": 425,
+      "sha256": "96181a4a997ee2b0e34836f4a60dcdbc904d5adbc81619f6bb1cb10235149aed",
+      "wall_monotonic": 6404025.759340722
+    },
+    {
+      "file": "0561_pickup_recovery_progress.json.cdr",
+      "ros_type": "raw_bytes",
+      "bytes": 264,
+      "sha256": "10e099d21e7134b1133e37d79a967b576bc3b86b8905f65dd603da5248a244db",
+      "wall_monotonic": 6404025.764696529
+    }
+  ],
+  "stages": [
+    {
+      "stage": "box3_prepare",
+      "begin": 6402826.307752858,
+      "outcome": "refused",
+      "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+      "elapsed_s": 1199.4629624960944
+    }
+  ],
+  "cycle": {
+    "index": 3,
+    "prefix": "box3_",
+    "begin": 6402823.726535894,
+    "status": "failed",
+    "placed": null,
+    "end": 6404025.776760521,
+    "task_id": "pickup-55c5d1ebdd81419d8883b1f69d431b9e",
+    "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE"
+  },
+  "completed_boxes": [
+    {
+      "index": 1,
+      "task_mode": null,
+      "plan_digest": "6047e375a27d43f9304c0a31914460a0861e00a105262eefafceb1a3eb873d73",
+      "map_epoch": "1",
+      "map_revision": 1460,
+      "success": true
+    },
+    {
+      "index": 2,
+      "task_mode": null,
+      "plan_digest": "4e6997cc65e732b011dff4525b7d0eba230fc231e88061acbc0cc9952b8ba234",
+      "map_epoch": "1",
+      "map_revision": 2918,
+      "success": true
+    }
+  ],
+  "root_terminal": {
+    "outcome": "INCOMPLETE",
+    "reason": "RuntimeError:PREPARE:SEARCH_INCOMPLETE",
+    "stop_classification": "search_incomplete",
+    "capture_complete": true,
+    "replay_possible": true
+  },
+  "source_sha256": "7a75ff8d375eeada5eaeb18655687a6115196b3aa2404012aa163aa82b60afa7",
+  "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/seed2/driver/manifest.json"
+}
