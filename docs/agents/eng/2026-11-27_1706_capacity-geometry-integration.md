@@ -90,6 +90,12 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   binds old/new files; no build or install mutation occurs during the live case.
   Thus current scored outcomes still certify only6ca6abfb. A separate installed
   check is required before treating the scene-copy change as deployed.
+- Continuation review59519704 compares full effective IK inputs:150 outside
+  calls have138 identities, while35 of47 identical successful plane pairs return
+  different joints. A successful-result cache would suppress measured diversity.
+  The150 discarded inside queries cost only0.536s, so no separate small-call
+  optimization was added. Existing skill guidance now distinguishes immutable
+  scene reuse from randomized IK-result reuse; skill-creator validation passes.
 
 ## Result
 

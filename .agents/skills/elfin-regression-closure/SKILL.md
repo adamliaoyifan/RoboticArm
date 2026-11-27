@@ -222,6 +222,18 @@ entire immutable scene for every association check. Own that validation once per
 request and test fresh-request rejection, standalone compatibility and identical
 outputs before caching it. Preserve full scene isolation for accepted branches.
 
+Separate scene reuse from IK-result reuse. In the 2026-11-27 terminal archive,
+35 of47 identical successful IK request pairs returned different joint vectors;
+memoizing one answer would remove observed search diversity. Compare model,
+full scene/ACM/attachment, target, raw seed and budget before calling requests
+duplicates. A finite failed IK search is not a permanent negative certificate.
+For private phase-scene copies, determine which mutable values actually escape:
+retained immutable CDR outputs can preserve isolation without repeatedly copying
+every static mesh. Verify decoded fields and retained outputs; freshly serialized
+wire equality is a separate measurement from frozen artifact hash identity.
+See `docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/`
+`analysis_search_continuation_review/` and `analysis_scene_materialization/`.
+
 Test opportunity fairness at the actual consuming cap across regions AND grasps.
 The earlier repair made boundary/interior/contact groups atomic to preserve grasp
 alternatives; original3 then spent all eight placement credits in one deep band.
