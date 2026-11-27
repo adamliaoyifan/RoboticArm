@@ -1,0 +1,105 @@
+{
+  "preparations": [
+    {
+      "box": 1,
+      "driver_prepare_s": 615.1632424592972,
+      "first_certified_s": 66.8169017303735,
+      "improvement_search_s": 545.1405002139509,
+      "carry_union_s": 505.16836703475565,
+      "incumbents": 4,
+      "certificate_records": 18,
+      "stop": "BRANCH_CAP",
+      "credits": {
+        "slots": 19,
+        "native": 24,
+        "branches": 32
+      },
+      "prefilter": {
+        "attempts": 26,
+        "rejected": 2,
+        "deferred": 0,
+        "journal_counts": {
+          "local_candidate_prefilter": 26,
+          "local_prefilter": 24,
+          "local_prefilter_request": 2
+        }
+      },
+      "changed_fields": {
+        "negative_remaining_rectangle_cells": {
+          "first": -2805,
+          "final": -2890,
+          "delta": -85
+        },
+        "negative_opening_area_cells": {
+          "first": -5729,
+          "final": -5774,
+          "delta": -45
+        },
+        "observed_side_gap_m": {
+          "first": 0.08598579065436907,
+          "final": 0.08222563196333699,
+          "delta": -0.0037601586910320783
+        },
+        "negative_side_alignment_m": {
+          "first": -0.05999999999999994,
+          "final": -0.035971304010590316,
+          "delta": 0.024028695989409626
+        },
+        "wall_gap_m": {
+          "first": 0.11598579065436909,
+          "final": 0.11222563196333701,
+          "delta": -0.0037601586910320783
+        },
+        "layout_expansion_m2": {
+          "first": 0.1820725576458817,
+          "final": 0.5039569560158852,
+          "delta": 0.3218843983700035
+        },
+        "planned_motion_ns": {
+          "first": 97350873210,
+          "final": 31604350699,
+          "delta": -65746522511
+        }
+      }
+    },
+    {
+      "box": 2,
+      "driver_prepare_s": 600.1252512698993,
+      "first_certified_s": 51.038073690608144,
+      "improvement_search_s": 545.8332579182461,
+      "carry_union_s": 476.56571586150676,
+      "incumbents": 2,
+      "certificate_records": 10,
+      "stop": "BRANCH_CAP",
+      "credits": {
+        "slots": 16,
+        "native": 26,
+        "branches": 32
+      },
+      "prefilter": {
+        "attempts": 26,
+        "rejected": 0,
+        "deferred": 0,
+        "journal_counts": {
+          "local_candidate_prefilter": 26,
+          "local_prefilter": 26
+        }
+      },
+      "changed_fields": {
+        "planned_motion_ns": {
+          "first": 107376931654,
+          "final": 93501632667,
+          "delta": -13875298987
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": 1,
+      "b": 2,
+      "same_planned_support": true,
+      "planned_nominal_xy_gap_m": 0.09607597346777892
+    }
+  ]
+}
