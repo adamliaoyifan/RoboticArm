@@ -256,6 +256,18 @@ class ObserverSnapshotPort:
                         for name,service in self.services.items()}
         self._pending_releases, self._release_lock = [], threading.Lock()
         self._capture_fault = None
+        from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
+        from uld_occ_observer.msg import UpdateReceipt
+        from luggage_mapping.receipt_window import ObservationReceiptWindow
+        self._receipt_window = ObservationReceiptWindow()
+        self._receipt_subscription = node.create_subscription(UpdateReceipt, self.prefix+'/receipts',
+            self._receipt_window.add, QoSProfile(depth=1024, history=HistoryPolicy.KEEP_LAST,
+                reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE))
+
+    def qualified_free_transitions(self, baseline_snapshot, final_snapshot, settled_stamp_ns):
+        """Temporal proof only; missing receipts do not invalidate map captures."""
+        return self._receipt_window.qualified_free_transitions(
+            baseline_snapshot, final_snapshot, settled_stamp_ns)
 
     def _release(self, lease):
         if lease.handle:

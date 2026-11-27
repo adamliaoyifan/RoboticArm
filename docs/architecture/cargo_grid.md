@@ -1,5 +1,31 @@
 # Cargo grid: one resolution and one map owner
 
+## Fresh sensor-free transition evidence
+
+An O snapshot's `last_integrated_stamp_ns` is the maximum across sensors;
+another sensor may integrate an older acquisition later. It cannot establish
+cell-level post-release freshness. `ObserverSnapshotPort` retains a bounded
+journal of the existing reliable `/uld_occ_observer/receipts` stream. A fresh
+transition proof requires every `INTEGRATED` observed revision between two
+immutable complete snapshots, with each original acquisition stamp strictly
+after the supplied settled stamp. Missing, conflicting, expired or malformed
+receipt windows fail this additional proof without invalidating ordinary map
+captures. Receipt arrival order does not replace the owner's revision order.
+
+Both snapshots must retain the same O owner epoch/configuration, geometry,
+clock, validity generation, scene, initialization and verified-empty authority,
+native grid and active mask. Only a previously non-sensor-free cell becoming
+sensor-free is returned. Unchanged old free, initial/verified free, structural,
+occupied, unknown and inactive cells confer no new clearing evidence. G is
+outside this proof because its write/geometry restoration paths differ.
+
+This result establishes temporal provenance at the map's native granularity.
+It is not a sensor accuracy bound, full-object geometry observation or authority
+to remove independent attachment/static-object uncertainty allowances. Those
+spatial qualifications remain explicit obligations of a geometry consumer.
+
+## Initial declaration and native observation contract
+
 The complete-operation G composition sets `require_initial_declaration=true`.
 Before the first authorized initializer succeeds, the Store rejects observation
 transactions with `WAIT_INITIAL_EMPTY_DECLARATION`, without advancing sensor
