@@ -1,0 +1,107 @@
+{
+  "schema": "capacity-geometry-live-interface-review-v1",
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "scope": "Read-only source and five small historical summaries; no native/live/large replay.",
+  "findings": [
+    {
+      "id": "M1",
+      "status": "unresolved_long_run_coverage",
+      "collector": "scripts/production/runtime_metrics.py",
+      "raw_byte_limit": 4294967296,
+      "configurable_from_existing_cli_profile": false,
+      "overrun": "Prefix retained; errors and capture_complete=false; owner stops active client and case gate refuses. No collector continuation/resume."
+    }
+  ],
+  "trace_boundaries": {
+    "prefilter_is_native_rpc": false,
+    "cache_child_timings_added_to_native_elapsed": false,
+    "selection_trace_changes_required_parser_layout": false
+  },
+  "historical_metrics": [
+    {
+      "case": "coverage1",
+      "uncompressed_bytes": 64286514,
+      "compressed_bytes": 9450211,
+      "run_host_s": 971.69356537,
+      "driver_host_s": 912.2441038638353,
+      "metrics_capture_complete": true,
+      "resource_samples": 852,
+      "collector_host_s": null,
+      "collector_host_reason": "Independent collector start/end are not in the small summary; raw trace was intentionally not read."
+    },
+    {
+      "case": "original3",
+      "uncompressed_bytes": 193538477,
+      "compressed_bytes": 28344477,
+      "run_host_s": 2944.441114559,
+      "driver_host_s": 2878.7171013122424,
+      "metrics_capture_complete": true,
+      "resource_samples": 2496,
+      "collector_host_s": null,
+      "collector_host_reason": "Independent collector start/end are not in the small summary; raw trace was intentionally not read."
+    },
+    {
+      "case": "seed0",
+      "uncompressed_bytes": 209247781,
+      "compressed_bytes": 29885586,
+      "run_host_s": 3142.092326465,
+      "driver_host_s": 3065.1355058699846,
+      "metrics_capture_complete": true,
+      "resource_samples": 2561,
+      "collector_host_s": null,
+      "collector_host_reason": "Independent collector start/end are not in the small summary; raw trace was intentionally not read."
+    },
+    {
+      "case": "seed1",
+      "uncompressed_bytes": 37316195,
+      "compressed_bytes": 4628825,
+      "run_host_s": 602.991739832,
+      "driver_host_s": 541.1089177606627,
+      "metrics_capture_complete": true,
+      "resource_samples": 464,
+      "collector_host_s": null,
+      "collector_host_reason": "Independent collector start/end are not in the small summary; raw trace was intentionally not read."
+    },
+    {
+      "case": "seed2",
+      "uncompressed_bytes": 203537087,
+      "compressed_bytes": 28383152,
+      "run_host_s": 3147.523107012,
+      "driver_host_s": 3061.63428005483,
+      "metrics_capture_complete": true,
+      "resource_samples": 2368,
+      "collector_host_s": null,
+      "collector_host_reason": "Independent collector start/end are not in the small summary; raw trace was intentionally not read."
+    }
+  ],
+  "inputs": {
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/runtime_metrics.py": "bed152d99fe078b8cfc522e80d267ba6376d33839030fe8b3ccb677b12254f36",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/simulation.py": "6e138c4daf0bf61a9ce8dc7ed82c45930e48468b2b09f456ec4b9d919a6e491d",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/physics_reference.py": "96a9d96db2db328accf7f67ff8438ea6371fc4013b8012cb58befa710047dbfe",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/observation_snapshots.py": "c141226de723ec4e9bf289b0b3ece93bc8e87c2c5277c979d0ed115093f027fd",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/failure_window.py": "4878d3825709019b501fc25b0517115798cd80c2d26f37b876b08858352aba2f",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/timing_report.py": "d8382a578cfe8cb1b98b448e789a431909b88ab72ad8c11d8e56cd98f972f513",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/native_timing.py": "e6bf59a33d302995861ca126333a220070be1971554bb5cb612e5505ef991026",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/endpoints.py": "9d99afd5fd650343bb5c3ab416620d64cbd994b16ff27ab9acbfbda0789ca277",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/prepare_node.py": "a7afbcc7b41cd86ceceae5c7c13df49db96301b81d546100368b9f16df68cc7b",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/preparation.py": "a8d1e5c86c3384ed692b635411e6ec4f2aafd2545e1b4eb12cad93be18a6ec66",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/planner.py": "fb6bf5ec96febb761586141d672b76c1946535b89cfb253fae951b41c8ce053a",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/preparation_profile.py": "95acd8b12a3c4bea177837124edad2f853f00aa2c6664b5aacce8cd165400cc5",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/include/luggage_planning/snapshot_tool_ik.hpp": "428528ef092938f8b3e7a7987c161ace2fc2287b7e8e98189577915abb5cb821",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/include/luggage_planning/snapshot_scene_cache.hpp": "54c6c0bbe969632ff4db8e8634c4f301a4d356243c821f049d583fd2a1b6ce9b",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/contract_g7/dispatch_bundle.json": "bebfe0b0893f559e34db1e457c82478ff4cfe457621e4038a8f3f77432a2479d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/freeze.py": "9bb124d86aa5c27617930bf19e35823253816b875f16ad3c6a8f070ebe10e5dc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/contract/case_gate.py": "ffd120fced62c65c6083f88eeba9aa065f4beb84941140ffa21d15d5dd1a5d38",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/campaign_report.py": "a20802a9ba74f3c56994e3805e5f1c6e7def056953911973ce08a3a681ab8227",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/coverage1/manifest.json": "3dfcf14e96eb169579ca2d3c30f2db01f67ca2a7ba5fbd9e403c902765fa5f0a",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/coverage1/metrics/summary.json": "7207a1ca33e1b8e6a8d2fb353844cb6f3586e1aaf7e9d9392e20898b6e357385",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/manifest.json": "0524d7b382d691478dfc07aa96fcc207bbbb17366c07d7f9ed093e28618ad76c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/original3/metrics/summary.json": "8bd47054b5c4edc5aa04a28f193e25a378df87bf03b234e551fdf72eb66da30c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed0/manifest.json": "6850c37564ef61106d8081552029abf86ad1a8a6182419523d02472bf6591b31",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed0/metrics/summary.json": "c2219b1a9e0660743095b302f63b52c5ad501efa6aa9fc122f8c7dd69256a6dc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/manifest.json": "fb138f935ad040da0190bdac0dd4cd0121ce6899bf3e4447ba9201ec428772fc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed1/metrics/summary.json": "e5d45a5294b9c11413e0dd7ecf9a2e11cb72d400f27a38f01fa8b09ddae5de25",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed2/manifest.json": "e8317c71b9cf53822fb6582e8e5ef44cca3e72b23f4d552aa501bf6f52d2d418",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/evaluation_g7/seed2/metrics/summary.json": "8b458a8af85cbc62d4f479f5b2d2755826a4feaccf75d842dffc1278147ac877"
+  }
+}
