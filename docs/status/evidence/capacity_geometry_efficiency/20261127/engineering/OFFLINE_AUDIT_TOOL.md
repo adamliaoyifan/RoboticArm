@@ -15,18 +15,27 @@ Then run from the primary workspace:
 ```bash
 python3 docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit.py \
   --workspace /tmp/elfin-capacity-geometry-20261127 \
-  --output docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/engineering_gate.json
+  --output docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/engineering_gate02.json
 ```
 
 The output is `capacity-geometry-engineering-gate-v1`, with `passed`, named
 `checks`, exact isolated `product_revision`, `workspace`, current `inputs` hashes,
 and explicit scope. `contract/freeze.py` must accept this gate and protect the gate
-plus all its current inputs before generating the dispatch bundle. After freeze:
+plus all its current inputs before generating the dispatch bundle. The first
+`engineering_gate.json` and log remain the failed attempt. Select the completed
+replacement explicitly when freezing:
+
+```bash
+python3 docs/status/evidence/capacity_geometry_efficiency/20261127/contract/freeze.py \
+  --gate docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/engineering_gate02.json
+```
+
+After freeze:
 
 ```bash
 python3 docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit.py \
   --bundle docs/status/evidence/capacity_geometry_efficiency/20261127/contract/dispatch_bundle.json \
-  --gate docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/engineering_gate.json \
+  --gate docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/engineering_gate02.json \
   --output docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit.json
 ```
 
@@ -42,9 +51,9 @@ replacement attempt.
 |---|---|
 | `isolated_build` | Clean isolated HEAD equals build02 revision; exit zero; source_before equals source_after; every recorded source SHA still matches; production non-symlink install configuration. |
 | `installed_artifact` | install02's individual checks complete; exact isolated prefix; concrete installed paths/hashes and resources rechecked. |
-| `installed_tests` | Collected node identities exactly equal executed JUnit identities; zero failures/errors/skips; all observed product modules resolve inside isolated install and equal current source bytes; required focused files were collected. |
+| `installed_tests` | Collected node identities exactly equal executed JUnit identities; zero failures/errors/skips; all observed product modules resolve inside isolated install and equal current source bytes; requested file/class/function selectors must collect descendants or exact parameter cases without matching similar name prefixes. |
 | `layout_replay` | Exact nine case/box decisions, 84 certificates, 18 incumbent vectors of 13 named fields; each timing CID/order and incumbent score checked; all replay input hashes verified; current scorer/selector match isolated bytes. |
-| `geometry_prefilter` | Exact 128 request rows, 107 release-overlap negatives rejected, 19 native positive controls accepted, zero additional native/simulator work; current implementation bytes and original request/response raw SHA verified. |
+| `geometry_prefilter` | Exact frozen-index multiset of 128 memberships / 127 unique requests, 107 release-overlap negatives rejected, 19 positive memberships / 18 unique native positives accepted; repeated witness results agree except elapsed time. Positive index witnesses require complete native results and nonempty pick/place branches. Zero additional native/simulator work; current implementation bytes and original request/response raw SHA verified. |
 | `scene_cache_performance` | Ten alternating runs, five pairs, each with 14,459 exact request/scene identities; original archived request bytes and budget-bearing manifest bound. Sum decode/build/lookup per run, then compare medians: reduction at least 20%; median request P95 ratio at most 1. Each row RSS at most 512 MiB; new retained scenes at most one. Summary case metrics, outcomes and resources are recomputed. |
 | `scene_cache_collision_controls` | All 14,459 corpus seed-state collision booleans agree, with exact request/scene identities. Independently check the 530/530 synthetic comparison log and ten service control rows, including positive, identity/limits/collision negative, warm validation and eight concurrent queries. |
 

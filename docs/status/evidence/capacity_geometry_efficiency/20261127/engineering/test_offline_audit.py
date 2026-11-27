@@ -63,28 +63,95 @@ def test_exact_collection_identity_and_zero_skips():
     with pytest.raises(ValueError):audit.check_test_identities(nodes+nodes,xml)
 
 
+@pytest.mark.parametrize('selector,nodes', [
+    ('src/p/test_example.py', ['src/p/test_example.py::test_one[a]']),
+    ('src/p/test_example.py::TestCase', ['src/p/test_example.py::TestCase::test_one[a]']),
+    ('src/p/test_example.py::test_one', ['src/p/test_example.py::test_one']),
+    ('src/p/test_example.py::test_one', ['src/p/test_example.py::test_one[valid]',
+                                      'src/p/test_example.py::test_one[refused]']),
+    ('src/p/test_example.py::TestCase::test_one', ['src/p/test_example.py::TestCase::test_one[a]']),
+    ('src/p/test_example.py::test_one[valid]', ['src/p/test_example.py::test_one[valid]']),
+    ('src/p/test_example.py::test_one[a::b]', ['src/p/test_example.py::test_one[a::b]']),
+])
+def test_requested_pytest_collectors_and_parameter_cases(selector, nodes):
+    assert audit.requested_test_is_collected(selector, nodes)
+
+
+@pytest.mark.parametrize('selector,node', [
+    ('src/p/test_example.py', 'src/p/test_example.py_extra::test_one'),
+    ('src/p/test_example.py::TestCase', 'src/p/test_example.py::TestCaseExtra::test_one'),
+    ('src/p/test_example.py::test_one', 'src/p/test_example.py::test_one_extra[valid]'),
+    ('src/p/test_example.py::test_one', 'src/p/test_other.py::test_one[valid]'),
+    ('src/p/test_example.py::test_one', 'src/p/test_example.py::test_one[valid'),
+    ('src/p/test_example.py::test_one[valid]', 'src/p/test_example.py::test_one[valid-extra]'),
+    ('src/p/test_example.py::test_one[valid]', 'src/p/test_example.py::test_one[valid][extra]'),
+    ('src/p/test_example.py::test_one[valid]', 'src/p/test_example.py::test_one[valid]::extra'),
+    ('src/p/test_example.py::test_one[a::b]', 'src/p/test_example.py::test_one[a::b]::extra]'),
+])
+def test_requested_pytest_selector_refuses_similar_prefixes(selector, node):
+    assert not audit.requested_test_is_collected(selector, [node])
+
+
+def test_parameter_selection_does_not_weaken_exact_executed_identity():
+    selector='src/p/test_example.py::test_one'
+    nodes=[selector+'[valid]', selector+'[refused]']
+    xml=b'<testsuites><testsuite tests="2"><testcase classname="src.p.test_example" name="test_one[valid]"/><testcase classname="src.p.test_example" name="test_one[refused]"/></testsuite></testsuites>'
+    assert audit.requested_test_is_collected(selector, nodes)
+    assert audit.check_test_identities(nodes, xml)==2
+    with pytest.raises(ValueError,match='COLLECTED_EXECUTED_IDENTITY_MISMATCH'):
+        audit.check_test_identities(nodes, xml.replace(b'test_one[refused]', b'test_one[other]'))
+
+
 def prefilter_fixture():
-    rows=[dict(request=f'file-{i}',expected_terminal_negative=i<107,native_positive=107<=i<126,
+    rows=[dict(case='seed0' if i<107 else 'seed1',request=f'file-{i}',response=f'response-{i}',
+               request_sha256=f'request-sha-{i}',response_sha256=f'response-sha-{i}',request_id=f'request-{i}',
+               expected_terminal_negative=i<107,native_positive=107<=i<126,
                native_reason='LOCAL_PATHS_VALID' if 107<=i<126 else 'NO_PLACE_LOCAL_BRANCH',
                rejected=i<107,release_overlap=i<107) for i in range(128)]
-    return dict(rows=rows,workload_count=128,archived_release_negatives=107,rejected_release_negatives=107,
+    rows[125]=copy.deepcopy(rows[107])
+    indexed=[dict(**{key:row[key] for key in ('case','request','response','request_sha256','response_sha256','request_id')},
+                  kind='local',control=i==125,complete=row['native_positive'],reason=row['native_reason'],
+                  pick_branches=2 if row['native_positive'] else 0,place_branches=2 if row['native_positive'] else 0)
+             for i,row in enumerate(rows)]
+    record=dict(rows=rows,workload_count=128,archived_release_negatives=107,rejected_release_negatives=107,
                 native_legal_controls=19,legal_control_false_rejections=0,new_native_rpcs=0,gazebo_starts=0,passed=True)
+    return record,dict(cases=indexed)
 
 
-def test_prefilter_full_107_negative_19_positive_proof():
-    record=prefilter_fixture()
-    assert audit.prefilter_numbers(record)['native_legal_controls']==19
+def test_prefilter_full_indexed_memberships_and_unique_positive_witnesses():
+    record,index=prefilter_fixture()
+    result=audit.prefilter_numbers(record,index)
+    assert result['native_legal_controls']==19
+    assert result['unique_native_legal_controls']==18
+    assert result['unique_native_requests']==127
+    assert result['duplicate_workload_memberships']==1
+    record['rows'].reverse()
+    assert audit.prefilter_numbers(record,index)==result
 
 
 @pytest.mark.parametrize('change',['missed_negative','false_rejection','missing_positive','duplicate_request','lying_summary'])
 def test_prefilter_recomputes_rows_despite_passed_true(change):
-    record=prefilter_fixture()
+    record,index=prefilter_fixture()
     if change=='missed_negative':record['rows'][0]['rejected']=False
     elif change=='false_rejection':record['rows'][107]['rejected']=True
     elif change=='missing_positive':record['rows'][107]['native_positive']=False
     elif change=='duplicate_request':record['rows'][0]['request']=record['rows'][1]['request']
     else:record['rejected_release_negatives']=106
-    with pytest.raises(ValueError):audit.prefilter_numbers(record)
+    with pytest.raises(ValueError):audit.prefilter_numbers(record,index)
+
+
+@pytest.mark.parametrize('change',['unindexed_duplicate','missing_membership','wrong_hash','wrong_role',
+                                   'duplicate_index_role','unqualified_positive','duplicate_result_drift'])
+def test_prefilter_refuses_membership_and_qualification_drift(change):
+    record,index=prefilter_fixture()
+    if change=='unindexed_duplicate':record['rows'][108]=copy.deepcopy(record['rows'][107])
+    elif change=='missing_membership':record['rows'].pop(125)
+    elif change=='wrong_hash':record['rows'][0]['response_sha256']='other-response'
+    elif change=='wrong_role':record['rows'][107]['expected_terminal_negative']=True
+    elif change=='duplicate_index_role':index['cases'][125]['control']=False
+    elif change=='unqualified_positive':index['cases'][107]['pick_branches']=0
+    else:record['rows'][125]['checked_boxes']=999
+    with pytest.raises(ValueError):audit.prefilter_numbers(record,index)
 
 
 def layout_fixture():

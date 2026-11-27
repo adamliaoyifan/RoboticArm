@@ -1,0 +1,41 @@
+{
+  "scope": "Read-only small artifact compatibility check; no product, full engineering audit, historical CDR replay, native or live execution",
+  "primary_revision": "80da942748ed68a1549b1c125bdbcca0716e75f6",
+  "product_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "requested_selectors": 54,
+  "all_requested_selectors_collected": true,
+  "old_selector_false_negatives": [
+    "src/luggage_planning/test/test_joint_operation_planner.py::test_scored_candidate_keeps_certification_reserve_after_search_slice"
+  ],
+  "exact_collected_executed": 870,
+  "prefilter": {
+    "workload_count": 128,
+    "archived_release_negatives": 107,
+    "rejected_release_negatives": 107,
+    "native_legal_controls": 19,
+    "legal_control_false_rejections": 0,
+    "new_native_rpcs": 0,
+    "gazebo_starts": 0,
+    "unique_native_requests": 127,
+    "duplicate_workload_memberships": 1,
+    "unique_native_legal_controls": 18,
+    "positive_count_scope": "indexed memberships; unique native witnesses reported separately"
+  },
+  "focused_tests": 63,
+  "preserved_first_attempt": {
+    "engineering_gate.json": "afac37a74fdbcc81544a5aaa2e1899071c350043f2696ca2664edfa40c10ca5e",
+    "engineering_gate.log": "366d2274359b3a6fcf3c8408614d2e3ec37aa89cf3e468ecf46554eb993dc501"
+  },
+  "report_harness_attempt01": "Incorrectly expected two old-selector false negatives; actual list contains exactly one. Assertion failed before report creation; corrected report expectation only, no product/evidence mutation.",
+  "inputs": {
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit.py": "e4a542a6b6d68bcd28bebb6a5f151e1c7e59a94b2139ae5092d6caa763577d90",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/test_offline_audit.py": "05006450855db4b6b700c0dcc3adc262a69e2f4f2f2cd882ad62df2688ac0653",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/collected.json": "73c2aa4e88e638105926ce187f8eebb6896e270a2552aa2f955ebe76260d3c42",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/tests.xml": "a3003d68e3c17d416000986fc7d6cc73963006b38ffa0067d7948b3bdf0dac77",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/installed02/command.json": "4dc12223209e8a5e0d166ecbd0f7b630e0db2bb0546b92b9974b55921e0b09f5",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/prefilter/archive_replay.json": "993fac8079a948e972d75af4d1903d69eaad5a2f378d9b735fbe6093f865b0c5",
+    "docs/status/evidence/placement_feasibility/20261127/input_index.json": "eadc0dcbb53b367a0e0170c1cdcd2819137c1a20512b197640388bf691c9cb7c",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit_controls07.log": "6903d3e7e3e5200856f8ff1b967cf27e0587ef1fc3e633ba16e8c3305da66987",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/offline_audit_controls07.xml": "c68b4f1a36ed24ae05ddaca9714e33a0840cdeb90d41a489670b903a4f8990c1"
+  }
+}

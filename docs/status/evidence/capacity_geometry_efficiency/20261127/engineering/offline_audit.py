@@ -31,7 +31,7 @@ CHECK_SCOPES = dict(
     installed_artifact='Installed path and byte provenance plus package/resource checks; no live qualification.',
     installed_tests='Exact collected/executed test identities and all observed product imports from isolated install.',
     layout_replay='Nine independent G7 maps, 84 reconstructed scores and all 18 archived incumbent vectors.',
-    geometry_prefilter='128 archived requests including 107 release negatives and 19 native positive controls.',
+    geometry_prefilter='128 indexed memberships / 127 unique native requests; 107 release negatives and 19 positive memberships / 18 unique positives.',
     scene_cache_performance='Five alternating pairs, 14459 identical request bytes per run, recomputed timing/resource gates.',
     scene_cache_collision_controls='14459 fixed-seed collision comparisons plus 530 synthetic comparisons and 10 service controls.')
 SCORE_FIELDS = ('upper_layer', 'support_height_m', 'depth_region', 'hull_boundary_voxels',
@@ -183,6 +183,22 @@ def check_test_identities(collected, xml_bytes):
     return len(cases)
 
 
+def requested_test_is_collected(selector, collected):
+    """Match pytest collectors and complete parameter IDs, never name prefixes."""
+    for node in collected:
+        if node == selector:
+            return True
+        # An explicitly selected parameter case requires that exact case.
+        if '[' in selector.partition('::')[2]:
+            continue
+        if node.startswith(selector + '::'):
+            return True
+        # Selecting an unparameterized function collects its parameter cases.
+        if '::' in selector and node.startswith(selector + '[') and node.endswith(']'):
+            return True
+    return False
+
+
 def installed_test_check(inputs, base, workspace):
     root = base / 'engineering/installed02'
     collected = inputs.json(root / 'collected.json')
@@ -208,7 +224,7 @@ def installed_test_check(inputs, base, workspace):
     require(requested, 'INSTALLED_TEST_SCOPE_EMPTY')
     for value in requested:
         relative = value[len(str(workspace))+1:]
-        require(any(node == relative or node.startswith(relative+'::') for node in collected), 'REQUESTED_TEST_NOT_COLLECTED:' + relative)
+        require(requested_test_is_collected(relative, collected), 'REQUESTED_TEST_NOT_COLLECTED:' + relative)
     for filename in ('test_certified_layout_resolution.py', 'test_preparation_geometry_prefilter.py',
                      'test_joint_operation_target_geometry_prefilter.py', 'test_operation_runtime_maps.py',
                      'test_joint_operation_runtime.py', 'test_receipt_window.py'):
@@ -279,9 +295,36 @@ def layout_check(inputs, base, workspace):
     return metrics
 
 
-def prefilter_numbers(record):
+def prefilter_numbers(record, index):
     rows = record['rows']
-    require(len(rows) == 128 and len({row['request'] for row in rows}) == 128, 'PREFILTER_WORKLOAD')
+    indexed = [row for row in index['cases'] if row['kind'] == 'local']
+    require(len(rows) == len(indexed) == 128, 'PREFILTER_WORKLOAD')
+    witness_fields = ('case', 'request', 'response', 'request_sha256', 'response_sha256', 'request_id')
+    membership_fields = (*witness_fields, 'expected_terminal_negative', 'native_positive', 'native_reason')
+    declared, roles = [], []
+    for row in indexed:
+        require(type(row['control']) is bool and type(row['complete']) is bool, 'PREFILTER_INDEX_FLAGS')
+        positive = row['complete'] and row['reason'] == 'LOCAL_PATHS_VALID'
+        if positive:
+            require(row['pick_branches'] > 0 and row['place_branches'] > 0, 'PREFILTER_UNQUALIFIED_POSITIVE')
+        identity = tuple(row[key] for key in witness_fields)
+        roles.append((*identity, row['kind'], row['control']))
+        declared.append((*identity, row['case'] in ('seed0', 'seed2') and not row['control'], positive, row['reason']))
+    require(len(set(roles)) == len(roles), 'PREFILTER_DUPLICATE_INDEX_ROLE')
+    for row in rows:
+        require(all(type(row[key]) is bool for key in ('expected_terminal_negative', 'native_positive',
+                                                      'rejected', 'release_overlap')), 'PREFILTER_ROW_FLAGS')
+    # The frozen index deliberately includes one witness in two roles. Match
+    # its exact multiplicity; arbitrary duplicate replacement still fails.
+    require(Counter(tuple(row[key] for key in membership_fields) for row in rows) == Counter(declared),
+            'PREFILTER_INDEX_MEMBERSHIP_MISMATCH')
+    prior_results = {}
+    for row in rows:
+        identity = tuple(row[key] for key in witness_fields)
+        semantic = {key: value for key, value in row.items() if key != 'elapsed_s'}
+        require(identity not in prior_results or prior_results[identity] == semantic,
+                'PREFILTER_DUPLICATE_RESULT_DRIFT')
+        prior_results[identity] = semantic
     negatives = [row for row in rows if row['expected_terminal_negative'] is True]
     positives = [row for row in rows if row['native_positive'] is True]
     require(len(negatives) == 107 and len(positives) == 19, 'PREFILTER_CONTROL_COUNTS')
@@ -290,13 +333,19 @@ def prefilter_numbers(record):
     expected = dict(workload_count=128, archived_release_negatives=107, rejected_release_negatives=107,
                     native_legal_controls=19, legal_control_false_rejections=0, new_native_rpcs=0, gazebo_starts=0)
     require(all(record.get(key) == value for key,value in expected.items()), 'PREFILTER_SUMMARY_DISAGREES')
-    return expected
+    return dict(**expected, unique_native_requests=len({row['request'] for row in rows}),
+                duplicate_workload_memberships=len(rows)-len(prior_results),
+                unique_native_legal_controls=len({row['request'] for row in positives}),
+                positive_count_scope='indexed memberships; unique native witnesses reported separately')
 
 
 def prefilter_check(inputs, base, workspace):
     record = inputs.json(base / 'prefilter/archive_replay.json')
     require(record['capture_complete'] is True and record['replay_possible'] is True, 'PREFILTER_CAPTURE')
-    metrics = prefilter_numbers(record)
+    original_root = Path(__file__).resolve().parents[6]
+    index = original_root / 'docs/status/evidence/placement_feasibility/20261127/input_index.json'
+    inputs.verify(index, record['index_sha256'])
+    metrics = prefilter_numbers(record, inputs.json(index))
     manifest = inputs.json(base / 'prefilter/manifest.json')
     for name in ('archive_replay.json','replay_archived.py'):
         artifact = next(row for row in manifest['artifacts'] if row['path'].endswith('/'+name))
@@ -307,9 +356,6 @@ def prefilter_check(inputs, base, workspace):
     for row in record['rows']:
         for key in ('request', 'response'):
             inputs.historical(row[key], raw_sha=row[key + '_sha256'])
-    original_root = Path(__file__).resolve().parents[6]
-    index = original_root / 'docs/status/evidence/placement_feasibility/20261127/input_index.json'
-    inputs.verify(index, record['index_sha256'])
     inputs.verify(index.with_name('target_analysis.json'), record['atlas_analysis_sha256'])
     return metrics
 
