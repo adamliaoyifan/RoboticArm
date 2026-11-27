@@ -1,0 +1,38 @@
+{
+  "schema": "campaign-report-verification-v1",
+  "verified_at": "2026-11-27T17:47:56.038439+08:00",
+  "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "libraries": {
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "shapely": "2.1.2"
+  },
+  "source_and_evidence_sha256": {
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/campaign_report.py": "a20802a9ba74f3c56994e3805e5f1c6e7def056953911973ce08a3a681ab8227",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/test_campaign_report.py": "bd5277c727b1d3cf8bfffb6f884d2ca1c024148756a41bb67da3f33aa0025a7f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/campaign_report_controls01.log": "3e581f92c5a63354a9091ee51e37e73e779045ac4069a73a069db9dd6f0cfef2",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/campaign_report_controls02.log": "d74767fb7957c031b7ca6168720084c0cf7d3e95c67561734fda7491aef7be1f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report01.json": "33747dae5da46bb04269f419f518e8252052eab451112851566ba2c8e46b30b8",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report01.log": "9167883f63673ad8b9185cb5146551e7daf22e13a67e9af21f0fe4a4c64be00f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report02.json": "188067890b4254c3f8e9843300ca3df8ed226a62fb38feaed1481b59ef5a025f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report02.log": "9167883f63673ad8b9185cb5146551e7daf22e13a67e9af21f0fe4a4c64be00f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report03.json": "d7ee30e6027073a65d165540008eeeef4cfbfdd93e5cff7ccd99b4189dc6f45c",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/engineering/g7_campaign_report03.log": "9167883f63673ad8b9185cb5146551e7daf22e13a67e9af21f0fe4a4c64be00f",
+    "docs/status/evidence/capacity_geometry_efficiency/20261127/contract/freeze.py": "9bb124d86aa5c27617930bf19e35823253816b875f16ad3c6a8f070ebe10e5dc"
+  },
+  "focused_tests_passed": 10,
+  "g7_completed_counts": {
+    "coverage1": 1,
+    "original3": 3,
+    "seed0": 3,
+    "seed1": 0,
+    "seed2": 3
+  },
+  "g7_timing_coverage": "complete",
+  "g7_input_files": 695,
+  "no_native_rpc": true,
+  "no_gazebo": true,
+  "no_scored_execution": true,
+  "product_revision_under_root_build": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd"
+}

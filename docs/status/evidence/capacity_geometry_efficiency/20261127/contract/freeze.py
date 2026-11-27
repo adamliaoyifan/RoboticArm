@@ -34,7 +34,7 @@ def save(path, value):
 
 def adapt(value):
     return (value.replace(OLD['workspace'], str(WORK))
-        .replace(str(PRIOR/'engineering/build07/manifest.json'), str(ENG/'build01/manifest.json'))
+        .replace(str(PRIOR/'engineering/build07/manifest.json'), str(ENG/'build02/manifest.json'))
         .replace(OLD['evaluation'], str(EVALUATION))
         .replace(str(PRIOR/'contract_g7'), str(ROOT)))
 
@@ -42,9 +42,9 @@ def adapt(value):
 assert not (ROOT/'dispatch_bundle.json').exists()
 assert not subprocess.check_output(['git','-C',str(WORK),'status','--porcelain'],text=True).strip()
 revision = subprocess.check_output(['git','-C',str(WORK),'rev-parse','HEAD'],text=True).strip()
-build = json.loads((ENG/'build01/manifest.json').read_text())
+build = json.loads((ENG/'build02/manifest.json').read_text())
 assert build['passed'] and not build['concurrent_changes'] and build['revision'] == revision
-assert json.loads((ENG/'install01.json').read_text())['passed']
+assert json.loads((ENG/'install02.json').read_text())['passed']
 gate_path = ENG/'engineering_gate.json'
 gate = verify_engineering_gate(gate_path, workspace=str(WORK), product_revision=revision)
 EVALUATION.mkdir(exist_ok=False)
@@ -68,7 +68,9 @@ for row in json.loads((ENG/'asset_receipt.json').read_text())['links']:
 paths.update(path for path in ROOT.rglob('*') if path.is_file()
     and path.suffix in ('.yaml','.py','.md','.json'))
 paths.update(ENG.glob('*.py'))
-paths.update([ENG/'asset_receipt.json',ENG/'build01/manifest.json',OLD_PATH,Path(OLD['semantic_receipt'])])
+# The offline campaign reporter reuses these pure, frozen G7 geometry helpers.
+paths.update(PRIOR/'comparison'/name for name in ('layout_report.py', 'layout_metrics.py'))
+paths.update([ENG/'asset_receipt.json',ENG/'build02/manifest.json',OLD_PATH,Path(OLD['semantic_receipt'])])
 paths.add(gate_path)
 paths.update(Path(name) for name in gate['inputs'])
 files = {str(path):sha(path) for path in sorted(paths)}
