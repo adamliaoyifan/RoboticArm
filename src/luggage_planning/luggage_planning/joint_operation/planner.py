@@ -210,7 +210,7 @@ class JointOperationPlanner:
 
     def prepare(self, identity, start_joints, candidates, *, budget_s, cancelled=lambda: False,
                 absolute_deadline=None, candidate_deadline=None, schedule=None, solution_score=None,
-                adjacent_depth_regions=False):
+                adjacent_depth_regions=False, layout_area_tolerance_cells=0):
         if not isinstance(identity, OperationIdentity) or not math.isfinite(budget_s) or budget_s <= 0:
             raise ValueError("operation identity and finite positive budget required")
         start = finite_tuple(start_joints, 6, "actual planning start")
@@ -231,7 +231,8 @@ class JointOperationPlanner:
         incumbent = None
         incumbent_score = None
         from luggage_planning.joint_operation.certified_layout import CertifiedLayoutSelection
-        layout_selection = CertifiedLayoutSelection() if adjacent_depth_regions else None
+        layout_selection = (CertifiedLayoutSelection(area_tolerance_cells=layout_area_tolerance_cells)
+                            if adjacent_depth_regions else None)
         iterator = iter(candidates)
 
         def retain(plan, candidate):
@@ -241,8 +242,10 @@ class JointOperationPlanner:
                 # Layout dominates time; compare only already-certified plans.
                 duration_ns = sum(leg.knots[-1].time_from_start_ns for leg in plan.legs)
                 score = (*score, duration_ns, candidate.candidate_id)
+                trace.append(('certified_layout_score', candidate.candidate_id, score))
             if layout_selection is not None:
                 chosen_score, chosen = layout_selection.retain(score, (plan, candidate))
+                trace.append(('certified_layout_selection', layout_selection.last_decision))
                 if chosen is not incumbent:
                     incumbent = chosen
                     trace.append(('incumbent', chosen[1].candidate_id, chosen_score, self.clock()))

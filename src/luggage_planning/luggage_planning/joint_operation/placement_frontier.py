@@ -129,6 +129,10 @@ class FrontierRanking:
         self.layers = {}
         self.boundaries = {}
         self.rectangles = {}
+        # One-cell-wide perimeter band of the current measured footprint.
+        # A ranking scale, not a statistical accuracy or future-box assumption.
+        w, d, _ = self.dimensions
+        self.layout_area_tolerance_cells = math.ceil(2*(w+d)/self.resolution+4)
         occupied = np.argwhere((self.states != 'unknown') & (self.heights > 1e-9))
         self.cargo_bounds = None if not len(occupied) else (
             self.origin+occupied.min(axis=0)*self.resolution,

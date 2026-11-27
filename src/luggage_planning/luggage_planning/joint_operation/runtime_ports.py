@@ -416,8 +416,10 @@ class OperationRuntimePorts:
     def adopt_observed_release(self,settled_view_stamp_ns,*,explore=None):
         if not self.released:raise ValueError('POST_RELEASE_OBSERVATION_WITHOUT_RELEASE')
         last_count=0
+        baseline=None
         while time.monotonic()<self.deadline and not self.cancelled():
             captured=self.capture()
+            if baseline is None:baseline=captured
             if (captured.source.last_integrated_stamp_ns>=settled_view_stamp_ns
                     and captured.source.last_integrated_stamp_ns>self.release_stamp_ns):
                 accepted,last_count=self.observed_target(captured)
@@ -428,8 +430,13 @@ class OperationRuntimePorts:
                     release_stamp_ns=self.release_stamp_ns,
                     actual_acquisition_stamp_ns=captured.source.last_integrated_stamp_ns,
                     source=captured.source.__dict__),sort_keys=True).encode())
-                if explore is not None:return explore(captured,settled_view_stamp_ns)
-                if accepted:return captured
+                if explore is not None or accepted:
+                    observed=explore(captured,settled_view_stamp_ns) if explore is not None else captured
+                    from .released_geometry_evidence import record_released_geometry_evidence
+                    record_released_geometry_evidence(baseline,observed,settled_view_stamp_ns,
+                        qualify_transitions=getattr(self.map_port,'qualified_free_transitions',None),
+                        record=self.record)
+                    return observed
             time.sleep(.01)
         reason='POST_RELEASE_OBSERVATION_NOT_EVALUATED' if last_count==0 else 'POST_RELEASE_TARGET_NOT_OBSERVED'
         raise ValueError(reason)

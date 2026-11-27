@@ -150,7 +150,41 @@ def test_release_adoption_requires_actual_fresh_observed_top(runtime_map):
     adopted = ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
     assert adopted.source == current.source
     assert ports.last_release_coverage['accepted']
-    assert ports.records[-1][1]['actual_acquisition_stamp_ns'] == current.source.last_integrated_stamp_ns
+    release = next(value for name, value in ports.records if name == 'observed_release.json')
+    assert release['actual_acquisition_stamp_ns'] == current.source.last_integrated_stamp_ns
+    evidence = ports.records[-1][1]
+    assert evidence['temporal_evidence']['reason'] == 'BACKEND_HAS_NO_RECEIPT_WINDOW'
+    assert not evidence['static_geometry_qualified']
+
+
+@pytest.mark.parametrize('temporal_qualified', [False, True])
+def test_temporal_release_evidence_cannot_shrink_owned_static_world(runtime_map, temporal_qualified):
+    from rclpy.serialization import serialize_message
+    from luggage_planning.joint_operation.scenes import _box
+    _, ports = runtime_map
+    current = release_target(ports)
+    world = PlanningScene()
+    world.world.collision_objects = [
+        _box('joint-operation-placed:this', (.6, .4, .3),
+             Transform((0., 0., .7), (0., 0., 0., 1.)), 'world'),
+        _box('joint-operation-placed:neighbor', (.4, .5, .3),
+             Transform((.7, 0., .7), (0., 0., 0., 1.)), 'world')]
+    ports.scene = lambda: world
+    original_world = serialize_message(world)
+    calls = []
+    def qualify(before, after, stamp):
+        calls.append((before.source, after.source, stamp))
+        return SimpleNamespace(record=lambda: dict(qualified=temporal_qualified,
+            cleared_indices=[0] if temporal_qualified else [], reason='controlled_temporal_result'))
+    ports.map_port.qualified_free_transitions = qualify
+    observed = ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
+    assert observed.source == current.source and len(calls) == 1
+    assert serialize_message(world) == original_world
+    assert current.volume.states == observed.volume.states
+    evidence = ports.records[-1][1]
+    assert evidence['temporal_evidence']['qualified'] is temporal_qualified
+    assert evidence['static_geometry_action'] == 'retain_existing_bound'
+    assert evidence['static_geometry_qualified'] is False
 
 
 def test_top_acceptance_still_offers_existing_view_budget_to_side_coverage(runtime_map):

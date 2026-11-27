@@ -718,10 +718,19 @@ envelope with represented grid cubes crossing fixed configured hull faces,
 using the existing volume obstacle margin. The -X doorway is excluded. This
 request-local geometry count is an observation-stability ranking hint, never a
 new obstacle, admission override or probability estimate. No occupancy is changed.
-Then compare the largest rectangle in opening-connected
-known-free space, opening-connected area, fragmentation, continuous occupied-face
-gap, projected side overlap, wall gap and layout expansion, in that order.
+Then retain rectangles within a one-cell perimeter band of the best remaining
+rectangle, followed by the same band around the best opening-connected area.
+The band is `ceil(2*(measured_width+measured_depth)/resolution+4)` cells, shared
+by all candidates of this request. It is a grid-scale ranking preference, not
+a calibrated uncertainty bound or an extra geometric clearance. A disconnected
+opening is never grouped with a connected opening. Among the retained plans,
+compare fragmentation, continuous occupied-face gap, projected side overlap,
+wall gap and layout expansion, in that order.
 Only then compare depth region, certified trajectory duration and stable identity.
+Retain every certified contender within the existing branch budget: a later
+rectangle can change the preference band, so dropping earlier losers would make
+selection depend on arrival order. Trace every complete score, certificate
+index, eligibility band and first deciding field, including unselected plans.
 Connectivity seeds use the actual aperture lateral projection, not the entire
 -X wall; connectivity is a 2D ranking hint, never payload/arm reachability proof. Distances
 to grid faces are labelled as such; unequal neighbor heights do not disqualify
@@ -743,3 +752,13 @@ may still rank the remaining views. Facing/field-of-view predictions only select
 measurements, never fill the map. Side coverage is best effort, not a new safety
 threshold or a reason to clear a measured obstacle. Every next preparation and
 execution uses the updated map and unchanged complete admission.
+
+Post-release `released_geometry_evidence.json` separately records temporal
+qualification of newly sensor-free cells. A complete interval of existing O
+receipts is required; a global map timestamp cannot date an individual cell.
+This qualification does not authorize replacing the retained static payload
+bound. That requires an independently qualified spatial error bound for the
+negative observations, including sensor, calibration and cell coverage errors.
+Until it exists, the retained object and the attachment uncertainty policy stay
+unchanged even when the temporal interval qualifies. Top coverage remains a
+release observation criterion, not a complete measured object model.

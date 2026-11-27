@@ -401,6 +401,34 @@ class JointOperationPreparation:
                     work = schedule.candidates(streams(floor_slots), streams(upper_slots))
                 try:
                     for bound, target in work:
+                        timing.unit = target.slot_id
+                        candidate = timing.call('candidate_scenes', materialize_candidate,
+                            snapshot, bound, pickup_object_id=inputs.pickup_object_id)
+                        prefilter = getattr(getattr(self.planner, 'endpoints', None), 'prefilter', None)
+                        if prefilter is not None:
+                            screened = timing.call('candidate_prefilter', prefilter, candidate,
+                                request_id=request.request_id,
+                                deadline=min(schedule.current_candidate_deadline, schedule.improvement_deadline),
+                                cancelled=cancelled)
+                            if screened.rejected:
+                                accounting.branch(candidate, target, status='geometry_prefilter_rejected',
+                                                  reason=screened.reason)
+                                trace.append(('candidate_prefilter_rejected', candidate.candidate_id, screened.record()))
+                                continue
+                        if stopped():return
+                        if self.clock() >= min(schedule.current_candidate_deadline,
+                                               schedule.improvement_deadline, planning_deadline):
+                            # Scene construction/prefiltering can finish after
+                            # this region's slice. Let the scheduler advance;
+                            # no native opportunity or Atlas work occurred.
+                            accounting.branch(candidate, target, status='time_deferred',
+                                              reason='CANDIDATE_SLICE_EXPIRED')
+                            trace.append(('candidate_prefilter_deferred', candidate.candidate_id,
+                                          'CANDIDATE_SLICE_EXPIRED'))
+                            continue
+                        # A proven geometric rejection spent no native search
+                        # opportunity. Charge position/native quotas only once
+                        # this candidate can actually reach the native planner.
                         if inputs.placement_admission is not None and not schedule.admit_pose(target.container_from_box):
                             schedule.floor_work_limited |= floor(target)
                             schedule.terminal_reason = 'SLOTS_CAP'
@@ -408,9 +436,6 @@ class JointOperationPreparation:
                         if inputs.placement_admission is not None and not schedule.take('native'):
                             schedule.terminal_reason = 'NATIVE_CAP'
                             return
-                        timing.unit = target.slot_id
-                        candidate = timing.call('candidate_scenes', materialize_candidate,
-                            snapshot, bound, pickup_object_id=inputs.pickup_object_id)
                         if self.atlas is not None:
                             candidate, atlas_trace = timing.call('atlas_augmentation', self.atlas.augment,
                                 candidate, request_id=request.request_id,
@@ -435,7 +460,7 @@ class JointOperationPreparation:
                 pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
                 score = frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
                 if inputs.boundary_voxels is None:
-                    return score
+                    return (*score[:3], 0, *score[3:])
                 from luggage_packing.attachment_geometry_adapter import placement_geometry
                 geometry = placement_geometry(candidate.predicted_attachment)
                 centre, axes = geometry.at_release(pose.translation, pose.quaternion_xyzw,
@@ -448,7 +473,8 @@ class JointOperationPreparation:
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:min(schedule.current_candidate_deadline, schedule.improvement_deadline),
-                **(dict(schedule=schedule, solution_score=solution_score, adjacent_depth_regions=True)
+                **(dict(schedule=schedule, solution_score=solution_score, adjacent_depth_regions=True,
+                        layout_area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells)
                    if frontier_ranking is not None else {}))
             trace.extend(result.trace)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
