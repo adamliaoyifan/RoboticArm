@@ -88,6 +88,11 @@ if(BUILD_TESTING)
   ament_target_dependencies(snapshot_tool_ik_replay rclcpp moveit_core moveit_ros_planning moveit_msgs luggage_msgs)
   target_link_libraries(snapshot_tool_ik_replay OpenSSL::Crypto ZLIB::ZLIB)
   target_compile_options(snapshot_tool_ik_replay PRIVATE -Wall -Wextra)
+  add_executable(snapshot_scene_cache_corpus test/snapshot_scene_cache_corpus.cpp)
+  target_include_directories(snapshot_scene_cache_corpus PRIVATE include)
+  ament_target_dependencies(snapshot_scene_cache_corpus rclcpp moveit_core moveit_ros_planning moveit_msgs luggage_msgs)
+  target_link_libraries(snapshot_scene_cache_corpus OpenSSL::Crypto ZLIB::ZLIB)
+  target_compile_options(snapshot_scene_cache_corpus PRIVATE -Wall -Wextra)
   # Supply an archived header directory to compile the identical harness against
   # the prior implementation. This affects only the offline test executable.
   if(SNAPSHOT_IK_BASELINE_INCLUDE_DIR)
