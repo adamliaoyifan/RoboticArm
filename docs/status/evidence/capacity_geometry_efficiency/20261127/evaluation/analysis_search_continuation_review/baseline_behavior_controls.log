@@ -1,0 +1,36 @@
+[
+  {
+    "control": "inside_after_outside_failure",
+    "outside_complete": true,
+    "calls": {
+      "plane": 16,
+      "outside": 16,
+      "inside": 16
+    },
+    "connection_calls": 0,
+    "final_reason": "APERTURE_SEARCH_INCOMPLETE",
+    "note": "Current behavior proved; no changed implementation tested"
+  },
+  {
+    "control": "inside_after_outside_failure",
+    "outside_complete": false,
+    "calls": {
+      "plane": 16,
+      "outside": 16,
+      "inside": 16
+    },
+    "connection_calls": 0,
+    "final_reason": "APERTURE_SEARCH_INCOMPLETE",
+    "note": "Current behavior proved; no changed implementation tested"
+  },
+  {
+    "control": "two_pick_two_place_cap_two",
+    "carry_ids": [
+      "req:candidate:p0:s0:carry",
+      "req:candidate:p0:s1:carry"
+    ],
+    "p1_attempted": false,
+    "final_status": "SEARCH_INCOMPLETE",
+    "note": "Current pick-major ordering consumes cap on p0"
+  }
+]

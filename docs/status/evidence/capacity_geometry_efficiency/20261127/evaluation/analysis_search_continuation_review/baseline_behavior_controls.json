@@ -1,0 +1,49 @@
+{
+  "count": 3,
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_search_continuation_review/baseline_behavior_controls.py": "5aff6884ca504030afd8fa1443a2229e439aaa551dd6186e80e70b643ad056cf",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/aperture.py": "c7b57da805bcdcad484bfd7e9ab0008dcc138e6e48e14024aae4a4efba080034",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/planner.py": "fb6bf5ec96febb761586141d672b76c1946535b89cfb253fae951b41c8ce053a",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/test/test_aperture_routing.py": "416a0458fdf623582e5df3d414bd50cfed38a050edc9b2195be3026e3ca80869",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/test/test_joint_operation_contracts.py": "5ab7eb4eeb6f9eaeac6addff8c23b030409eed355c373fb533e5ea5435740018",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/test/test_joint_operation_planner.py": "fef1aa5484633496a59f03c4f6d601c993791b20dd0159fac67f1d925aa771c3",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/test/test_joint_operation_scenes.py": "81d4fdd3ffd2ce6798ab62480a18cc956c194076d941bbe75c80ad6913d80bd7"
+  },
+  "passed": true,
+  "results": [
+    {
+      "calls": {
+        "inside": 16,
+        "outside": 16,
+        "plane": 16
+      },
+      "connection_calls": 0,
+      "control": "inside_after_outside_failure",
+      "final_reason": "APERTURE_SEARCH_INCOMPLETE",
+      "note": "Current behavior proved; no changed implementation tested",
+      "outside_complete": true
+    },
+    {
+      "calls": {
+        "inside": 16,
+        "outside": 16,
+        "plane": 16
+      },
+      "connection_calls": 0,
+      "control": "inside_after_outside_failure",
+      "final_reason": "APERTURE_SEARCH_INCOMPLETE",
+      "note": "Current behavior proved; no changed implementation tested",
+      "outside_complete": false
+    },
+    {
+      "carry_ids": [
+        "req:candidate:p0:s0:carry",
+        "req:candidate:p0:s1:carry"
+      ],
+      "control": "two_pick_two_place_cap_two",
+      "final_status": "SEARCH_INCOMPLETE",
+      "note": "Current pick-major ordering consumes cap on p0",
+      "p1_attempted": false
+    }
+  ]
+}

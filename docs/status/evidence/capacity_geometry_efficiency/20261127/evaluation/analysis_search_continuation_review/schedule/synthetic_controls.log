@@ -1,0 +1,256 @@
+{
+  "controls_passed": 10,
+  "cases": [
+    {
+      "name": "unbounded-upper-rejects",
+      "mode": "actual SearchSchedule.candidates",
+      "fake_elapsed_s": 1200.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": null,
+      "upper_count": 335,
+      "floor_count": 13,
+      "continuation_candidates": [],
+      "consumed": {
+        "slots": 7,
+        "native": 13,
+        "branches": 25
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 348
+    },
+    {
+      "name": "actual-upper-exhaustion",
+      "mode": "actual SearchSchedule.candidates",
+      "fake_elapsed_s": 279.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": null,
+      "upper_count": 8,
+      "floor_count": 17,
+      "continuation_candidates": [
+        [
+          "floor",
+          13
+        ],
+        [
+          "floor",
+          14
+        ],
+        [
+          "floor",
+          15
+        ],
+        [
+          "floor",
+          16
+        ]
+      ],
+      "consumed": {
+        "slots": 9,
+        "native": 17,
+        "branches": 32
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 25
+    },
+    {
+      "name": "deadline-shrink-without-reset",
+      "mode": "actual SearchSchedule.candidates",
+      "fake_elapsed_s": 435.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 80,
+      "floor_count": 13,
+      "continuation_candidates": [],
+      "consumed": {
+        "slots": 7,
+        "native": 13,
+        "branches": 25
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 93
+    },
+    {
+      "name": "finite-upper-window-with-reset",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 495.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 80,
+      "floor_count": 17,
+      "continuation_candidates": [
+        [
+          "floor",
+          13
+        ],
+        [
+          "floor",
+          14
+        ],
+        [
+          "floor",
+          15
+        ],
+        [
+          "floor",
+          16
+        ]
+      ],
+      "consumed": {
+        "slots": 9,
+        "native": 17,
+        "branches": 32
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 97
+    },
+    {
+      "name": "upper-consumes-global-branches",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 207.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 4,
+      "floor_count": 13,
+      "continuation_candidates": [],
+      "consumed": {
+        "slots": 9,
+        "native": 17,
+        "branches": 32
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 17
+    },
+    {
+      "name": "cancel-at-upper-boundary",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 435.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 80,
+      "floor_count": 13,
+      "continuation_candidates": [],
+      "consumed": {
+        "slots": 7,
+        "native": 13,
+        "branches": 25
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": true,
+      "improvement_done": false,
+      "source_unique_count": 93
+    },
+    {
+      "name": "incumbent-improvement-deadline",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 697.5,
+      "upper_started_s": 195.0,
+      "upper_window_s": 900.0,
+      "upper_count": 168,
+      "floor_count": 13,
+      "continuation_candidates": [],
+      "consumed": {
+        "slots": 7,
+        "native": 13,
+        "branches": 25
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": true,
+      "source_unique_count": 181
+    },
+    {
+      "name": "floor-exhausts-upper-tail-dropped",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 450.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 80,
+      "floor_count": 14,
+      "continuation_candidates": [
+        [
+          "floor",
+          13
+        ]
+      ],
+      "consumed": {
+        "slots": 7,
+        "native": 14,
+        "branches": 27
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 94
+    },
+    {
+      "name": "floor-exhausts-upper-tail-retained",
+      "mode": "external existing-phase control",
+      "fake_elapsed_s": 1200.0,
+      "upper_started_s": 195.0,
+      "upper_window_s": 240.0,
+      "upper_count": 330,
+      "floor_count": 14,
+      "continuation_candidates": [
+        [
+          "floor",
+          13
+        ]
+      ],
+      "consumed": {
+        "slots": 7,
+        "native": 14,
+        "branches": 27
+      },
+      "limits": {
+        "slots": 32,
+        "native": 64,
+        "branches": 32
+      },
+      "cancelled": false,
+      "improvement_done": false,
+      "source_unique_count": 344
+    }
+  ]
+}

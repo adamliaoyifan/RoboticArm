@@ -1,0 +1,61 @@
+{
+  "schema": "read-only-schedule-design-review-v1",
+  "created_at": "2026-11-27T13:57:30.645542+00:00",
+  "frozen_revision": "6ca6abfb7f59bf5ce2736a12f3e8851d3dbc7ddd",
+  "frozen_tracked_dirty_count": 0,
+  "parent_supplied_analysis_revision": "a0c0f114",
+  "task": "Read-only search continuation design and fake-clock schedule controls",
+  "environment": {
+    "python": "3.10.12",
+    "system": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "clock": "synthetic scalar clock",
+    "ros": false,
+    "native": false,
+    "sim": false
+  },
+  "command": [
+    "python3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_search_continuation_review/schedule/synthetic_controls.py"
+  ],
+  "command_exit_code": 0,
+  "controls": {
+    "passed": 10,
+    "repetitions_per_case": 1,
+    "aggregation": "AND of deterministic invariant controls; not statistical reliability",
+    "product_acceptance": "not_evaluated",
+    "native_success": "not_evaluated",
+    "capacity_improvement": "not_evaluated"
+  },
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/phase_analysis.json": "042dce69c7e45086c01ad7769602288283a82a8fabdb78cd1dfbd9a02430e3e2",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_seed0_terminal/terminal_analysis.json": "a6b9a57a62003ab5a9bb567e3a40502208ab2bbbd0d5dedc57302234dd9e7e9d",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/search_schedule.py": "940eb6c45f954e046e2e72ea42eb86ab5ae21dd89d96906f70baf97cef8ff88b",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/preparation.py": "a8d1e5c86c3384ed692b635411e6ec4f2aafd2545e1b4eb12cad93be18a6ec66",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/planner.py": "fb6bf5ec96febb761586141d672b76c1946535b89cfb253fae951b41c8ce053a",
+    "/home/adamliao/work/elfin_humble_ws/docs/architecture/placement.md": "b23da8449e7a33146d6c65be93d7b7124af48dc2b82d992d7ab0c9cb1fed2b75"
+  },
+  "artifacts": {
+    "REPORT.md": {
+      "sha256": "aafebea8d599f0f8965a3d09fc3cfce15f9de57bae630ab1cedbc121dff34c52",
+      "bytes": 10745
+    },
+    "synthetic_controls.log": {
+      "sha256": "d07b3e05cf9a508348bdec408a9d150d24a3c9e443a4bb986f272ff3a1d4703f",
+      "bytes": 5711
+    },
+    "synthetic_controls.py": {
+      "sha256": "474364786336412f694ef3dab29e706fc1af16c45d15387063a62dcda41e4abf",
+      "bytes": 9954
+    },
+    "synthetic_results.json": {
+      "sha256": "72d0c87e6cb87d82540feb3e338aeccb71a675caa4585d20ac8123e35ce2e351",
+      "bytes": 499105
+    }
+  },
+  "capture_complete": true,
+  "replay_possible": true,
+  "scope": "Synthetic scheduler behavior only. No terminal replay or native behavior assertion.",
+  "product_edits": false,
+  "commit_created": false,
+  "teardown": "No external process, ROS node or simulator launched; source generators closed."
+}
