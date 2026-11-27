@@ -17,7 +17,8 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
   64 boxes/12h per mixed case remain unchanged. Future sequence stays with
   the generator/evaluator. Product safety bounds and unknown semantics stay
   unchanged. A bounded stop never establishes physical maximum capacity.
-- Current generation is running the single-box→original3 ladder. Native and
+- Current generation passed the single-box→original3 ladder and is running the
+  mixed-sequence capacity cases. Native and
   engineering gates passed;7,611 protected files are frozen. Fresh non-scored
   rehearsal passed once in32.58s with complete capture and zero residuals.
 
@@ -29,7 +30,7 @@ same-owner review. Historical judgments and failed attempts remain unchanged.
 | O2 geometric prefilter | Exact current payload/scene/ACM proof before native credit and Atlas; recheck cancellation and slice expiry after filtering. Unsupported geometry defers to the existing native boundary. |128 archived rows,127 distinct requests:107/107 terminal overlaps identified;19 positive rows contain18 distinct native positive controls, zero false rejection.75 scheduling/integration controls. No safety margin reduction or permanent reachability veto. |
 | O3 certified layout selection | Retain all bounded certified alternatives, preserve floor/support/depth priority, compare spatial value within grid-resolution bands, then compactness; log each score and deciding component. |9 archived decisions,84 certified candidates,18 incumbent vectors reproduced. Two alternative selections have smaller gaps but also area/path tradeoffs; this is not a live capacity gain. See `layout/REPLAY_REVIEW.md`. |
 | O4 identical native scene reuse | One full-CDR/model-identity native scene, independent query state, bounded ownership and serialized mutable native backend. |Five alternating old/new pairs completed:144,590 responses; preparation median reduced97.044644%, native response P95 ratio0.738974. New sampled RSS peak186,449,920B, retained scenes≤1. Full-corpus collision parity14,459/14,459, zero mismatch; whole-process corpus RSS peak196,124,672B. |
-| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |Single-box in progress; original3 and mixed seeds not yet evaluated. No scored retry. |
+| O5 closed-loop measurement | Installed-only regression, explicit engineering/freeze gates, authorized same-owner release, serial single-box→original3→three mixed cases, Execute-bound placement/timing report. |Single-box1/1 FULL_CYCLE_PASS and original3=3/3 THREE_BOX_PASS, complete capture and zero residuals. Mixed campaign running, no final capacity verdict. No scored retry. |
 | O6 evidence cleanup | Exact classified deletion and lossless cold compression, with retention/deletion ledgers and unchanged original manifests. |16,009 qualified files handled; attributable net allocated release25,493,704,704B (23.743GiB).191,218 protected files and1006 dependency proofs unchanged;40 stream restores pass; actual7075-message ROS bag restore passes. See `cleanup/REPORT.md`. |
 
 ## Engineering verification
@@ -65,6 +66,51 @@ the tested product. The freezer now requires the explicit passing `--gate` path.
 The release explicitly discloses that the user authorized one Codex owner for
 engineering/reviews/test; it does not claim independent certification.
 
+## First live result
+
+`evaluation/coverage1`:1/1 FULL_CYCLE_PASS, zero residuals. Driver wall times:
+prepare609.830531s, execute264.710973s, return34.685795s. Complete official
+capture, physical-reference, LiDAR and timing gates pass. Metrics retained
+67,394,137 uncompressed bytes over1014.996645s run wall; this is one observed
+rate, not a bound for12h cases.
+
+`evaluation/analysis_prepare/README.md` binds the closed preparation response,
+trace and journal. First incumbent appears54.431s after the Prepare request;
+another552.142s search follows, ending at32/32 branches. Carry-connection
+interval union is511.775s, of which471.315s occurs after the first incumbent.
+The final winner appears at479.610s;126.963s more search yields no new winner.
+Compared with the first certificate, remaining rectangle3145cells, connected
+opening5764cells and5 fragments do not change. Planned trajectory duration drops
+145.959→123.930s, but that is not an execution-time A/B measurement.
+
+The3.245mm gap-score change refers to ownerless observed occupied-grid faces;
+this first box has no earlier placed cargo. It is not measured box-to-box gap
+improvement. This case exercised19 prefilter checks with zero rejections, so it
+does not demonstrate live savings from the collision-negative prefilter path.
+
+`evaluation/original3`:3/3 THREE_BOX_PASS, complete capture, missing=[], zero
+residuals; main owner exits0 with DECLARED_CASES_FINISHED. Driver Prepare times
+are615.163/600.125/709.340s. The independent first-two-box analysis binds131
+Execute checks to completed/Prepare identities and measures96.076mm nominal
+footprint separation; it does not establish physical mesh clearance. Box2's
+final winner appears99.733s after its request, followed by497.138s of search
+without another winner. These observations qualify search-cost discussion,
+not a claim that additional search never helps.
+
+`evaluation/analysis_live_cache/REPORT.md` verifies the O4 backend on this
+generation's coverage1:1,758/1,777 response-backed IK calls hit the cache;
+1,726 aperture responses all hit with zero decode/build. Total scene preparation
+is0.789123s and native IK elapsed42.544683s. Connection responses account for
+451.590854s and have no O4 cache/build fields; no cache saving is assigned to
+them. One aperture request has no response and is kept outside this denominator.
+
+The mixed owner was invoked once after main PASS using the frozen capacity argv.
+`evaluation/pre_capacity_resources.json` records206.69GiB free versus148GiB
+required, and observations from both closed cases. Their12h metrics projections
+are2.87/2.92GB, below the existing4GiB uncompressed cap, but neither estimate is
+a guaranteed long-run bound. The case gate independently checks resources and
+predecessor product/capture/timing evidence before each launch.
+
 ## Measurement boundaries
 
 Actual completed plan identities and Execute `world_from_settled_box` are the
@@ -87,7 +133,7 @@ must be reported separately from product search or packing capacity.
 
 ## Outstanding acceptance
 
-Finish the authorized one-attempt-per-case live ladder, beginning with single-box
-and original3. Downstream mixed cases require product, capture and timing gates.
+Finish the authorized one-attempt-per-case mixed ladder. Each subsequent case
+requires predecessor product, capture and timing gates.
 O1 spatial qualification, physical maximum capacity and population reliability
 remain outside any claim made by partial offline evidence.

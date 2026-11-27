@@ -48,9 +48,9 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   870 passed,248 product modules all from the isolated install. Installed01's
   25ms fake-RPC/CDR wall-clock race is preserved; commit6ca6abfb replaces only
   the test clock, with20 focused controls before the new build/test generation.
-- New engineering gate:39 synthetic controls; frozen-dispatch boundary:26
+- Initial engineering auditor:39 synthetic controls; frozen-dispatch boundary:26
   controls; final campaign reporter:10 controls and authoritative G7 reconstruction
-  1/3/3/0/3. No live case has run in this generation.
+  1/3/3/0/3. Auditor repair coverage is recorded separately below.
 - Existing regression-closure skill now points to the controlled-clock and
   post-prefilter deadline/actual-credit controls; it grants no new retry scope.
 - First actual engineering gate preserved with two evidence-accounting failures:
@@ -63,6 +63,14 @@ opportunity. Post-release evidence hooks preserve existing static world objects.
   rehearsal1/1 STARTUP_READY32.58s, complete capture, no scored units or residuals.
   Post-freeze audit/live-check pass. Same-owner review is explicitly disclosed
   under the user's authority. Live main ladder is running; no scored retry.
+- Coverage1 completed1/1 FULL_CYCLE_PASS with complete capture, physical
+  reference, LiDAR and official timing; zero residuals. Driver Prepare609.831s,
+  execute264.711s, return34.686s. Archived analysis separates first certificate
+  at request+54.431s from552.142s further search ending at the32-branch cap.
+  An ownerless occupied-grid face score is not a measured inter-box gap.
+  Original3 subsequently completes3/3 THREE_BOX_PASS with complete capture and
+  zero residuals; main owner PASS/exit0. Frozen mixed-capacity owner launched
+  once after the closed-case resource check. Capacity verdict is pending.
 
 ## Result
 
