@@ -1,0 +1,22 @@
+[
+  {
+    "case": "coverage",
+    "source_catalog": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/contract/coverage/catalog.yaml",
+    "sha256": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c"
+  },
+  {
+    "case": "seed0",
+    "source_catalog": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/contract/seed0/catalog.yaml",
+    "sha256": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c"
+  },
+  {
+    "case": "seed1",
+    "source_catalog": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/contract/seed1/catalog.yaml",
+    "sha256": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c"
+  },
+  {
+    "case": "seed2",
+    "source_catalog": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/compact_capacity_exploration/20261126/contract/seed2/catalog.yaml",
+    "sha256": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c"
+  }
+]
