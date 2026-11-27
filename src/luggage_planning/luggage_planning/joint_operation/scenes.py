@@ -219,9 +219,16 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
                                      if obj.id != pickup_object_id]
     _reset_payload_contacts(scene, pickup_object_id)
     envelope = geometry.conservative
+    obstacles = tuple(scene.world.collision_objects)
     snapshots = {}
     for phase in PHASES:
-        private = copy.deepcopy(scene)
+        # This decoded message is local to the call and never escapes. Only
+        # serialized immutable snapshots leave the builder. Reset both payload
+        # containers for every phase; unrelated obstacle messages stay read-only.
+        # Copying their meshes three times adds no isolation beyond these bytes.
+        private = scene
+        private.world.collision_objects = list(obstacles)
+        private.robot_state.attached_collision_objects = []
         private.name = "joint-operation:"+phase
         if phase == "carry":
             attachment = AttachedCollisionObject()
