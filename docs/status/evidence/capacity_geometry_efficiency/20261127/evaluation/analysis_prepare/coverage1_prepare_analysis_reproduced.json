@@ -1,0 +1,2362 @@
+{
+  "clock": "host monotonic only; no simulation-time conversion",
+  "request_host_s": 607.585213563405,
+  "first_certified_since_request_s": 54.43086159788072,
+  "improvement_search_s": 552.1415226617828,
+  "first_certified_to_response_s": 553.1543519655243,
+  "search_end_to_response_s": 1.012829303741455,
+  "final_winner_to_search_end_s": 126.96274666395038,
+  "improvement_started_host_s": 6390128.848545817,
+  "improvement_deadline_host_s": 6390699.134533083,
+  "improvement_deadline_remaining_at_search_end_s": 18.14446748048067,
+  "windows": {
+    "request": {
+      "window_s": 607.585213563405,
+      "covered_union_s": 607.1530779758468,
+      "overlap_s": 599.3927979292348,
+      "unassigned_s": 0.4321355875581503
+    },
+    "before_first": {
+      "window_s": 54.43086159788072,
+      "covered_union_s": 54.25235252827406,
+      "overlap_s": 46.58065984211862,
+      "unassigned_s": 0.1785090696066618
+    },
+    "improvement_search": {
+      "window_s": 552.1415226617828,
+      "covered_union_s": 552.1415226617828,
+      "overlap_s": 551.6207475084811,
+      "unassigned_s": 0.0
+    },
+    "after_search": {
+      "window_s": 1.012829303741455,
+      "covered_union_s": 0.7592027857899666,
+      "overlap_s": 1.191390578635037,
+      "unassigned_s": 0.2536265179514885
+    },
+    "after_final_winner": {
+      "window_s": 126.96274666395038,
+      "covered_union_s": 126.96274666395038,
+      "overlap_s": 126.8972740136087,
+      "unassigned_s": 0.0
+    }
+  },
+  "stage_union_accounts": [
+    {
+      "scope": "root",
+      "stage": "whole_preparation",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 604.0566078312695,
+          "overlap_s": 0.0,
+          "unassigned_s": 3.5286057321354747
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 51.17141206096858,
+          "overlap_s": 0.0,
+          "unassigned_s": 3.2594495369121432
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 552.1415226617828,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.0
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.7436731085181236,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.26915619522333145
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 126.96274666395038,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.0
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "carry_connection",
+      "calls": 24,
+      "outcomes": {
+        "completed": 24
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 511.77489305846393,
+          "overlap_s": 0.0,
+          "unassigned_s": 95.81032050494105
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 40.459708164446056,
+          "overlap_s": 0.0,
+          "unassigned_s": 13.971153433434665
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 471.3151848940179,
+          "overlap_s": 0.0,
+          "unassigned_s": 80.82633776776493
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 106.64472134504467,
+          "overlap_s": 0.0,
+          "unassigned_s": 20.31802531890571
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "whole_chain_certification",
+      "calls": 13,
+      "outcomes": {
+        "completed": 13
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 29.22575039230287,
+          "overlap_s": 0.0,
+          "unassigned_s": 578.3594631711021
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 2.2580629847943783,
+          "overlap_s": 0.0,
+          "unassigned_s": 52.17279861308634
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 26.967687407508492,
+          "overlap_s": 0.0,
+          "unassigned_s": 525.1738352542743
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 2.896250701509416,
+          "overlap_s": 0.0,
+          "unassigned_s": 124.06649596244097
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "candidate_scenes",
+      "calls": 19,
+      "outcomes": {
+        "completed": 19
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 24.625708906911314,
+          "overlap_s": 0.0,
+          "unassigned_s": 582.9595046564937
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 1.1949801556766033,
+          "overlap_s": 0.0,
+          "unassigned_s": 53.23588144220412
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 23.43072875123471,
+          "overlap_s": 0.0,
+          "unassigned_s": 528.7107939105481
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 8.03095430135727,
+          "overlap_s": 0.0,
+          "unassigned_s": 118.93179236259311
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "atlas_augmentation",
+      "calls": 19,
+      "outcomes": {
+        "completed": 19
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 15.920072191394866,
+          "overlap_s": 0.0,
+          "unassigned_s": 591.6651413720101
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 1.0004393057897687,
+          "overlap_s": 0.0,
+          "unassigned_s": 53.43042229209095
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 14.919632885605097,
+          "overlap_s": 0.0,
+          "unassigned_s": 537.2218897761777
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 5.262764820829034,
+          "overlap_s": 0.0,
+          "unassigned_s": 121.69998184312135
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "local_paths",
+      "calls": 19,
+      "outcomes": {
+        "completed": 19
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 8.569486504420638,
+          "overlap_s": 0.0,
+          "unassigned_s": 599.0157270589843
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.4663410531356931,
+          "overlap_s": 0.0,
+          "unassigned_s": 53.96452054474503
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 8.103145451284945,
+          "overlap_s": 0.0,
+          "unassigned_s": 544.0383772104979
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 2.626466720364988,
+          "overlap_s": 0.0,
+          "unassigned_s": 124.3362799435854
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "time_parameterization",
+      "calls": 13,
+      "outcomes": {
+        "completed": 13
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 2.5912781320512295,
+          "overlap_s": 0.0,
+          "unassigned_s": 604.9939354313537
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.2029787041246891,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.22788289375603
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 2.3882994279265404,
+          "overlap_s": 0.0,
+          "unassigned_s": 549.7532232338563
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.20815979782491922,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.75458686612546
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "candidate_prefilter",
+      "calls": 19,
+      "outcomes": {
+        "completed": 19
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 2.182445320300758,
+          "overlap_s": 0.0,
+          "unassigned_s": 605.4027682431042
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.09064167272299528,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.340219925157726
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 2.0918036475777626,
+          "overlap_s": 0.0,
+          "unassigned_s": 550.049719014205
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.735657949000597,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.22708871494979
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "placement_candidates",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 1.9135231403633952,
+          "overlap_s": 0.0,
+          "unassigned_s": 605.6716904230416
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 1.9135231403633952,
+          "overlap_s": 0.0,
+          "unassigned_s": 52.517338457517326
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "align_connection",
+      "calls": 23,
+      "outcomes": {
+        "completed": 23
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 1.3883497146889567,
+          "overlap_s": 0.0,
+          "unassigned_s": 606.196863848716
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.0878906836733222,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.3429709142074
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 1.3004590310156345,
+          "overlap_s": 0.0,
+          "unassigned_s": 550.8410636307672
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.4681472722440958,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.49459939170629
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "placement_coverage",
+      "calls": 3,
+      "outcomes": {
+        "completed": 3
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 1.0431324122473598,
+          "overlap_s": 0.0,
+          "unassigned_s": 606.5420811511576
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.3347342172637582,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.09612738061696
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.7083981949836016,
+          "overlap_s": 0.0,
+          "unassigned_s": 551.4331244667992
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "private_scene",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.6844469644129276,
+          "overlap_s": 0.0,
+          "unassigned_s": 606.900766598992
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.6844469644129276,
+          "overlap_s": 0.0,
+          "unassigned_s": 53.74641463346779
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "latest_map_finalization",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.6701492080464959,
+          "overlap_s": 0.0,
+          "unassigned_s": 606.9150643553585
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 54.43086159788072
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.6701492080464959,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.34268009569495916
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "latest_map",
+      "stage": "source_current",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.35613139998167753,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.2290821634233
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 54.43086159788072
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.35613139998167753,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.6566979037597775
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "contact_proposal",
+      "calls": 12,
+      "outcomes": {
+        "completed": 12
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.33120262436568737,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.2540109390393
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.18412766698747873,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.24673393089324
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.14707495737820864,
+          "overlap_s": 0.0,
+          "unassigned_s": 551.9944477044046
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "map_capture",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.3191335052251816,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.2660800581798
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.3191335052251816,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.11172809265554
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "contact_quality",
+      "calls": 6,
+      "outcomes": {
+        "completed": 6
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.20113241579383612,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.3840811476111
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.11289202235639095,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.31796957552433
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.08824039343744516,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.0532822683454
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "pickup_association",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.12922349758446217,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.4559900658205
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.12922349758446217,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.30163810029626
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "latest_map",
+      "stage": "baseline_read",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.10802597366273403,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.4771875897422
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 54.43086159788072
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.10802597366273403,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.904803330078721
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "bound_placement_admission",
+      "calls": 32,
+      "outcomes": {
+        "completed": 32
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.10164406336843967,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.4835695000365
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.045712586492300034,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.38514901138842
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.05593147687613964,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.0855911849067
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.00970291718840599,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.95304374676198
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "base_scene",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.09250750951468945,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.4927060538903
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.09250750951468945,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.33835408836603
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "certified_layout_score",
+      "calls": 10,
+      "outcomes": {
+        "completed": 10
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.08261661417782307,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5025969492272
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.008353653363883495,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.42250794451684
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.07426296081393957,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.0672597009689
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.008325113914906979,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.95442155003548
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "hull_boundary_voxels",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.06323010381311178,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5219834595919
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.06323010381311178,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.36763149406761
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "latest_map",
+      "stage": "frozen_observation_and_start",
+      "calls": 2,
+      "outcomes": {
+        "completed": 2
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.05708399694412947,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5281295664608
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 54.43086159788072
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.05708399694412947,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.9557453067973256
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "candidate_geometry",
+      "calls": 42,
+      "outcomes": {
+        "completed": 42
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.026604175567626953,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5586093878374
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.004172449931502342,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.42668914794922
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.02243172563612461,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.1190909361467
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.004092013463377953,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.958654650487
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "plan_issuance",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.015529677271842957,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5696838861331
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 54.43086159788072
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0.015529677271842957,
+          "overlap_s": 0.0,
+          "unassigned_s": 0.9972996264696121
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "frozen_observation",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.005815633572638035,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5793979298323
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.005815633572638035,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.42504596430808
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "native_planner",
+      "stage": "successful_path_lookup",
+      "calls": 19,
+      "outcomes": {
+        "completed": 19
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.004585421644151211,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5806281417608
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.000189339742064476,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.43067225813866
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.004396081902086735,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.1371265798807
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.0013592466711997986,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.96138741727918
+        }
+      }
+    },
+    {
+      "scope": "candidate_preparation",
+      "stage": "atlas_rank_hint",
+      "calls": 24,
+      "outcomes": {
+        "completed": 24
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.0032819053158164024,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5819316580892
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.00021168403327465057,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.430649913847446
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0.003070221282541752,
+          "overlap_s": 0.0,
+          "unassigned_s": 552.1384524405003
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0.0006718141958117485,
+          "overlap_s": 0.0,
+          "unassigned_s": 126.96207484975457
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "domain_admission",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.002075224183499813,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5831383392215
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.002075224183499813,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.42878637369722
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    },
+    {
+      "scope": "root",
+      "stage": "input_admission",
+      "calls": 1,
+      "outcomes": {
+        "completed": 1
+      },
+      "windows": {
+        "request": {
+          "window_s": 607.585213563405,
+          "covered_union_s": 0.00020838622003793716,
+          "overlap_s": 0.0,
+          "unassigned_s": 607.5850051771849
+        },
+        "before_first": {
+          "window_s": 54.43086159788072,
+          "covered_union_s": 0.00020838622003793716,
+          "overlap_s": 0.0,
+          "unassigned_s": 54.43065321166068
+        },
+        "improvement_search": {
+          "window_s": 552.1415226617828,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 552.1415226617828
+        },
+        "after_search": {
+          "window_s": 1.012829303741455,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 1.012829303741455
+        },
+        "after_final_winner": {
+          "window_s": 126.96274666395038,
+          "covered_union_s": 0,
+          "overlap_s": 0,
+          "unassigned_s": 126.96274666395038
+        }
+      }
+    }
+  ],
+  "incumbents": [
+    {
+      "trace_index": 726,
+      "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09339955801833322,
+        "negative_side_alignment_m": -0.0516889829348367,
+        "wall_gap_m": 0.12339955801833324,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 145959279794,
+        "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+      },
+      "host_s": 6390128.848542941,
+      "since_request_s": 54.43086159788072
+    },
+    {
+      "trace_index": 1322,
+      "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09339955801833322,
+        "negative_side_alignment_m": -0.05999999999999994,
+        "wall_gap_m": 0.12339955801833324,
+        "layout_expansion_m2": 0.14651937112190572,
+        "planned_motion_ns": 133620294331,
+        "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+      },
+      "host_s": 6390424.059926211,
+      "since_request_s": 349.6422448679805
+    },
+    {
+      "trace_index": 1559,
+      "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09015471239297301,
+        "negative_side_alignment_m": -0.052111374890561835,
+        "wall_gap_m": 0.12015471239297304,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 123930391804,
+        "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d"
+      },
+      "host_s": 6390554.027318939,
+      "since_request_s": 479.60963759571314
+    }
+  ],
+  "first_to_final_changed_score_fields": {
+    "observed_side_gap_m": {
+      "first": 0.09339955801833322,
+      "final": 0.09015471239297301,
+      "delta": -0.0032448456253602043
+    },
+    "negative_side_alignment_m": {
+      "first": -0.0516889829348367,
+      "final": -0.052111374890561835,
+      "delta": -0.0004223919557251321
+    },
+    "wall_gap_m": {
+      "first": 0.12339955801833324,
+      "final": 0.12015471239297304,
+      "delta": -0.0032448456253602043
+    },
+    "planned_motion_ns": {
+      "first": 145959279794,
+      "final": 123930391804,
+      "delta": -22028887990
+    }
+  },
+  "unchanged_score_fields": [
+    "upper_layer",
+    "support_height_m",
+    "depth_region",
+    "hull_boundary_voxels",
+    "negative_remaining_rectangle_cells",
+    "negative_opening_area_cells",
+    "fragments",
+    "layout_expansion_m2"
+  ],
+  "certified_records": [
+    {
+      "index": 0,
+      "trace_index": 724,
+      "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09339955801833322,
+        "negative_side_alignment_m": -0.0516889829348367,
+        "wall_gap_m": 0.12339955801833324,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 145959279794,
+        "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+      }
+    },
+    {
+      "index": 1,
+      "trace_index": 772,
+      "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 1,
+        "hull_boundary_voxels": 42,
+        "negative_remaining_rectangle_cells": -3360,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.20846460128084432,
+        "negative_side_alignment_m": -0.5008833583836986,
+        "wall_gap_m": 0.24955832080815105,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 220754454127,
+        "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+      }
+    },
+    {
+      "index": 2,
+      "trace_index": 921,
+      "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 2,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -4250,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.07427116909709863,
+        "negative_side_alignment_m": -0.020000000000000018,
+        "wall_gap_m": 0.09427116909709865,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 157937120600,
+        "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+      }
+    },
+    {
+      "index": 3,
+      "trace_index": 981,
+      "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09339955801833322,
+        "negative_side_alignment_m": -0.05168898293483665,
+        "wall_gap_m": 0.12339955801833324,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 102736951707,
+        "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+      }
+    },
+    {
+      "index": 4,
+      "trace_index": 1024,
+      "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 1,
+        "hull_boundary_voxels": 42,
+        "negative_remaining_rectangle_cells": -3360,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.20846460128084432,
+        "negative_side_alignment_m": -0.5008833583836986,
+        "wall_gap_m": 0.24955832080815105,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 141836116960,
+        "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+      }
+    },
+    {
+      "index": 5,
+      "trace_index": 1136,
+      "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 2,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -4250,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.07427116909709863,
+        "negative_side_alignment_m": -0.020000000000000018,
+        "wall_gap_m": 0.09427116909709865,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 133438006283,
+        "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+      }
+    },
+    {
+      "index": 6,
+      "trace_index": 1320,
+      "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09339955801833322,
+        "negative_side_alignment_m": -0.05999999999999994,
+        "wall_gap_m": 0.12339955801833324,
+        "layout_expansion_m2": 0.14651937112190572,
+        "planned_motion_ns": 133620294331,
+        "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+      }
+    },
+    {
+      "index": 7,
+      "trace_index": 1368,
+      "candidate_id": "compact-5867b397f8c69ea0ed3f:c012_056_f0_h0:heading-0:0:6fa68fdb8c4cb905",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 1,
+        "hull_boundary_voxels": 60,
+        "negative_remaining_rectangle_cells": -3420,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.1958688405637493,
+        "negative_side_alignment_m": -0.3013250375755477,
+        "wall_gap_m": 0.25044167919184906,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 78111888801,
+        "candidate_id": "compact-5867b397f8c69ea0ed3f:c012_056_f0_h0:heading-0:0:6fa68fdb8c4cb905"
+      }
+    },
+    {
+      "index": 8,
+      "trace_index": 1557,
+      "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 0,
+        "hull_boundary_voxels": 0,
+        "negative_remaining_rectangle_cells": -3145,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.09015471239297301,
+        "negative_side_alignment_m": -0.052111374890561835,
+        "wall_gap_m": 0.12015471239297304,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 123930391804,
+        "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d"
+      }
+    },
+    {
+      "index": 9,
+      "trace_index": 1682,
+      "candidate_id": "c012_056_f0_h1:c012_056_f0_h1:heading-1:0:e513b917ab4a882e",
+      "score": {
+        "upper_layer": false,
+        "support_height_m": -0.0,
+        "depth_region": 1,
+        "hull_boundary_voxels": 44,
+        "negative_remaining_rectangle_cells": -3360,
+        "negative_opening_area_cells": -5764,
+        "fragments": 5,
+        "observed_side_gap_m": 0.20846460128084432,
+        "negative_side_alignment_m": -0.5008833583836986,
+        "wall_gap_m": 0.24955832080815105,
+        "layout_expansion_m2": 0.0,
+        "planned_motion_ns": 168933052683,
+        "candidate_id": "c012_056_f0_h1:c012_056_f0_h1:heading-1:0:e513b917ab4a882e"
+      }
+    }
+  ],
+  "selection_records": [
+    {
+      "trace_index": 725,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0
+      ],
+      "excluded": {},
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        }
+      ]
+    },
+    {
+      "trace_index": 773,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0
+      ],
+      "excluded": {
+        "1": "hull_boundary_count"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        }
+      ]
+    },
+    {
+      "trace_index": 922,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "1": "hull_boundary_count"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        }
+      ]
+    },
+    {
+      "trace_index": 982,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "3": "negative_alignment"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        }
+      ]
+    },
+    {
+      "trace_index": 1025,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "3": "negative_alignment"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        }
+      ]
+    },
+    {
+      "trace_index": 1137,
+      "winner": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062",
+      "winner_certificate_index": 0,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "5": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "3": "negative_alignment"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        },
+        {
+          "index": 5,
+          "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+        }
+      ]
+    },
+    {
+      "trace_index": 1321,
+      "winner": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14",
+      "winner_certificate_index": 6,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3,
+        6
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "5": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "0": "negative_alignment",
+        "3": "negative_alignment"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        },
+        {
+          "index": 5,
+          "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+        },
+        {
+          "index": 6,
+          "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+        }
+      ]
+    },
+    {
+      "trace_index": 1369,
+      "winner": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14",
+      "winner_certificate_index": 6,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3,
+        6
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "5": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "7": "hull_boundary_count",
+        "0": "negative_alignment",
+        "3": "negative_alignment"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        },
+        {
+          "index": 5,
+          "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+        },
+        {
+          "index": 6,
+          "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+        },
+        {
+          "index": 7,
+          "candidate_id": "compact-5867b397f8c69ea0ed3f:c012_056_f0_h0:heading-0:0:6fa68fdb8c4cb905"
+        }
+      ]
+    },
+    {
+      "trace_index": 1558,
+      "winner": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d",
+      "winner_certificate_index": 8,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3,
+        6,
+        8
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "5": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "7": "hull_boundary_count",
+        "0": "neighbor_gap",
+        "3": "neighbor_gap",
+        "6": "neighbor_gap"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        },
+        {
+          "index": 5,
+          "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+        },
+        {
+          "index": 6,
+          "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+        },
+        {
+          "index": 7,
+          "candidate_id": "compact-5867b397f8c69ea0ed3f:c012_056_f0_h0:heading-0:0:6fa68fdb8c4cb905"
+        },
+        {
+          "index": 8,
+          "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d"
+        }
+      ]
+    },
+    {
+      "trace_index": 1683,
+      "winner": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d",
+      "winner_certificate_index": 8,
+      "support_layer": [
+        false,
+        -0.0
+      ],
+      "deepest_region": 0,
+      "area_tolerance_cells": 91,
+      "bands": {
+        "remaining_rectangle": {
+          "best_negative_cells": -3145,
+          "maximum_negative_cells": -3054
+        },
+        "opening_area": {
+          "best_negative_cells": -5764,
+          "maximum_negative_cells": -5673
+        }
+      },
+      "eligible": [
+        0,
+        3,
+        6,
+        8
+      ],
+      "excluded": {
+        "2": "support_layer_or_depth_window",
+        "5": "support_layer_or_depth_window",
+        "1": "hull_boundary_count",
+        "4": "hull_boundary_count",
+        "7": "hull_boundary_count",
+        "9": "hull_boundary_count",
+        "0": "neighbor_gap",
+        "3": "neighbor_gap",
+        "6": "neighbor_gap"
+      },
+      "certificates": [
+        {
+          "index": 0,
+          "candidate_id": "compact-5dd1585adf3f7afb3da9:c054_046_f1_h1:heading-0:0:f25350fdf158e062"
+        },
+        {
+          "index": 1,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-0:0:a32d7744dcd3f8fc"
+        },
+        {
+          "index": 2,
+          "candidate_id": "compact-170631808c2994a91935:c001_046_f1_h0:heading-0:0:6ca4e7195e4d3929"
+        },
+        {
+          "index": 3,
+          "candidate_id": "compact-4f9e5947e67dd4fb8004:c054_046_f1_h1:heading-1:0:acd878ae70074bc2"
+        },
+        {
+          "index": 4,
+          "candidate_id": "c012_056_f0_h0:c012_056_f0_h0:heading-1:0:a193da4c7c9e97f3"
+        },
+        {
+          "index": 5,
+          "candidate_id": "compact-b7a29661f0d4bb4b856f:c001_046_f1_h0:heading-1:0:76f800462fb08633"
+        },
+        {
+          "index": 6,
+          "candidate_id": "compact-ba874a048402f9245a71:c054_046_f1_h1:heading-0:0:26a6322d188e0d14"
+        },
+        {
+          "index": 7,
+          "candidate_id": "compact-5867b397f8c69ea0ed3f:c012_056_f0_h0:heading-0:0:6fa68fdb8c4cb905"
+        },
+        {
+          "index": 8,
+          "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d"
+        },
+        {
+          "index": 9,
+          "candidate_id": "c012_056_f0_h1:c012_056_f0_h1:heading-1:0:e513b917ab4a882e"
+        }
+      ]
+    }
+  ],
+  "incumbent_updates": 3,
+  "certified_records_count": 10,
+  "first_layout_hint": {
+    "source": "compact",
+    "gap_m": 0.09339955801833344,
+    "overlap_m": 0.051688982934836675,
+    "gap_source": "observed_occupied_grid_face"
+  },
+  "final_layout_hint": {
+    "source": "compact",
+    "gap_m": 0.09015471239297324,
+    "overlap_m": 0.052111374890561696,
+    "gap_source": "observed_occupied_grid_face"
+  },
+  "prefilter": {
+    "attempts": 19,
+    "rejected": 0,
+    "deferred": 0,
+    "journal_counts": {
+      "local_candidate_prefilter": 19,
+      "local_prefilter": 19
+    },
+    "metadata_counts": {
+      "native_submitted=False:NO_PROVEN_TARGET_COLLISION": 19,
+      "native_submitted=True:NO_PROVEN_TARGET_COLLISION": 19
+    }
+  },
+  "search_completion": {
+    "policy": "native-regional-coverage-v2",
+    "phase": "floor_continuation",
+    "floor_search_incomplete": true,
+    "terminal_reason": "BRANCH_CAP",
+    "limits": {
+      "slots": 32,
+      "native": 64,
+      "branches": 32
+    },
+    "consumed": {
+      "slots": 15,
+      "native": 19,
+      "branches": 32
+    },
+    "remaining": {
+      "slots": 17,
+      "native": 45,
+      "branches": 0
+    },
+    "turns": 19,
+    "regions": [
+      [
+        false,
+        0.0,
+        0
+      ],
+      [
+        false,
+        0.0,
+        1
+      ],
+      [
+        false,
+        0.0,
+        2
+      ]
+    ],
+    "native_regions": [
+      [
+        false,
+        0.0,
+        0
+      ],
+      [
+        false,
+        0.0,
+        1
+      ],
+      [
+        false,
+        0.0,
+        2
+      ]
+    ],
+    "regions_without_native_attempt": []
+  },
+  "candidate_accounting": {
+    "schema": "preparation_search_accounting_v1",
+    "scope": "retained nominal pool plus bound frontier and compact proposals",
+    "pose_count": 9384,
+    "attempted_poses": 26,
+    "unattempted_poses": 9358,
+    "position_count": 4700,
+    "attempted_positions": 21,
+    "unattempted_positions": 4679,
+    "branch_count": 32,
+    "branch_status_counts": {
+      "admission_refused": 8,
+      "native_candidate": 18,
+      "admitted_not_materialized": 5,
+      "adopted": 1
+    },
+    "native_failures": "join planner trace by candidate_id; untried is not unreachable"
+  },
+  "native_credit_check": {
+    "consumed": 19,
+    "scheduled": 19,
+    "local_paths_attempts": 19
+  },
+  "outstanding_rpc_at_response": [],
+  "recorded_aperture_ik_outcomes": {
+    "NO_VALID_IK": 396,
+    "CANCELLED_OR_DEADLINE": 22
+  },
+  "score_interpretation": "Recorded ranking values only; no rescoring, physical gap or future capacity measurement.",
+  "side_gap_semantics": "Observed occupied grid faces above candidate bottom; no object/owner identity in this trace. It is not a measured inter-box gap.",
+  "unknown": [
+    "Object identity of the occupied face defining side_gap",
+    "CPU versus blocking/wait decomposition inside carry_connection",
+    "Executed duration or physical packing benefit at analysis time"
+  ],
+  "driver_prepare_stage": {
+    "stage": "prepare",
+    "begin": 6390072.18878308,
+    "outcome": "pass",
+    "elapsed_s": 609.8305313307792
+  },
+  "driver_before_request_s": 2.228898262605071,
+  "driver_after_response_s": 0.016419504769146442,
+  "native_journal_counts": {
+    "local": {
+      "request": 19,
+      "response": 19,
+      "terminal": 19
+    },
+    "connection": {
+      "request": 192,
+      "response": 192,
+      "terminal": 0
+    },
+    "aperture_ik": {
+      "request": 1727,
+      "response": 1726,
+      "terminal": 1727
+    },
+    "atlas_ik": {
+      "request": 51,
+      "response": 51,
+      "terminal": 51
+    },
+    "certification": {
+      "request": 13,
+      "response": 13,
+      "terminal": 13
+    }
+  },
+  "schema": "completed-prepare-diagnostic-v1",
+  "identity": {
+    "request_id": "observed-1795777596270105800",
+    "candidate_id": "compact-97d16765bb0f58f984d1:c054_046_f1_h0:heading-1:0:ad992f010303336d",
+    "plan_digest": "4150f36d19c1737db258aa797744d9c845a84c311b5a7bc1d38c0f6b4a9fcd7e",
+    "configured_budget_s": 1200.0,
+    "response_reason": "PLAN_READY",
+    "run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1",
+    "workspace": "/tmp/elfin-capacity-geometry-20261127"
+  },
+  "inputs": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_prepare/coverage1_driver_manifest.json": "4de45902abb2853b24c05839a6db8c14785f24f40640efb5464152ede29b96c6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_prepare/coverage1_prepare_boundaries.jsonl": "bd152c5f536224da87dd797e906f498dda72ba2d07deb8f9ffe61b1bad611114",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_prepare/analyze_completed_prepare.py": "e9438f0e83feb6011aba053af46a6da74005f03bf786f08701fe47236fe0a58b",
+    "/tmp/elfin-capacity-geometry-20261127/scripts/production/packing_diagnosis/evidence.py": "badf409153b21797decf6a9c2d3de0b4b4f4b556b098b3f6f1fb484653d78e38",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/driver/0335_prepare_request.cdr": "263c808f38a5eee216e02d186cb35f4fffb886c58e8030dbdf8e9245a16daece",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/driver/0336_prepare_response.cdr": "9a3908fa4dac7369ae57bd0b94828347cdfd4b3ae0373a7b42c4a64a3d396d9c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00038.cdr.gz": "27b60f0b20c76bd6603c7d1efb16b0572e14286443b5d43f3be17cc1867ef0f2",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00051.cdr.gz": "5168e838e42196fe44070f18334716972c382fe8fe92af0a15432f9eec78933d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00314.cdr.gz": "9eca05e80c18afc98aa091fd139f971fcb8f2a4b5db6d70363e885bc881260d7",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00323.cdr.gz": "ce31c89f117fe0438778259eabe36f8a3eb83728a19dc89885672d8d5dfb93a9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00457.cdr.gz": "123fd45005e07d7342f5610e486bd5bc4752582cb25fbe48f4cd55b880e5afdf",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/00466.cdr.gz": "0ad1ca3f72df2458cff5f1255838388b850d002c8215f37cffecb671becdbe7d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01147.cdr.gz": "4f6ad0edd9efcfe192f64207d43920666359988d44bf3c225454f5f3b3d17850",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01157.cdr.gz": "c437ce253449152cfde84d5176bb422cbaae2bf4c6eb1507729de5306e58dc8f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01389.cdr.gz": "627b86ff8bbd41d6c5885b57fd7df7c4e415226f203e400ba5c96a697e7ef4d5",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01399.cdr.gz": "0c68efe9ef350076da1bf85f77fc32bd293981594130247da5d61ac103e2defc",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01509.cdr.gz": "7d2908fbf72a9cdc605dcd0fe1e580849b69f2d36aba10fca805578efdb03e40",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/01518.cdr.gz": "b5bcaf50d17988f784b0883a12ac32220a7c34e719357238810b2c2c7bd4862f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02008.cdr.gz": "4ba841ccabca9a398140f4fb436027e347767aa957f87554661e9cd71454fde0",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02017.cdr.gz": "19d3bdeac37fb3deff1b4559b3795fa675cf518bd87d26dc02512e6411577d4c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02023.cdr.gz": "d0c6c74a455768735598b914bfcb18d7f1263a2c627d8d5e44ab817e41aef8f8",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02032.cdr.gz": "12d20e40d8208e404742b5136643403e71f928bcf896b6587ccc2c0b8f1a8e17",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02035.cdr.gz": "fcf7e9015f0d218f43e8881e1fd97e14b46356a1764cc0565aa032630d52a821",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02055.cdr.gz": "577d8dd2b6a576b3b1c10625089d0688aae0267b0bea476d49daf79a84a76e74",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02058.cdr.gz": "4afff059015a9008135654db51a82a7ce9a77a60ae81bb5294ce6ff0256a2bfe",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02072.cdr.gz": "4d60ae31b9a7da74dbb9bba2fbb3c6ea9354e716bb10e751a00046877a7c3e5e",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02734.cdr.gz": "7edef129f16d5f2a63df5972f1a8ac2217e389145fa9f13b29cc95101bd99430",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02760.cdr.gz": "62614e13df8bf1905ad9c362ecc2b7b4aec417fbd98ad7ac0acfe0f1db1c1e75",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02891.cdr.gz": "ada754281f33aa5730256e17b2d95a161217d08968e175d097b0b1878ff41719",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/02901.cdr.gz": "f2b07b535b219370f3d47aaba5f686a7a31f64e99e72e6875284bc26a8066e31",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/03493.cdr.gz": "d4afff60b6ff04b6df62268b305e2dada0cfa652e6479c4fc8bec837001c59f9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/03503.cdr.gz": "60e9b496928f0f4865f1dbf5153ea850888c9a85abec7ad3aa9393a931fae129",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/03754.cdr.gz": "99c1d34aad87c62dc31977446d71be445e76a0ae0ea161b87155f313038b6846",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/03763.cdr.gz": "79a531a5d07d78e2be9cbc8c01c4b22061adba0a620580ae6a316d3c979c95a3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04318.cdr.gz": "a529b94a8a8b5c675aeece54e4f80713318d126f24465223f17b1c7bedc3dee6",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04328.cdr.gz": "b6f3aa5d50d5e60736f3d2022b5e5dbf4bd0179b76aa34fd9ed2614e09171901",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04783.cdr.gz": "a4fd7b80898aa97bd61506edf0eb190a038837329e65a55996327e28661a9b6f",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04792.cdr.gz": "41548a4e5d14c558b7f62bc12b36324b788faffe87f7119e731190f40a0dfd28",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04796.cdr.gz": "6e7bd2bf628500b5b004175c017802d863b0b5422f3f3feeab7e15dbc127f6e9",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/04814.cdr.gz": "7c3e7a4df178321a5256f505d6575562932d8e9f9b080c27c7393fa6b56d7e8c",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/05019.cdr.gz": "2c2b8828ac39e33957577b1e2aa6228970c5cffbd107af6760342021bc12cdbd",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/05029.cdr.gz": "26b6945c0e9ce702d2828424aa38b08cb19b7e628de1d779046059ba4485d001",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/05470.cdr.gz": "99b59a25619e54e4e887843f8e6ac222683cc9a9c514a2217d8be020e7a9534d",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/coverage1/runtime/prepare/05480.cdr.gz": "53ebcd05211e8b6d1feda29c59c6cbc87334413f62cb36a7e5a3230e0f4f6418",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/preparation.py": "a8d1e5c86c3384ed692b635411e6ec4f2aafd2545e1b4eb12cad93be18a6ec66",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/planner.py": "fb6bf5ec96febb761586141d672b76c1946535b89cfb253fae951b41c8ce053a",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/search_schedule.py": "940eb6c45f954e046e2e72ea42eb86ab5ae21dd89d96906f70baf97cef8ff88b",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/placement_frontier.py": "3e31dce7278112ac5d4fad2302354b9439f997eda1beb1d7bcede86c28dab6de",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/compact_layout.py": "e70a0c6446ebd0eb0e548b1f0d4968f9ec41f5c093a901d6bd75b42ea3b51b06",
+    "/tmp/elfin-capacity-geometry-20261127/src/luggage_planning/luggage_planning/joint_operation/certified_layout.py": "77ebe91f73ff589d6b17772ef220aa4d978c57d9a1aa9856850998141fe785a4"
+  },
+  "controls": "3 interval accounting controls passed",
+  "limitations": "Prepare-only diagnostic. No full metrics read, score replay, service call or change to frozen evidence."
+}
