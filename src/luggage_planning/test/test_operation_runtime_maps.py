@@ -199,22 +199,40 @@ def test_top_acceptance_still_offers_existing_view_budget_to_side_coverage(runti
     assert ports.last_release_coverage['accepted']
 
 
-def test_pre_release_observation_cannot_satisfy_post_release_adoption(runtime_map):
+@pytest.fixture
+def release_wait_clock(runtime_map, monkeypatch):
+    """Expiry follows completed RPC rounds, not host scheduling or CDR I/O."""
+    import luggage_mapping.grid_g as grid_g
+    import luggage_planning.joint_operation.runtime_ports as runtime_ports
+    import test_grid_g_snapshot_port as boundary_fixture
+    _, ports = runtime_map
+    clock = SimpleNamespace(now=100., waits=[])
+    def sleep(seconds):
+        clock.waits.append(seconds)
+        clock.now += seconds
+    controlled = SimpleNamespace(monotonic=lambda: clock.now, sleep=sleep)
+    for module in (runtime_ports, grid_g, boundary_fixture):
+        monkeypatch.setattr(module, 'time', controlled)
+    ports.deadline = clock.now + .025
+    return clock
+
+
+def test_pre_release_observation_cannot_satisfy_post_release_adoption(runtime_map, release_wait_clock):
     _, ports = runtime_map
     current = release_target(ports)
     ports.release_stamp_ns = current.source.last_integrated_stamp_ns
-    ports.deadline = time.monotonic()+.025
     with pytest.raises(ValueError, match='POST_RELEASE_OBSERVATION_NOT_EVALUATED'):
         ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
+    assert release_wait_clock.waits == [.01, .01, .01]
 
 
-def test_unobserved_release_target_is_not_committed_from_plan(runtime_map):
+def test_unobserved_release_target_is_not_committed_from_plan(runtime_map, release_wait_clock):
     _, ports = runtime_map
     current = release_target(ports, state='unknown')
-    ports.deadline = time.monotonic()+.025
     with pytest.raises(ValueError, match='POST_RELEASE_TARGET_NOT_OBSERVED'):
         ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
     assert not ports.last_release_coverage['accepted']
+    assert release_wait_clock.waits == [.01, .01, .01]
 
 
 @pytest.mark.parametrize('fault', ['not_released', 'cancelled'])
