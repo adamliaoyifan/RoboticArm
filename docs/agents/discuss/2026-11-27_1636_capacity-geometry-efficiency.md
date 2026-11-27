@@ -61,3 +61,12 @@ Isolated6ca6abfb build/install305 and870 installed tests pass. Freeze contains
 Fresh rehearsal1/1 STARTUP_READY32.58s, capture complete, zero residuals. User-
 authorized same-owner review and post-freeze audit pass; single-box→original3
 ladder running. No external handoff, scored retry or safety-bound change.
+## Result -- eng/codex -- 2026-11-27 23:21 -- codex/gpt-6
+
+- outcome: blocked
+- completed_at: 2026-11-27T23:21:04+08:00
+- revision: c407da4e
+- tests: Frozen install305/870 tests; five paired native runs and14459 collision controls; scene-copy17 packages/install305/106 tests/74 isolated imports; five scored cases once.
+- summary: Frozen five-case execution complete: coverage1=1, original3=3, mixed=3/1/2; capacity target4/1/4 not met. All capture/timing complete, zero residuals,7611 protected hashes pass. Scene-copy repair installed verification passes; no scored retry or safety relaxation.
+- evidence: docs/status/evidence/capacity_geometry_efficiency/20261127/REPORT.md
+
