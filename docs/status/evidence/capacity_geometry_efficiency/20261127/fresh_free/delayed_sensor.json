@@ -1,0 +1,1 @@
+{"reproduced":true,"settled_stamp_ns":1000,"baseline_observed_revision":1,"final_observed_revision":3,"baseline_max_stamp":1000,"final_max_stamp":1100,"delayed_frame_stamp":950,"delayed_frame_status":"INTEGRATED","same_sensor_old_status":"OUT_OF_ORDER","cell_unknown_to_sensor_free":true,"core_only":true,"new_native_rpcs":0,"gazebo_starts":0}
