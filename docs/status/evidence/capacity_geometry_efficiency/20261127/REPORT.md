@@ -179,3 +179,13 @@ Finish the authorized one-attempt-per-case mixed ladder. Each subsequent case
 requires predecessor product, capture and timing gates.
 O1 spatial qualification, physical maximum capacity and population reliability
 remain outside any claim made by partial offline evidence.
+
+The completed seed1 first box has a different cost profile from the long
+post-certificate searches: Prepare581.536s, request-to-first-certificate538.835s,
+then38.372s with no replacement. Its branch allowance reaches32/32 while native
+uses16/64 and slots8/32. The closed first-box audit binds all61 Execute checks
+and independently reproduces its result from archived inputs. Carry interval
+union is527.789s, of which496.372s occurs before the first certificate. These
+are host intervals, not additive parent/child costs or planned motion time.
+See `evaluation/analysis_seed1_prefix/REPORT.md`; the ongoing second box is
+outside that analysis.

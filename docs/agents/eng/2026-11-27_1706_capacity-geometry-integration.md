@@ -94,6 +94,16 @@ attachment uncertainty. Existing margin/size/yaw policy stays unchanged. This is
 an implementation prerequisite discovered in review, not a successful geometry
 update. Tests must retain a positive temporal-window/no-static-mutation control.
 
+The closed seed1 first-box audit binds the completed digest to Prepare, Execute
+goal and61 owner checks. Prepare581.536s; request-to-first-certified538.835s;
+subsequent search38.372s with no replacement. BRANCH_CAP consumes8/32 slots,
+16/64 native and32/32 branches. Carry intervals cover527.789s,496.372s before
+the first certificate. Both prefilter layers check16 inputs with zero proven
+collision, so this box supplies no rejection-path saving sample. The2929 native
+service requests are not native quota usage. Input snapshots, interpreter
+identities, controls and a byte-identical independent recomputation are retained
+in evaluation/analysis_seed1_prefix. No active second-box inputs were analyzed.
+
 ## Pointers
 
 - `docs/agents/discuss/2026-11-27_1636_capacity-geometry-efficiency.md`

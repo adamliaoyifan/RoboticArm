@@ -1,0 +1,30 @@
+{
+  "status": "pass",
+  "reproduction_byte_identical": true,
+  "result_sha256": "58cb9c91cf4e9ed39239f580bb8cd123de17d594076e5c392c586acfbb62e0fd",
+  "result": "result_v2.json",
+  "reproduced": "reproduced.json",
+  "snapshot_hashes_verified": 104,
+  "frozen_interpretation_source_hashes_verified": 5,
+  "version1_to_version2_measurements_identical": true,
+  "controls": {
+    "interval_accounting": "3 interval accounting controls passed",
+    "binding_negative_controls": [
+      "missing execution owner check",
+      "wrong issued digest",
+      "wrong issued candidate"
+    ],
+    "all_native_requests_have_responses": true,
+    "native_local_credit_equality": true
+  },
+  "completed_digest": "4979babb2614f2f667fe82bf3997c8fd0887ce41d177ad6831e4c2f2ab42f1d9",
+  "computational_attempts": 3,
+  "failed_computational_attempts": 0,
+  "analysis_elapsed_s": [
+    0.3443262381479144,
+    0.35046503879129887,
+    0.36820398457348347
+  ],
+  "scope": "Offline completed box1 snapshots only. No ROS node/RPC/native execution; no future input.",
+  "limitations": "Serialization depends on the pinned installed ROS message libraries; no reliability or physical capacity verdict."
+}

@@ -1,0 +1,88 @@
+{
+  "records": [
+    {
+      "file": "0335_prepare_request.cdr",
+      "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Request",
+      "bytes": 2044,
+      "sha256": "afe8ecc676736433e093cd64d6a22fef66821788683864a4f13baf5ac47a78ef",
+      "wall_monotonic": 6398485.704864357
+    },
+    {
+      "file": "0336_prepare_response.cdr",
+      "ros_type": "luggage_msgs.srv._prepare_joint_operation_v2.PrepareJointOperationV2_Response",
+      "bytes": 2453224,
+      "sha256": "7d0830fa5327b2c0ddea65b158957c1ec0978e4558ac38de90715c007458f131",
+      "wall_monotonic": 6399063.852513652
+    },
+    {
+      "file": "0341_execute_goal.cdr",
+      "ros_type": "luggage_msgs.action._execute_joint_operation_v2.ExecuteJointOperationV2_Goal",
+      "bytes": 61204,
+      "sha256": "a7a663aa61ea52956ba64c588d894fe62c62cfef7c8440498c114bd230c19052",
+      "wall_monotonic": 6399063.885044325
+    },
+    {
+      "file": "0343_execute_result.cdr",
+      "ros_type": "luggage_msgs.action._execute_joint_operation_v2.ExecuteJointOperationV2_GetResult_Response",
+      "bytes": 409,
+      "sha256": "8f5a67efa03f12bf80e2db3c349073f3f7aba9b59eb224dfdc49ad80dbd22bc3",
+      "wall_monotonic": 6399389.411538303
+    }
+  ],
+  "stages": [
+    {
+      "stage": "box1_physics_spawn",
+      "begin": 6398479.662205123,
+      "outcome": "pass",
+      "elapsed_s": 2.672673476859927
+    },
+    {
+      "stage": "box1_prepare",
+      "begin": 6398482.338821137,
+      "outcome": "pass",
+      "elapsed_s": 581.535988856107
+    },
+    {
+      "stage": "box1_execute",
+      "begin": 6399063.877377901,
+      "outcome": "pass",
+      "elapsed_s": 325.5381758240983
+    },
+    {
+      "stage": "box1_return_pick_ready",
+      "begin": 6399389.650258402,
+      "outcome": "pass",
+      "elapsed_s": 55.342632319778204
+    }
+  ],
+  "completed_boxes": [
+    {
+      "index": 1,
+      "task_mode": null,
+      "plan_digest": "4979babb2614f2f667fe82bf3997c8fd0887ce41d177ad6831e4c2f2ab42f1d9",
+      "map_epoch": "1",
+      "map_revision": 1478,
+      "success": true
+    }
+  ],
+  "cycles": [
+    {
+      "index": 1,
+      "prefix": "box1_",
+      "begin": 6398479.659050232,
+      "status": "complete",
+      "placed": true,
+      "task_id": "pickup-91558a7f5ffc4957ba3c026e00f61320",
+      "request_id": "observed-1795786007557151580",
+      "plan_digest": "4979babb2614f2f667fe82bf3997c8fd0887ce41d177ad6831e4c2f2ab42f1d9",
+      "measured_dimensions": [
+        0.7191222177770249,
+        0.47672964980151916,
+        0.3163762826031349
+      ],
+      "map_epoch": "1",
+      "map_revision": 1478,
+      "end": 6399444.9974058
+    }
+  ]
+}
