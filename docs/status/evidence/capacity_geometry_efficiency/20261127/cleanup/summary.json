@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "code_revision": "849db48a35824b67de7942080d49433386a4c2a9",
+  "completed_at": "2026-11-27T17:03:48.920407+08:00",
+  "planned_files": 16009,
+  "deleted_files": 16009,
+  "source_allocated_bytes_released": 27366273024,
+  "compressed_allocated_bytes_retained": 1872568320,
+  "file_net_allocated_bytes_released": 25493704704,
+  "cleanup_audit_allocated_bytes": 201793536,
+  "evidence_tree_before_allocated_bytes": 341900378112,
+  "evidence_tree_after_allocated_bytes": 316644876288,
+  "observed_evidence_tree_decrease_bytes": 25255501824,
+  "space_accounting_note": "Per-file last-link blocks and compressed allocation are attributable; total evidence-tree and statvfs deltas also include new audit files and concurrent workspace changes. Empty directories were retained.",
+  "inventory_before_entries": 2213040,
+  "retained_inventory_entries": 2197165,
+  "protected_files_sha256_unchanged": 191218,
+  "protected_logical_bytes": 34572900819,
+  "retained_proofs_sha256_unchanged": 1006,
+  "cold_archives_round_trip_passed": 40,
+  "cold_restore_required": true,
+  "representative_restored_rosbag_message_count": 7075,
+  "idempotent_deleted_files": 0,
+  "behavioral_tests_passed": 22,
+  "original_manifests_unchanged": true,
+  "scored_runs": 0,
+  "sim_started": false,
+  "limitations": [
+    "Cold bag readers require restoration to original filenames; direct availability is not claimed.",
+    "Three unrelated same-user processes deny /proc descriptor access. Active evidence prefixes were protected; readable open files and closed-file identities were checked.",
+    "Cold/source-expanded evidence outside the qualified list remains retained; no age/failed/untracked blanket deletion."
+  ]
+}

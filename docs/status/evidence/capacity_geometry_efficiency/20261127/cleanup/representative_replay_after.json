@@ -1,0 +1,22 @@
+{
+  "source": "capacity_closure/20261125/clock_generation/evaluation/coverage1/sensor_window/sensor_window_4.db3",
+  "restore_argv": [
+    "zstd",
+    "-q",
+    "-d",
+    "-o",
+    "/tmp/elfin-cold-restore-hl26xef_/sensor_window_4.db3",
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/clock_generation/evaluation/coverage1/sensor_window/sensor_window_4.db3.zst"
+  ],
+  "restored_sha256": "0333385ba118d4829ce6cb7034c9abc30d60f975218b18aae0169d888e22283c",
+  "message_count": 7075,
+  "sqlite_quick_check": [
+    [
+      "ok"
+    ]
+  ],
+  "topic_rows_match": true,
+  "timestamps_match": true,
+  "passed": true,
+  "temporary_restore_removed_after_check": true
+}

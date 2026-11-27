@@ -1,0 +1,23 @@
+{
+  "apply": false,
+  "planned_files": 16009,
+  "pending_files": 0,
+  "already_absent": 16009,
+  "deleted_files": 0,
+  "released_file_allocation_bytes": 0,
+  "retained_proofs_verified": 1006,
+  "inaccessible_processes": [
+    {
+      "pid": 2063,
+      "reason": "[Errno 13] Permission denied: '/proc/2063/fd'"
+    },
+    {
+      "pid": 73159,
+      "reason": "[Errno 13] Permission denied: '/proc/73159/fd'"
+    },
+    {
+      "pid": 2061104,
+      "reason": "[Errno 13] Permission denied: '/proc/2061104/fd'"
+    }
+  ]
+}
