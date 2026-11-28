@@ -102,3 +102,39 @@ future box dimensions unavailable to the online policy.
 
 - `docs/agents/reviews/2026-11-28_2223_robot-aware-online-packing.md`
 - Base discussion commit: `23a936ebc5086ab015e82ec9e061388675054522`
+
+## Follow-up: perception-to-execution integrated systems
+
+The user specifically asks whether complete perception--packing decision--motion
+execution systems already exist. Yes; distinguish integrated closed-loop systems
+from a single learned pixels-to-actions policy. The former is established and
+cannot be claimed as our first contribution.
+
+- Wang and Hauser, Dense Robotic Packing of Irregular and Novel 3D Objects,
+  TRO (2021 early publication / 2022 volume):
+  https://motion.cs.illinois.edu/papers/TRO2021-Wang-DenseRoboticPacking-preprint.pdf .
+  Primary project page https://motion.cs.illinois.edu/packing/index.html explicitly
+  describes acquiring 3D models, optimizing placements, robot execution and error
+  correction. Paper describes vision-based placement-error measurement/replanning
+  and conservative planning. This is not evidence of our strict online unknown
+  item stream or side-aperture ULD setting.
+- Xiong et al., Towards reliable robot packing system based on deep reinforcement
+  learning (2023): https://www.sciencedirect.com/science/article/pii/S1474034623001568 .
+  Publisher-indexed abstract/conclusion describe online immediate packing of picked
+  variable-size items without information on unpicked items, a vision module,
+  DRL packing and an uncertainty-aware motion primitive. Direct full-page fetch
+  returned 403; arbitrary full-arm joint trajectory search is not established by
+  the inspected excerpts. Do not equate a primitive with our general motion search.
+- Cao and Xiao, Dynamic Dense Packing of Unknown Objects Based on Perception,
+  TASE 23, 9910--9924, published 2026-05-11:
+  https://doi.org/10.1109/TASE.2026.3691769 . Publisher abstract/Note to Practitioners
+  explicitly cover continuously arriving unknown objects, online perception/model
+  building, volumetric placement planning, robot pick/pack and force/torque pose
+  correction, with real experiments. Author publication list independently matches
+  authors/title: https://users.wpi.edu/~jxiao2/publications.html . Full methods not
+  inspected; no claim about exact ULD/6-DOF/retreat equivalence or comparative rate.
+
+Prioritize these integrated systems alongside B4P/CoPack when assessing novelty.
+Remaining research hypothesis is an efficient manipulation-conditioned placement
+representation under the actual constrained cell, not merely connecting sensing,
+decision and execution. No product edits or new tests in this follow-up.
