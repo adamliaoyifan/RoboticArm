@@ -255,7 +255,7 @@ def _semantic_asset_paths(cfg):
 
     Formal runs must not depend on the main workspace, the source tree,
     or the user cache: the CLIP vendor and the YOLO-World checkpoint
-    are colcon-installed under install-st09/<pkg>/share and resolved
+    are colcon-installed under the selected install prefix/<pkg>/share and resolved
     through the package share (hashes recorded in the acceptance
     manifest). Explicit launch flags override; empty falls back to the
     share location — NEVER to a bare filename, whose ultralytics
@@ -283,12 +283,21 @@ def _require_semantic_assets(vendor, model):
             "bare filename would fall back to a network download)" % model)
 
 
+def _workspace_root():
+    """Resolve source workspace for isolated colcon prefixes, old or unified."""
+    root = os.path.dirname(os.path.dirname(get_package_prefix("luggage_gazebo")))
+    if (os.path.basename(root) == "production"
+            and os.path.basename(os.path.dirname(root)) == "artifacts"):
+        return os.path.dirname(os.path.dirname(root))
+    return root
+
+
 def _semantic_pydeps_env(cfg):
     """[ST09-I S5.7-6] Candidate-owned frozen Python deps for the segmenter.
 
     The semantic backend's interpreter-side dependencies (torch +
     ultralytics + their CUDA runtime) live in a candidate-owned frozen
-    prefix deployed by scripts/st09_i/deploy_python_deps.sh — NEVER in
+    prefix deployed by scripts/dependencies/deploy_python_deps.sh — NEVER in
     the executing user's ~/.local site (a fresh HOME proved that
     dependency; the user lock 2026-10-03 rejects it). The segmenter
     node ALONE gets the prefix prepended to ITS PYTHONPATH with the
@@ -301,13 +310,12 @@ def _semantic_pydeps_env(cfg):
 
     pydeps = str(cfg.get("semantic_pydeps_dir") or "").strip()
     if not pydeps:
-        ws_root = os.path.dirname(os.path.dirname(
-            get_package_prefix("luggage_gazebo")))
-        pydeps = os.path.join(ws_root, "pydeps-frozen")
+        ws_root = _workspace_root()
+        pydeps = os.path.join(ws_root, "third_party", "python", "pydeps-frozen")
     if not os.path.isfile(os.path.join(pydeps, "DEPLOYED.json")):
         raise RuntimeError(
             "SEMANTIC_PYDEPS_MISSING: frozen python deps prefix absent "
-            "at %s (deploy with scripts/st09_i/deploy_python_deps.sh; "
+            "at %s (deploy with scripts/dependencies/deploy_python_deps.sh; "
             "the user site is NOT an allowed dependency source)" % pydeps)
     nvidia_libs = sorted(glob.glob(
         os.path.join(pydeps, "nvidia", "*", "lib")))
@@ -338,7 +346,7 @@ def _csv_strings(text):
 
 def _check_renderer():
     """GPU hard gate: refuse to start Fortress on llvmpipe (see plan)."""
-    ws_root = os.path.dirname(os.path.dirname(get_package_prefix("luggage_gazebo")))
+    ws_root = _workspace_root()
     script = os.path.join(ws_root, "scripts", "check_gpu_renderer.sh")
     if not os.path.isfile(script):
         raise RuntimeError("GPU gate script not found: %s" % script)
@@ -1451,8 +1459,8 @@ def generate_launch_description():
                 "semantic_pydeps_dir",
                 "Frozen python deps prefix for the segmenter (torch/"
                 "ultralytics/cuda). Empty (the default) resolves "
-                "<candidate ws>/pydeps-frozen, deployed by scripts/"
-                "st09_i/deploy_python_deps.sh; the user site is never "
+                "<candidate ws>/third_party/python/pydeps-frozen, deployed by scripts/"
+                "dependencies/deploy_python_deps.sh; the user site is never "
                 "an allowed source. Missing prefix = named launch "
                 "failure when use_semantic is on.",
             ),

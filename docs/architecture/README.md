@@ -13,6 +13,8 @@ contract. Historical dual-machine hardware notes live in
 [`docs/hardware/README.md`](../hardware/README.md) and
 [eef_sensor_frames.md](eef_sensor_frames.md).
 
+- [Workspace layout](workspace_layout.md): source owners, generated outputs,
+  third-party dependencies and historical installation boundaries.
 - [Regression closure and acceptance tools](validation.md): recurring repair
   boundaries, official-command controls and evidence reuse limits.
 - [Perception module architecture](perception_architecture.md): algorithm

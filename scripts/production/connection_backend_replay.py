@@ -12,6 +12,7 @@ import json
 import math
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import signal
 import platform
 import subprocess
@@ -139,12 +140,12 @@ def main():
         if 'resources' not in model:
             raise ValueError('FROZEN_MODEL_RESOURCE_INVENTORY_REQUIRED')
         verify_resources(model['resources'])
-    executable = ROOT/'install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node'
+    executable = production_path(ROOT, 'install')/'luggage_planning/lib/luggage_planning/snapshot_joint_path_node'
     validator = executable.with_name('validate_route_node')
     installed_sources = {}
     for function in (validate_connection_response,geometric_check_response):
         path=Path(sys.modules[function.__module__].__file__).resolve()
-        if not path.is_relative_to(ROOT/'install-production'):
+        if not path.is_relative_to(production_path(ROOT, 'install')):
             raise RuntimeError('INSTALLED_REPLAY_CONSUMER_REQUIRED:'+str(path))
         installed_sources[str(path)]=digest(path.read_bytes())
     report = dict(schema='connection-backend-replay-v1', input_manifest=str(source/'manifest.json'),

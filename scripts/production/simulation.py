@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import signal
 import subprocess
 import tarfile
@@ -657,10 +658,10 @@ def main():
                         raise RuntimeError(manifest['capture_readiness']['reason'])
                 def run_ready_work():
                     nonlocal physics
-                    control=ROOT/'install-production/gz_ros2_control/lib'
-                    capture=ROOT/'install-production/joint_command_capture/lib'
-                    renderer=ROOT/'install-production/ignition_rendering_vendor/opt/ignition-rendering6/lib'
-                    sensor=ROOT/'install-production/ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
+                    control=production_path(ROOT, 'install')/'gz_ros2_control/lib'
+                    capture=production_path(ROOT, 'install')/'joint_command_capture/lib'
+                    renderer=production_path(ROOT, 'install')/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
+                    sensor=production_path(ROOT, 'install')/'ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
                     expected={str(path):hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in [control/'libign_ros2_control-system.so',
                                   control/'libgz_ros2_control-system.so',

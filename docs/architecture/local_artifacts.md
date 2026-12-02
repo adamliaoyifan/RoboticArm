@@ -11,6 +11,11 @@ with --all or --mirror.
 
 ## Installation ownership
 
+New builds use [the unified layout](workspace_layout.md):
+`artifacts/production/{build,install,log}`. The following inventory describes
+pre-migration local installations, not the new build defaults.
+
+
 | Directory | Role | Current production dependency |
 |---|---|---|
 | install-production | Build output of scripts/production/build.sh | Required in the workspace being run; rebuildable, not source |
@@ -24,7 +29,7 @@ MiB as du human-readable approximations for install/install-production/install-m
 install-st09. These are not unique reclaimable-byte estimates.
 
 Production run.sh clears inherited overlay variables, sources ROS Humble, then
-only its own install-production/local_setup.bash. The audited main and canonical
+only its selected production prefix local_setup.bash. The audited main and canonical
 production prefixes have no symlinks resolving through install-mo/install-st09.
 A historical docstring in sim_world.launch.py still mentions install-st09, but
 asset lookup uses get_package_share_directory, not that hardcoded directory.

@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import subprocess
 import sys
 import threading
@@ -103,7 +104,7 @@ def main():
         report['tool_sources'][name]=hashlib.sha256(data).hexdigest()
     from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
     consumer=Path(sys.modules[JointOperationPrepareNode.__module__].__file__).resolve()
-    if not consumer.is_relative_to(ROOT/'install-production'):
+    if not consumer.is_relative_to(production_path(ROOT, 'install')):
         raise RuntimeError('INSTALLED_PREPARATION_CONSUMER_REQUIRED')
     report['installed_prepare_consumer']=dict(path=str(consumer),sha256=hashlib.sha256(consumer.read_bytes()).hexdigest())
     report['environment']={name:os.environ.get(name) for name in
@@ -192,7 +193,7 @@ def main():
         spin=threading.Thread(target=executor.spin,name='offline-preparation-ros',daemon=True);spin.start()
         for name in ('grasp_local_check_node','snapshot_joint_path_node','validate_route_node'):
             executable=(args.readiness_native_directory.resolve() if args.readiness_native_directory else
-                        ROOT/'install-production/luggage_planning/lib/luggage_planning')/name
+                        production_path(ROOT, 'install')/'luggage_planning/lib/luggage_planning')/name
             log=(evidence/(name+'.log')).open('wb');logs.append(log)
             process=subprocess.Popen(['/usr/bin/prlimit',f'--fsize={LOG_LIMIT_BYTES}','--',str(executable),
                 '--ros-args','--params-file',str(parameter_file)],env=env,stdout=log,stderr=subprocess.STDOUT)

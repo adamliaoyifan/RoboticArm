@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import subprocess
 import time
 
@@ -35,6 +36,9 @@ def main():
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
+    artifact_root = production_path(ROOT, "build").parents[1]
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    (artifact_root / "COLCON_IGNORE").touch()
     # These packages sit behind intentional recursive-discovery
     # boundaries. Select their exact directories without enabling unrelated
     # vendor/site workspaces or sourcing a different ROS distribution.
@@ -46,8 +50,9 @@ def main():
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)
-    command = ['colcon', '--log-base', 'log-production', 'build',
-               '--build-base', 'build-production', '--install-base', 'install-production',
+    command = ['colcon', '--log-base', str(production_path(ROOT, 'log')), 'build',
+               '--build-base', str(production_path(ROOT, 'build')),
+               '--install-base', str(production_path(ROOT, 'install')),
                *selection, '--executor', 'sequential', '--event-handlers', 'console_direct+',
                '--cmake-force-configure', '--cmake-args', '-DBUILD_TESTING=OFF',
                '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release',
@@ -79,19 +84,19 @@ def main():
     changes = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
     if result == 0 and not changes:
         try:
-            manifest['removed_relocated_modules'] = prune_relocated_modules(ROOT, ROOT/'install-production')
+            manifest['removed_relocated_modules'] = prune_relocated_modules(ROOT, production_path(ROOT, 'install'))
         except Exception as error:
             manifest['module_cleanup_error'] = type(error).__name__+': '+str(error)
             result = 1
     if result == 0:
         from check_install import check_python_syntax
-        manifest['installed_python_syntax'] = check_python_syntax(ROOT/'install-production')
+        manifest['installed_python_syntax'] = check_python_syntax(production_path(ROOT, 'install'))
         if not manifest['installed_python_syntax']['passed']:
             result = 1
     if result == 0 and args.semantic_assets_source is not None:
         from semantic_assets import deploy
         try:
-            assets = deploy(ROOT/'install-production', args.semantic_assets_source)
+            assets = deploy(production_path(ROOT, 'install'), args.semantic_assets_source)
             (evidence/'semantic_assets.json').write_text(json.dumps(assets, indent=2)+'\n')
             manifest['semantic_assets'] = dict(receipt=str(evidence/'semantic_assets.json'),
                 sha256=hashlib.sha256((evidence/'semantic_assets.json').read_bytes()).hexdigest(),

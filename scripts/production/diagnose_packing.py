@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diagnose a frozen O/RGB-D run; source ROS and install-production first."""
+"""Diagnose a frozen O/RGB-D run; use scripts/production/run.sh."""
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime

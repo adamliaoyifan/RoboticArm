@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import signal
 import subprocess
 import threading
@@ -42,7 +43,7 @@ def main():
     import numpy as np
     root=Path(__file__).resolve().parents[2]
     executable=Path(get_package_prefix('uld_occ_observer'))/'lib/uld_occ_observer/observer_node'
-    if not executable.resolve().is_relative_to(root/'install-production'):
+    if not executable.resolve().is_relative_to(production_path(root, 'install')):
         raise ValueError('CURRENT_INSTALLED_NATIVE_OWNER_REQUIRED')
     configuration=ObserverConfiguration.load(str(args.geometry),str(args.config))
     report=dict(schema='canonical-observer-wire-control-v1',domain=args.domain,

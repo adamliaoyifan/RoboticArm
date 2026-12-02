@@ -5,6 +5,7 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+from workspace_layout import production_path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
@@ -246,7 +247,7 @@ def check_python_syntax(prefix):
 def main():
     from module_layout import load_layout
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--prefix', type=Path, default=ROOT/'install-production')
+    parser.add_argument('--prefix', type=Path, default=production_path(ROOT, 'install'))
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
@@ -263,24 +264,24 @@ def main():
     checks.append(check_python_syntax(prefix))
     for package,relative,source in (
         ('gz_ros2_control','lib/libign_ros2_control-system.so',
-         ROOT/'build-production/gz_ros2_control/libign_ros2_control-system.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libign_ros2_control-system.so'),
         ('gz_ros2_control','lib/libgz_ros2_control-system.so',
-         ROOT/'build-production/gz_ros2_control/libgz_ros2_control-system.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libgz_ros2_control-system.so'),
         ('gz_ros2_control','lib/libgz_hardware_plugins.so',
-         ROOT/'build-production/gz_ros2_control/libgz_hardware_plugins.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libgz_hardware_plugins.so'),
     ):
         installed=prefix/package/relative
         checks.append(dict(name=package+'/'+relative,kind='native_library',
             passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
     renderer=prefix/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
     sensor=prefix/'ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
-    sensor_build=ROOT/'build-production/ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
+    sensor_build=production_path(ROOT, 'build')/'ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
     checks.append(dict(name='ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so',kind='native_library',
         passed=sensor.is_file() and sensor_build.is_file() and digest(sensor)==digest(sensor_build)))
     for relative in ('libignition-rendering6.so',
                      'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so'):
         installed=renderer/relative
-        staged=ROOT/'build-production/ignition_rendering_vendor/stage'/str(installed).lstrip('/')
+        staged=production_path(ROOT, 'build')/'ignition_rendering_vendor/stage'/str(installed).lstrip('/')
         checks.append(dict(name='ignition_rendering_vendor/'+relative,kind='native_library',
             passed=installed.is_file() and staged.is_file() and digest(installed)==digest(staged)))
     for module_name,source_name in (
@@ -323,7 +324,7 @@ def main():
         for name in names:
             source = ROOT/'src'/package/'scripts'/name if name.endswith('.py') else None
             if name == 'rigid_attachment_probe':
-                source = ROOT/'build-production/luggage_gazebo/rigid_attachment_probe'
+                source = production_path(ROOT, 'build')/'luggage_gazebo/rigid_attachment_probe'
             checks.append(check_executable(prefix, package, name, source=source))
     try:
         from ament_index_python.packages import get_package_prefix, get_package_share_directory

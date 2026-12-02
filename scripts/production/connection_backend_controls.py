@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from workspace_layout import production_path
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,7 @@ def main():
         parser.error('seed indices must be in [0,2147483646]')
     directory = args.evidence.resolve()
     directory.mkdir(parents=True, exist_ok=False)
-    executable = ROOT/'install-production/luggage_planning/lib/luggage_planning/snapshot_joint_path_node'
+    executable = production_path(ROOT, 'install')/'luggage_planning/lib/luggage_planning/snapshot_joint_path_node'
     source = ROOT/'src/luggage_planning/test/test_snapshot_joint_path_native.py'
     test = directory/'test_connection_controls.py'
     shutil.copyfile(source, test)
