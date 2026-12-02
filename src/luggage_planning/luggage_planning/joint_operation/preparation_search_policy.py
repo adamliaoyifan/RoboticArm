@@ -1,0 +1,105 @@
+"""Preparation/search boundary selected once by the configuration factory."""
+from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.search_configuration import SearchConfiguration
+from luggage_planning.joint_operation.search_types import SearchContext
+
+
+class LegacyPreparationSearch:
+    def __init__(self, configuration=None):
+        self.configuration = configuration or SearchConfiguration()
+
+    def make_schedule(self, **kwargs):
+        from luggage_planning.joint_operation.search_schedule import SearchSchedule
+        return SearchSchedule(**kwargs)
+
+    def candidate_source(self, rows, *, screen, materialize, **ignored):
+        def serial():
+            try:
+                for row in rows:
+                    if row is not None and screen(row):
+                        candidate = materialize(row)
+                        if candidate is not None: yield candidate
+            finally:
+                close=getattr(rows,'close',None)
+                if close is not None: close()
+        return serial()
+
+    @staticmethod
+    def compact_placements(*args, **kwargs):
+        from .placement_frontier import compact_placements
+        return compact_placements(*args, **kwargs)
+
+    def allows(self, placement):
+        return horizontal_orientation(placement.container_from_box) in self.configuration.allowed_orientation_ids
+
+    def candidate_deadline(self, schedule, planning_deadline):
+        return min(schedule.current_candidate_deadline, schedule.improvement_deadline, planning_deadline)
+
+    def charge_native(self, schedule):
+        return schedule.take('native')
+
+    def native_opportunity(self, schedule, region):
+        schedule.native_regions.add(region)
+
+    def augment(self, atlas, candidate, **kwargs):
+        return atlas.augment(candidate, **kwargs)
+
+    def configure_atlas(self, planner, atlas):
+        pass
+
+    def schedule_inputs(self, schedule, ranking):
+        return dict(schedule=schedule) if ranking is not None else {}
+
+    def planner_inputs(self, identity, snapshot, start, deadline):
+        return {}
+
+
+class SharedPreparationSearch(LegacyPreparationSearch):
+    def planner_inputs(self, identity, snapshot, start, deadline):
+        return dict(search_context=SearchContext(identity, snapshot, start,
+            identity.contact_model_hash, self.configuration.allowed_orientation_ids,
+            self.configuration.identity, deadline))
+
+
+class JointPreparationSearch(SharedPreparationSearch):
+    def schedule_inputs(self, schedule, ranking):
+        return dict(schedule=schedule)
+
+    def candidate_deadline(self, schedule, planning_deadline):
+        return min(schedule.active_deadline, schedule.improvement_deadline, planning_deadline)
+
+    def charge_native(self, schedule):
+        # Charge only when a bound candidate starts its first native work.
+        return True
+
+    def native_opportunity(self, schedule, region):
+        pass
+
+    def augment(self, atlas, candidate, **kwargs):
+        # The joint candidate coroutine resumes the identical atlas algorithm.
+        return candidate, ()
+
+    def configure_atlas(self, planner, atlas):
+        planner.atlas_provider = atlas
+
+
+class BatchedPreparationSearch(JointPreparationSearch):
+    def make_schedule(self, **kwargs):
+        from luggage_planning.joint_operation.batch_schedule import BatchSearchSchedule
+        return BatchSearchSchedule(**kwargs)
+
+    def candidate_source(self, rows, **kwargs):
+        from luggage_planning.joint_operation.position_batches import PositionBatchSource
+        return PositionBatchSource(rows, **kwargs)
+
+
+class CanonicalPreparationSearch(BatchedPreparationSearch):
+    """Experimental composition: one phase authority and actual-layer credits."""
+    def make_schedule(self, **kwargs):
+        from .layer_budget_schedule import LayerBudgetSchedule
+        return LayerBudgetSchedule(**kwargs)
+
+    @staticmethod
+    def compact_placements(*args, **kwargs):
+        from .placement_frontier import compact_placements
+        return compact_placements(*args, rebind_support=True, **kwargs)

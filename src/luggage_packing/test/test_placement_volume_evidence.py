@@ -323,7 +323,7 @@ class TestNodeComputeInputs(unittest.TestCase):
         from luggage_description._share import ENV_SCENE_TF
         pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         scene_path = os.path.join(
-            pkg_root, "..", "luggage_description", "config", "scene_tf.yaml")
+            pkg_root, "..", "luggage_description", "config", "scene_tf_deploy_update.yaml")
         previous = os.environ.get(ENV_SCENE_TF)
         os.environ[ENV_SCENE_TF] = scene_path
         self._previous_scene_env = (ENV_SCENE_TF, previous)
@@ -412,7 +412,7 @@ def test_placed_ledger_recheck_at_commit_time():
     import yaml as _yaml, os as _os
     _pkg = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
     _scene = _os.path.join(_pkg, "..", "luggage_description", "config",
-                           "scene_tf.yaml")
+                           "scene_tf_deploy_update.yaml")
     node._hull_geometry = lambda: descriptor_from_scene_config(
         _yaml.safe_load(open(_scene).read()))
     node._aperture_y = None          # no aperture gate in this unit check

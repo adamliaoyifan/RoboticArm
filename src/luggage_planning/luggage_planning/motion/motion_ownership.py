@@ -102,6 +102,23 @@ class MotionOwnership:
                 self._cancel(transport)
             return True
 
+    def continue_recovery(self, session, *, failed_request_key, recovery_request_key):
+        """Transfer a retained, terminal failed operation to explicit recovery.
+
+        The session/sequence and its payload ownership remain unchanged. This
+        cannot reconcile unknown transport or restart a closed session.
+        """
+        with self._mutex:
+            if (session is not self._active or session is None or session.legacy
+                    or session.closing or session.transports or self.motion_lock.locked()
+                    or session.request_key is not failed_request_key or failed_request_key is None
+                    or recovery_request_key is None):
+                return False
+            session.request_key = recovery_request_key
+            session.stopping = False
+            self._event('explicit_recovery_continuation',session=session.sequence)
+            return True
+
     def finish(self, session):
         """Close dispatch; release only after tracked/strict motion is terminal.
 

@@ -81,6 +81,7 @@ class TestGeometryIdentityLive(unittest.TestCase):
         # observer deployments use the observer_o defaults instead.
         rclpy.init(args=[
             "--ros-args", "-p", "validity_backend:=grid_g",
+            "-p", "enable_legacy_interfaces:=true",
             "-p", "validity_topic:=/cargo_map/validity",
             "-p", "validity_status_service:=/cargo_map/get_validity",
             # the topic cargo-map path is the subject under test here —

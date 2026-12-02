@@ -2,6 +2,25 @@ import pytest
 from luggage_gazebo.operation_launch import validate_operation_selection
 
 
+def test_connection_profile_selects_one_native_and_prepare_configuration():
+    from luggage_gazebo.operation_connection_launch import connection_selection
+    selection=connection_selection(dict(operation_connection_backend='lazy_prm',
+        operation_connection_interface='v3',operation_connection_random_seed='7',
+        operation_connection_direct_check='false',operation_connection_reuse_graph='true',
+        operation_connection_routing='aperture_mixture'))
+    assert selection.native_parameters==dict(connection_backend='lazy_prm',
+        connection_random_seed=7,connection_direct_check=False)
+    assert selection.prepare_parameters['connection_reuse_graph'] is True
+    assert selection.prepare_parameters['connection_routing']=='aperture_mixture'
+
+
+@pytest.mark.parametrize('seed',[True,1.5,'1.5','-1','NaN'])
+def test_connection_seed_cannot_be_silently_truncated_or_coerced(seed):
+    from luggage_gazebo.operation_connection_launch import connection_selection
+    with pytest.raises(ValueError):
+        connection_selection(dict(operation_connection_random_seed=seed))
+
+
 @pytest.mark.parametrize('preparation,execution',[(300.,600.),(100.,540.)])
 def test_frozen_observation_storage_covers_composed_action_window(preparation,execution):
     from luggage_gazebo.operation_launch import operation_perception_parameters
@@ -64,8 +83,27 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         if isinstance(action,DeclareLaunchArgument):action.execute(context)
     resolved=module._resolved_launch_config(context)
     assert set(resolved)==set(module._default_launch_values())
-    assert resolved['planning_pipeline']==('legacy_segments' if backend is None else 'joint_operation')
+    assert resolved['planning_pipeline']=='joint_operation'
     assert resolved['occupancy_backend']==(backend or 'observer')
+    if backend is None:
+        from luggage_gazebo.operation_launch import operation_search_parameters
+        from luggage_gazebo.operation_connection_launch import connection_selection
+        assert operation_search_parameters(resolved)['search_mode'] == 'canonical'
+        assert resolved['operation_settled_geometry_policy_file'] == 'builtin_1cm'
+        assert resolved['operation_o_sources'] == 'rgbd'
+        assert resolved['operation_post_place_completion_policy'] == 'top_fresh'
+        selection = connection_selection(resolved)
+        assert selection.backend == 'eit_star' and selection.interface == 'v2'
+        assert selection.random_seed == 1 and not selection.direct_check
+        assert not selection.reuse_graph and selection.routing == 'ordered'
+        assert resolved['trajectory_postprocess_backend'] == 'ompl_totg'
+        assert resolved['observation_postprocess_backend'] == 'ompl_totg'
+        assert int(resolved['operation_candidate_limit']) == 32
+        assert int(resolved['operation_max_native_candidates']) == 64
+        assert int(resolved['operation_max_branch_attempts']) == 32
+        assert float(resolved['operation_prepare_budget_s']) == 1200.
+        assert float(resolved['operation_execution_budget_s']) == 1200.
+        assert int(resolved['operation_search_session_max_bytes']) == 1073741824
 
 
 def config(tmp_path):
@@ -95,9 +133,11 @@ def test_existing_evidence_never_overwritten(tmp_path):
     with pytest.raises(ValueError):validate_operation_selection(settings)
 
 
-def test_explicit_old_pipeline_retains_compatibility(tmp_path):
+def test_explicit_old_pipeline_refuses_before_creating_evidence(tmp_path):
     settings=config(tmp_path);settings.update(planning_pipeline='legacy_segments',use_cargo_map='true')
-    assert validate_operation_selection(settings) is False
+    with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
+        validate_operation_selection(settings)
+    assert not (tmp_path/'fresh').exists()
 
 
 @pytest.mark.parametrize('sources',['rgbd','lidar','rgbd_lidar'])
@@ -116,6 +156,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         operation_connection_max_edge_s='5.0',operation_max_branch_attempts='8',
         operation_max_branch_attempts_per_candidate='2',operation_max_contact_proposals_per_direction='3')
     settings['operation_o_sources']=sources
+    settings['operation_path_cache_scope']='run_local'
     settings['operation_source_refresh_attempts']='3'
     settings['operation_execution_budget_s']='540.0'
     settings['operation_atlas_prefer_branch_quality']='true'
@@ -153,6 +194,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         for block in evaluate_parameters(LaunchContext(),normalize_parameters(prepare['parameters']))
         for key,value in block.items()}
     assert prepare_parameters['max_contact_proposals_per_direction']==3
+    assert prepare_parameters['successful_path_cache_directory']==runtime['successful_path_cache_directory']==str(tmp_path/'fresh'/'successful_paths')
     assert prepare_parameters['atlas_prefer_branch_quality'] is True
     prepare=next(node for node in consumers if node['executable']=='joint_operation_prepare_node.py')
     prepare_parameters={}
@@ -206,3 +248,26 @@ def test_unknown_o_input_selection_refuses_before_launch():
     assert operation_o_sources({})=='rgbd_lidar'
     with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_O_SOURCES'):
         operation_o_sources({'operation_o_sources':'disabled'})
+
+
+@pytest.mark.parametrize('mode',['legacy','shared','joint','batched'])
+def test_search_mode_and_orientation_subset_reach_composition(mode):
+    from luggage_gazebo.operation_launch import operation_search_parameters
+    selected=operation_search_parameters(dict(operation_search_mode=mode,
+        operation_search_allowed_orientations='dwh',operation_search_session_max_bytes='1048576'))
+    assert selected==dict(search_mode=mode,search_allowed_orientations=['dwh'],search_session_max_bytes=1048576)
+    assert operation_search_parameters({})['search_mode']=='legacy'
+    with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_ORIENTATION'):
+        operation_search_parameters(dict(operation_search_allowed_orientations='wdh,whd'))
+
+
+def test_capacity_runs_have_separate_proposal_caches_and_legacy_default(tmp_path):
+    from pathlib import Path
+    from luggage_gazebo.operation_launch import operation_path_cache_directory
+    a=operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir=str(tmp_path/'a')))
+    c=operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir=str(tmp_path/'c')))
+    assert a!=c and Path(a).parent==tmp_path/'a' and Path(c).parent==tmp_path/'c'
+    assert operation_path_cache_directory({})==str(Path.home()/'.ros/luggage_successful_paths')
+    assert operation_path_cache_directory({'operation_path_cache_scope':'disabled'})==''
+    with pytest.raises(ValueError):operation_path_cache_directory({'operation_path_cache_scope':'unknown'})
+    with pytest.raises(ValueError):operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir='relative'))

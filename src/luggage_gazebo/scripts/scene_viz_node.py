@@ -106,7 +106,7 @@ class SceneVizNode(Node):
         if not path:
             path = os.path.join(
                 get_package_share_directory("luggage_description"),
-                "config", "scene_tf.yaml.example")
+                "config", "scene_tf_deploy_update.yaml")
         self._scene = load_scene_tf_config(path)
         self._world = str(self.get_parameter("world_frame").value)
         self._mesh_pkg = str(self.get_parameter("container_mesh_package").value)

@@ -17,7 +17,7 @@ import yaml
 
 from luggage_description.frame_contracts import ContractError
 from conftest import minimal_arm_urdf
-from luggage_planning import deploy_profile as dp
+from luggage_planning.deploy import deploy_profile as dp
 
 
 def write_deploy_tree(root, *, scene_bytes=None, payload_meta=None,

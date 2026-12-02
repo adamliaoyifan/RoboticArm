@@ -1,0 +1,12 @@
+uint64 expected_epoch
+string geometry_hash
+string config_digest
+string event_id
+string expected_previous_digest
+# Canonical placed geometry in container_link, including provenance/version.
+string geometry_json
+# Settled shrink only: exact source map revision used by its proof.
+uint64 expected_map_revision
+---
+string status
+uld_occ_observer/SnapshotIdentity identity

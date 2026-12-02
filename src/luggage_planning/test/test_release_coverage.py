@@ -58,3 +58,37 @@ def test_explicit_observation_fraction_never_fills_missing_or_proves_stack():
 def test_invalid_observation_fraction_is_not_accepted(ratio):
     with pytest.raises(ValueError,match='RELEASE_OBSERVATION_RATIO_REQUIRED'):
         release_coverage(surface(),Transform((0.,0.,.6),(0.,0.,0.,1.)),(.04,.04,.1),min_observed_ratio=ratio)
+
+
+@pytest.mark.parametrize('angle', (0., 2.3684728468585832e-8, .05, .1-1e-8))
+def test_release_top_tilt_below_user_limit_is_admitted(angle):
+    from scipy.spatial.transform import Rotation
+    target = Transform((0., 0., .6), tuple(Rotation.from_euler('x', angle).as_quat()))
+    result = release_coverage(surface(), target, (.04, .04, .1))
+    assert result['accepted']
+    assert result['top_tilt_rad'] == pytest.approx(angle)
+
+
+@pytest.mark.parametrize('angle', (.1, .1+1e-8, .2, np.pi))
+def test_release_top_at_or_above_limit_is_refused(angle):
+    from scipy.spatial.transform import Rotation
+    target = Transform((0., 0., .6), tuple(Rotation.from_euler('x', angle).as_quat()))
+    with pytest.raises(ValueError, match='OBSERVED_RELEASE_TARGET_MUST_BE_UPRIGHT'):
+        release_coverage(surface(), target, (.04, .04, .1))
+
+
+def test_tilt_uses_rotated_top_plane_without_mutating_pose_or_sensor_map():
+    from scipy.spatial.transform import Rotation
+    angle = .09
+    target = Transform((0., 0., .6), tuple(Rotation.from_euler('x', angle).as_quat()))
+    # Independent analytic top plane: z = centre_z + h/(2*cos(a)) + y*tan(a).
+    ys = -.4 + (np.arange(40)+.5)*.02
+    heights = .6 + .1/(2*np.cos(angle)) + ys*np.tan(angle)
+    s = dict(resolution_m=.02, origin_xy_container=(-.01, -.4),
+             state=[['occupied']*40], surface_z_container=[heights.tolist()])
+    before = deepcopy(s)
+    result = release_coverage(s, target, (.1, 1., .1))
+    assert result['accepted'] and result['matched_columns'] == 40
+    assert s == before
+    s['surface_z_container'] = [[.65]*40]
+    assert not release_coverage(s, target, (.1, 1., .1))['accepted']

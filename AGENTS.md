@@ -164,10 +164,18 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.01] |
 | G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.01] |
 | joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.01] / size 1.48 |
+| certified release hull-boundary ranking | container, ABSOLUTE | pinned grid origin/centres and configured fixed hull bounds; release envelope centres absolute, dimensions are sizes | active scene floor .. ceiling |
+| startup dual-sensor view lattice | container ABSOLUTE cell centres -> WORLD visibility | volume origin Z=floor; centre=origin+(iz+0.5)*resolution; dimensions are counts, not coordinates | active floor .. ceiling; source-bound scene transform |
 | oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.01] |
 | oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.48] |
 | K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.48 + `ceiling_z_container`=2.01 | both |
 | planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
+| standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |
+| P1 unknown-blocker ROI / P2 verified clear region / P3 structural projection | container, ABSOLUTE | coordinates use O grid origin at inner floor; sizes remain dimensions; structure is not cargo support | scene-derived floor .. ceiling |
+| observed-only startup observation guard / camera intent | container ABSOLUTE bounds/corners; WORLD collision/optical pose outputs | floor/ceiling bounds become a HEIGHT only for collision-box dimensions; optical targets use active-scene opening corners | scene-derived floor .. ceiling |
+| joint-operation bound placement frontier | container ABSOLUTE settled centre; observed native surface heights floor-relative | actual envelope at release erodes the observed hull; support uses measured settled pose; box dimensions remain sizes | active scene floor .. ceiling |
+| canonical cargo authority / settled negative-space qualifier | container ABSOLUTE; native objects transformed to WORLD through active scene | nominal/collision poses and voxel origins are coordinates; all box fields remain dimensions; qualified free does not invent support | active floor .. ceiling; existing conservative bounds may cross the floor and remain blocked |
+| joint-search offline capacity scorer | container ABSOLUTE frozen hull bounds | hull volume uses ceiling minus floor and the configured chamfer; scoring-side artifact dimensions are sizes, never online observations | active scene floor .. ceiling; volume in m³ |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —

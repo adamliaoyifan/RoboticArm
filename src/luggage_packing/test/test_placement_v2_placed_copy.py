@@ -164,7 +164,7 @@ def test_v1_v2_wire_parity_same_box_same_aabb():
     here = os.path.dirname(os.path.abspath(__file__))
     src_root = os.path.dirname(os.path.dirname(here))
     scene_path = os.path.join(
-        src_root, 'luggage_description', 'config', 'scene_tf.yaml')
+        src_root, 'luggage_description', 'config', 'scene_tf_deploy_update.yaml')
     scene = load_scene_tf_config(scene_path)
     stub = make_placed_stub(module)
     stub._scene = scene

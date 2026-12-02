@@ -153,7 +153,8 @@ def build_surface_map(columns, geometry, identity):
         if (0 < column["known_count"]
                 and column["known_count"] == column["active_count"]):
             state[x][y] = "free"
-            confidence[x][y] = "sensor"
+            confidence[x][y] = ("sensor" if column.get("sensor_known_count", column["known_count"])
+                                  == column["known_count"] else "geometry")
         # partial knowledge stays unknown/none — fail-closed
     return {
         "bridge_version": BRIDGE_VERSION,
@@ -184,6 +185,7 @@ def build_surface_map(columns, geometry, identity):
         "initialization_id": identity.get("initialization_id", ""),
         "declared_by": identity.get("declared_by", ""),
         "initialization_stamp_ns": identity.get("initialization_stamp_ns", 0),
+        "verified_empty_sha256": identity.get("verified_empty_sha256", ""),
     }
 
 
@@ -249,6 +251,7 @@ def collect_columns(observer_prefix, timeout_s=5.0, max_age_ms=1000):
                         "x": response.x[i], "y": response.y[i],
                         "active_count": response.active_count[i],
                         "known_count": response.known_count[i],
+                        "sensor_known_count": response.sensor_known_count[i],
                         "has_occupied": response.has_occupied[i],
                         "top_z": response.top_z[i],
                     })

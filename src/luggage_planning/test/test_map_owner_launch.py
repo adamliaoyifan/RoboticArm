@@ -11,7 +11,7 @@ from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 from ament_index_python.packages import get_package_share_directory
 PACKAGE_TREE = Path(__file__).resolve().parents[2]
-SCENE = PACKAGE_TREE/'luggage_description/config/scene_tf_deploy_update.yaml'
+SCENE = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
 CONFIG = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
 
 
@@ -22,6 +22,10 @@ def test_one_owner_and_consumer_resolution(monkeypatch, tmp_path, backend, resol
     monkeypatch.setattr(launch, 'Node', lambda **kwargs: kwargs)
     owner = owner_configuration(backend=backend, scene=SCENE,
         resolution_override=resolution, observer_config=CONFIG, artifact_root=tmp_path)
+    if backend == 'grid_g':
+        with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
+            launch.placement_nodes(frame={}, scene=str(SCENE), atlas='', poses='', owner=owner)
+        return
     nodes = launch.placement_nodes(frame={}, scene=str(SCENE), atlas='', poses='', owner=owner)
     owners = [n for n in nodes if n['name'] in ('uld_occ_observer', 'cargo_volume_mapper')]
     assert len(owners) == 1
@@ -142,11 +146,12 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
             calls.append(kwargs)
             return captured
     monkeypatch.setattr(observer, 'ObserverSnapshotPort', Port)
-    path = PACKAGE_TREE/'luggage_packing/scripts/placement_planner_node.py'
+    from ament_index_python.packages import get_package_prefix
+    path = Path(get_package_prefix('luggage_packing'))/'lib/luggage_packing/placement_planner_node.py'
     spec = importlib.util.spec_from_file_location('map_compute_callback', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    params = dict(volume_observer_geometry_file=str(geometry),
+    params = dict(map_static_environment=False,volume_observer_geometry_file=str(geometry),
         volume_observer_config_file=str(config_file), volume_observer_resolution=0.,
         volume_operation_timeout_s=20., volume_service_timeout_s=2.,
         volume_observer_prefix='/uld_occ_observer', volume_max_age_ms=1000,

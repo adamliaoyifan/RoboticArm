@@ -24,7 +24,7 @@ from luggage_description.xacro_robot_with_scene_base import (
 )
 
 CONFIG = os.path.abspath(os.path.join(
-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
+    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
 
 
 def _ros1_make_quat(rpy):
@@ -72,11 +72,11 @@ class TestRpyToQuaternion(unittest.TestCase):
             },
         )
         container = [p for p in payloads if p["child"] == "container_link"][0]
-        self.assertEqual(container["translation"], [1.5, 0.0, 0.0])
-        self.assertEqual(
-            [round(v, 9) for v in container["rotation_xyzw"]],
-            [0.0, 0.0, 0.0, 1.0],
-        )
+        self.assertEqual(container["translation"], [-1.5, 0.6, 0.0])
+        # update cell: container yaw 3.1416 (rounded pi) -> qw ~ -3.7e-6
+        for actual, expected in zip(
+                container["rotation_xyzw"], [-0.0, 0.0, 1.0, -3.673e-06]):
+            self.assertAlmostEqual(actual, expected, places=8)
 
 
 class TestTaskRoiFromScene(unittest.TestCase):
@@ -129,8 +129,10 @@ class TestPatchWorldBase(unittest.TestCase):
         got_rpy = [float(v) for v in origin.get("rpy").split()]
         for a, b in zip(got_xyz, xyz):
             self.assertAlmostEqual(a, b, places=6)
+        # rpy strings carry five decimals; the wrapped update-cell yaw
+        # (-pi/2) is an exact float, so compare at format precision.
         for a, b in zip(got_rpy, rpy):
-            self.assertAlmostEqual(a, b, places=6)
+            self.assertAlmostEqual(a, b, places=4)
         self.assertEqual(origin.get("xyz"), format_xyz(xyz))
 
     def test_returns_false_without_world_base(self):

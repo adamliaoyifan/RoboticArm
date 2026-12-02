@@ -65,8 +65,8 @@ Invalid or unavailable bindings return an inactive result without an old witness
 
 The F24 legacy bringup files named by historical isolation evidence are absent
 from the cleaned workspace. That receipt cannot certify the current state.
-The obligation remains pending, with pointers to the remaining ROS1 packing
-reference and current install declarations; restoring legacy execution requires
+The obligation remains pending, with pointers to current installation declarations
+and historical context for the archived ROS1 packing reference; restoring legacy execution requires
 fresh isolation or migration evidence. An offline geometry pass does not close
 that obligation or certify any live integration.
 
@@ -96,6 +96,10 @@ positive `resolution_m`, `height_datum=container_origin`, `floor_z_container`,
 - Unknown top: null and confidence `unknown`; not numeric zero or floor z.
 - Measured free column: surface equals floor, confidence `sensor` or
   `verified_geometry`. Occupied tops lie within floor/ceiling bounds.
+- Declared free column: confidence `initial_empty` is admitted only for
+  `state=free` at the absolute container floor. It remains a distinct prior,
+  never sensor evidence or an occupied support top. This validation accepts
+  an existing producer label; it does not authorize empty initialization.
 - Unverified planned geometry is not admitted as measured support.
 - Optional `height_above_floor` is derived from surface minus floor; if present,
   every element must agree within 1e-9 m, with null at unknown cells.
@@ -246,7 +250,8 @@ status=pass, command, nonempty observations, positive sample_count, and a
 source_sha256 entries matching **every** row source and both shared contract/
 transform modules (`CONTRACT_SOURCES` in the checker), `contract_version=2`, and
 `interface_contract_sha256` matching the checker-computed row contract digest.
-Inventory v1 requires all F01–F24 rows; deleting a pending row is an error.
+Inventory v1 requires all F01–F26 rows; additional reviewed rows remain in the
+inventory. Deleting a required pending row is an error.
 Isolation requires
 kind=isolation_check and scope=legacy. Missing or stale proof remains pending.
 Proof references are not cryptographic attestations; the implementation owner
@@ -258,6 +263,15 @@ can find every dynamically constructed caller. New producers/consumers require
 new rows or updates. Actual runtime package paths, message versions, profiles,
 and branch coverage must be captured during integration, not inferred from a
 source-tree pass.
+
+When retiring an IDL or archiving a source, update every affected inventory row
+in the same change. Keep its required boundary ID and name the current consumer
+and installation authority; do not restore retired code to satisfy a pointer.
+Changed sources or contracts require fresh runtime evidence, so keep their
+adoption pending until that evidence exists. Run both CLI modes below and the
+focused tests after cleanup: baseline must exit 0; migration exit 2 must remain
+visible when runtime obligations are pending. Official-CLI negative controls
+must still reject a restored obsolete pointer at the named boundary.
 
 ## Run and interpret the gates
 
@@ -468,10 +482,15 @@ and orientation, policy provenance and digests. Nominal fields never become
 inflated fields. Missing or mismatched geometry is a named refusal at executable
 selection admission. No online physics/reference size enters this construction.
 
+Canonical geometry, limits, digest helpers and rigid transforms now live in
+`luggage_description.payload_geometry`, below both planning and packing.
+Historical planning imports re-export the same objects, never copies.
+
 The scene attach and route consumers use that frozen output. Selector/provider
 must not load tolerance configuration or rebuild envelopes. Capacity generation
-receives conservative dimensions; its conservative-centre targets are converted
-back to nominal box targets by an Attachment adapter. Inputs and shared message
+uses measured dimensions for settled support and the frozen conservative full
+pose for release-volume admission. Outputs remain nominal box targets; an
+enclosure center is never returned as a nominal center. Inputs and shared message
 objects must not be mutated; each converted target is a fresh output. Envelope
 +Z is represented parallel to nominal box +Z (equivalent cuboid axis signs), so
 an upright packing target cannot flip the nominal box. All geometry stays frozen

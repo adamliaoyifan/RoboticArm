@@ -1,6 +1,7 @@
 #include "uld_occ_observer/observation_worker.hpp"
 namespace uld_occ_observer {
-ObservationWorker::ObservationWorker(ObservationStore& store) : store_(store) {
+ObservationWorker::ObservationWorker(ObservationStore& store, EvidenceHook evidence)
+    : store_(store), evidence_(std::move(evidence)) {
   diagnostics_.store = store_.diagnostics();
   thread_ = std::thread([this] { run(); });
 }
@@ -44,6 +45,7 @@ void ObservationWorker::run() {
       diagnostics_.store = state; diagnostics_.in_flight = 0;
       diagnostics_.max_queue_ms = std::max(diagnostics_.max_queue_ms,queue_ms);
     }
+    if (evidence_) evidence_(job.observation, done.receipt);
     job.completion(std::move(done));
   }
 }

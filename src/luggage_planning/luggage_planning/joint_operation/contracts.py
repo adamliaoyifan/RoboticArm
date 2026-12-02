@@ -17,7 +17,10 @@ from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
 
 # Placement budget and directed grasp alternatives use distinct counting units.
-MAX_PLACEMENT_CANDIDATES = 8
+DEFAULT_PLACEMENT_CANDIDATES = 8
+MAX_PLACEMENT_CANDIDATES = 32
+DEFAULT_NATIVE_CANDIDATES = 16
+MAX_NATIVE_CANDIDATES = 64
 DIRECTED_CONTACT_REVERSALS = (False, True)
 
 # Match the executor's six named joints without importing its ROS/model loaders.

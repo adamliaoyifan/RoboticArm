@@ -1,0 +1,19 @@
+# Container-absolute, independently surveyed clear region; never a sensor frame.
+uint32 schema_version
+string frame_id
+string length_unit
+string verification_id
+string container_instance_id
+string geometry_hash
+string structure_model_sha256
+string scene_revision
+string calibration_sha256
+string source_sha256
+string verified_by
+string source_kind
+string clock_domain
+int64 acquired_stamp_ns
+int64 expires_stamp_ns
+float64[3] begin_container
+float64[3] end_container
+float64 uncertainty_m

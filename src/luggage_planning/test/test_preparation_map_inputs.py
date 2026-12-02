@@ -43,6 +43,9 @@ def g_case(tmp_path,request):
         for index in range(3):
             clock.now+=1;observe(f,'initial-%d'%index)
         f.boundary=Boundary(f,directory)
+        # The O factory also installs its passive receipt subscription. These
+        # factory controls do not feed receipts; the real ROS wire gate does.
+        f.boundary.create_subscription=lambda *args,**kwargs:SimpleNamespace(arguments=args)
         f.port=operation_map_port(f.boundary,backend='grid_g',scene_config=f.scene,
             param=lambda name,default:f.parameters.get(name,default),call=f.boundary.call,recorder=None)
         f.root=SimpleNamespace(map_port=f.port,revision='scene')
@@ -165,6 +168,21 @@ def test_o_factory_keeps_existing_frozen_owner_configuration(g_case,tmp_path):
         param=lambda name,default:values.get(name,default),call=f.boundary.call,recorder=None)
     assert type(port) is ObserverSnapshotPort and port.config==config and port.max_age_ms==1000
     assert all(client.srv_name.startswith('/uld_occ_observer/') for client in port.clients.values())
+
+
+@pytest.mark.parametrize('enabled',[False,True])
+def test_resolved_geometry_mode_is_not_declared_again(g_case,tmp_path,enabled):
+    f=g_case;config,geometry,settings=configuration(tmp_path)
+    values={'observer_geometry_file':str(geometry),'observer_config_file':str(settings)}
+    declared={'canonical_phase_geometry'}
+    def declare_once(name,default):
+        if name in declared:raise RuntimeError('parameter already declared: '+name)
+        declared.add(name)
+        return values.get(name,default)
+    port=operation_map_port(f.boundary,backend='observer',scene_config=f.scene,
+        param=declare_once,call=f.boundary.call,recorder=None,canonical_geometry=enabled)
+    assert port.canonical_geometry is enabled
+    assert 'read_cargo_geometry' in port.clients  # Legacy must detect canonical cargo too.
 
 
 def test_unknown_backend_cannot_select_an_owner(g_case):

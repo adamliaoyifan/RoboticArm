@@ -20,12 +20,15 @@ float64[4] container_quaternion_xyzw
 int64 container_stamp_ns
 bool container_stamp_is_null
 string[] excluded_ids
-# Attach identity frozen with the grasp. Empty box_id and generation 0
-# mean "not claimed"; a claim that disagrees with the frozen record is
-# ATTACHMENT_REQUEST_MISMATCH.
+# Legacy compatibility attachment identity. The read-only O adapter requires
+# empty box_id / generation 0: it validates the attached geometry but has no
+# live instance owner and rejects unverifiable claims. No execution authority.
 string box_id
 uint64 generation
 luggage_msgs/AttachmentGeometryV2 conservative_geometry
+# O diagnostic route: pin the same complete owner snapshot as placement.
+luggage_msgs/OperationMapSourceV2 map_source
+float64 budget_s
 ---
 bool success
 string reason_code
@@ -41,3 +44,6 @@ string rows_json
 # split across graph/edge search, certification, and map revalidation
 # (JSON object of floats in ms).
 string stage_timings_json
+luggage_msgs/OperationMapSourceV2 map_source
+string geometry_digest
+string[] certificate_ids

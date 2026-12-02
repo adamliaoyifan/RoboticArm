@@ -19,6 +19,7 @@ def runtime_map(g_case):
     f = g_case
     _, _, source = capture(f)
     ports = OperationRuntimePorts.__new__(OperationRuntimePorts)
+    ports._reset_goal_state()
     ports.map_backend, ports.map_port = 'grid_g', f.port
     ports.revision, ports.original_source = source.scene_revision, source
     ports.plan = SimpleNamespace(identity=SimpleNamespace(request_id='runtime-map',
@@ -150,25 +151,89 @@ def test_release_adoption_requires_actual_fresh_observed_top(runtime_map):
     adopted = ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
     assert adopted.source == current.source
     assert ports.last_release_coverage['accepted']
-    assert ports.records[-1][1]['actual_acquisition_stamp_ns'] == current.source.last_integrated_stamp_ns
+    release = next(value for name, value in ports.records if name == 'observed_release.json')
+    assert release['actual_acquisition_stamp_ns'] == current.source.last_integrated_stamp_ns
+    evidence = ports.records[-1][1]
+    assert evidence['temporal_evidence']['reason'] == 'BACKEND_HAS_NO_RECEIPT_WINDOW'
+    assert not evidence['static_geometry_qualified']
 
 
-def test_pre_release_observation_cannot_satisfy_post_release_adoption(runtime_map):
+@pytest.mark.parametrize('temporal_qualified', [False, True])
+def test_temporal_release_evidence_cannot_shrink_owned_static_world(runtime_map, temporal_qualified):
+    from rclpy.serialization import serialize_message
+    from luggage_planning.joint_operation.scenes import _box
+    _, ports = runtime_map
+    current = release_target(ports)
+    world = PlanningScene()
+    world.world.collision_objects = [
+        _box('joint-operation-placed:this', (.6, .4, .3),
+             Transform((0., 0., .7), (0., 0., 0., 1.)), 'world'),
+        _box('joint-operation-placed:neighbor', (.4, .5, .3),
+             Transform((.7, 0., .7), (0., 0., 0., 1.)), 'world')]
+    ports.scene = lambda: world
+    original_world = serialize_message(world)
+    calls = []
+    def qualify(before, after, stamp):
+        calls.append((before.source, after.source, stamp))
+        return SimpleNamespace(record=lambda: dict(qualified=temporal_qualified,
+            cleared_indices=[0] if temporal_qualified else [], reason='controlled_temporal_result'))
+    ports.map_port.qualified_free_transitions = qualify
+    observed = ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
+    assert observed.source == current.source and len(calls) == 1
+    assert serialize_message(world) == original_world
+    assert current.volume.states == observed.volume.states
+    evidence = ports.records[-1][1]
+    assert evidence['temporal_evidence']['qualified'] is temporal_qualified
+    assert evidence['static_geometry_action'] == 'retain_existing_bound'
+    assert evidence['static_geometry_qualified'] is False
+
+
+def test_top_acceptance_keeps_explorer_receipt_boundary(runtime_map):
+    _,ports=runtime_map
+    current=release_target(ports)
+    calls=[]
+    def explore(captured,stamp):
+        calls.append((captured,stamp))
+        return captured
+    result=ports.adopt_observed_release(current.source.last_integrated_stamp_ns,explore=explore)
+    assert len(calls)==1 and result is calls[0][0]
+    assert ports.last_release_coverage['accepted']
+
+
+@pytest.fixture
+def release_wait_clock(runtime_map, monkeypatch):
+    """Expiry follows completed RPC rounds, not host scheduling or CDR I/O."""
+    import luggage_mapping.grid_g as grid_g
+    import luggage_planning.joint_operation.runtime_ports as runtime_ports
+    import test_grid_g_snapshot_port as boundary_fixture
+    _, ports = runtime_map
+    clock = SimpleNamespace(now=100., waits=[])
+    def sleep(seconds):
+        clock.waits.append(seconds)
+        clock.now += seconds
+    controlled = SimpleNamespace(monotonic=lambda: clock.now, sleep=sleep)
+    for module in (runtime_ports, grid_g, boundary_fixture):
+        monkeypatch.setattr(module, 'time', controlled)
+    ports.deadline = clock.now + .025
+    return clock
+
+
+def test_pre_release_observation_cannot_satisfy_post_release_adoption(runtime_map, release_wait_clock):
     _, ports = runtime_map
     current = release_target(ports)
     ports.release_stamp_ns = current.source.last_integrated_stamp_ns
-    ports.deadline = time.monotonic()+.025
     with pytest.raises(ValueError, match='POST_RELEASE_OBSERVATION_NOT_EVALUATED'):
         ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
+    assert release_wait_clock.waits == [.01, .01, .01]
 
 
-def test_unobserved_release_target_is_not_committed_from_plan(runtime_map):
+def test_unobserved_release_target_is_not_committed_from_plan(runtime_map, release_wait_clock):
     _, ports = runtime_map
     current = release_target(ports, state='unknown')
-    ports.deadline = time.monotonic()+.025
     with pytest.raises(ValueError, match='POST_RELEASE_TARGET_NOT_OBSERVED'):
         ports.adopt_observed_release(current.source.last_integrated_stamp_ns)
     assert not ports.last_release_coverage['accepted']
+    assert release_wait_clock.waits == [.01, .01, .01]
 
 
 @pytest.mark.parametrize('fault', ['not_released', 'cancelled'])

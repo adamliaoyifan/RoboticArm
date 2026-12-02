@@ -19,15 +19,19 @@ SurfaceCache::~SurfaceCache() {
 }
 Snapshot::~Snapshot() {
   auto& totals = AllocationTotals::instance();
-  totals.subtract("snapshot_objects", sizeof(Snapshot) + kControlBlockBytes);
+  totals.subtract("snapshot_objects", sizeof(Snapshot) + kControlBlockBytes + cargo_record_bytes_);
   totals.subtract("block_directory_nodes",
                   static_cast<std::uint64_t>(blocks_.size())
                       * map_node_bytes<BlockRegistry::value_type>());
   if (ownership_trace_id_) OwnershipTrace::instance().released(ownership_trace_id_);
 }
 Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> domain,
-                   BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache)
+                   BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache,
+                   std::vector<std::string> cargo_geometry_records,
+                   std::vector<std::uint32_t> cargo_sensor_free_indices)
     : identity_(std::move(identity)), domain_(std::move(domain)), blocks_(std::move(blocks)),
+      cargo_geometry_records_(std::move(cargo_geometry_records)),
+      cargo_sensor_free_indices_(std::move(cargo_sensor_free_indices)),
       fresh_surface_cache_(!surface_cache),
       surface_cache_(surface_cache ? std::move(surface_cache)
                                    : std::make_shared<SurfaceCache>()) {
@@ -38,7 +42,10 @@ Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> d
   // double-count every shared cache (72 -> 144 bytes with a residual 72
   // after release).
   auto& totals = AllocationTotals::instance();
-  totals.add("snapshot_objects", sizeof(Snapshot) + kControlBlockBytes);
+  cargo_record_bytes_ = cargo_geometry_records_.capacity()*sizeof(std::string)
+      + cargo_sensor_free_indices_.capacity()*sizeof(std::uint32_t);
+  for(const auto& record:cargo_geometry_records_) cargo_record_bytes_ += record.capacity()+1;
+  totals.add("snapshot_objects", sizeof(Snapshot) + kControlBlockBytes + cargo_record_bytes_);
   totals.add("block_directory_nodes",
              static_cast<std::uint64_t>(blocks_.size())
                  * map_node_bytes<BlockRegistry::value_type>());
@@ -54,9 +61,10 @@ std::shared_ptr<const Snapshot> Snapshot::with_identity(SnapshotIdentity identit
   if (identity.map_revision != identity_.map_revision || identity.epoch != identity_.epoch ||
       identity.initialization_id != identity_.initialization_id ||
       identity.declared_by != identity_.declared_by ||
-      identity.initialization_stamp_ns != identity_.initialization_stamp_ns)
+      identity.initialization_stamp_ns != identity_.initialization_stamp_ns ||
+      identity.verified_empty_sha256 != identity_.verified_empty_sha256)
     throw Error("SNAPSHOT_IDENTITY_MISMATCH");
-  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_);
+  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_, cargo_geometry_records_, cargo_sensor_free_indices_);
 }
 
 CellIndex Snapshot::block_index(CellIndex i) { return BlockLayout::block_coordinate(i); }
@@ -220,7 +228,9 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
       if (column_index >= output->size()) return;
       auto& column = (*output)[column_index];
       ++column.known_count;
-      if (value.occupied && index.z > highest_occupied[column_index]) {
+      if (!value.structural && !value.verified_empty && !value.declared_free && !value.cargo_model)
+        ++column.sensor_known_count;
+      if (value.occupied && !value.structural && !value.cargo_model && index.z > highest_occupied[column_index]) {
         highest_occupied[column_index] = index.z;
         column.has_occupied = true;
         column.top_z = std::min(ceiling, origin_z + (index.z + 1) * resolution);

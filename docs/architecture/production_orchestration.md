@@ -23,6 +23,17 @@ before dispatching an explicitly authorized cargo job. A failed/missing receipt
 or terminal launch dispatches no job. Configuration, readiness and receipt wait
 share one180s runner startup deadline; operation budgets are unchanged.
 
+Static workspace synchronization is single-flight and has one30s budget inside
+the existing45s static readiness window. Discovery and reply share each RPC's
+allowance; a responsive read supplies the live ACM before one combined diff
+replaces configured static geometry and removes disabled owned objects. Other
+obstacles and ACM allowances are retained. Only a read-only warmup failure may
+retry automatically; an unconfirmed mutation or failed post-write verification
+stops further writes until restart. A late reply is not proof of nonexecution.
+Readiness checks actual configured geometry and declared structure ACM pairs
+under its original absolute deadline. Per-RPC and sync-stage timings must remain
+observable. No generic startup retry or extra scored case follows from this.
+
 The only initial authorization event is an explicit operator `start` command.
 After it is accepted, the orchestrator establishes the cargo-map session before
 prompting for a placed box. User ruling2026-11-12 permits a declared initially
@@ -33,11 +44,38 @@ The explicit-start diagnostic driver initializes this declared empty session
 through the O owner and has no mandatory portal motion. Optional diagnostic
 views remain explicit; normal pickup observation is retained.
 
+The opt-in observed-only diagnostic route must first observe the ULD, then
+return to pickup perception. With no explicit view input it uses a single
+aperture-derived camera intent, fitted to the current CameraInfo intrinsics;
+collision-aware IK supplies a joint goal before full-route MoveGroup validation.
+It supports up to three explicit initial views. A legacy portal name does not
+establish that its optical axis faces the ULD.
+Startup view goals protect the whole undeclared ULD interior with a request-local
+collision box derived from the owner descriptor and active scene transform.
+MoveIt must admit the full arm route outside that volume; neither a site-pose
+flag nor a successful motion proves useful observation. Actual O validity,
+provenance and subsequent complete Prepare still decide usability. No declaration,
+reset or relaxation of unknown follows a rejected view.
+
 For subsequent boxes, prefer qualifying RGB-D or LiDAR observations from normal
 post-release exit/return stops; add a collision-checked observation pose only
 when relevant coverage is insufficient. A fixed portal pose is not a production
 requirement. LiDAR integration requires its actual range/frame/time semantics,
-not relabelling Cartesian laser points as optical-Z depth. Sensors share one map
+not relabelling Cartesian laser points as optical-Z depth. Startup camera IK
+joint goals may select equivalent winding only within the active expanded
+robot's bounded-joint limits, preserving FK and model identity. A nearby
+endpoint is not path evidence: full-arm guarded route admission remains
+mandatory; endpoint selection grants no motion or retry authority.
+Observed-only startup qualification checks coherent fresh sensor provenance,
+not a plan: content revisions may advance during its native lease read. It
+must still reject declarations or lifecycle state/epoch/generation changes.
+Preparation and execution independently retain their current-map and native
+path certification requirements.
+For the once-per-empty-ULD policy, select an explicit `--entry-survey-config`.
+It replaces that legacy initial-view sequence with the full-volume entry gate
+defined in [observation_priors.md](observation_priors.md). It does not run on
+subsequent boxes, and rejects reactive ULD-view jobs in the recovery config.
+Sensors share one map
 owner and source resolution. Startup and execution authorization stay unchanged.
 
 The observed three-box simulation profile uses 2cm source resolution and 2cm
@@ -65,6 +103,12 @@ accepted geometric connection still needs timed whole-operation certification
 and execution revalidation. This fallback never initiates a loaded reroute after
 suction. Implementation ownership is under `joint_operation/connection_*` and
 `geometric_check`, injected only into ApertureRouter's internal connection.
+
+## Qualified observation and verified spatial priors
+
+The P1 pre-pick observation recovery and P2/P3 map-owner priors follow
+[observation_priors.md](observation_priors.md). Their optional activation does
+not repurpose legacy InitializeEmpty or grant unknown-space traversal.
 
 ## Full-operation simulation adapter
 
@@ -105,6 +149,15 @@ transporting the volume. Preparation independently captures its complete map.
 The reference is released on success, refusal or late response; it never grants
 stale execution authority. Driver readiness, return-view collision input and
 failure capture use the same selected port as preparation and execution.
+
+Diagnostic sensor callbacks must not synchronously compress or write retained
+CDR streams. The capture owner bounds its queue, raw-record cardinality, disk
+and index separately, and records exhaustion as incomplete evidence. Source
+acquisition stamps and an independent clock callback track window progress;
+only the closed recorder's actual bytes certify that window. An explicitly
+selected LiDAR evaluation additionally joins raw, stationary-admitted, masked
+and integrated acquisition identities against its immutable observed map.
+Projected coverage and receipt acknowledgement cannot replace this evidence.
 
 For diagnostic observation repair, `--view-poses` may supply explicit JSON goals
 using `diagnostic_observation_poses_v1`, bound to the exact model SHA256 and scene
@@ -789,3 +842,106 @@ before the existing dynamic release handover. The initial physical relation is
 preserved; no cargo reference geometry enters perception or planning. Legacy
 profiles keep SetPose following. One built-in plugin per cargo remains for the
 world lifetime; this campaign has three, with no unlimited-run cleanup claim.
+
+## Isolated pickup and compatibility endpoints
+
+The real-cell packing entry is `hardware_packing.launch.py`; the simulation
+default is the joint-operation profile. Both expose Prepare/Execute as the only
+packing execution chain. Their motion owner does not register PlanMotionV2 or
+ProbeMotionSegmentV2. `hardware_pick.launch.py` remains an isolated pick/debug
+composition. `planning_diagnostics.launch.py` provides read-only Compute,
+Select, Build and Probe against an existing O/complete scene and exposes no
+execution action. Mixing whole-operation, legacy and diagnostics-only execution
+flags rejects before action registration. Launching a profile never dispatches
+a task, initializes an empty ULD or authorizes vacuum changes.
+
+The hardware packing entry reuses calibrated bringup, MoveIt and measured
+perception. Its O owner consumes self-masked Depth rays. It records exact model,
+scene, collision policy, owner files and native resolution in a fresh run
+directory. It does not start G, Livox, an independent selector or a waypoint
+packing owner. Hardware qualification and real ULD acquisition remain separate
+from no-motion launch validation.
+
+Independent O Select and Probe capture through `standalone.context` and use the
+same complete-scene native IK, local endpoint, aperture, timing and sampled
+certification ports as whole-operation planning. Select has a bound
+OperationMapSource, AttachmentGeometry and redundant-field crosschecks; it
+returns certified carry/release/hypothetical-retreat legs and no release event
+authority. Probe certifies a joint path or plans one typed pose/Cartesian target
+in the captured scene. Actual attachment geometry is mandatory when loaded.
+Neither adapter changes the live scene, occupancy, vacuum or controller.
+
+Repeated observations of the same planning content may change observation ID
+and acquisition time without invalidating a source binding. This comparison
+does not refresh the original evidence age. Content, epoch, configuration,
+validity generation and initialization identity remain part of admission.
+O's content digest hashes the canonical grid, support/confidence, native states
+and geometry/configuration; request IDs and acquisition stamps remain separate
+provenance. Two independent lease readers must obtain the same content digest
+for unchanged content. No comparison rewrites the original acquisition time.
+The O read-only Select adapter cannot authenticate instance/generation claims:
+legacy box_id/generation must be empty/zero; actual scene geometry is checked.
+Its returned path hash can be excluded by a subsequent diagnostic request.
+
+Packing production uses `PrepareJointOperationV2` then
+`ExecuteJointOperationV2`. The production simulation profile is also the bare
+simulation launch's default profile; a fresh explicit evidence directory is
+required. Historical segmented fixtures select a legacy profile explicitly.
+
+`hardware_pick_driver.py` is an isolated pickup/debug tool. Its default is the
+typed runtime, with explicit `--compatibility-v1` only for migration. It never
+computes a post-pick packing operation. `--plan-place-after-pick` is refused
+before ROS actions. Holding preserves vacuum at process exit. Release must be
+explicit and successful before removing the attachment representation.
+
+Independent `BuildMotionSequenceV2` pickup is phased. `pick` certifies the three
+unloaded incoming joint legs for the explicitly selected measured candidate.
+After confirmed suction, `attached_exit` captures current O/full static scene,
+requires the exact actual conservative attachment body, and certifies departure.
+`retry_reverse` requires an unloaded scene and certifies the recorded Cartesian
+reverse as joint motion. Configured named poses remain isolated unloaded debug
+motion. All phases reuse the whole-operation O snapshot, exact native model,
+connection/timing, static admission and sampled collision certification ports.
+They confer no packing authority. Cartesian proposals are never sent directly
+to the execution-only motion endpoint.
+
+The existing scoped pickup-support departure rule applies to attached exit.
+Native IK uses its stateless support predicate; final timed certification uses
+its ordered predicate and requires complete final clearance. It does not exempt
+ULD, other cargo, arm links or unidentified supports. No uncertainty magnitudes
+or release height change during interface migration.
+
+Legacy behavioural endpoints register only with explicit
+`enable_legacy_interfaces=true`; it cannot coexist with whole-operation motion
+ownership. Frozen G compatibility remains separately listed and is not migrated
+or certified by this O-only work. Old IDL retained for frozen imports is not
+proof that a production endpoint is registered.
+
+
+## Safe skip and held recovery boundary
+
+Arrival identity survives failed preparation and execution requests. Only a full
+physical placement, withdrawal and confirmation is LOADED. A physically released
+box with incomplete withdrawal/confirmation is a separate FAULT observation.
+SKIPPED requires terminal motion, confirmed empty tool, successful feeder removal
+and confirmed pickup clearance; it contributes neither count nor volume. Duplicate
+receipts are inert and conflicting terminal receipts refuse. Loaded arrival indices
+may be noncontinuous; reports must retain all intervening skips and faults.
+
+Held recovery must bind the original failed operation and retained motion owner.
+It uses current measured attachment, raw joints, current complete collision scenes,
+independently certified return paths, support and release conditions. Recovery is
+a separate action, never an ordinary six-leg packing plan or a journal reset.
+Its deadline is the original box execution deadline, including failed attempts.
+Unresolved controller state, attachment, return, release or evidence capture leaves
+a safe blocked/fault state; it never authorizes the next box. Old paths may propose
+seeds only. Actual held-return support remains unqualified until a native/live
+positive control exists; pure coordinator tests establish ordering only.
+
+The current installed recovery gate demonstrates native local solving, three
+independent route certificates and exact ROS action dispatch with a synthetic
+controller. Changed path/scene/source/deadline controls submit no motion. This
+does not qualify physical vacuum release, gravity settling or feeder removal.
+Those remain explicit live gates. A blocked skip writes its shutdown checkpoint
+without publishing feedback on an already terminal action. ROS numeric arrays
+are converted to plain finite numeric dimensions at the driver ledger boundary.

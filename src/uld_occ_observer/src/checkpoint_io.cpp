@@ -1,4 +1,5 @@
 #include "uld_occ_observer/checkpoint_io.hpp"
+#include "uld_occ_observer/verified_empty_io.hpp"
 #include <yaml-cpp/yaml.h>
 #include <fstream>
 #include <filesystem>
@@ -29,6 +30,11 @@ void write_checkpoint(const Checkpoint& c, const std::string& path) {
     YAML::Node item; item["sensor"] = key.first; item["id"] = key.second;
     item["digest"] = c.fingerprints.at(key); payload["dedup"].push_back(item);
   }
+  // Optional extension of v1: old bundles have no verification authority.
+  // Restores retain these tombstones but require new independent verification.
+  payload["verification_history"] = YAML::Node(YAML::NodeType::Sequence);
+  for (const auto& record : c.verification_history)
+    payload["verification_history"].push_back(verification_to_yaml(record));
   const auto bytes = YAML::Dump(payload);
   YAML::Node envelope;
   envelope["payload"] = bytes; envelope["sha256"] = sha256(bytes);
@@ -69,6 +75,12 @@ Checkpoint read_checkpoint(const std::string& path) {
       if (!c.fingerprints.emplace(key, item["digest"].as<std::string>()).second)
         throw Error("INVALID_CHECKPOINT_DEDUP");
       c.fingerprint_order.push_back(key);
+    }
+    if (payload["verification_history"]) {
+      if (!payload["verification_history"].IsSequence() || payload["verification_history"].size() > 1024)
+        throw Error("INVALID_CHECKPOINT_VERIFICATION");
+      for (const auto& record : payload["verification_history"])
+        c.verification_history.push_back(verification_from_yaml(record));
     }
     return c;
   } catch (const YAML::Exception&) { throw Error("INVALID_CHECKPOINT_FORMAT"); }

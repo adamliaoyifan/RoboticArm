@@ -76,9 +76,20 @@ void SnapshotRepository::track_unlocked(const std::shared_ptr<const Snapshot>& s
 SnapshotLease SnapshotRepository::acquire(std::int64_t now_ns, std::int64_t max_age_ns,
     bool allow_stale, std::uint64_t expected_epoch,
     std::optional<std::uint64_t> expected_revision) {
-  // Copy the latest snapshot before taking the repository mutex so this method
-  // never waits for the store lock while holding the handle table.
-  const auto latest = store_.snapshot();
+  return acquire([now_ns] { return now_ns; }, max_age_ns, allow_stale,
+                 expected_epoch, expected_revision);
+}
+SnapshotLease SnapshotRepository::acquire(const std::function<std::int64_t()>& read_clock,
+    std::int64_t max_age_ns, bool allow_stale, std::uint64_t expected_epoch,
+    std::optional<std::uint64_t> expected_revision) {
+  return lease_snapshot(store_.snapshot_at(read_clock), max_age_ns, allow_stale,
+                        expected_epoch, expected_revision);
+}
+SnapshotLease SnapshotRepository::lease_snapshot(const SnapshotRead& read,
+    std::int64_t max_age_ns, bool allow_stale, std::uint64_t expected_epoch,
+    std::optional<std::uint64_t> expected_revision) {
+  const auto& latest = read.snapshot;
+  const auto now_ns = read.query_time_ns;
   std::lock_guard<std::mutex> lock(mutex_);
   const auto epoch = store_.published_epoch();
   if (latest->identity().epoch != epoch) throw Error("EPOCH_MISMATCH");
@@ -96,7 +107,9 @@ SnapshotLease SnapshotRepository::acquire(std::int64_t now_ns, std::int64_t max_
     if (!selected) throw Error("REVISION_UNAVAILABLE");
   }
   const auto& identity = selected->identity();
-  if (now_ns < evidence_stamp(identity) || max_age_ns < 0) throw Error("INVALID_QUERY_TIME");
+  if (max_age_ns < 0) throw Error("INVALID_QUERY_TIME");
+  if (now_ns < evidence_stamp(identity))
+    throw SnapshotQueryTimeError(now_ns, evidence_stamp(identity), identity);
   const auto age = now_ns - evidence_stamp(identity);
   if (age > max_age_ns && !allow_stale && !declaration_only(identity)) throw Error("STALE");
   std::set<std::uint64_t> revisions;
@@ -117,38 +130,16 @@ SnapshotLease SnapshotRepository::acquire(std::int64_t now_ns, std::int64_t max_
 std::optional<SnapshotLease> SnapshotRepository::try_acquire(
     std::int64_t now_ns, std::int64_t max_age_ns, bool allow_stale,
     std::uint64_t expected_epoch, std::optional<std::uint64_t> expected_revision) {
-  const auto latest = store_.try_snapshot();
-  if (!latest) return std::nullopt;
-  std::lock_guard<std::mutex> lock(mutex_);
-  const auto epoch = store_.published_epoch();
-  if (latest->identity().epoch != epoch) throw Error("EPOCH_MISMATCH");
-  const auto now = Clock::now();
-  expire_unlocked(now, epoch);
-  if (expected_epoch && expected_epoch != epoch) throw Error("EPOCH_MISMATCH");
-  auto selected = latest;
-  if (expected_revision && *expected_revision != latest->identity().map_revision) {
-    selected.reset();
-    for (const auto& entry : entries_) {
-      if (entry.second.snapshot->identity().map_revision == *expected_revision) {
-        selected = entry.second.snapshot; break;
-      }
-    }
-    if (!selected) throw Error("REVISION_UNAVAILABLE");
-  }
-  const auto& identity = selected->identity();
-  if (now_ns < evidence_stamp(identity) || max_age_ns < 0) throw Error("INVALID_QUERY_TIME");
-  const auto age = now_ns - evidence_stamp(identity);
-  if (age > max_age_ns && !allow_stale && !declaration_only(identity)) throw Error("STALE");
-  std::set<std::uint64_t> revisions;
-  revisions.insert(identity.map_revision);
-  for (const auto& entry : entries_) revisions.insert(entry.second.snapshot->identity().map_revision);
-  if (entries_.size() >= 8 || revisions.size() > 2) throw Error("SNAPSHOT_PRESSURE");
-  const auto handle = std::to_string(identity.epoch) + ":" + std::to_string(++next_handle_);
-  entries_.emplace(handle, Entry{selected, now + ttl_});
-  AllocationTotals::instance().add("handle_directory_nodes", handle_node_bytes());
-  note_handle_directory_unlocked(+1);
-  track_unlocked(selected);
-  return SnapshotLease{handle, identity, age, age > max_age_ns && !declaration_only(identity)};
+  return try_acquire([now_ns] { return now_ns; }, max_age_ns, allow_stale,
+                     expected_epoch, expected_revision);
+}
+std::optional<SnapshotLease> SnapshotRepository::try_acquire(
+    const std::function<std::int64_t()>& read_clock, std::int64_t max_age_ns,
+    bool allow_stale, std::uint64_t expected_epoch,
+    std::optional<std::uint64_t> expected_revision) {
+  const auto read = store_.try_snapshot_at(read_clock);
+  if (!read) return std::nullopt;
+  return lease_snapshot(*read, max_age_ns, allow_stale, expected_epoch, expected_revision);
 }
 std::shared_ptr<const Snapshot> SnapshotRepository::get(const std::string& handle) {
   std::lock_guard<std::mutex> lock(mutex_);

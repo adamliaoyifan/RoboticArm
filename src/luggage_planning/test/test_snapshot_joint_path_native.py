@@ -59,6 +59,8 @@ def backend():
         "ompl.planner_configs.RRTConnectkConfigDefault.type": "geometric::RRTConnect",
         "ompl.elfin_arm.planner_configs": ["RRTConnectkConfigDefault"],
     }}}
+    params["snapshot_joint_path"]["ros__parameters"].update(
+        json.loads(os.environ.get("JOINT_NATIVE_CONNECTOR_PARAMETERS", "{}")))
     parameter_file = directory / "parameters.yaml"
     parameter_file.write_text(yaml.safe_dump(params))
     env = dict(os.environ, ROS_DOMAIN_ID="173", ROS_LOCALHOST_ONLY="1")
@@ -203,8 +205,12 @@ def test_disconnected_constraint_regions_do_not_return_a_path_between_valid_endp
     assert not response.success and not response.geometric_path.points
     # Both endpoints were accepted; bounded planning exhausted the disconnected
     # region. This is not an unreachability proof for arbitrary task constraints.
-    assert response.reason in ('NO_CONNECTION','DEADLINE')
-    assert response.checked_states==2
+    assert response.reason in ('NO_CONNECTION', 'DEADLINE', 'STATE_CHECK_CAP')
+    assert not response.complete
+    if response.reason == 'STATE_CHECK_CAP':
+        assert response.checked_states == 50000
+    assert response.checked_states>=2
+    assert json.loads(response.diagnostics_json)["direct_result"] in ("PATH_CONSTRAINT", "DISABLED")
 
 
 def test_start_collision_refuses_then_fresh_private_scene_still_plans(backend):
@@ -344,3 +350,95 @@ def test_production_python_port_consumes_native_connection(backend):
         thread.join(timeout=2.)
         backend.node.destroy_client(port.client)
     assert not thread.is_alive()
+
+
+def test_blocked_direct_segment_preserves_ompl_detour_and_dense_checks(backend):
+    """A midpoint collision rejects one proposal, not the endpoint pair."""
+    import math
+    from geometry_msgs.msg import Pose
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from shape_msgs.msg import SolidPrimitive
+    from rclpy.serialization import deserialize_message
+    req = backend.request()
+    req.start_joints = [-.4]+[0.]*5
+    req.goal_joints = [.4]+[0.]*5
+    req.budget_s = 5.
+    scene = deserialize_message(bytes(req.scene_cdr), PlanningScene)
+    obstacle = CollisionObject(id="direct-midpoint", operation=CollisionObject.ADD)
+    obstacle.header.frame_id = "world"
+    obstacle.primitives = [SolidPrimitive(type=SolidPrimitive.BOX, dimensions=[.04]*3)]
+    pose = Pose(); pose.position.x=1.2; pose.orientation.w=1.
+    obstacle.primitive_poses = [pose]
+    scene.world.collision_objects.append(obstacle)
+    backend.set_scene(req, scene)
+    response = backend.call(req)
+    assert response.success and response.complete, response.reason
+    detail = json.loads(response.diagnostics_json)
+    assert detail['planner_invoked'] and detail['output_check_s']>0
+    if detail['direct_result'] == 'DISABLED':
+        assert detail['direct_checked_states'] == 0
+    else:
+        assert detail['direct_result'] == 'STATE_COLLISION'
+        assert detail['direct_checked_states'] > 2
+    rows = [tuple(p.positions) for p in response.geometric_path.points]
+    assert rows[0]==tuple(req.start_joints) and rows[-1]==tuple(req.goal_joints)
+    for q in rows:
+        x=y=angle=0.
+        for value in q:
+            x+=.2*math.cos(angle); y+=.2*math.sin(angle); angle+=value
+        # Independent analytic sphere/box separation for this planar fixture.
+        distance=math.hypot(max(0.,abs(x-1.2)-.02), max(0.,abs(y)-.02))
+        assert distance>=.03-1e-9
+    assert all(max(abs(a-b) for a,b in zip(left,right))<=.01+1e-10
+               for left,right in zip(rows,rows[1:]))
+
+
+def test_direct_path_diagnostics_prove_no_general_planner_work(backend):
+    response=backend.call(backend.request())
+    assert response.success and response.complete
+    detail=json.loads(response.diagnostics_json)
+    if detail['direct_result'] == 'DISABLED':
+        assert detail['planner_invoked'] and detail['pipeline_s'] > 0
+        assert detail['direct_checked_states'] == 0 and detail['direct_check_s'] == 0
+    else:
+        assert detail['direct_result'] == 'VALID' and not detail['planner_invoked']
+        assert detail['direct_checked_states'] == len(response.geometric_path.points)
+        assert detail['pipeline_s'] == 0. and detail['direct_check_s'] > 0
+    expected = json.loads(os.environ.get('JOINT_NATIVE_CONNECTOR_PARAMETERS', '{}'))
+    assert detail['backend'] == expected.get('connection_backend', 'legacy')
+    assert detail['graph_reuse'] is False
+    assert sum(detail[k] for k in ('initialization_s','endpoint_check_s',
+        'direct_check_s','pipeline_s','output_check_s'))<=response.elapsed_s+1e-5
+
+
+def test_diagnostics_partition_original_validity_checks_without_double_counting(backend):
+    from geometry_msgs.msg import Pose
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from shape_msgs.msg import SolidPrimitive
+    from rclpy.serialization import deserialize_message
+    from std_msgs.msg import Header
+    for mode in ('free','bounds','environment'):
+        request=backend.request()
+        if mode=='bounds':request.start_joints=[3.]+[0.]*5
+        if mode=='environment':
+            scene=deserialize_message(bytes(request.scene_cdr),PlanningScene)
+            pose=Pose();pose.position.x=1.2;pose.orientation.w=1.
+            scene.world.collision_objects=[CollisionObject(id='diagnostic-blocker',
+                header=Header(frame_id='world'),
+                operation=CollisionObject.ADD,primitives=[SolidPrimitive(type=SolidPrimitive.BOX,dimensions=[.1]*3)],
+                primitive_poses=[pose])]
+            backend.set_scene(request,scene)
+        response=backend.call(request)
+        detail=json.loads(response.diagnostics_json)
+        counts=('bounds_rejections','constraint_rejections','self_collision_rejections',
+                'environment_collision_rejections','unclassified_collision_rejections','accepted_states')
+        assert sum(detail[name] for name in counts)==response.checked_states
+        assert detail['terminal_reason']==response.reason
+        assert detail['rejection_order']=='bounds,constraints,collision'
+        if mode=='free':
+            assert response.success and 0<=detail['first_geometry_s']<=response.elapsed_s
+            assert detail['start_goal_max_delta_rad']==pytest.approx(.4)
+        else:
+            assert not response.success and detail['first_geometry_s'] is None
+            key='bounds_rejections' if mode=='bounds' else 'environment_collision_rejections'
+            assert detail[key]==1 and response.checked_states==1

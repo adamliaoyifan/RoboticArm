@@ -46,7 +46,7 @@ from luggage_description.scene_tf_config_utils import (  # noqa: E402
 
 
 def _example_scene_path():
-    return os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
+    return os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
 
 
 def _child_frames(transforms):
@@ -114,7 +114,7 @@ class TestSceneTfConfigUtils(unittest.TestCase):
   def test_container_in_base_link_regression(self):
     xyz, rpy = container_in_base_link(self.example_scene)
     self.assertAlmostEqual(xyz[0], 0.0, places=4)
-    self.assertAlmostEqual(xyz[1], -1.5, places=4)
+    self.assertAlmostEqual(xyz[1], -1.059, places=4)  # update cell
     self.assertAlmostEqual(xyz[2], -0.86, places=6)
     self.assertAlmostEqual(rpy[0], 0.0, places=6)
     self.assertAlmostEqual(rpy[1], 0.0, places=6)
@@ -152,7 +152,7 @@ class TestSceneTfConfigUtils(unittest.TestCase):
   def test_container_opening_target_point_uses_scene_tf(self):
     xyz = container_opening_target_point(self.example_scene)
     self.assertAlmostEqual(xyz[0], -0.27, places=4)
-    self.assertAlmostEqual(xyz[1], -0.755, places=4)
+    self.assertAlmostEqual(xyz[1], -0.314, places=4)  # update cell
     self.assertAlmostEqual(xyz[2], 0.44, places=4)
 
   def test_opening_axes_are_orthonormal(self):
@@ -215,15 +215,26 @@ class TestSceneTfConfigUtils(unittest.TestCase):
 
   def test_opening_in_world_uses_container_link_pose(self):
     world = container_opening_target_point_in_world(self.example_scene)
-    origin, _ = origin_in_world(self.example_scene)
+    origin, rpy = origin_in_world(self.example_scene)
     local, _ = container_opening_in_container(self.example_scene)
-    self.assertAlmostEqual(world[0], origin[0] + local[0], places=6)
-    self.assertAlmostEqual(world[1], origin[1] + local[1], places=6)
-    self.assertAlmostEqual(world[2], origin[2] + local[2], places=6)
+    # The update cell places the container at yaw pi, so the world point
+    # is origin + R(rpy) * local (not the yaw-0 direct sum).
+    import math as _math
+    yaw = float(rpy[2])
+    rotated = [
+        _math.cos(yaw) * local[0] - _math.sin(yaw) * local[1],
+        _math.sin(yaw) * local[0] + _math.cos(yaw) * local[1],
+        local[2],
+    ]
+    self.assertAlmostEqual(world[0], origin[0] + rotated[0], places=6)
+    self.assertAlmostEqual(world[1], origin[1] + rotated[1], places=6)
+    self.assertAlmostEqual(world[2], origin[2] + rotated[2], places=6)
     normal = container_opening_normal_in_world(self.example_scene)
-    self.assertAlmostEqual(normal[0], -1.0, places=5)
-    self.assertAlmostEqual(normal[1], 0.0, places=5)
-    self.assertAlmostEqual(normal[2], 0.0, places=5)
+    # The scene stores yaw 3.1416 (rounded pi): quaternion-pipeline
+    # normals carry ~7e-6 residue, so pin at four places.
+    self.assertAlmostEqual(normal[0], 1.0, places=4)  # yaw-pi container
+    self.assertAlmostEqual(normal[1], 0.0, places=4)
+    self.assertAlmostEqual(normal[2], 0.0, places=4)
 
   def test_world_base_link_point_roundtrip(self):
     world = [1.5, 0.0, 0.655]

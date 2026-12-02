@@ -57,6 +57,7 @@ def make_stub(module):
             return NOW[0]
 
     stub = types.SimpleNamespace(
+        _allow_unbound_geometry=True,  # Explicit legacy fixture, no geometry claim.
         # reset-contract state (real gate, enforced stream)
         _admission=admission,
         _validity_seen=True,

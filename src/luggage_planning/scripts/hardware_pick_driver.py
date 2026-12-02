@@ -56,7 +56,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
 from luggage_msgs.action import GoToRobotPose, PlanMotion
 from luggage_msgs.msg import VacuumState
-from luggage_msgs.srv import (BuildMotionSequence, DetectLuggage,
+from luggage_msgs.srv import (DetectLuggage,
                               ProbeMotionSegment, VacuumCommand)
 from std_msgs.msg import Bool, String
 
@@ -128,7 +128,19 @@ class RosPickSessionPorts:
     def sleep(self, dt):
         time.sleep(max(0.0, dt))
 
+    def detect(self):
+        """Read measured candidates for the detection-only session."""
+        response = self._driver.detect()
+        if response is None or not response.success or not response.luggage:
+            reason = response.message if response is not None else "timeout"
+            raise RuntimeError("detect unavailable: %s" % reason)
+        return self._driver._detection_view(response.luggage[0])
+
     def probe(self, segment, candidate_id):
+        incoming=getattr(self,'_incoming',{})
+        if (candidate_id,segment.name) in incoming:
+            # BuildMotionSequenceV2 already certified this exact incoming leg.
+            return {'ik_ok':True,'fraction':1.,'moveit_error_code':1}
         if getattr(self._driver, "_typed", None) is not None:
             from luggage_planning.deploy.typed_driver_adapter import (
                 segment_message_to_v2)
@@ -166,10 +178,32 @@ class RosPickSessionPorts:
                 segment_message_to_v2)
             from luggage_description.frame_contracts import ContractError
             try:
-                motion_segment = segment_message_to_v2(
-                    adapters.segment_to_msg(segment),
-                    self._driver._frame_request_id("exec"),
-                    self._driver._frame_scene_revision)
+                motion_segment=getattr(self,'_incoming',{}).get((candidate_id,segment.name))
+                if motion_segment is None:
+                    if segment.name=='pick_retreat' and self._driver._measured_attachment is None:
+                        return SegmentOutcome(ok=False,message='CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED')
+                    if segment.name not in ('pick_retreat', 'retry_reverse'):
+                        return SegmentOutcome(ok=False, message='CERTIFIED_PICK_LEG_REQUIRED')
+                    if segment.name == 'retry_reverse' and self._driver._vacuum_state.get('attached', False):
+                        return SegmentOutcome(ok=False, message='RETRY_REQUIRES_CONFIRMED_UNLOADED_STATE')
+                    request_id = self._driver._frame_request_id('build-'+segment.name)
+                    proposal = segment_message_to_v2(adapters.segment_to_msg(segment),
+                        request_id, self._driver._frame_scene_revision)
+                    attachment = self._driver._measured_attachment
+                    built = self._driver._typed.build_pick_phase(
+                        phase='attached_exit' if segment.name=='pick_retreat' else 'retry_reverse',
+                        proposal=proposal, request_id=request_id,
+                        scene_revision=self._driver._frame_scene_revision,
+                        pick_message=self._driver._frame_pick_msg, suction_candidate_id=candidate_id,
+                        geometry=attachment.geometry if segment.name=='pick_retreat' else None,
+                        timeout_sec=self._driver._args.plan_timeout)
+                    if (built is None or not built.success or len(built.motion_segments)!=1
+                            or built.motion_segments[0].segment_type!='joint_path'
+                            or built.motion_segments[0].name!=segment.name
+                            or not built.certificate_ids):
+                        return SegmentOutcome(ok=False,message='PICK_PHASE_BUILD_REFUSED:'+str(
+                            getattr(built,'message','unavailable')))
+                    motion_segment = built.motion_segments[0]
                 ok, message, result = self._driver._typed.plan_motion(
                     motion_segment, self._driver._args.plan_timeout,
                     name="PlanMotionV2:%s" % segment.name)
@@ -225,14 +259,35 @@ class RosPickSessionPorts:
     def identity_latest(self):
         return self._current_box
 
+    def prepare_candidate(self,candidate_id,segments):
+        self._incoming={}
+        typed=getattr(self._driver,'_typed',None)
+        if typed is None:return True,'EXPLICIT_V1_COMPATIBILITY'
+        response=typed.build_pick(request_id=self._driver._frame_request_id('build-pick'),
+            scene_revision=self._driver._frame_scene_revision,
+            pick_message=self._driver._frame_pick_msg,suction_candidate_id=candidate_id,
+            timeout_sec=self._driver._args.plan_timeout)
+        if response is None or not response.success:
+            return False,getattr(response,'reason_code','PICK_BUILD_UNAVAILABLE')
+        required={'pre_grasp','approach','attach'}
+        legs={leg.name:leg for leg in response.motion_segments}
+        if set(legs)!=required or any(leg.segment_type!='joint_path' for leg in legs.values()):
+            return False,'CERTIFIED_INCOMING_PICK_LEGS_REQUIRED'
+        self._incoming={(candidate_id,name):leg for name,leg in legs.items()}
+        return True,'CERTIFIED_INCOMING_PICK'
+
     def graph_health(self):
+        typed=getattr(self._driver,'_typed',None)
+        if typed is not None:
+            checks=((typed._plan.server_is_ready(),'PlanMotionV2 missing'),
+                (typed._build.service_is_ready(),'BuildMotionSequenceV2 missing'),
+                (typed._vacuum.service_is_ready(),'VacuumCommandV2 missing'))
+            return next(((False,reason) for ok,reason in checks if not ok),(True,'typed pick-only'))
         checks = (
             (self._driver._plan.server_is_ready(),
              "PlanMotion action missing"),
             (self._driver._probe.service_is_ready(),
              "ProbeMotionSegment missing"),
-            (self._driver._build.service_is_ready(),
-             "BuildMotionSequence missing"),
         )
         for ok, reason in checks:
             if not ok:
@@ -276,20 +331,19 @@ class HardwarePickDriver(Node):
         self._detect = self.create_client(
             DetectLuggage, "/luggage_detector/detect_luggage",
             callback_group=self._group)
-        self._build = self.create_client(
-            BuildMotionSequence, "/waypoint_generator/build_motion_sequence",
-            callback_group=self._group)
-        self._probe = self.create_client(
-            ProbeMotionSegment, "/motion_planner/probe_motion_segment",
-            callback_group=self._group)
-        self._vacuum = self.create_client(
-            VacuumCommand, "/vacuum/command", callback_group=self._group)
-        self._goto = ActionClient(
-            self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
-            callback_group=self._group)
-        self._plan = ActionClient(
-            self, PlanMotion, "/motion_planner/plan_motion",
-            callback_group=self._group)
+        self._probe=self._vacuum=self._goto=self._plan=None
+        if not getattr(args,'frame_runtime',True):
+            self._probe = self.create_client(
+                ProbeMotionSegment, "/motion_planner/probe_motion_segment",
+                callback_group=self._group)
+            self._vacuum = self.create_client(
+                VacuumCommand, "/vacuum/command", callback_group=self._group)
+            self._goto = ActionClient(
+                self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
+                callback_group=self._group)
+            self._plan = ActionClient(
+                self, PlanMotion, "/motion_planner/plan_motion",
+                callback_group=self._group)
         self._scene = None
         self._release_on_exit = False
         # ST09 F21/F22: typed v2 chain. --frame-runtime adopts the stack's
@@ -300,7 +354,7 @@ class HardwarePickDriver(Node):
         self._frame_scene_revision = ""
         self._frame_pick_msg = None
         self._frame_request_seq = 0
-        if getattr(args, "frame_runtime", False):
+        if getattr(args, "frame_runtime", True):
             from luggage_planning.deploy.typed_driver_adapter import (
                 TypedDriverAdapter, adopt_runtime_identity)
             peer = str(getattr(args, "frame_peer", "")
@@ -331,10 +385,7 @@ class HardwarePickDriver(Node):
                 "frame runtime adopted (peer=%s, scene=%s)"
                 % (peer, self._frame_scene_revision[:10]))
         if bool(getattr(args, 'plan_place_after_pick', False)):
-            if self._typed is None or not args.use_vacuum or args.release:
-                raise ValueError('place planning requires frame-runtime, vacuum, and retained payload')
-            from luggage_planning.deploy.hardware_place_planning import HardwarePlacePlanner
-            self._place_planner = HardwarePlacePlanner(self, self._typed, group=self._group)
+            raise ValueError('SEGMENTED_PACKING_RETIRED_USE_PREPARE_EXECUTE_JOINT_OPERATION_V2')
 
     def _on_current_box(self, msg):
         try:
@@ -447,6 +498,19 @@ class HardwarePickDriver(Node):
         return "", 0
 
     def goto_observe(self):
+        if self._args.observe_pose in ('current','here'):
+            return True,'explicit current-pose observation; no motion',None
+        if self._typed is not None:
+            response = self._typed.build_pick_debug_pose(pose_name=self._args.observe_pose,
+                request_id=self._frame_request_id('observe'),scene_revision=self._frame_scene_revision,
+                timeout_sec=self._args.goto_timeout)
+            if response is None or not response.success or not response.certificate_ids:
+                return False,'NAMED_OBSERVE_BUILD_REFUSED:'+str(getattr(response,'message','unavailable')),None
+            for leg in response.motion_segments:
+                if leg.segment_type!='joint_path':return False,'CERTIFIED_JOINT_PATH_REQUIRED',None
+                ok,message,result = self._typed.plan_motion(leg,self._args.goto_timeout,name='independent_observe')
+                if not ok:return ok,message,result
+            return True,'CERTIFIED_NAMED_OBSERVE_EXECUTED',None
         goal = GoToRobotPose.Goal()
         goal.pose_name = self._args.observe_pose
         return self._send_action(
@@ -494,27 +558,30 @@ class HardwarePickDriver(Node):
         deadline = time.monotonic() + timeout
         needed = [
             (self._detect, "DetectLuggage", "service"),
-            (self._build, "BuildMotionSequence", "service"),
         ]
+        if self._typed is not None and not self._args.dry_run:
+            needed.extend([(self._typed._build,'BuildMotionSequenceV2','service'),
+                (self._typed._vacuum,'VacuumCommandV2','service')])
         if (self._args.use_vacuum
                 and not self._args.detect_only
                 and not self._args.plan_only
                 and not self._args.dry_run):
-            needed.append((self._vacuum, "VacuumCommand", "service"))
+            if self._typed is None:needed.append((self._vacuum, "VacuumCommand", "service"))
         for client, name, kind in needed:
             if not self._wait_ready(client, name, kind, deadline, timeout):
                 return False, "%s missing after %.0fs" % (name, timeout)
-        if not self._args.skip_observe:
+        if (not self._args.dry_run and not self._args.skip_observe
+                and self._args.observe_pose not in ('current','here')):
             if not self._wait_ready(
                     self._goto, "GoToRobotPose", "action", deadline, timeout):
                 return False, "GoToRobotPose missing after %.0fs" % timeout
         if self._args.detect_only or self._args.plan_only or self._args.dry_run:
             return True, "observe/detect graph ready"
         if not self._wait_ready(
-                self._plan, "PlanMotion", "action", deadline, timeout):
+                self._typed._plan if self._typed else self._plan, "PlanMotionV2" if self._typed else "PlanMotion", "action", deadline, timeout):
             return False, "PlanMotion missing after %.0fs" % timeout
         if not self._wait_ready(
-                self._probe, "ProbeMotionSegment", "service", deadline, timeout):
+                self._typed._probe if self._typed else self._probe, "ProbeMotionSegmentV2" if self._typed else "ProbeMotionSegment", "service", deadline, timeout):
             return False, "ProbeMotionSegment missing"
         return True, "pick graph ready"
 
@@ -580,9 +647,14 @@ class HardwarePickDriver(Node):
     def attach_scene_box(self):
         if self._scene_box is None:
             return False, "no scene box"
+        if self._typed is not None:
+            attachment = self._measured_attachment
+            if attachment is None or attachment.geometry is None:
+                return False, 'CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED'
+            from luggage_planning.isolated_pick.attachment_scene import apply_confirmed_attachment
+            return apply_confirmed_attachment(self._scene_client(), attachment.geometry)
         xyz, quat, size = self._scene_box
-        return self._scene_client().attach_pickup_box(
-            "pickup_box", xyz, quat, size)
+        return self._scene_client().attach_pickup_box('pickup_box', xyz, quat, size)
 
     def remove_scene_box(self):
         if self._scene_box is None:
@@ -681,7 +753,11 @@ class HardwarePickDriver(Node):
             return 1
         self.get_logger().info(ready_msg)
 
-        if self._args.skip_observe:
+        if self._args.dry_run:
+            # Detection-only even when a named observe pose was requested.
+            self.get_logger().warn(
+                "dry-run: no motion commanded; arm must already view the pickup area")
+        elif self._args.skip_observe:
             self.get_logger().warn(
                 "skip-observe: detect/pick from current joints, no %s"
                 % self._args.observe_pose)
@@ -742,6 +818,9 @@ class HardwarePickDriver(Node):
                     "dry run complete: %d detections, no motion/vacuum"
                     % self._args.dry_run_count)
                 return result.exit_code
+            except RuntimeError as error:
+                self.get_logger().error("dry-run detection failed: %s" % error)
+                return 3
             finally:
                 ports.close()
 
@@ -790,36 +869,21 @@ class HardwarePickDriver(Node):
                 "pick session: exit=%d reason=%s detail=%s candidate=%s"
                 % (result.exit_code, result.reason_code, result.detail,
                    result.selected_candidate_id))
-            if result.completed and self._place_planner is not None:
-                try:
-                    if self._measured_attachment is None:
-                        raise ValueError('controller-confirmed attachment missing')
-                    if self._frame_box_identity() != (self._measured_attachment.box_id,
-                                                      self._measured_attachment.generation):
-                        raise ValueError('attached box identity changed')
-                    selected = self._placement_prior_choice
-                    if selected is not None and selected.candidate_id != result.selected_candidate_id:
-                        raise ValueError('pickup retry changed the prior binding')
-                    selection = self._place_planner.plan(self._measured_attachment,
-                        request_id=self._frame_request_id('place'),
-                        prior=self._placement_prior_result, selected_choice=selected)
-                    if selection is None or not selection.success:
-                        raise ValueError(getattr(selection, 'reason_code', 'place planning timeout'))
-                    self.get_logger().info('place route planned: %s; execution remains separate' %
-                                           selection.selection_id)
-                except Exception as exc:
-                    self.get_logger().error('CARRY FAULT: place planning failed; vacuum retained: %s' % exc)
-                    return 10
             if result.completed and self._args.use_vacuum and self._args.release:
                 vac_ok, vac_msg = self.vacuum(False)
                 self.get_logger().info(
                     "vacuum release: %s (%s)" % (vac_ok, vac_msg))
-                self.remove_scene_box()
+                if not vac_ok:
+                    return 10  # Keep the actual attachment and scene for recovery.
+                scene_ok, scene_message = self.remove_scene_box()
+                if not scene_ok:
+                    self.get_logger().error('release scene update failed: '+scene_message)
+                    return 10
             elif (result.completed and self._args.use_vacuum):
-                self._release_on_exit = True
+                self._release_on_exit = False
                 self.get_logger().warn(
-                    "holding suction (DI0). rerun with --release or Ctrl-C "
-                    "to drop")
+                    "holding suction (DI0); process exit preserves vacuum. "
+                    "Use an explicit release command to detach.")
             elif result.exit_code == 10:
                 self.get_logger().error(
                     "CARRY FAULT: vacuum preserved; explicit recovery "
@@ -878,7 +942,7 @@ def main(argv=None):
     parser.add_argument("--planning-evidence-dir", default="",
         help="New directory for exact typed request/response CDR and runtime identity; requires --frame-runtime.")
     parser.add_argument("--plan-place-after-pick", action="store_true",
-                        help="After successful pickup, plan a complete place route from measured attachment; do not execute it.")
+                        help="Retired: use PrepareJointOperationV2 then ExecuteJointOperationV2 for packing.")
     parser.add_argument("--max-candidates", type=int, default=3)
     parser.add_argument("--release-low-hold-sec", type=float, default=0.5)
     parser.add_argument("--release-deadline-sec", type=float, default=2.0)
@@ -904,8 +968,12 @@ def main(argv=None):
     parser.add_argument(
         "--frame-peer", default="hardware_pick_driver",
         help="Driver node name registered in the v2 graph.")
-    parser.set_defaults(use_vacuum=True)
+    parser.add_argument("--compatibility-v1",dest="frame_runtime",action="store_false",
+        help="Explicit deprecated pickup compatibility; requires matching legacy-enabled launch.")
+    parser.set_defaults(use_vacuum=True,frame_runtime=True)
     args = parser.parse_args(args=argv)
+    if args.plan_place_after_pick:
+        parser.error('segmented packing retired; use PrepareJointOperationV2 / ExecuteJointOperationV2')
     if args.planning_evidence_dir and not args.frame_runtime:
         parser.error('--planning-evidence-dir requires --frame-runtime')
 

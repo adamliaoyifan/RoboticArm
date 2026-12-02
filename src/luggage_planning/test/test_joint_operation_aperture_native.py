@@ -42,7 +42,8 @@ def passage(stack):
     candidate=replace(base,scenes=replace(base.scenes,carry=carrying))
     opening=ApertureGeometry(((.3,0.,.5),(1.05,0.,.5),(1.05,0.,1.2),(.3,0.,1.2)),(0.,1.,0.))
     ik=NativeSnapshotIKPort(stack.node,stack.model,
-        recorder=lambda kind,value:stack.record('opening_ik',kind,serialize_message(value)))
+        recorder=lambda kind,value:stack.record('opening_ik',kind,
+            value if isinstance(value,bytes) else serialize_message(value)))
     assert ik.client.wait_for_service(timeout_sec=5.)
     router=ApertureRouter(opening,stack.model,ik,stack.connections,
         max_points=3,max_seeds=2)
@@ -120,7 +121,7 @@ def test_native_ik_chooses_seed_nearest_legal_full_turn_equivalent(native_stack)
     _,_,candidate=candidate_for(stack.model,pick_q=target_q,place_q=target_q)
     target=Transform.from_matrix(stack.model.urdf.tcp(target_q,stack.model.path))
     port=NativeSnapshotIKPort(stack.node,stack.model,recorder=lambda kind,value:
-        stack.record('nearest_winding',kind,serialize_message(value)))
+        stack.record('nearest_winding',kind,value if isinstance(value,bytes) else serialize_message(value)))
     assert port.client.wait_for_service(timeout_sec=5.)
     result=port.refine(candidate.scenes.carry,target,seed,request_id='nearest-winding',
                        deadline=time.monotonic()+2.,cancelled=lambda:False)

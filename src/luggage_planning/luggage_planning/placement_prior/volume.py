@@ -4,11 +4,44 @@ import math
 from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
 
 
-def blocked_volume_runs(response, confirmed_surface):
-    """Return container-frame (centre, size) boxes; merge only vertical runs.
+def _rectangles(rows):
+    """Partition XY cells exactly; extend identical X spans over adjacent rows.
 
-    Free gaps are never bridged. Inactive hull cells are omitted, not certified
-    free; static container geometry remains mandatory in the private scene.
+    Integer cell boundaries avoid tolerance-based merging across free holes.
+    This is a deterministic partition, not a minimum-box optimization problem.
+    """
+    rectangles, opened = [], {}
+    previous_y = None
+    for y in sorted(rows):
+        if previous_y is not None and y != previous_y+1:
+            rectangles.extend((x0, x1, first, previous_y+1)
+                              for (x0, x1), first in opened.items())
+            opened = {}
+        spans = []
+        for x in rows[y]:
+            if spans and x == spans[-1][1]:
+                spans[-1] = (spans[-1][0], x+1)
+            else:
+                spans.append((x, x+1))
+        current = set(spans)
+        for span in list(opened):
+            if span not in current:
+                rectangles.append((*span, opened.pop(span), y))
+        for span in spans:
+            opened.setdefault(span, y)
+        previous_y = y
+    rectangles.extend((x0, x1, first, previous_y+1)
+                      for (x0, x1), first in opened.items())
+    return sorted(rectangles, key=lambda r: (r[2], r[0], r[3], r[1]))
+
+
+def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=False):
+    """Return an exact container-frame box partition of blocked active cells.
+
+    Adjacent columns merge only with identical vertical run endpoints. Free
+    and inactive gaps are never bridged. Existing scene inflation applies once
+    after merging: dilation distributes over this unchanged obstacle union.
+    Inactive hull cells are not certified free; static geometry stays mandatory.
     """
     surface = confirmed_surface.record()
     confirmation = json.loads(confirmed_surface.confirmation_json)
@@ -41,7 +74,12 @@ def blocked_volume_runs(response, confirmed_surface):
             nx != len(surface['state']) or ny != len(surface['state'][0]) or
             nz != math.ceil((surface['ceiling_z_container']-origin[2])/resolution)):
         raise ValueError('volume/surface grid geometry mismatch')
-    boxes = []
+    if exact_cargo_present:
+        from luggage_packing.cargo_constraints import CargoConstraints
+        from luggage_packing.placement_volume_query import evidence_from_volume
+        states = CargoConstraints(response.cargo_geometry_json).sensor_states(evidence_from_volume(response))
+    by_height = {}
+    run_count = 0
     for y in range(ny):
         for x in range(nx):
             start = None
@@ -51,12 +89,17 @@ def blocked_volume_runs(response, confirmed_surface):
                 if blocked and start is None:
                     start = z
                 if not blocked and start is not None:
-                    bottom = origin[2]+start*resolution
-                    top = min(origin[2]+z*resolution,surface['ceiling_z_container'])
-                    boxes.append(((origin[0]+(x+.5)*resolution,
-                                   origin[1]+(y+.5)*resolution,(bottom+top)/2),
-                                  (resolution,resolution,top-bottom)))
-                    if len(boxes) > 20_000:
+                    by_height.setdefault((start, z), {}).setdefault(y, []).append(x)
+                    run_count += 1
+                    if run_count > 20_000:
                         raise ValueError('private obstacle budget exceeded')
                     start = None
+    boxes = []
+    for (start, stop), rows in sorted(by_height.items()):
+        bottom = origin[2]+start*resolution
+        top = min(origin[2]+stop*resolution,surface['ceiling_z_container'])
+        for x0, x1, y0, y1 in _rectangles(rows):
+            boxes.append(((origin[0]+(x0+x1)*.5*resolution,
+                           origin[1]+(y0+y1)*.5*resolution,(bottom+top)/2),
+                          ((x1-x0)*resolution,(y1-y0)*resolution,top-bottom)))
     return tuple(boxes)

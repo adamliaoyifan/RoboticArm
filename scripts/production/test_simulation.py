@@ -23,6 +23,31 @@ def test_readiness_never_forwards_motion_or_cycle_flags():
     assert runner.client_timeout_s(start=False,three_box=True)==180.
 
 
+def test_entry_survey_is_frozen_forwarded_and_budgeted_once(tmp_path):
+    import json
+    import hashlib
+    from dataclasses import asdict
+    from luggage_gazebo.entry_survey import EntrySurveySettings
+    runner=module('simulation')
+    source=tmp_path/'source.json'
+    source.write_text(json.dumps(asdict(EntrySurveySettings())))
+    target, receipt=runner.freeze_entry_survey_config(source,tmp_path)
+    assert target.read_bytes()==source.read_bytes()
+    assert receipt['sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+    command=runner.client_command('/run','/evidence',start=True,map_initialization='observed-only',
+                                  entry_survey_config=target,entry_survey_only=True)
+    assert command[command.index('--entry-survey-config')+1]==str(target)
+    assert '--entry-survey-only' in command
+    assert runner.client_timeout_s(start=True,box_count=3,entry_survey_receipt=receipt)==3300.
+    assert runner.client_timeout_s(start=False,entry_survey_receipt=receipt)==180.
+    assert runner.client_timeout_s(start=True,driver_timeout_s=700,entry_survey_receipt=receipt)==700
+    manifest=dict(capture_complete=True,residuals_after=[])
+    assert runner.final_result(manifest,0,start=True,three_box=False,entry_survey_only=True)==('ENTRY_SURVEY_COMPLETE',0)
+    assert runner.final_result(manifest,1,start=True,three_box=False,entry_survey_only=True)==('INCOMPLETE',1)
+    with pytest.raises(ValueError,match='OBSERVED_OR_VERIFIED'):
+        runner.client_command('/run','/evidence',start=True,entry_survey_config=target)
+
+
 def test_three_box_reaches_actual_driver_with_capture_and_full_budget():
     runner=module('simulation')
     command=runner.client_command('/run','/evidence',start=True,three_box=True,
@@ -133,3 +158,61 @@ def test_invalid_recovery_policy_never_freezes_an_implicit_production_default(ca
     folder=case_archive.directory/'run';folder.mkdir();case_archive.save('invalid_input',record)
     with pytest.raises((KeyError,TypeError,ValueError)):runner.freeze_pickup_recovery_config(source,folder)
     assert not (folder/'input_pickup_recovery.json').exists()
+
+
+def test_explicit_campaign_wall_allowance_does_not_scale_with_box_cap():
+    runner=module('simulation')
+    assert runner.client_timeout_s(start=True,box_count=10,driver_timeout_s=27000.)==27000.
+    assert runner.client_timeout_s(start=True,box_count=3,driver_timeout_s=27000.)==27000.
+    assert runner.client_timeout_s(start=False,driver_timeout_s=27000.)==180.
+    assert runner.client_timeout_s(start=True,box_count=10)==9000.
+
+
+@pytest.mark.parametrize('value',[0.,-1.,float('inf'),float('nan')])
+def test_campaign_wall_allowance_requires_finite_positive_value(value):
+    with pytest.raises(ValueError,match='FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED'):
+        module('simulation').client_timeout_s(start=True,driver_timeout_s=value)
+
+
+@pytest.mark.parametrize('start', [False, True])
+def test_observed_only_policy_reaches_driver_without_granting_motion(start):
+    runner = module('simulation')
+    command = runner.client_command('/run', '/evidence', start=start,
+                                    map_initialization='observed-only')
+    assert command[command.index('--map-initialization') + 1] == 'observed-only'
+    assert ('--start' in command) is start
+    with pytest.raises(ValueError, match='UNSUPPORTED_MAP_INITIALIZATION'):
+        runner.client_command('/run', '/evidence', map_initialization='invalid')
+
+
+def test_verified_partial_mode_forwards_the_exact_archived_record():
+    runner=module('simulation')
+    command=runner.client_command('/run','/evidence',start=True,map_initialization='verified-empty',
+                                  verified_empty_record='/archived/survey.json')
+    assert command[command.index('--verified-empty-record')+1]=='/archived/survey.json'
+    assert command[command.index('--map-initialization')+1]=='verified-empty'
+
+
+@pytest.mark.parametrize('mode,record',[('verified-empty',None),('observed-only','survey.json')])
+def test_verified_mode_and_record_cannot_be_silently_mixed(mode,record):
+    runner=module('simulation')
+    with pytest.raises(ValueError,match='REQUIRED_TOGETHER'):
+        runner.client_command('/run','/evidence',map_initialization=mode,verified_empty_record=record)
+
+
+def test_explicit_skip_diagnostic_cannot_be_labeled_product_success():
+    runner=module('simulation')
+    manifest=dict(capture_complete=True,residuals_after=[])
+    driver=dict(diagnostic_skip_control='held-return')
+    assert runner.final_result(manifest,0,start=True,three_box=False,driver=driver)==('SAFE_SKIP_CONTROL_COMPLETE',0)
+    assert runner.final_result(manifest,1,start=True,three_box=False,driver=driver)==('INCOMPLETE',1)
+
+
+def test_physical_reference_keeps_explicit_recovery_stage(tmp_path):
+    import json
+    capture=module('physics_reference')
+    folder=tmp_path/'execution/123_skip_abcdef';folder.mkdir(parents=True)
+    name='000_skip_stage.json.gz'
+    (folder/name).write_bytes(gzip.compress(json.dumps(dict(stage='RECOVERY_DISPATCH_1')).encode()))
+    (folder/'manifest.json').write_text(json.dumps(dict(phase='FAULT',records=[dict(file=name)])))
+    assert capture.current_phase(tmp_path)=='123_skip_abcdef:RECOVERY_DISPATCH_1:na'

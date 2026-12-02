@@ -14,6 +14,25 @@ from luggage_mapping.admission import (
 PRODUCER_BACKENDS = {'observer': BACKEND_OBSERVER_O, 'grid_g': BACKEND_GRID_G}
 
 
+def same_planning_source_identity(left, right):
+    """Compare planning identity fields of two OperationMapSource values.
+
+    The explicit field list below includes map_revision and content_sha256,
+    but excludes observed_revision and last_integrated_stamp_ns. Repeated
+    observations can therefore match without renewing the retained evidence.
+    Both inputs must have the exact OperationMapSource type; otherwise False.
+
+    This is a provenance comparison, not a native volume/surface comparison or
+    a freshness check. Use snapshot.same_native_collision_content for native
+    content; callers still admit age and execution authority separately.
+    """
+    names = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'map_revision',
+        'config_digest', 'clock_domain', 'validity_generation', 'content_sha256',
+        'initialization_id', 'declared_by', 'initialization_stamp_ns', 'verified_empty_sha256')
+    return (type(left) is OperationMapSource and type(right) is OperationMapSource
+        and all(getattr(left, name) == getattr(right, name) for name in names))
+
+
 @dataclass(frozen=True)
 class OperationMapSource:
     scene_revision: str
@@ -30,8 +49,12 @@ class OperationMapSource:
     declared_by: str = ""
     initialization_stamp_ns: int = 0
     producer: str = 'observer'
+    verified_empty_sha256: str = ''
 
     def __post_init__(self):
+        if (not isinstance(self.verified_empty_sha256, str) or
+                (self.verified_empty_sha256 and not re.fullmatch('[0-9a-f]{64}', self.verified_empty_sha256))):
+            raise ValueError('INVALID_VERIFIED_EMPTY_AUTHORITY')
         if self.producer not in PRODUCER_BACKENDS:
             raise ValueError('INVALID_OPERATION_MAP_PRODUCER')
         epoch = normalize_epoch(self.epoch, PRODUCER_BACKENDS[self.producer])
@@ -77,6 +100,10 @@ class OperationMapRefresh:
                 or type(self.current) is not OperationMapSource):
             return False
         a, b = self.original, self.current
+        # Empty-region authority is changing map content within the immutable
+        # owner configuration, not a new robot/container calibration. Release
+        # and expiry may withdraw it. This object permits a FRESH native check;
+        # it never makes an old certificate current or authorizes execution.
         fixed = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'config_digest',
                  'clock_domain', 'validity_generation', 'initialization_id', 'declared_by', 'initialization_stamp_ns')
         return (all(getattr(a, k) == getattr(b, k) for k in fixed)
@@ -98,11 +125,16 @@ def map_source_to_message(source):
             raise ValueError('TYPED_OPERATION_MAP_SOURCE_REQUIRED')
         result.bound = True
         for field in fields(source):
-            setattr(result, field.name, getattr(source, field.name))
+            value = getattr(source, field.name)
+            if field.name == 'verified_empty_sha256' and not hasattr(result, field.name):
+                if value: raise ValueError('VERIFIED_EMPTY_INTERFACES_REBUILD_REQUIRED')
+                continue
+            setattr(result, field.name, value)
     return result
 
 
 def map_source_from_message(message):
     if not message.bound or message.producer not in PRODUCER_BACKENDS:
         raise ValueError('BOUND_OPERATION_MAP_SOURCE_REQUIRED')
-    return OperationMapSource(**{f.name: getattr(message, f.name) for f in fields(OperationMapSource)})
+    return OperationMapSource(**{f.name: getattr(message, f.name, '') if f.name == 'verified_empty_sha256'
+                                else getattr(message, f.name) for f in fields(OperationMapSource)})

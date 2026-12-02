@@ -50,7 +50,7 @@ class DomainPrefix {
       if (value.occupied) {
         occupied_[flat_cell(index.x + 1, index.y + 1, index.z + 1)] = 1;
         const auto column = static_cast<std::size_t>(index.y) * sx_ + index.x;
-        if (index.z > top_[column]) top_[column] = index.z;
+        if (!value.structural && index.z > top_[column]) top_[column] = index.z;
       } else {
         free_[flat_cell(index.x + 1, index.y + 1, index.z + 1)] = 1;
       }

@@ -16,3 +16,27 @@ The hardware model retains its separate existing receipt. This artifact does
 not certify measured payloads, intermediate paths or successful execution; live
 refinement, connection and whole-chain collision validation remain mandatory.
 Changing spawn joints can change model bytes and must refuse this binding.
+
+`operation_atlas_qualification.json` remains the original v1 raw-byte receipt.
+The separately reviewed `operation_atlas_qualification_v2.json` retains that
+receipt's hash and original NPZ/YAML/source-model qualification. It additionally
+binds a versioned identity with 14 measured resource digests (13 unique meshes
+and the controller YAML). Relocating the declared controller path with identical
+resource contents can reuse these proposals; changing joints, SRDF, geometry,
+controller content or the scene cannot. Raw execution identity is unchanged.
+
+Explicit offline migration (never performed by launch or the loader):
+
+```bash
+scripts/production/run.sh python3 -m luggage_planning.joint_operation.atlas_qualification \
+  --atlas-dir /absolute/original/atlas/folder \
+  --scene-file /absolute/original/scene_tf_deploy_update.yaml \
+  --resource-prefix /absolute/original/install-production \
+  --validation-id reviewed-source-identity-proof \
+  --output /absolute/new/operation_atlas_qualification_v2.json
+```
+
+The original model's controller path must resolve inside the supplied original
+resource prefix. Output must not exist. Migration checks identities and retains
+the prior seed qualification; it makes no new IK, collision or execution claim.
+The new receipt requires review and a new build/freeze before an experiment.

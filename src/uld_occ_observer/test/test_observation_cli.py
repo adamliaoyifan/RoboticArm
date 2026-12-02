@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Exercise measured XYZ/optical input and voxel-top semantics through native CLI.
+
+This is a sensor fixture, not observed deployment data. Every control writes its
+input and native response when OBSERVER_INPUT_EVIDENCE_DIR is supplied.
+"""
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import yaml
+
+
+def run_controls(cli, root):
+    descriptor = dict(schema_version=1, frame_id='container_link', geometry_hash='input-fixture',
+                      length=.8, width=.8, floor_z=.53, ceiling_z=1.53)
+    canonical = json.dumps(descriptor, sort_keys=True, separators=(',', ':'))
+    geometry = root / 'geometry.yaml'
+    geometry.write_text(json.dumps(dict(schema='uld_geometry_export_v1', descriptor_json=canonical,
+                                       descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest())))
+    config = root / 'config.yaml'
+    config.write_text(json.dumps(dict(resolution_m=.02, depth_z_min_m=.1, depth_z_max_m=6.,
+                                     clock_domain='fixture', discretize_endpoints=False)))
+
+    def frame(**updates):
+        value = dict(op='integrate', sensor_id='fixture', observation_id='1', optical_frame='sensor',
+                     clock_domain='fixture', geometry_hash='input-fixture', epoch=1, stamp_ns=1000,
+                     transform=dict(stamp_ns=1000, translation=[0., 0., .83],
+                                    rotation=[1, 0, 0, 0, 1, 0, 0, 0, 1]),
+                     points_m=[[.03, .03, -.29]])
+        value.update(updates)
+        return value
+
+    def case(name, commands):
+        folder = root / name
+        folder.mkdir()
+        command_file, response_file = folder/'commands.yaml', folder/'responses.yaml'
+        command_file.write_text(json.dumps(commands))
+        argv = [str(cli), '--geometry', str(geometry), '--config', str(config),
+                '--commands', str(command_file), '--out', str(response_file)]
+        process = subprocess.run(argv, capture_output=True, text=True)
+        (folder/'execution.json').write_text(json.dumps(dict(argv=argv, exit=process.returncode,
+            stdout=process.stdout, stderr=process.stderr), indent=2))
+        assert process.returncode == 0, (name, process.stderr,
+                                        response_file.read_text() if response_file.exists() else '')
+        return yaml.safe_load(response_file.read_text())
+
+    results = {}
+    value = case('optical_negative_z', [frame(expect_status='NO_VALID_POINTS')])
+    assert value[0]['accepted_points'] == 0
+    value = case('lidar_negative_z', [frame(lidar_xyz=True)])
+    assert value[0]['hit_keys'] == 1 and value[0]['accepted_points'] == 1
+    results['modality'] = 'pass'
+
+    # Terminal means "no cargo hit", never clearing its own endpoint cell.
+    value = case('structure_terminal', [frame(lidar_xyz=True, structure_terminal=[1]),
+        dict(op='acquire', now_ns=1000), dict(op='cells', begin=[21,21,0], end=[22,22,1])])
+    assert value[0]['hit_keys'] == 0 and value[0]['free_keys'] > 0
+    assert value[2]['data']['cells'][0]['state'] == 'unknown'
+    value = case('ordinary_terminal', [frame(lidar_xyz=True, structure_terminal=[0])])
+    assert value[0]['hit_keys'] == 1
+    results['terminal_semantics'] = 'pass'
+
+    for name, labels, expected in [('label_range', [2], 'INVALID_STRUCTURE_TERMINAL'),
+                                   ('label_length', [0,1], 'INVALID_STRUCTURE_TERMINALS')]:
+        value = case(name, [frame(lidar_xyz=True, structure_terminal=labels, expect_status=expected)])
+        assert value[0]['status'] == expected
+    value = case('labels_on_optical', [frame(structure_terminal=[1],
+                                           expect_status='INVALID_STRUCTURE_TERMINALS')])
+    results['invalid_labels'] = 'pass'
+
+    # Same observation identity with changed modality is a conflict, not replay.
+    first = frame(points_m=[[.03,.03,.2]])
+    second = copy.deepcopy(first)
+    second.update(lidar_xyz=True, expect_status='CONFLICT')
+    value = case('modality_identity', [first, second])
+    assert value[1]['status'] == 'CONFLICT'
+    results['modality_identity'] = 'pass'
+
+    # No special exemption for floor cells: exact input height and conservative
+    # voxel upper face are different values. Inspect actual native surface.
+    for name, height, iz in [('exact_floor', 0., 0), ('inside_bottom_voxel', .005, 0),
+                             ('raised_obstacle', .025, 1)]:
+        point = frame(lidar_xyz=True, points_m=[[.03,.03,.53+height-.83]])
+        value = case(name, [point, dict(op='acquire', now_ns=1000), dict(op='surface'),
+                           dict(op='cells', begin=[21,21,iz], end=[22,22,iz+1])])
+        assert value[3]['data']['cells'][0]['state'] == 'occupied'
+        column = next(c for c in value[2]['data'] if c['x']==21 and c['y']==21)
+        assert abs(column['top_z']-(.53+(iz+1)*.02)) < 1e-12
+        results[name] = dict(measured_height_m=height, voxel_z=iz,
+                             surface_height_m=column['top_z']-.53)
+    (root/'summary.json').write_text(json.dumps(results, indent=2)+'\n')
+    return results
+
+
+def main():
+    cli = Path(sys.argv[1]).resolve()
+    directory = os.environ.get('OBSERVER_INPUT_EVIDENCE_DIR')
+    if directory:
+        root = Path(directory); root.mkdir(parents=True, exist_ok=False)
+        result = run_controls(cli, root)
+    else:
+        with tempfile.TemporaryDirectory(prefix='observer-input-') as directory:
+            result = run_controls(cli, Path(directory))
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

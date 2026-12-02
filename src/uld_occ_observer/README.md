@@ -1,9 +1,11 @@
 # Independent ULD occupancy observer
 
-This package adds an isolated OctoMap observation backend. It does not publish a
-production cargo map, attach payloads, choose placements, run lease logic or infer
-box instances. Its implementation base is b33dda91. Acceptance is separate from
-implementation; see the delegated Cursor task and frozen plan for O0--O9.
+This package owns the O OctoMap observation backend used by the selected
+complete-operation map reader. It integrates measured observations and serves
+immutable snapshots with bounded leases. It does not choose placements, infer
+box instances, attach payloads or authorize robot execution. Map evidence and
+snapshot leases are not execution permission. Acceptance remains separate from
+implementation and is bound to each run's source/configuration receipt.
 
 ## Ownership and data flow
 
@@ -34,7 +36,9 @@ Grid resolution defaults to 0.01 m. The origin is (-length/2,-width/2,floor_z).
 Cells use the legacy nominal-center active rule, including chamfer boundaries.
 `configuration.cpp` reads the Python authority's exported descriptor and checks
 its artifact digest; it does not invent another geometry hash. Export is offline;
-the running node has no mapper, planner, lease or Python geometry dependency.
+the running node has no external cargo mapper, planner or Python geometry
+dependency. Its own `SnapshotRepository` manages snapshot leases; no planning
+or motion authority is delegated to those handles.
 
 Snapshots share immutable 8x8x8 blocks. An acquisition copies the block registry,
 not the tree. Repeated acquisitions reuse the current snapshot. Surface is lazy
@@ -63,11 +67,15 @@ The CMake contract pins `/opt/ros/humble/share/octomap`, exactly 1.9.8; verify
 ROS-free build: `cmake -S src/uld_occ_observer -B /tmp/observer-core -DOBSERVER_WITH_ROS=OFF`
 then `cmake --build /tmp/observer-core -j2`.
 
-Export the geometry with the frozen workspace authority:
+Export the geometry with the same workspace authority and active scene used by
+the planning consumers. From the workspace root, the default deployment is:
 
 ```bash
-PYTHONPATH=src/luggage_description python3 src/uld_occ_observer/scripts/export_geometry.py --scene-config src/luggage_description/config/scene_tf.yaml --out /tmp/observer-geometry.yaml
+PYTHONPATH=src/luggage_description python3 src/uld_occ_observer/scripts/export_geometry.py --scene-config src/luggage_description/config/scene_tf_deploy_update.yaml --out /tmp/observer-geometry.yaml
 ```
+
+For a non-default scene, pass its actual configured path instead. Reusing an
+export from another scene/revision does not establish matching geometry.
 
 `config/observer.yaml` is the single configuration input for resolution, optical
 Z limits and clock domain. It is frozen on startup; changing it starts a new
@@ -97,7 +105,7 @@ All endpoints are under `/uld_occ_observer`:
 | Endpoint | Contract |
 |---|---|
 | integrate_observation | Service mode only; raw optical PointCloud2 + same-stamp T + sensor/id/epoch/geometry identity; returns receipt. Subscription and service writes are mutually exclusive. |
-| get_snapshot | Acquisition time comes from node ROS clock; caller supplies max_age_ms, allow_stale and optional exact revision/epoch. Returns pinned identity, age and stale flag. |
+| get_snapshot | Acquisition time is sampled from the node ROS clock after acquiring the store writer lock, alongside snapshot selection and verified-empty expiry; caller supplies max_age_ms, allow_stale and optional exact revision/epoch. Returns pinned identity, age and stale flag. |
 | read_cells | Handle, half-open integer ROI, cursor, limit (1..65536); x-fastest state/logodds page with original snapshot identity. |
 | read_surface | Handle, cursor, limit (1..65536); x-fastest XY columns; has_occupied=false means top_z has no geometric meaning. |
 | release_snapshot | Idempotent handle release. |
@@ -122,6 +130,16 @@ queries operate on immutable snapshots after acquiring ownership.
 sensor_id, observation_id, optical_frame, clock_domain, geometry_hash, epoch,
 stamp_ns, points_m (XYZ rows), and transform (stamp_ns, row-major rotation[9],
 translation[3]). The runtime never fills missing identity/TF from guessed values.
+`lidar_xyz: true` selects finite sensor-frame XYZ instead of optical positive-Z
+depth filtering; omission retains optical semantics. Optional `structure_terminal`
+contains one binary label per input point and is valid only for LiDAR. A terminal
+label suppresses the cargo hit and leaves the endpoint voxel unobserved; it never
+declares that voxel free. These fields match the ROS observation ingress.
+
+Surface `top_z` is the upper face of the highest occupied voxel, not the measured
+endpoint height. At 0.02 m resolution, any occupied `iz=0` cell has a surface top
+0.02 m above the configured floor, including a hit exactly on that floor. The
+CLI does not classify floor returns or exempt low occupied cells from collision.
 
 Other operations: diagnostics; acquire(now_ns,max_age_ns,allow_stale,
 expected_epoch,expected_revision); cells(begin,end,cursor,limit,handle);
@@ -358,3 +376,23 @@ segmentation are not supplied by this adapter.
 The joint_operation diagnostic client still requires --start. Its default
 initial condition is the user's declared empty ULD; it no longer requests
 portal_observe_sim unless explicitly supplied through diagnostic view arguments.
+
+Snapshot reads sample the local clock while holding the store lock, then release
+that lock before taking the lease-directory lock. Clock callbacks must be local,
+nonblocking and must not call the store. GetSnapshot and WaitSnapshot share this
+boundary; fixed-time offline callers retain exact supplied-time semantics.
+Evidence genuinely ahead of that clock remains INVALID_QUERY_TIME (including
+allow_stale); the server logs query/evidence times and selected map identity.
+
+For a bounded engineering provenance run only, `ELFIN_OBSERVER_FLOOR_EVIDENCE`
+may name a new directory under that run's evidence root. The integration worker
+then records receipt identities and accepted source endpoints landing in the
+bottom active voxel layer, after committing the actual update and outside map
+locks. Records preserve subvoxel coordinates, original point indices, source
+fingerprint, applied transform and structure-terminal labels. They cannot prove
+the physical reflector or reconstruct every log-odds update. No consumer reads
+this file. The 512 MiB byte cap reports incompleteness; normal teardown writes
+`summary.yaml`. An absent summary is incomplete evidence. Unset means no hook,
+files or endpoint pass. Diagnostic IO contributes to worker/caller latency;
+these runs are not clean performance samples. This does not authorize clearing
+occupied cells or changing floor/support geometry.

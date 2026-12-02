@@ -18,7 +18,7 @@ def test_real_snapshot_hit_and_forced_fallback_paths(resolution,boxes):
     path=Path(__file__).with_name('occ_query_placement_cases.py')
     spec=importlib.util.spec_from_file_location('placement_cases',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    scene=yaml.safe_load((root/'src/luggage_description/config/scene_tf.yaml').read_text())
+    scene=yaml.safe_load((root/'src/luggage_description/config/scene_tf_deploy_update.yaml').read_text())
     for fallback in (False,True):
         store,geometry,points=module.create_case(scene,resolution,boxes,fallback)
         assert len(store.mapper._placed_boxes)==len(geometry)==boxes

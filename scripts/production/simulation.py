@@ -8,6 +8,7 @@ import argparse
 import hashlib
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -16,12 +17,23 @@ import tarfile
 import time
 
 from ament_index_python.packages import get_package_share_directory
-from suction_input_evidence import configure_capture, audit_selected_inputs
+from suction_input_evidence import configure_capture, configure_capture_limits, audit_selected_inputs
 from depth_dropout_diagnostic import (configure_fixture, validate_fixture_options,
     validate_fixture_binding, record_fixture_audit)
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# Aggregate g7 traffic filled512MiB after only8.3 simulation seconds. Keep the
+# existing topics: they serve selected-input and measured-source consumers.
+SENSOR_SNAPSHOT_CACHE_BYTES = 2*1024**3
+
+
+def sensor_recorder_command(folder, topics):
+    """One bounded native circular recorder; snapshots never authorize motion."""
+    return ['ros2','bag','record','--snapshot-mode','--max-cache-size',
+        str(SENSOR_SNAPSHOT_CACHE_BYTES),'--use-sim-time',
+        '--output',str(Path(folder)/'sensor_window'),*topics]
 
 
 def residuals():
@@ -39,10 +51,11 @@ def residuals():
     return found
 
 
-def stop(process,timeout=15.):
+def stop(process,timeout=15.,*,signal_group=True):
     if process is None:return
     if process.poll() is None:
-        os.killpg(process.pid,signal.SIGINT)
+        if signal_group:os.killpg(process.pid,signal.SIGINT)
+        else:process.send_signal(signal.SIGINT)
         try:process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid,signal.SIGTERM)
@@ -51,12 +64,30 @@ def stop(process,timeout=15.):
 
 def client_command(run_dir, evidence, *, start=False, three_box=False,
                    failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
-                   box_count=1):
+                   box_count=1, map_initialization='declared-empty', verified_empty_record=None,
+                   entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None):
     """One actual installed driver, with motion authorized only by start."""
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
+    if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):
+        raise ValueError('UNSUPPORTED_MAP_INITIALIZATION')
+    if (map_initialization == 'verified-empty') != bool(verified_empty_record):
+        raise ValueError('VERIFIED_EMPTY_MODE_AND_RECORD_REQUIRED_TOGETHER')
+    command.extend(['--map-initialization', map_initialization])
+    if verified_empty_record:
+        command.extend(['--verified-empty-record', str(verified_empty_record)])
+    if entry_survey_config:
+        if map_initialization not in ('observed-only', 'verified-empty'):
+            raise ValueError('ENTRY_SURVEY_REQUIRES_OBSERVED_OR_VERIFIED_MAP')
+        command.extend(['--entry-survey-config', str(entry_survey_config)])
+    if entry_survey_only:
+        if not entry_survey_config or not start or three_box or box_count != 1:
+            raise ValueError('ENTRY_SURVEY_ONLY_OPTIONS_INVALID')
+        command.append('--entry-survey-only')
     if start:
         command.append('--start')
+        if safe_skip:command.append('--safe-skip')
+        if safe_skip_control:command.extend(['--safe-skip-control',safe_skip_control])
         if three_box:command.append('--three-box')
         elif box_count != 1:command.extend(['--box-count',str(box_count)])
         if pickup_recovery_config:
@@ -79,21 +110,143 @@ def freeze_pickup_recovery_config(source, folder):
         total_recovery_budget_s=settings.total_recovery_budget_s)
 
 
-def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None, box_count=1):
+def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None,
+                     box_count=1, driver_timeout_s=None, entry_survey_receipt=None,
+                     preparation_budget_s=300., execution_budget_s=600.):
     # Diagnostic action budgets, not a production latency requirement.
+    if driver_timeout_s is not None:
+        if not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0:
+            raise ValueError("FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED")
+        if start:return driver_timeout_s
+    if any(not math.isfinite(value) or value <= 0 for value in
+           (preparation_budget_s, execution_budget_s)):
+        raise ValueError('FINITE_POSITIVE_OPERATION_BUDGETS_REQUIRED')
     recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
                 recovery_receipt['max_extra_view_motions'] > 0 else 0.)
-    return (3 if three_box else box_count)*(900.+650.*prepick_replans+recovery) if start else 180.
+    survey = entry_survey_receipt['total_budget_s'] if entry_survey_receipt else 0.
+    return survey+(3 if three_box else box_count)*(preparation_budget_s+execution_budget_s+(preparation_budget_s+350.)*prepick_replans+recovery) if start else 180.
 
 
-def final_result(manifest, client_result, *, start, three_box, box_count=1):
+def freeze_entry_survey_config(source, folder):
+    from luggage_gazebo.entry_survey import EntrySurveySettings
+    raw = Path(source).read_bytes()
+    settings = EntrySurveySettings.from_record(json.loads(raw))
+    frozen = Path(folder)/'input_entry_survey.json'
+    frozen.write_bytes(raw)
+    return frozen, dict(path=str(frozen), sha256=hashlib.sha256(raw).hexdigest(),
+                        total_budget_s=settings.total_budget_s, max_views=settings.max_views)
+
+
+def final_result(manifest, client_result, *, start, three_box, box_count=1, entry_survey_only=False, driver=None):
     """Execution, evidence capture and teardown have independent failure facts."""
     result=client_result or int(bool(manifest.get('exception') or not manifest['capture_complete']))
     if manifest['residuals_after']:return 'TEARDOWN_INCOMPLETE',result or 1
     success=('THREE_BOX_PASS' if three_box else 'FULL_CYCLE_PASS') if start else 'STARTUP_READY'
     if start and not three_box and box_count > 1:
         success='TWO_BOX_PASS' if box_count==2 else 'BOX_LIMIT_REACHED'
+    if entry_survey_only:
+        success = 'ENTRY_SURVEY_COMPLETE'
+    if start and not entry_survey_only and driver and driver.get('outcome')=='BOX_SEQUENCE_PROCESSED_WITH_SKIPS':
+        from luggage_planning.joint_operation.box_ledger import BoxLedger,BoxReceipt
+        try:
+            raw=driver['arrival_ledger'];ledger=BoxLedger()
+            for arrival in raw['arrivals']:ledger.present(arrival['arrival_id'],arrival['index'])
+            for receipt in raw['receipts']:ledger.record(BoxReceipt(**receipt))
+            report=ledger.report()
+            if (report['presented']!=box_count or report['processed']!=box_count or report['fault']
+                    or not report['skipped'] or report['loaded_indices']!=[b['index'] for b in driver['completed_boxes']]):
+                raise ValueError('INCOMPLETE_SEQUENCE_RECEIPTS')
+            success='BOX_SEQUENCE_PROCESSED_WITH_SKIPS'
+        except (KeyError,ValueError,TypeError):
+            result=result or 1
+    if driver and driver.get('diagnostic_skip_control'):
+        success='SAFE_SKIP_CONTROL_COMPLETE'
     return (success if result==0 else 'INCOMPLETE'),result
+
+
+
+def wait_owned_client(client, launch, metrics, physics, deadline, *, on_poll=None):
+    """Observe owned process boundaries under the unchanged driver deadline."""
+    while True:
+        if on_poll is not None:on_poll()
+        if client.poll() is not None:return 'client_exit'
+        if launch.poll() is not None:return 'launch_exit'
+        if time.monotonic()>=deadline:return 'client_deadline'
+        if metrics.poll() is not None:return 'runtime_metrics_exit'
+        if physics is not None and physics.poll() is not None:return 'reference_exit'
+        time.sleep(.2)
+
+
+def finish_failure_window(folder, manifest):
+    """Actual CLI verdict; missing/short windows veto parent capture."""
+    command=['/usr/bin/python3',str(ROOT/'scripts/production/failure_window.py'),
+             '--run',str(folder),'--output',str(folder/'failure_window.json')]
+    manifest['failure_window_command']=command
+    try:
+        checked=subprocess.run(command,capture_output=True,text=True,timeout=60.)
+        (folder/'failure_window.log').write_text(checked.stdout+'\n'+checked.stderr)
+        manifest['failure_window']=json.loads((folder/'failure_window.json').read_text())
+        if checked.returncode!=0 or manifest['failure_window']['verdict'] not in ('PASS','not_evaluated'):
+            manifest['missing'].append('required failure sensor window')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['missing'].append('failure sensor window audit: '+str(error))
+
+
+def finish_reference_capture(folder, manifest, process_exit_code):
+    """Consume the official audit verdict; missing reference bytes veto capture."""
+    # Same official audit command used by healthy/negative CLI controls.
+    audit_command=['/usr/bin/python3',str(ROOT/'scripts/production/reference_capture_audit.py'),
+        '--run',str(folder),'--process-exit-code',str(process_exit_code),
+        '--output',str(folder/'reference_audit.json')]
+    manifest['reference_audit_command']=audit_command
+    try:
+        audit=subprocess.run(audit_command,capture_output=True,text=True,timeout=30.)
+        (folder/'reference_audit.log').write_text(audit.stdout+'\n'+audit.stderr)
+        manifest['reference_audit']=json.loads((folder/'reference_audit.json').read_text())
+        if audit.returncode!=0 or not manifest['reference_audit']['complete']:
+            raise ValueError('REFERENCE_AUDIT_INCOMPLETE')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['capture_complete']=False
+        manifest['missing'].append('physical reference: '+str(error))
+
+
+def finish_lidar_evidence(folder, manifest, *, consumer='prepare', allow_priors=False):
+    """Require measured LiDAR lineage for explicitly selected fused cases."""
+    command=['/usr/bin/python3',str(ROOT/'scripts/production/lidar_evidence.py'),
+             '--run',str(folder),'--output',str(folder/'lidar_evidence.json')]
+    if consumer != 'prepare':
+        command.extend(['--consumer',consumer])
+    if allow_priors:
+        command.append('--allow-priors')
+    manifest['lidar_evidence_command']=command
+    try:
+        checked=subprocess.run(command,capture_output=True,text=True,timeout=180.)
+        (folder/'lidar_evidence.log').write_text(checked.stdout+'\n'+checked.stderr)
+        report=json.loads((folder/'lidar_evidence.json').read_text())
+        manifest['lidar_evidence']=report
+        if (checked.returncode!=0 or report.get('complete') is not True
+                or report.get('verdict')!='PASS' or report.get('reasons')):
+            raise ValueError('LIDAR_EVIDENCE_INCOMPLETE')
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as error:
+        manifest['capture_complete']=False
+        manifest['missing'].append('measured LiDAR evidence: '+str(error))
+
+
+def runtime_metrics_ready(health, expected_libraries):
+    """Alive is insufficient: prove received data and actual native loading."""
+    if health.get('errors') or health.get('last_sim_ns') is None:
+        return False
+    if health.get('counts',{}).get('joints',0)<1:
+        return False
+    loaded=health.get('loaded_control_libraries',{})
+    required={str(path) for path in expected_libraries
+              if Path(path).name in ('libign_ros2_control-system.so','libgz_hardware_plugins.so')
+              or Path(path).name.startswith(('libignition-rendering6.so.',
+                                            'libignition-rendering6-ogre.so.',
+                                            'libignition-sensors6-gpu_lidar.so.'))}
+    return (required <= set(loaded) and
+            all(path in expected_libraries and expected_libraries[path]==digest
+                for path,digest in loaded.items()))
 
 
 def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
@@ -108,6 +261,7 @@ def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
     if observation_sources in ('lidar', 'rgbd_lidar'):
         topics.extend(['/livox/lidar', '/luggage/observation/lidar_points_unmasked',
             '/luggage/observation/lidar_points', '/luggage/observation/optical_points',
+            '/luggage/observation/optical_points_unmasked',
             '/luggage/observation/lidar_status'])
     if detector_inputs:
         topics.extend(['/luggage/perception/detection_frame','/luggage/semantic/mask',
@@ -175,8 +329,18 @@ def main():
     parser.add_argument('--semantic-deps',required=True,type=Path)
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
+    parser.add_argument('--map-initialization', choices=('declared-empty', 'observed-only', 'verified-empty'),
+                        default='observed-only', help='Explicit installed-driver map initialization policy')
+    parser.add_argument('--verified-empty-record', type=Path, help='Deployment-sourced partial survey record; requires verified-empty mode')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
+    parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'))
+    parser.add_argument('--safe-skip',action='store_true',help='Shared safe removal/recovery protocol; faults retain ownership and stop.')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
+    parser.add_argument('--driver-timeout-s',type=float,
+        help='Explicit campaign driver wall allowance; leaves per-request and readiness budgets unchanged')
+    parser.add_argument('--case-disk-limit-gib',type=int,choices=range(1,129))
+    parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
+    parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
@@ -184,6 +348,9 @@ def main():
     parser.add_argument('--capture-suction-inputs',action='store_true',
         help='Optional exact selected depth/TF/top inputs for offline perception replay')
     parser.add_argument('--view-poses',type=Path,help='Explicit model/scene-bound diagnostic observation goals')
+    parser.add_argument('--entry-survey-config',type=Path,
+        help='Once-per-empty-ULD survey policy: v1 full coverage; v2 measured partial map before Prepare')
+    parser.add_argument('--entry-survey-only',action='store_true',help='Unscored survey; stop before spawn/Prepare')
     parser.add_argument('--pickup-recovery-config',type=Path,
         help='Explicit count/time/sampling/association policy; archived and forwarded only to started driver')
     parser.add_argument('--depth-dropout-fixture',type=Path,
@@ -193,10 +360,26 @@ def main():
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
     args = parser.parse_args()
+    from luggage_gazebo.skip_diagnostic import require_control_options
+    try:require_control_options(args.safe_skip_control,start=args.start,safe_skip=args.safe_skip,box_count=args.box_count,three_box=args.three_box)
+    except ValueError as error:parser.error(str(error))
+    if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
+        parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
+    if (args.map_initialization == 'verified-empty') != bool(args.verified_empty_record):
+        parser.error('--verified-empty-record and verified-empty mode are required together')
+    if args.map_initialization in ('observed-only', 'verified-empty') and args.occupancy_backend != 'observer':
+        parser.error('--map-initialization observed-only requires --occupancy-backend observer')
+    if args.entry_survey_config:
+        if args.map_initialization == 'declared-empty' or args.view_poses:
+            parser.error('entry survey requires observed/verified initialization and owns its initial views')
     if args.three_box and not args.start:parser.error('--three-box requires --start')
     if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
     if args.three_box and args.box_count!=1:parser.error('--three-box sets its own count')
     if args.box_count>1 and not args.start:parser.error('--box-count requires --start')
+    if args.driver_timeout_s is not None:
+        if not args.start:parser.error('--driver-timeout-s requires --start')
+        try:client_timeout_s(start=True,driver_timeout_s=args.driver_timeout_s)
+        except ValueError as error:parser.error(str(error))
     try:
         validate_fixture_options(enabled=args.depth_dropout_fixture is not None,
             start=args.start, capture_suction_inputs=args.capture_suction_inputs)
@@ -210,6 +393,7 @@ def main():
     if args.capture_physics:env['ELFIN_BOX_CONTACT_TOPIC']='/loading/eval_contacts'
     suction_capture = configure_capture(env, folder, enabled=args.capture_suction_inputs)
     manifest = dict(started_at=datetime.now().astimezone().isoformat(),start_authorized=args.start,
+        started_monotonic_ns=time.monotonic_ns(),
         revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         dirty=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).splitlines(),
         environment={key:env.get(key) for key in ('ROS_DOMAIN_ID','AMENT_PREFIX_PATH','PYTHONPATH')},
@@ -219,12 +403,49 @@ def main():
     def write():
         (folder/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     write()
+    # Freeze and check the effective consumer before dependencies, discovery or
+    # Gazebo. A declared-empty map cannot pass the selected measured-LiDAR judge.
+    # Preserve that refusal instead of completing a physical cycle first.
+    from capture_contract import evaluate as evaluate_capture_contract
+    import yaml
+    try:
+        source_profile = (args.profile_config.resolve() if args.profile_config else
+            Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml')
+        profile = folder/'input_profile.yaml'
+        profile.write_bytes(source_profile.read_bytes())
+        manifest['profile_source'] = str(source_profile)
+        manifest['profile_sha256'] = hashlib.sha256(profile.read_bytes()).hexdigest()
+        admission = evaluate_capture_contract(profile, observation_sources=args.observation_sources,
+            map_initialization=args.map_initialization, start=args.start)
+        manifest['capture_contract'] = admission
+        if admission['verdict'] != 'PASS':
+            raise ValueError(admission['reasons'][0])
+        profile_runtime = yaml.safe_load(profile.read_text()).get('runtime',{})
+    except (OSError,ValueError,TypeError) as error:
+        manifest.update(outcome='CAPTURE_CONTRACT_REFUSED',nodes_started=0,
+            exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
+        write();return 2
+    write()
     try:
         manifest['depth_dropout_fixture'] = configure_fixture(env, folder, args.depth_dropout_fixture)
     except (OSError, ValueError, TypeError, KeyError) as error:
         manifest.update(outcome='INVALID_DEPTH_DROPOUT_CONFIG',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
         write();return 2
+    verified_input = None
+    if args.verified_empty_record:
+        from luggage_mapping.verified_empty import VerifiedEmptyRegion
+        try:
+            verified_bytes = args.verified_empty_record.read_bytes()
+            VerifiedEmptyRegion.from_record(json.loads(verified_bytes))
+            verified_input = folder/'verified_empty_input.json'
+            verified_input.write_bytes(verified_bytes)
+            manifest['verified_empty_record'] = dict(path=str(verified_input),
+                sha256=hashlib.sha256(verified_input.read_bytes()).hexdigest())
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            manifest.update(outcome='INVALID_VERIFIED_EMPTY_RECORD', nodes_started=0,
+                exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
+            write();return 2
     recovery_input=None
     if args.pickup_recovery_config:
         try:
@@ -233,6 +454,31 @@ def main():
         except (OSError,ValueError,TypeError,KeyError) as error:
             manifest.update(outcome='INVALID_PICKUP_RECOVERY_CONFIG',nodes_started=0,
                 exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
+            write();return 2
+        write()
+    if args.capture_suction_inputs:
+        try:
+            manifest['suction_input_capture']['configuration']=configure_capture_limits(env,folder,
+                box_count=3 if args.three_box else args.box_count,
+                extra_views=manifest.get('pickup_recovery_config',{}).get('max_extra_view_motions',0),
+                prepick_replans=args.prepick_replans)
+        except (OSError,ValueError,TypeError,KeyError) as error:
+            manifest.update(outcome='INVALID_SUCTION_CAPTURE_CONFIG',nodes_started=0,
+                exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
+            write();return 2
+        write()
+    survey_input = None
+    if args.entry_survey_config:
+        try:
+            survey_input, manifest['entry_survey_config'] = freeze_entry_survey_config(args.entry_survey_config, folder)
+            if recovery_input:
+                from luggage_planning.joint_operation.pickup_recovery import PickupRecoverySettings
+                recovery = PickupRecoverySettings.from_record(json.loads(recovery_input.read_bytes()))
+                if recovery.max_container_view_jobs:
+                    raise ValueError('ENTRY_SURVEY_REQUIRES_ZERO_REACTIVE_CONTAINER_VIEWS')
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            manifest.update(outcome='INVALID_ENTRY_SURVEY_CONFIG', nodes_started=0,
+                exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
             write();return 2
         write()
     view_input=None
@@ -285,26 +531,37 @@ def main():
     if prior_clock:
         manifest.update(outcome='PRIOR_CLOCK_PUBLISHER',prior_clock_publishers=prior_clock)
         write();probe.destroy_node();rclpy.shutdown();return 75
-    profile=Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml'
-    if args.profile_config:profile=args.profile_config.resolve()
-    frozen_profile=folder/'input_profile.yaml'
-    frozen_profile.write_bytes(profile.read_bytes())
-    manifest['profile_source']=str(profile)
-    manifest['profile_sha256']=hashlib.sha256(frozen_profile.read_bytes()).hexdigest()
-    profile=frozen_profile
+    operation_budgets=dict(
+        preparation_budget_s=float(profile_runtime.get('operation_prepare_budget_s',300.)),
+        execution_budget_s=float(profile_runtime.get('operation_execution_budget_s',600.)))
+    manifest['operation_budgets']=operation_budgets
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources)
     manifest['launch_command']=command;write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     box_count=3 if args.three_box else args.box_count,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
-    launch=bag=client=physics=None
+    launch=bag=client=physics=metrics=None
+    metrics_log=None
     result=1
     try:
         with (folder/'launch.log').open('w') as log:
             startup_deadline=time.monotonic()+180.
             launch=subprocess.Popen(command,env=env,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             pidfile.write_text(str(launch.pid)+'\n');manifest['launch_pid']=launch.pid;write()
+            # A passive, independently spinning observer retains full joint and
+            # FJT feedback traces while this orchestration thread waits. The
+            # readiness probe itself is intentionally not a second executor.
+            metrics_command=['/usr/bin/python3',str(ROOT/'scripts/production/runtime_metrics.py'),
+                '--output',str(folder/'metrics'),'--launch-pid',str(launch.pid),
+                '--run-root',str(folder),'--disk-limit-gib',
+                str(args.case_disk_limit_gib or (32 if args.box_count>1 else 8)),
+                '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib)]
+            if args.boundary_resource_stop:metrics_command.append('--boundary-resource-stop')
+            manifest['metrics_command']=metrics_command;write()
+            metrics_log=(folder/'metrics.log').open('w')
+            metrics=subprocess.Popen(metrics_command,env=env,stdout=metrics_log,
+                                     stderr=subprocess.STDOUT,start_new_session=True)
             # Launch materializes the model/owner identity before starting nodes.
             # A client cannot read that identity until the file is complete.
             config_ready=False
@@ -325,8 +582,23 @@ def main():
             manifest['observation_sources_resolved']=actual_sources
             topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None,
                                          observation_sources=actual_sources)
-            bag_command=['ros2','bag','record','--snapshot-mode','--max-cache-size',str(512*1024*1024),
-                '--use-sim-time','--output',str(folder/'sensor_window'),*topics]
+            bag_command=sensor_recorder_command(folder, topics)
+            # rosbag2_cpp owns producer and consumer buffers; the CLI cap is
+            # per buffer, not a process RSS bound. Initial observations (survey
+            # views plus return) join preflight, one failure and final snapshot.
+            initial_snapshots = manifest['entry_survey_config']['max_views']+1 if survey_input else 4
+            # Each skipped arrival freezes one original failure window. Keep
+            # the existing preflight, terminal and final allocations as well.
+            skip_snapshots = (3 if args.three_box else args.box_count) if args.safe_skip else 0
+            maximum_snapshots = initial_snapshots+3+skip_snapshots
+            manifest['sensor_snapshot_budget']=dict(
+                cache_bytes_per_buffer=SENSOR_SNAPSHOT_CACHE_BYTES,
+                native_buffer_count=2,
+                native_payload_bytes_max=2*SENSOR_SNAPSHOT_CACHE_BYTES,
+                maximum_snapshots=maximum_snapshots,
+                maximum_skip_snapshots=skip_snapshots,
+                retained_payload_bytes_max=maximum_snapshots*SENSOR_SNAPSHOT_CACHE_BYTES,
+                excludes='DDS/allocator/node memory and SQLite/index overhead')
             manifest['bag_command']=bag_command;write()
             with (folder/'bag.log').open('w') as baglog:
                 bag=subprocess.Popen(bag_command,env=env,stdout=baglog,stderr=subprocess.STDOUT,start_new_session=True)
@@ -335,32 +607,103 @@ def main():
                     command=client_command(folder/'runtime',folder/name,start=start,
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
-                        box_count=args.box_count)
+                        box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input,
+                        entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control)
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
-                        deadline=time.monotonic()+client_timeout_s(start=start,
+                        row['wall_budget_s']=client_timeout_s(start=start,
                             three_box=args.three_box,prepick_replans=args.prepick_replans,
-                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count)
+                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count,
+                            driver_timeout_s=args.driver_timeout_s,entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)
+                        write()
+                        deadline=time.monotonic()+row['wall_budget_s']
                         if not start:deadline=min(deadline,startup_deadline)
-                        while client.poll() is None and launch.poll() is None and time.monotonic()<deadline:
-                            time.sleep(.2)
+                        from failure_window import FailureSnapshots
+                        failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
+                        from observation_snapshots import ObservationSnapshots
+                        observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe),
+                            max_snapshots=initial_snapshots)
+                            if start and (survey_input or actual_sources in ('lidar','rgbd_lidar')) else None)
+                        def poll_capture():
+                            if failure_snapshots is not None:failure_snapshots.poll()
+                            if observation_snapshots is not None:observation_snapshots.poll()
+                        row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline,
+                            on_poll=poll_capture if start else None)
+                        if observation_snapshots is not None:
+                            manifest['observation_snapshots']=observation_snapshots.finish()
+                            if not manifest['observation_snapshots']['complete']:
+                                manifest['missing'].append('initial observation snapshots')
+                        if row['wait_stop_reason']=='runtime_metrics_exit':
+                            manifest['missing'].append('passive runtime metrics stopped before client')
+                        elif row['wait_stop_reason']=='reference_exit':
+                            manifest['missing'].append('physical reference stopped before client')
                         if client.poll() is None:stop(client)
                     row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
                     write();return client.returncode
                 result=run_client('readiness')
+                if result == 0 and args.start:
+                    from capture_readiness import wait_capture_history
+                    history_deadline=min(startup_deadline,time.monotonic()+90.)
+                    manifest['capture_readiness']=wait_capture_history(probe,folder,
+                        lambda:flush_sensor_snapshot(probe,timeout_s=max(0.,
+                            min(15.,history_deadline-time.monotonic()))),
+                        deadline=history_deadline,
+                        diagnostic_flush=lambda:flush_sensor_snapshot(probe,timeout_s=15.),
+                        alive=lambda:all(child is None or child.poll() is None
+                                         for child in (launch,bag,metrics)))
+                    write()
+                    if not manifest['capture_readiness']['complete']:
+                        raise RuntimeError(manifest['capture_readiness']['reason'])
                 def run_ready_work():
                     nonlocal physics
+                    control=ROOT/'install-production/gz_ros2_control/lib'
+                    capture=ROOT/'install-production/joint_command_capture/lib'
+                    renderer=ROOT/'install-production/ignition_rendering_vendor/opt/ignition-rendering6/lib'
+                    sensor=ROOT/'install-production/ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
+                    expected={str(path):hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in [control/'libign_ros2_control-system.so',
+                                  control/'libgz_ros2_control-system.so',
+                                  control/'libgz_hardware_plugins.so',
+                                  capture/'libjoint_command_capture_core.so',
+                                  (renderer/'libignition-rendering6.so').resolve(),
+                                  (renderer/'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so').resolve(),
+                                  sensor.resolve()]}
+                    health_deadline=min(startup_deadline,time.monotonic()+10.)
+                    while metrics.poll() is None and time.monotonic()<health_deadline:
+                        try:health=json.loads((folder/'metrics/health.json').read_text())
+                        except (OSError,ValueError):health={}
+                        if runtime_metrics_ready(health,expected):break
+                        time.sleep(.1)
+                    else:raise RuntimeError('RUNTIME_METRICS_CAPTURE_HEALTH_REFUSED')
+                    manifest['metrics_capture_health']=health;write()
                     # Reference capture precedes cargo spawn/execution. It does
                     # not authorize a job without explicit --start.
                     if args.capture_physics:
                         physics_command=['/usr/bin/python3',str(ROOT/'scripts/production/physics_reference.py'),
                             '--run-dir',str(folder/'runtime'),'--output',str(folder/'reference'),
-                            '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC']]
+                            '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC'],
+                            '--duration-s',str(client_timeout_s(start=args.start,three_box=args.three_box,
+                                prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
+                                box_count=args.box_count,driver_timeout_s=args.driver_timeout_s,
+                                entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)+60.)]
                         manifest['physics_command']=physics_command;write()
                         with (folder/'physics.log').open('w') as physics_log:
                             physics=subprocess.Popen(physics_command,env=env,stdout=physics_log,
                                 stderr=subprocess.STDOUT,start_new_session=True)
+                        # First actual pose is available before a scored unit.
+                        # Contacts may legitimately begin only after box spawn.
+                        deadline=time.monotonic()+10.;reference_health={}
+                        while physics.poll() is None and time.monotonic()<deadline:
+                            try:reference_health=json.loads((folder/'reference/health.json').read_text())
+                            except (OSError,ValueError):reference_health={}
+                            if reference_health.get('error'):break
+                            if reference_health.get('pose_samples',0)>0 and not reference_health.get('finished'):break
+                            time.sleep(.1)
+                        if (physics.poll() is not None or reference_health.get('error')
+                                or not reference_health.get('pose_samples',0)):
+                            raise RuntimeError('REFERENCE_CAPTURE_HEALTH_REFUSED')
+                        manifest['reference_capture_health']=reference_health;write()
                     return run_client('driver',True) if args.start else 0
                 def record_startup_admission(admission):
                     (folder/'startup_admission.json').write_text(json.dumps(admission,indent=2)+'\n')
@@ -395,9 +738,13 @@ def main():
         result=1
         manifest['exception']=type(error).__name__+':'+str(error);write()
     finally:
-        stop(client);stop(bag);stop(physics)
+        stop(client);stop(bag)
+        # Recorder owns its native queries: finish a current<=3s read before
+        # terminating its stream. Group SIGINT could corrupt that final read.
+        stop(physics,signal_group=False)
         if physics is not None:
-            manifest['physics_exit_code']=physics.returncode
+            manifest['physics_exit_code']=physics.returncode;write()
+            finish_reference_capture(folder,manifest,physics.returncode)
         if args.capture_suction_inputs:
             try:
                 manifest['suction_input_capture']['audit'] = audit_selected_inputs(folder)
@@ -409,10 +756,28 @@ def main():
                 manifest['capture_complete'] = False
                 manifest['missing'].append('selected suction input audit')
         finish_owned_launch(launch, pidfile, folder, manifest)
+        stop(metrics)
+        if metrics_log is not None:metrics_log.close()
+        if metrics is not None:
+            try:
+                manifest['runtime_metrics']=json.loads((folder/'metrics/summary.json').read_text())
+                if metrics.returncode!=0 or not manifest['runtime_metrics']['capture_complete']:
+                    raise ValueError('RUNTIME_METRICS_INCOMPLETE')
+            except (OSError,ValueError,KeyError) as error:
+                manifest['capture_complete']=False
+                manifest['missing'].append('runtime metrics: '+str(error))
+        if args.start:finish_failure_window(folder,manifest)
+        if args.start and manifest.get('observation_sources_resolved') in ('lidar','rgbd_lidar'):
+            finish_lidar_evidence(folder,manifest,consumer='entry-survey' if args.entry_survey_only else 'prepare',
+                allow_priors=bool(survey_input) or args.map_initialization=='verified-empty')
+        if manifest['missing']:manifest['capture_complete']=False
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']
-        manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,box_count=args.box_count)
-        manifest['finished_at']=datetime.now().astimezone().isoformat();write()
+        manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,
+            box_count=args.box_count,entry_survey_only=args.entry_survey_only,
+            driver=json.loads((folder/'driver/manifest.json').read_text()) if (folder/'driver/manifest.json').is_file() else None)
+        manifest['finished_at']=datetime.now().astimezone().isoformat()
+        manifest['finished_monotonic_ns']=time.monotonic_ns();write()
         probe.destroy_node();rclpy.shutdown()
     print(json.dumps({key:manifest[key] for key in ('outcome','capture_complete','residuals_after')}))
     return result or (1 if manifest['residuals_after'] else 0)

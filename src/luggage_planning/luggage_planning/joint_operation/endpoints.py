@@ -6,6 +6,7 @@ that checker's coordinates. Hints retain provenance but confer no validity.
 Output stays untimed and must pass the separate whole-operation certifier.
 """
 import hashlib
+import json
 import math
 import threading
 import time
@@ -15,10 +16,10 @@ from luggage_planning.joint_operation.planner import (
     LocalEndpointEvidence, LocalJointBranch,
 )
 from luggage_planning.joint_operation.scenes import _reset_payload_contacts
+from luggage_planning.joint_operation.target_geometry_prefilter import (
+    LOCAL_PAYLOAD_ID, TargetGeometryResult, prefilter_place_targets,
+)
 from luggage_planning.placement_prior.contracts import Transform
-
-
-LOCAL_PAYLOAD_ID = 'prior-local-box'  # owned by grasp_local_check_node, not a live scene ID
 
 
 def _pose(transform):
@@ -30,7 +31,7 @@ def _pose(transform):
     return result
 
 
-def build_local_query(candidate, *, service, request_id, budget_s):
+def build_local_query(candidate, *, service, request_id, budget_s, place_only=False):
     """Translate nominal box/G to the already-conservative envelope once."""
     from moveit_msgs.msg import PlanningScene
     from rclpy.serialization import deserialize_message
@@ -58,8 +59,9 @@ def build_local_query(candidate, *, service, request_id, budget_s):
     query.scene = scene
     geometry = candidate.predicted_attachment
     from luggage_planning.joint_operation.pickup_departure import pickup_departure
-    query.pickup_departure = pickup_departure(scene, geometry,
-        candidate.world_from_pick_tool, candidate.pick_lift)
+    if not place_only:
+        query.pickup_departure = pickup_departure(scene, geometry,
+            candidate.world_from_pick_tool, candidate.pick_lift)
     envelope = geometry.conservative
     for name, nominal in (('pick_box_world', candidate.world_from_pick_box),
                           ('place_box_world', candidate.world_from_release_box)):
@@ -116,17 +118,18 @@ def _branches(branches, hints, endpoint):
     return tuple(result)
 
 
-def endpoint_evidence(response, request, candidate):
+def endpoint_evidence(response, request, candidate, *, place_only=False):
     def result(complete, reason, pick=(), place=()):
         return LocalEndpointEvidence(candidate.candidate_id, request.model_sha256,
             candidate.scenes.digests, candidate.predicted_attachment.digest(), complete, reason, pick, place)
     if ((response.request_id, response.snapshot_id, response.model_sha256) !=
             (request.request_id, request.snapshot_id, request.model_sha256)):
         return result(False, 'LOCAL_PATH_IDENTITY_MISMATCH')
-    if response.complete is not True or response.reason != 'LOCAL_PATHS_VALID':
+    allowed = ('LOCAL_PATHS_VALID', 'NO_PICK_LOCAL_BRANCH') if place_only else ('LOCAL_PATHS_VALID',)
+    if response.complete is not True or response.reason not in allowed:
         return result(False, str(response.reason))
     try:
-        pick = _branches(response.pick_branches, candidate.pick_entry_seeds, 'pick')
+        pick = () if place_only else _branches(response.pick_branches, candidate.pick_entry_seeds, 'pick')
         place = _branches(response.place_branches, candidate.place_entry_seeds, 'place')
     except (TypeError, ValueError) as error:
         return result(False, 'INVALID_LOCAL_PATH_WITNESS:'+str(error))
@@ -143,7 +146,38 @@ class NativeOperationEndpointPort:
         self.client = node.create_client(self.service, '/placement_prior/check_local_paths')
         self.max_query_s, self.recorder, self.inflight = max_query_s, recorder, None
 
-    def solve(self, candidate, *, request_id, deadline, cancelled):
+    def make_bound_prefilter(self, snapshot, pickup_object_id):
+        from luggage_planning.joint_operation.bound_target_prefilter import BoundTargetPrefilter
+        return BoundTargetPrefilter(snapshot, pickup_object_id, recorder=self.recorder)
+
+    def prefilter(self, candidate, *, request_id, deadline, cancelled, place_only=False):
+        """Check a materialized candidate before charging native search credits.
+
+        This hook has no backend readiness dependency and submits no RPC. Its
+        result is diagnostic, never a certificate. Direct solve callers still
+        perform their own current-input check; there is no cross-call cache.
+        """
+        budget = min(self.max_query_s, deadline-time.monotonic())
+        if cancelled() or budget <= 0:
+            return TargetGeometryResult(reason='CANCELLED_OR_DEADLINE')
+        query = build_local_query(candidate, service=self.service, request_id=request_id,
+            budget_s=budget, place_only=place_only)
+        began = time.monotonic_ns()
+        result = prefilter_place_targets(query)
+        ended = time.monotonic_ns()
+        if self.recorder:
+            record = dict(request_id=query.request_id, snapshot_id=query.snapshot_id,
+                model_sha256=query.model_sha256, start_monotonic_ns=began,
+                end_monotonic_ns=ended, native_submitted=False, **result.record())
+            if result.rejected:
+                from rclpy.serialization import serialize_message
+                raw = serialize_message(query)
+                self.recorder('prefilter_request', raw)
+                record['request_sha256'] = hashlib.sha256(raw).hexdigest()
+            self.recorder('candidate_prefilter', json.dumps(record).encode())
+        return result
+
+    def solve(self, candidate, *, request_id, deadline, cancelled, place_only=False):
         from rclpy.serialization import serialize_message
         def refused(reason):
             return LocalEndpointEvidence(candidate.candidate_id, candidate.scenes.pick.model_hash,
@@ -159,24 +193,74 @@ class NativeOperationEndpointPort:
         budget = min(self.max_query_s, deadline-time.monotonic())
         if budget <= 0:
             return refused('CANCELLED_OR_DEADLINE')
-        query = build_local_query(candidate, service=self.service, request_id=request_id, budget_s=budget)
+        query = build_local_query(candidate, service=self.service, request_id=request_id,
+            budget_s=budget, place_only=place_only)
+        prefilter_began = time.monotonic_ns()
+        geometry = prefilter_place_targets(query)
+        prefilter_ended = time.monotonic_ns()
+        if geometry.rejected:
+            if self.recorder:
+                raw = serialize_message(query)
+                self.recorder('prefilter_request', raw)
+                self.recorder('prefilter', json.dumps(dict(
+                    request_id=query.request_id, snapshot_id=query.snapshot_id,
+                    model_sha256=query.model_sha256,
+                    request_sha256=hashlib.sha256(raw).hexdigest(),
+                    start_monotonic_ns=prefilter_began, end_monotonic_ns=prefilter_ended,
+                    native_submitted=False, **geometry.record())).encode())
+            return refused(geometry.reason)
         if stopped():
             return refused('CANCELLED_OR_DEADLINE')
         query.budget_s = min(self.max_query_s, deadline-time.monotonic())
+        raw_request = serialize_message(query)
         if self.recorder:
-            self.recorder('request', serialize_message(query))
-        event = threading.Event()
-        self.inflight = self.client.call_async(query)
-        self.inflight.add_done_callback(lambda _: event.set())
-        while not event.wait(min(.01, max(0., deadline-time.monotonic()))):
-            if stopped():
-                return refused('CANCELLED_OR_DEADLINE')
+            self.recorder('request', raw_request)
+            self.recorder('prefilter', json.dumps(dict(
+                request_id=query.request_id, snapshot_id=query.snapshot_id,
+                model_sha256=query.model_sha256,
+                request_sha256=hashlib.sha256(raw_request).hexdigest(),
+                start_monotonic_ns=prefilter_began, end_monotonic_ns=prefilter_ended,
+                native_submitted=True, **geometry.record())).encode())
+        began = time.monotonic_ns()
+        reason, received = 'CALL_ERROR', False
         try:
-            response = self.inflight.result()
-        except Exception as error:
-            return refused('LOCAL_PATH_TRANSPORT_ERROR:'+type(error).__name__)
-        if self.recorder:
-            self.recorder('response', serialize_message(response))
-        if stopped():
-            return refused('CANCELLED_OR_DEADLINE')
-        return endpoint_evidence(response, query, candidate)
+            event = threading.Event()
+            self.inflight = self.client.call_async(query)
+            self.inflight.add_done_callback(lambda _: event.set())
+            while not event.wait(min(.01, max(0., deadline-time.monotonic()))):
+                if stopped():
+                    reason = 'CANCELLED_OR_DEADLINE'
+                    return refused(reason)
+            try:
+                response = self.inflight.result()
+            except Exception as error:
+                reason = 'LOCAL_PATH_TRANSPORT_ERROR:'+type(error).__name__
+                return refused(reason)
+            received = True
+            if self.recorder:
+                self.recorder('response', serialize_message(response))
+            if stopped():
+                reason = 'CANCELLED_OR_DEADLINE'
+                return refused(reason)
+            result = endpoint_evidence(response, query, candidate, place_only=place_only)
+            reason = result.reason
+            return result
+        finally:
+            # A caller deadline says nothing about the server's eventual result.
+            # Preserve that distinction, including the exact submitted bytes.
+            if self.recorder:
+                self.recorder('terminal', json.dumps(dict(
+                    request_id=query.request_id, snapshot_id=query.snapshot_id,
+                    model_sha256=query.model_sha256,
+                    request_sha256=hashlib.sha256(raw_request).hexdigest(),
+                    start_monotonic_ns=began, end_monotonic_ns=time.monotonic_ns(),
+                    reason=reason, response_received=received)).encode())
+
+    def solve_place(self, candidate, *, request_id, deadline, cancelled):
+        """Independent carried placement; unused pickup is not an admission gate.
+
+        Transport and native place search are identical to whole-operation
+        endpoint solving. No pickup path is returned or certified by this view.
+        """
+        return self.solve(candidate, request_id=request_id, deadline=deadline,
+            cancelled=cancelled, place_only=True)

@@ -3,6 +3,7 @@
 #include <fstream>
 #include <sstream>
 #include <set>
+#include <filesystem>
 
 namespace uld_occ_observer {
 namespace {
@@ -41,7 +42,9 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     }
     const auto config = YAML::Load(config_bytes);
     const std::set<std::string> allowed{"resolution_m", "depth_z_min_m", "depth_z_max_m",
-                                       "clock_domain", "discretize_endpoints"};
+                                       "clock_domain", "discretize_endpoints",
+                                       "structure_file", "structure_sha256",
+                                       "scene_revision", "calibration_sha256", "verification_history_file"};
     for (const auto& item : config)
       if (!allowed.count(item.first.as<std::string>())) throw Error("UNKNOWN_CONFIG_FIELD");
     result.resolution = config["resolution_m"].as<double>();
@@ -53,6 +56,34 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");
     result.digest = sha256(geometry_bytes + "\n" + config_bytes + "\nprobability-profile-v1");
     UldDomain validate(geometry, result.resolution);
+    if (static_cast<bool>(config["structure_file"]) != static_cast<bool>(config["structure_sha256"]))
+      throw Error("STRUCTURE_FILE_AND_HASH_REQUIRED");
+    if (config["structure_file"]) {
+      auto path = std::filesystem::path(config["structure_file"].as<std::string>());
+      if (path.empty()) throw Error("STRUCTURE_FILE_UNAVAILABLE");
+      if (path.is_relative()) path = std::filesystem::path(config_file).parent_path()/path;
+      const auto bytes = read_file(path.string());
+      if (sha256(bytes) != config["structure_sha256"].as<std::string>())
+        throw Error("STRUCTURE_ARTIFACT_CORRUPT");
+      result.structure = load_structure_projection(bytes, geometry, result.resolution);
+      result.digest = sha256(result.digest+"\nstructure-grid-v1\n"+bytes);
+    }
+    if (static_cast<bool>(config["scene_revision"]) != static_cast<bool>(config["calibration_sha256"]))
+      throw Error("VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED");
+    if (config["scene_revision"]) {
+      result.structure.scene_revision = config["scene_revision"].as<std::string>();
+      result.structure.calibration_sha256 = config["calibration_sha256"].as<std::string>();
+      const auto& calibration = result.structure.calibration_sha256;
+      if (result.structure.model_sha256.empty() || result.structure.scene_revision.empty() ||
+          calibration.size() != 64 || calibration.find_first_not_of("0123456789abcdef") != std::string::npos)
+        throw Error("VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED");
+    }
+    if (config["verification_history_file"]) {
+      auto path = std::filesystem::path(config["verification_history_file"].as<std::string>());
+      if (path.empty()) throw Error("VERIFICATION_HISTORY_FILE_REQUIRED");
+      if (path.is_relative()) path = std::filesystem::path(config_file).parent_path()/path;
+      result.verification_history_file = path.string();
+    }
     return result;
   } catch (const YAML::Exception&) { throw Error("INVALID_CONFIGURATION_FORMAT"); }
 }

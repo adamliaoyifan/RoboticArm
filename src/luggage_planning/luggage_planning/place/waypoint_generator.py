@@ -26,7 +26,7 @@ EXIT_EXTRA_LIFT_M = 0.10
 # (slot center + half height). SlotSpec.place_pose stays the rest pose.
 # 50 mm keeps the physical mesh bottom above the cargo slab at detach
 # (hang + mesh-vs-measured); the box then drops onto OCC.
-PLACE_RELEASE_GAP_M = 0.05
+from luggage_description.payload_geometry.phases import PLACE_RELEASE_GAP_M
 
 DEFAULT_PICK_CLEARANCES = {
     "pre_grasp": 0.30,

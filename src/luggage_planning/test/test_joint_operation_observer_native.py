@@ -80,7 +80,7 @@ def observer_owner(native_stack):
         assert lease.status=='OK' and lease.validity.state=='VALID',str(lease)
         assert call('release_snapshot',ReleaseSnapshot.Request(handle=lease.handle)).status=='OK'
         state=SimpleNamespace(lease=lease,geometry=geometry,config=config_file,call=call,directory=directory,
-                              stamp=12,epoch=lease.identity.epoch,sequence=0)
+                              stamp=12,epoch=lease.identity.epoch,sequence=0, observation_request=request)
         def acquire():
             latest=call('get_snapshot',GetSnapshot.Request(expected_epoch=state.epoch,max_age_ms=1000))
             assert latest.status=='OK',str(latest)
@@ -178,7 +178,8 @@ def test_current_guard_detects_changed_map_instead_of_transition_time_validity(p
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,monkeypatch):
-    from luggage_mapping.observer import same_planning_content
+    # Keep historical JSON evidence keys below; rename only the Python API.
+    from luggage_mapping.observer import same_native_collision_content
     f=prepare_stack;original=f.root.observed_contacts.retain;changes=[]
     def advance(*args,**kwargs):
         result=original(*args,**kwargs)
@@ -190,10 +191,10 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             changes.append((before.source.map_revision,after.source.map_revision))
             (f.directory/'log_odds_only_change.json').write_text(json.dumps(dict(
-                revisions=changes[-1],same_planning_content=same_planning_content(before,after),
+                revisions=changes[-1],same_planning_content=same_native_collision_content(before,after),
                 occupancy_changed_keys=f.observer.last_receipt.occupancy_changed_keys)))
             assert latest.identity.map_revision>before.source.map_revision
-            assert same_planning_content(before,after)
+            assert same_native_collision_content(before,after)
         return result
     monkeypatch.setattr(f.root.observed_contacts,'retain',advance)
     try:
@@ -208,7 +209,7 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_changed_o_after_native_certification_requires_recertification_before_issuance(prepare_stack,monkeypatch):
-    from luggage_mapping.observer import same_planning_content
+    from luggage_mapping.observer import same_native_collision_content
     f=prepare_stack;f.state.scene_calls=0
     original=f.root.observed_contacts.retain
     changed=[];certified=[]
@@ -235,9 +236,9 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
             (f.directory/'actual_content_change.json').write_text(json.dumps(dict(
                 revisions=[before.source.map_revision,after.source.map_revision],
-                same_planning_content=same_planning_content(before,after),
+                same_planning_content=same_native_collision_content(before,after),
                 occupancy_changed_keys_per_integration=hit_counts)))
-            assert hit_counts[-1]>0 and not same_planning_content(before,after),'classification change must trigger'
+            assert hit_counts[-1]>0 and not same_native_collision_content(before,after),'classification change must trigger'
             changed.append(latest.identity.map_revision)
         return result
     monkeypatch.setattr(f.root.observed_contacts,'retain',advance)
@@ -324,3 +325,80 @@ def test_real_owner_repeated_unchanged_observation_keeps_original_evidence_curre
     assert original.volume.source==original.source
     assert original.source.last_integrated_stamp_ns<latest.identity.last_integrated_stamp_ns
     refresh_request(f)
+
+
+def test_stale_failure_capture_reads_real_owner_without_planning_admission(observer_owner,native_stack):
+    from rclpy.serialization import serialize_message
+    from luggage_mapping.observer import ObserverConfiguration,ObserverSnapshotPort
+    fixture=observer_owner;stack=native_stack
+    def call(client,request,deadline,stage,**kwargs):
+        stack.record('diagnostic',stage+'_request',serialize_message(request))
+        assert client.wait_for_service(timeout_sec=max(0.,deadline-time.monotonic()))
+        future=client.call_async(request)
+        while not future.done() and time.monotonic()<deadline:time.sleep(.005)
+        assert future.done(),stage
+        response=future.result()
+        stack.record('diagnostic',stage+'_response',serialize_message(response))
+        return response
+    config=ObserverConfiguration.load(fixture.geometry,fixture.config)
+    port=ObserverSnapshotPort(stack.node,configuration=config,call=call,max_age_ms=1000,
+        recorder=lambda stage,message:stack.record('diagnostic',stage,serialize_message(message)))
+    fixture.advance_clock(fixture.stamp+3)
+    try:
+        for _ in range(2):
+            with pytest.raises(ValueError,match='IDENTITY_OR_VALIDITY'):
+                port.capture(scene_revision='fixture',request_id='stale-planning',
+                    expected_epoch=fixture.epoch,expected_revision=None,deadline=time.monotonic()+10.)
+            receipt=port.capture_diagnostics(expected_epoch=fixture.epoch,deadline=time.monotonic()+10.)
+            assert receipt['stale'] and receipt['age_ns']==3_000_000_000
+            assert receipt['purpose']=='diagnostic_only'
+            assert receipt['surface_columns']==16*16 and receipt['volume_cells']==16*16*10
+            port._await_releases(time.monotonic()+5.)
+        (fixture.directory/'diagnostic_stale.json').write_text(json.dumps(receipt,indent=2))
+    finally:
+        for client in port.clients.values():stack.node.destroy_client(client)
+
+
+def test_native_snapshot_future_stamp_is_not_clamped(observer_owner):
+    from uld_occ_observer.srv import GetSnapshot, ReleaseSnapshot
+    fixture = observer_owner
+    request = copy.deepcopy(fixture.observation_request)
+    future_stamp = fixture.stamp + 1
+    request.observation_id = 'future-clock-control'
+    request.cloud.header.stamp.sec = future_stamp
+    request.uld_from_optical.header.stamp.sec = future_stamp
+    response = fixture.call('integrate_observation', request)
+    assert response.receipt.status == 'INTEGRATED', response.receipt.status
+    rejected = fixture.call('get_snapshot', GetSnapshot.Request(max_age_ms=1000, allow_stale=True))
+    assert rejected.status == 'INVALID_QUERY_TIME' and not rejected.handle
+    fixture.advance_clock(future_stamp)
+    accepted = fixture.call('get_snapshot', GetSnapshot.Request(max_age_ms=1000))
+    assert accepted.status == 'OK' and accepted.age_ns == 0
+    assert fixture.call('release_snapshot', ReleaseSnapshot.Request(handle=accepted.handle)).status == 'OK'
+
+
+def test_native_bottom_layer_evidence_matches_committed_receipt(observer_owner):
+    """Actual installed O node/service/worker; endpoint evidence changes no gates."""
+    import yaml
+    fixture = observer_owner
+    directory = Path(os.environ['ELFIN_OBSERVER_FLOOR_EVIDENCE'])
+    before = fixture.acquire().identity.observed_revision
+    fixture.observe(hit_container=(.15, .15, .601))
+    rows = list(yaml.safe_load_all((directory/'observations.yaml').read_text()))
+    row = rows[-1]
+    assert row['status'] == 'INTEGRATED'
+    assert row['observed_revision'] == fixture.last_receipt.identity.observed_revision == before+1
+    assert row['map_revision'] == fixture.last_receipt.identity.map_revision
+    assert row['input_stamp_ns'] == fixture.stamp*1_000_000_000
+    assert len(row['observation_sha256']) == 64
+    assert len(row['bottom_layer_endpoints']) == 1
+    hit = row['bottom_layer_endpoints'][0]
+    assert hit['source_index'] == 0 and hit['cell'][2] == 0
+    assert hit['container_xyz'] == pytest.approx([.15,.15,.601],abs=1e-6)
+    assert not hit['structure_terminal']
+    # A genuine raised endpoint belongs to iz1 at this fixture's 0.1m grid;
+    # it remains in the map, but is outside this diagnostic's declared scope.
+    fixture.observe(hit_container=(.25,.25,.701))
+    rows = list(yaml.safe_load_all((directory/'observations.yaml').read_text()))
+    assert rows[-1]['hit_keys'] > 0
+    assert rows[-1]['bottom_layer_endpoints'] == []

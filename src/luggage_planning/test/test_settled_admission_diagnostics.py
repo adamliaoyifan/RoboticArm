@@ -21,17 +21,20 @@ def test_runtime_records_actual_admission_without_motion_or_map_write(state, exp
     volume.states = bytes([state])*len(volume.states)
     source = OperationMapSource('scene','hull',2,297,2375,10,'a'*64,'ros',1,'b'*64)
     recorded = []
-    host = SimpleNamespace(released=False, container=I,
+    host = SimpleNamespace(released=False, container=I, margin=0., vertical_margin=0.,
         last_map=SimpleNamespace(source=source, surface=confirmed_grid(),volume=volume),
         record=lambda name,raw:recorded.append((name,json.loads(raw))))
-    geometry = SimpleNamespace(measured_dimensions_wdh=(.2,.1,.2),digest=lambda:'geometry-bound')
+    from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
+    from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
+    geometry = freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),
+        EnvelopeLimits(0.,(.1,.1,.1),(0.,0.),.005))
     target = Transform((0.,0.,.35),(0.,0.,0.,1.))
     assert OperationRuntimePorts.settled_admission(host,None,geometry,target) is expected
     assert len(recorded)==1
     name, detail = recorded[0]
     assert name=='settled_box_admission.json'
     assert detail['map_source']==asdict(source)
-    assert detail['geometry_digest']=='geometry-bound'
+    assert detail['geometry_digest']==geometry.digest()
     assert detail['verdict']['accepted'] is expected
     assert detail['verdict']['nominal_dimensions_wdh']==[.2,.1,.2]
     assert detail['verdict']['center_container']==[0.,0.,.35]
@@ -66,3 +69,26 @@ def test_nonhorizontal_target_has_explicit_refusal():
     assert admit_placement_targets(confirmed_grid(),(.2,.1,.2),(target,),
         volume=confirmed_volume(),on_verdict=records.append) == (False,)
     assert records[0]['reason']=='nonhorizontal_placement_target'
+
+
+@pytest.mark.parametrize('fault', ['none', 'nominal', 'derived', 'missing'])
+def test_canonical_release_checks_nominal_and_derived_targets_separately(fault):
+    nominal = Transform((.3, .2, .7), (0., 0., 0., 1.))
+    # A legitimate FK/actual-grasp residual, not a changed requested slot.
+    derived = Transform((.3000001, .2, .7), (0., 0., 0., 1.))
+    other = Transform((.301, .2, .7), (0., 0., 0., 1.))
+    source = OperationMapSource('scene','hull',2,297,2375,10,'a'*64,'ros',1,'b'*64)
+    records = []
+    host = SimpleNamespace(released=True, released_target=derived,
+        cargo_authority=object(), plan=SimpleNamespace(world_from_settled_box=nominal),
+        last_map=SimpleNamespace(source=source),
+        record=lambda name,raw:records.append(json.loads(raw)))
+    geometry = SimpleNamespace(digest=lambda:'frozen-actual-geometry')
+    options = {} if fault == 'missing' else dict(released_box_target=other if fault == 'derived' else derived)
+    accepted = OperationRuntimePorts.settled_admission(host, None, geometry,
+        other if fault == 'nominal' else nominal, **options)
+    assert accepted is (fault == 'none')
+    verdict = records[-1]['verdict']
+    assert verdict['policy'] == 'canonical_released_geometry'
+    assert verdict['requested_slot'] != verdict['bound_released_target']
+    if fault == 'missing': assert verdict['compared_released_target'] is None

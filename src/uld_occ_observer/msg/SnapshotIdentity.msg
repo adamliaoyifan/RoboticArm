@@ -9,3 +9,5 @@ string clock_domain
 string initialization_id
 string declared_by
 int64 initialization_stamp_ns
+# Empty when no independent empty-region authorization is active.
+string verified_empty_sha256

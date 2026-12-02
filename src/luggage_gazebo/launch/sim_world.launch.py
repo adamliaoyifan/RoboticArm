@@ -74,7 +74,7 @@ _FALLBACK_OBSERVE = [3.5702, -1.3263, -1.0965, 3.9564, 1.6234, 0.4522]
 
 def _default_launch_values():
     return {
-        "planning_pipeline": "legacy_segments",
+        "planning_pipeline": "joint_operation",
         "occupancy_backend": "observer",
         "operation_lidar_topic": "/livox/lidar",
         "operation_lidar_frame": "livox_frame",
@@ -83,15 +83,34 @@ def _default_launch_values():
         "operation_lidar_structure_sensor_mount_id": "",
         "operation_run_dir": "",
         "operation_prepare_budget_s": "300.0",
+        "operation_candidate_limit": "8",
+        "operation_max_native_candidates": "16",
+        "operation_search_mode": "legacy",
+        "operation_settled_geometry_policy_file": "",
+        "operation_settled_geometry_calibration_file": "",
+        "operation_path_cache_scope": "shared",
+        "operation_search_allowed_orientations": "wdh,dwh",
+        "operation_search_session_max_bytes": "1073741824",
         "operation_execution_budget_s": "600.0",
         "operation_connection_max_edge_s": "2.0",
+        "operation_connection_backend": "legacy",
+        "operation_connection_interface": "v2",
+        "operation_connection_random_seed": "0",
+        "operation_connection_direct_check": "true",
+        "operation_connection_reuse_graph": "false",
+        "operation_connection_routing": "ordered",
+        "operation_connection_guide_repair_enabled": "true",
         "operation_placement_batch_size": "4",
         "operation_atlas_prefer_branch_quality": "false",
+        "operation_atlas_mode": "optional",
         "operation_max_branch_attempts": "3",
         "operation_max_branch_attempts_per_candidate": "2",
         "operation_max_contact_proposals_per_direction": "2",
         "operation_source_refresh_attempts": "2",
         "operation_post_place_views": "0",
+        "operation_post_place_completion_policy": "top_fresh",
+        "trajectory_postprocess_backend": "off",
+        "observation_postprocess_backend": "off",
         "operation_depth_pixel_stride": "4",
         "scene_tf_config": os.path.join(
             get_package_share_directory("luggage_description"),
@@ -144,12 +163,10 @@ def _default_launch_values():
         "atlas_runtime_config": "",
         "atlas_enabled": "",
         # trajectory_selector route planner: graph or lattice.
-        "corridor_planner": "graph",
         # Route budget is 60 s times this count.
         "box_count": "1",
         # [Functional diagnostic] Per-Select route budget override that
         # reaches the searcher; 0.0 keeps the frozen n*60s contract.
-        "diagnostic_route_budget_s": "0.0",
         "attachment_geometry_config": "",
         "cargo_map_resolution_m": "",
         "named_pose_duration": "4.0",
@@ -979,6 +996,7 @@ def _launch_setup(context):
             "visual_settle_sec": 2.0,
             "render_asset_root": os.path.join(cfg["operation_run_dir"],"render_assets") if complete_operation else "",
             "rigid_carry_attachment": complete_operation,
+            "attachment_evidence_dir": os.path.join(cfg["operation_run_dir"], "physical_attachment") if complete_operation else "",
             "physics_robot_model": ET.fromstring(robot_xml).get('name') if complete_operation else "",
             "yaw_mode": cfg["yaw_mode"],
             "yaw_range": _csv_floats(cfg["yaw_range"], (0.0, 0.0)),
@@ -1137,20 +1155,6 @@ def _launch_setup(context):
         ),
         Node(
             package="luggage_planning",
-            executable="waypoint_generator_node.py",
-            name="waypoint_generator",
-            output="screen",
-            parameters=[{
-                "use_sim_time": True,
-                "scene_tf_config": scene_tf_config,
-                "world_frame": "world",
-                "place_slot_frame": "elfin_base_link",
-                **frame_params,
-            }],
-            condition=IfCondition(_bool_text(cfg["use_motion"])),
-        ),
-        Node(
-            package="luggage_planning",
             executable="motion_planner_node.py",
             name="motion_planner",
             output="screen",
@@ -1164,34 +1168,10 @@ def _launch_setup(context):
                 "named_pose_max_vel": float(cfg["named_pose_max_vel"]),
                 "velocity_scaling": float(cfg["velocity_scaling"]),
                 "acceleration_scaling": float(cfg["acceleration_scaling"]),
+                "enable_legacy_interfaces": False,
                 **frame_params,
             }, atlas_params, operation_runtime],
             condition=IfCondition(_bool_text(cfg["use_motion"])),
-        ),
-        # SelectPlacePath provider (production path). The motion_occ driver
-        # still selects in-process; this node runs alongside so the service
-        # surface boots with the stack and stays covered by the smokes.
-        Node(
-            package="luggage_planning",
-            executable="trajectory_selector_node.py",
-            name="trajectory_selector",
-            output="screen",
-            remappings=[("/validate_route_v2", "/diagnostic_capture/validate_route_v2")]
-            if _as_bool(cfg["diagnostic_capture"]) else [],
-            parameters=[{
-                "use_sim_time": True,
-                "scene_tf_config": scene_tf_config,
-                # [ST09-I S5.7-6] GoToRobotPoseV2's site-pose file (the
-                # SIM schema document; the service refuses
-                # POSE_FILE_MISSING without it — never a default).
-                "robot_poses_config": poses_path,
-                "corridor_planner": str(cfg["corridor_planner"]),
-                "box_count": int(cfg["box_count"]),
-                "diagnostic_route_budget_s": float(
-                    cfg["diagnostic_route_budget_s"]),
-                **frame_params,
-            }, atlas_params],
-            condition=IfCondition(_bool_text(_as_bool(cfg["use_motion"]) and not complete_operation)),
         ),
     ]
 
@@ -1266,80 +1246,6 @@ def _launch_setup(context):
         point_filter,
         *motion_chain,
         Node(
-            package="luggage_perception",
-            executable="cargo_volume_mapper_node.py",
-            name="cargo_volume_mapper",
-            output="screen",
-            parameters=[{
-                "use_sim_time": True,
-                "cargo_cloud_topic": "/luggage/semantic/cargo_points_untracked",
-                "resolution": resolve_resolution(cfg["cargo_map_resolution_m"]),
-                "base_frame": "container_link",
-                "cloud_buffer_size": 12,
-                "freshness_window_sec": 0.20,
-                "max_raycast_points": int(
-                    float(cfg["cargo_map_max_raycast_points"])),
-                "require_confirmed_map": _as_bool(
-                    cfg["require_confirmed_map"]),
-                **frame_params,
-            }],
-            condition=IfCondition(_bool_text(cfg["use_cargo_map"])),
-        ),
-        Node(
-            package="luggage_packing",
-            executable="placement_planner_node.py",
-            name="placement_planner",
-            output="screen",
-            parameters=[{
-                "use_sim_time": True,
-                "scene_tf_config": scene_tf_config,
-                # 0 keeps the historical flush-wall hull gate; the
-                # place-only profile configures 0.01 (>=10 mm clearance).
-                "floor_prior_resolution": resolve_resolution(cfg["cargo_map_resolution_m"]),
-                "hull_margin": float(cfg["hull_margin"]),
-                "min_support_ratio": float(cfg["min_support_ratio"]),
-                "last_result_max_candidates": int(
-                    float(cfg["last_result_max_candidates"])),
-                # G3 structural-first chain (session batches + snug
-                # ranking, same hard gates). Default keeps the legacy
-                # exhaustive path.
-                "structural_search": _as_bool(cfg.get(
-                    "structural_search", "false")),
-                "structural_budget_s": float(
-                    cfg.get("structural_budget_s", "20.0")),
-                # [Volume evidence backend, 2026-11-10] explicit
-                # passthrough + validity wiring derived from the same
-                # selection (grid_g -> /cargo_map/*, observer -> the
-                # node's observer_o defaults) — interface-consistent
-                # with active_loading.launch. "" keeps the historical
-                # topic path AND the node's default validity wiring.
-                "volume_evidence_source": str(
-                    cfg.get("volume_evidence_source", "") or ""),
-                **({"validity_backend": "grid_g",
-                    # [fix 2026-11-10] the cargo_volume_mapper publishes
-                    # its lifecycle validity on /luggage/cargo_map/
-                    # validity (node default; nothing in this launch
-                    # overrides it) — the wiring previously pointed the
-                    # planner at /cargo_map/validity, where nothing ever
-                    # publishes, so the admission board never bound an
-                    # epoch and every grid_g compute failed closed with
-                    # GRID_G_SNAPSHOT_UNAVAILABLE (admitted epoch 0).
-                    "validity_topic": "/luggage/cargo_map/validity",
-                    "validity_status_service": "/cargo_map/get_validity",
-                    # [fix 2026-11-10] the campaign's volume
-                    # authorization gate (same-snapshot known-free voxel
-                    # check, reviews 2026-11-08_1751) is the ENTIRE point
-                    # of grid_g evidence; without volume_grid_g_cells the
-                    # planner ran surface-only ("cells off") and OCC
-                    # occupancy could never reject a candidate.
-                    "volume_grid_g_cells": True}
-                   if str(cfg.get("volume_evidence_source", "") or "")
-                   == "grid_g" else {}),
-                **frame_params,
-            }, atlas_params],
-            condition=IfCondition(_bool_text(cfg["use_packing"])),
-        ),
-        Node(
             package="luggage_planning",
             executable="vacuum_controller_node.py",
             name="vacuum_controller",
@@ -1347,7 +1253,8 @@ def _launch_setup(context):
             parameters=[{"use_sim_time": True, "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
                          "physical_release_on_detach": complete_operation,
                          "rigid_physics_attachment": complete_operation,
-                         "observer_payload_mask_barrier": complete_operation, **frame_params}],
+                         "observer_payload_mask_barrier": complete_operation,
+                         "enable_legacy_interfaces": False, **frame_params}],
             condition=IfCondition(_bool_text(cfg["use_vacuum"])),
         ),
         *_robot_state_publisher_actions(
@@ -1379,10 +1286,11 @@ def generate_launch_description():
         [
             DeclareLaunchArgument(
                 "profile_config",
-                default_value="",
+                default_value=os.path.join(get_package_share_directory('luggage_gazebo'),
+                                           'config', 'joint_operation.profile.yaml'),
                 description="Optional grouped YAML profile. CLI launch args override profile values.",
             ),
-            profile_arg('planning_pipeline', 'legacy_segments or joint_operation; select the complete observed operation explicitly.'),
+            profile_arg('planning_pipeline', 'joint_operation only; segmented packing is retired.'),
             profile_arg('operation_lidar_topic', 'Physical-frame PointCloud2 topic for the single O owner.'),
             profile_arg('operation_lidar_frame', 'Expected physical LiDAR acquisition frame.'),
             profile_arg('operation_lidar_structure_calibration_file', 'Measured empty-structure calibration JSON; empty retains all hits.'),
@@ -1390,15 +1298,34 @@ def generate_launch_description():
             profile_arg('occupancy_backend', 'Complete-operation map owner: observer or grid_g; exactly one starts.'),
             profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),
+            profile_arg('operation_candidate_limit', 'Distinct placement-position budget (1..32); normal default 8.'),
+            profile_arg('operation_path_cache_scope', 'Successful-path proposals: shared, run_local (fresh run only), disabled.'),
+            profile_arg('operation_search_mode', 'Search organization: legacy (default), shared, joint, batched.'),
+            profile_arg('operation_settled_geometry_policy_file', 'Shared explicit engineering spatial-error policy; canonical mode only.'),
+            profile_arg('operation_settled_geometry_calibration_file', 'Legacy calibrated spatial-error evidence; mutually exclusive with policy.'),
+            profile_arg('operation_search_allowed_orientations', 'Comma-separated supported horizontal subset: wdh,dwh.'),
+            profile_arg('operation_search_session_max_bytes', 'Request result storage limit; resource exhaustion never means infeasible.'),
+            profile_arg('operation_max_native_candidates', 'Bound placement/contact native budget (1..64); normal default 16.'),
             profile_arg('operation_prepare_budget_s', 'Diagnostic complete-preparation watchdog, not a production latency target.'),
             profile_arg('operation_execution_budget_s', 'Complete execution/observation watchdog; includes retained trajectory time and certification.'),
             profile_arg('operation_connection_max_edge_s', 'Maximum native connection search time per edge.'),
+            profile_arg('operation_connection_backend', 'Experimental native backend; legacy remains default.'),
+            profile_arg('operation_connection_interface', 'Versioned connector contract: v2 or explicit-session v3.'),
+            profile_arg('operation_connection_random_seed', 'Positive frozen process seed; zero only preserves uncontrolled legacy.'),
+            profile_arg('operation_connection_direct_check', 'Independent checked straight-line proposal before search.'),
+            profile_arg('operation_connection_reuse_graph', 'V3 LazyPRM compact checked-path graph reuse; never execution authority.'),
+            profile_arg('operation_connection_routing', 'ordered or aperture_mixture; mixture permits multiple observed crossings.'),
+            profile_arg('operation_connection_guide_repair_enabled', 'Existing bounded OCC guide/prefix repair; freeze equally for comparisons.'),
             profile_arg('operation_placement_batch_size', 'Pinned placement batch size within unchanged total candidate and time caps.'),
             profile_arg('operation_atlas_prefer_branch_quality', 'Experimental Atlas branch-quality ordering; online carrying checks remain mandatory.'),
+            profile_arg('operation_atlas_mode', 'Atlas availability: optional (explicit online fallback), required (preflight and actual activation), disabled.'),
             profile_arg('operation_max_branch_attempts', 'Complete-operation branch attempts within the shared deadline.'),
             profile_arg('operation_max_branch_attempts_per_candidate', 'Branch attempts per coupled grasp and placement candidate.'),
             profile_arg('operation_max_contact_proposals_per_direction', 'Observed contact proposals per directed heading, 1..4; a search bound, not an error tolerance.'),
             profile_arg('operation_source_refresh_attempts', 'Bounded full suffix recertifications after an unsubmitted source-change refusal (1..8).'),
+            profile_arg('trajectory_postprocess_backend', 'Experimental carry postprocess: off, ompl_totg, drake, trajopt; independently certified.'),
+            profile_arg('observation_postprocess_backend', 'Experimental post-place view postprocess: off, ompl_totg, drake, trajopt; bounded per box.'),
+            profile_arg('operation_post_place_completion_policy', 'top_fresh or legacy_sides observation completion policy.'),
             profile_arg('operation_post_place_views', 'Maximum additional measured post-place camera views (0 disables, 1..3).'),
             profile_arg('operation_depth_pixel_stride', 'Measured depth pixel sampling stride for the joint O owner.'),
             profile_arg('volume_evidence_source', 'Legacy placement volume reader; complete operation uses occupancy_backend.'),
@@ -1581,11 +1508,6 @@ def generate_launch_description():
                 "(empty = yaml default).",
             ),
             profile_arg(
-                "corridor_planner",
-                "trajectory_selector route planner: graph (hop search) or "
-                "lattice (corridor lattice, MoveIt joint transit/return).",
-            ),
-            profile_arg(
                 "box_count",
                 "Route budget scale: 60 s times this box count "
                 "(1 box 60 s, 3 boxes 180 s).",
@@ -1594,13 +1516,6 @@ def generate_launch_description():
                         "Shared OCC/surface grid metres; empty uses cargo_grid.yaml."),
             profile_arg("attachment_geometry_config",
                         "Attachment-owned diagnostic geometry policy YAML."),
-            profile_arg(
-                "diagnostic_route_budget_s",
-                "Functional-diagnostic per-Select route budget override "
-                "(s). 0 keeps the frozen n*60s contract (production "
-                "default); the driver must mirror it via "
-                "--select-budget-s so the client wait covers the search.",
-            ),
             profile_arg(
                 "frame_runtime",
                 "Start the typed v2 runtime chain (identity heartbeats + "

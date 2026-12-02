@@ -1,0 +1,41 @@
+"""Mode-selection boundary; legacy library fallback, canonical production profile."""
+from dataclasses import dataclass
+import hashlib
+
+from luggage_planning.joint_operation.orientations import allowed_orientations
+
+
+@dataclass(frozen=True)
+class SearchConfiguration:
+    mode: str = 'legacy'
+    allowed_orientation_ids: tuple = ('wdh', 'dwh')
+    session_max_bytes: int = 1024*1024*1024
+
+    def __post_init__(self):
+        if self.mode not in ('legacy', 'shared', 'joint', 'batched', 'canonical'):
+            raise ValueError('UNKNOWN_OPERATION_SEARCH_MODE')
+        object.__setattr__(self, 'allowed_orientation_ids', allowed_orientations(self.allowed_orientation_ids))
+        if type(self.session_max_bytes) is not int or self.session_max_bytes < 1:
+            raise ValueError('POSITIVE_SESSION_RESOURCE_LIMIT_REQUIRED')
+
+    @property
+    def identity(self):
+        return hashlib.sha256(repr(self).encode()).hexdigest()
+
+
+def create_search(configuration, endpoints, connections, certification, *, phase_factory, **kwargs):
+    from luggage_planning.joint_operation.planner import JointOperationPlanner
+    from luggage_planning.joint_operation.shared_planner import SharedOperationPlanner
+    from luggage_planning.joint_operation.joint_planner import JointSearchPlanner
+    from luggage_planning.joint_operation.batched_planner import BatchedSearchPlanner
+    from luggage_planning.joint_operation.preparation_search_policy import (
+        LegacyPreparationSearch, SharedPreparationSearch, JointPreparationSearch, BatchedPreparationSearch, CanonicalPreparationSearch,
+    )
+    if configuration.mode == 'legacy':
+        return JointOperationPlanner(endpoints, connections, certification, **kwargs), LegacyPreparationSearch(configuration)
+    cls, policy = dict(shared=(SharedOperationPlanner, SharedPreparationSearch),
+                       joint=(JointSearchPlanner, JointPreparationSearch),
+                       batched=(BatchedSearchPlanner, BatchedPreparationSearch),
+                       canonical=(BatchedSearchPlanner, CanonicalPreparationSearch))[configuration.mode]
+    return (cls(endpoints, connections, certification, phase_port=phase_factory(),
+                session_max_bytes=configuration.session_max_bytes, **kwargs), policy(configuration))

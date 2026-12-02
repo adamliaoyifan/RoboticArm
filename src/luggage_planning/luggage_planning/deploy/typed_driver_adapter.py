@@ -546,16 +546,20 @@ class TypedDriverAdapter:
     def compute_placement(self, *, request_id, box_wdh, height_measured,
                           scene_revision, placed=(), placed_wdh_flat=(),
                           geometry_hash="", expected_map_revision=0,
-                          max_candidates=5, conservative_geometry=None):
+                          max_candidates=5, conservative_geometry=None, map_source=None):
         """ComputePlacementV2 with an empty (first-box) placed list by default."""
         from luggage_msgs.srv import ComputePlacementV2
         request = ComputePlacementV2.Request()
-        dimensions = box_wdh
-        if conservative_geometry is not None:
-            if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
-                raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
-            dimensions = conservative_geometry.conservative.dimensions_wdh
-        request.box_wdh = [float(v) for v in dimensions]
+        if conservative_geometry is None:
+            raise ValueError('ATTACHMENT_GEOMETRY_REQUIRED')
+        if tuple(float(v) for v in box_wdh) != conservative_geometry.measured_dimensions_wdh:
+            raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
+        from luggage_description.payload_geometry.transport import geometry_to_message
+        request.geometry = geometry_to_message(conservative_geometry)
+        if map_source is None:raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
+        from luggage_mapping.source import map_source_to_message
+        request.map_source = map_source_to_message(map_source)
+        request.box_wdh = [float(v) for v in box_wdh]
         request.height_measured = bool(height_measured)
         for record in placed:
             request.placed.append(pose_message(record))
@@ -563,11 +567,7 @@ class TypedDriverAdapter:
         request.geometry_hash = str(geometry_hash)
         request.expected_map_revision = int(expected_map_revision)
         request.max_candidates = int(max_candidates)
-        response = self._call(self._compute, request, 30.0)
-        if conservative_geometry is None:
-            return response
-        from luggage_planning.attachment.attachment_placement_adapter import nominal_placement_response
-        return nominal_placement_response(response, conservative_geometry)
+        return self._call(self._compute, request, 30.0)
 
     # -- selection ---------------------------------------------------------
     def select_place_path(self, *, request_id, box_wdh, slots, slot_scores,
@@ -575,11 +575,16 @@ class TypedDriverAdapter:
                           map_revision, start_tcp, start_joints, grasp,
                           container_transform, excluded_ids=(),
                           box_id="", generation=0, timeout_sec=30.0, placement_prior=None,
-                          conservative_geometry=None):
+                          conservative_geometry=None, map_source=None):
         """SelectPlacePathV2; the mapper's surface message rides verbatim."""
         from luggage_msgs.srv import SelectPlacePathV2
         source, target, translation, quaternion = container_transform
         request = SelectPlacePathV2.Request()
+        if map_source is None:
+            raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
+        from luggage_mapping.source import map_source_to_message
+        request.map_source = map_source_to_message(map_source)
+        request.budget_s = float(timeout_sec)
         if conservative_geometry is not None:
             from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message
             request.conservative_geometry = geometry_to_message(conservative_geometry)
@@ -620,6 +625,7 @@ class TypedDriverAdapter:
         from luggage_msgs.srv import ProbeMotionSegmentV2
         request = ProbeMotionSegmentV2.Request()
         request.segment = segment_message
+        request.budget_s = float(timeout_sec)
         return self._call(self._probe, request, timeout_sec)
 
     # -- attachment ----------------------------------------------------------
@@ -679,7 +685,7 @@ class TypedDriverAdapter:
 
     # -- waypoint/execution chain ---------------------------------------------
     def build_pick(self, *, request_id, scene_revision, pick_message,
-                   timeout_sec=60.0):
+                   suction_candidate_id, timeout_sec=60.0):
         """BuildMotionSequenceV2 pick phase from the measured detection.
 
         The edge builder's first MoveIt call pays the kinematics-loader
@@ -688,15 +694,40 @@ class TypedDriverAdapter:
         from luggage_msgs.srv import BuildMotionSequenceV2
         request = BuildMotionSequenceV2.Request()
         request.phase = "pick"
+        request.budget_s = float(timeout_sec)
         request.pick = pick_message
         candidates = list(getattr(pick_message, "suction_candidates", ()) or ())
-        if candidates:
-            selected = min(candidates, key=lambda item: (item.rank, item.candidate_id))
-            request.suction_candidate_id = str(selected.candidate_id)
+        selected = [item for item in candidates if item.candidate_id==suction_candidate_id]
+        if len(selected)!=1:
+            raise ValueError('EXPLICIT_SUCTION_CANDIDATE_REQUIRED')
+        request.suction_candidate_id = str(suction_candidate_id)
         request.request_id = str(request_id)
         request.scene_revision = str(scene_revision)
         request.pick_pose = pose_message(detection_record_from_box(
             pick_message, request_id, scene_revision))
+        return self._call(self._build, request, timeout_sec)
+
+    def build_pick_debug_pose(self, *, pose_name, request_id, scene_revision, timeout_sec=60.):
+        from luggage_msgs.srv import BuildMotionSequenceV2
+        request = BuildMotionSequenceV2.Request(phase='named_pose',debug_pose_name=pose_name,
+            request_id=request_id,scene_revision=scene_revision,budget_s=float(timeout_sec))
+        return self._call(self._build,request,timeout_sec)
+
+    def build_pick_phase(self, *, phase, proposal, request_id, scene_revision,
+                         pick_message, suction_candidate_id, geometry=None, timeout_sec=60.):
+        """Post-attachment departure or confirmed-unloaded retry; plan only."""
+        from luggage_msgs.srv import BuildMotionSequenceV2
+        from luggage_planning.attachment.attachment_geometry_transport import geometry_to_message
+        if phase not in ('attached_exit', 'retry_reverse'):
+            raise ValueError('EXPLICIT_ISOLATED_PICK_PHASE_REQUIRED')
+        if phase == 'attached_exit' and geometry is None:
+            raise ValueError('CONFIRMED_ATTACHMENT_GEOMETRY_REQUIRED')
+        request = BuildMotionSequenceV2.Request(phase=phase, request_id=request_id,
+            scene_revision=scene_revision, pick=pick_message,
+            suction_candidate_id=suction_candidate_id, segment_proposal=proposal,
+            budget_s=float(timeout_sec))
+        if geometry is not None:
+            request.geometry = geometry_to_message(geometry)
         return self._call(self._build, request, timeout_sec)
 
     def build_place(self, *, slot, grasp, box_wdh, container_transform):

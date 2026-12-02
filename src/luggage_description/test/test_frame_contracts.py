@@ -6,6 +6,8 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -106,6 +108,40 @@ class FrameContractTests(unittest.TestCase):
             inventory["interfaces"][0][key] = value
             with self.subTest(field=key), self.assertRaises(ValueError):
                 checker.inventory_report(inventory, {c["id"] for c in self.suite["cases"]})
+
+    def test_official_cli_rejects_retired_inventory_sources(self):
+        """Retirement must repair the real inventory without weakening refusal."""
+        retired = {
+            "F19": "src/luggage_msgs/srv/VerifyPlacedBox.srv",
+            "F24": "src/luggage_packing/scripts/ros1_reference/placement_planner_node.py",
+        }
+        for boundary in (None, *retired):
+            label = boundary or "current"
+            with self.subTest(inventory=label):
+                inventory = deepcopy(self.inventory)
+                if boundary:
+                    row = next(r for r in inventory["interfaces"] if r["id"] == boundary)
+                    row["sources"].append(retired[boundary])
+                source = self.write("cli-inventory-" + label + ".json", inventory)
+                output = self.artifacts / ("cli-result-" + label)
+                command = [sys.executable, str(ROOT / "scripts/check_frame_contracts.py"),
+                           "--mode", "baseline", "--inventory", str(source),
+                           "--output", str(output)]
+                process = subprocess.run(command, capture_output=True, text=True, timeout=30)
+                self.write("cli-process-" + label + ".json", {
+                    "command": command, "returncode": process.returncode,
+                    "stdout": process.stdout, "stderr": process.stderr,
+                })
+                summary = checker.load_json(output / "summary.json")
+                self.assertEqual(process.returncode, 1 if boundary else 0, summary)
+                self.assertEqual(summary["baseline_pass"], boundary is None)
+                if boundary:
+                    self.assertIn(boundary + ": invalid source pointer " + retired[boundary],
+                                  "\n".join(summary["errors"]))
+                else:
+                    pending = {row["id"] for row in summary["pending_interfaces"]}
+                    self.assertTrue({"F19", "F24"} <= pending)
+                    self.assertFalse(summary["migration_ready"])
 
     def test_marking_verified_without_proof_does_not_clear_gate(self):
         inventory = deepcopy(self.inventory)

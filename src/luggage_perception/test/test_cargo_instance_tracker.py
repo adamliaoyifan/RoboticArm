@@ -53,6 +53,15 @@ class TestParseCurrentBox(unittest.TestCase):
             parse_current_box_payload({"id": "x", "generation": 3}),
             ("x", 3))
 
+    def test_physical_geometry_fields_do_not_change_epoch(self):
+        for geometry in (
+            {"pose": [100., 200., 300.], "size": [8., 9., 10.], "mass": 999.},
+            {"pose": None, "size": None, "mass": None},
+        ):
+            with self.subTest(geometry=geometry):
+                self.assertEqual(parse_current_box_payload(dict(
+                    geometry, id="measured_box", generation=7)), ("measured_box", 7))
+
 
 class TestXyzArray(unittest.TestCase):
 

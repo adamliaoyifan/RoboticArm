@@ -79,6 +79,19 @@ def test_zero_extra_vertical_padding_preserves_actual_blocked_voxel_height(tmp_p
         Transform((0.,0.,0.),(0.,0.,0.,1.)),collision_margin_m=.02,
         vertical_collision_margin_m=0.,volume=captured.volume)
     scene=deserialize_message(result.scene_cdr,PlanningScene)
-    assert len(scene.world.collision_objects)==2, 'Occupied and unknown both remain'
+    # Adjacent blocked cells may coalesce. Verify their occupied extent and
+    # exact vertical bounds rather than the converter's object partition.
+    bounds=[]
     for obstacle in scene.world.collision_objects:
-        assert obstacle.primitives[0].dimensions==pytest.approx((.14,.14,.1))
+        dimensions=obstacle.primitives[0].dimensions
+        position=obstacle.primitive_poses[0].position
+        centre=(position.x,position.y,position.z)
+        low=tuple(c-d/2 for c,d in zip(centre,dimensions))
+        high=tuple(c+d/2 for c,d in zip(centre,dimensions))
+        assert low[2]==pytest.approx(.6) and high[2]==pytest.approx(.7)
+        bounds.append((low,high))
+    assert bounds
+    assert tuple(min(b[0][i] for b in bounds) for i in range(3))==pytest.approx((-.22,-.22,.6))
+    assert tuple(max(b[1][i] for b in bounds) for i in range(3))==pytest.approx((.02,-.08,.7))
+    for centre in ((-.15,-.15,.65),(-.05,-.15,.65)):
+        assert any(all(lo<=c<=hi for c,lo,hi in zip(centre,low,high)) for low,high in bounds)

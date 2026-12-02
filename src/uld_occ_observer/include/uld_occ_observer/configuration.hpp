@@ -10,7 +10,11 @@ struct ObserverConfiguration {
   bool discretize_endpoints{false};
   std::string clock_domain;
   std::string digest;
+  StructuralOccupancy structure;
+  std::string verification_history_file;
 };
 ObserverConfiguration load_configuration(const std::string& geometry_file,
                                          const std::string& config_file);
+StructuralOccupancy load_structure_projection(const std::string& bytes,
+    const GeometryDescriptor& geometry, double resolution);
 }  // namespace uld_occ_observer

@@ -40,8 +40,9 @@ def test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_cha
 def test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects(before,after):
     phases=compose(baseline())
     desired=deserialize_message(phases.for_phase(after).scene_cdr,PlanningScene)
-    live=PlanningScene() if before=='absent' else deserialize_message(
+    live=deserialize_message(baseline().scene_cdr,PlanningScene) if before=='absent' else deserialize_message(
         phases.for_phase(before).scene_cdr,PlanningScene)
+    if before=='absent':live.world.collision_objects=[obj for obj in live.world.collision_objects if obj.id!='pickup_box']
     diff=owned_payload_diff(live,desired,'pickup_box')
     assert diff.is_diff and diff.robot_state.is_diff
     assert all(obj.id=='pickup_box' for obj in diff.world.collision_objects)
@@ -176,3 +177,56 @@ def test_incomplete_or_already_loaded_baseline_refuses(kind):
     from dataclasses import replace
     with pytest.raises(ValueError):
         compose(replace(source, scene_cdr=serialize_message(scene)))
+
+
+def test_retained_phase_bytes_and_nonowned_scene_survive_later_composition():
+    """Scene composition preserves data beyond the owned payload containers."""
+    from dataclasses import replace
+    from geometry_msgs.msg import Point, TransformStamped
+    from moveit_msgs.msg import LinkPadding, LinkScale, ObjectColor
+    from shape_msgs.msg import Mesh, MeshTriangle
+
+    source = baseline()
+    decoded = deserialize_message(source.scene_cdr, PlanningScene)
+    neighbour = decoded.world.collision_objects[1]
+    neighbour.meshes = [Mesh(vertices=[Point(x=0.), Point(x=.2), Point(y=.3)],
+                            triangles=[MeshTriangle(vertex_indices=[0, 1, 2])])]
+    neighbour.mesh_poses = [Pose()]
+    neighbour.mesh_poses[0].orientation.w = 1.
+    decoded.world.octomap.octomap.id = 'OcTree'
+    decoded.world.octomap.octomap.resolution = .02
+    decoded.world.octomap.octomap.data = [1, -2, 3]
+    decoded.robot_state.joint_state.name = ['joint1']
+    decoded.robot_state.joint_state.position = [.7]
+    decoded.link_padding = [LinkPadding(link_name='camera', padding=.02)]
+    decoded.link_scale = [LinkScale(link_name='camera', scale=1.01)]
+    frame = TransformStamped(child_frame_id='fixture')
+    frame.transform.rotation.w = 1.
+    decoded.fixed_frame_transforms = [frame]
+    decoded.object_colors = [ObjectColor(id='pickup_box_neighbor')]
+    source = replace(source, scene_cdr=serialize_message(decoded))
+    original = bytes(source.scene_cdr)
+    result = compose(source)
+    retained = tuple(result.for_phase(p).scene_cdr for p in ('pick', 'carry', 'retreat'))
+    geometry = example_plan().predicted_attachment
+    changed = freeze_geometry(geometry.measured_dimensions_wdh,
+        geometry.t_tool_box_translation, geometry.t_tool_box_quaternion_xyzw,
+        EnvelopeLimits(5., (.1, .1, .1), (.01, .02), .005))
+    later = compose(source, changed)
+    assert source.scene_cdr == original
+    assert tuple(result.for_phase(p).scene_cdr for p in ('pick', 'carry', 'retreat')) == retained
+    for phase in ('pick', 'carry', 'retreat'):
+        value = deserialize_message(result.for_phase(phase).scene_cdr, PlanningScene)
+        assert value.world.octomap == decoded.world.octomap
+        assert value.robot_state.joint_state == decoded.robot_state.joint_state
+        for field in ('link_padding', 'link_scale', 'fixed_frame_transforms', 'object_colors'):
+            assert getattr(value, field) == getattr(decoded, field)
+        original_other = [obj for obj in decoded.world.collision_objects if obj.id != 'pickup_box']
+        actual_other = [obj for obj in value.world.collision_objects if obj.id != 'pickup_box']
+        assert actual_other == original_other
+        later_value = deserialize_message(later.for_phase(phase).scene_cdr, PlanningScene)
+        assert later_value != value
+        # Mutating a decoded consumer copy cannot mutate any retained snapshot.
+        value.world.collision_objects.clear()
+        value.robot_state.attached_collision_objects.clear()
+        assert result.for_phase(phase).scene_cdr == retained[('pick', 'carry', 'retreat').index(phase)]

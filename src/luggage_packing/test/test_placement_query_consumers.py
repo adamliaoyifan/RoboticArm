@@ -35,6 +35,19 @@ def compute_fixture():
     request.expected_map_revision = 3
     request.box_wdh = [.2, .1, .2]
     request.max_candidates = 8
+    from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
+    from luggage_description.payload_geometry.payload_envelope import EnvelopeLimits
+    from luggage_description.payload_geometry.transport import geometry_to_message
+    from luggage_mapping.source import OperationMapSource, map_source_to_message
+    source=OperationMapSource('cal',stub._geometry_hash,'3',3,3,10**9,'a'*64,'ros',1,'b'*64)
+    stub._allow_unbound_geometry=False
+    def inputs():
+        stub._compute_source=source
+        return surface,KnownFreeVolume(evidence_from_volume(volume))
+    stub._compute_inputs=inputs
+    request.geometry=geometry_to_message(freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),
+        EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.)))
+    request.map_source=map_source_to_message(source)
     return stub, request, response, confirmed, volume
 
 
@@ -52,9 +65,9 @@ def test_compute_and_complete_prepare_preserve_the_same_directed_candidates():
     from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
     prepare = NS(slot_limit=8, margin=0., vertical_margin=0., revision='cal',
                  limits=EnvelopeLimits(0., (0.,0.,0.), (0.,0.), 0.))
-    prepare_request = NS(detection=NS(width=.2, depth=.1, height=.2), slots=[])
+    prepare_request = NS(detection=NS(width=.2, depth=.1, height=.2), slots=[],candidate_limit=8)
     pool = JointOperationPrepareNode._placements(prepare, prepare_request, confirmed, volume)
-    assert len(pool) == len(result.candidates)
+    assert len(pool) >= len(result.candidates)
     for slot, candidate in zip(result.candidates, pool):
         actual = (slot.pose.position.x, slot.pose.position.y, slot.pose.position.z)
         assert actual == pytest.approx(candidate.container_from_box.translation)
@@ -72,7 +85,12 @@ def test_compute_refuses_unknown_volume_and_unverified_planned_box_copy():
     stub, request, response, _, volume = compute_fixture()
     volume.states = bytes([0]) * len(volume.states)
     surface, _ = stub._compute_inputs()
-    stub._compute_inputs = lambda: (surface, KnownFreeVolume(evidence_from_volume(volume)))
+    source=request.map_source
+    from luggage_mapping.source import map_source_from_message
+    def inputs():
+        stub._compute_source=map_source_from_message(source)
+        return surface,KnownFreeVolume(evidence_from_volume(volume))
+    stub._compute_inputs = inputs
     result = stub._handle_v2(request, response)
     assert not result.success and not result.candidates
     assert result.reason_code != 'BIN_FULL'

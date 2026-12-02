@@ -39,7 +39,8 @@ def ranking_only_atlas(annotate):
 
 def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
                     params=None, placed_aabbs=(), volume_verifier=None,
-                    atlas_annotate=None):
+                    atlas_annotate=None, geometry=None, release_gap_m=0.,
+                    obstacle_margin_xyz=(0.,0.,0.)):
     """Common hard gates and bounded directed pool for Compute and prepare.
 
     ``placed_aabbs`` may contain only admitted measured/committed geometry, in
@@ -63,7 +64,9 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
 
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     admission = SelectedPoseAdmission(surface, box_size, volume_verifier=verifier,
-                                      params=cfg, placed_aabbs=placed_aabbs)
+                                      params=cfg, placed_aabbs=placed_aabbs,
+                                      geometry=geometry,release_gap_m=release_gap_m,
+                                      obstacle_margin_xyz=obstacle_margin_xyz)
 
     def validate(candidate):
         reason = admission(candidate)

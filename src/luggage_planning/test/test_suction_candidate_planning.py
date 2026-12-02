@@ -493,12 +493,12 @@ class TestMessageAdapters(unittest.TestCase):
                 MotionSegment,
                 SuctionCandidate,
             )
-            from luggage_msgs.srv import BuildMotionSequence
+            from luggage_msgs.srv import BuildMotionSequenceV2
         except ImportError:
             self.skipTest("luggage_msgs not built")
         self.DetectedLuggage = DetectedLuggage
         self.MotionSegmentMsg = MotionSegment
-        self.BuildMotionSequence = BuildMotionSequence
+        self.BuildMotionSequenceV2 = BuildMotionSequenceV2
         self.SuctionCandidate = SuctionCandidate
         from luggage_planning.adapters import ros_message_adapters as adapters
         self.adapters = adapters
@@ -565,9 +565,19 @@ class TestMessageAdapters(unittest.TestCase):
         legacy = self.adapters.segment_from_msg(self.MotionSegmentMsg())
         self.assertEqual(legacy.required_cartesian_fraction, 0.0)
 
-    def test_build_request_carries_candidate_id_default_empty(self):
-        request = self.BuildMotionSequence.Request()
-        self.assertEqual(request.suction_candidate_id, "")
+    def test_pick_build_v2_preserves_measured_candidate_selection(self):
+        from rclpy.serialization import deserialize_message, serialize_message
+
+        detected, candidate = self._detected()
+        request = self.BuildMotionSequenceV2.Request(
+            phase="pick", request_id="pick-box-1", scene_revision="measured-scene",
+            pick=detected, suction_candidate_id=candidate.candidate_id, budget_s=30.0)
+        restored = deserialize_message(serialize_message(request), type(request))
+        self.assertEqual(restored, request)
+        self.assertEqual(restored.phase, "pick")
+        self.assertEqual(restored.suction_candidate_id, "C001_001")
+        self.assertEqual(restored.pick.suction_candidates[0], candidate)
+        self.assertEqual(restored.pick.header, detected.header)
 
 
 class TestWiring(unittest.TestCase):
@@ -576,7 +586,10 @@ class TestWiring(unittest.TestCase):
     ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
     def _source(self, relative):
-        with open(os.path.join(self.ROOT, relative)) as handle:
+        import importlib.util
+        path = (importlib.util.find_spec(relative[:-3].replace(os.sep, ".")).origin
+                if relative.startswith("luggage_planning") else os.path.join(self.ROOT, relative))
+        with open(path) as handle:
             return handle.read()
 
     def test_driver_wires_session_ports_and_cli(self):
@@ -601,16 +614,12 @@ class TestWiring(unittest.TestCase):
         self.assertIn("probe_motion_segment", source)
         self.assertIn("probe_segment", source)
 
-    def test_waypoint_node_refuses_candidate_requests(self):
-        source = self._source(os.path.join(
-            "scripts", "waypoint_generator_node.py"))
-        self.assertIn("PLANNING_ROUTE_REQUIRED", source)
     def test_executor_refuses_generation_segments(self):
         # [ST09-I] fraction enforcement moved upstream with generation:
         # the route adapter owns cartesian verdicts; the executor refuses
         # generation-type segments by name with zero submissions.
         source = self._source(os.path.join(
-            "luggage_planning", "motion_executor.py"))
+            "luggage_planning", "motion", "motion_executor.py"))
         self.assertIn("SEGMENT_GENERATION_REMOVED", source)
         self.assertNotIn("def _plan_cartesian", source)
 
@@ -627,7 +636,8 @@ class TestArchitectureIsolation(unittest.TestCase):
 
     def test_no_ros_imports_no_io_no_time(self):
         here = os.path.dirname(os.path.abspath(__file__))
-        package = os.path.join(here, "..", "luggage_planning")
+        import luggage_planning.pick
+        package = os.path.dirname(luggage_planning.pick.__file__)
         forbidden = (
             "import rclpy", "import rospy", "tf2_ros", "luggage_msgs",
             "moveit_msgs", "geometry_msgs", "import time", "time.sleep",

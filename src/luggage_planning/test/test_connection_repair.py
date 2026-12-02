@@ -308,10 +308,13 @@ def test_aperture_repair_only_receives_unconstrained_internal_edge_and_preserves
     def repair(scene,a,b,**kwargs):
         repair_calls.append((a,b,kwargs))
         return dense(scene,a,b,kwargs)
+    def repair_work(scene,a,b,**kwargs):
+        from luggage_planning.joint_operation.native_work import native_work
+        return (yield native_work('connection', repair, scene, a, b, **kwargs))
     router=ApertureRouter(aperture,NS(position_tolerance_m=.001),
         NS(refine=lambda scene,target,seed,**kwargs:NS(success=True,complete=True,
             joints=q(target.translation[0]))),raw,max_points=1,max_seeds=1,
-        connection_repair=NS(connect=repair),clock=lambda:0.)
+        connection_repair=NS(connect=repair,work=repair_work),clock=lambda:0.)
     router._container_tool=lambda scene,joints:Transform((joints[0],0.,0.),(0.,0.,0.,1.))
     router._already_inside=lambda *args:False
     candidate=NS(scenes=NS(carry=snapshot()),predicted_attachment=None,

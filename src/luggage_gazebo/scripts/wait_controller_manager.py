@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bounded watchdog for the gz_ros2_control controller_manager.
 
-The installed ``gz_ros2_control`` 0.7.20 fetches the model URDF with one
+The stock ``gz_ros2_control`` 0.7.20 fetched the model URDF with one
 ``AsyncParametersClient::get_parameters`` call and then waits indefinitely on
 the returned future. In one of twenty measured launches that future did not
 complete: the plugin logged ``connected to service!!`` and then neither

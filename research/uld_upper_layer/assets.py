@@ -45,16 +45,19 @@ def load(repo, scene_path=None):
     sys.path[:0] = [str(repo/'src/luggage_planning'), str(repo/'src/luggage_description')]
     import xacro
     import xacro.substitution_args
-    from luggage_planning.offline_ik import Urdf
+    from luggage_planning.motion.offline_ik import Urdf
     from luggage_description.scene_tf_config_utils import urdf_world_base_pose
     from luggage_description.xacro_robot_with_scene_base import patch_world_base
     from luggage_description.container_geometry import descriptor_from_scene_config
 
-    scene_path = (repo/'src/luggage_description/config/scene_tf.yaml' if scene_path is None
+    # Preserve the independent experiment's reference scene. Deployment
+    # experiments must supply their scene explicitly; no production fallback.
+    scene_path = (Path(__file__).parent/'fixtures/reference_scene.yaml' if scene_path is None
                   else Path(scene_path).resolve())
     scene = yaml.safe_load(scene_path.read_text())
     catalog_path = scene_path.parent/scene['container']['box_catalog_config']
-    contact_path = scene_path.parent/'suction_contact_model.yaml'
+    contact_path = scene_path.parent/scene.get(
+        'suction_contact_model_config', 'suction_contact_model.yaml')
     source = repo/'src/luggage_description/urdf/elfin_s20_with_camera.urdf.xacro'
     static_models=repo/'src/luggage_description/luggage_description/configured_scene_models.py'
     inputs = {p: sha256(p) for p in (scene_path, catalog_path, contact_path, source,static_models)}

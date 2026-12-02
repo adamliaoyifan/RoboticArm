@@ -119,6 +119,9 @@ def owned_payload_diff(live, desired, pickup_object_id):
     else:
         diff.robot_state.attached_collision_objects = attached
     diff.allowed_collision_matrix = copy.deepcopy(desired.allowed_collision_matrix)
+    from luggage_planning.motion.scene_write_scope import require_scene_scope, require_acm_scope
+    require_scene_scope(diff,allowed_world={pickup_object_id},allowed_attached={pickup_object_id},allow_acm=True)
+    require_acm_scope(live.allowed_collision_matrix,desired.allowed_collision_matrix,{pickup_object_id})
     return diff
 
 
@@ -214,14 +217,28 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
     scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         raise ValueError("full unloaded baseline scene required")
+    from luggage_planning.placement_prior.cargo_scene import AUTHORITY_DB, validate_object
+    from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+    import json
+    released_authority = [PlacedGeometry.from_record(json.loads(obj.type.key))
+        for obj in scene.world.collision_objects if obj.id == pickup_object_id and obj.type.db == AUTHORITY_DB]
+    if len(released_authority) > 1:
+        raise ValueError('AMBIGUOUS_RELEASED_CARGO_AUTHORITY')
     # This identity is owned by pickup, never a prefix-based purge of obstacles.
     scene.world.collision_objects = [obj for obj in scene.world.collision_objects
                                      if obj.id != pickup_object_id]
     _reset_payload_contacts(scene, pickup_object_id)
     envelope = geometry.conservative
+    obstacles = tuple(scene.world.collision_objects)
     snapshots = {}
     for phase in PHASES:
-        private = copy.deepcopy(scene)
+        # This decoded message is local to the call and never escapes. Only
+        # serialized immutable snapshots leave the builder. Reset both payload
+        # containers for every phase; unrelated obstacle messages stay read-only.
+        # Copying their meshes three times adds no isolation beyond these bytes.
+        private = scene
+        private.world.collision_objects = list(obstacles)
+        private.robot_state.attached_collision_objects = []
         private.name = "joint-operation:"+phase
         if phase == "carry":
             attachment = AttachedCollisionObject()
@@ -236,6 +253,11 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
             xyz, quat = geometry.conservative_pose_at_box(nominal.translation, nominal.quaternion_xyzw)
             private.world.collision_objects.append(_box(pickup_object_id,
                 envelope.dimensions_wdh, Transform(xyz, quat), "world"))
+        if phase == 'retreat' and released_authority:
+            from luggage_planning.placement_prior.cargo_scene import collision_object
+            payload = private.world.collision_objects[-1]
+            validate_object(payload,released_authority[0],alias=pickup_object_id)
+            private.world.collision_objects[-1] = collision_object(released_authority[0],alias=pickup_object_id)
         raw = serialize_message(private)
         snapshots[phase] = replace(snapshot, scene_cdr=raw,
             scene_content_hash=hashlib.sha256(raw).hexdigest(), proposal_scene_hash="")

@@ -13,7 +13,7 @@ import os
 
 import pytest
 
-from luggage_planning import deploy_profile as dp
+from luggage_planning.deploy import deploy_profile as dp
 
 from conftest import requires_assets
 

@@ -87,9 +87,9 @@ def _default_mid360():
 
 def _default_scene_tf(desc_share):
     env = os.environ.get("SCENE_TF_CONFIG", "")
-    site = os.path.join(desc_share, "config", "scene_tf.yaml")
-    example = os.path.join(desc_share, "config", "scene_tf.yaml.example")
-    return _first_existing([env, site, example])
+    update = os.path.join(
+        desc_share, "config", "scene_tf_deploy_update.yaml")
+    return _first_existing([env, update])
 
 
 def _optional_share(package_name):

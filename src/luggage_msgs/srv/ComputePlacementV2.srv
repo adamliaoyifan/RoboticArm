@@ -4,6 +4,10 @@
 # the parallel flat array (3 per placed box, WDH). height_measured carries
 # the E0/E4 measured-geometry gate the v1 DetectedLuggage box expressed.
 float64[3] box_wdh
+# box_wdh is measured-only and must agree with geometry. The geometry carries
+# the concrete grasp and single frozen enclosure; no consumer inflates again.
+luggage_msgs/AttachmentGeometryV2 geometry
+luggage_msgs/OperationMapSourceV2 map_source
 bool height_measured
 luggage_msgs/PoseContractV2[] placed
 float64[] placed_wdh_flat
@@ -20,3 +24,6 @@ luggage_msgs/PoseContractV2[] candidates
 float64[] candidate_scores
 string[] candidate_reasons
 uint64 resulting_map_revision
+string geometry_digest
+luggage_msgs/OperationMapSourceV2 map_source
+float64 release_gap_m

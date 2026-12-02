@@ -38,7 +38,7 @@ def fixture(tmp_path, size=.4):
             origin=(0.,0.,size-.01),stamp_key=(stamp//10**9,stamp%10**9),acquisition_stamp_ns=stamp))
         assert result.accepted
     boundary=Boundary(f,tmp_path)
-    params=dict(volume_evidence_source='grid_g',volume_grid_g_cells=True,
+    params=dict(map_static_environment=False,volume_evidence_source='grid_g',volume_grid_g_cells=True,
         floor_prior_resolution=.1,volume_grid_g_prefix='/cargo_map',volume_max_age_ms=1000,
         volume_service_timeout_s=2.,volume_operation_timeout_s=5.,hull_margin=-1.)
     admission=AdmissionGate()

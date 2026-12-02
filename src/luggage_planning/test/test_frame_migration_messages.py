@@ -20,8 +20,8 @@ from luggage_msgs.msg import (
     PoseContractV2, SurfaceContractV2, WaypointArrayV2, JointTrajectoryContractV2,
     BoundaryDiagnosticV2, MotionSegment, SlotSpec, DetectedLuggage,
 )
-from luggage_msgs.srv import SelectPlacePath, ValidatePoseV2
-from luggage_msgs.action import PlanMotion
+from luggage_msgs.srv import SelectPlacePathV2, ValidatePoseV2
+from luggage_msgs.action import PlanMotionV2
 from luggage_description.frame_contracts import ContractError, require_horizontal
 from luggage_description.frame_diagnostics import BoundaryContext, BoundaryContractError
 from luggage_description.frame_transforms import (
@@ -436,10 +436,12 @@ class FrameMigrationMessages(unittest.TestCase):
                         self.assert_quaternion(decoded['quaternion_xyzw'], [0., 0., math.sin(math.pi/4), math.cos(math.pi/4)])
                 result.update(defect_detected=True, mutant=bad)
 
-    def test_v1_v2_bindings_epoch_and_independence(self):
-        with case('binding/v1-v2', {}) as result:
-            types = (MotionSegment, SlotSpec, DetectedLuggage, SelectPlacePath.Request,
-                     SelectPlacePath.Response, PlanMotion.Goal, ValidatePoseV2.Request,
+    def test_current_bindings_epoch_and_independence(self):
+        with case('binding/current-interfaces', {}) as result:
+            # Unversioned shared messages remain in use; the retired v1
+            # planning services must not be required to run this suite.
+            types = (MotionSegment, SlotSpec, DetectedLuggage, SelectPlacePathV2.Request,
+                     SelectPlacePathV2.Response, PlanMotionV2.Goal, ValidatePoseV2.Request,
                      ValidatePoseV2.Response, BoundaryDiagnosticV2)
             for cls in types:
                 self.assertEqual(wire(cls()), cls())

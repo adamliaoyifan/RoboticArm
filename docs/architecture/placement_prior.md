@@ -162,10 +162,18 @@ confirmation, grid origin/resolution/dimensions and explicit container frame.
 Require measured confirmed provenance and no pending changes. Reject mismatches.
 
 Append unknown and occupied active voxel runs using the explicit
-container-to-world transform. Merge only consecutive blocked vertical cells;
-never bridge an observed-free interval. Inactive hull cells do not establish
-observed free space; the static container geometry remains present. Bounds:
-at most 1,000,000 volume cells and 20,000 private obstacle runs, otherwise refuse.
+container-to-world transform. Consecutive blocked vertical cells form runs;
+adjacent XY runs with identical integer Z endpoints may form exact rectangular
+prisms. The emitted box union must equal the original blocked-cell union:
+never fill a free/inactive hole or bridge a vertical free interval. Apply the
+existing horizontal/vertical inflation once after partitioning (dilation
+distributes over unions); do not decimate, fit a larger hull or reduce margins.
+Inactive hull cells do not establish observed free space; static geometry stays.
+Bounds remain the shared `MAX_VOLUME_CELLS` and20,000 pre-merge vertical runs.
+`placement-prior-occ-voxel-<index>` names an emitted prism in this snapshot,
+not one column or a stable cell identity. Diagnose its map region from the
+bound map origin/resolution, transform and serialized box, not an old index.
+Preparation and execution use this same producer; no collision verdict is cached.
 The 2D surface remains the support/candidate interface; its full-column unknown
 classification must not erase measured 3D free intervals. The conservative
 column adapter remains for offline legacy callers; the online prior requires
@@ -175,6 +183,40 @@ obstacles; only replace the prior's own reserved column IDs. Never publish the
 composed scene. Missing/full-scene identity or invalid occupied heights reject
 adoption rather than falling back to an empty world. Final route checking still
 uses the actual current scene and authoritative attachment.
+
+Native local-check diagnostics retain initialization, pickup/placement search,
+inclusive IK and collision durations. IK callbacks include collision work, so
+those timers overlap; do not add them as exclusive costs. Response DEADLINE
+means incomplete search, not unreachable geometry. Counts and phase work must
+be inspected before attributing a timeout to scene construction. The outer
+service interval additionally includes native scene-object initialization before
+the checker's clock; record any difference explicitly. Existing query and whole
+preparation budgets remain unchanged.
+
+Native private joint connections validate the exact bounded start/goal, then
+try one dense straight joint segment before OMPL. Every proposed row checks the
+same full-arm/payload scene, path constraints and joint bounds at the configured
+step (at most .01rad); preserve raw winding and exact endpoints. An interior
+collision/constraint miss discards only that direct proposal and allows OMPL
+with the original request's remaining steady-clock allowance and state cap.
+A failed endpoint remains a refusal. Deadline/cap exhaustion is incomplete,
+never unreachable; do not reset either counter for fallback or return a late
+path. There is no second RPC or extra search budget. Full operation certification
+and ordered aperture witnesses remain mandatory.
+
+The fallback retains standard OMPL pipeline checks, optional simplification and
+interpolation. A failed direct proposal consumes part of the existing request
+budget and state cap; do not reset them for general search. Returning an
+unsimplified detour can greatly increase controller travel and stop-at-vertex
+time, so record geometric path length/count and final timed legs before claiming
+whole-cycle speed. Diagnostics keep setup, endpoint, direct, pipeline and
+output-check intervals, direct result/state count and whether OMPL ran.
+Pipeline-reported planning time is a subset of pipeline wall time, not another
+additive cost; library work can overrun its own planning allowance. Expired
+paths remain inadmissible. Inspect the actual request allowance and configured
+profile, not the port's default edge limit. Approximate box positions cannot key
+a connection cache: model, full scene, exact winding/endpoints and constraints
+all affect a geometric result. No new connection-result cache is introduced.
 
 ## Grasp and tool boundary
 

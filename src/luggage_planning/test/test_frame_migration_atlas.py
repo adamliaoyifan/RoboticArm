@@ -1034,21 +1034,22 @@ class TestRebuiltArtifacts(unittest.TestCase):
     work-in-progress marker, not a regression.
     """
 
-    DATA = os.path.join(PKG_DIR, "data", "reachability_atlas")
-    PROFILES = (
-        "s20_container_collision_aware",
-        "s20_container_collision_aware_payload_0.55x0.40x0.25",
-        "s20_container_collision_aware_payload_0.70x0.45x0.28",
-        "s20_container_collision_aware_payload_0.80x0.50x0.32",
-    )
+    CONFIGS = ("atlas_runtime_deploy_update.yaml", "atlas_runtime_gazebo_operation.yaml")
 
     def test_all_profiles_directed_v2_with_coverage(self):
         from luggage_planning.atlas.frame_contracts import DIRECTED_YAW_BINS
-        for profile in self.PROFILES:
-            npz = os.path.join(self.DATA, profile + ".npz")
-            meta_path = os.path.join(self.DATA, profile + ".yaml")
+        # Certify the artifacts selected by current supported runtime entries.
+        # Retired payload-specific atlas files must not be resurrected by a test.
+        for config_name in self.CONFIGS:
+            with open(os.path.join(PKG_DIR, "config", config_name)) as stream:
+                config = yaml.safe_load(stream)
+            profile = config_name
+            directory = os.path.join(PKG_DIR, "data", config["atlas_dir"])
+            npz = os.path.join(directory, "s20_container_collision_aware.npz")
+            meta_path = os.path.join(directory, "s20_container_collision_aware.yaml")
             with case("artifact/%s" % profile, dict(profile=profile)):
-                meta = yaml.safe_load(open(meta_path))
+                with open(meta_path) as stream:
+                    meta = yaml.safe_load(stream)
                 contract = meta.get("contract")
                 self.assertIsInstance(contract, dict, profile)
                 self.assertEqual(contract["yaw_period_rad"], TWO_PI)

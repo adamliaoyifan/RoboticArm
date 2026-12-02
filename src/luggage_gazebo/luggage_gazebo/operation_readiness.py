@@ -3,25 +3,37 @@ import time
 
 
 def wait_static_scene(read, required_ids, *, deadline, clock=time.monotonic, pause=time.sleep,
-                      admit=None):
+                      admit=None, required_acm_pairs=()):
     """A responsive scene service can still precede static world insertion."""
     required=set(required_ids)
     if not required:raise ValueError('EXPECTED_STATIC_OBJECTS_REQUIRED')
     while clock()<deadline:
-        response=read()
+        try:
+            response=read()
+        except TimeoutError:
+            response=None
+        if response is None:
+            pause(min(.2,max(0.,deadline-clock())))
+            continue
         scene=response.scene
         populated={obj.id for obj in scene.world.collision_objects
                    if obj.primitives or any(mesh.triangles for mesh in obj.meshes)}
-        if not scene.is_diff and required.issubset(populated):
+        if not scene.is_diff and required.issubset(populated) and clock()<deadline:
             try:
                 if admit is not None:
                     admit(scene)
+                if required_acm_pairs:
+                    from luggage_planning.motion.planning_scene_client import acm_pair_allowed
+                    if not all(acm_pair_allowed(scene.allowed_collision_matrix,a,b)
+                               for a,b in required_acm_pairs):
+                        raise ValueError('STATIC_STRUCTURE_ACM_NOT_READY')
             except ValueError:
                 # Sync may be between remove/add messages. Wait for a complete
                 # correct snapshot, bounded by the same readiness deadline.
                 pass
             else:
-                return response
+                if clock()<deadline:
+                    return response
         pause(min(.2,max(0.,deadline-clock())))
     raise TimeoutError('STATIC_WORLD_GEOMETRY_NOT_READY')
 

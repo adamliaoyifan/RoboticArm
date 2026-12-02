@@ -16,11 +16,13 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     parameters = [LaunchConfiguration('model_parameters'),{
+        'search_mode':LaunchConfiguration('search_mode'),
         'max_preparation_budget_s':ParameterValue(LaunchConfiguration('max_preparation_budget_s'),value_type=float),
         'preparation_refresh_attempts':ParameterValue(LaunchConfiguration('preparation_refresh_attempts'),value_type=int),
     }]
     return LaunchDescription([
         DeclareLaunchArgument('model_parameters',description='Pinned native/root ROS parameter file'),
+        DeclareLaunchArgument('search_mode',default_value='legacy',choices=['legacy','shared','joint','batched']),
         DeclareLaunchArgument('start_native_backends',default_value='true'),
         DeclareLaunchArgument('max_preparation_budget_s',default_value='300.0',
             description='Diagnostic preparation watchdog; production latency target awaits full-model baseline'),

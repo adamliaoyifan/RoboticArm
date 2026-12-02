@@ -23,7 +23,6 @@ from luggage_planning.joint_operation.contacts import contact_evidence, contact_
 from luggage_planning.joint_operation.endpoints import build_local_query
 from luggage_planning.joint_operation.scenes import validate_phase_payloads
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
-from luggage_planning.routing.producer import anchor_plan
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M
 from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
 from test_directed_suction_service import request_and_context
@@ -119,11 +118,12 @@ def test_measured_quality_to_complete_candidate_and_endpoint_cdr(capture,yaw,til
     assert candidate.world_from_release_tool.quaternion_xyzw == pytest.approx(expected_release_tool.quaternion_xyzw,abs=1e-12)
     assert candidate.predicted_attachment.measured_dimensions_wdh == domain.box_wdh
     assert candidate.predicted_attachment.t_tool_box_translation == pytest.approx(G.inverse().translation)
-    # Existing region-ladder geometry, without candidate -> RouteProducer dependency.
-    ladder = anchor_plan(candidate.world_from_release_tool.translation,source.world_from_container.quaternion_xyzw,
-                         domain.box_wdh[2])
-    assert candidate.place_entry.translation == ladder.slot_approach
-    assert candidate.place_retreat.translation == ladder.exit
+    # Explicit container-up clearance contract, independent of a retired planner.
+    from luggage_planning.place.waypoint_generator import DEFAULT_PLACE_CLEARANCE_Z, EXIT_EXTRA_LIFT_M
+    clearance = DEFAULT_PLACE_CLEARANCE_Z
+    expected_entry = np.asarray(candidate.world_from_release_tool.translation)+up*clearance
+    assert candidate.place_entry.translation == pytest.approx(expected_entry)
+    assert candidate.place_retreat.translation == pytest.approx(expected_entry+up*EXIT_EXTRA_LIFT_M)
     endpoint = build_local_query(candidate,service=CheckGraspLocalPaths,request_id='prepare',budget_s=1.)
     endpoint = deserialize_message(serialize_message(endpoint),CheckGraspLocalPaths.Request)
     capture('endpoint_request.cdr',serialize_message(endpoint))

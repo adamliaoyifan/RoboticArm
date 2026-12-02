@@ -78,16 +78,24 @@ the earlier slowdown was resource contention rather than lost weights.
 A launch that never reaches a ready stack has not tested the product. Treat
 startup as its own deterministic subsystem with its own loop.
 
-- Use `scripts/sim_startup_rehearsal.sh` to repeat launch, staged readiness and
- teardown without scoring anything. It writes no campaign verdict, so it is
- not bound by a one-scored-run budget.
+- For the production installed route use `scripts/production/rehearsal.py`
+ through `scripts/production/run.sh`; see `scripts/production/SIMULATION.md` for its
+ wall-clock budget, preserved failures and refusal conditions. The legacy
+ `scripts/sim_startup_rehearsal.sh` uses `install/` and is only for that legacy
+ environment. Neither rehearsal grants scored product retries.
 - Observe every stage with one persistent probe under one clock, measuring each
  stage's deadline from the moment its predecessor completed. Two probes on two
  clocks produce deadlines that expire against work the gate does not own.
 - Do not poll readiness with `ros2 param get` / `ros2 node list` in a loop.
  Each call builds and destroys a node, costs seconds, and adds discovery churn
  to the window a startup race is already losing in.
-- The installed `gz_ros2_control` 0.7.20 fetches the model URDF with one
+- Current production builds explicitly install the vendored bounded URDF reader
+ (see `src/vendor/gz_ros2_control/PROVENANCE.md`): each read at most5s, discovery
+ and all reads together30s. A terminal `URDF_READ outcome=...` refusal returns
+ to engineering; do not relaunch it until green. Prove actual loaded libraries
+ and retain effective controller gain before scoring. This is distinct from
+ the historical stock-binary behavior below.
+- The stock/distro `gz_ros2_control` 0.7.20 fetches the model URDF with one
  parameter request and waits indefinitely for that future. One of twenty
  measured launches left the future incomplete; the transport/executor cause
  below that boundary was not isolated. The signature is

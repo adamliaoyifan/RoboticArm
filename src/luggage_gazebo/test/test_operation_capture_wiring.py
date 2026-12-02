@@ -26,8 +26,12 @@ def test_each_authorized_mode_records_selected_inputs_and_readiness_does_not(tmp
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     _, geometry, config = configuration(tmp_path)
-    (tmp_path/'launch.json').write_text(json.dumps(dict(map_owner=dict(
-        geometry_file=str(geometry),config_file=str(config)))))
+    scene = Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml'
+    (tmp_path/'launch.json').write_text(json.dumps(dict(
+        map_owner=dict(backend='observer', resolution_m=.1,
+                       geometry_file=str(geometry), config_file=str(config)),
+        resolved=dict(scene_tf_config=str(scene)),
+        scene_revision=hashlib.sha256(scene.read_bytes()).hexdigest())))
     subscriptions = []
     original = Node.create_subscription
     def subscribe(self,kind,topic,callback,*args,**kwargs):
@@ -56,9 +60,108 @@ def test_each_authorized_mode_records_selected_inputs_and_readiness_does_not(tmp
             raw = gzip.decompress((tmp_path/'selected'/row['file']).read_bytes())
             assert hashlib.sha256(raw).hexdigest() == row['sha256']
             assert deserialize_message(raw, Image) == image
+            missing = node.pickup_capture.write(tmp_path/'missing-color', 17*10**9,
+                required_topics=('/luggage/preprocessed/camera/color/image',))
+            assert not missing['selected_acquisition_complete']
+            node.pickup_capture_active = False
+            color = Image()
+            color.header.stamp.sec = 17
+            for topic, callback in subscriptions:
+                if topic == '/luggage/preprocessed/camera/color/image':
+                    callback(color)
+            late = json.loads((tmp_path/'missing-color/post_freeze.jsonl').read_text())
+            assert late['reason'] == 'EXACT_CALLBACK_AFTER_FREEZE'
+            assert not json.loads((tmp_path/'missing-color/manifest.json').read_text())['selected_acquisition_complete']
         else:
             assert not node.pickup_capture_active
             assert not (tmp_path/'selected').exists()
     finally:
+        if node is not None:node.destroy_node()
+        rclpy.shutdown()
+
+
+@pytest.mark.parametrize('early_operation',[False,True])
+def test_native_executor_progresses_during_busy_capture_writer(tmp_path,monkeypatch,early_operation):
+    """Actual driver callbacks and ROS arrays, no simulator or motion server."""
+    import threading
+    import time
+    from rclpy.executors import MultiThreadedExecutor
+    from rclpy.qos import qos_profile_sensor_data
+    from rosgraph_msgs.msg import Clock
+    from sensor_msgs.msg import JointState, CameraInfo
+    from tf2_msgs.msg import TFMessage
+    from geometry_msgs.msg import TransformStamped
+    from luggage_gazebo import observer_failure_capture as capture_module
+    from test_operation_sim_driver import driver_module
+    module=driver_module()
+    _, geometry, config=configuration(tmp_path)
+    scene=Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml'
+    (tmp_path/'launch.json').write_text(json.dumps(dict(
+        map_owner=dict(backend='observer',resolution_m=.1,geometry_file=str(geometry),config_file=str(config)),
+        resolved=dict(scene_tf_config=str(scene)),scene_revision=hashlib.sha256(scene.read_bytes()).hexdigest())))
+    args=SimpleNamespace(evidence=tmp_path/'driver',run_dir=tmp_path,view_poses=None,
+        start=False,three_box=False,failure_hold_s=2.,pickup_recovery_config=None)
+    entered=threading.Event();release=threading.Event();compress=capture_module.gzip.compress
+    def busy(*a,**kw):
+        entered.set()
+        assert release.wait(5.)
+        return compress(*a,**kw)
+    monkeypatch.setattr(capture_module.gzip,'compress',busy)
+    node=publisher=executor=spin=feed=None
+    rclpy.init(domain_id=179)
+    try:
+        node=module.OperationSimDriver(args)
+        publisher=Node('capture_window_test_source')
+        executor=MultiThreadedExecutor(num_threads=4)
+        executor.add_node(node);executor.add_node(publisher)
+        spin=threading.Thread(target=executor.spin,daemon=True);spin.start()
+        kinds={'/clock':Clock,'/camera/color/image_raw':Image,'/camera/depth/image_raw':Image,
+               '/camera/depth/camera_info':CameraInfo,'/joint_states':JointState,'/tf':TFMessage}
+        pubs={topic:publisher.create_publisher(kind,topic,qos_profile_sensor_data) for topic,kind in kinds.items()}
+        deadline=time.monotonic()+2.
+        while any(pub.get_subscription_count()==0 for pub in pubs.values()):
+            assert time.monotonic()<deadline
+            time.sleep(.01)
+        def publish(ns):
+            for topic,pub in pubs.items():
+                msg=kinds[topic]()
+                if topic=='/clock':stamp=msg.clock
+                elif topic=='/tf':
+                    transform=TransformStamped();transform.child_frame_id='measured_camera'
+                    msg.transforms=[transform];stamp=msg.transforms[0].header.stamp
+                else:stamp=msg.header.stamp
+                stamp.sec=ns//10**9;stamp.nanosec=ns%10**9
+                if isinstance(msg,Image):
+                    msg.height=1;msg.width=1;msg.step=2;msg.encoding='16UC1';msg.data=b'\x01\x00'
+                pub.publish(msg)
+        for _ in range(8):publish(0);time.sleep(.01)
+        deadline=time.monotonic()+1.
+        while not all(rows for rows in node.sensor_window_progress.stamps.values()):
+            assert time.monotonic()<deadline
+            publish(0);time.sleep(.01)
+        if early_operation:
+            node.trigger_operation_capture()
+            assert node._operation_capture is not None
+            assert node.failure_capture.folder.name=='observer_failure_terminal'
+        node.failure_capture.trigger()
+        assert entered.wait(1.)
+        def feed_samples():
+            for tenth in range(1,61):publish(tenth*100_000_000);time.sleep(.008)
+        feed=threading.Thread(target=feed_samples,daemon=True);feed.start()
+        result=node.hold_failure_capture()
+        assert result['complete']
+        assert result['end_ns']-result['start_ns']==5_000_000_000
+        assert result['elapsed_wall_s']<2.
+        assert node.clock_count>10
+        assert node.failure_capture.worker.is_alive()
+        assert not release.is_set()
+        assert node.failure_capture.dropped==0
+    finally:
+        release.set()
+        if feed is not None:feed.join(2.)
+        if node is not None:node.close_captures()
+        if executor is not None:executor.shutdown(timeout_sec=2.)
+        if spin is not None:spin.join(2.)
+        if publisher is not None:publisher.destroy_node()
         if node is not None:node.destroy_node()
         rclpy.shutdown()

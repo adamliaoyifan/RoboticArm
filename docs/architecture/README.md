@@ -13,6 +13,8 @@ contract. Historical dual-machine hardware notes live in
 [`docs/hardware/README.md`](../hardware/README.md) and
 [eef_sensor_frames.md](eef_sensor_frames.md).
 
+- [Regression closure and acceptance tools](validation.md): recurring repair
+  boundaries, official-command controls and evidence reuse limits.
 - [Perception module architecture](perception_architecture.md): algorithm
   classes versus ROS nodes, state ownership, output contracts.
 - [Sensor data pipeline](sensor_data_pipeline.md): per-frame data structures,
@@ -33,7 +35,7 @@ contract. Historical dual-machine hardware notes live in
 - [Placement prior](placement_prior.md): read-only snapshot ownership, grasp
   binding, native rigid-tool screening and adoption boundaries.
 - [Planning route ownership](../../src/luggage_planning/README.md): whole-operation,
-  segmented routing, candidate prior and atlas package boundaries and actual entries.
+  independent pickup/read-only planning, candidate prior and atlas package boundaries and actual entries.
 - [Real-scenario packing](real_scenario.md): no successive perfect priors;
   occupancy and box size from perception; defect catalog `RS-1` .. `RS-27`.
 - [Privilege boundary](privilege_boundary.md): chain modules read measured
@@ -60,6 +62,8 @@ injected into every agent session:
 The rule files carry only the hard "must / must not" lines. Rationale, tables,
 sizing numbers, and vendor protocol details stay here. When the two disagree,
 these documents win and the rule file is the bug.
+
+Spatial observation/prior ownership: [observation_priors.md](observation_priors.md).
 
 ## Changing these documents
 

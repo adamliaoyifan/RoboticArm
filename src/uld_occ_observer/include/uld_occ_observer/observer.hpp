@@ -3,10 +3,14 @@
 #include "uld_occ_observer/preprocessing.hpp"
 #include "uld_occ_observer/snapshot.hpp"
 #include "uld_occ_observer/profiling.hpp"
+#include "uld_occ_observer/structural_occupancy.hpp"
+#include "uld_occ_observer/verified_empty.hpp"
+#include "uld_occ_observer/cargo_geometry.hpp"
 #include <atomic>
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace uld_occ_observer {
@@ -28,11 +32,19 @@ struct Checkpoint {
   std::map<std::string, std::int64_t> sensor_stamps;
   std::map<std::pair<std::string, std::string>, std::string> fingerprints;
   std::deque<std::pair<std::string, std::string>> fingerprint_order;
+  // Authority is not restored automatically; retained records prevent renewal
+  // by replay and preserve provenance for independent requalification.
+  std::vector<VerifiedEmptyRegion> verification_history;
 };
 struct Diagnostics {
   SnapshotIdentity identity;
   std::size_t tree_nodes{}, known_cells{}, blocks{}, estimated_tree_bytes{};
   std::uint64_t received{}, integrated{}, rejected{}, duplicates{}, full_serializations{};
+};
+
+struct SnapshotRead {
+  std::shared_ptr<const Snapshot> snapshot;
+  std::int64_t query_time_ns{};
 };
 
 // Single mutation authority. Every update is fully prepared before touching the tree.
@@ -41,12 +53,16 @@ class ObservationStore {
  public:
   ObservationStore(GeometryDescriptor descriptor, double resolution, DepthZConfig depth,
                    std::string clock_domain, std::string config_digest,
-                   bool discretize_endpoints = false);
+                   bool discretize_endpoints = false,
+                   StructuralOccupancy structure = {});
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
-  std::shared_ptr<const Snapshot> snapshot() const;
+  std::shared_ptr<const Snapshot> snapshot(std::int64_t now_ns = 0);
+  // Sample a nonblocking, non-reentrant local clock after the writer lock.
+  SnapshotRead snapshot_at(const std::function<std::int64_t()>& read_clock);
+  std::optional<SnapshotRead> try_snapshot_at(const std::function<std::int64_t()>& read_clock);
   // Null when integrate holds the store mutex. Does not wait.
-  std::shared_ptr<const Snapshot> try_snapshot() const;
+  std::shared_ptr<const Snapshot> try_snapshot(std::int64_t now_ns = 0);
   // The snapshot the store itself still owns. Does not build one and does not
   // require the caller to keep a handle. Empty before the first publish.
   std::shared_ptr<const Snapshot> retained_snapshot() const;
@@ -61,18 +77,45 @@ class ObservationStore {
   SnapshotIdentity initialize_empty(std::uint64_t expected_epoch,
       const std::string& declaration_id, const std::string& declared_by,
       std::int64_t declaration_stamp_ns);
+  using VerificationHistorySink = std::function<void(const std::vector<VerifiedEmptyRegion>&)>;
+  void bind_verification_history(const std::vector<VerifiedEmptyRegion>& history,
+                                 VerificationHistorySink sink);
+  SnapshotIdentity apply_verified_empty(std::uint64_t expected_epoch,
+      const VerifiedEmptyRegion& record, std::int64_t now_ns);
+  SnapshotIdentity invalidate_verified_empty(std::uint64_t expected_epoch,
+      const std::string& reason, const Vec3* begin_container = nullptr,
+      const Vec3* end_container = nullptr);
+  SnapshotIdentity apply_cargo_geometry(std::uint64_t expected_epoch,
+      const CargoGeometry& geometry, const std::string& expected_previous_digest,
+      const std::string& event_id, std::uint64_t expected_map_revision = 0,
+      const CargoShrinkProof* proof = nullptr);
+  void expire_verified_empty(std::int64_t now_ns);
+  std::vector<VerifiedEmptyRegion> verification_history() const;
   std::shared_ptr<const UldDomain> domain() const { return domain_; }
   Checkpoint checkpoint() const;
   std::uint64_t restore(const Checkpoint& checkpoint, std::uint64_t expected_epoch);
  private:
+  std::shared_ptr<const Snapshot> snapshot_unlocked(std::int64_t now_ns);
   SnapshotIdentity identity_unlocked() const;
+  BlockRegistry composed_blocks_unlocked() const;
+  void expire_verified_unlocked(std::int64_t now_ns);
   const std::shared_ptr<const UldDomain> domain_;
   const OpticalDepthPreprocessor preprocessor_;
   const std::string clock_domain_, config_digest_;
   const bool discretize_endpoints_;
+  const StructuralOccupancy structure_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   BlockRegistry blocks_;
+  std::map<std::string, VerifiedEmptyRegion> verification_history_, active_verifications_;
+  std::map<std::string, std::vector<CellIndex>> verified_cells_;
+  std::set<CellIndex> invalidated_verification_cells_;
+  std::string verified_empty_sha256_;
+  std::map<std::string, CargoGeometry> cargo_geometry_;
+  std::map<std::string, std::string> cargo_events_;
+  // Receiver-owned transitions; old unchanged free never acquires a fresh stamp.
+  std::map<CellIndex, std::int64_t> cargo_free_since_;
+  VerificationHistorySink verification_history_sink_;
   mutable std::shared_ptr<const Snapshot> cached_snapshot_;
   std::uint64_t epoch_{1}, map_revision_{}, observed_revision_{};
   std::atomic<std::uint64_t> published_epoch_{1};

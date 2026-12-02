@@ -10,6 +10,26 @@ from luggage_msgs.srv import PrepareJointOperationV2
 from uld_occ_observer.srv import GetSnapshot,GetValidity,ReleaseSnapshot
 
 
+def measured_plan(digest='fixture-plan',request_id='fixture-request'):
+    """A completed execution fixture carries the measured receipt inputs."""
+    from luggage_msgs.msg import JointOperationPlanV2
+    plan=JointOperationPlanV2(plan_digest=digest,request_id=request_id)
+    plan.predicted_attachment.measured_dimensions_wdh=[.2,.15,.1]
+    return plan
+
+
+def capture_host(module, probe):
+    """Bind the capture boundary when the rest of the node is a test port."""
+    probe.resource_records=[]
+    if not hasattr(probe,'record'):
+        probe.record=lambda *args:probe.resource_records.append(args)
+    probe.close_captures=lambda:module.OperationSimDriver.close_captures(probe)
+    probe.require_capture_closure=lambda:module.OperationSimDriver.require_capture_closure(probe)
+    if not hasattr(probe,'trigger_operation_capture'):
+        probe.trigger_operation_capture=lambda:probe.failure_capture.trigger()
+    return probe
+
+
 def session_fixture(host):
     """Mock only the map port; exercise the real shared session in driver tests."""
     from contextlib import contextmanager
@@ -37,8 +57,63 @@ def test_ready_only_driver_never_accesses_map_initializer_or_motion():
     probe=SimpleNamespace(args=SimpleNamespace(start=False),
         readiness=lambda:events.append('ready'),stage=lambda name,fn:fn(),
         flush=lambda **kw:events.append(kw))
-    assert module.OperationSimDriver.run(probe)==0
+    assert module.OperationSimDriver.run(capture_host(module,probe))==0
     assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
+
+
+@pytest.mark.parametrize('active,model,artifact,expected',[
+    (True,'current','qualified','next-stage'),
+    (False,'current','qualified','ATLAS_REQUIRED_NOT_ACTIVE'),
+    (True,'old','qualified','ATLAS_ACTIVATION_IDENTITY_MISMATCH'),
+    (True,'current','unqualified','ATLAS_REQUIRED_NOT_ACTIVE'),
+])
+def test_required_readiness_reads_actual_prepare_activation_before_other_work(active,model,artifact,expected):
+    from rcl_interfaces.srv import GetParameters
+    from rcl_interfaces.msg import ParameterValue
+    module=driver_module();events=[]
+    status=dict(schema='luggage.operation_atlas_activation/1',mode='required',active=active,
+        runtime_model_sha256=model,artifact_sha256=artifact)
+    response=GetParameters.Response(values=[ParameterValue(type=4,string_value=json.dumps(status))])
+    def call(client,request,name,**kwargs):
+        events.append(name)
+        return response
+    class NextStage(Exception):pass
+    def wait(*args):raise NextStage()
+    probe=SimpleNamespace(launch=dict(model_sha256='current',operation_atlas=dict(mode='required',artifact_sha256='qualified')),
+        atlas_status_client=object(),call=call,wait=wait)
+    error=NextStage if expected=='next-stage' else ValueError
+    with pytest.raises(error,match=None if expected=='next-stage' else expected):
+        module.OperationSimDriver.readiness(probe)
+    assert events==['ready_atlas_activation']  # no Prepare, sensing or motion call
+
+
+def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,monkeypatch):
+    from test_operation_initialization import host
+    module=driver_module()
+    probe,validity,events=host()
+    probe.args.run_dir=str(tmp_path/'runtime')
+    probe.args.start=True;probe.args.views='authorized-one,authorized-two'
+    poses=tmp_path/'explicit-poses.yaml'
+    poses.write_text('poses: {}\n')
+    probe.launch['resolved']['robot_poses_config']=str(poses)
+    probe.extra_views={name:dict(valid=True,values=[0.]*6) for name in ('authorized-one','authorized-two')}
+    probe.readiness=lambda:None
+    probe.flush=lambda **kwargs:None
+    probe.launch['resolved']['observe_pose_name']='pickup'
+    def observe(name,**kwargs):
+        events.append(('view',name))
+        validity.state='VALID';validity.observed_revision+=1
+        validity.last_integrated_stamp_ns=123
+    probe.observe_pose=observe
+    class ReachedActualCycle(BaseException):
+        pass
+    def cycle(*args,**kwargs):
+        raise ReachedActualCycle()
+    monkeypatch.setattr(module,'run_observed_cycle',cycle)
+    with pytest.raises(ReachedActualCycle):module.OperationSimDriver.run(capture_host(module,probe))
+    assert [event for event in events if event[0]=='view']==[
+        ('view','authorized-one'),('view','authorized-two'),('view','pickup')]
+    assert [event[0] for event in events]==['view','view','view','capture']
 
 
 def driver_module():
@@ -112,8 +187,10 @@ def test_prepare_binds_repository_identity_and_releases_lease_on_refusal(monkeyp
 
 @pytest.mark.parametrize('replan',[False,True])
 @pytest.mark.parametrize('capture',[False,True])
-def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,replan,capture):
+@pytest.mark.parametrize('held_failure',[False,True])
+def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,monkeypatch,replan,capture,held_failure):
     module=driver_module()
+    monkeypatch.setattr(module.time,'sleep',lambda _:None)
     from luggage_msgs.msg import JointOperationPlanV2
     from test_joint_operation_observer import configuration
     config,geometry,config_file=configuration(tmp_path)
@@ -130,27 +207,36 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
         raise AssertionError(client)
     def action(*args):
         actions.append(args)
-        refused=replan and len(actions)==1
-        return SimpleNamespace(result=SimpleNamespace(success=not refused,outcome='STOPPED',
-            motion_terminal=True,may_have_payload=False,reason='BOUND_NATIVE_ADMISSION_REQUIRED',
+        refused=held_failure or (replan and len(actions)==1)
+        return SimpleNamespace(result=SimpleNamespace(success=not refused,outcome='CARRY_FAULT' if held_failure else 'STOPPED',
+            motion_terminal=True,may_have_payload=held_failure,reason='BOUND_NATIVE_ADMISSION_REQUIRED',
             final_map_source=SimpleNamespace(epoch=2,map_revision=len(actions))))
-    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,prepick_replans=int(replan),capture_operation=capture),
+    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,prepick_replans=int(replan),capture_operation=capture,failure_hold_s=0.),
         failure_capture=SimpleNamespace(dropped=0,trigger=lambda:capture_events.append('trigger'),close=lambda:capture_events.append('close')),
-        extra_views={},folder=tmp_path,completed_boxes=[],
+        extra_views={},folder=tmp_path,completed_boxes=[],stages=[],sensor_diagnostics={},joint=None,record=lambda *a:None,
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{
             'geometry_file':str(geometry),'config_file':str(config_file)}},
         validity='validity',initialize='initialize',spawn='spawn',execute='execute',call=call,
         readiness=lambda:None,observe_pose=lambda p,**kwargs:poses.append(p),
-        return_to_pick_observation=lambda plan:poses.append('retry_pick'),
-        stage=lambda name,f:f(),plan=lambda **kw:(JointOperationPlanV2(),DetectedLuggage(),SuctionTopDomainV2(instance_id='observed-instance')),
+        return_to_pick_observation=lambda plan,**kwargs:poses.append('next_ready' if kwargs else 'retry_pick'),
+        plan=lambda **kw:(measured_plan(),DetectedLuggage(),SuctionTopDomainV2(instance_id='observed-instance')),
         action=action,execute_prepared=lambda plan,detection,domain,name:action('execute',
             module.ExecuteJointOperationV2.Goal(plan=plan,detection=detection,top_domain=domain),name,610.),
         flush=lambda **kwargs:None,capture_failure_state=lambda:None,domain=None,images={})
+    probe.stage=lambda name,fn,**kw:module.OperationSimDriver.stage(probe,name,fn,**kw)
+    probe.hold_failure_capture=lambda:dict(complete=True)
     probe.map_session=session_fixture(probe)
-    assert module.OperationSimDriver.run(probe)==0
-    assert poses==(['pickup','retry_pick'] if replan else ['pickup'])
+    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if held_failure else 0)
+    retried=replan and not held_failure
+    assert poses==(['pickup','retry_pick'] if retried else ['pickup'])+([] if held_failure else ['next_ready'])
     assert [c for c,_ in calls]==['validity','initialize','spawn']
-    assert len(actions)==1+int(replan)
+    assert len(actions)==1+int(retried)
+    executed=[row for row in probe.stages if row['stage'].startswith('execute')]
+    assert [row['outcome'] for row in executed]==(['refused'] if held_failure else ['refused','pass'] if replan else ['pass'])
+    if held_failure or replan:
+        assert executed[0]['reason'].startswith('EXECUTE:')
+        assert executed[0]['elapsed_s']>=0
+    assert any(row['stage']=='failure_stationary_capture' for row in probe.stages) is held_failure
     assert all(a[1].top_domain.instance_id=='observed-instance' for a in actions)
 
 
@@ -230,7 +316,9 @@ def test_pickup_view_does_not_require_an_unrelated_uld_hit(tmp_path,monkeypatch,
 @pytest.mark.parametrize('reason,expected',[
     ('EXECUTE:CARRY_FAULT:CURRENT_SOURCE_REFUSED',['trigger',25.,'close']),
     ('EXECUTE:STOPPED:BOUND_NATIVE_ADMISSION_REQUIRED',['trigger',25.,'close']),
-    ('EXECUTE:STOPPED:CONTROLLER_TIMEOUT',['close'])])
+    ('EXECUTE:STOPPED:CONTROLLER_TIMEOUT',['trigger',25.,'close']),
+    ('INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP',['trigger',25.,'close']),
+    ('PREPARE:SEARCH_INCOMPLETE',['trigger',25.,'close'])])
 def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,reason,expected):
     module=driver_module();events=[]
     monkeypatch.setattr(module.time,'sleep',events.append)
@@ -239,9 +327,51 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
         stage=lambda name,fn:fn(),failure_capture=SimpleNamespace(
             trigger=lambda:events.append('trigger'),close=lambda:events.append('close')),
         sensor_diagnostics={},domain=None,images={},joint=None,flush=lambda **kwargs:None,
-        capture_failure_state=lambda:events.append('snapshot'))
-    assert module.OperationSimDriver.run(probe)==1
+        capture_failure_state=lambda:events.append('snapshot'),
+        hold_failure_capture=lambda:(events.append(25.) or dict(complete=True)))
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
     assert events==expected+['snapshot']
+
+
+def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_path,monkeypatch):
+    from test_operation_initialization import host
+    from luggage_gazebo.operation_initialization import InitializationContext
+    module=driver_module()
+    probe,_,events=host()
+    probe.args.start=True
+    probe.args.views=None
+    probe.args.failure_hold_s=25.
+    probe.extra_views={}
+    probe.launch['resolved']['observe_pose_name']='pickup'
+    poses=tmp_path/'startup.yaml'
+    poses.write_text('poses:\n  portal_observe_sim:\n    valid: true\n    values: [0, 0, 0, 0, 0, 0]\n')
+    probe.launch['resolved']['robot_poses_config']=str(poses)
+    probe.stages=[]
+    probe.sensor_diagnostics={}
+    probe.domain=probe.joint=None
+    probe.images={}
+    probe.readiness=lambda:None
+    probe.observe_pose=lambda name,**kw:events.append((name,kw))
+    probe.hold_failure_capture=lambda:(events.append(('hold',25.)) or dict(complete=True))
+    probe.failure_capture=SimpleNamespace(dropped=0,
+        trigger=lambda:events.append('trigger'),close=lambda:events.append('close'))
+    probe.capture_failure_state=lambda:[]
+    outputs=[]
+    probe.flush=lambda **kw:outputs.append(kw)
+    probe.stage=lambda name,fn,**kw:module.OperationSimDriver.stage(probe,name,fn,**kw)
+    monkeypatch.setattr(module.time,'sleep',lambda seconds:events.append(('hold',seconds)))
+    def unexpected_cycle(*a,**kw):
+        pytest.fail('observation qualification must stop before prepare/execute')
+    monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
+    assert events==[('uld_aperture_aim',{'protect_unknown_interior':True,
+                                      'initialization':InitializationContext(1)}),
+                    ('pickup',{'require_uld_observation':False,'protect_unknown_interior':True}),
+                    'trigger',('hold',25.),'close']
+    assert outputs[-1]['reason']=='RuntimeError:INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP'
+    assert outputs[-1]['outcome']=='INCOMPLETE'
+    assert [row['stage'] for row in probe.stages][-2:]==[
+        'qualify_initial_observation','failure_stationary_capture']
 
 
 def test_late_evidence_flush_preserves_terminal_outcome(tmp_path):
@@ -267,27 +397,29 @@ def test_operation_source_capture_starts_with_first_action_feedback():
         failure_capture=SimpleNamespace(trigger=lambda:events.append('operation_capture')),
         record=lambda *a:None,future=lambda value,*a:value)
     client=SimpleNamespace(wait_for_server=lambda **k:True,send_goal_async=send)
-    assert module.OperationSimDriver.action(probe,client,object(),'execute',10.)=='terminal'
+    assert module.OperationSimDriver.action(capture_host(module,probe),client,object(),'execute',10.)=='terminal'
     assert events==['operation_capture']
 
 
 @pytest.mark.parametrize('budget,admitted',[(200.,False),(273.,False),(300.,True),(600.,True)])
-def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted):
+def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted,monkeypatch):
     from luggage_msgs.msg import JointOperationPlanV2,JointOperationLegV2
     from trajectory_msgs.msg import JointTrajectoryPoint
     from builtin_interfaces.msg import Duration
     module=driver_module();plan=JointOperationPlanV2();events=[]
+    monkeypatch.setattr('luggage_gazebo.operation_skip.time.monotonic',lambda:1.)
     for seconds in (10,3,3,253,2,2):
         leg=JointOperationLegV2();leg.trajectory.trajectory.points=[
             JointTrajectoryPoint(time_from_start=Duration(sec=seconds))];plan.legs.append(leg)
     owner=SimpleNamespace(launch={'resolved':{'operation_execution_budget_s':budget}},
         record=lambda *args:events.append(('evidence',args)),execute='execute',
-        action=lambda client,goal,name,timeout:events.append(('motion',goal,timeout)))
+        action=lambda client,goal,name,timeout,**kw:events.append(('motion',goal,timeout,kw)))
     args=(owner,plan,DetectedLuggage(),SuctionTopDomainV2(),'execute')
     if admitted:
         module.OperationSimDriver.execute_prepared(*args)
         assert events[-1][0]=='motion' and events[-1][1].budget_s==budget
         assert events[-1][2]==budget+10.
+        assert events[-1][3]['deadline']==1.+budget
         evidence=json.loads(events[0][1][1]);assert evidence['trajectory_time_s']==273.
     else:
         with pytest.raises(ValueError,match='TRAJECTORY_TIME_EXCEEDS'):
@@ -299,20 +431,22 @@ def test_failure_scene_error_preserves_cause_and_still_captures_latest_o():
     module=driver_module();events=[]
     def scene(name):raise TimeoutError('scene_unavailable')
     def capture(**kwargs):
-        assert kwargs['expected_epoch']==4 and not kwargs['require_latest']
+        assert kwargs['expected_epoch']==4
         events.append('latest_o')
-    owner=SimpleNamespace(read_scene=scene,map_port=SimpleNamespace(capture=capture),
+        return {'purpose':'diagnostic_only'}
+    owner=SimpleNamespace(read_scene=scene,map_port=SimpleNamespace(capture_diagnostics=capture),
         launch={'scene_revision':'frozen'},validity='validity',
         call=lambda *args:SimpleNamespace(epoch=4),record=lambda *args:events.append(args))
     owner.map_session=session_fixture(owner)
     failures=module.OperationSimDriver.capture_failure_state(owner)
-    assert failures==['planning_scene'] and events[-1]=='latest_o'
+    assert failures==['planning_scene'] and events[-2]=='latest_o'
+    assert json.loads(events[-1][1])=={'purpose':'diagnostic_only'}
     assert 'scene_unavailable' in events[0][1].decode()
 
 
-@pytest.mark.parametrize('changed_epoch',[False,True])
+@pytest.mark.parametrize('changed_epoch,resource_stop',[(False,False),(True,False),(False,True)])
 @pytest.mark.parametrize('count',[3,4,64])
-def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch,count):
+def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,monkeypatch,changed_epoch,resource_stop,count):
     module=driver_module()
     from test_joint_operation_observer import configuration
     from luggage_msgs.msg import JointOperationPlanV2
@@ -328,9 +462,12 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         index=len(outputs);events.append(('cycle',task_mode))
         result=SimpleNamespace(final_map_source=SimpleNamespace(epoch=3 if changed_epoch and index else 2,map_revision=10+index))
         outputs.append(result)
-        return JointOperationPlanV2(plan_digest='plan'+str(index)),result
+        if resource_stop and index==0:
+            (tmp_path/'metrics').mkdir()
+            (tmp_path/'metrics/boundary_stop.json').write_text('{"reason":"CAPACITY_RESOURCE_LIMIT"}')
+        return measured_plan('plan'+str(index)),result
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
-    probe=SimpleNamespace(args=SimpleNamespace(start=True,views=None,three_box=count==3,
+    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,three_box=count==3,
         box_count=1 if count==3 else count,failure_hold_s=0.),
         failure_capture=None,extra_views={},folder=tmp_path,completed_boxes=[],stages=[],
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{'geometry_file':str(geometry),'config_file':str(config_file)}},
@@ -340,14 +477,22 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         flush=lambda **kw:events.append(('flush',kw)),capture_failure_state=lambda:[],
         sensor_diagnostics={},domain=None,images={},joint=None)
     probe.map_session=session_fixture(probe)
-    assert module.OperationSimDriver.run(probe)==(1 if changed_epoch else 0)
+    assert module.OperationSimDriver.run(capture_host(module,probe))==(1 if changed_epoch or resource_stop else 0)
     assert events.count('initialize')==1
-    if changed_epoch:
+    if resource_stop:
+        assert len(outputs)==len(probe.completed_boxes)==1
+        assert events.count('finalize')==events.count(('return',False))==1
+        assert probe.cycles[0]['status']=='complete'
+        assert events[-1][1]['stop_classification']=='resource_limit'
+        assert len(probe.resource_records)==1
+    elif changed_epoch:
         assert len(outputs)==2 and events[-1][1]['outcome']=='INCOMPLETE'
     else:
         assert [x for x in events if isinstance(x,tuple) and x[0]=='cycle']==[('cycle',None)]*count
         assert events.count('finalize')==count
-        assert events.count(('return',False))==count-1
+        assert events.count(('return',False))==count
+        assert len(probe.cycles)==count
+        assert all(row['status']=='complete' and row['placed'] for row in probe.cycles)
         assert events[-1][1]['outcome']==('THREE_BOX_PASS' if count==3 else 'BOX_LIMIT_REACHED')
         assert events[-1][1]['stop_classification']=='experiment_limit'
 
@@ -382,3 +527,49 @@ def test_task_intent_uses_one_observation_and_server_placement_ownership(monkeyp
     plan,actual,observed=module.OperationSimDriver.plan(probe,task_mode='stack')
     assert plan.request_id=='single_measured_submission' and actual is detection and observed is domain
     assert acquisitions==[1] and requests==['released']
+
+
+@pytest.mark.parametrize('motion_terminal,may_have_payload',[(False,False),(True,True)])
+def test_execute_stage_preserves_invalid_success_payload_for_cycle_owner(motion_terminal,may_have_payload):
+    from luggage_gazebo.operation_cycle import execute_result_failure
+    module=driver_module()
+    response=SimpleNamespace(result=SimpleNamespace(success=True,
+        motion_terminal=motion_terminal,may_have_payload=may_have_payload))
+    journal=[]
+    probe=SimpleNamespace(stages=[],flush=lambda:journal.append([dict(r) for r in probe.stages]))
+    assert module.OperationSimDriver.stage(probe,'box2_execute',lambda:response,
+        result_failure=execute_result_failure) is response
+    assert journal[-1][0]['outcome']=='refused'
+    assert journal[-1][0]['reason']=='COMPLETED_OPERATION_NOT_TERMINAL_AND_EMPTY'
+    assert journal[-1][0]['elapsed_s']>=0
+
+
+def test_stage_exception_still_propagates_and_flushes_refusal():
+    module=driver_module();journal=[]
+    probe=SimpleNamespace(stages=[],flush=lambda:journal.append([dict(r) for r in probe.stages]))
+    def fail():raise TimeoutError('ACTION_TIMEOUT')
+    with pytest.raises(TimeoutError,match='ACTION_TIMEOUT'):
+        module.OperationSimDriver.stage(probe,'execute',fail)
+    assert journal[-1][0]['outcome']=='refused'
+    assert journal[-1][0]['reason']=='TimeoutError:ACTION_TIMEOUT'
+
+
+def test_failed_collector_close_closes_other_owner_and_preserves_product_error():
+    module=driver_module();events=[];outputs=[]
+    def product_failure():raise RuntimeError('PREPARE:SEARCH_INCOMPLETE')
+    def failed_close():
+        events.append('terminal_close')
+        raise OSError('controlled terminal summary failure')
+    probe=SimpleNamespace(args=SimpleNamespace(failure_hold_s=25.),readiness=product_failure,
+        stage=lambda name,fn:fn(),failure_capture=SimpleNamespace(dropped=0,
+            trigger=lambda:events.append('trigger'),close=failed_close),
+        _operation_capture=SimpleNamespace(dropped=0,close=lambda:events.append('operation_close')),
+        sensor_diagnostics={},domain=None,images={},joint=None,
+        flush=lambda **kwargs:outputs.append(kwargs),capture_failure_state=lambda:[],
+        hold_failure_capture=lambda:dict(complete=True))
+    assert module.OperationSimDriver.run(capture_host(module,probe))==1
+    assert events==['trigger','terminal_close','operation_close']
+    assert outputs[-1]['reason']=='RuntimeError:PREPARE:SEARCH_INCOMPLETE'
+    assert not outputs[-1]['capture_complete']
+    assert any('observer_close_error:OSError:controlled terminal summary failure' in reason
+               for reason in outputs[-1]['latest_boundary_capture_errors'])

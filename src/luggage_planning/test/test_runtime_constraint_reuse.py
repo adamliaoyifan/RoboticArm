@@ -9,7 +9,7 @@ import pytest
 from moveit_msgs.msg import PlanningScene
 
 from luggage_mapping.constraint_reuse import compare_motion_constraints
-from luggage_mapping.snapshot import MapSnapshot, MapVolume, same_planning_content
+from luggage_mapping.snapshot import MapSnapshot, MapVolume, same_native_collision_content
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.surface import ConfirmedSurface, freeze
 from luggage_planning.joint_operation.runtime_ports import OperationRuntimePorts
@@ -68,7 +68,7 @@ def test_all_state_transitions_keep_unknown_blocked(producer, before, after, evi
     assert result.compatible == (before != 1 or after == 1)
     assert result.added_blocked == int(before == 1 and after != 1)
     assert result.removed_blocked == int(before != 1 and after == 1)
-    assert same_planning_content(old, new) == (before == after)
+    assert same_native_collision_content(old, new) == (before == after)
     if result.compatible:
         for padding_xy, padding_z in itertools.product((0., .02), (0., .01)):
             assert_padded_containment(old, new, padding_xy, padding_z)

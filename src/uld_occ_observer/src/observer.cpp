@@ -31,17 +31,25 @@ std::string sha256(const std::string& bytes) {
 }
 ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolution,
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
-    bool discretize_endpoints)
+    bool discretize_endpoints, StructuralOccupancy structure)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
+      structure_(std::move(structure)),
       grid_(resolution) {
   if (clock_domain_.empty() || config_digest_.empty()) throw Error("INVALID_CONFIG_IDENTITY");
+  if ((!structure_.cells.empty() || !structure_.model_sha256.empty()) &&
+      (structure_.model_sha256.size() != 64 || structure_.container_instance_id.empty()))
+    throw Error("INVALID_STRUCTURE_IDENTITY");
+  std::set<CellIndex> unique;
+  for (const auto& index : structure_.cells)
+    if (!domain_->active(index) || !unique.insert(index).second)
+      throw Error("INVALID_STRUCTURE_CELL");
 }
 SnapshotIdentity ObservationStore::identity_unlocked() const {
   return {epoch_, map_revision_, observed_revision_, last_integrated_stamp_ns_,
           domain_->descriptor().geometry_hash, config_digest_, clock_domain_,
-          initialization_id_, declared_by_, initialization_stamp_ns_};
+          initialization_id_, declared_by_, initialization_stamp_ns_, verified_empty_sha256_};
 }
 
 UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation, ProfileMode profile_mode) {
@@ -160,6 +168,11 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
           if (!change.existed || change.old_occupied != change.occupied)
             ++receipt.occupancy_changed_keys;
           if (!change.existed && initialization_id_.empty()) ++known_cells_;
+          if (!cargo_geometry_.empty()) {
+            if (change.occupied) cargo_free_since_.erase(change.index);
+            else if (!change.existed || change.old_occupied)
+              cargo_free_since_[change.index] = id.stamp_ns;
+          }
           batch->write(change.index, CellValue{change.new_log_odds, change.occupied});
         }
         batch->commit(blocks_);
@@ -190,20 +203,37 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
   return receipt;
 }
 
-std::shared_ptr<const Snapshot> ObservationStore::snapshot() const {
-  std::lock_guard<std::mutex> lock(mutex_);
-  if (!last_integrated_stamp_ns_ && initialization_id_.empty()) throw Error("NO_DATA");
-  if (cached_snapshot_) return cached_snapshot_;
-  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, blocks_);
-  cached_snapshot_ = result;
-  return result;
+std::shared_ptr<const Snapshot> ObservationStore::snapshot(std::int64_t now_ns) {
+  return snapshot_at([now_ns] { return now_ns; }).snapshot;
 }
-std::shared_ptr<const Snapshot> ObservationStore::try_snapshot() const {
+SnapshotRead ObservationStore::snapshot_at(const std::function<std::int64_t()>& read_clock) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto now_ns = read_clock();
+  return {snapshot_unlocked(now_ns), now_ns};
+}
+std::shared_ptr<const Snapshot> ObservationStore::try_snapshot(std::int64_t now_ns) {
+  auto result = try_snapshot_at([now_ns] { return now_ns; });
+  return result ? result->snapshot : nullptr;
+}
+std::optional<SnapshotRead> ObservationStore::try_snapshot_at(
+    const std::function<std::int64_t()>& read_clock) {
   std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-  if (!lock.owns_lock()) return nullptr;
+  if (!lock.owns_lock()) return std::nullopt;
+  const auto now_ns = read_clock();
+  return SnapshotRead{snapshot_unlocked(now_ns), now_ns};
+}
+std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t now_ns) {
+  if (!active_verifications_.empty() && now_ns <= 0) throw Error("VERIFICATION_QUERY_TIME_REQUIRED");
+  if (now_ns > 0) expire_verified_unlocked(now_ns);
   if (!last_integrated_stamp_ns_ && initialization_id_.empty()) throw Error("NO_DATA");
   if (cached_snapshot_) return cached_snapshot_;
-  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, blocks_);
+  std::vector<CargoGeometry> cargo;
+  std::vector<std::string> records;
+  for(const auto& entry:cargo_geometry_) {cargo.push_back(entry.second);records.push_back(entry.second.record_json);}
+  std::vector<std::uint32_t> cargo_sensor_free;
+  auto blocks = compose_cargo_geometry(*domain_, composed_blocks_unlocked(), cargo, &cargo_sensor_free);
+  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, std::move(blocks),
+      nullptr, std::move(records), std::move(cargo_sensor_free));
   cached_snapshot_ = result;
   return result;
 }
@@ -234,6 +264,7 @@ Diagnostics ObservationStore::diagnostics() const {
 std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (epoch_ != expected_epoch) throw Error("EPOCH_MISMATCH");
+  if (!cargo_geometry_.empty()) throw Error("CARGO_ACTIVE_RESET_REFUSED");
   // Occupancy accounting: the registry nodes are released here; the blocks
   // they referenced release themselves wherever their last owner drops.
   AllocationTotals::instance().subtract(
@@ -244,17 +275,24 @@ std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
   ++epoch_; map_revision_ = observed_revision_ = 0; last_integrated_stamp_ns_ = 0;
   published_epoch_.store(epoch_, std::memory_order_release);
   known_cells_ = 0; blocks_.clear(); cached_snapshot_.reset();
+  cargo_geometry_.clear(); cargo_events_.clear(); cargo_free_since_.clear();
   initialization_id_.clear(); declared_by_.clear(); initialization_stamp_ns_ = 0;
+  active_verifications_.clear(); verified_cells_.clear(); invalidated_verification_cells_.clear();
+  verified_empty_sha256_.clear();
   sensor_stamps_.clear(); fingerprints_.clear(); fingerprint_order_.clear();
   return epoch_;
 }
 Checkpoint ObservationStore::checkpoint() const {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_CHECKPOINT_UNSUPPORTED");
   ++full_serializations_;
-  return {identity_unlocked(), grid_.serialize(), sensor_stamps_, fingerprints_, fingerprint_order_};
+  Checkpoint result{identity_unlocked(), grid_.serialize(), sensor_stamps_, fingerprints_, fingerprint_order_};
+  for (const auto& entry : verification_history_) result.verification_history.push_back(entry.second);
+  return result;
 }
 std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint64_t expected_epoch) {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_RESTORE_ACTIVE_OBJECTS");
   if (expected_epoch != epoch_) throw Error("EPOCH_MISMATCH");
   const auto& id = checkpoint.identity;
   if (id.geometry_hash != domain_->descriptor().geometry_hash || id.config_digest != config_digest_ ||
@@ -270,6 +308,27 @@ std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint6
   for (const auto& sensor : checkpoint.sensor_stamps)
     if (sensor.first.empty() || sensor.second <= 0 || sensor.second > id.last_integrated_stamp_ns)
       throw Error("INVALID_CHECKPOINT_STAMP");
+  if (checkpoint.verification_history.size() > 1024) throw Error("VERIFICATION_RECORD_LIMIT");
+  auto history = verification_history_;
+  std::set<std::string> checkpoint_ids;
+  for (const auto& record : checkpoint.verification_history) {
+    // Historical records need not match the CURRENT deployment identity or be
+    // unexpired. They are audit/tombstones only, never restored authorization.
+    const auto a = record.begin_container, b = record.end_container;
+    if (!checkpoint_ids.insert(record.verification_id).second || record.verification_id.size() > 256 ||
+        record.source_sha256.size() != 64 || record.calibration_sha256.size() != 64 ||
+        record.acquired_stamp_ns <= 0 || record.expires_stamp_ns <= record.acquired_stamp_ns ||
+        record.clock_domain != "ros" || !finite(a) || !finite(b) ||
+        !std::isfinite(record.uncertainty_m) || record.uncertainty_m < 0 ||
+        a.x >= b.x || a.y >= b.y || a.z >= b.z)
+      throw Error("INVALID_CHECKPOINT_VERIFICATION");
+    const auto prior = history.find(record.verification_id);
+    if (record.verification_id.empty() || (prior != history.end() &&
+        verification_digest(prior->second) != verification_digest(record)))
+      throw Error("INVALID_CHECKPOINT_VERIFICATION");
+    history.emplace(record.verification_id, record);
+  }
+  if (history.size() > 1024) throw Error("VERIFICATION_RECORD_LIMIT");
   // Read, expand, and validate on a temporary grid. A bad leaf must not replace live state.
   auto candidate = OccupancyGrid::fromCheckpointBytes(checkpoint.tree_bytes, domain_->resolution());
   candidate.validateLeaves(*domain_);
@@ -282,8 +341,16 @@ std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint6
     if (id.initialization_id.empty()) ++known;
   });
   batch.commit(published);
+  if (verification_history_sink_ && !history.empty()) {
+    std::vector<VerifiedEmptyRegion> durable;
+    for (const auto& entry : history) durable.push_back(entry.second);
+    verification_history_sink_(durable);
+  }
   grid_ = std::move(candidate);
   blocks_ = std::move(published);
+  verification_history_ = std::move(history);
+  active_verifications_.clear(); verified_cells_.clear(); invalidated_verification_cells_.clear();
+  verified_empty_sha256_.clear();
   known_cells_ = known;
   ++epoch_; map_revision_ = id.map_revision; observed_revision_ = id.observed_revision;
   published_epoch_.store(epoch_, std::memory_order_release);

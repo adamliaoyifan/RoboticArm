@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
 """PF-A1 static privileged-input audit. No ROS.
 
-Scans Humble online geometry nodes for GetCurrentBox / spawned-geometry
-clients, and classifies remaining current_box / scene_tf / vacuum uses.
-Does not edit PF-R3/PF-R4 implementation files.
+Scans direct GetCurrentBox type imports/references in Humble geometry nodes.
+This is a source inventory, not a transitive data-flow or runtime isolation
+proof. Epoch-parser behavior is tested independently of helper names.
 """
 
 from __future__ import division
 
+import ast
 import os
-import re
-
-GETCURRENTBOX_RE = re.compile(r"\bGetCurrentBox\b")
-GETCURRENTBOX_CODE_RE = re.compile(
-    r"(import[^\n]*GetCurrentBox)|"
-    r"(create_client\s*\(\s*GetCurrentBox)|"
-    r"(ServiceProxy\s*\([^)]*GetCurrentBox)"
-)
-BOX_FROM_PAYLOAD_RE = re.compile(r"\bbox_from_current_box_payload\b")
-PARSE_EPOCH_RE = re.compile(r"\bparse_current_box_payload\b")
 
 # Online Humble nodes that estimate or consume pickup geometry.
 ONLINE_GEOMETRY_NODES = (
@@ -48,14 +39,6 @@ EVAL_PROVIDERS = (
     "src/luggage_perception/luggage_perception/eval/detection_accuracy.py",
 )
 
-ROS1_NOT_HUMBLE_ONLINE = (
-    "src/luggage_bringup/scripts/orchestrator_node.py",
-    "src/luggage_perception/scripts/ros1_reference/luggage_detector_node.py",
-    "src/luggage_planning/scripts/ros1_reference/scene_manager_node.py",
-    "src/luggage_packing/scripts/bin_packer_node.py",
-    "src/luggage_planning/scripts/vacuum_simulator_node.py",
-)
-
 CLASS_SENSOR = "sensor_observation"
 CLASS_CONFIG = "calibrated_deployment_config"
 CLASS_TASK = "backend_neutral_task_lifecycle"
@@ -70,46 +53,51 @@ def _read(root, rel):
         return handle.read()
 
 
-def _line_hits(text, pattern):
-    hits = []
-    for index, line in enumerate(text.splitlines(), 1):
-        if pattern.search(line):
-            hits.append(index)
-    return hits
-
-
 def _online_getcurrentbox_lines(text):
-    """Imports and service clients, not docstring mentions."""
-    hits = []
-    in_srv_import = False
-    for index, line in enumerate(text.splitlines(), 1):
-        stripped = line.strip()
-        if stripped.startswith("#"):
-            continue
-        if "luggage_msgs.srv" in line and "import" in line:
-            in_srv_import = "(" in line and ")" not in line
-            if "GetCurrentBox" in line:
-                hits.append(index)
-        elif in_srv_import:
-            if "GetCurrentBox" in line:
-                hits.append(index)
-            if ")" in stripped:
-                in_srv_import = False
-        elif GETCURRENTBOX_CODE_RE.search(line):
-            hits.append(index)
-    return hits
+    """Find actual interface imports/accesses, including import aliases.
+
+    GetCurrentBox is an active wire type; no implementation helper name is
+    required or forbidden. Comments, docstrings and unrelated identifiers do
+    not establish a dependency. Dynamic imports/data flow are outside scope.
+    """
+    tree = ast.parse(text)
+    imports = {}
+    hits = set()
+    target = "luggage_msgs.srv.GetCurrentBox"
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                qualified = node.module + "." + alias.name
+                imports[alias.asname or alias.name] = qualified
+                if qualified == target:
+                    hits.add(alias.lineno)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                imports[alias.asname or alias.name.split(".")[0]] = (
+                    alias.name if alias.asname else alias.name.split(".")[0])
+
+    def qualified_name(node):
+        if isinstance(node, ast.Name):
+            return imports.get(node.id, "")
+        if isinstance(node, ast.Attribute):
+            parent = qualified_name(node.value)
+            return parent + "." + node.attr if parent else ""
+        return ""
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)) and qualified_name(node) == target:
+            hits.add(node.lineno)
+    return sorted(hits)
 
 
 def audit_tree(root):
-    """Return inventory + pass/fail for the height/geometry online path."""
+    """Return direct-interface inventory and its limited source verdict."""
     findings = []
     blockers = []
 
     for rel in ONLINE_GEOMETRY_NODES:
         text = _read(root, rel)
         gc_lines = _online_getcurrentbox_lines(text)
-        box_geom = _line_hits(text, BOX_FROM_PAYLOAD_RE)
-        epoch = _line_hits(text, PARSE_EPOCH_RE)
         if gc_lines:
             blockers.append({
                 "id": "online_getcurrentbox",
@@ -117,24 +105,14 @@ def audit_tree(root):
                 "lines": gc_lines,
                 "detail": "GetCurrentBox import or client in online geometry node",
             })
-        if box_geom:
-            blockers.append({
-                "id": "online_spawned_box_geometry",
-                "file": rel,
-                "lines": box_geom,
-                "detail": "spawned pose/size parser in online geometry node",
-            })
         findings.append({
             "file": rel,
             "layer": "online_geometry",
             "getcurrentbox_lines": gc_lines,
-            "spawned_geometry_parser_lines": box_geom,
-            "epoch_parser_lines": epoch,
         })
 
     vacuum_text = _read(root, SIM_BACKEND_NODES[0])
-    vacuum_geom = _line_hits(vacuum_text, BOX_FROM_PAYLOAD_RE)
-    vacuum_gc = _line_hits(vacuum_text, GETCURRENTBOX_RE)
+    vacuum_gc = _online_getcurrentbox_lines(vacuum_text)
 
     eval_hits = []
     for rel in EVAL_PROVIDERS:
@@ -143,54 +121,31 @@ def audit_tree(root):
         text = _read(root, rel)
         eval_hits.append({
             "file": rel,
-            "getcurrentbox_lines": _line_hits(text, GETCURRENTBOX_RE),
+            "getcurrentbox_lines": _online_getcurrentbox_lines(text),
         })
 
-    ros1_hits = []
-    for rel in ROS1_NOT_HUMBLE_ONLINE:
-        if not os.path.isfile(os.path.join(root, rel)):
-            continue
-        text = _read(root, rel)
-        ros1_hits.append({
-            "file": rel,
-            "getcurrentbox_lines": _line_hits(text, GETCURRENTBOX_RE),
-        })
-
-    inventory = _inventory_table(vacuum_geom, vacuum_gc)
+    inventory = _inventory_table(vacuum_gc)
 
     height_pass = not blockers
     return {
+        "schema_version": 2,
+        "scope": "direct GetCurrentBox imports/references only; not runtime data-flow certification",
         "height_geometry_pass": height_pass,
         "blockers": blockers,
         "online_geometry_nodes": findings,
         "sim_backend": {
             "file": SIM_BACKEND_NODES[0],
-            "spawned_geometry_parser_lines": vacuum_geom,
             "getcurrentbox_lines": vacuum_gc,
             "class": CLASS_SIM_BACKEND,
             "hardware_provider": (
-                "none for pose/size/mass; hardware attach is future GPIO/"
-                "pressure (stub backend). Does not feed detector/waypoint/"
-                "placement geometry."),
+                "hardware DO0/DO1 + DI0; no simulated pose/size/mass provider"),
         },
         "eval_providers": eval_hits,
-        "ros1_not_humble_online": ros1_hits,
         "inventory": inventory,
-        "task_state_hardware_provider": {
-            "contract": (
-                "std_msgs/String JSON on /luggage/current_box with id and "
-                "generation only"),
-            "perception_use": "epoch reset; pose/size/mass ignored",
-            "hardware": (
-                "topic may be omitted (generation stays 0, tracker still "
-                "measures) or published by a task orchestrator without "
-                "spawned geometry"),
-            "credible": True,
-        },
     }
 
 
-def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
+def _inventory_table(vacuum_gc_lines):
     """Source-to-consumer table required by PF-A1."""
     return [
         {
@@ -226,7 +181,7 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
         {
             "input": "scene_tf pickup_source XY / container dims",
             "class": CLASS_CONFIG,
-            "sim_provider": "scene_tf.yaml.example",
+            "sim_provider": "scene_tf_deploy_update.yaml",
             "hardware_provider": "measured scene_tf.yaml via scene_hardware.launch",
             "consumers": "detector workspace XY, placement/scene_manager container",
             "feeds_online_geometry": False,
@@ -253,17 +208,17 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
             "privileged": False,
         },
         {
-            "input": "/luggage/current_box pose/size/mass",
+            "input": "GetCurrentBox physical pose/size/mass",
             "class": CLASS_PRIVILEGED,
-            "sim_provider": "pickup_box_spawner_node JSON",
+            "sim_provider": "pickup_box_spawner_node service, simulation physics only",
             "hardware_provider": "none (must not be required)",
             "consumers": (
                 "vacuum_controller VacuumGate/SimVacuumBackend only; "
-                "perception parsers ignore these fields"),
+                "MoveIt attachment uses measured geometry"),
             "feeds_online_geometry": False,
             "privileged": True,
             "severity": "hardware_attach_followup",
-            "lines": vacuum_geom_lines,
+            "getcurrentbox_lines": vacuum_gc_lines,
         },
         {
             "input": "GetCurrentBox / spawned model pose",
@@ -289,7 +244,7 @@ def _inventory_table(vacuum_geom_lines, vacuum_gc_lines):
             "input": "Gazebo /world/*/set_pose",
             "class": CLASS_SIM_BACKEND,
             "sim_provider": "ros_gz_interfaces SetEntityPose",
-            "hardware_provider": "none; stub/hardware vacuum backend",
+            "hardware_provider": "none; hardware uses IO confirmation",
             "consumers": "vacuum_controller SimVacuumBackend",
             "feeds_online_geometry": False,
             "privileged": True,

@@ -26,3 +26,21 @@ versions. O log-odds-only revisions can therefore preserve a planning verdict;
 known/unknown/occupied or support changes cannot. It never refreshes the retained
 observation timestamp. Complete-operation prepare and execution share this
 content comparison; changed content still requires full native recertification.
+
+## Source identity versus native collision content
+
+Two comparisons answer different questions. Use their explicit names at call
+sites; neither comparison updates evidence or authorizes execution.
+
+| Function | Inputs and comparison | Exclusions / caller obligations |
+|---|---|---|
+| `source.same_planning_source_identity` | Two `OperationMapSource` values; compare planning provenance, including `map_revision`, content digest, epoch/configuration and validity/initialization identity | Ignores `observed_revision` and `last_integrated_stamp_ns`; caller still checks freshness. Wrong input types return false. |
+| `snapshot.same_native_collision_content` | Two complete `MapSnapshot` values; compare native volume geometry/states/active coverage and surface bounds/grid/states/top heights | Ignores provenance, revisions and timestamps; caller separately admits backend, epoch, configuration, validity generation, acquisition progression and age. |
+
+For example, a log-odds-only update may advance `map_revision` without changing
+the native collision data. The source-identity comparison then returns false,
+while the native-content comparison may return true. The map port still applies
+source/freshness admission; changed native content requires full recertification.
+Independent planning request bindings use source identity; O/G planning-current
+checks and runtime collision-map reuse compare native content after their own
+source admission. There is no automatic fallback between these comparisons.

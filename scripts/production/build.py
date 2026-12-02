@@ -12,7 +12,8 @@ from module_layout import prune_relocated_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ('luggage_planning', 'luggage_packing', 'luggage_perception',
-           'uld_occ_observer', 'luggage_gazebo')
+           'uld_occ_observer', 'luggage_gazebo', 'elfin_trajectory_executor',
+           'gz_ros2_control')
 
 
 def source_hashes(package_paths):
@@ -29,10 +30,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence', type=Path, default=ROOT / (
         'docs/status/evidence/moveit_atlas_joint_plan/g1/ST-4-PRODUCTION-P0/run_01'))
+    parser.add_argument('--semantic-assets-source', type=Path,
+                        help='Explicit source luggage_perception package for inventoried read-only asset links')
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
-    selection = ['--base-paths', 'src', '--packages-up-to', *TARGETS]
+    # These packages sit behind intentional recursive-discovery
+    # boundaries. Select their exact directories without enabling unrelated
+    # vendor/site workspaces or sourcing a different ROS distribution.
+    selection = ['--base-paths', 'src', '--paths',
+                 'deployment_ws/src/elfin_trajectory_executor',
+                 'src/vendor/gz_ros2_control',
+                 'src/vendor/ignition_rendering_vendor',
+                 'src/vendor/ignition_sensors_vendor', '--packages-up-to', *TARGETS]
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)
@@ -40,7 +50,8 @@ def main():
                '--build-base', 'build-production', '--install-base', 'install-production',
                *selection, '--executor', 'sequential', '--event-handlers', 'console_direct+',
                '--cmake-force-configure', '--cmake-args', '-DBUILD_TESTING=OFF',
-               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release']
+               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release',
+               '-DGZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH=OFF']
     manifest = {
         'stage': 'production_build', 'revision': subprocess.check_output(
             ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
@@ -71,6 +82,23 @@ def main():
             manifest['removed_relocated_modules'] = prune_relocated_modules(ROOT, ROOT/'install-production')
         except Exception as error:
             manifest['module_cleanup_error'] = type(error).__name__+': '+str(error)
+            result = 1
+    if result == 0:
+        from check_install import check_python_syntax
+        manifest['installed_python_syntax'] = check_python_syntax(ROOT/'install-production')
+        if not manifest['installed_python_syntax']['passed']:
+            result = 1
+    if result == 0 and args.semantic_assets_source is not None:
+        from semantic_assets import deploy
+        try:
+            assets = deploy(ROOT/'install-production', args.semantic_assets_source)
+            (evidence/'semantic_assets.json').write_text(json.dumps(assets, indent=2)+'\n')
+            manifest['semantic_assets'] = dict(receipt=str(evidence/'semantic_assets.json'),
+                sha256=hashlib.sha256((evidence/'semantic_assets.json').read_bytes()).hexdigest(),
+                passed=assets['passed'])
+            if not assets['passed']: result = 1
+        except (OSError, ValueError) as error:
+            manifest['semantic_assets_error'] = str(error)
             result = 1
     manifest.update(exit_code=result, elapsed_s=time.monotonic()-started,
                     source_after=after, concurrent_changes=changes,

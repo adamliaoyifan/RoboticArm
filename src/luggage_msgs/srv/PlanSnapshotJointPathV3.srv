@@ -1,0 +1,47 @@
+# Experimental read-only connection session. V2 remains byte-compatible.
+# SOLVE creates/continues one explicit owner; CLOSE is terminal and idempotent.
+string operation
+string session_id
+uint64 generation
+# Shared-host CLOCK_MONOTONIC absolute session deadline; never extended on reuse.
+uint64 deadline_monotonic_ns
+# Must match the node's frozen backend/process RNG seed/direct policy.
+string backend
+uint32 random_seed
+bool direct_check
+bool reuse_graph
+uint64 max_session_bytes
+# global or aperture_mixture (50% global, 50% Gaussian around hint joints).
+# Hints are proposals, never validity evidence or mandatory crossing order.
+string sampling_mode
+float64 guide_stddev_rad
+float64[] guide_positions_flat
+# Same complete query inputs and checks as V2; no default scenes.
+string request_id
+string snapshot_id
+string model_sha256
+string scene_sha256
+uint8[] scene_cdr
+float64[6] start_joints
+float64[6] goal_joints
+moveit_msgs/Constraints path_constraints
+float64 budget_s
+---
+string session_id
+uint64 generation
+bool control_success
+string session_reason
+uint64 retained_bytes
+uint64 retained_paths
+bool resource_exhausted
+string request_id
+string snapshot_id
+string model_sha256
+string scene_sha256
+bool complete
+bool success
+string reason
+trajectory_msgs/JointTrajectory geometric_path
+uint32 checked_states
+string diagnostics_json
+float64 elapsed_s

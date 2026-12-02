@@ -23,6 +23,7 @@ class HorizontalContactSupport:
     """
 
     def __init__(self, surface):
+        self.surface = surface  # Pinned immutable snapshot; identity owns reuse.
         self.resolution = float(surface['resolution'])
         self.heights = np.asarray(surface['height'], dtype=float)
         self.unknown = np.asarray(surface['state']) == 'unknown'

@@ -10,19 +10,23 @@ from luggage_planning.joint_operation.map_source import OperationMapSource, Oper
 from luggage_planning.planning_contract.attachment import ATTACHMENT_MAX_AGE_NS
 
 
-def test_runtime_archive_budget_counts_lossless_stored_bytes_and_preserves_raw_hash(tmp_path):
+def test_runtime_archive_budget_counts_lossless_stored_bytes_and_preserves_raw_hash(tmp_path,monkeypatch):
     import gzip,hashlib,threading
     runtime=JointOperationRuntime.__new__(JointOperationRuntime)
     runtime._record_lock=threading.RLock();runtime.directory=tmp_path
     runtime.records=[];runtime.bytes=0;runtime.evidence_limit=1000
     runtime.machine=SimpleNamespace(state='fixture',may_have_payload=False)
     runtime.owner=SimpleNamespace(motion_lock=threading.Lock())
+    ticks=iter((100,200,300))
+    monkeypatch.setattr('luggage_planning.joint_operation.runtime.time.monotonic_ns',lambda:next(ticks))
     raw=b'repeated exact frozen scene'*1000
     runtime.record('native_request',raw)
     row=runtime.records[0];stored=(tmp_path/row['file']).read_bytes()
     assert gzip.decompress(stored)==raw
     assert row['sha256']==hashlib.sha256(raw).hexdigest()
     assert row['stored_sha256']==hashlib.sha256(stored).hexdigest()
+    assert row['monotonic_ns']==100 and row['written_monotonic_ns']==200
+    assert json.loads((tmp_path/'manifest.json').read_text())['records'][0]==row
     assert runtime.bytes==row['stored_bytes']==len(stored)<runtime.evidence_limit<len(raw)
     runtime.evidence_limit=runtime.bytes
     with pytest.raises(ValueError,match='EVIDENCE_CAP'):runtime.record('next',b'next')
@@ -199,3 +203,15 @@ def test_barrier_rechecks_only_valid_source_changes_with_bounded_attempts(case):
     assert len(calls)==({'converges':2,'exhausted':3}.get(case,1))
     assert result.receipt.accepted==(case=='converges')
     assert len(records)==len(calls) and all(row['index']==5 for row in records)
+
+
+def test_skip_receipts_survive_restart_without_clearing_retained_payload_ownership(tmp_path):
+    path=tmp_path/'skip-owner.json';journal=OperationJournal(str(path),capacity=2)
+    active=dict(stage='CARRY_FAULT',may_have_payload=True,plan_digest='failed-plan')
+    journal.write(active)
+    journal.remember_skip('skip-1','exact-input',dict(success=False,reason='RETURN_REFUSED'))
+    restored=OperationJournal(str(path),capacity=2)
+    assert restored.value['active']==active
+    assert restored.skip_receipt('skip-1')['result']['reason']=='RETURN_REFUSED'
+    with pytest.raises(ValueError,match='REBOUND'):
+        restored.remember_skip('skip-1','changed-input',dict(success=True))

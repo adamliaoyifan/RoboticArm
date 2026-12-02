@@ -2,6 +2,8 @@
 from dataclasses import asdict
 from collections import OrderedDict
 import json
+import hashlib
+import os
 from pathlib import Path
 from threading import RLock
 
@@ -10,7 +12,13 @@ import numpy as np
 
 class SuctionInputCapture:
     def __init__(self, root, *, max_identities=4, per_identity=4, max_case_bytes=8*1024*1024,
-                 buffer_frames=8):
+                 buffer_frames=8, event_limit=64):
+        limits=dict(max_identities=(max_identities,4096),per_identity=(per_identity,64),
+                    max_case_bytes=(max_case_bytes,64*1024*1024),buffer_frames=(buffer_frames,64),
+                    event_limit=(event_limit,65536))
+        if any(type(value) is not int or not 1<=value<=upper for value,upper in limits.values()):
+            raise ValueError('BOUNDED_POSITIVE_SUCTION_CAPTURE_LIMITS_REQUIRED')
+        self.event_limit=event_limit
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.max_identities = max_identities
@@ -21,6 +29,23 @@ class SuctionInputCapture:
         self._buffer_frames = buffer_frames
         self._lock = RLock()
         self._events = 0
+
+    @classmethod
+    def from_environment(cls, root, environment=None):
+        """Explicit owner-frozen diagnostic capacity, independent of sensing."""
+        environment=os.environ if environment is None else environment
+        source=environment.get('ELFIN_SUCTION_INPUT_CAPTURE_CONFIG','')
+        if not source:return cls(root)
+        path=Path(source);raw=path.read_bytes();record=json.loads(raw)
+        names={'max_identities','per_identity','max_case_bytes','buffer_frames','event_limit'}
+        if (record.get('schema')!='suction-input-capture-limits-v1'
+                or Path(record['root']).resolve()!=Path(root).resolve()
+                or set(record['limits'])!=names):
+            raise ValueError('SUCTION_CAPTURE_CONFIGURATION_BINDING')
+        owner=cls(root,**record['limits'])
+        receipt=dict(source=str(path.resolve()),sha256=hashlib.sha256(raw).hexdigest(),limits=record['limits'])
+        (owner.root/'configuration.json').write_text(json.dumps(receipt,sort_keys=True)+'\n')
+        return owner
 
     def capture(self, depth, intrinsics, optical_to_world, top, region, model, evaluation, *, stamp_ns):
         self.stage(depth, intrinsics, optical_to_world, top, region, model, evaluation,
@@ -80,7 +105,7 @@ class SuctionInputCapture:
                 self._stamps.setdefault(identity,set()).add(stamp)
                 result = dict(status='saved', case=case.name)
             result.update(identity=identity, stamp_ns=stamp)
-            if self._events < 64:
+            if self._events < self.event_limit:
                 with (self.root/'selection_events.jsonl').open('a') as stream:
                     stream.write(json.dumps(result)+'\n')
                 self._events += 1

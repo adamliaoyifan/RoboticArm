@@ -5,7 +5,7 @@ detection instances captured in the PF-R6 gen3 failed-case capture
 (319 right-edge static-structure negatives, 120 suitcase positives) plus
 one geometrically-derived edge-clipped true positive (no real captured
 instance exists; provenance recorded in the fixture). Camera geometry is
-the nadir pickup_observe pose documented in ``robot_poses.yaml.example``
+the nadir pickup_observe pose documented in ``robot_poses.sim_deploy_update.yaml``
 (camera at world (-1.0, 0.0, 1.9), optical +Z down, centred on the
 platform), which the yaw-free radial predicate decides exactly.
 """

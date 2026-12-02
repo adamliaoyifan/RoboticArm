@@ -8,11 +8,43 @@ import pytest
 
 
 def launch_module():
-    path=Path(__file__).resolve().parents[1]/'launch/hardware_pick.launch.py'
+    from ament_index_python.packages import get_package_share_directory
+    path=Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
     spec=importlib.util.spec_from_file_location('hardware_plan_only_launch',path)
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.mark.parametrize('enabled',[False,True])
+def test_executor_package_resolves_only_for_enabled_include(monkeypatch,enabled):
+    from launch.actions import IncludeLaunchDescription
+    from launch_ros.substitutions import FindPackageShare
+    from ament_index_python.packages import PackageNotFoundError
+    module=launch_module()
+    original=FindPackageShare.perform
+    looked_up=[]
+    def resolve(self,context):
+        # A missing optional executor must not affect construction or a disabled
+        # launch path. Keep all other installed-package resolution real.
+        package=''.join(part.perform(context) for part in self.package)
+        if package=='elfin_trajectory_executor':
+            looked_up.append(package)
+            raise PackageNotFoundError(package)
+        return original(self,context)
+    monkeypatch.setattr(FindPackageShare,'perform',resolve)
+    description=module.generate_launch_description()
+    context=LaunchContext()
+    context.launch_configurations['start_executor']='true' if enabled else 'false'
+    include=next(action for action in description.entities
+                 if isinstance(action,IncludeLaunchDescription)
+                 and 'elfin_trajectory_executor' in action.launch_description_source.location)
+    assert not looked_up
+    assert include.condition.evaluate(context) is enabled
+    if enabled:
+        with pytest.raises(PackageNotFoundError):
+            include.launch_description_source.get_launch_description(context)
+        assert looked_up==['elfin_trajectory_executor']
 
 
 @pytest.mark.parametrize('plan_only,executor_enabled,backend,execute', [
@@ -71,7 +103,7 @@ def test_explicit_manifest_is_passed_to_strict_profile_gate(monkeypatch):
 
 @pytest.mark.parametrize('grid_resolution', ['', '0.01', '0.05'])
 @pytest.mark.parametrize('enabled_by', ['start_placement','start_placement_prior'])
-def test_placement_launch_starts_required_providers_with_shared_identity(monkeypatch, enabled_by, grid_resolution):
+def test_retired_g_selection_rejects_before_identity_build(monkeypatch, enabled_by, grid_resolution):
     from luggage_planning.deploy import hardware_placement_launch
     from luggage_description.runtime_graph import STACK_PEERS, endpoint_registry, resolve_peers
     module=launch_module()
@@ -84,21 +116,11 @@ def test_placement_launch_starts_required_providers_with_shared_identity(monkeyp
     frame=dict(frame_runtime=True,frame_peers=','.join(peers),frame_identity_json='frozen')
     monkeypatch.setattr(module,'_frame_runtime_params',lambda ctx: frame)
     monkeypatch.setattr(hardware_placement_launch,'Node',lambda **kwargs: kwargs)
-    nodes=module._placement_service_nodes(context)
-    assert {node['name'] for node in nodes} == {
-        'cargo_volume_mapper','placement_planner','trajectory_selector'}
-    registry=endpoint_registry(peers)
-    assert registry['/trajectory_selector/select_place_path_v2']['provider']=='trajectory_selector'
-    for node in nodes:
-        params=node['parameters'][0]
-        assert params['frame_peers']==frame['frame_peers']
-        assert params['frame_identity_json']=='frozen'
-        assert params['use_sim_time'] is False
-    assert nodes[0]['parameters'][0]['require_confirmed_map'] is True
-    expected=float(grid_resolution) if grid_resolution else .01
-    assert nodes[0]['parameters'][0]['resolution']==expected
-    assert nodes[1]['parameters'][0]['floor_prior_resolution']==expected
-    assert nodes[2]['parameters'][0]['corridor_planner']=='graph'
+    with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
+        module._placement_service_nodes(context)
+    with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
+        module._pipeline_gate(context)
+
 
 
 @pytest.mark.parametrize('missing', ['frame_runtime','start_planning','start_scene','use_moveit'])
@@ -121,7 +143,8 @@ def test_certifier_receives_exact_planning_model(monkeypatch):
     monkeypatch.setattr(module,'_semantic_srdf',lambda: {'robot_description_semantic':'exact-srdf'})
     node=module._certification_nodes(context)[0]
     assert node['executable']=='validate_route_node'
-    assert node['parameters']==[{'robot_description':'exact-urdf'},
+    assert node['parameters'][:3]==[{'robot_description':'exact-urdf'},
         {'robot_description_semantic':'exact-srdf'},{'use_sim_time':False}]
+    assert node['parameters'][3]['robot_description_kinematics']['elfin_arm']['kinematics_solver']
     context.launch_configurations['start_planning']='false'
     assert module._certification_nodes(context)==[]

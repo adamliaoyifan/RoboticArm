@@ -2,8 +2,7 @@
 """Generate config/deploy_asset_manifest.yaml (ST09-PD).
 
 Measures every deploy asset on disk -- scene, seven-face geometry,
-expanded hardware URDF, SRDF, four atlas pairs, four directed route
-graphs -- and writes the versioned identity manifest next to the other
+expanded hardware URDF, SRDF, four atlas pairs -- and writes the versioned identity manifest next to the other
 luggage_description configs. Hashes are computed from the actual file
 bytes; nothing is copied from launch arguments. Re-running the script
 after regenerating assets refreshes the manifest; the strict profile
@@ -35,11 +34,10 @@ from luggage_description.deploy_manifest import (  # noqa: E402
 from luggage_planning.deploy.deploy_profile import default_resolver  # noqa: E402
 
 ATLAS_PROFILES = (
-    (None, "s20_container_collision_aware", "s20_deploy_empty"),
+    (None, "s20_container_collision_aware"),
 ) + tuple(
     (list(size),
-     "s20_container_collision_aware_payload_%.2fx%.2fx%.2f" % tuple(size),
-     "s20_deploy_payload_%.2fx%.2fx%.2f" % tuple(size))
+     "s20_container_collision_aware_payload_%.2fx%.2fx%.2f" % tuple(size))
     for size in DEPLOY_PAYLOAD_ENVELOPES
 )
 
@@ -71,22 +69,11 @@ def main():
     srdf = os.path.abspath(args.srdf)
     urdf = os.path.join(data_dir, "robot_description.xml")
 
-    import json
-    graph_summary_path = os.path.join(data_dir, "graphs", "summary.json")
-    graph_digests = {}
-    if os.path.isfile(graph_summary_path):
-        with open(graph_summary_path, "r", encoding="utf-8") as handle:
-            summary = json.load(handle)
-        for entry in summary.get("graphs", []):
-            graph_digests[entry["graph_id"]] = entry["digest"]
-
     entries = []
-    for payload, basename, graph_id in ATLAS_PROFILES:
+    for payload, basename in ATLAS_PROFILES:
         npz = os.path.join(data_dir, basename + ".npz")
         meta = os.path.join(data_dir, basename + ".yaml")
-        graph_path = os.path.join(data_dir, "graphs", graph_id + ".json")
-        for path, what in ((npz, "atlas npz"), (meta, "atlas meta"),
-                           (graph_path, "route graph")):
+        for path, what in ((npz, "atlas npz"), (meta, "atlas meta")):
             if not os.path.isfile(path):
                 raise SystemExit("missing %s: %s" % (what, path))
         entries.append({
@@ -96,19 +83,7 @@ def main():
             "npz_rel": "data/reachability_atlas_deploy/%s.npz" % basename,
             "meta_path": meta,
             "meta_rel": "data/reachability_atlas_deploy/%s.yaml" % basename,
-            "graph": {
-                "graph_id": graph_id,
-                "path": graph_path,
-                "rel": "data/reachability_atlas_deploy/graphs/%s.json"
-                       % graph_id,
-                "digest": graph_digests.get(graph_id, ""),
-            },
         })
-        if not graph_digests.get(graph_id):
-            raise SystemExit(
-                "graph %s digest missing from %s; run "
-                "build_deploy_route_graphs.py first" % (graph_id,
-                                                        graph_summary_path))
 
     provenance = {
         "generated_at": datetime.datetime.now().astimezone().isoformat(),

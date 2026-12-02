@@ -1,0 +1,2442 @@
+{
+  "repository": "https://github.com/gazebosim/gz-rendering",
+  "commit": "9ee7e969f885dc75267404a01f1911bc511c94f1",
+  "archive_sha256": "a035e3edd49510ae6c444bfdc3d38d8820fa938c2055ffde788eed0c26acb0d8",
+  "files": [
+    {
+      "path": ".gitignore",
+      "git_blob": "62b9898cca22c9bba76bbd7dc016ad640520744e",
+      "sha256": "891a3394a274ddb2e32f809ba90ac0faf0d323c7bc75d726201c4853d60724aa"
+    },
+    {
+      "path": "AUTHORS",
+      "git_blob": "65032b751384c726588287ec82012574489a2014",
+      "sha256": "730d5b7e387cd05ec857c62e9a0281108e6aa7d7eb1214b6088ee161c8cbd2d8"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "git_blob": "3059071b9edca81415db0b89fa499f5b2a8aebf9",
+      "sha256": "3837bc3532d695dff4a020eef9fd041605a1dfebee184b1186bc9b99a0ec71a9"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "git_blob": "147239ce5fc73c873d33f9be99652e5deca12396",
+      "sha256": "e518e7a40ecadae47f4cf19d7c449cf3c65a9646dca672c81a1e8b7d9d4dfcb5"
+    },
+    {
+      "path": "Changelog.md",
+      "git_blob": "22695b792c56ca75916298fdff52b1c59a1f55ae",
+      "sha256": "467392cd2d1e8fe5a076a305fe80f5836c57e314f3bf1a508471f7ee37b47b2d"
+    },
+    {
+      "path": "LICENSE",
+      "git_blob": "4909afd04fffa2413fb5ae911d24eb69ce3037d2",
+      "sha256": "e1925845017bf307c7d465af432e8bb20cbb6ce17b10cd323af59da717753075"
+    },
+    {
+      "path": "Migration.md",
+      "git_blob": "9855e61c984643e02602d92dd6641d4aeb98ff92",
+      "sha256": "82062a010cd21559b52fc6d617a7c6e24c19c7bed075506c38988050706cf311"
+    },
+    {
+      "path": "NEWS",
+      "git_blob": "604eba6656749db398670c0d6f191e8ad4cf920f",
+      "sha256": "aa5a63ae9753f39e2aa3becdcba76a1701dd75620ba881a8dec5b2087abdf5dc"
+    },
+    {
+      "path": "README.md",
+      "git_blob": "8d259e7dc909db820f26bc2997878e57c8ccb7a6",
+      "sha256": "3868438128b05cc399e2e15e8fa0f376e72c0c9546b8afee58b57af05966212c"
+    },
+    {
+      "path": "api.md.in",
+      "git_blob": "31af86575fa39a96c4df8b939f715923fdbee126",
+      "sha256": "2776c970e44484323847aa8c05a6a22d2023c1955496b9be7311890f13fa624c"
+    },
+    {
+      "path": "coverage.ignore.in",
+      "git_blob": "25ca1a4343ddbeeca7016422a591eea4848a39a2",
+      "sha256": "c323a5f542d0630a92a2875c2fce75a7684c5296a291387ef28127fb343c93f8"
+    },
+    {
+      "path": "cppcheck.suppress.in",
+      "git_blob": "f1e4878fb3f3ff129fbaad7942c5b834eb5c3a68",
+      "sha256": "43155f94d8611470be3c73096576dc6c3cadbb3798ee8a9f9a515031136a2167"
+    },
+    {
+      "path": "include/CMakeLists.txt",
+      "git_blob": "4b2bdd7bb181fff738285664fda6936b9ed9cdc4",
+      "sha256": "f1e29fb0df0315cb5eff9a4afca06a3ee3c48ca1821795314b34af11a481b0f8"
+    },
+    {
+      "path": "include/gz/CMakeLists.txt",
+      "git_blob": "56597eee87c3462c0a3c3a354ba5f6242132e18e",
+      "sha256": "19e8c74a91028fdfb6ce2e2a574fc12ff89021f26adff0852a0955a1d2d8dad6"
+    },
+    {
+      "path": "include/gz/rendering/ArrowVisual.hh",
+      "git_blob": "28ae20ee821a566c189db0aa954adfdc83d01a1a",
+      "sha256": "dda85db4ac30642877a2ee7055bdeab06f0555093d230debb4b45087d3e0d832"
+    },
+    {
+      "path": "include/gz/rendering/AxisVisual.hh",
+      "git_blob": "74926412d867bd4d5a7f50db232fe473f23bf200",
+      "sha256": "7c0bf1f7774abe7715a9994182d27a6efd82c5609b70a473f37cba0d18ddadcd"
+    },
+    {
+      "path": "include/gz/rendering/BoundingBox.hh",
+      "git_blob": "1337dc96e755b92c6624031df9a542df5e855ea3",
+      "sha256": "fc82e30b71120568f57fe80186652d8bc76880b0fb2c68e03299f073cb306c8d"
+    },
+    {
+      "path": "include/gz/rendering/BoundingBoxCamera.hh",
+      "git_blob": "e0f88808e2add0c0a381f824b3f64c115cd1d8b2",
+      "sha256": "7830712bfac3d19e095cf7d0ebfeec4acf32a9ca80658de12d33e5b9ada98a93"
+    },
+    {
+      "path": "include/gz/rendering/CMakeLists.txt",
+      "git_blob": "439642e6ba55699f4eb582d889d3fd715594de86",
+      "sha256": "fc82ba50c8f7ef7fa3912aaf9dc7190fe52345e4710aeaaf68053eefd48fdc71"
+    },
+    {
+      "path": "include/gz/rendering/COMVisual.hh",
+      "git_blob": "a0f811cbab4e864a207a831dab29d398d7df671a",
+      "sha256": "62ae150f96b18ee641de480ffae4a9e8683d1a5e8629ea4396530eec7228a964"
+    },
+    {
+      "path": "include/gz/rendering/Camera.hh",
+      "git_blob": "56c53fda51746dcfa8e9bb87c3bc380846554d3b",
+      "sha256": "9e0fc2aef8604e9fed6337783cebeddfd9a94329583dd7564ff248108e3a7e67"
+    },
+    {
+      "path": "include/gz/rendering/Capsule.hh",
+      "git_blob": "7423be1d7535139d0fa249cc9800f270d8b453b7",
+      "sha256": "a529898546d5fc89eaaaf2e50c99e0c9fe1a54c3c326904ed399e33b3c193fa0"
+    },
+    {
+      "path": "include/gz/rendering/CompositeVisual.hh",
+      "git_blob": "05c3073375bade4e38f2e4be246f9b41449458e7",
+      "sha256": "b055fc0ea262f442e4fd35d009d547268297f6853329a3016a004ff8fb7b873c"
+    },
+    {
+      "path": "include/gz/rendering/DepthCamera.hh",
+      "git_blob": "f86c935c62eeab7f743b94e4a816c75a6bfc5d11",
+      "sha256": "631945b6eca522cc1a497948fb6ba26e420c84073b13243b742d00a69402d02b"
+    },
+    {
+      "path": "include/gz/rendering/DistortionPass.hh",
+      "git_blob": "c4d02221dc071ca3e05d3d8788259c0be6bdd0e7",
+      "sha256": "d49dcf36f671fcea4892a699346bcaf03330e99e202e6bcc526e1f803a3819b6"
+    },
+    {
+      "path": "include/gz/rendering/GaussianNoisePass.hh",
+      "git_blob": "4abaf9b7aabe6503abeefc4a36acf87e2437f997",
+      "sha256": "d84d718416e3ce369a24fc35603df431e4dc8561a890dd4f5a066fdc2cc64456"
+    },
+    {
+      "path": "include/gz/rendering/Geometry.hh",
+      "git_blob": "a65b2a8aafd37bdc2d4803ed37c27f702e70466c",
+      "sha256": "ffcccf2e076b27c41c5cc67db862bca81146d9bd2f3a5ad09decafd2094a6212"
+    },
+    {
+      "path": "include/gz/rendering/GizmoVisual.hh",
+      "git_blob": "bc7bba0c60f36aa64a6351df7a994d9575142df6",
+      "sha256": "4b19e097895d4c81d55c9045c0a958b7281e1b737d6a72daede8d1486c13fd4c"
+    },
+    {
+      "path": "include/gz/rendering/GpuRays.hh",
+      "git_blob": "a1f92556a31de718254e9b8a80cda4cb8459931f",
+      "sha256": "d9dd4671911b48d9f0b03680a50437bc7f400b846b36a000a840045c09e795c8"
+    },
+    {
+      "path": "include/gz/rendering/GraphicsAPI.hh",
+      "git_blob": "b5708fd414740e60145827557c760daa6581e4d8",
+      "sha256": "14a7a1275fc6090733e1ac8d8fb4c9c21baec8d988f170d2dd76b8c4e43669a6"
+    },
+    {
+      "path": "include/gz/rendering/Grid.hh",
+      "git_blob": "70fa660192bfd5a7d4e193c507331a4a80298021",
+      "sha256": "21a420dec753c46f1390f7751f1a3b4439c78dcb5766a9a1282a8eb986a4aebd"
+    },
+    {
+      "path": "include/gz/rendering/Heightmap.hh",
+      "git_blob": "dbd818b680feef4884451fb8b65d1027b7e279d7",
+      "sha256": "241fad4cda778da7ed46fffa2e5d58f4b455dd29b0b3ab833634e31b9fb829ff"
+    },
+    {
+      "path": "include/gz/rendering/HeightmapDescriptor.hh",
+      "git_blob": "2717554c2fe3ff18dd0d8d792b54dab979e9fb29",
+      "sha256": "3de18230392ec6058a61882507293cb6fed9bc569980f9a626cf15d7ebae9f1d"
+    },
+    {
+      "path": "include/gz/rendering/Image.hh",
+      "git_blob": "249c34b0c119df73c6f49686034855ebd59e561e",
+      "sha256": "0571670a0f17ebb03ef90dd2ddd68aa322d86f1af4697565cdd913e6e2336a18"
+    },
+    {
+      "path": "include/gz/rendering/InertiaVisual.hh",
+      "git_blob": "2b233aef0f6b1b61f87a019de5fc46286fcab25b",
+      "sha256": "82f705e83d7ad5ab0ee8651b337a5f28432a11ba698b3fa40986317f0f155017"
+    },
+    {
+      "path": "include/gz/rendering/JointVisual.hh",
+      "git_blob": "d0cb896646fa305a63fb82d2aedf506ad1d41a75",
+      "sha256": "9c166a3bf82e467502032bbc56030599cd2348e5b2d7e2550ef40a40ef8f7103"
+    },
+    {
+      "path": "include/gz/rendering/LidarVisual.hh",
+      "git_blob": "1d2314f30e14484b87864591d58e3cbb019de268",
+      "sha256": "cac234d4ea1147dbdf12aebcc7f561c1911ed3c96cacd41ab49f77d9fdae9d79"
+    },
+    {
+      "path": "include/gz/rendering/Light.hh",
+      "git_blob": "bb7dff151e08b7a340af90a30231cd37f600667c",
+      "sha256": "4babaaea5434cc9c391bdefeb02ff081b4fe6f512347f9c0efa697c6c276f049"
+    },
+    {
+      "path": "include/gz/rendering/LightVisual.hh",
+      "git_blob": "cc8c6090f81d457d804e0b05d7ec4628ef9fa949",
+      "sha256": "cc62bac2a9f87d889dc63a3d2daeeca53f83d84a085aa8d5c56fd44c14072c85"
+    },
+    {
+      "path": "include/gz/rendering/Marker.hh",
+      "git_blob": "401b058924fb9c609837fa698a32bfd434f303a9",
+      "sha256": "0800dfdf3e0fcfd21c1b1d75c28d0f3feba024a0e2e230894d4612461db7e680"
+    },
+    {
+      "path": "include/gz/rendering/Material.hh",
+      "git_blob": "23931f456796df46a003d911c157f16cbecf14c5",
+      "sha256": "f074368d4d2828df4ca7a1e7588c71bcbd0d45abb14dc756cba566ae5794574e"
+    },
+    {
+      "path": "include/gz/rendering/Mesh.hh",
+      "git_blob": "9cb0ae2f3b20fe22a8c7de4b37b0f4595398a121",
+      "sha256": "d9f77296321f6b5141215b3ca29a6c5f638922965508a48de1f914b90b866409"
+    },
+    {
+      "path": "include/gz/rendering/MeshDescriptor.hh",
+      "git_blob": "5012165e8f95e0bd5b80873d936884ecfff68851",
+      "sha256": "5fc685552ca836ce4c8abe42fd8722fdeb0dfec57089bc58eca3095d69883064"
+    },
+    {
+      "path": "include/gz/rendering/MoveToHelper.hh",
+      "git_blob": "d6ca753ebdc2d1e933b7777718db4fb2b7619a35",
+      "sha256": "c574363ed1c278ed92a9d1c451c53b4a89723bdce7ca36b9340230832c28e58e"
+    },
+    {
+      "path": "include/gz/rendering/Node.hh",
+      "git_blob": "dee0f21bb22f6c448c34e726cda5db307791037d",
+      "sha256": "23d63aa9e504161f25b28b43e91375577f013740ebb67a350610de8bf9470f6c"
+    },
+    {
+      "path": "include/gz/rendering/Object.hh",
+      "git_blob": "1d33a29b524c672d6187cc79734ea5fc7aafed78",
+      "sha256": "c75e1a8185bb3b1d3b337459e71cdf5fc6426c0bb117c1dc6ebcf9c7fb030ba9"
+    },
+    {
+      "path": "include/gz/rendering/OrbitViewController.hh",
+      "git_blob": "5ca3702560ea29e4754410db4cd7c3c84fcd24e7",
+      "sha256": "c6e7df923c7898851f05844830ba63cd7c3215d08e3c24402cdbbfb3ea49d1d3"
+    },
+    {
+      "path": "include/gz/rendering/OrthoViewController.hh",
+      "git_blob": "59d7b05f9476b4ffbf3949e849e320adc58ad155",
+      "sha256": "5a32a33053274c2f90ee138c8b461c99325ed3d864eca2558aa7d9ded54a5644"
+    },
+    {
+      "path": "include/gz/rendering/ParticleEmitter.hh",
+      "git_blob": "3cd481b01fbeb9a8c06f967ccf2995983fed97cf",
+      "sha256": "927f3332f4ff3419d6eac49011988eef4d62a58a231b899fc5b399a92d87ac05"
+    },
+    {
+      "path": "include/gz/rendering/PixelFormat.hh",
+      "git_blob": "dfd20b371bfd9c744f81051a7877d054cbc6684c",
+      "sha256": "8dcc13b28e66baf01befe402b92414bf86c688f38740e9d4e75c62f31b10af35"
+    },
+    {
+      "path": "include/gz/rendering/RayQuery.hh",
+      "git_blob": "4beca9b6c394fd70486352ec666f19cbe6a07dcf",
+      "sha256": "e998e5d32310e2e34974d640bae46fd85b698c737b7120f19cef05b3cc4bd69e"
+    },
+    {
+      "path": "include/gz/rendering/RenderEngine.hh",
+      "git_blob": "54f24dd92dc8984da86a744ca99e35bd4d8040f8",
+      "sha256": "a718c656c8e8704d4306f4b3bfca3017f583adfcade9f27a13fd2bca65c9ef8a"
+    },
+    {
+      "path": "include/gz/rendering/RenderEngineManager.hh",
+      "git_blob": "d7391338b20b88d7b2432cbc694c216ea9c580b8",
+      "sha256": "307ea8d9f802a9e6c6c37edded71dadb57a396154e5094eb25e456ee9e2e507d"
+    },
+    {
+      "path": "include/gz/rendering/RenderEnginePlugin.hh",
+      "git_blob": "7afe29ed4c94a8ca07db0547e9b0c896a5d2903e",
+      "sha256": "25d6eb2dd5814c44b457453cf972df43ff131497935ac8b2063966739e957224"
+    },
+    {
+      "path": "include/gz/rendering/RenderPass.hh",
+      "git_blob": "e012285b0ea8245eef825934390b8e2b6793baf1",
+      "sha256": "f9506bf07b973035147d91be3813cc61c2032eede1ff82ec96f2b3d672f31c7c"
+    },
+    {
+      "path": "include/gz/rendering/RenderPassSystem.hh",
+      "git_blob": "271d76f2e9d2916e77cfe3d06651c7df0ae2c3fd",
+      "sha256": "beff113e1e8312cc2be93b0a3d908083889f56f8149398e5740806f69b909098"
+    },
+    {
+      "path": "include/gz/rendering/RenderTarget.hh",
+      "git_blob": "1a30a7786b8de9ae3b064d5b8b1e18e3cc167575",
+      "sha256": "d39608edc3e5e3ddee4526754e1ec2c1837d7844e19742fdd3730d22c76480f2"
+    },
+    {
+      "path": "include/gz/rendering/RenderTypes.hh",
+      "git_blob": "7d5fdae2ec9c9691953f3f17a12af7f58699b6e2",
+      "sha256": "26303f9bb8d2966c2a2053a56caa10f130cf5ab85ff7b2c9e51ced63b0f3a83b"
+    },
+    {
+      "path": "include/gz/rendering/RenderingIface.hh",
+      "git_blob": "13825ee777b6186213ec6b1fb1f9a5fb47e26883",
+      "sha256": "38014322c88b11d156fef00b3710e93950d8cf0f0d38765168c0e1f3742e8d21"
+    },
+    {
+      "path": "include/gz/rendering/Scene.hh",
+      "git_blob": "3215cdb2deef5704c87e64d2c2ddc2eddb2cb8c2",
+      "sha256": "9a8030697e60e3cf9393b428c8c0856ce3052356ca50cfd4ef13803d1c90f0fa"
+    },
+    {
+      "path": "include/gz/rendering/SegmentationCamera.hh",
+      "git_blob": "afc69079dc61466ebc7c8871348844421e755494",
+      "sha256": "1db89cfa31e5a49120da6618ed019c19b8c3315107116904dce8acb45c31a934"
+    },
+    {
+      "path": "include/gz/rendering/Sensor.hh",
+      "git_blob": "2a4b3681986a08aad8648bc771a21d2adcdc9a2d",
+      "sha256": "c0fb9bc3d730df526acfd6362dbb542e53096842a0ed4d8d32b44581b9620335"
+    },
+    {
+      "path": "include/gz/rendering/ShaderParam.hh",
+      "git_blob": "211f2bfa9daf9e1f0193ffa92fdd4d55ee435bad",
+      "sha256": "c1c205f3dadbcfdade0463960c65b1cb0953c11b9a9abf634b33115c92230d13"
+    },
+    {
+      "path": "include/gz/rendering/ShaderParams.hh",
+      "git_blob": "b575d081fa1f9d0c2e59e148085b33a3dce60dbd",
+      "sha256": "c9c6f1ee4e126dabe20047b05145a0ed0cd2a3acc6a5602ae7b5ec41994ceda8"
+    },
+    {
+      "path": "include/gz/rendering/ShaderType.hh",
+      "git_blob": "f4d87ccc44300454ab596321d68c1959dba7cc04",
+      "sha256": "785e95fe04ba523928f109bddd7d6e7ddf608e6f27712bf9b947baba8866f8cf"
+    },
+    {
+      "path": "include/gz/rendering/Storage.hh",
+      "git_blob": "8a94e1f3f77eee575a5ff46fb0d9db6a4ae70874",
+      "sha256": "a17747bd2a80a3a3f821a391ce43a51ab3004f1fac9fa7a50bb81aa23e59c3ca"
+    },
+    {
+      "path": "include/gz/rendering/Text.hh",
+      "git_blob": "96e8bc228fda47ee595c9db53c5437a8fcf4ad95",
+      "sha256": "918881a199ae9c63390e0770762a7e12b6054f2e71a2dcf547fad0c22dd7b910"
+    },
+    {
+      "path": "include/gz/rendering/ThermalCamera.hh",
+      "git_blob": "077c9a3a9a84b4df4cb4aafc323683f91c95c4c9",
+      "sha256": "830ce842067b3a081fc8cf54e0909a9133f2650c9d5ce7791694869663eab900"
+    },
+    {
+      "path": "include/gz/rendering/TransformController.hh",
+      "git_blob": "9e35d6cef3a3e12724c4a8e10b8b100b53e45d39",
+      "sha256": "c405a68872a05ff39ed8d7d77d480355251cac088846bc321c461845c7a3f9fd"
+    },
+    {
+      "path": "include/gz/rendering/TransformType.hh",
+      "git_blob": "158b4d07b6b237445e58573ee4cfb7a740fa6b43",
+      "sha256": "0f514aef92ff27d592417b90790afa8b18bd3f25986a50cd54c319d8b4ae535f"
+    },
+    {
+      "path": "include/gz/rendering/Utils.hh",
+      "git_blob": "82db726fe17efd9848e859d632eef78eff78f106",
+      "sha256": "6c49f4e21d01f775cb3bf7e4bc4ef03e9414c6f06b54be48976f235be80d755b"
+    },
+    {
+      "path": "include/gz/rendering/ViewController.hh",
+      "git_blob": "dbde046e08efb012a0ebef4418f104b28a7f3c3e",
+      "sha256": "6a84b86a7068ab3eae687843b63c1ae4ff3e9f04d249721f9a441d70637e3f40"
+    },
+    {
+      "path": "include/gz/rendering/Visual.hh",
+      "git_blob": "fe71f736698c733655281672ce50177573f1e43f",
+      "sha256": "2ff2787b31028d8f97c3b4695668c979c208cf0b198d4eb251b07bbb6dcde38f"
+    },
+    {
+      "path": "include/gz/rendering/WireBox.hh",
+      "git_blob": "f4c4ec4597e75cd99a63393735c3248b043deae2",
+      "sha256": "1eb7defd86bdc0012e724b7ffad8c0be0212c3f1a71768e646cb33ffd4966460"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseArrowVisual.hh",
+      "git_blob": "edba574092ccc08abe0b8a1633786da354f05996",
+      "sha256": "cf103e6963667f935ce4f965eb2d09df9a94c5eefc18a342802b8d97bc17a840"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseAxisVisual.hh",
+      "git_blob": "cc0943ab0642237a454ffbf30c9ae8879afb50ec",
+      "sha256": "885b0c46f73623b2e78048005047a42dfabb8c797aa6954cc28a9a3897f59c9a"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseBoundingBoxCamera.hh",
+      "git_blob": "3fcf6f69b2d3aec0cf3efcd83db8d214a8f96a49",
+      "sha256": "9ee6db74a8dee6b583ac63525f0726bc925f0f859a664605376f75afaa11e11a"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseCOMVisual.hh",
+      "git_blob": "29059091dcf6b784989ee90a91f34ebe75ed4a28",
+      "sha256": "dc72ff9a6d88317f7ce5f10d12ca6d3029a694ae248a4fa18015184cc431fd36"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseCamera.hh",
+      "git_blob": "768ad57f8da35e4c5767f8025d1459d64cf666e0",
+      "sha256": "36d9ce4341ba7f1bd1d09cbd88bcb696b16bb5f02b360a40e0676c05ee0314aa"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseCapsule.hh",
+      "git_blob": "653be69b5a333613b482ecbe99bc6eaa8f014691",
+      "sha256": "ec58fab3e3df15f535a022dc44420849be989b7c97e590db5ca590541d5fe3da"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseDepthCamera.hh",
+      "git_blob": "9781fae90e6f1e0c9283c623075fc7e49dc95cc4",
+      "sha256": "bdc16c0ba6118424b74be76a36288db831a0369f7094a5663d6b2365d7bcd783"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseDistortionPass.hh",
+      "git_blob": "843139e08dff9e4a7c1a9c49b576f1c89ed3b7e9",
+      "sha256": "bb2c7fbdb6f22fc275b303e8ef4ea8f6f97bfb1a6f482c401db49e87b7a246ff"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseGaussianNoisePass.hh",
+      "git_blob": "82a99c014e6bca039857b7fbbe8794329450d912",
+      "sha256": "2214f2b7233a606a3859f7e7c0ce16fc61f20b7b56dd7af34de00786e2651dec"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseGeometry.hh",
+      "git_blob": "d66679d407777122a22abbf96efca77d177e88e2",
+      "sha256": "80e3be63f8ebfaf82568c67d4f54b4d71cc7ffd9380494b5f06307c667b79fc7"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseGizmoVisual.hh",
+      "git_blob": "0fa9e19c74445987b95af30284b7b716787217f6",
+      "sha256": "c99c8feed01d7cd9e354dfa98ffc39b368c2f4cf575e649cde743b9177b03d14"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseGpuRays.hh",
+      "git_blob": "f160d0c36d1bd10b1081614b97a80a5ad06fd85a",
+      "sha256": "6cdba80bd77d10a7d3c3d7957697f345ab27ecaec26b594f233efdd3f094c2ea"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseGrid.hh",
+      "git_blob": "899f703ff7f91c9129764ae283341dfbf8fd5a8d",
+      "sha256": "d4aa47fd0a66a47e501582b039afbf1fb91b5aac7351e59063a9013d6feae459"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseHeightmap.hh",
+      "git_blob": "cafcf2c5afe4502ff691793cae495eba1d874b51",
+      "sha256": "977b1c62fbd64454defa539f83ff731455e1dde5b93a070209bf628eb14d1343"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseInertiaVisual.hh",
+      "git_blob": "9be984395e45105ec3b70dc14bb8b4f08f58e79d",
+      "sha256": "1d733a02fde3f745cf491c7dee7e24275af91f0397f7bc5202afa5605f78c55b"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseJointVisual.hh",
+      "git_blob": "7a151f4faebbf93f4d1707fe38ba88c6a13bc5a4",
+      "sha256": "f8b39abf332ee696e431ddf798ab0672209d4824b2a38fdf215777c7eb3c9863"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseLidarVisual.hh",
+      "git_blob": "4e0edb24d2d6bcbee0bf2a9faa771d3dc539865a",
+      "sha256": "d299ee6995d471b3cb8a40bf63abfb8f11c4260eb6e8fa7f3389d0afdf945c97"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseLight.hh",
+      "git_blob": "3e467b140390d5a1db01d010f8ab219cc83007ac",
+      "sha256": "24fb51a0e7f75babbfa9f5b191819c012d16ed0831d2ee4b72041b50e85846d8"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseLightVisual.hh",
+      "git_blob": "d36e0528041091964ffcb38593cdeb8c5d400d12",
+      "sha256": "f85dd74179e700b080246fbefc017169c727ecf072c5024af9eb18d8a01a7a93"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseMarker.hh",
+      "git_blob": "2f707096461b531a0cf0b3a15150baa4aa37a435",
+      "sha256": "cd3c815b2f4a17dd8593d3d14de8b6084d3d5899a3d65e14c5128a219ac43a66"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseMaterial.hh",
+      "git_blob": "6d82c173bb63453d2803ab10f76ab7b31bee81d7",
+      "sha256": "60a84f1dde18deb8e8ff0ed87b37083a560f48ed21c384637ed3ea52b14b611a"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseMesh.hh",
+      "git_blob": "010d7c35c25d9ffd976c8b8af5b37b80303ab255",
+      "sha256": "46b2f63d4e5fdc2008d0f419f4ec3cf9545064cc6d68c9dce197a5fcbac3f27a"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseNode.hh",
+      "git_blob": "d7fa194a3524a2730df7e746d4e1a081d5bef686",
+      "sha256": "284e871c87914c74dde17b26b6b1bb32aa906a6f743bb6edca6d11d5f0e3ea28"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseObject.hh",
+      "git_blob": "65f61c9d520afb03520be72f467414882560b68a",
+      "sha256": "1f15c9db1d2e7f8ab4f288519274c628acb666c77e7a8ab4b182af20434a5c03"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseParticleEmitter.hh",
+      "git_blob": "c02395d532e1700d916f5bc87d2928df1a5712f9",
+      "sha256": "1f846eb3351108120b78d74ddbeeb8475c7cf689cd788f7becde609bcd557c06"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseRayQuery.hh",
+      "git_blob": "7648b8d488a1c046bdd079882984de9e261ff2d9",
+      "sha256": "40e6bc2aedc174f7b2e7c4b91fb3251dc72ccf3cbe8176bb0890a5829ade7606"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseRenderEngine.hh",
+      "git_blob": "4ad308622bb6a18c22f09764a7bda5840310db23",
+      "sha256": "bd2cb08ef954b7b30145aa3a669cad9b59ae2be0b4fe7bc06bd085a17573de92"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseRenderPass.hh",
+      "git_blob": "d380f67e17d703f2edc1a7e164ed84750364d70f",
+      "sha256": "a946dac490c6326db08da4b3e920bcb39ed5a625d5b7791e6309559208a3a76e"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseRenderTarget.hh",
+      "git_blob": "adaf348691c8c3623ca4bc3691253756d76e2ad8",
+      "sha256": "fb6b5345380d718dee9950d360e99a57e730702bb974c52c77a251f9e8485ee0"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseRenderTypes.hh",
+      "git_blob": "bda3c2506f88ea4bf4041bd52979d7796183c038",
+      "sha256": "d68d101b369ad7a6f2ae46b14c4f77092fe984964c2ec720790f0c3d79b0221c"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseScene.hh",
+      "git_blob": "a620960b61af14443983a1c2316b406dd01a2dd1",
+      "sha256": "0071d8ed706fa4d38a610c2e0ea9c98a112757d8f9261762e94783a184d6a7fb"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseSegmentationCamera.hh",
+      "git_blob": "c74fea0882d88ab055ad70e5dcb3f7ed8ee77a88",
+      "sha256": "db723d4fe5a54ecc7d5cdd70f19da7366ca213775ac22b7d395fde709efc71fa"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseSensor.hh",
+      "git_blob": "d49e95309a8b4ec47949a330ac35574a075fbe6c",
+      "sha256": "8de3e8259f6f13f871d7a7e14eca27c47bb90bf315fbbf1309841532d9ec190d"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseStorage.hh",
+      "git_blob": "89b8785b654bb648e555c89960927ab0adc11fdc",
+      "sha256": "665f00b0a9ebed3e68a7c54299c3a58e6b71ebb62ac2cc0bf78e7a43f842a4a4"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseText.hh",
+      "git_blob": "0f5774da267c3643bc6ed0040d91af86005a21d7",
+      "sha256": "bee0ce8e67687f581b4e46645aa2b2f90fe3e6e7523be3f6a41eb4ed981a3a09"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseThermalCamera.hh",
+      "git_blob": "a0bee4984a16e2427afb35f0132bbadfe03c3f24",
+      "sha256": "e4ac953b1f68543737bdfd881b6f9981156920cbba067797ab790a1a1859fdfa"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseVisual.hh",
+      "git_blob": "b369d95ca58b20b5e72b84de8e25f197efe4a705",
+      "sha256": "159affd5907c57631b1d08ea5e600788cc2d7243cb801752a4434fbdf0b16444"
+    },
+    {
+      "path": "include/gz/rendering/base/BaseWireBox.hh",
+      "git_blob": "db7fe12e97e8ef39f9cc8e1293c06bafe57aa6cb",
+      "sha256": "1bf1adbe55ce278976ad3626a3d6f7b30b5f0c2b5844e6c0055c989bb69740b0"
+    },
+    {
+      "path": "include/gz/rendering/base/CMakeLists.txt",
+      "git_blob": "d26e6a2b67c8dcf1bede666340f07bef4d2b4f66",
+      "sha256": "8e358b470446f7325d8600c64615d6d745478ac9fae0b81d08293530d83f8357"
+    },
+    {
+      "path": "include/gz/rendering/base/base.hh.in",
+      "git_blob": "c4092f0cd9e02034e2c5bc8c39d0be50687054c7",
+      "sha256": "31fc7c76d0a02652a596529fc7f9807500669e1562d0109a2c0c9760c07d936a"
+    },
+    {
+      "path": "include/gz/rendering/config.hh.in",
+      "git_blob": "0a74f1205dd7aa535de7ada593863340f33d9cde",
+      "sha256": "f96e6e1887db2c41288c41dbe5e46967ad60b49eee30debc7433be3048664b04"
+    },
+    {
+      "path": "include/gz/rendering/rendering.hh.in",
+      "git_blob": "2602ad19b77acf1e184194b7b2fb9fa64ac0fa8b",
+      "sha256": "0ae0b5bd5345f3b37443c31dd1e2bd08f12221419be62b4591c3a344f7c6a801"
+    },
+    {
+      "path": "include/ignition/rendering.hh",
+      "git_blob": "c7494084f25a0cb69a311f78e0c8c6229a312647",
+      "sha256": "56b993322b9bc3caf0f1c6b4bfa737286c94d2b120573adc133585adedf3204b"
+    },
+    {
+      "path": "include/ignition/rendering/ArrowVisual.hh",
+      "git_blob": "b8fb951af5fb9f0f74390c4d77d362386a79993b",
+      "sha256": "28fc1bbb819ca6787877fe47d174fbfe901f2ced507bc22622e3962ec7507a2d"
+    },
+    {
+      "path": "include/ignition/rendering/AxisVisual.hh",
+      "git_blob": "58a952c7c2930e27ec83bb34dc4781f00dff6326",
+      "sha256": "e24bb0dfe825eef6931841571dd0cd0d2cd7a6074ad1c9329af1b5d94116ba35"
+    },
+    {
+      "path": "include/ignition/rendering/BoundingBox.hh",
+      "git_blob": "9f9fe977e2e32eccd46140b4b1fed7a9b092ec77",
+      "sha256": "e7c7d1f79cb5d6c8eea1cceeaa8d7680e0aeca6bf633ea98e1ae5f1fe099f342"
+    },
+    {
+      "path": "include/ignition/rendering/BoundingBoxCamera.hh",
+      "git_blob": "8e07550356f2760a5ba5a1f79d47a40fee16df74",
+      "sha256": "54267b5ae37ff272f24ced006b669ae7067a94874d179aec570e3d101fdf6b19"
+    },
+    {
+      "path": "include/ignition/rendering/COMVisual.hh",
+      "git_blob": "aeb023f0e63c9d58b1cc3f50c299a4d66c6655fe",
+      "sha256": "da63f9c8d17ce7ac0818f1ad88525ba6e2731fa8fb3ca9b49c60d85a01b4b3b2"
+    },
+    {
+      "path": "include/ignition/rendering/Camera.hh",
+      "git_blob": "009827525f79b1265de10cbf796943b31a1d7ff8",
+      "sha256": "77b39ed38fa941d6298dda670fc6cb6dd5726891cfe3914c0f3542cb0895ff55"
+    },
+    {
+      "path": "include/ignition/rendering/Capsule.hh",
+      "git_blob": "1463ab4f5529378a1911d44eea0f03f389073839",
+      "sha256": "87be2fb0cb7b88a1438413ebac2e43f1406efe9154ed19e9e352d875ffaca638"
+    },
+    {
+      "path": "include/ignition/rendering/CompositeVisual.hh",
+      "git_blob": "e64586d0a0dfe775092ddac0bb6b722640e6d64b",
+      "sha256": "6c2abca3337e554944a488f601e96029d252924a3547b28691febdd67be18f67"
+    },
+    {
+      "path": "include/ignition/rendering/DepthCamera.hh",
+      "git_blob": "ee904b7d1360e9e75dea23a8e740b6565cbda3c5",
+      "sha256": "0bf3e6055f758376d555f7d9e191c2126fdd1132b78432313761cd711abb134a"
+    },
+    {
+      "path": "include/ignition/rendering/DistortionPass.hh",
+      "git_blob": "2edc28d9bf0981b5608808b730177b2b50c2b600",
+      "sha256": "5aa2d9039e37b20c3c2691d4e6150dd6c95b78de77266f75efe83fee8c6f1a77"
+    },
+    {
+      "path": "include/ignition/rendering/Export.hh",
+      "git_blob": "d6119ebf2d06dcaba669efd525a019249d1e87bc",
+      "sha256": "61d12866e8c8f87c31a85269d0cb1a5b73c5497d6a41676c78a93fe49d5b84fa"
+    },
+    {
+      "path": "include/ignition/rendering/GaussianNoisePass.hh",
+      "git_blob": "6e296ef882e814e4c6ed7902c905b82bf168385d",
+      "sha256": "a263cea440b7c65082f36b2ce8b27c86b84b776c9431e10f431eef69652aa5f9"
+    },
+    {
+      "path": "include/ignition/rendering/Geometry.hh",
+      "git_blob": "185a2afe3c9171bded12d22f06015ea5e81d980c",
+      "sha256": "582c23163950a363444d77eff0bb92d90e0305c2d211c6f1999f903d02bd5667"
+    },
+    {
+      "path": "include/ignition/rendering/GizmoVisual.hh",
+      "git_blob": "040a54a406776e5010e51dc79e468026ce122ef5",
+      "sha256": "123c4f81f20e6d9595b6a7cc77b0c1bf5dc9c1e93a442e2bf1455c96e4c11927"
+    },
+    {
+      "path": "include/ignition/rendering/GpuRays.hh",
+      "git_blob": "2ac4b0b2911f077a981ad9b8454124223d87a746",
+      "sha256": "bfb00ebd87617f2812c53631b725d6497b9e403d216cb12129a3bbe84b8ab05f"
+    },
+    {
+      "path": "include/ignition/rendering/GraphicsAPI.hh",
+      "git_blob": "c400a81fe0925a7bd431707bf20d73f2bc0e1cb5",
+      "sha256": "28f12a2cc3e54dc1967e4528279badd2d6fd2e57842f7448640c62d081a83818"
+    },
+    {
+      "path": "include/ignition/rendering/Grid.hh",
+      "git_blob": "4f77236cca7625a5cac4e3ae702fdb2675a18b4f",
+      "sha256": "c8bd75f330ac436fa0e77b3e56a70b8041d8834ce4c87b8d2ae04d74dde9999f"
+    },
+    {
+      "path": "include/ignition/rendering/Heightmap.hh",
+      "git_blob": "c1b2270a66a25a9a46d002dea12feb87f3d79f29",
+      "sha256": "c14eb07d74424ac62e48de0a3fedf4f9c74d34038c4ddc9f6ebe6203a21dc4e2"
+    },
+    {
+      "path": "include/ignition/rendering/HeightmapDescriptor.hh",
+      "git_blob": "4384c009bfc892806d4a4277a8fce18fb8909740",
+      "sha256": "43867b93284143112929f696e22f7bca24d292eab36f4bf02fd1bb21e0aa021b"
+    },
+    {
+      "path": "include/ignition/rendering/Image.hh",
+      "git_blob": "c618e023abe5f6aa06a0b646d7f4e2c09bf748e1",
+      "sha256": "941b641d28c3ba79cdd335a0b4d079f2c9132439b2878a7ab5a28f599347bd29"
+    },
+    {
+      "path": "include/ignition/rendering/InertiaVisual.hh",
+      "git_blob": "98cbc7b31de543fe4bcfcfaa8546ebdd81e6c839",
+      "sha256": "d61a4a7fe1b6091345463cfaa41f1cf63c31854898a0751cf3aa2dd71f97da1f"
+    },
+    {
+      "path": "include/ignition/rendering/JointVisual.hh",
+      "git_blob": "e46e8894e129d96c2d4ed14df4451f533f750ca7",
+      "sha256": "31e69a0f8f26ed401fc8808647fe48fd64e10c1303d3c8ad3e4745f09e2a650d"
+    },
+    {
+      "path": "include/ignition/rendering/LidarVisual.hh",
+      "git_blob": "06616fcbe28942099281c9ceff7f3412695e7b45",
+      "sha256": "a836d60888984cd8f37c659c31fb183e7a4cbb40594d1d18adcc92303e86da44"
+    },
+    {
+      "path": "include/ignition/rendering/Light.hh",
+      "git_blob": "9e884a1929e26f3a06c13db6fbf3026bd4db9a8e",
+      "sha256": "51a62ccd86c3f44818e2fe2037f5021927c2e80cc0d3a72243e36d587a828b8f"
+    },
+    {
+      "path": "include/ignition/rendering/LightVisual.hh",
+      "git_blob": "5c889e1993a2138d1ecba48a239df5f12d719272",
+      "sha256": "75f209de59d5ca13511ecf74690f338f3e8cbb02b9c9f9a599ab8f2f43215579"
+    },
+    {
+      "path": "include/ignition/rendering/Marker.hh",
+      "git_blob": "662658c4a0f68e56887a05cde71f4fea6533d8cc",
+      "sha256": "4db23bb5f2e41881ef81d9911c6dfa1e27dbf0e8f187cda084cb495a9ebdf15e"
+    },
+    {
+      "path": "include/ignition/rendering/Material.hh",
+      "git_blob": "ea472d9ba254a7eb384d1043c87a56cb871c6b7e",
+      "sha256": "1cc18f1fbdd7da5f168ccc3348ca56e7b70a9d1f8b17934b88496d746e130f2e"
+    },
+    {
+      "path": "include/ignition/rendering/Mesh.hh",
+      "git_blob": "83406d35fc5f1e3bf8923f2a6c0d1354d51b71e4",
+      "sha256": "377acd26999174679ae4772ce9192ef49f8217a1b15b3abd247d57f6c87760d3"
+    },
+    {
+      "path": "include/ignition/rendering/MeshDescriptor.hh",
+      "git_blob": "f22291457ede3f8b95741322d696491b2efce9e5",
+      "sha256": "f29937f2457e4d5b8211e6d6a29246e86279f0cb654768e9d77c113c9ef5ab70"
+    },
+    {
+      "path": "include/ignition/rendering/MoveToHelper.hh",
+      "git_blob": "7fb4bab57aee7be480b26d725a6658b365071e5e",
+      "sha256": "be66804dd9e33af06da123f9b4d7dc901348ca33b0b40cd92b8ac31ffbb235f1"
+    },
+    {
+      "path": "include/ignition/rendering/Node.hh",
+      "git_blob": "f9defde3b4060b42479c3c28f29886da037af8d5",
+      "sha256": "2fb3a0b035f82f6bcea5707f06c05267d34a16e7534cb849338e295d888cca6f"
+    },
+    {
+      "path": "include/ignition/rendering/Object.hh",
+      "git_blob": "a3a6bcac7cb95b00e412999159a8527143a0b744",
+      "sha256": "2d9dc37c86408e0cdf4cb50ecd9aa706629762d97d7670c420520118395dcbca"
+    },
+    {
+      "path": "include/ignition/rendering/OrbitViewController.hh",
+      "git_blob": "d464bddb2986aa13c99974b16434e952eb803134",
+      "sha256": "a4df855e96aa30659e3afcd993bca5f51218e721bfd17afd89e66101e65f0a48"
+    },
+    {
+      "path": "include/ignition/rendering/OrthoViewController.hh",
+      "git_blob": "c189c8523b77cd34da5a7afc2b0d19f75d2c5824",
+      "sha256": "f29068ae9c3d26f828d26d50dd4bf13db054dc257826a8b46db3b1d98d0b540e"
+    },
+    {
+      "path": "include/ignition/rendering/ParticleEmitter.hh",
+      "git_blob": "d9b1b9b3c8cbfbd45e0c505ff9955fae169c5679",
+      "sha256": "01f95ea61e486cec0519c85214b14c769c49f4cd505d22ffd8753ce778d15b25"
+    },
+    {
+      "path": "include/ignition/rendering/PixelFormat.hh",
+      "git_blob": "d01a8eb86723785b7ec22b690e574e4655f9618f",
+      "sha256": "4d2b782adcbb1612310a0b9d1532946c774e093f32f1bd3e7bb286c5211ddd2f"
+    },
+    {
+      "path": "include/ignition/rendering/RayQuery.hh",
+      "git_blob": "b4c6174f900942c183ed9148048651bceca71463",
+      "sha256": "15209d2194ef38428644b1e5378a1279673200b38613155f8192b64227733204"
+    },
+    {
+      "path": "include/ignition/rendering/RenderEngine.hh",
+      "git_blob": "e76cf64ba86b8fc4ce3b0adae96aa7491eb5b945",
+      "sha256": "6c22d45eacb205a310847f0adef8b0541debf956cf1c03a196640599582adfd6"
+    },
+    {
+      "path": "include/ignition/rendering/RenderEngineManager.hh",
+      "git_blob": "162ba7f0b1a14a0f918c7b52eaacf41248370932",
+      "sha256": "1b3a0311adab42f11b3d218ca558e3ce755c704dae4f6883fa23b63ffd3f5aa4"
+    },
+    {
+      "path": "include/ignition/rendering/RenderEnginePlugin.hh",
+      "git_blob": "cdb9d5a3e260e26a13c937c8bf08dd4c22bc0e50",
+      "sha256": "b1cd330d94e7e51fe99663aeb9dc7bbd946272dd7458a6a800870072f997aeaf"
+    },
+    {
+      "path": "include/ignition/rendering/RenderPass.hh",
+      "git_blob": "41028ee1a5fd43f41feff8f6826cbc6f5f4dd7b7",
+      "sha256": "9b31e4a8b906de5a11533af688398fcf2a3b104693e21b769a3b3ede795f0526"
+    },
+    {
+      "path": "include/ignition/rendering/RenderPassSystem.hh",
+      "git_blob": "a45a54c083672c5af174c61ac57abc95a11f4218",
+      "sha256": "87877f99a8364ef0c138ee5ed58f6030c3967420d5409c6ba0edf3e5b3b7fea6"
+    },
+    {
+      "path": "include/ignition/rendering/RenderTarget.hh",
+      "git_blob": "00b7b0f6aef95f3dcbba0fc900572c8378cd19fc",
+      "sha256": "db59089ac33d15d8619027f2153d093858a440020e0706f885d498a937778218"
+    },
+    {
+      "path": "include/ignition/rendering/RenderTypes.hh",
+      "git_blob": "7a3a038b482b9722703a5cf0eb221ccd3e8eb6e0",
+      "sha256": "fb6eebc0b435e18f153ad20b5905c1c61a58844113f25423f223fe6507558368"
+    },
+    {
+      "path": "include/ignition/rendering/RenderingIface.hh",
+      "git_blob": "ab8fd158e9f35039e3b2f7748bf6837f654d0ddb",
+      "sha256": "ea3c4b48f7bbc7f7e5022c1645bb2a32e98f781d41bfba8a81b4c1ba0d267206"
+    },
+    {
+      "path": "include/ignition/rendering/Scene.hh",
+      "git_blob": "210d489e428e43d1dddc36a227576c3335e1f0cb",
+      "sha256": "471868543492be9c6fbb7f1ba6712de7cc91721f037aba9060ff51caa00bd8e7"
+    },
+    {
+      "path": "include/ignition/rendering/SegmentationCamera.hh",
+      "git_blob": "17e58673111d54663c133fef7d9348a416fc4615",
+      "sha256": "54c631add4f65971b6d8aca57f725f11da42a51fd01491f85393bf9117a33afb"
+    },
+    {
+      "path": "include/ignition/rendering/Sensor.hh",
+      "git_blob": "91c77a516ff1c7b05754ba7a70744f890de91d79",
+      "sha256": "f5fddc6acdbdf4473fd6c8f701a812254dc16a8db9e94ee36594717f7d402066"
+    },
+    {
+      "path": "include/ignition/rendering/ShaderParam.hh",
+      "git_blob": "c4cb1ab8c39c19477044b315e189ab24cd1d1a49",
+      "sha256": "b6815e87250f61247abd7182fa495e01f705b6824c99d7bd71b97151a2e1ebc9"
+    },
+    {
+      "path": "include/ignition/rendering/ShaderParams.hh",
+      "git_blob": "cf358abe5deb275a8d34467454f38dff12a5d912",
+      "sha256": "4b3d9c2e0036266aad69877024a58c6a02ea5adc85412e3cabeccbf753b6dd7f"
+    },
+    {
+      "path": "include/ignition/rendering/ShaderType.hh",
+      "git_blob": "43013005bc71407a829d093233de275b51573062",
+      "sha256": "403d51049f59aeddfac55b8c2fc197eb703d01ad2aeed77d363b0355009d6ddf"
+    },
+    {
+      "path": "include/ignition/rendering/Storage.hh",
+      "git_blob": "9fdeb0b9cb71946dc45343d92caf8290d5cd24fb",
+      "sha256": "c1a45840c5324d1a58120b6d99681da0615d1930c5bcde9ef639531fb39071f6"
+    },
+    {
+      "path": "include/ignition/rendering/Text.hh",
+      "git_blob": "be58413fc0a0b838db7880e7de56a7f2dc5ba821",
+      "sha256": "f680161a233999f916206c674268071cd9213555557bf3483ae69a8036f6f79c"
+    },
+    {
+      "path": "include/ignition/rendering/ThermalCamera.hh",
+      "git_blob": "8e7a4b5b241e645d3f2009faff3cdf14f0c8d961",
+      "sha256": "c40c5a937d24c52b855bd5c29fcb8fa4809b55b7f691a28594eab5499cc173f4"
+    },
+    {
+      "path": "include/ignition/rendering/TransformController.hh",
+      "git_blob": "7b40c38a1991580560565cf6c4724155a1b1e284",
+      "sha256": "8f397e7cb6c7732b5f62598187b418cfc427fe71743658e32c57650596ed289e"
+    },
+    {
+      "path": "include/ignition/rendering/TransformType.hh",
+      "git_blob": "cdf69c53d7590b42b0ac14d375978d95bf919a0a",
+      "sha256": "c94eb324ba5443d520e99bb9df3194973c56f8388ed8912d80c774622da7ce59"
+    },
+    {
+      "path": "include/ignition/rendering/Utils.hh",
+      "git_blob": "78bcf37460997a89e4f9355febc46914dbc834b8",
+      "sha256": "de06b63fe2c4e8caa824f4c240084c09f446c5128891f9e9b517b1e298c29e50"
+    },
+    {
+      "path": "include/ignition/rendering/ViewController.hh",
+      "git_blob": "8fd982496b1f2e92a5cdcd020cf07041542f5c1d",
+      "sha256": "7ffe9f1e1f1cebe40202e4bd962cb893966b2c5dcc0fdfb286a516e88c695df4"
+    },
+    {
+      "path": "include/ignition/rendering/Visual.hh",
+      "git_blob": "0ac2c26abb6156ade20015cc2710e27a032b0e75",
+      "sha256": "66ce3f34377533783b0cda4df26a8f1ecd256c9968bb71c083cc8388e09d1d9f"
+    },
+    {
+      "path": "include/ignition/rendering/WireBox.hh",
+      "git_blob": "e14aa7f96f42426a91c1596f3fd1d26f25a16ba1",
+      "sha256": "1d475dffb9f1556df774e2960f6fe9faee80ce23442662bae1f89486918dfed4"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseArrowVisual.hh",
+      "git_blob": "0c5e64329ad089cd176eb394736b4aa8567546b8",
+      "sha256": "31b1f3ffe1f5ca513415459ee64fd47850d549ce2dc3ecb8f3d0700bebb95e4b"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseAxisVisual.hh",
+      "git_blob": "706e8b0c2bb0876d14ab3808cada651a925d546a",
+      "sha256": "c23f55aeb4b351d275ec1c913209819b065751b11ad8a38a0efa55625da279c0"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseBoundingBoxCamera.hh",
+      "git_blob": "9b278b470889d8b7658b7993d6687a2640f99ed1",
+      "sha256": "186094a89758826b82fd301f5eda61f9186913c3b32a6f9460867d94b9461029"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseCOMVisual.hh",
+      "git_blob": "789943b4960ad5bb774a6c28f24bb42f86846503",
+      "sha256": "c728cfa08cc2d197b84d91a7d7819e070230e2a9f7e8c2a734b9067fec0be45b"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseCamera.hh",
+      "git_blob": "75d1fe0b69610b9b55d79080f237389b729a9d5a",
+      "sha256": "51f7d0fe2b2ab65fb7224657bff3a15dcd0bc010c67a7f6ad06f23c860057f35"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseCapsule.hh",
+      "git_blob": "d4931d4ef270bb6bba48b82f400cfdcb445da267",
+      "sha256": "2f79a218b5c0639322325ec5f7d273f323ec5f7234a9bcb0953ccef675413ec5"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseDepthCamera.hh",
+      "git_blob": "dc4993072fbe04340457127d9e44ac517401e5ca",
+      "sha256": "d04fde5741dfcdb167843c99f6f333e3545912beca0a999f6109d4cc79935d61"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseDistortionPass.hh",
+      "git_blob": "67cc23cfa046643fb5df2a00db41562033c8973c",
+      "sha256": "eaabfad90c81adae98cb21157e59b3c3a724c409ec605097016075e60226b23e"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseGaussianNoisePass.hh",
+      "git_blob": "b8fd713db3ca2728faf644f6529501fbb972e619",
+      "sha256": "af996860a50744970c6335c75865ba75b4983f53994653188f3f52944c784e8f"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseGeometry.hh",
+      "git_blob": "1ce00859cfb97f8004f68dcca2417b1e240e04cc",
+      "sha256": "f805e58734a5e6e29ddaeeb1d94a0ed7f9f12b82398ca870a60e86d26c193639"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseGizmoVisual.hh",
+      "git_blob": "9ea5f4cdc63b8cd947481cd2bf7a5ae016b1f175",
+      "sha256": "b565cf5389a349995ea39c472672041eca8500f3aa2ab8213c33e8043f75a542"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseGpuRays.hh",
+      "git_blob": "c4d48806bbfd371a0c3dc8fb36d79d4501f6cdc4",
+      "sha256": "d5aefa21aef8340b6387fc576ed424f098c1078dd74c55cf2471c1ad7ea9c78d"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseGrid.hh",
+      "git_blob": "9b6de6e41adba07c964f8a8778a6d458028a11d8",
+      "sha256": "91eb19d1f3ea935506251bb7202c04927ebb95db774b333acb532cedce69aef0"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseHeightmap.hh",
+      "git_blob": "5549c13762d2dd2efa82f6da8b19411965a107e5",
+      "sha256": "66e77bca4370dad140d3d5bf17c526fbe265fb314a031146b2f931128a090067"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseInertiaVisual.hh",
+      "git_blob": "c7a431278075a6809df7a70e5b05d519be33dfd0",
+      "sha256": "5127b04fff6fb39f095af2ee11237bca20cef0074b3381417a241d5d9b975559"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseJointVisual.hh",
+      "git_blob": "01b54cff95c833b5fb42ea4e59995e8c602b8468",
+      "sha256": "9d13d160d3488ddb4937df1b3f0a09e3b945092079c8e9c3cbfb56487c44bef2"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseLidarVisual.hh",
+      "git_blob": "39dc63d3fc6855218782a6574597f6c06d79e772",
+      "sha256": "78386a37c0028bdbcf97fdefde4327ff53c8f23180e0f838858aa42311dcf819"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseLight.hh",
+      "git_blob": "4aab8ac8c8851673a2fb9c69a9826f2a25be5160",
+      "sha256": "21ce3208dec01698f35826bde7bcd8c9cbf76fbaf0fb617ce1ad991491d6cba0"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseLightVisual.hh",
+      "git_blob": "583416a6cb29c90eef2581be2fcf0538683188f4",
+      "sha256": "f190cd6df52a3e5316677425379e0e700257240f9b0de4d4bebf5391e20215eb"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseMarker.hh",
+      "git_blob": "bcff5773d6c43249bab03b0209b0564063814632",
+      "sha256": "c3fce7b15e00f45151155a1c4ca41dd0dda751c9d20e6d6190c8200c0be88084"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseMaterial.hh",
+      "git_blob": "449fbe372d575a693bf7fdd4e271a6d22f64bdfb",
+      "sha256": "f3f68a04c49301196efdbada58cb91cad84fc5336912ffb5d4fc5844a51cc31a"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseMesh.hh",
+      "git_blob": "f2faa8de0c26fd7dfcb3e47c32ffc887e02a03e0",
+      "sha256": "035b9a777a4d62b9b5ec310c7b2694eee1cc16562fe1e0d4da0d56694adb2c07"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseNode.hh",
+      "git_blob": "7737eed806978ea90de4e735745266bbee0cc3b0",
+      "sha256": "1b792ae606d8b25d1ca7e9ca1511d1da33579a1784d7678c7dde18ef1183197e"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseObject.hh",
+      "git_blob": "1ce9353b5a3ef086c2f3566b325606e8745a8ae9",
+      "sha256": "6710cb5ee2a464966ad0bbaca14018ae3db9285e9eb556568bb67797d0994a10"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseParticleEmitter.hh",
+      "git_blob": "cc078b3a072ff3f5b321c255942a74e2e76bf6d9",
+      "sha256": "5984c5cd247f24c07c78a963b099c5295c5363e86e8b833b9ed454453e73c2b5"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseRayQuery.hh",
+      "git_blob": "0d1b88803041a85744722c8605bf5c93c8f5784c",
+      "sha256": "bbf806dfa0ec3769374386ca202c4ecce60476c9a50156213454eced876955bc"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseRenderEngine.hh",
+      "git_blob": "0202704c48c4a7d8ef3fc69ea08f8ebf616107d3",
+      "sha256": "47bd7822b773617827e8d169e9e5383aff7e193189ffc1a60d97f4bf3619bb47"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseRenderPass.hh",
+      "git_blob": "b758dfe902e0342c7f31bcc37313113065bd35af",
+      "sha256": "0ef0e2d0dbc3233ce2fa8da2e290358eefc2060b6e7ba15427fefdb58baac283"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseRenderTarget.hh",
+      "git_blob": "546ad2f48096f50ac6374450e6fb2ba94dde79c9",
+      "sha256": "1d8fa814a7e584cac20b565b4fc9e86cdb1e16a2b8f46f7cfe1103cb8de12262"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseRenderTypes.hh",
+      "git_blob": "578bc4af878d461b22e710e137f23998f484de50",
+      "sha256": "1b60c188a89a6d7996bd24758966295654ac03bbb537ba9d0c4bbb69f1dc8796"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseScene.hh",
+      "git_blob": "a27964e73a06e6e5483747e345f626d47f909c46",
+      "sha256": "c483406d2e5399820fd82420004ae32ce46b3e9512b3e5390e6d602a60dfbe37"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseSegmentationCamera.hh",
+      "git_blob": "ebb9d70ded0465a570c04fdfff43a00ed54e813c",
+      "sha256": "10fe78a59a8e14e6f11462a07a6e783f368800d9d91c06955a405212e429071b"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseSensor.hh",
+      "git_blob": "0f41bad9edb2cdf344aa01ff9bb6fb377c99e2f5",
+      "sha256": "565380d3912b0f7935557d83d9efa45d08bca4cd9a05787cc09b453f6469a410"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseStorage.hh",
+      "git_blob": "97ddef8660de95ea49754ce1dadae5c81d45a4be",
+      "sha256": "37478d740ff99c551a03b039ed3cabb9aa360b8d6034b53963bc58cce8911a16"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseText.hh",
+      "git_blob": "10be4ecd5e0da175f0a4a0240e0dbc36c1468800",
+      "sha256": "33eb8b1400a03319a360e024591787ac61835b52b24839a70b8ded10980ef63a"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseThermalCamera.hh",
+      "git_blob": "5c1699e4fd776844a615f3431b45109cc1ac8e4a",
+      "sha256": "46e3341dfb3c3ccbd11ee9fce6592c6612d6bde7f4eaa596448631d2ab16aa45"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseVisual.hh",
+      "git_blob": "e03cd87b9e29eb260595380499278a7b4fff2c32",
+      "sha256": "b8490bfde2f7d1b5631cfa619c08f886bf6cc4c047412f1c5064de4cb8e4c166"
+    },
+    {
+      "path": "include/ignition/rendering/base/BaseWireBox.hh",
+      "git_blob": "e4f65999a19969903efb1e0b5dd20f9a36d3a60f",
+      "sha256": "a65a03bc83f5f5bf9654c2f81d89355b6fd5bf0577268ab42831a4e9284e77c1"
+    },
+    {
+      "path": "include/ignition/rendering/config.hh",
+      "git_blob": "6dd936c31cb2b1b3454852e39a22a166cc2b6cee",
+      "sha256": "c160b28e139937c8eadfaf7e4c60597484fc3f5cb8e7b53e7af08eeb7f070e88"
+    },
+    {
+      "path": "ogre/include/CMakeLists.txt",
+      "git_blob": "a7479f53ed92d2d78182f5686c0637a4e6b8ad23",
+      "sha256": "6b8fed393f7f443452ba50feb539a3dd9620aee6780548213479a333650ade42"
+    },
+    {
+      "path": "ogre/include/gz/rendering/CMakeLists.txt",
+      "git_blob": "3402c5c7f15560c96addc21f07780ee5b98deafb",
+      "sha256": "50fc5a83b987f1682f79659ea1b521ead9fee9c29fc2dd342180545c3e867a8b"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreArrowVisual.hh",
+      "git_blob": "9bdb05a61496a6c5f477ac25867174d0db306162",
+      "sha256": "d434e0bb3fa629a81841853821b92614712e98de577010fa337169b75a777066"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreAxisVisual.hh",
+      "git_blob": "aa4277a980efc4f0663175845311e5bcd7e690a3",
+      "sha256": "a82b95e140fff7224e8bd77ba1b22158df442ee35e51925e71e357a777daee54"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreCOMVisual.hh",
+      "git_blob": "6dda62d99ccd2d53d9a6b02a5571ddada21e78ce",
+      "sha256": "8aaae1bd0848ecb4e61a8a869fbac71d5ed732ed14c44dfb4c6038040f03d49d"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreCamera.hh",
+      "git_blob": "a5458d94c69990b290e9709fd620b5e956b98d1e",
+      "sha256": "f50788dc363ff4bb7aa55106c809df09ef068ae51bcf3b77e3a249c8b7f6ee82"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreCapsule.hh",
+      "git_blob": "9cbb2a2eea2a6bf5f4bd21c6e7dcf88a9bdd5fde",
+      "sha256": "76031fee2ff9b04cea8ea8bafd680ab15852aca807ce30b229141d54dac9db54"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreConversions.hh",
+      "git_blob": "1783addda1f0d73411c5d3fa07ad8a376c7ce060",
+      "sha256": "5cf3e07bbef90ca01a45be8135666ebf6689abc0e6001977f5bf6e19c7078acd"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreDepthCamera.hh",
+      "git_blob": "70a642b54a96a3c596eb1885cbc9c5338fbd712b",
+      "sha256": "7d1c9fefb0f859fb8843632525f7885fadaadae4cee9f9e7fe155078c33d20de"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreDistortionPass.hh",
+      "git_blob": "a89f15f564a997d410441ece72dee790c26761ff",
+      "sha256": "b317e73ea9d3fbfe8889fabefcb7ec569a2b649b3489a3bdd7c707e03f382ada"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreDynamicLines.hh",
+      "git_blob": "490f02963577c985077279a26dd665bdfe6a0777",
+      "sha256": "e199dd86903e067bddb7b00e9526aa0143f5c2cca71de81674b9ffb6c0740a33"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreDynamicRenderable.hh",
+      "git_blob": "73a28cfa97b0790e728965257b7928667cef5fb1",
+      "sha256": "9bc6dd8c5dce5e1ecb8b5e247af42b2fc7aac2e04aee46badd33985f60fea989"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreGaussianNoisePass.hh",
+      "git_blob": "453ee2a50e5f3fa94cd8ac5604ff684b3ab82f5c",
+      "sha256": "f0fcc3f4ab611f6d11d42d9f15a18cc437f074f3a2025489e1f2217ff1450b77"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreGeometry.hh",
+      "git_blob": "55e3ad4bde6859c80874897f9bdf66dfa6d9a3c9",
+      "sha256": "5f51c604e59bbfb497f9121376776f8f99fc3dcd774342a983e993a6a6f8fe77"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreGizmoVisual.hh",
+      "git_blob": "c871c3703dfb8e380465452b0f4e49d42107642e",
+      "sha256": "2f04ddf0d69fc75a85d9e56f600595b0dc8b2f13bfb65f97eef6423da4d66b7c"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreGpuRays.hh",
+      "git_blob": "ce1a12ffd378339d7f44eddc80294b4056dbdc5a",
+      "sha256": "2fbaa47bace0f37678cd7cb80d32701effb16d9f2ce255168c942cf1df9ee823"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreGrid.hh",
+      "git_blob": "6a577051ba397d30847d1d56ceeb3843c7ec79a2",
+      "sha256": "0bafe6298c7001a9467062583b2b89f1437bc292883768ab5428d57c36dc3d07"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreHeightmap.hh",
+      "git_blob": "b75fde249c772ac5f131f8a25a4fb886d9b722bd",
+      "sha256": "3d0079545f5eab8aa2bc1d0e91fee28cda71beeccd1dd45590a804309045057f"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreIncludes.hh",
+      "git_blob": "6901618c46e6553125a34a75db7d25b5b516c25d",
+      "sha256": "1ac7f9d56b88167bc16939bbd39e1b0e7370d4da63fce27e98f52665f52b56fd"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreInertiaVisual.hh",
+      "git_blob": "a956823d5e0e6ae94ff1f056da29cdad396f155c",
+      "sha256": "dd4ea52cdbc2e669347704e1db26eea727a0469102a8b0bff3667f0051e2031e"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreJointVisual.hh",
+      "git_blob": "fb57497ccb6f6b9b3a1afdc8c4a148488d377837",
+      "sha256": "bdf74696d803b71a5b4480d067fcd3dfeae6641f5bd78f2fb3b2f652c5f6d790"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreLidarVisual.hh",
+      "git_blob": "f9ea3c40cc90d48427aefec5ce75c0c5f4f2444b",
+      "sha256": "0c8193e5aa8ea169d33d8975c9697d1aa39fb492fb18d09e42939d09e2586bb1"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreLight.hh",
+      "git_blob": "0274f9139a8d1f3abfb46eb1fb326b5f7e7e04f6",
+      "sha256": "ee62c196cecf220db1eaa6a9877cdae445c471473fdc68fbd4f5474c7074a067"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreLightVisual.hh",
+      "git_blob": "801049c5240442e247c166a813d0f185a9da828a",
+      "sha256": "b7e0e122e9c15bcf24c526643c58b5aebd73a4413f0e3ab48e340aa31b0dca84"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreMarker.hh",
+      "git_blob": "3c0a4bd51cbbedcfc2d0a774492b205123797017",
+      "sha256": "eacad4fb24c43b8e16dfc270f2d27c24cca24f9f32eb86828d270d495ecd9a41"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreMaterial.hh",
+      "git_blob": "8469251b4993ef0d5e17d18f916075dad13211f6",
+      "sha256": "d58aae65c93d37697be62c928730ffc6551d31bcd1497236300da2e4f399ef98"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreMaterialSwitcher.hh",
+      "git_blob": "141cfff4fbe9a5047364412d35c6d70e922ccf4f",
+      "sha256": "851d3ede5095c77d2351a6aac01b632265d234cb1944139e11b05238c23d6756"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreMesh.hh",
+      "git_blob": "c2328bca8a495187a403a36e1166e552e4c28baa",
+      "sha256": "5c3368e9c6a2a5be9c38ac8e14e307df35d747f4801301c1e1f20bfa9a86e592"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreMeshFactory.hh",
+      "git_blob": "92eb9f041e917e75613396f81fde523f6e2bd95c",
+      "sha256": "e6ce034943d3ce761f5b6f0c8a064ad2a6c9805f13e715d9bb445ba2c040b4c7"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreNode.hh",
+      "git_blob": "28c6416804fea58df448235c97164e7fd721f77b",
+      "sha256": "3d5a47174a12cc759cab3b12cf2d7f0008fa2f459d8a807b445a252b9ad84d3f"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreObject.hh",
+      "git_blob": "4acc1acc195457162ed4c5edbf731d53fe6732c3",
+      "sha256": "59e2125f6c2ec589ac9ac5b079e96fd523a903fab3fb5e9324f4963f4cad8b94"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreParticleEmitter.hh",
+      "git_blob": "92604ff78b60f8b7750ee7677ea0c68f5ace84e9",
+      "sha256": "14a255103c197e799cb9b4afb67b4bd3590cd01ba2f6f389272d0399d7cfcfdd"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRTShaderSystem.hh",
+      "git_blob": "1e4d1611b714d19cd1783fcdc34b3db9ea0ab2f6",
+      "sha256": "18e3a91965bc49847e2608fc06c430b070997f030df14cedb9dc71fed47289f0"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRayQuery.hh",
+      "git_blob": "1e3c527b051071471aaa504a68eebc67aad5c324",
+      "sha256": "80cbf6d758249370f2416033d675ded2b0cf4067d3071d369abb13e01164f8a6"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRenderEngine.hh",
+      "git_blob": "dd168a5cf3a4ea17b8bb12976d56f2192fa1ad16",
+      "sha256": "35cc465fc3b2799a9654183c817f8aa9c63106b644005c1f88720aa68a9beefa"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRenderPass.hh",
+      "git_blob": "629045cb4a2a86c0a91a98197f1dd61015ea282e",
+      "sha256": "b6b3575c15156b6b4c115e82e16fcf522538e6a9bc5c4f6ee9ef837b6a1782ea"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRenderTarget.hh",
+      "git_blob": "cbda9cc91f099633cd54bc41bbd2770a267e25c9",
+      "sha256": "fae1790a2e5cdc1eb763711e9f7f069f2753f1cbe5a7c3e3cc50a21a88b7b1a9"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRenderTargetMaterial.hh",
+      "git_blob": "627709d86c2df03b3002f9fff724891340fd67df",
+      "sha256": "f99124cc5cece50f7402f0ca07277cbe820a730f2afa0822090abe68ccaf24b0"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreRenderTypes.hh",
+      "git_blob": "ab84a233d3cc6ee6755c8983b123298dae1dc738",
+      "sha256": "6d93e5fa1959e30f13d8bb49f1cc590211553d407a6bc564cc101301d60b2570"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreScene.hh",
+      "git_blob": "167fb8e5da106697f8511d41c2b9ef1fbcb0a5fa",
+      "sha256": "fbfcad670fba774e6384384ee367ab7db34299c0eadd18676f39ea4c04238b41"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreSelectionBuffer.hh",
+      "git_blob": "3a6932018f3888cd5a20df183212480364735456",
+      "sha256": "40feac2b2eebe424ec3dc99e218f10f4d6acd6e7f33b0b871bb0d0400c6a469b"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreSensor.hh",
+      "git_blob": "af5643099072d06332d7bb487c24e2ab6844d67a",
+      "sha256": "f4d656905752effce77ca8037699afe29391c33c10a46fd004b0c9167409f0a3"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreStorage.hh",
+      "git_blob": "50db5882b9f98aa4d57ec445ccb52e9af12bdc4c",
+      "sha256": "ce18c24e597f30082aa368536586fc609e7cf76e5520e017ba4e3e7dd0c70d07"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreText.hh",
+      "git_blob": "fdda47cf105f6d35b1f3b4e4d52ac61f6d4ef08b",
+      "sha256": "6ef26dc379a6916b8f6cb11026112dcddbd64c9be63134b0f37c5cab7e6898dd"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreThermalCamera.hh",
+      "git_blob": "c83b4fa58ee35f02def450e1cd7657f94bcb891d",
+      "sha256": "a55d04577e36855fa4ed373646e891c29dc1d351e03cc2b411a520ccb4ef2b7b"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreVisual.hh",
+      "git_blob": "532caae9e4be06ec00712db62b51ec2ce81e23f7",
+      "sha256": "f037422bf5bfa459a997863dab84b9051ed919c2e959bba2e778ba4b8668ddce"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/OgreWireBox.hh",
+      "git_blob": "b22078f1958344ee587590bcaf1b26ef5dcb6414",
+      "sha256": "88c98da46bfe155af816953de7467008a41890a1b95e1061a5373eb6d8e501bb"
+    },
+    {
+      "path": "ogre/include/gz/rendering/ogre/ogre.hh.in",
+      "git_blob": "c4092f0cd9e02034e2c5bc8c39d0be50687054c7",
+      "sha256": "31fc7c76d0a02652a596529fc7f9807500669e1562d0109a2c0c9760c07d936a"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre.hh",
+      "git_blob": "4e648615225bb1c242204f88c44d13ea8d5f7391",
+      "sha256": "fe6394cbc34b42f9b71c6a741816c8517d9c7bc70b95ca00d0b151e04d102994"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/Export.hh",
+      "git_blob": "edc020462fe04cafe6506d3329a7ee9a7dbff1b1",
+      "sha256": "585b697529bb51b7df74616ab503df761fba09b1a5259a106071c7d2969a2d8b"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreArrowVisual.hh",
+      "git_blob": "90e1bca8e985051b2ad4cb55eefbd8abb6c18aa6",
+      "sha256": "2213a4f68187cf50babdfce1a8ec2bfea05fb6c3ac8e76335bf2f981fdc77159"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreAxisVisual.hh",
+      "git_blob": "4cfcbd33a2157e940c1e598690bb6739c8d83233",
+      "sha256": "b36401d9df3b467d19ba1560f1c9fc7e3ac9a0e7d292d5ae7f4b371ae9ffae41"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreCOMVisual.hh",
+      "git_blob": "ed8fc9bd1c10f8be3e4688f04beb708149dc77f4",
+      "sha256": "f2997859b30aea45757b5156c2cab9ba060e0fa427ec95dea5c832494df600e8"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreCamera.hh",
+      "git_blob": "6e81e2112ab8d4028dd62e7879bc8931ed53fac2",
+      "sha256": "aa87d1021b92edfc96d6ee0e944f0346e9e3be6d14c3dacd3fac3f6c62c82aa2"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreCapsule.hh",
+      "git_blob": "520a8354d234b8d85fde648b4671a7d4c0f6de49",
+      "sha256": "855d3c21ca7608ca8ac1b588df914a27d9f700780931ba8a871a6cb56c8fe0e1"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreConversions.hh",
+      "git_blob": "88adfcdaac6930fe77f8f234b49e539006b2d870",
+      "sha256": "f27e652c9e5577b7eb0a36d67aaf8c777956a4082aba89b53059672c47460e64"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreDepthCamera.hh",
+      "git_blob": "879bc72968bd2778fa38bada9e946c4d4df94b7a",
+      "sha256": "6ba109fc9891eb2cdcd8bd180d30df75b9bd8b00dbb3072bcf6a98a73c0fd5ea"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreDistortionPass.hh",
+      "git_blob": "e9340859c9a7b36be218016e26de10b6f0705443",
+      "sha256": "0ae6b82e28aaff88150ffbbc22fc7ef6a4c8f7e75d66aa548d755d466c5b8791"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreDynamicLines.hh",
+      "git_blob": "1f909473bd2d0ecbcf64879af920f903fcea1428",
+      "sha256": "8309b354a54aaa6ba6bf0cebfbdd8427facba6f56208d30277eb75520553df45"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreDynamicRenderable.hh",
+      "git_blob": "3c800846eeba32781e6a89a9c69c76e7be8882ed",
+      "sha256": "dcc727726b3ff8e1983a014c25f1d1f0f2ad6a88318364960bd6778a0d2b8825"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreGaussianNoisePass.hh",
+      "git_blob": "35c88ee263f97d8ae4c54fb1381ac301fcc86e93",
+      "sha256": "5ee30a7755115b38c8de7f4341af2e527066bf0cc26810ae29dfd2fd525f9faa"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreGeometry.hh",
+      "git_blob": "263043a72901c3476d411347978a44ac49567a70",
+      "sha256": "e1aaed917fe3526005b3eca7ba1119bf02808dafef6070c2ac225b6462ee1bf2"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreGizmoVisual.hh",
+      "git_blob": "6ecdbe61630c79958ce1cdd36cbb4a860ca10da5",
+      "sha256": "98a9a9bf378a9ac299e581a264bef9c7b8a16816fe2b85f539d04491f33b0a8f"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreGpuRays.hh",
+      "git_blob": "3a7cfcc2b96b439ced8eca2a456cd376a7baec9e",
+      "sha256": "33d4608e4be049154e2a94515b7e8241f52c44b166a5c73d683086b75482775e"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreGrid.hh",
+      "git_blob": "13e5c30cb0b54325c106d99a4d4bc8135ed0fccb",
+      "sha256": "926294d0314f25cdf67df5b0c5bc4f74e3ad07d0ffd4fd0952dc0b885cff2688"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreHeightmap.hh",
+      "git_blob": "ce43384329e877e6a9268933056801b7d08ee387",
+      "sha256": "c507ee0e083b4691d4196126fe8978f8ec8da9f4155dd56a4d842052df2e3d6f"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreIncludes.hh",
+      "git_blob": "4cbddfd32f8dc5c8fa3d6d127e2530a6a7a02ccc",
+      "sha256": "057ddd2aec5d2287b9692c525d54c167e2153d2ab0b5a13e5005e99ddaed2348"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreInertiaVisual.hh",
+      "git_blob": "14da4b01ac8f13ed15ed66f5ea4cbad763d86553",
+      "sha256": "50c8954426c2256c02a5f94b6b0b0cc67f47b49f508c1d69ed0855b08ecb1af1"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreJointVisual.hh",
+      "git_blob": "3fde43816cf2afbd665d09cd2e5f272de40c0122",
+      "sha256": "e04ece23f8beb49457cde364b231627644609687945ec51ece44e351f66a29a8"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreLidarVisual.hh",
+      "git_blob": "d2d987c1894443379b61b70d2d9bb16bd925042f",
+      "sha256": "116605627d1ff5f2e54bfa3f030dcaa254249657e7677df2bd270c22e1bbac47"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreLight.hh",
+      "git_blob": "50f9315f13360ce7a9a25618d2da00f2efe8e551",
+      "sha256": "bcea7275cd57a171020ad170eb9d5205ad44752fafc8b86884f8b5d3f6548dcd"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreLightVisual.hh",
+      "git_blob": "1fd49efa5f963ee6eecbeee7954cdd668504ce4f",
+      "sha256": "b3ad13a6a9b8fe9ea0b3971def83280729aaba9ef302a65c62cff5922f1fc643"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreMarker.hh",
+      "git_blob": "2eb74ea3f673f81e1cfe6a645bce1ef9aafe8cd2",
+      "sha256": "301aef0fcf185a9c1a869ba86b9051ee5af5a0854c1ada865d14dde41507bcb3"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreMaterial.hh",
+      "git_blob": "8cbfc0fcec31e92c4ce068352611b0a83852f019",
+      "sha256": "12b475f366b36dfd7eb84a2b9b2870d07ac173d4dcf024bc53d89317796dff31"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreMaterialSwitcher.hh",
+      "git_blob": "239381654d324b99fb154afe0931703b656fc266",
+      "sha256": "5aaee5d91362a1fd074a6c84c17211e85f8fec3f00f39ca01748b15da3f4e32a"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreMesh.hh",
+      "git_blob": "157be78c80bcc785e8a43db067d6ff6177febf0d",
+      "sha256": "0177db77b145cd33fb72b537067a0af8b0edcc78796880e8f539f98b4160b37c"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreMeshFactory.hh",
+      "git_blob": "9427ded9342a92e76b317cd86482bbd1c8ac49ab",
+      "sha256": "5ed68ea1b5ffa55e6cd6aaeda5b94e75cfd10583a2c264f6425be38eb6bfb433"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreNode.hh",
+      "git_blob": "1a912d5eca25a2eb1a091c99a71f2daf26802538",
+      "sha256": "fa0fc56fa579cff1c346a75fb155e891823e36094036d92f3c282bf6716ccf2b"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreObject.hh",
+      "git_blob": "475e12b5a515d38a798e6d5cb1a5fd2380a7f7f0",
+      "sha256": "76a7b1d9e9c066228a697c40272e375aac0f56a89f0c0ff4c5a03c9e1072bbfc"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreParticleEmitter.hh",
+      "git_blob": "37cea53f80d75982c91299311e286dbd1ae35edb",
+      "sha256": "1eb321d23e45a7e709eecdd665c21aaf8d256c0c77c00908788245f7b5cdd369"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRTShaderSystem.hh",
+      "git_blob": "06d2a35ad736d735d9248346a86c42d7d6c466c0",
+      "sha256": "47590a6f9e785798589783ffccaea6f79b8f14ae2dbebb21744061661cf85d68"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRayQuery.hh",
+      "git_blob": "9b8060d87889d2dcee94b62c3b5866f5014312cc",
+      "sha256": "82672dde77762582b00ef4474ac58e5936aaf09359ad47714ba85b2430b5df97"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRenderEngine.hh",
+      "git_blob": "8ada49d91b0732a4eb94e3d15808c6bf2947b1e3",
+      "sha256": "075ea6dd9c60feb029e3095ca54642378efcef426ec273e6a8f495343fdf08ba"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRenderPass.hh",
+      "git_blob": "8499a6950d4a7b1d98765ebde94826d28333a427",
+      "sha256": "eef95f97e157dfa0e2777f2e418dd13bfb0570a98d1bc6af97483b045d1df382"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRenderTarget.hh",
+      "git_blob": "19c800a2fab8e41cf9dc9f6bb82ecc79897a2279",
+      "sha256": "f5041fc3122d3b25cbaceca430987941a10234fba74170bd07fa0a2b22bb8b7c"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRenderTargetMaterial.hh",
+      "git_blob": "e2dceb2400413e930e5178c359237ed284aa3b8d",
+      "sha256": "5274b4847d7650a10dc753c01a3f26d6bb045cc4e30eb85a2ff0e4d8dd8afa25"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreRenderTypes.hh",
+      "git_blob": "a7984f4548cca5369fe2a93965c8d6267a04f21b",
+      "sha256": "e508603857ed8f0f0ba01acb9f993f827b7fd93a7262179b005fb6a0c4cdc240"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreScene.hh",
+      "git_blob": "57d7e3386a33c41d3023baae9aa254bf66bd4255",
+      "sha256": "8dbcaa2d4fab6e3898f610d0ff3743fdf67cbc6a0eabafec451d864a31d3ece6"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreSelectionBuffer.hh",
+      "git_blob": "1368dace4abc1ef3ebe0f6fc3c78a92e05088b04",
+      "sha256": "8bad3a5a07332b34219f77cc51a5946aafa7dff4c2ae08542a218c2e714986d8"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreSensor.hh",
+      "git_blob": "4bb39d0b8e1072a3dbb5edf0382fbbcc942fbd0f",
+      "sha256": "562d706c4572e812322a83be35c6d2b3812fb7355dbbebff8cb0006660f24260"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreStorage.hh",
+      "git_blob": "4dcf7e5534cc7e935e07edd2d3966c3f67fa3135",
+      "sha256": "584d0d197fb3c872d32f63a6f8f095aa7aea1fa6ecc2c950ac037190e96a5f50"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreText.hh",
+      "git_blob": "6bca24fdfff8fe0c6240572440d26072b591e97a",
+      "sha256": "35e7b0a142a30a10f1030f056cb7aaf92a7372b68ce6d7eee88c61f9a6d976fb"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreThermalCamera.hh",
+      "git_blob": "ee3696e496801199b471ed9e33a99ece9b8b83c8",
+      "sha256": "add4cda7daaf88f21ed9b5b4ca909ff02a5b71e24ac0f9c2d1ed24bec4dc4696"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreVisual.hh",
+      "git_blob": "97b23807e550d627c7fc7d3970af83f500873e6e",
+      "sha256": "790845db0eb259e305f97a6d53ad45e8270c1f0c17f43167e062aad60bc3bb61"
+    },
+    {
+      "path": "ogre/include/ignition/rendering/ogre/OgreWireBox.hh",
+      "git_blob": "14e019a07685c7e7386330531eee819d8a92b0b8",
+      "sha256": "2e3e85631c7ec46ed0bc8766b8d5c6bdb5ef9756001c5c29ce84e3ac1ed0c0a8"
+    },
+    {
+      "path": "ogre/src/CMakeLists.txt",
+      "git_blob": "2ea299b350363c43bea29a28390688a14f0771b7",
+      "sha256": "aa541209e79b1dcb00f53f9392b14bb130fa85fbee40d10478ac2c31d48202d0"
+    },
+    {
+      "path": "ogre/src/OgreArrowVisual.cc",
+      "git_blob": "809ec73ae8708a77d17787c36818f85f30235f4f",
+      "sha256": "f5514d40dcd9f37f7cbc478ba3fcbc12bd05286729590779a91b05c3aa03bfe4"
+    },
+    {
+      "path": "ogre/src/OgreAxisVisual.cc",
+      "git_blob": "e612276cde15e1afd3ce4ac93ab6182ed39d2075",
+      "sha256": "ec158f9b4289948ea0edff9bb6690f1c163a1770bb7d2e8f03c9110ba5e66f2c"
+    },
+    {
+      "path": "ogre/src/OgreCOMVisual.cc",
+      "git_blob": "6b4845596199b619d134ac06f498cabe09a56367",
+      "sha256": "8a630d0473479c5aa8296d33c0c35ae9f56aa61221faf470425a6c5c3576b226"
+    },
+    {
+      "path": "ogre/src/OgreCamera.cc",
+      "git_blob": "b93f83994c229033384976c5392ed85a1765cbdd",
+      "sha256": "80fc989239e7672e50e50762541f58cdc633d53da49e5b223429503e3a2a025a"
+    },
+    {
+      "path": "ogre/src/OgreCapsule.cc",
+      "git_blob": "c481149b151aa2f1bd8014760f1009432eb0ff3e",
+      "sha256": "cc830d22eed51a7d0b3a47a9284dc0a826e174e53f7ed378b193b4a5179431d5"
+    },
+    {
+      "path": "ogre/src/OgreConversions.cc",
+      "git_blob": "1362cfe3874cf6e54a3de30a5a552ae8670195b4",
+      "sha256": "488d9fb9a855505d275a4ca252d9230cb68712bcf38d7e7b6aeafb5d60483ce9"
+    },
+    {
+      "path": "ogre/src/OgreDepthCamera.cc",
+      "git_blob": "860d13d4fb9a0e099cd91759ae2fb52d7e69a78a",
+      "sha256": "64a0c1bd8243099808efa7fc690c3dc5a8726a2d8a7a09c8bb3c4f69b737c4c9"
+    },
+    {
+      "path": "ogre/src/OgreDistortionPass.cc",
+      "git_blob": "06afb0eb10d3830649a9f9f5be9be6c1cf0f2a39",
+      "sha256": "95761815b55b2d4f4a50be40199024f87fbbc162f4398128abf66614d84102d2"
+    },
+    {
+      "path": "ogre/src/OgreDynamicLines.cc",
+      "git_blob": "a9a11ec887bbb7614cf03c237f2a80e4a44c8fed",
+      "sha256": "2ea4e992e02306dd9e8bc2f0a560f219fc857ba8c840713441ad49c361f00fb4"
+    },
+    {
+      "path": "ogre/src/OgreDynamicRenderable.cc",
+      "git_blob": "c0e8be9349d466b840122e58ae219aec7af5f131",
+      "sha256": "d4410fee8bd6652cea675088eb617ae8a1ce887bc54511688ecb398abe202679"
+    },
+    {
+      "path": "ogre/src/OgreGaussianNoisePass.cc",
+      "git_blob": "0f81ab4985cb7adcfe14820e4da477a8306b65fc",
+      "sha256": "b7e2e637f47428244f73941b8a5d17477c7cff4259cf1bea6a48dc76a4a03260"
+    },
+    {
+      "path": "ogre/src/OgreGeometry.cc",
+      "git_blob": "787dff754cca813017c6961564ef81381e21c919",
+      "sha256": "d1d4512fcf6a2c9179aced6ac50709aa03f1194bdf728acb0be6c7fe84f37199"
+    },
+    {
+      "path": "ogre/src/OgreGizmoVisual.cc",
+      "git_blob": "6e3310acf04b6e2b30353a2ba97252c90a35116d",
+      "sha256": "0301a1b77f19a9502ad4a2726c5eb3f2626db077738d46ced94892207e9dee99"
+    },
+    {
+      "path": "ogre/src/OgreGpuRays.cc",
+      "git_blob": "eb07d3d21e516f33d10e7bfa4ac13e7c6e1de900",
+      "sha256": "58a0aa97c2975350f9aa54c0c8ef45befc9370fdb39ea4f915d92a191415cfc4"
+    },
+    {
+      "path": "ogre/src/OgreGrid.cc",
+      "git_blob": "bf80ebea100b439d7cd9f86cf967b776d5fe74ba",
+      "sha256": "5dea3b49c7e7c86e6ccc7adb7a39ab31d56186a45a6dbac5ec734f30f7bba06f"
+    },
+    {
+      "path": "ogre/src/OgreHeightmap.cc",
+      "git_blob": "4b06c0851add95225a6ae4f1f5fa74c4739a7f5c",
+      "sha256": "ff4b6cdc6b3a3eb0ecabc71cd8af954845b1dcd9db9224fa542e39466d5b6529"
+    },
+    {
+      "path": "ogre/src/OgreInertiaVisual.cc",
+      "git_blob": "d95571bc7b6f18c8c8c2786d50b8405cbe7d2b1d",
+      "sha256": "8046b867d0f80760c35351380f456d08351c2ff9fb96a1ea7eb9f3823d26e428"
+    },
+    {
+      "path": "ogre/src/OgreJointVisual.cc",
+      "git_blob": "981fa8e351def810cd023b9ede4f7afcdc3d9b58",
+      "sha256": "77495089375a6db04b76a9d753ef2fe8c169f8183c7c41c82426cb766af7c171"
+    },
+    {
+      "path": "ogre/src/OgreLidarVisual.cc",
+      "git_blob": "62c6b380013a7704a168dcca217e3f4d68411148",
+      "sha256": "05967be67c9a61a17ad0b2b93a925ffa1c2fd71e43fd04579391d898f77f4bc4"
+    },
+    {
+      "path": "ogre/src/OgreLight.cc",
+      "git_blob": "938e09389244d9599c0696676a6a2a9278c71f1c",
+      "sha256": "3e6bad49b6f26ec19bc464c62bfc1103a61a8a2bef569a51b9793dc5341d100e"
+    },
+    {
+      "path": "ogre/src/OgreLightVisual.cc",
+      "git_blob": "e8c96ce1f9f95d7ff803c1e8289b973c0d8a7520",
+      "sha256": "c5b51067ff32b7f4b4c758e26738776ff50fa320e0dc224752c8f8d9e6fcdde3"
+    },
+    {
+      "path": "ogre/src/OgreMarker.cc",
+      "git_blob": "0ce683dfebb7a630314246aefb92189f32f64296",
+      "sha256": "39d56f24c264d2339e42db7e7d4e756100c833e9769ffa268553bf2922b97222"
+    },
+    {
+      "path": "ogre/src/OgreMaterial.cc",
+      "git_blob": "8a05aea2f1769c3a84afef5f969ed2d6c1505a2f",
+      "sha256": "4ab312276ee3676ae66d2327c687b2a259ced208725d856e906a4016fd649c7f"
+    },
+    {
+      "path": "ogre/src/OgreMaterialSwitcher.cc",
+      "git_blob": "2814146cf5dddff3e7044b2130a30197f51706bc",
+      "sha256": "0aea296b871ce2b25cca291e5d4e4d5f6360414e5d5b0bf31551b4d850e85beb"
+    },
+    {
+      "path": "ogre/src/OgreMesh.cc",
+      "git_blob": "89e371c39ff534701f6c5c5e96b7e31721c0de6a",
+      "sha256": "684fc9b391f64dba7c01663ee68a12d152b6e5a3b44c395db72fc8db8311a780"
+    },
+    {
+      "path": "ogre/src/OgreMeshFactory.cc",
+      "git_blob": "bd4e8faf1075e9e422a70c226c4b8369740b5ac8",
+      "sha256": "348391cdf411cd901a99bd24fba49e1af55d9371ae5dc55eed0847e13b885c32"
+    },
+    {
+      "path": "ogre/src/OgreNode.cc",
+      "git_blob": "a4c7beac53000d9a30bf1a8211964cb386c5492e",
+      "sha256": "12202af17eb82521c1a8115da78544129cf5619be99108c042bbdc38c9dc6df1"
+    },
+    {
+      "path": "ogre/src/OgreObject.cc",
+      "git_blob": "c543ea6cfd23cc533e76a8bd1c816873274e5bb7",
+      "sha256": "8fc6f7d7da84b482ff6654efeafab319267e57426ee90a54b30d8d3a2b386212"
+    },
+    {
+      "path": "ogre/src/OgreParticleEmitter.cc",
+      "git_blob": "61a8e7471dd9ee9b56a8c5bf73f9a62085c8e1c8",
+      "sha256": "af047aca191ced5968b61e3abcd4a9b97b4efaec938b03937f020a8bc0dd1b98"
+    },
+    {
+      "path": "ogre/src/OgreRTShaderSystem.cc",
+      "git_blob": "b27028215c24fa5f9da1739b593c2a7447ecabd7",
+      "sha256": "47c7d5edd54357be7b6058e0bbd8fe1bda7c7f788acb7412663b118c24ee7e62"
+    },
+    {
+      "path": "ogre/src/OgreRayQuery.cc",
+      "git_blob": "50bd663540754c01a075967aa701a80035a992be",
+      "sha256": "593002629f81164e10090f565fee24f6cb4c085aef216cad1243793e71872a2a"
+    },
+    {
+      "path": "ogre/src/OgreRenderEngine.cc",
+      "git_blob": "1e104873f9632b63c69ff132deafb986b3b7bd2a",
+      "sha256": "8ec8a5e1582df4ad98643dcd1faf8f053d5521bfaecdd9f782f12a9304b7e37b"
+    },
+    {
+      "path": "ogre/src/OgreRenderPass.cc",
+      "git_blob": "0146a499dc6b0df214cc1393bb9c8aa725db3bd5",
+      "sha256": "f19df5d9dbcc5fa4d4d8950589a75bf724c858b30cb3e8e0063dfc4653c5f634"
+    },
+    {
+      "path": "ogre/src/OgreRenderTarget.cc",
+      "git_blob": "568e9a51ec4d29b35df8aeb5d1aa77d40c59369e",
+      "sha256": "2708659b364c0102026e686fb4b605d3fa61aaa9742c5f7cddcb98daa121209d"
+    },
+    {
+      "path": "ogre/src/OgreRenderTargetMaterial.cc",
+      "git_blob": "9215ea996771c4eef2907d4e3964056a276e9875",
+      "sha256": "f2d10dd0bf9d89699c06a22b58b2144d92ea26488ab72939df56a6dba6f52206"
+    },
+    {
+      "path": "ogre/src/OgreScene.cc",
+      "git_blob": "d893ebcb9f041294d1e3bb05d19f39ba7c4757d1",
+      "sha256": "d914ced8d9c9ef53994e3157c0018de32467ba766957b70c4441003ce25664d6"
+    },
+    {
+      "path": "ogre/src/OgreSelectionBuffer.cc",
+      "git_blob": "49815dd0ea58a783476e3b4f98007b8d22660bb3",
+      "sha256": "30901ea7a523184e24b5bf713ab1257118ffd87d560e56cc50e739db52e48d79"
+    },
+    {
+      "path": "ogre/src/OgreSensor.cc",
+      "git_blob": "b45f5978ad717da56ecf3e21e8bcb086b2405c93",
+      "sha256": "6f36903987ddd879c7530391307c70fd7cdb68858c8663ea7a26164e6ce7ca3f"
+    },
+    {
+      "path": "ogre/src/OgreText.cc",
+      "git_blob": "d2edd4c3fe15306e675b27403588c88a75d94b92",
+      "sha256": "5d7814e1448da444a48d3ebd828345790c7ecfd0f21b77172763faee8fefacfc"
+    },
+    {
+      "path": "ogre/src/OgreThermalCamera.cc",
+      "git_blob": "b6a8a47f79d38c78b544eda26701b887299698d9",
+      "sha256": "7547fb001a22b8b5df3ac188d861b249c9eee55804555931592814d28a3402f0"
+    },
+    {
+      "path": "ogre/src/OgreVisual.cc",
+      "git_blob": "d9feaf86fec390bb5e365d9e1e04c1232ec8a577",
+      "sha256": "2a6748602ac43def94adae53a276bbdb1f60c138e67f4524b00ea4df8622cb87"
+    },
+    {
+      "path": "ogre/src/OgreWireBox.cc",
+      "git_blob": "0d53d52d611307afabb755e9e58347a3f8672d9d",
+      "sha256": "4d4c6257e94ceecf4808bef438c9212c6e50e6ac92cb7cd0e6367f211ffd2e97"
+    },
+    {
+      "path": "ogre/src/media/CMakeLists.txt",
+      "git_blob": "d058cc37d1240a4ef1d706797db4508cab49078a",
+      "sha256": "40d022ef8caa5842be9cb2bd5451f09146fff03654ccefe1f9ea1ce71b871ed4"
+    },
+    {
+      "path": "ogre/src/media/fonts/CMakeLists.txt",
+      "git_blob": "e09076c10c7fc475df91686bfc52215f6546a936",
+      "sha256": "fb760df2fa67bb31621710fe85a0e5e6eb487542069eab922d64957afb207858"
+    },
+    {
+      "path": "ogre/src/media/fonts/README.md",
+      "git_blob": "2fb97fa78bb77a0efb3371cd0823ca05ec2030d8",
+      "sha256": "6e267515f4d992a1de56346602ceb10e0c770c90499b71d8d2bf63a5d0d467c0"
+    },
+    {
+      "path": "ogre/src/media/fonts/console.ttf",
+      "git_blob": "7d6946d64500f56550612c01d63b6d145a9dea0a",
+      "sha256": "974b8c44e66b5f505fc131d0d315e58157853df7ec9f6d48e893f1912b3a92cb"
+    },
+    {
+      "path": "ogre/src/media/fonts/font_matisse_itc.png",
+      "git_blob": "4cd1a0d739ed89f95d2540aeb5cd0fd3bd244874",
+      "sha256": "33a732a2cd56a506ec924cb7cbd30bf6e89babc047901d276956afaadfdc784c"
+    },
+    {
+      "path": "ogre/src/media/fonts/ignition-rendering.fontdef",
+      "git_blob": "b4f2445be5332d9e01d17209d6d3d75fca0ae22c",
+      "sha256": "cf52a447b52625321bb3f6a0f6860af372838150f9010f700db2be5bc30a1d61"
+    },
+    {
+      "path": "ogre/src/media/fonts/liberation-sans/LiberationSans-Bold.ttf",
+      "git_blob": "4581ebf3ee005eb2857f65af52efbe6ab186ac33",
+      "sha256": "d723d5a272970aedf296ef6fc628180df6074bce7769701ea9e0d222c052668c"
+    },
+    {
+      "path": "ogre/src/media/fonts/liberation-sans/LiberationSans-BoldItalic.ttf",
+      "git_blob": "bfbcd26b5593b23de315277a735638b1bd0be1c0",
+      "sha256": "24b7cf0d06040c9a1b16efc528dc2966a407288938dfa169ee7fe584140a3393"
+    },
+    {
+      "path": "ogre/src/media/fonts/liberation-sans/LiberationSans-Italic.ttf",
+      "git_blob": "fcdab8850b2af3104dee91e45d389744b995eaa3",
+      "sha256": "e27e6da1f5bbba630d635b8cc2916f84f195735865ea539687df962ae5a98e72"
+    },
+    {
+      "path": "ogre/src/media/fonts/liberation-sans/LiberationSans-Regular.ttf",
+      "git_blob": "626dd9364f12c6036ec8eae38c4fc73735b9ed23",
+      "sha256": "e5b0af421ea2bfbc1ac8d251d647268087ae82786234c57f757d1f0b90fa8b49"
+    },
+    {
+      "path": "ogre/src/media/fonts/liberation-sans/SIL Open Font License.txt",
+      "git_blob": "f2473f9cce31f403f67588f01c7d70a1127db927",
+      "sha256": "37f8552e9a874ec10710dc0ede6a9adf168e6609fbd02a507f35629373b85a48"
+    },
+    {
+      "path": "ogre/src/media/materials/CMakeLists.txt",
+      "git_blob": "0c8754d07b80acf46052f4fc801286afb62b320b",
+      "sha256": "b4cdba8fcd5467473c2db8b35fdb0dbba63ba6a69ae8772dba97fbfc4c60be04"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/CMakeLists.txt",
+      "git_blob": "b245b70d6d3902730ff94ab601d4c5d01e659a79",
+      "sha256": "08db2115520630358b9b34ec38d600f35161028fa4df7a6c4b3f9698483d01a7"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/camera_distortion_map_fs.glsl",
+      "git_blob": "c9a959da4bf836c9e2ca8d72642f7164a3bc9300",
+      "sha256": "1afeac0b82120ebd2e00f5d4fa9efb0caae167ab3c06e99cc015a9f951a83b93"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/camera_distortion_map_vs.glsl",
+      "git_blob": "4c193a162db08a94ddfa5032275d99f2ce387885",
+      "sha256": "016e47e136b4a53c8ef3d87a33f4dfb271c2e26f9c79ea402565fe115b996cba"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/depth_fragment_shader.glsl",
+      "git_blob": "baa6b5cfd8b5b6925abc0509be7e88432a5bc60b",
+      "sha256": "726bf049df34dffd9393bdd8b05018a1d8c18c4e471a987ef1d1c5b71c0de03b"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/depth_points_fs.glsl",
+      "git_blob": "97d27ff60894ce73390c49d0061035c5734dad8b",
+      "sha256": "caee65b0bd33556777ebee461f19d5ae17f00c0c8fd3887985867cc41797e469"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/depth_points_vs.glsl",
+      "git_blob": "6b6345305955a5a272523ecec8dac34c462a15eb",
+      "sha256": "4b685c15ad6d87a08d81d39ae2b7634a29dd70ce7e461bd57b27350299eb41b9"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/depth_vertex_shader.glsl",
+      "git_blob": "ab2e1526608046f7bf559cd9dd9e57995b7a61e8",
+      "sha256": "655446f59b8635ce3a6a853b6752b3495323cc3c8df72f43b2a7420d815f0449"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/fragment_shader.glsl",
+      "git_blob": "be244541eda65c295abbe07840d57c0c4d014491",
+      "sha256": "724245134463c37f521ce419637db589ba9317ffae4c62c6fa1d589d9635c073"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gaussian_noise_fs.glsl",
+      "git_blob": "6992d2cb8989c3266222ca7520bb4a1f7213e4ca",
+      "sha256": "484403b23ea67ddf310e20011bea531da603d1b256552035a8c7f7b23331e6b0"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gaussian_noise_vs.glsl",
+      "git_blob": "e79a395c39940691d2ed8904103f5824527fa3d2",
+      "sha256": "e5107ab04c47aec3b12c26d8f93273d0cf84f4d68783257889c3dd7cd34d63e2"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gpu_rays_1st_pass_fs.glsl",
+      "git_blob": "5d2729b27b331a23c2928a77a82f888193679372",
+      "sha256": "fabe693bbef7f7b93230d048f806302256cc8cc7349e6569a14728daf8ed5b3a"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gpu_rays_1st_pass_vs.glsl",
+      "git_blob": "04887b93bdc85af57752115d11a2b5f0edda6c71",
+      "sha256": "76a485a511eab9788ccb8113535f4080c3db64e0d0871df47b0467c4b41cf113"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gpu_rays_2nd_pass_fs.glsl",
+      "git_blob": "e656d59881181c10cb6ea191c3c82cbf1e58733e",
+      "sha256": "78194b5ea6bcb1699e621e97528528e148c63a6ce780df2f0e960327d697877d"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/gpu_rays_2nd_pass_vs.glsl",
+      "git_blob": "7d1dd4158821d744e6c45b80f2785b64b7654d3e",
+      "sha256": "8c7994747dd1b8869fddbff41f872e02e3f9d915316490f54f44773fb237406c"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/heat_source_fs.glsl",
+      "git_blob": "0fbe8d344d474037fc699368c342e92e4b0e1274",
+      "sha256": "f5f064f18c476fa2350bbb65bc732a41d486bbd7a782e989a3e1ae9ad5fd70d9"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/plain_color_fs.glsl",
+      "git_blob": "f8380624dcf098a6e1f823036270da2a8eb4b23d",
+      "sha256": "51f5f1719484545e67d9cfd78232b8c19ead09201050b69c6a29e0198f2d7182"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/plain_color_vs.glsl",
+      "git_blob": "ffaaca3fda0f45e4b82bdb6563ee7da57eb1195a",
+      "sha256": "e55e1c972ff2ac40103997c50e4235fd5ad11f1de7bda068d153f990ec3a4181"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/point_fs.glsl",
+      "git_blob": "0f8b917725742ba0b3eb1dd66127ddbea3f35239",
+      "sha256": "97953f84c6cc80899b5eb4874b3568142b785218d9f4991ca403e0f02ebf3a86"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/point_vs.glsl",
+      "git_blob": "016ae026aeec7458b70197457d8d1a18078e29dd",
+      "sha256": "8609360426bd7626685fd9b4c9afe7d1ead18613a56ce829ac3aa03c8b396c31"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/shadow_caster_fp.glsl",
+      "git_blob": "5ce812ba45f6a54df9ebe28cd7127739f32f32ea",
+      "sha256": "359ba1d26d33025d601c1561dc0bb77c0876bd352f822529a05a7c43f8694cb4"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/shadow_caster_vp.glsl",
+      "git_blob": "ed2c4b80e91b48e65aeb24108aaddd99f246435e",
+      "sha256": "818dd6021ccb597e6dbe85d286e115c3c4464f42e32bc84b08b4e7b43598f6c2"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/thermal_camera_fs.glsl",
+      "git_blob": "6a412902280ad4fafc951ad8a468edf9cba0f9e6",
+      "sha256": "ef3b19633c5fc287b1107f201eb785dac2fc195c8944a58547d75f2a400dfda3"
+    },
+    {
+      "path": "ogre/src/media/materials/programs/vertex_shader.glsl",
+      "git_blob": "b11eab75965297c3909c05986707edcdfd4fc9e0",
+      "sha256": "c06df153d9f25daed2586561c204ca946dda9785aef41cd6d5648695bf946c15"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/CMakeLists.txt",
+      "git_blob": "66bf8e9e6c22e9c57d4909da585749d685e6e817",
+      "sha256": "fff1d25b9c90c41397c73c974f3aa20db416529243f914c4cd96d6d735cc4fd5"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/distortion.compositor",
+      "git_blob": "326493011248e030f96663af48152660c72b8b03",
+      "sha256": "e7cb85c82b6fb15a15333bc78d695b955c449e8500eadab104d20525249dbf92"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/distortion.material",
+      "git_blob": "a80882094a68ea462bcf42f6e2f565c6bafd3732",
+      "sha256": "c5fec804a38699f0d1a4e88048230f15a033a26796a7876b96eaf605ca84c0af"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/gaussian_noise.compositor",
+      "git_blob": "278bbf368547ddb728868d6b0e38c61b26d1a3b9",
+      "sha256": "a4630aef27fe19ad39e9695c5fd832324d87b132c33c4c3be0f92a1893da56b8"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/gaussian_noise.material",
+      "git_blob": "d01f19e79fc22742323ecdec012f60d5eb186cc5",
+      "sha256": "99b9b5987d2a0ae5aec700bb8a4417d508ccfa469d2ebd7d668d62830204e995"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/gpu_rays.material",
+      "git_blob": "5de3a0baa68bd155c8d0c05dcf41036fd18f2a21",
+      "sha256": "7af2339e08b7f7bcd57a0baedd7885a29212eb5ec4e910378603c8636f398c4b"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/picker.material",
+      "git_blob": "5bf67970ea165c885cd606cde4c72c0aeed62d0a",
+      "sha256": "727fe37ec96da1ac0cc9648132827111e0f155144a549cec80305b8e68df68fa"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/point_cloud_point.material",
+      "git_blob": "c708329f08c675a3ffbb401c72316958aa7f6537",
+      "sha256": "f240b18dd83a95d460bdf704b7d8a6413f7ad5f1335f0d8aac4e74a97c40e263"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/pssm.material",
+      "git_blob": "5d978f008da2a0575cec9098b6e233808c3245a3",
+      "sha256": "72417bc763b6e96e9054c26910bd68e0f113f132524a3bee3496e3ca99ed0012"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/thermal.material",
+      "git_blob": "9faefd1af40162df5e4e66db09f0bfa506a2bef6",
+      "sha256": "7a40a0be66795fd5514ee42745f443db2987a864bfc8f4b786743fa40dfed27b"
+    },
+    {
+      "path": "ogre/src/media/materials/scripts/thermal_camera.compositor",
+      "git_blob": "beb5534af68bc1a58fb1d29c9e11482c2e796c99",
+      "sha256": "f3a53ac62f4b0be512a6dd37cc8de86353f2005f69a3c1537f02d3be39ad4d43"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/CMakeLists.txt",
+      "git_blob": "f65a9daf595e563870c03987035da430c0b6115a",
+      "sha256": "5e0bbb11035db66a937893e8aae42ec2e4dc17b7074914834728369459966530"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/FFPLib_Common.glsl",
+      "git_blob": "52f46cd10f0b651bbc731bc88688dc48541bf554",
+      "sha256": "02f1430b13d06d44c11eaf63f4873a509775b510febd75a8670a0de8ae6ca5af"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/FFPLib_Fog.glsl",
+      "git_blob": "0e2de4bc64aeddadad0dbdc910f468be8c8dbdd8",
+      "sha256": "09e2e09cc92713482125e837db96d17f66b515b490e802dfe322388c54e26166"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/FFPLib_Lighting.glsl",
+      "git_blob": "7e67492f22d87b7dc9447af61171b09f9a259f56",
+      "sha256": "016a2c8c0093483dd487cf746ddd7bb5c2bfea68bf58e932acbc0f0ccf9df88e"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/FFPLib_Texturing.glsl",
+      "git_blob": "20ea403368f1ee5fb337ce35ee4a5dfecfd36f17",
+      "sha256": "1818a4f12b95c922130b7995a22f4c7af63bd8c8144c5e7c97bffd187c698c25"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/FFPLib_Transform.glsl",
+      "git_blob": "7c645610780ce04fb9ce62ca7f094fb36b218872",
+      "sha256": "975d0f3b3fb31379a4607e9e6200b70537c47839e675a120f7aba247408d9fe2"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/SGXLib_IntegratedPSSM.glsl",
+      "git_blob": "7b8455ec21f205853abc9eb374a63ad80a2bfea1",
+      "sha256": "2574f1d922081ada3d4bd76381a29a6a65872c8c1b73ac69f7b028b0b112c6b2"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/SGXLib_NormalMapLighting.glsl",
+      "git_blob": "4bbaf904bf6d284de7377340da3ac88ac2b052fe",
+      "sha256": "96e055356446d8b3e84368bacad47d80c4f4a0e21bc7f916e60d9e7096cb7bc0"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/SGXLib_PerPixelLighting.glsl",
+      "git_blob": "c42ab26356e956778e073a65010e688d04d4ae25",
+      "sha256": "e4e14a9ca0875cab40a4b76ca239074c1adc69bf67063eab8514f2196c78407c"
+    },
+    {
+      "path": "ogre/src/media/rtshaderlib150/SampleLib_ReflectionMap.glsl",
+      "git_blob": "b5adec2f38a8ee7d4d8e2a6cd97d1ef73f3d3087",
+      "sha256": "cbbf19c81f1e57aa7159ca145314809967e0ef3ee1692bb3365efadc40c57ada"
+    },
+    {
+      "path": "src/ArrowVisual_TEST.cc",
+      "git_blob": "2799cd523b305538808745cb583cbae76649bee8",
+      "sha256": "b6f7dbe4225fb3ac6d5bbfbcffed76adad99d1f234fd2ee11f2c42d8216e3f5a"
+    },
+    {
+      "path": "src/AxisVisual_TEST.cc",
+      "git_blob": "22925ee008599bb000271e2bb04cd354194af236",
+      "sha256": "63a78ce204f85f06cda2243d74ed618d247716f4b638b39c2000f0538fb3f319"
+    },
+    {
+      "path": "src/BoundingBox.cc",
+      "git_blob": "aea9e7f9fd40eaf303efe5266a6dabb2eb44dbcd",
+      "sha256": "ffb7ac360409a787a8b6bbc52fc9f85aea8d363d9a01a595aeef7034e94fa60b"
+    },
+    {
+      "path": "src/BoundingBoxCamera_TEST.cc",
+      "git_blob": "1d7554d432f84aaddcc4e65587b355cf47a65dd8",
+      "sha256": "be20fe8a483d147747bd56cb4b4588dbd3c8b51c7b3a60528f458a2e53a456a6"
+    },
+    {
+      "path": "src/BoundingBox_TEST.cc",
+      "git_blob": "d4ee62aab5935885132a72a00f5fc5a18c6f01d0",
+      "sha256": "0f8cd5113d551a99363ce8c2b3a43d77dfba16769857be115f44f0344af5dea1"
+    },
+    {
+      "path": "src/CMakeLists.txt",
+      "git_blob": "dcfd6f2fc463195acee580660b1aa9897abe5645",
+      "sha256": "790190baab698535826d09f36852c249b525a62b5293021b72eb29adae73eab9"
+    },
+    {
+      "path": "src/COMVisual_TEST.cc",
+      "git_blob": "2a58ee5eab735d3aca28c69c067f200c25abe0be",
+      "sha256": "386c39414a5d1ebecd3bc130eaa81f492d59075048c640caf903363cac5a64cc"
+    },
+    {
+      "path": "src/Camera_TEST.cc",
+      "git_blob": "aef4e36714cbf9535dd592bcc54260364a93cc82",
+      "sha256": "80baef1643c71d67bf219a0cbd568e9114b849815fd9797d93779f2efeae8577"
+    },
+    {
+      "path": "src/Capsule_TEST.cc",
+      "git_blob": "5530c9d025ba17afd5da697c794ba35127d36507",
+      "sha256": "abccae35513a41585944d8feff00ce92500c4465ed2493ab47350d6650467397"
+    },
+    {
+      "path": "src/DistortionPass.cc",
+      "git_blob": "3d18d1f0a229bee4ec5301e1411c237ac7756714",
+      "sha256": "05e027ebd4700c95b07e244c2a6223f1f4791624c144cc0350ebc2163e1ed055"
+    },
+    {
+      "path": "src/GaussianNoisePass.cc",
+      "git_blob": "2312254161efe0038a9a2ed05ca2b74a9051afe1",
+      "sha256": "0ddb83bd716c412547e8799c77492b6cd57822d78af94f0f538742beb454f108"
+    },
+    {
+      "path": "src/GaussianNoisePass_TEST.cc",
+      "git_blob": "ffe96e825cc461cd222c6e5138d84ee66d7c8a93",
+      "sha256": "1b7ed742b0a0a673b4b7d5b4a8ca2c28fbf7c6fb02b9e3e62b2973848a561f79"
+    },
+    {
+      "path": "src/GizmoVisual_TEST.cc",
+      "git_blob": "1172c345ae70442218f5e4cb1d43b7f3f3375fa0",
+      "sha256": "ebfeaec3c6a8a360c4d59d1692c735dde6a40253b9fe3e545d4ce186ca381f3f"
+    },
+    {
+      "path": "src/GraphicsAPI.cc",
+      "git_blob": "5ecad1c329e2f01adae8dd526143e08e2a0643ec",
+      "sha256": "35c7b54c2ab73947bb8ab213a64f8de4522898bec87ff95d0f0a7ce311300175"
+    },
+    {
+      "path": "src/GraphicsAPI_TEST.cc",
+      "git_blob": "6ba07a4d6e71db186cd5d35b187e5369a44b1b21",
+      "sha256": "4d75433f06d510f5998eb89cef4120f6b47fcf0c9f6e11bf8a33506a5b08af15"
+    },
+    {
+      "path": "src/Grid_TEST.cc",
+      "git_blob": "db015770d71a6a0214b225283aa74b61772a7a09",
+      "sha256": "4209b1bb745b5f9154d2f5d9de13f1f61005798022a4a8b7f8cee76b8806158d"
+    },
+    {
+      "path": "src/HeightmapDescriptor.cc",
+      "git_blob": "f10ca52cd5dad0a08d76a918f1131016ec27fe4a",
+      "sha256": "7eebb7de8ff5727dd47f4b345bcac879b4e656da9f30d5b887d8d83867be5c39"
+    },
+    {
+      "path": "src/Heightmap_TEST.cc",
+      "git_blob": "1f481f211ee44f5e715c93ea86e374ead1436605",
+      "sha256": "9ce2f269f6559699498727a1fdd7f9dada683b0b451660fe87f665c349c9b25a"
+    },
+    {
+      "path": "src/Image.cc",
+      "git_blob": "983022e66ce0a60ff3b8d9a1dda950650c20a534",
+      "sha256": "341930876834611536b406bc33439ba6a1fdbaeb9d0f35ad67df7ff788c1d67d"
+    },
+    {
+      "path": "src/InertiaVisual_TEST.cc",
+      "git_blob": "e27f71d38bf9f8a275e527982a7df3473902cd11",
+      "sha256": "eb778e4e6691fbae42a4df18940c9d6eb3f96a79add2bd77119a9df1ce6f8440"
+    },
+    {
+      "path": "src/JointVisual_TEST.cc",
+      "git_blob": "e40c3673651e46115d0fd7553478b9450c66c7ca",
+      "sha256": "c4447177d2f0ab9863b418ce7cac2c4103fd6fef3c879166a080bf7d245e6b67"
+    },
+    {
+      "path": "src/LidarVisual.cc",
+      "git_blob": "fdacfb3f578b0a93e1f5bf7b613d51ad8d497c5d",
+      "sha256": "ee2e9f5cf1c7a761bc612b58d4890112841b8a8ef4d07a6de463d62db96803f5"
+    },
+    {
+      "path": "src/LidarVisual_TEST.cc",
+      "git_blob": "f045e770edd3db32115376a7d45e123bbe486320",
+      "sha256": "8da370fed0903e106a4126bab0dbd0f5e44c65ebaf52fa8f7b103e19039170c3"
+    },
+    {
+      "path": "src/LightVisual_TEST.cc",
+      "git_blob": "60ad573df5999fea019eda9d0b71c7be5b08fab5",
+      "sha256": "ad03f54fbc7d42fe88ff7b26d5d3de8bdd0b2b366b7782605803f44fce13cedf"
+    },
+    {
+      "path": "src/Light_TEST.cc",
+      "git_blob": "caab63dd4c4c49d4fa489d662961d76f3a14aee7",
+      "sha256": "ebb721a3870ac2fdb393275224cca416e42f6c6014d4549d9339f098fe71b9fe"
+    },
+    {
+      "path": "src/Marker.cc",
+      "git_blob": "71481eabeb6ebc93b94e5a0acea79da04e0e090b",
+      "sha256": "ece5aea71004e20ddcff185799c68e7cc079230865c6694ae2a0b85dbc445f26"
+    },
+    {
+      "path": "src/Marker_TEST.cc",
+      "git_blob": "f9006766005151600993ad07ecc5e9ed502169bd",
+      "sha256": "11d60608ba703d274bd7a43942256e029a28a33ae468722843e6a239718be968"
+    },
+    {
+      "path": "src/Material_TEST.cc",
+      "git_blob": "bef9516fdabbbc32da99666407bf73a30df69168",
+      "sha256": "d4a6fbc535567c64098a9ed69686c18f30a23dc546e1499ed691c0aff8609698"
+    },
+    {
+      "path": "src/MeshDescriptor.cc",
+      "git_blob": "3d0d2f13dcb33e199666c22792c00f66ae0e7307",
+      "sha256": "75c31f0ee90454d293aedaac79208e30084b665814645159bff69f732cf4fc24"
+    },
+    {
+      "path": "src/MeshDescriptor_TEST.cc",
+      "git_blob": "2be4b5fbc78313b41e9826d6d160e5f979130ecc",
+      "sha256": "14612668104fc23b6a33183b0ef6278cdcb1d6979cd116e3d4f8679adf998064"
+    },
+    {
+      "path": "src/Mesh_TEST.cc",
+      "git_blob": "66f803620cde55bfd4e22a21089518062b85d410",
+      "sha256": "42bd422e4afc3b4fefea1c906500d63b3c736a0f9c41207758413ce729f8ddc5"
+    },
+    {
+      "path": "src/MoveToHelper.cc",
+      "git_blob": "ed4c3e475383d3f5d48ee7474f23e9c4a6a2452c",
+      "sha256": "4e1019e55033001ab541b760563b6047a0e456b85d0e8fb5decb505f037631e1"
+    },
+    {
+      "path": "src/MoveToHelper_TEST.cc",
+      "git_blob": "9ac7bcbe71397f97dd43de9b599de8ebc8d24adf",
+      "sha256": "06bc7d2c933bea92495c6e7b147bc0c1960072530971e38ecf00a16b5f8a7f6f"
+    },
+    {
+      "path": "src/Node_TEST.cc",
+      "git_blob": "46b514405bd53776ab96b9a828a08fd745be81f1",
+      "sha256": "66a27b8c166b1fbed90ad2945579041049b3f643b3f53d23f6fede968783da2c"
+    },
+    {
+      "path": "src/OrbitViewController.cc",
+      "git_blob": "05c3a16ae22db84f9224a73de8146488ea57a86d",
+      "sha256": "d21a4de9b8d1c9d477f0280bcdda97a0b9c890f219ff30e7ddc639fa7f300b6b"
+    },
+    {
+      "path": "src/OrbitViewController_TEST.cc",
+      "git_blob": "53aeda2185dd1f151a853a06a7931e5c16ff5004",
+      "sha256": "cb4b590e42963e556337ece89a230046b80658633057e9963ce86db670ef6827"
+    },
+    {
+      "path": "src/OrthoViewController.cc",
+      "git_blob": "41a235c7d19f5865c45a92c11f7e8e2fa15364de",
+      "sha256": "0fbb0d7fac1fe234b3b9a9cac6dded26234646c1360fb09b099a6b0d1e62dec8"
+    },
+    {
+      "path": "src/OrthoViewController_TEST.cc",
+      "git_blob": "e37d31192d59c095d0431ebd8cf2f91195ee03b0",
+      "sha256": "ae644526c9b46b19a6f46fc0d8a7d655d9efe39cea9f880204664b4607ab9e07"
+    },
+    {
+      "path": "src/ParticleEmitter_TEST.cc",
+      "git_blob": "7b14c1ae0504f9d3e883fb9a0dda7dbf71e8506f",
+      "sha256": "8f5ae9d540435d2d524069430b7444a378f204e4aa7f03d35bbebf87173642a7"
+    },
+    {
+      "path": "src/PixelFormat.cc",
+      "git_blob": "003ffea03d2bdf3095a79014a1415bb3d322567c",
+      "sha256": "6d270f3db30879bdfd777f138f7da6ab3e153712116993ce5116d95d295098b7"
+    },
+    {
+      "path": "src/PixelFormat_TEST.cc",
+      "git_blob": "fcb81b7a3306cfedefbffb50175cd94b489abcaf",
+      "sha256": "29aba0d8c353c1d69926d66b9363f5cf83eedd6b810f2adf65e8cffa459fde25"
+    },
+    {
+      "path": "src/RayQuery_TEST.cc",
+      "git_blob": "bb188b79027211541c08562d6f181c582016b169",
+      "sha256": "54b704447bd889111bc4aa187ec24089f9dda0a4647f7c57aa3b59e05d492717"
+    },
+    {
+      "path": "src/RenderEngineManager.cc",
+      "git_blob": "e1c2246aa45d0c47e6efb5088a90aa6a868aa878",
+      "sha256": "83e8166f513d2f645e05d01b643c8d541e11479066f87bc663d8a04c24bf0537"
+    },
+    {
+      "path": "src/RenderEngineManager_TEST.cc",
+      "git_blob": "0ea1b9e8bff2118a4b3a6a394ff5fea178758f13",
+      "sha256": "73198316affd9864e6730d6f2d569c0ed03915239033a5aa03fd5c1ab0d8947f"
+    },
+    {
+      "path": "src/RenderEnginePlugin.cc",
+      "git_blob": "7f89fa2b598c062a5e1a8c15325de0c9ad2bd110",
+      "sha256": "b218a49242456b71c27d389bda8e0da7f5468847a9b664568799313453552d52"
+    },
+    {
+      "path": "src/RenderEngine_TEST.cc",
+      "git_blob": "067800a6570a7f4b69aaa3538408af54da18fea6",
+      "sha256": "9da2d6e5e08f92ddbb55e84c60a9a95773bf519d25f8b2cda92ef77b2dd4c111"
+    },
+    {
+      "path": "src/RenderPassSystem.cc",
+      "git_blob": "86b3b37e51cf42af00ea38446f5ef9b211f8c1f1",
+      "sha256": "57c4daccf320e09267c31ccb2dd11c2dff0422f69a7a8659f40f3c42d0317403"
+    },
+    {
+      "path": "src/RenderPassSystem_TEST.cc",
+      "git_blob": "4c62dfbd790ae0eb5b063f5dec9318e87fa82f50",
+      "sha256": "bd1ea347bfda0ad6e6120f9c612e4c5e1c206efcbc66c7dd3987454e1240f344"
+    },
+    {
+      "path": "src/RenderTarget_TEST.cc",
+      "git_blob": "0a4e225ad656fbabc49935b2de090704b555fc92",
+      "sha256": "439ad993c3490f768f498d0f6c312254bec2bf9ad433e2e7efb806d7d2eea6d4"
+    },
+    {
+      "path": "src/RenderingIface.cc",
+      "git_blob": "48b6727ce4eb4cc24a7b655b4d8b80d9b0a5049e",
+      "sha256": "d17a1caba82a2e8dfd3eec8947870707034dc786da5851a6bcf1e170ba1b7730"
+    },
+    {
+      "path": "src/RenderingIface_TEST.cc",
+      "git_blob": "ac288041dbbcee373894a5c682d7f14a547dbe37",
+      "sha256": "3c9fd30f0297102e50c5d2bb815774acd6363e7d5b9388af5044106231e92b09"
+    },
+    {
+      "path": "src/Scene_TEST.cc",
+      "git_blob": "da34757ed443fbaedcd4b651965c6abbdbd9fcd5",
+      "sha256": "9b8465bf2a4651dcf854b21942ffa032fa095d6218efffb5d951fcb5ad0e3857"
+    },
+    {
+      "path": "src/SegmentationCamera_TEST.cc",
+      "git_blob": "4926125a3e3871c25d3ddbabb7e9f34fb6e723f5",
+      "sha256": "7d457f34e513d1a5553092b8b96f0277eadc12b237a3cf91c7c99175790c98e3"
+    },
+    {
+      "path": "src/ShaderParam.cc",
+      "git_blob": "4e07e274b85eaf007e58b04195dcd5eb0c4029a8",
+      "sha256": "a21bb2107cc63189806b895db4a375a2b6af7d0568d3725593d856476ba5eaa2"
+    },
+    {
+      "path": "src/ShaderParam_TEST.cc",
+      "git_blob": "6b2181c4e3fc9932fda8649b889610e6f95c40b1",
+      "sha256": "3a89de329a913ecd075a47b5037b7054f16c08912ae63bf6b85403f464b702cd"
+    },
+    {
+      "path": "src/ShaderParams.cc",
+      "git_blob": "336473a497f2b6bde2dd1878c7672e49144aa145",
+      "sha256": "6b0d02035b1ae92f855de02f912875f5d8f8f4914afc81425262557405a19f96"
+    },
+    {
+      "path": "src/ShaderParams_TEST.cc",
+      "git_blob": "31e7acbec666c36a90f8fc13962d9248820a27e7",
+      "sha256": "f7173b230330a22789ee957f9972ace7d3e99436f359af8db560b4a5fb7ccf59"
+    },
+    {
+      "path": "src/ShaderType.cc",
+      "git_blob": "81b3c2c177b7df325b63b6f5ea416b5041340ec7",
+      "sha256": "4092de1eeaa65d231bbb1f2e2c58e84e4f8ac76edfa8f071c4adc143857f02f9"
+    },
+    {
+      "path": "src/ShaderType_TEST.cc",
+      "git_blob": "6c48af6bd1150f1f57eb65b8ace00c0e672e0238",
+      "sha256": "74d397af8faefc432180225dbcffd2e6a9918bdba43d3035b7fd2c9de7c1d8f9"
+    },
+    {
+      "path": "src/Text_TEST.cc",
+      "git_blob": "ad3aae2b941fa58dfbe4cd2579f072eee2442acb",
+      "sha256": "17869d7932c502b3336488624827c1d56458f88a475d9784ae5f407baf38ca2c"
+    },
+    {
+      "path": "src/ThermalCamera_TEST.cc",
+      "git_blob": "9c48a1b5464b76c23f397c66c2fc03d463797d38",
+      "sha256": "39d7af656e32816c89ac4d260da09d5c63f41998587a44d318f13e02930eb476"
+    },
+    {
+      "path": "src/TransformController.cc",
+      "git_blob": "c9a1cf4a3b586f715019b7121bb58ae440843e80",
+      "sha256": "99cf59b051392e621c51ac8a0575cf7c83e0a0a058c071bd9a3ee08cfb44f5fe"
+    },
+    {
+      "path": "src/TransformController_TEST.cc",
+      "git_blob": "35296a0406a182e20167d589de229f774328ba0d",
+      "sha256": "b0245a0882e59de1c392cad05ccaf63a43857bca96c03cb8a65178e0628c6716"
+    },
+    {
+      "path": "src/Utils.cc",
+      "git_blob": "eabeeb64dbb69a5d317cb7c4f5772842c80e2519",
+      "sha256": "17b34c32043275b25968c237f5481f6d50564b4676e327d64a332b3b6b32e9e2"
+    },
+    {
+      "path": "src/Utils_TEST.cc",
+      "git_blob": "0ce38a0a1ee3ccef072cbbc59ba5e45001cda03a",
+      "sha256": "6fac272c9d65d6b4efd1592c99b478531ef77eb1dc31decc62f9f550fccf6bf7"
+    },
+    {
+      "path": "src/Visual_TEST.cc",
+      "git_blob": "1ac09c390a6e472768d9b0d525540d9ce9bb7414",
+      "sha256": "9835b9f2a6dea27e7539e0b660a6e50d829d5d5dd35efa9bb7806d34195e5448"
+    },
+    {
+      "path": "src/WireBox.cc",
+      "git_blob": "a6a03c62751942dbc063928989d383a55b9000a3",
+      "sha256": "b9ca8e6957294ef1700f3bad206090131bd1723cc316a2e0b33b573933b77c5a"
+    },
+    {
+      "path": "src/WireBox_TEST.cc",
+      "git_blob": "7af54ce9a6d4f9bd4c1325cd7fe8549710b70682",
+      "sha256": "f1ca3d5fb386e73f8849f5394b076661901aec9dcd737ab37423970fce0c2743"
+    },
+    {
+      "path": "src/base/BaseObject.cc",
+      "git_blob": "b00a5e98737f0782624d4ead23a100f2cbaf48b2",
+      "sha256": "3dd13342718c383f996ea588187fed07ae0337f08582d708ffa8aaba9a98008e"
+    },
+    {
+      "path": "src/base/BaseRenderEngine.cc",
+      "git_blob": "24f36779eeece74583f959883487ec3fc6cb8596",
+      "sha256": "3e21012902dd056663e02828ebf9fe9bf881aeedf986edb503a04c68c71ed8c5"
+    },
+    {
+      "path": "src/base/BaseScene.cc",
+      "git_blob": "59c809f6d208d68d79a5482459c5a722599d5e73",
+      "sha256": "f103f2e772462e377c3b40adb5505d7d1aa42b99b711f69234c41719147749d2"
+    },
+    {
+      "path": "src/base/CMakeLists.txt",
+      "git_blob": "e41f951f541151ad92e34c4a93031572cd7569f6",
+      "sha256": "5dd54a8aa79c2bd9ecef751555548a26dbc6a599ceb6b8d54bf12bd7f5840499"
+    },
+    {
+      "path": "src/base/media/CMakeLists.txt",
+      "git_blob": "a28de6e0a1aed97142d8ab782f3bd50fbc9a7845",
+      "sha256": "54faaec925ee5ca79c40cfb1791fc5e0c758fa9f20a9405cd7e68e9a65392b1f"
+    },
+    {
+      "path": "src/base/media/materials/CMakeLists.txt",
+      "git_blob": "240c30121b437834759fe97d85f2e6bf276519de",
+      "sha256": "fd13ce765862fdacb8ab171e5ea6b60bb0569008eca5007466d94054925a4634"
+    },
+    {
+      "path": "src/base/media/materials/textures/CMakeLists.txt",
+      "git_blob": "aec4532d541f00d8eaf83048b022389fe6612147",
+      "sha256": "1da66dab7a9d755d0ecb89d63c833949d6aea81f86fc0df7937159e222e34c2f"
+    },
+    {
+      "path": "src/base/media/materials/textures/com.png",
+      "git_blob": "3ed9e8879c4d9f8a4f528437d521cfae6002e49e",
+      "sha256": "c201eff8505d13de18e444ae966baeb3447942d2247ef60e61aed7ac99784acd"
+    },
+    {
+      "path": "tutorials.md.in",
+      "git_blob": "11d437ea9ac444ad6a480ef35eccc2dc0e29fced",
+      "sha256": "b5c46658e438ad28499a02518b2fbae8564f60366dc07a5897e74094ec8a1301"
+    }
+  ]
+}

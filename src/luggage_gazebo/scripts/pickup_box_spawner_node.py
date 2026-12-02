@@ -168,12 +168,16 @@ class PickupBoxSpawner(Node):
         self.declare_parameter("visual_kind", "mesh")
         self.declare_parameter("models_root", "")
         self._render_asset_root=self.declare_parameter("render_asset_root", "").value
+        self._carry_transition_lock = threading.Lock()
         self._rigid_attachment=None
         if self.declare_parameter('rigid_carry_attachment',False).value:
             from luggage_gazebo.rigid_attachment import FortressRigidAttachment
             robot_model=self.declare_parameter('physics_robot_model','').value
             self._rigid_attachment=FortressRigidAttachment(
-                str(self.get_parameter('world').value),robot_model)
+                str(self.get_parameter('world').value),robot_model,
+                evidence_dir=self.declare_parameter('attachment_evidence_dir', '').value)
+        from luggage_gazebo.carry_transition import CarryTransitionCoordinator
+        self._carry_transitions = CarryTransitionCoordinator(self._rigid_attachment)
 
         scene_cfg = self.get_parameter("scene_tf_config").value
         scene_cfg_path = scene_cfg or resolve_scene_tf_config_path()
@@ -237,7 +241,6 @@ class PickupBoxSpawner(Node):
         self._current_box = None
         self._current_model = None
         self._current_ref = None
-        self._release_state = None
         self._release_lock = threading.Lock()
         # Perception-measured geometry backfilled by sync_detected_pickup_box.
         # Cleared on spawn/clear/finalize: a fresh instance is unmeasured.
@@ -303,6 +306,10 @@ class PickupBoxSpawner(Node):
             SyncPickupBox, "/pickup_box_spawner/sync_detected_pickup_box",
             self.handle_sync_detected, callback_group=self._group)
 
+        from luggage_gazebo.pickup_removal import PickupRemoval
+        removal_evidence=(self.get_parameter('attachment_evidence_dir').value
+            if self.has_parameter('attachment_evidence_dir') else '')
+        self._pickup_removal=PickupRemoval(self,_parse_gz_pose_v,evidence_dir=removal_evidence)
         self._publish_box_state()
         self.get_logger().info(
             "pickup_box_spawner ready (visual_kind=%s size_mode=%s)"
@@ -541,18 +548,9 @@ class PickupBoxSpawner(Node):
         return self._entries[-1]
 
     def _sample_yaw_offset(self, entry):
-        mode = (
-            self._yaw_mode_override or entry.get("yaw_mode", "discrete")
-        ).strip().lower()
-        if mode == "continuous":
-            if self._yaw_range_override and len(self._yaw_range_override) == 2:
-                lo, hi = (float(self._yaw_range_override[0]),
-                          float(self._yaw_range_override[1]))
-            else:
-                lo, hi = entry.get("yaw_range", [-3.14159265, 3.14159265])
-            return self._rng.uniform(float(lo), float(hi))
-        allowed = entry.get("allowed_yaws") or [0.0]
-        return self._rng.choice(allowed)
+        from luggage_gazebo.spawn_randomness import sample_yaw
+        return sample_yaw(entry,self._rng,mode=self._yaw_mode_override,
+                          yaw_range=self._yaw_range_override)
 
     def _entry_pose(self, entry, size=None):
         """Return (pose, world_yaw) for a lying box on the pickup platform.
@@ -567,12 +565,8 @@ class PickupBoxSpawner(Node):
         if forced_yaw == forced_yaw:
             yaw_offset = forced_yaw
         size = list(size) if size is not None else entry["size"]
-        dx = (
-            self._rng.uniform(-self._xy_jitter[0], self._xy_jitter[0])
-            if self._xy_jitter[0] else 0.0)
-        dy = (
-            self._rng.uniform(-self._xy_jitter[1], self._xy_jitter[1])
-            if self._xy_jitter[1] else 0.0)
+        from luggage_gazebo.spawn_randomness import sample_xy
+        dx,dy=sample_xy(self._rng,self._xy_jitter)
         try:
             xy = list(self.get_parameter("next_xy_offset").value or [])
         except Exception:  # noqa: BLE001
@@ -679,6 +673,26 @@ class PickupBoxSpawner(Node):
     # ------------------------------------------------------------------
 
     def handle_clear(self, _req, _response):
+        # An unresolved native injection may still take effect. Clearing or
+        # replacing its child would destroy the identity needed for reconciliation.
+        rigid = getattr(self, '_rigid_attachment', None)
+        if rigid is None:
+            return self._clear_current_box(_req, _response)
+        response = ClearCurrentBox.Response()
+        if not self._carry_transition_lock.acquire(blocking=False):
+            response.message = 'CARRY_TRANSITION_IN_PROGRESS'
+            return response
+        try:
+            try:
+                rigid.require_replaceable(self._current_model)
+            except RuntimeError as error:
+                response.message = str(error)
+                return response
+            return self._clear_current_box(_req, _response)
+        finally:
+            self._carry_transition_lock.release()
+
+    def _clear_current_box(self, _req, _response):
         response = ClearCurrentBox.Response()
         self._measured = None
         if not self._current_model:
@@ -705,48 +719,58 @@ class PickupBoxSpawner(Node):
     def handle_release_sim_box(self, request, response):
         if not self._release_lock.acquire(blocking=False):
             response.message='RELEASE_PENDING_OR_UNRESOLVED';return response
+        if not self._carry_transition_lock.acquire(blocking=False):
+            self._release_lock.release()
+            response.message = 'CARRY_TRANSITION_IN_PROGRESS'
+            return response
         try:
             return self._release_sim_box(request,response)
         finally:
+            self._carry_transition_lock.release()
             self._release_lock.release()
 
     def _release_sim_box(self, request, response):
         """Physics-only handover, bound to the current instance generation."""
         from luggage_gazebo.entity_replacement import probe_model
-        from luggage_gazebo.simulation_release import release_model
-        identity=lambda:(str(self._current_model or ''),int(self._generation))
-        expected=(request.model_name,int(request.expected_generation))
-        if identity()!=expected:
-            response.message='RELEASE_INSTANCE_MISMATCH';return response
-        previous=getattr(self,'_release_state',None)
-        if previous is not None and previous['identity']==expected:
-            response.success=previous['success']
-            response.message=previous['reason'];return response
-        # Record pending before any delete. Duplicate calls never issue a second
-        # destructive replacement after a timeout or ambiguous creation result.
-        state=dict(identity=expected,success=False,reason='RELEASE_PENDING_OR_UNRESOLVED')
-        self._release_state=state
-        def create(values,sdf,budget):
-            pose=Pose();pose.position.x,pose.position.y,pose.position.z=values[:3]
-            pose.orientation=_quaternion_from_rpy(*values[3:])
-            return self._spawn_model(request.model_name,pose,sdf=sdf,timeout=budget/2)
-        try:
-            if self._rigid_attachment is not None:
-                self._rigid_attachment.detach(request.model_name)
-            report=release_model(model=request.model_name,generation=expected[1],identity=identity,
-                sdf=self._box_sdf(request.model_name,self._spawn_size,self._spawn_mass,self._spawn_visual),
-                probe=lambda budget:probe_model(request.model_name,budget),
-                delete=lambda budget:self._delete_model(request.model_name,timeout=budget/2),create=create)
-        except Exception as error:
-            report=dict(success=False,reason='SIM_RELEASE_ERROR:'+str(error))
-        state.update(success=report['success'],reason=report['reason'])
+        identity = lambda: (str(self._current_model or ''), int(self._generation))
+        def create(values, sdf, budget):
+            pose = Pose()
+            pose.position.x, pose.position.y, pose.position.z = values[:3]
+            pose.orientation = _quaternion_from_rpy(*values[3:])
+            return self._spawn_model(request.model_name, pose, sdf=sdf, timeout=budget/2)
+        report = self._carry_transitions.release(
+            model=request.model_name, generation=int(request.expected_generation), identity=identity,
+            sdf_factory=lambda: self._box_sdf(request.model_name, self._spawn_size,
+                                             self._spawn_mass, self._spawn_visual),
+            probe=lambda budget: probe_model(request.model_name, budget),
+            delete=lambda budget: self._delete_model(request.model_name, timeout=budget/2), create=create)
         self._release_pub.publish(String(data=json.dumps(report,sort_keys=True)))
-        response.success=state['success'];response.message=state['reason']
+        response.success = report['success']
+        response.message = report['reason']
         return response
 
     def handle_finalize(self, _req, _response):
         """Clear the pickup role without deleting the placed Gazebo model."""
+        if getattr(self, '_rigid_attachment', None) is None:
+            return self._finalize_current_box(_req, _response)
+        if not self._carry_transition_lock.acquire(blocking=False):
+            response = FinalizeCurrentBox.Response()
+            response.message = 'CARRY_TRANSITION_IN_PROGRESS'
+            return response
+        try:
+            return self._finalize_current_box(_req, _response)
+        finally:
+            self._carry_transition_lock.release()
+
+    def _finalize_current_box(self, _req, _response):
         response = FinalizeCurrentBox.Response()
+        rigid = getattr(self, '_rigid_attachment', None)
+        if rigid is not None:
+            try:
+                rigid.require_replaceable(self._current_model)
+            except RuntimeError as error:
+                response.message = str(error)
+                return response
         self._measured = None
         if not self._current_model:
             response.success = False
@@ -847,6 +871,17 @@ class PickupBoxSpawner(Node):
         return response
 
     def handle_set_p04_carry_filter(self, request, response):
+        # Reject concurrent callbacks before either can replace the cargo entity.
+        if not self._carry_transition_lock.acquire(blocking=False):
+            response.success = False
+            response.message = 'CARRY_TRANSITION_IN_PROGRESS'
+            return response
+        try:
+            return self._set_p04_carry_filter(request, response)
+        finally:
+            self._carry_transition_lock.release()
+
+    def _set_p04_carry_filter(self, request, response):
         """Respawn the current static box so its mask is read at creation.
 
         gz-sim applies collide_bitmask only when the collision is created.
@@ -856,22 +891,10 @@ class PickupBoxSpawner(Node):
         before replacing with the free dynamic body and restoring full masks.
         """
         mask = BOX_CARRY_MASK if request.data else BOX_FULL_MASK
-        model = getattr(self, "_current_model", "") or ""
-        size = getattr(self, "_spawn_size", None)
-        if not model or not size:
+        model = self._current_model or ''
+        if not model or not self._spawn_size:
             response.success = False
             response.message = "no current pickup box"
-            return response
-        try:
-            sdf = self._box_sdf(
-                model, size, self._spawn_mass, self._spawn_visual,
-                collide_bitmask=mask)
-            if self._rigid_attachment is not None and request.data:
-                from luggage_gazebo.rigid_attachment import dynamic_carry_sdf
-                sdf=dynamic_carry_sdf(sdf)
-        except (TypeError, ValueError) as exc:
-            response.success = False
-            response.message = str(exc)
             return response
         from luggage_gazebo.entity_replacement import probe_model, replace_entity
 
@@ -881,34 +904,40 @@ class PickupBoxSpawner(Node):
             pose.orientation = _quaternion_from_rpy(*values[3:])
             return pose
 
-        report = replace_entity(
-            probe=lambda budget: probe_model(model, budget),
-            # _call may spend its timeout on both discovery and response.
-            delete=lambda budget: self._delete_model(model, timeout=budget / 2),
-            create=lambda values, budget: self._spawn_model(
-                model, as_pose(values), sdf=sdf, timeout=budget / 2),
-            pose_matches=lambda actual, expected: self._pose_mismatch(
-                as_pose(actual), as_pose(expected)) is None,
-            persistence=self._place_persist_sec)
-        report.update(model=model, collide_bitmask=mask)
-        path = os.environ.get("ELFIN_CARRY_REPLACEMENT_TRACE", "")
-        if path:
-            try:
-                with open(path, "a", encoding="utf-8") as handle:
-                    handle.write(json.dumps(report) + "\n")
-            except OSError as exc:
-                self.get_logger().warning("carry replacement capture failed: %s" % exc)
+        def replace(sdf, budget):
+            report = replace_entity(
+                probe=lambda remaining: probe_model(model, remaining),
+                delete=lambda remaining: self._delete_model(model, timeout=remaining/2),
+                create=lambda values, remaining: self._spawn_model(
+                    model, as_pose(values), sdf=sdf, timeout=remaining/2),
+                pose_matches=lambda actual, expected: self._pose_mismatch(
+                    as_pose(actual), as_pose(expected)) is None,
+                persistence=self._place_persist_sec, timeout=budget)
+            report.update(model=model, collide_bitmask=mask)
+            return report
+
+        def record(report):
+            path = os.environ.get("ELFIN_CARRY_REPLACEMENT_TRACE", "")
+            if path:
+                try:
+                    with open(path, "a", encoding="utf-8") as handle:
+                        handle.write(json.dumps(report) + "\n")
+                except OSError as error:
+                    self.get_logger().warning("carry replacement capture failed: %s" % error)
+
+        try:
+            report = self._carry_transitions.prepare(model, carrying=request.data,
+                sdf_factory=lambda: self._box_sdf(model, self._spawn_size, self._spawn_mass,
+                                                 self._spawn_visual, collide_bitmask=mask),
+                replace=replace, record=record)
+        except Exception as error:
+            response.success = False
+            response.message = str(error)
+            return response
         if not report['success']:
             response.success = False
             response.message = "CARRY_ENTITY_%s" % report['reason']
             return response
-        if self._rigid_attachment is not None and request.data:
-            try:
-                self._rigid_attachment.attach(model)
-            except Exception as error:
-                response.success=False
-                response.message='RIGID_ATTACHMENT_UNCONFIRMED:'+str(error)
-                return response
         self._carry_bitmask = mask
         response.success = True
         response.message = "body_collision collide_bitmask %d" % mask
@@ -1068,6 +1097,12 @@ class PickupBoxSpawner(Node):
         response.success = True
         response.message = "spawned %s" % model_name
         return response
+
+
+    def destroy_node(self):
+        if self._rigid_attachment is not None:
+            self._rigid_attachment.close()
+        return super().destroy_node()
 
 
 def main(argv=None):

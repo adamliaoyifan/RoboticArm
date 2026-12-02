@@ -19,6 +19,9 @@ class MapVolume:
     dimensions_xyz: tuple
     states: bytes
     active: tuple
+    evidence_sources: bytes = b''
+    cargo_geometry_json: tuple = ()
+    cargo_sensor_free_indices: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -69,15 +72,21 @@ def require_surface_volume_binding(surface: ConfirmedSurface, volume: MapVolume)
         raise ValueError('MAP_SURFACE_VOLUME_SOURCE_MISMATCH')
 
 
-def same_planning_content(left, right):
-    """Exact consumer content, excluding provenance and fusion bookkeeping.
+def same_native_collision_content(left, right):
+    """Compare collision-relevant native data of two complete MapSnapshots.
 
-    Callers separately check backend, epoch, configuration, generation and
-    monotonic revisions/acquisition. This comparison never refreshes old time.
+    Compare volume geometry, states and active coverage, plus the surface
+    bounds/grid, states and measured top heights listed below. Source identity,
+    map/observation revisions, timestamps and fusion bookkeeping are excluded.
+
+    Callers separately admit backend, epoch, configuration, validity generation
+    and monotonic revisions/acquisition. Equal content does not prove freshness
+    or execution permission and never refreshes the original evidence time.
+    Use source.same_planning_source_identity when a source binding is required.
     """
     a, b = left.volume, right.volume
-    if (a.resolution_m, a.origin_container, a.dimensions_xyz, a.states, a.active) != (
-            b.resolution_m, b.origin_container, b.dimensions_xyz, b.states, b.active):
+    if (a.resolution_m, a.origin_container, a.dimensions_xyz, a.states, a.active, a.evidence_sources, a.cargo_geometry_json) != (
+            b.resolution_m, b.origin_container, b.dimensions_xyz, b.states, b.active, b.evidence_sources, b.cargo_geometry_json):
         return False
     a, b = left.surface.record(), right.surface.record()
     return all(a[key] == b[key] for key in (

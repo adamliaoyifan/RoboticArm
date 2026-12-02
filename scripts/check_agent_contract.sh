@@ -5,6 +5,13 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 
+# Scoped diagnostics use exactly the same role-note validator as the full gate.
+if [[ "${1:-}" == "--notes-json" ]]; then
+  shift
+  exec python3 scripts/agent_contract/check_notes.py --json "$@"
+fi
+[[ $# -eq 0 ]] || { echo "unknown argument: $1" >&2; exit 2; }
+
 failures=0
 
 fail() {
@@ -222,53 +229,13 @@ check_runtime_registry() {
 }
 
 check_role_notes() {
-  local role file base
-
-  shopt -s nullglob
-  for role in reviews eng test; do
-    for file in "docs/agents/$role"/*.md; do
-      base="$(basename "$file")"
-      [[ "$base" == "README.md" ]] && continue
-
-      [[ "$file" =~ ^docs/agents/$role/[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}_.+\.md$ ]] ||
-        fail "$file does not match note filename convention"
-      grep -q "^- role: $role$" "$file" ||
-        fail "$file is missing '- role: $role'"
-      grep -Eq '^- agent: .+$' "$file" ||
-        fail "$file is missing '- agent: ...'"
-      grep -Eq '^- model: .+$' "$file" ||
-        fail "$file is missing '- model: ...'"
-      grep -Eq '^- cli: .+$' "$file" ||
-        fail "$file is missing '- cli: ...'"
-      grep -Eq '^- status: (done|open)$' "$file" ||
-        fail "$file is missing '- status: done|open'"
-      grep -q '^## Summary$' "$file" ||
-        fail "$file is missing '## Summary'"
-      grep -q '^## Pointers$' "$file" ||
-        fail "$file is missing '## Pointers'"
-      if grep -Eq '^- parent: .+$' "$file"; then
-        grep -Eq '^- subtask: .+$' "$file" ||
-          fail "$file has parent but is missing '- subtask: ...'"
-        if [[ "$role" == "eng" ]]; then
-          grep -Eq '^- base_revision: .+$' "$file" ||
-            fail "$file has parent but is missing '- base_revision: ...'"
-          grep -Eq '^- started_at: .+$' "$file" ||
-            fail "$file has parent but is missing '- started_at: ...'"
-          grep -Eq '^- completed_at: .+$' "$file" ||
-            fail "$file has parent but is missing '- completed_at: ...'"
-          grep -q '^## Requirement$' "$file" ||
-            fail "$file has parent but is missing '## Requirement'"
-          grep -q '^## Result$' "$file" ||
-            fail "$file has parent but is missing '## Result'"
-        fi
-        if [[ "$role" == "test" ]]; then
-          grep -Eq '^- revision: .+$' "$file" ||
-            fail "$file has parent but is missing '- revision: ...'"
-        fi
-      fi
-    done
-  done
-  shopt -u nullglob
+  local output line
+  if ! output="$(python3 scripts/agent_contract/check_notes.py 2>&1)"; then
+    [[ -n "$output" ]] || fail "role-note validator failed without diagnostics"
+    while IFS= read -r line; do
+      [[ -n "$line" ]] && fail "${line#FAIL: }"
+    done <<< "$output"
+  fi
 }
 
 check_discuss_threads() {
@@ -283,6 +250,9 @@ check_discuss_threads() {
       fail "$file does not match discuss filename convention"
     grep -Eq '^- status: (open|done|superseded|cancelled)$' "$file" ||
       fail "$file is missing '- status: open|done|superseded|cancelled'"
+    if grep -q '^- historical_import: ' "$file"; then
+      fail "$file historical imports are role notes, not work threads"
+    fi
     if grep -Eq '^- to_role: ' "$file"; then
       grep -Eq '^- to_agent: .+$' "$file" ||
         fail "$file has to_role but is missing '- to_agent: ...'"

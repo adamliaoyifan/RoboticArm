@@ -1,7 +1,8 @@
 """Stage sequencing and launch-log predicates for the sim_world startup chain.
 
-ROS-free by contract: the node layer lives in
-``scripts/sim_startup_rehearsal.py`` and supplies the per-stage callables.
+ROS-free predicates consumed by the workspace-root diagnostic scripts
+``scripts/sim_startup_rehearsal.py`` and ``scripts/frame_migration_st09_rehearsal.py``.
+Installed production readiness uses ``scripts/production/rehearsal.py``.
 
 The sequencing rule here exists because of the PF-R7 generation 9 defect: two
 probes ran on two clocks, so a spawn deadline started from an eval-side

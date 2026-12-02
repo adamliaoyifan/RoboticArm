@@ -713,7 +713,7 @@ def audit_trace(records) -> AuditCounters:
     return AuditCounters(**counters)
 
 
-# --- frozen mapping helpers (same contract as orchestration_contracts) ------
+# --- immutable mapping helpers --------------------------------------------
 
 
 def _freeze_plain(value: object) -> object:

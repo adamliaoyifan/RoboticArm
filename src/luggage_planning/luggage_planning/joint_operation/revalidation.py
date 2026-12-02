@@ -26,7 +26,7 @@ from luggage_planning.joint_operation.map_source import OperationMapRefresh
 from luggage_planning.joint_operation.scenes import (
     PHASES, build_operation_scenes, validate_phase_payloads, _reset_payload_contacts,
 )
-from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
 from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
 
@@ -165,7 +165,7 @@ class NativeOperationRevalidationPort:
             # was checked above; exact FK-derived geometry remains in every
             # native collision phase below, including the released obstacle.
             if admit_settled_box(snapshot, active_geometry, plan.world_from_settled_box,
-                    deadline=deadline, cancelled=cancelled) is not True:
+                    released_box_target=settled_from_grasp, deadline=deadline, cancelled=cancelled) is not True:
                 return result('SETTLED_BOX_ADMISSION_REFUSED')
             if stopped():
                 return result('CANCELLED_OR_DEADLINE')
@@ -253,7 +253,7 @@ class NativeOperationRevalidationPort:
             error = _valid_response(response,request,self.model.model_sha256)
             if error:
                 if self.recorder and any(not leg.valid for leg in response.leg_results):
-                    from luggage_planning.routing.collision_diagnostics import route_refusal_summary
+                    from luggage_planning.motion.collision_diagnostics import route_refusal_summary
                     self.recorder('refusal_summary.json',json.dumps(
                         route_refusal_summary(request,response,model=self.model),
                         sort_keys=True,allow_nan=False).encode())

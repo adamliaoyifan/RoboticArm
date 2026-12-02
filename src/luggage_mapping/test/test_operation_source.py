@@ -82,6 +82,7 @@ def test_observer_current_converts_only_qualified_epoch_to_native_uint64():
     port = object.__new__(ObserverSnapshotPort)
     port._capture_fault = None
     port.max_age_ms = 1000
+    port.static_environment = False
     port.services = {'get_snapshot': GetSnapshot}
     port._get = lambda request, deadline: (requests.append(request) or lease)
     port._release = lambda result: releases.append(result.handle)

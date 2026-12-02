@@ -39,7 +39,7 @@ def require_source_progress(original, current):
     if type(original) is not OperationMapSource or type(current) is not OperationMapSource:
         raise ValueError('REFRESH_BOUND_MAP_SOURCE_REQUIRED')
     fixed = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'config_digest',
-             'clock_domain', 'validity_generation', 'initialization_id', 'declared_by', 'initialization_stamp_ns')
+             'clock_domain', 'validity_generation', 'initialization_id', 'declared_by', 'initialization_stamp_ns', 'verified_empty_sha256')
     if any(getattr(original, key) != getattr(current, key) for key in fixed):
         raise ValueError('REFRESH_SOURCE_RESET_OR_CONFIGURATION_CHANGED')
     if any(getattr(current, key) < getattr(original, key) for key in
@@ -121,6 +121,14 @@ class LatestMapFinalizer:
                     box_size=plan.predicted_attachment.measured_dimensions_wdh,
                     yaw_rad=2 * math.atan2(qz, qw))
                 if reason:return finish(reason)
+                if getattr(inputs,'placement_admission',None) is not None:
+                    from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
+                    admission=BoundPlacementAdmission(fresh.surface,fresh.volume,snapshot.world_from_container,
+                        release_gap_m=inputs.placement_admission.release_gap_m,
+                        obstacle_margin_xyz=inputs.placement_admission.margin)
+                    verdict=timing.call('bound_placement_proof',admission.check,plan.predicted_attachment,placed)
+                    trace.append(('bound_placement_admission',verdict))
+                    if not verdict['accepted']:return finish('REFRESH_'+str(verdict['reason']).upper())
                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
                 scenes = timing.call('phase_scenes', build_operation_scenes, snapshot,
                     pickup_object_id=candidate.scenes.pickup_object_id, geometry=plan.predicted_attachment,

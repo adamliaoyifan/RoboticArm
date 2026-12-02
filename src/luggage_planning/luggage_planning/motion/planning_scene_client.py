@@ -22,6 +22,8 @@ from __future__ import division
 
 import threading
 import time
+import json
+import math
 
 from geometry_msgs.msg import Point as PointMsg
 from geometry_msgs.msg import Pose as PoseMsg
@@ -217,11 +219,13 @@ def mesh_msg_from_arrays(vertices, faces):
     return msg
 
 
-# Permanent auto-sync failures. MoveIt apply errors stay retryable.
+# A read-only warmup may retry. Unconfirmed/incorrect writes must not be resent.
 PERMANENT_STATIC_SYNC_PREFIXES = (
     "stl load failed:",
     "container mesh: ",
     "scene_tf load failed:",
+    "SYNC_STATIC_WRITE_UNCONFIRMED:",
+    "SYNC_STATIC_VERIFY_FAILED:",
 )
 
 
@@ -418,34 +422,59 @@ class PlanningSceneClient(object):
         return self._apply(scene, timeout=timeout)
 
     def _apply(self, scene, timeout=10.0):
-        if not self._client.wait_for_service(timeout_sec=timeout):
-            return False, "apply_planning_scene unavailable"
         request = ApplyPlanningScene.Request()
         request.scene = scene
-        event = threading.Event()
-        future = self._client.call_async(request)
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(timeout):
-            return False, "apply timeout"
-        response = future.result()
-        if response is None or not response.success:
+        response, reason = self._request(self._client, request, timeout, 'apply')
+        if response is None:
+            return False, reason
+        if not response.success:
             return False, "apply rejected"
         return True, "applied"
 
     def get_scene(self, components, timeout=5.0):
-        if not self._get.wait_for_service(timeout_sec=timeout):
-            return None
         request = GetPlanningScene.Request()
         request.components.components = int(components)
-        event = threading.Event()
-        future = self._get.call_async(request)
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(timeout):
-            return None
-        response = future.result()
-        if response is None:
-            return None
-        return response.scene
+        response, _ = self._request(self._get, request, timeout, 'get')
+        return response.scene if response is not None else None
+
+    def _request(self, client, request, timeout, method):
+        """Discovery and reply consume one allowance; timeout never resends.
+
+        Removing a pending future releases client resources, not a remote write.
+        Mutation callers must reconcile receiver state or stop after uncertainty.
+        """
+        if not math.isfinite(timeout) or timeout <= 0:
+            return None, method + ' deadline exhausted'
+        began = time.monotonic()
+        deadline = began + timeout
+        discovered = began
+        future = None
+        outcome = 'unavailable'
+        try:
+            available = client.wait_for_service(timeout_sec=max(0., deadline-time.monotonic()))
+            discovered = time.monotonic()
+            if not available:
+                return None, method + '_planning_scene unavailable'
+            if discovered >= deadline:
+                outcome = 'deadline_before_request'
+                return None, method + ' deadline exhausted'
+            event = threading.Event()
+            future = client.call_async(request)
+            future.add_done_callback(lambda _f: event.set())
+            if not event.wait(max(0., deadline-time.monotonic())) or time.monotonic() >= deadline:
+                outcome = 'reply_timeout'
+                client.remove_pending_request(future)
+                future.cancel()
+                return None, method + ' timeout'
+            response = future.result()
+            outcome = 'response' if response is not None else 'empty_response'
+            return response, method + ' empty response' if response is None else 'response'
+        finally:
+            ended = time.monotonic()
+            self._node.get_logger().info('SCENE_RPC ' + json.dumps(dict(
+                method=method, outcome=outcome, budget_s=timeout,
+                discovery_s=discovered-began, reply_s=ended-discovered,
+                elapsed_s=ended-began)))
 
     def fetch_acm(self, timeout=5.0):
         scene = self.get_scene(

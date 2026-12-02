@@ -55,7 +55,8 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
         else:raise AssertionError(client)
         record(name+'_response',reply); return reply
     host=SimpleNamespace(validity='validity',snapshot='snapshot',release_snapshot='release',call=call,
-        record=record,pickup_task_id='stable-box',pickup_capture=object(),pickup_capture_active=False)
+        record=record,pickup_task_id='stable-box',prepick_safe_empty=True,pickup_capture=object(),pickup_capture_active=False,
+        launch={'resolved': {'operation_execution_budget_s': '600.'}})
     host.map_session=session_fixture(host)
     helper=ObservedPickupPreparation(host); helper.settings=settings(1); helper.view_action='view'
     helper.observe=lambda **kw:(detection,domain)
@@ -75,6 +76,29 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
     finally:case_archive.save('lease_view_sequence',events)
     assert events[:3]==['prepare_validity','prepare_snapshot','release_prepare_snapshot']
     assert events.count('actual_view_after_release')==2 # two distinct probes, no controller dispatch
+
+
+@pytest.mark.parametrize('remaining,requested,expected',[(1200.,1199.991877370514,600.),
+    (240.,500.,240.),(1200.,90.,90.)])
+def test_view_action_uses_runtime_limit_without_renewing_task_deadline(
+        case_archive,monkeypatch,remaining,requested,expected):
+    """Long recovery allowance is not a legal single runtime action budget."""
+    monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:100.)
+    calls=[]
+    def action(client,goal,name,timeout,**kwargs):
+        # The production runtime rejects this request before execution if its
+        # individual budget exceeds the configured maximum.
+        assert 0 < goal.budget_s <= 600.
+        calls.append((goal.budget_s,timeout,kwargs['deadline'],goal.total_recovery_budget_s))
+        return ExecutePickupViewV2.Impl.GetResultService.Response(status=6,
+            result=ExecutePickupViewV2.Result(motion_terminal=True))
+    host=SimpleNamespace(record=record_to(case_archive),action=action,pickup_capture=None,
+        launch={'resolved': {'operation_execution_budget_s': '600.'}})
+    helper=ObservedPickupPreparation(host);helper.view_action='view'
+    goal=ExecutePickupViewV2.Goal(pickup_task_id='same-box',budget_s=requested,
+        total_recovery_budget_s=1200.)
+    helper.execute_view(goal,100.+remaining)
+    assert calls==[(expected,expected,100.+expected,1200.)]
 
 
 def test_observe_passes_actual_settle_bound_and_archives_exact_new_window(case_archive,monkeypatch):
@@ -161,7 +185,7 @@ def test_each_new_box_gets_one_task_key_preserved_across_prepare_retries(case_ar
         reply=SimpleNamespace(success=len(replies)%2==1,outcome='STOPPED',motion_terminal=True,
             may_have_payload=False,reason='CURRENT_SOURCE_REFUSED')
         replies.append(reply);return SimpleNamespace(result=reply)
-    driver=SimpleNamespace(args=SimpleNamespace(prepick_replans=1),stage=lambda name,call:call(),
+    driver=SimpleNamespace(args=SimpleNamespace(prepick_replans=1),stage=lambda name,call,**kwargs:call(),
         call=lambda *args:SpawnNextBox.Response(success=True),spawn='spawn',plan=plan,execute_prepared=execute,
         return_to_pick_observation=lambda *args:None)
     try:
@@ -177,7 +201,7 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
     from test_pickup_recovery_cycle import domain_message
     now=[0.]; goals=[]; deadlines=[]; count=[0]; record=record_to(case_archive)
     domain=domain_message('original',1); detection=DetectedLuggage(id='original',header=domain.header)
-    host=SimpleNamespace(record=record,pickup_task_id='same-box',pickup_capture=None)
+    host=SimpleNamespace(record=record,pickup_task_id='same-box',prepick_safe_empty=True,pickup_capture=None)
     helper=ObservedPickupPreparation(host); helper.settings=settings(2)
     monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:now[0])
     def workflow(config,ports,**kwargs):
@@ -188,7 +212,7 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
     def prepare(detected,observed,**kwargs):
         deadline=kwargs.get('deadline'); deadlines.append(deadline)
         return attempt('initial' if deadline is None else 'fallback',detected,observed,
-            success=deadline is not None)
+            success=len(deadlines)>2)
     helper.prepare_on_map=prepare
     def action(goal,deadline):
         goals.append(goal);record('retry_view_goal',goal);count[0]+=1
@@ -211,3 +235,6 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
         goals_budget_s=[goal.budget_s for goal in goals]))
     assert len(goals)==2 and all(goal.pickup_task_id=='same-box' for goal in goals)
     assert goals[1].budget_s<=5. and deadlines[-1]<=10.
+    # A repeated initial prepare now also uses the existing task deadline;
+    # its deadline is not a signal that it is the ordinary fallback.
+    assert deadlines==[None,10.,10.]

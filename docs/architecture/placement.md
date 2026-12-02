@@ -1,5 +1,32 @@
 # Placement
 
+The optional `batched` search policy screens exact bound placements into finite
+position batches before native motion. Position/orientation/support identity is
+separate from grasp alternatives. Its position window and batch cursor do not own
+another global budget: SearchSchedule retains layer/global credits, SearchSession
+retains validity and resources, and CandidateWorkflow retains native phase,
+connection and certification semantics. Geometry ranking cannot authorize motion;
+only a complete certificate and current-input finalization can leave preparation.
+First-certificate return applies only to this configuration. Existing interleaved
+and legacy policies remain available; production defaults do not change.
+
+Request-local joint search represents settled placement poses in container
+absolute coordinates. Orientation IDs identify dimension permutations; physical
+rotation and measured grasp identity remain distinct. Six permutations are
+representable, but the current qualified operation allows only horizontal WDH
+and DWH. An unsupported configured flip must refuse explicitly. Search records
+reference the existing immutable map/scene; they do not own a second map.
+Callable local, connection, timing and certification stages retain the original
+geometry and execution boundaries. A partial local witness is never execution
+authority. Legacy remains the default search policy during qualification.
+
+The joint scheduler admits a work item only when its full frozen native solver
+allowance fits the active request deadline. The solver enforces that allowance;
+transport, serialization, evidence capture and result bookkeeping consume the
+same request wall budget. The solver allowance must not become a shorter caller
+deadline. Native certification receives its explicit allowance separately.
+No returned witness is admitted after the session deadline or invalidation.
+
 How a box is proposed inside the container after detection. Hull identity,
 clipping, and the `ComputePlacement` failure taxonomy stay in
 [container_geometry.md](container_geometry.md). What may fill the occupancy
@@ -63,6 +90,89 @@ Hard rules:
   tracked defect `RS-27`.
 
 ## Candidate generation (live Humble)
+
+### Bound attachment admission (call-route consolidation)
+
+The packing production owner is `PrepareJointOperationV2` followed by
+`ExecuteJointOperationV2`. Independent V2 placement and motion tools consume
+the same admission core and do not authorize another packing execution route.
+
+For a concrete grasp, `AttachmentGeometry` is the sole uncertainty owner.
+Packing consumes a read-only geometry view containing measured dimensions,
+the complete box-to-envelope transform, conservative dimensions and digest;
+it never applies growth again. Nominal centers are always container-absolute.
+At the settled pose, measured dimensions determine support and physical
+nonpenetration. At the release pose (the configured release gap above the
+settled pose), the complete conservative oriented box must fit the hull and
+known-free volume. This phase distinction was confirmed by the user on
+2026-11-16; downward uncertainty is not a physical support footprint.
+
+Production preparation binds measured contact geometry before constructing the
+three private phase scenes. The same selected-pose admission consumes that geometry;
+a refused branch builds no phase scene. Accepted branches retain complete scene
+isolation, foreign objects and collision permissions. Geometry binding, admission
+and scene construction have distinct timing events. A request-owned immutable
+`CandidateBindingContext` validates the pickup association once, before pure binds;
+standalone binding still validates and every new request revalidates. No mutable
+scene or unchecked ownership token is shared. Admission replay stores the
+actual transform, observed hull/map identity, effective predicate parameters and
+settled/release poses; missing archived fields remain unavailable, not defaults.
+
+Within one pinned request, proposals are ordered by floor/support height, then a
+common depth region of width equal to the maximum current measured horizontal
+projection across the two horizontal orientations. Within a region preserve the
+largest connected known-free remainder, minimize fragment count, favor boundary
+and observed-neighbor contact, then use occupied bounding-box expansion and stable
+ties. These values rank proposals, never certify robot reachability. Actual
+contact-bound hull erosion adds boundary/neighbor proposals without deleting the
+original finite pool or excluding alternate grasps. Centre is an ordinary candidate.
+The exact-geometry/layer frontier owns a resumable producer cursor. Producer work
+and admission are bounded per yield;128 checks form a ranking window, never an
+exhaustion claim. Cached accepted pairs, pending window and pair dedup belong to
+that same cursor, so multiple placement consumers cannot split or lose a window.
+Raw proposal order inside a regional cursor is support height/descending X/stable
+identity. A request-level schedule gives each live region a bounded opportunity
+to produce one admitted native candidate, deep to shallow, before revisiting a
+region. Refusals and progress ticks do not finish a turn: a faster producer must
+not consume the shared quota while another region is still producing. Each visit
+receives a share of remaining phase time; expiry defers the cursor and exhaustion
+removes it. Neither outcome asserts robot infeasibility. Boundary/interior/contact
+associations do not make an atomic execution group. Retained nominal targets are
+eligible immediately, without waiting for the frontier suffix. Pending/paused
+work and exhausted work have distinct diagnostics; a quota never proves bin-full.
+After the ranked first choice, existing measured poses are visited by progressive
+XY subdivision, interleaved with the bound frontier. This avoids draining one
+boundary strip before interior depths/lateral positions. No coordinate is added
+or rounded. Ordering is cached per region; rebinding a measured pickup contact
+to these targets still requires exact bound admission and full native validation.
+
+After reserving final validation time, floor receives80% and upper20% of search
+and discrete credits when upper work exists (upper credits rounded up). Unused
+shares transfer without resetting consumed counts. Native caps are checked before
+pulling/materializing another candidate. Pose identity, not proposal name, charges
+placement credits at dispatch, never speculative generation. Request-local
+region/pose/branch progress is observable. Region-opportunity receipts identify
+admitted turns, exhausted streams and time deferrals separately from nominal
+proposal attempts. Regional turns count admitted opportunities, not producer
+ticks; their count is diagnostic, not an additional improvement stop limit.
+After first certification, improvement gets half the remaining search time,
+subject to the existing phase, request and discrete-credit limits. Retain the
+bounded certified contender set and each contender's exact scene identity; a
+failed improvement cannot erase the incumbent. Cancellation or latest-map/
+observation refusal still forbids issuance. The fixed certified-depth window,
+grid-resolution area bands and complete comparison order are specified under
+"Compact placement proposals and selection" below. They are soft geometry
+preferences, never reachability or future-capacity certificates. Atlas
+missing/zero seeds do not reject candidates; exact native checks remain decisive.
+Contact geometry uses request-local exact-input caches; no yaw quantization,
+quality-evidence reuse without identity, or future cargo knowledge is introduced.
+
+Nominal search results are proposals until the actual grasp geometry has
+passed this admission. An envelope bound to a provisional centered grasp
+cannot exclude an eccentric grasp. Proposal truncation cannot be presented
+as exhaustive geometry search. Full carried-arm motion, aperture transit and
+retreat still require the shared trajectory certification. The same geometry
+and snapshot binding applies during map refresh and before release.
 
 `generate_candidates` slides an axis-aligned footprint over the
 container-local 2.5D height map:
@@ -240,6 +350,38 @@ highest scores.
 Stacking wins once no feasible floor slot remains (floor tiled, remaining
 floor lost to overlap / hull / corridor, or clearance under a full-floor
 occupied map).
+
+## Bound carried-payload target prefilter
+
+Whole-operation and standalone carried-place endpoint transport check the
+actual local request before native IK: current conservative payload dimensions,
+box-to-tool transform, release/entry targets, full private scene and its ACM.
+The checker composes each world CollisionObject pose with its BOX primitive
+pose. A strict overlap is a rejection only for that exact binding; it never
+vetoes another grasp or placement. A proof-only inner box accounts for the
+native checker's accepted TCP position/orientation residuals, so exact-target
+touching or small overlaps within that tolerance cannot become false vetoes.
+Submitted dimensions, geometry and safety margins are unchanged.
+
+The prefilter interprets world-frame boxes only. Unknown frames, unsupported
+shapes, malformed geometry and ambiguous permissions defer to native checking;
+absence of a witness is not a collision-free certificate. Atlas labels and
+finite IK/connection failures do not enter this geometry verdict. No verdict
+cache is maintained. Rejected requests retain their exact CDR and geometry
+witness with `native_submitted=false`, separate from actual native RPCs.
+
+The three operation phase snapshots express payload ownership, not three
+independent worlds or tasks. `scenes.build_operation_scenes` decodes one private
+baseline, preserves unrelated obstacles, switches the owned payload between
+world and attached state, and serializes each phase before the next mutation.
+Only immutable snapshots escape; neither another candidate nor the scene owner
+shares this mutable message. Unchanged meshes need no per-phase deep copy.
+Native local checking already uses one `PlanningScene`, switching payload state
+while searching pickup and placement branches. The operation planner connects
+those branches into six legs and requires whole-chain certification, with explicit
+attachment/release barriers. Sharing static geometry must preserve these phase
+states, exact scene/ACM identity and the independent query robot state; it does
+not justify an unchanged payload collision state or reuse of a finite IK failure.
 
 ## Reachability atlas on the live node
 
@@ -433,6 +575,18 @@ top can sit slightly above the geometric lid.
 
 ## Place motion through occupancy
 
+O production uses PrepareJointOperationV2/ExecuteJointOperationV2 with the shared
+full-model private scenes. Independent SelectPlacePathV2 is a read-only adapter
+over that core, not another packing orchestrator. It receives actual
+AttachmentGeometry and a pinned OperationMapSource. Nominal support and release
+enclosure use SelectedPoseAdmission; native endpoints, opening routing and
+timed certification use the same frozen conservative transform. Compute's O
+obstacle margins come from the explicit collision policy shared with planning.
+No consumer grows the attachment again.
+
+The candidate-path/selector mechanism below describes explicit legacy/frozen-G
+compatibility. It is not selected by the O production or diagnostic profiles.
+
 `ComputePlacement` choosing a feasible slot is not permission to carry.
 Every place-motion planner (cartesian interpolation, OMPL, or a later
 search) must query the **current** cargo occupancy at the request
@@ -553,17 +707,21 @@ planned slots do not create cargo. It does not predict future box arrivals or
 prove optimal packing. Clearance and remaining score distinguish later ties.
 
 Preparation consumes one immutable admitted pool through a bounded cursor.
-`placement_batch_size` (default4, range1..8) partitions traversal for continuation
+`placement_batch_size` (default4, range1..32) partitions traversal for continuation
 and traceability; it does not enlarge the request's candidate_limit, global native
 candidate/branch limits or deadline. Each batch records offsets and pinned-map
 scope; each placement attempt records rank and why later fallback was reached.
-Automatic diversity retention uses the effective request placement budget, rather
-than retaining256 then consuming only its adjacent leading8. Within that set,
-the first pass offers both directed contacts per position in packing order;
-additional eccentric contacts resume only after every retained position has had
-that pass. This prevents contact multiplicity from starving interior fallback
-under the unchanged native candidate cap. The trace records deferred alternatives;
-a shallow success is not proof that all deeper contacts were exhausted.
+For the bound-admission production route, each ranked boundary/interior target
+pair offers its already verified contact alternatives before another target pair
+uses native work. The outer placement scheduler keeps that work group together;
+phase handoff can suspend inside it without losing a pending branch. Every
+contact/target bind still receives independent exact admission. The other
+contact's geometry-specific frontier and all original placements remain pending;
+finite caps need not reach them. Eccentric contact refinement follows the initial
+verified-contact round. Standalone fixtures without bound admission retain the
+original two-contact placement interleaver. These are search opportunities, not
+a guarantee that both contacts or every target fit within native/global budgets;
+a shallow success is not proof that deeper work was exhausted.
 Truncation or exhausted search budgets remain SEARCH_INCOMPLETE, not physical
 unreachability or a full bin. This bounded search does not prove every deeper
 point has been considered.
@@ -581,3 +739,143 @@ never feed perception, placement or map construction. The sequence seed does
 not control OMPL. `BOX_LIMIT_REACHED` means only the experiment cap was reached;
 candidate exhaustion and unclassified failures do not prove geometric capacity.
 Failures retain the original boundary reason and completed count.
+
+
+## Compact placement proposals and selection (2026-11-26)
+
+The complete-operation route combines observed-boundary frontier, support-layer
+maximal empty rectangles and retained interior coverage on every measured box.
+The first retained target remains an opportunity before compact target pairs;
+additional proposals never remove retained poses or enlarge search credits.
+Rectangles and side-gap metrics are pure per-snapshot hints, not another map or
+support authority. Their 2D projection may miss a high obstacle: all targets
+still receive actual bound-envelope/volume/support admission and full native
+motion certification. Unknown is neither free nor a measured cargo boundary.
+
+Within the preferred floor/support layer, the deepest certified region anchors
+a fixed window containing that region and its next shallower neighbor. Selecting
+a shallower winner never advances the anchor; uncertified hints cannot anchor it.
+Eligible certified solutions first minimize overlap of their bound release
+envelope with represented grid cubes crossing fixed configured hull faces,
+using the existing volume obstacle margin. The -X doorway is excluded. This
+request-local geometry count is an observation-stability ranking hint, never a
+new obstacle, admission override or probability estimate. No occupancy is changed.
+Then retain rectangles within a one-cell perimeter band of the best remaining
+rectangle, followed by the same band around the best opening-connected area.
+The band is `ceil(2*(measured_width+measured_depth)/resolution+4)` cells, shared
+by all candidates of this request. It is a grid-scale ranking preference, not
+a calibrated uncertainty bound or an extra geometric clearance. A disconnected
+opening is never grouped with a connected opening. Among the retained plans,
+compare fragmentation, continuous occupied-face gap, projected side overlap,
+wall gap and layout expansion, in that order.
+Only then compare depth region, certified trajectory duration and stable identity.
+Retain every certified contender within the existing branch budget: a later
+rectangle can change the preference band, so dropping earlier losers would make
+selection depend on arrival order. Trace every complete score, certificate
+index, eligibility band and first deciding field, including unselected plans.
+Connectivity seeds use the actual aperture lateral projection, not the entire
+-X wall; connectivity is a 2D ranking hint, never payload/arm reachability proof. Distances
+to grid faces are labelled as such; unequal neighbor heights do not disqualify
+adjacency above the support plane. This is a bounded online heuristic with no
+future sequence access and no assertion of optimal capacity.
+
+Qualified atlas lookup may rank a bounded pair of geometrically admitted tool
+targets before expensive scene materialization; no-seed/mismatched hints never
+reject a placement. Native refinement and full-arm trajectory checks keep their
+existing authority. Incumbent improvement uses the original remaining-time
+fraction and credits; regional round count is diagnostic rather than a second
+stop limit. Every new map requires a new snapshot-local layout context.
+
+
+Post-release views retain the existing maximum of three motions and empty-tool
+native safety checks. Measured top verification remains the adoption requirement;
+once it passes, predicted lower side-face samples with no occupied map evidence
+may still rank the remaining views. Facing/field-of-view predictions only select
+measurements, never fill the map. Side coverage is best effort, not a new safety
+threshold or a reason to clear a measured obstacle. Every next preparation and
+execution uses the updated map and unchanged complete admission.
+
+Post-release `released_geometry_evidence.json` separately records temporal
+qualification of newly sensor-free cells. A complete interval of existing O
+receipts is required; a global map timestamp cannot date an individual cell.
+This qualification does not authorize replacing the retained static payload
+bound. That requires an independently qualified spatial error bound for the
+negative observations, including sensor, calibration and cell coverage errors.
+Until it exists, the retained object and the attachment uncertainty policy stay
+unchanged even when the temporal interval qualifies. Top coverage remains a
+release observation criterion, not a complete measured object model.
+
+## Post-release top completion (2026-12-01)
+
+Default `operation_post_place_completion_policy=top_fresh` stops additional views as soon as existing top validation passes on a snapshot integrated after release and at/after settling. Side visibility is diagnostic, never an exit gate. An already accepted but stale snapshot gets at most three stationary captures; it cannot authorize success or justify a side-only move. Early acceptance requires neither camera calibration nor side reconstruction. Every exit emits one `explore_side_completion.json` receipt, including zero-view success and faults; uncomputed side counts are null, never zero. The existing return-ready chain is unchanged. `legacy_sides` is retained solely as an explicit comparison configuration. Thresholds, unknown semantics and maximum three-view cap are unchanged.
+
+## Experimental trajectory postprocessing boundary (2026-12-01)
+
+`trajectory_postprocess` and the standalone `trajectory_postprocess_worker` are
+offline computation components, not execution authorities or enabled runtime
+optimizers. Inputs must carry the exact frozen model, full scene, attachment,
+ACM, path constraints and required anchors. Worker state sampling and derivative
+extrema checks do not replace complete certification of the controller curve.
+Any future runtime consumer must bind the budget owner's `current` callback to
+the complete incumbent input identity, preserve event barriers, and independently
+certify a candidate before adoption. Current-identity failure invalidates both
+fallback and candidate. Generation, certification and failed attempts share the
+original deadline; observation attempts additionally share one per-box budget.
+See `docs/status/PLACEMENT_EFFICIENCY_20261201.md` for implemented and unverified
+parts. This component does not change production planning or execution defaults.
+
+
+## Experimental canonical geometry candidate mode (2026-12-02)
+
+`operation_search_mode=canonical` uses the existing bounded batch workflow with
+actual-support-layer credits. It is opt-in until the canonical geometry KR1-6
+gates pass. The legacy/shared/joint/batched composition remains available.
+Generator phase cannot grant a pending floor proposal access to upper reserves:
+slots, native opportunities, branch attempts and floor time use actual support.
+Only exhausted producers and no pending upper positions return an unused reserve.
+Compact XY moves re-query the pinned footprint, choose its measured highest
+contact/floor height and rerun hull/support/volume admission; inherited Z is not
+a support observation. Quota, incompletion and exhausted work are not infeasibility.
+
+The canonical mode binds admission and native scene composition to the same
+versioned object records from O. Nominal dimensions remain the support/layout
+view, while exact phase envelopes remain the collision view. Model occupancy
+cannot create support. A changed compact footprint uses the current native
+surface again before admission. Existing sensor-free cells inside a retained
+object no longer authorize a placement. The current original attachment error
+model is preserved pending independent settled spatial qualification.
+
+The approved explicit `builtin_1cm` observation policy may also condition a
+settled replacement on a declared engineering assumption, with identical
+simulation/hardware semantics. It affects observed-free-space erosion only;
+it does not replace carried uncertainty. Whole-cell erosion records both the
+requested bound and effective grid distance. Its receipts distinguish policy
+admission from calibrated spatial qualification; absent evidence never adds a
+view or grants free volume. Production default promotion remains gated by the
+frozen unified-envelope installation and closed-loop acceptance.
+
+Each canonical pending-release publication records one frame-qualified
+`cargo_envelope_accounting.json`, bound to the actual sealed attachment and
+the published authority digest. Directional extrema use the same expanded
+corners and continuous tool-pivot yaw family as the collision envelope.
+Ordered increments distinguish width/depth growth, height growth, yaw,
+position error, and box representation/roundoff. These are an ordered
+decomposition, not independent error estimates or authorization to shrink.
+Carried, release-pending and retained phases preserve the same collision
+shape; only qualified settled replacement can remove occupied volume.
+No accounting calculation belongs in per-candidate or cache-key work.
+
+After a canonical release has registered cargo, candidate unknown-blocker
+reports remain diagnostics and cannot request container-view recovery. The
+mode requires `top_fresh`; the release explorer still emits its normal zero-view
+receipt when the fresh top gate already passed. Geometry qualification failure
+cannot reopen observation. Pickup observations of a new arriving box remain
+separate from container recovery.
+
+Canonical post-release admission checks two identities separately: the requested
+layout slot must equal the issued plan's nominal settled target; the supplied
+FK-derived released-box target must equal the release transaction's saved
+`released_target`. Native revalidation supplies both and uses that same derived
+target in collision scenes. Do not compare the nominal slot against the derived
+target, snap away actual release geometry, or enlarge endpoint tolerances to
+make those distinct quantities equal. Missing derived identity refuses.

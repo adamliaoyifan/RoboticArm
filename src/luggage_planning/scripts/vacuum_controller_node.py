@@ -301,9 +301,10 @@ class VacuumControllerNode(Node):
         self._last_fail_reason = ""
         self._last_gate = None
 
-        self.create_service(
-            VacuumCommand, "/vacuum/command", self._handle_command,
-            callback_group=group)
+        if self.declare_parameter('enable_legacy_interfaces',False).value:
+            self.create_service(
+                VacuumCommand, "/vacuum/command", self._handle_command,
+                callback_group=group)
         self.create_service(
             VacuumCommandV2, "/vacuum/command_v2", self._handle_command_v2,
             callback_group=group)

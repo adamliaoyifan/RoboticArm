@@ -7,6 +7,10 @@ uint8[] scene_cdr
 geometry_msgs/Pose world_from_tool
 # Proposal only, canonical six joints, winding retained. No clamping/repair.
 float64[6] seed_joints
+# Optional same initial-support rule used by whole-operation local/certification.
+# This permits proposals only; the complete ordered departure is certified later.
+luggage_msgs/PickupDepartureV2 pickup_departure
+string support_payload_id
 float64 budget_s
 ---
 string request_id

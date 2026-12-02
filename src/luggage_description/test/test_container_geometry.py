@@ -36,7 +36,7 @@ PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _example_scene():
-    path = os.path.join(PKG_ROOT, "config", "scene_tf.yaml.example")
+    path = os.path.join(PKG_ROOT, "config", "scene_tf_deploy_update.yaml")
     with open(path, "r", encoding="utf-8") as handle:
         return yaml.safe_load(handle)
 

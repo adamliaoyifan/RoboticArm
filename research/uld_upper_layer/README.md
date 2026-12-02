@@ -10,6 +10,15 @@ The single normative plan is [ULD upper-layer V1](../../docs/plans/ULD_UPPER_LAY
 Evidence and cross-agent coordination live in the primary workspace, never this
 worktree. A nominal plan is not an execution success or a reliability certificate.
 
+The source asset loader defaults to the independent experiment's
+[`fixtures/reference_scene.yaml`](fixtures/README.md). Its geometry preserves
+the former research scene; it is not the current deployment. Pass `scene_path`
+explicitly for a different scene, or use the scene generator's `--scene-config`
+with `src/luggage_description/config/scene_tf_deploy_update.yaml` for the current
+cell. The retired production `scene_tf.yaml` is not restored as a fallback.
+Archive-backed tests also require the original atlas inputs, including their
+manifest identities; missing inputs are not evidence of a planning regression.
+
 ## Request and result
 
 `placement_request.PlacementRequest` is an immutable value object. All poses are

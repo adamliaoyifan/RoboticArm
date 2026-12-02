@@ -43,6 +43,7 @@ class PickupRecoverySettings:
     association_policy: object
     information_sample_shape: tuple
     max_ik_seeds: int
+    max_container_view_jobs: int = 0
 
     def __post_init__(self):
         if (type(self.max_extra_view_motions) is not int
@@ -50,6 +51,9 @@ class PickupRecoverySettings:
                 or not math.isfinite(self.total_recovery_budget_s)
                 or self.total_recovery_budget_s < 0):
             raise ValueError('EXPLICIT_RECOVERY_LIMITS_REQUIRED')
+        if (type(self.max_container_view_jobs) is not int or self.max_container_view_jobs < 0
+                or 2*self.max_container_view_jobs > self.max_extra_view_motions):
+            raise ValueError('EXPLICIT_SHARED_CONTAINER_MOTION_LIMIT_REQUIRED')
         if not self.max_extra_view_motions:
             return
         shape = self.information_sample_shape
@@ -66,10 +70,13 @@ class PickupRecoverySettings:
             raise ValueError('PICKUP_RECOVERY_CONFIG_SCHEMA_REQUIRED')
         count = record['max_extra_view_motions']
         if count == 0:
+            if record.get('max_container_view_jobs', 0) != 0:
+                raise ValueError('EXPLICIT_SHARED_CONTAINER_MOTION_LIMIT_REQUIRED')
             return cls(count, record.get('total_recovery_budget_s', 0.), None, None, (), 0)
         return cls(count, record['total_recovery_budget_s'], PickupViewSampling(**record['sampling']),
             StationaryPickupPolicy(**record['association_policy']),
-            tuple(record['information_sample_shape']), record['max_ik_seeds'])
+            tuple(record['information_sample_shape']), record['max_ik_seeds'],
+            record.get('max_container_view_jobs', 0))
 
 
 @dataclass(frozen=True)

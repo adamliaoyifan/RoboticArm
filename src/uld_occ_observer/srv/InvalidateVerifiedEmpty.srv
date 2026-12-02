@@ -1,0 +1,12 @@
+uint64 expected_epoch
+string geometry_hash
+string config_digest
+string reason
+# false invalidates all verification authority. true removes authority only
+# for complete grid cells intersecting this container-absolute affected box.
+bool has_region
+float64[3] begin_container
+float64[3] end_container
+---
+string status
+uld_occ_observer/SnapshotIdentity identity

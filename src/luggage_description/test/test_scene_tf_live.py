@@ -21,7 +21,7 @@ from luggage_description.scene_tf_publisher import (
 )
 
 CONFIG = os.path.abspath(os.path.join(
-    os.path.dirname(__file__), "..", "config", "scene_tf.yaml.example"))
+    os.path.dirname(__file__), "..", "config", "scene_tf_deploy_update.yaml"))
 
 
 def _spin_until(executor, predicate, timeout_sec=5.0):
@@ -93,8 +93,9 @@ class TestLiveStaticTf(unittest.TestCase):
 
     def test_world_to_container_matches_yaml(self):
         tf_msg = self._lookup("world", "container_link")
-        self.assertAlmostEqual(tf_msg.transform.translation.x, 1.5, places=6)
-        self.assertAlmostEqual(tf_msg.transform.translation.y, 0.0, places=6)
+        # Update-cell pins (2026-11-11): container [-1.5, 0.6, 0] yaw pi.
+        self.assertAlmostEqual(tf_msg.transform.translation.x, -1.5, places=6)
+        self.assertAlmostEqual(tf_msg.transform.translation.y, 0.6, places=6)
         self.assertAlmostEqual(tf_msg.transform.translation.z, 0.0, places=6)
 
     def test_static_edges_are_present(self):
@@ -129,12 +130,12 @@ class TestLibraryOpeningInBase(unittest.TestCase):
         config = load_scene_tf_config(CONFIG)
         xyz, rpy = robot_base_in_world(config)
         self.assertAlmostEqual(xyz[2], 0.86, places=4)
-        self.assertAlmostEqual(rpy[2], 1.5708, places=4)
+        self.assertAlmostEqual(rpy[2], -1.5708, places=4)  # pi/2 + pi wraps
         qx, qy, qz, qw = rpy_to_quaternion(rpy)
         self.assertAlmostEqual(_quat_to_yaw((qx, qy, qz, qw)), rpy[2], places=4)
         opening = container_opening_target_point(config)
         self.assertAlmostEqual(opening[0], -0.27, places=4)
-        self.assertAlmostEqual(opening[1], -0.755, places=4)
+        self.assertAlmostEqual(opening[1], -0.314, places=4)
         self.assertAlmostEqual(opening[2], 0.44, places=4)
 
 
@@ -217,7 +218,7 @@ def _probe_scene_launch():
         ))
         assert abs(yaw - base_rpy[2]) < 5e-3, (yaw, base_rpy[2])
         container = buffer.lookup_transform("world", "container_link", Time())
-        assert abs(container.transform.translation.x - 1.5) < 1e-6
+        assert abs(container.transform.translation.x - (-1.5)) < 1e-6
         opening = container_opening_target_point(config)
         opening_tf = buffer.lookup_transform(
             "elfin_base_link", "container_opening_frame", Time())

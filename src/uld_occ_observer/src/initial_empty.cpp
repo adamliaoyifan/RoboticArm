@@ -36,6 +36,8 @@ SnapshotIdentity ObservationStore::initialize_empty(std::uint64_t expected_epoch
       (expected_epoch == epoch_ || expected_epoch + 1 == epoch_)) return identity_unlocked();
   if (epoch_ != expected_epoch) throw Error("EPOCH_MISMATCH");
   if (initialization_used_) throw Error("INITIALIZATION_ALREADY_USED");
+  if (!verification_history_.empty()) throw Error("MIXED_INITIAL_CONDITION");
+  if (observed_revision_ || !cargo_geometry_.empty()) throw Error("INITIALIZATION_REQUIRES_UNUSED_MAP");
   std::size_t known = 0;
   auto candidate = initial_empty_blocks(*domain_, known);
   // All allocations completed before replacing live state.

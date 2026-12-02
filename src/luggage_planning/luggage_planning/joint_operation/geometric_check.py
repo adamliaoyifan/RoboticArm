@@ -12,7 +12,7 @@ import threading
 import time
 
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
-from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 
 
 @dataclass(frozen=True)
@@ -106,6 +106,7 @@ class NativeGeometricPathCheck:
         self.client = node.create_client(ValidateRouteV2, '/validate_route_v2')
         self.recorder, self.max_query_s = recorder, float(max_query_s)
         self.inflight, self.logger = None, node.get_logger()
+        self.submitted_calls, self.last_request_id = 0, ''
 
     def _receive(self, future, completion, request_id):
         # A late terminal still has the original request's durable evidence.
@@ -143,6 +144,8 @@ class NativeGeometricPathCheck:
         if self.recorder:
             self.recorder('request', request)
         completion = _CheckCompletion()
+        self.submitted_calls = getattr(self, 'submitted_calls', 0)+1
+        self.last_request_id = request.request_id
         future = self.client.call_async(request)
         self.inflight = future
         future.add_done_callback(lambda finished: self._receive(finished, completion, request_id))

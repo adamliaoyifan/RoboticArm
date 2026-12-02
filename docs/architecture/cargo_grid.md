@@ -1,5 +1,31 @@
 # Cargo grid: one resolution and one map owner
 
+## Fresh sensor-free transition evidence
+
+An O snapshot's `last_integrated_stamp_ns` is the maximum across sensors;
+another sensor may integrate an older acquisition later. It cannot establish
+cell-level post-release freshness. `ObserverSnapshotPort` retains a bounded
+journal of the existing reliable `/uld_occ_observer/receipts` stream. A fresh
+transition proof requires every `INTEGRATED` observed revision between two
+immutable complete snapshots, with each original acquisition stamp strictly
+after the supplied settled stamp. Missing, conflicting, expired or malformed
+receipt windows fail this additional proof without invalidating ordinary map
+captures. Receipt arrival order does not replace the owner's revision order.
+
+Both snapshots must retain the same O owner epoch/configuration, geometry,
+clock, validity generation, scene, initialization and verified-empty authority,
+native grid and active mask. Only a previously non-sensor-free cell becoming
+sensor-free is returned. Unchanged old free, initial/verified free, structural,
+occupied, unknown and inactive cells confer no new clearing evidence. G is
+outside this proof because its write/geometry restoration paths differ.
+
+This result establishes temporal provenance at the map's native granularity.
+It is not a sensor accuracy bound, full-object geometry observation or authority
+to remove independent attachment/static-object uncertainty allowances. Those
+spatial qualifications remain explicit obligations of a geometry consumer.
+
+## Initial declaration and native observation contract
+
 The complete-operation G composition sets `require_initial_declaration=true`.
 Before the first authorized initializer succeeds, the Store rejects observation
 transactions with `WAIT_INITIAL_EMPTY_DECLARATION`, without advancing sensor
@@ -390,3 +416,116 @@ The small metadata prefix retains its existing stream encoding. Independent
 legacy-encoder parity, retry/conflict and checkpoint digest controls must accompany
 changes to this module. All original rays, cell evidence, map clocks, queue bounds
 and collision representations remain the consumers' existing authorities.
+
+## Experimental versioned cargo constraints (2026-12-02)
+
+`operation_search_mode=canonical` selects the O-owned phase geometry protocol.
+`ApplyCargoGeometry` performs an epoch/configuration-bound compare-and-swap with
+an idempotent event ID. `ReadCargoGeometry` reads exact object records through
+the same immutable handle as surface/cells. A pending release blocks another
+preparation. Map and MoveIt publication may have an intermediate state; every
+new preparation checks the exact version and shape of both representations and
+refuses that state. No separate mutable map is introduced.
+
+If MoveIt commits finalization but its reply is lost, the same operation may
+reconcile its saved retained transaction. The pickup alias must be absent;
+the unique placed object, metadata, version, transform and shape must exactly
+match. Repeating the O event must still succeed for the current epoch/version.
+Only then is local finalization acknowledged. This does not release durable
+operation ownership, repeat a release command or count a second placement.
+
+The original sensor tree is retained. Snapshot composition marks formerly
+known-free cells intersecting the canonical object as occupied/source 5
+(`cargo_model`). Unknown stays unknown; sensor hits keep their source. Source 5
+never counts as sensor-known top coverage or measured support. New rays cannot
+remove the object record. A composite consumer may remove the voxel projection
+only after validating its exact object constraints, which it checks without a
+second inflation. Sensor and unknown obstacles retain their existing policies.
+A bare grid consumer still sees the conservative blocking projection. The
+planning content hash includes the exact records and their versions.
+
+Object identity, measurement identity, nominal geometry and phase collision
+geometry remain distinct named fields. Cargo poses and grid origin are
+container-absolute; box dimensions are sizes. MoveIt receives the same bound
+transformed through the frozen active scene. The running release can alias its
+unique cargo ID to its owned pickup ID for the existing scoped contact policy;
+other planning cannot use that alias. A current measured attachment supplies
+the release bound; it is never rebuilt from inflated dimensions.
+
+Unsupported state operations fail closed: checkpoint with registered cargo and
+restore over registered cargo currently refuse instead of silently losing
+constraints. Reset revokes the owner epoch and cargo records; a surviving
+canonical MoveIt object then prevents preparation until the scene is reconciled.
+The writer bounds records to 32 KiB each, 128 objects and 1024 events per epoch.
+This protocol is experimental; it does not itself qualify a smaller settled box.
+
+Settled-bound proposals may subtract proven clear space from the retained
+bound. A complete post-settle receipt interval supplies temporal evidence;
+Spatial sources separately bind explicit sensor/TF full-cell error bounds to
+all contributing sensor identities and epoch/configuration/scene/time inputs.
+The legacy `SpatialFreeErrorModel` requires hash-checked calibration artifacts;
+artifact integrity alone does not establish calibration accuracy. The approved
+`engineering_assumption` policy instead explicitly declares a combined XYZ
+container-frame +/-0.01m observation bound and binds each current snapshot and
+receipt window. It is not calibration and cannot set a calibration-pass flag.
+Both environments use the same installed policy. Simultaneously supplying both
+sources is refused. No collision margin, voxel size or implicit zero-error
+default substitutes for an explicit source. Missing evidence retains the old
+shape. The carried envelope's size/yaw/position model is not replaced.
+
+The implementation erodes the union of eligible newly sensor-free cells by
+the supplied error bound, encloses every remaining possible point of the old
+box, and independently verifies all six removed slabs. Unknown, old unchanged
+free, inactive and out-of-grid volume cannot be removed. Model-projected cells
+retain a separate same-lease list of underlying sensor-free indices for this
+proof; planners still see them blocked. A settled CAS additionally requires the
+exact map revision used by the proof. A newer map rejects this optional update
+and retains the prior bound. A post-CAS scene publication failure blocks further
+planning. Proof generation shares the existing execution deadline and never
+requests an observation motion.
+
+The operation preparation entrypoint resolves `canonical_phase_geometry` once
+alongside the search mode and passes the resolved value to its map adapter.
+Execution resolves the same launch parameter in the adapter because it has no
+search-policy selector. A second ROS parameter declaration is a startup defect;
+readiness rehearsals exercise both the old and canonical configurations before
+any scored preparation request.
+
+## Cargo state receiver and restart ownership (2026-12-02)
+
+New writes use ApplyCargoStateV2. The original ApplyCargoGeometry endpoint
+refuses CARGO_STATE_V2_REQUIRED; archived v1 placed records remain readable.
+The receiver recomputes the complete state digest (pose/frame included) and the
+phase geometry digest from exact payload bytes, binds the operation ID to the
+unique cargo ID, and compares the previous complete state. Retention cannot
+change nominal pose, uncertainty ledger or collision shape.
+
+Optional shrink retains its Python proposal and slab proof, but additionally
+requires receiver-owned fresh free-transition stamps. O tracks transitions only
+while cargo exists; absent/old evidence cannot qualify. Native verification uses
+the approved combined XYZ 1cm engineering bound, whole-cell erosion and all six
+removed slabs; other spatial policies are not automatically promoted. Explicit
+pre-commit proof refusal retains the prior verified projection. Transport
+uncertainty blocks until reconciled. Neither model writes nor reconciliation
+change observed revision or erase sensor hits.
+
+InitializeEmpty refuses an already observed map or registered cargo. Reset and
+restore refuse active cargo. This iteration does not add O persistence or a
+clear-container protocol. Losing the O epoch prevents automatic recovery.
+
+The existing operation journal persists intent, O commit and verified MoveIt
+projection. Startup performs one bounded reconciliation attempt when fresh
+payload status is available; /joint_operation/reconcile_cargo_state permits a
+bounded retry. Original O authority, unchanged scene transform, persisted
+controller terminal evidence, current stillness and fresh no-load status are
+required. Reconciliation never sends motion/vacuum, clears execution ownership
+or counts a loaded box. If execution was incomplete, it remains blocked even
+when projection repair succeeds. Repository writers use object-scoped diffs;
+this is not ROS authentication, and full scene validation still detects foreign
+writers. Desired slot and FK-derived release target remain distinct; no actual
+settled-pose estimator or additional observation motion is introduced.
+
+Every O map capture checks the cargo records through its same lease, even in
+legacy mode. A legacy consumer encountering registered canonical cargo refuses
+rather than silently dropping object identity. Empty-cargo legacy behavior is
+unchanged.

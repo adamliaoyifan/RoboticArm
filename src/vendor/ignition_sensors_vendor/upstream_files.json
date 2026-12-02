@@ -1,0 +1,7 @@
+{
+  "upstream": "https://github.com/gazebosim/gz-sensors",
+  "tag": "ignition-sensors6_6.9.0",
+  "file": "src/GpuLidarSensor.cc",
+  "sha256": "78fbe290309a7e85ba4ca5ccb84b0ee9c967dd648f069ef40ce4081a9d1a833c",
+  "source_url": "https://raw.githubusercontent.com/gazebosim/gz-sensors/ignition-sensors6_6.9.0/src/GpuLidarSensor.cc"
+}

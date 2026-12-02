@@ -106,6 +106,9 @@ class NativeBoundary:
 
     def get_clock(self):return SimpleNamespace(now=lambda:SimpleNamespace(nanoseconds=10**9))
     def get_logger(self):return SimpleNamespace(error=lambda value:pytest.fail(value))
+    def create_subscription(self,kind,name,callback,qos):
+        return SimpleNamespace(kind=kind, name=name, callback=callback, qos=qos)
+
     def create_service(self,kind,name,callback,**kwargs):self.handlers[name]=callback
     def create_client(self,kind,name):
         client=SimpleNamespace(kind=kind,srv_name=name)

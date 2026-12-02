@@ -1,4 +1,5 @@
 #include "uld_occ_observer/configuration.hpp"
+#include "uld_occ_observer/verification_history_file.hpp"
 #include "uld_occ_observer/checkpoint_io.hpp"
 #include "uld_occ_observer/snapshot_repository.hpp"
 #include "uld_occ_observer/ros_adapters.hpp"
@@ -6,6 +7,8 @@
 #include "uld_occ_observer/observation_ledger.hpp"
 #include "uld_occ_observer/observation_terminal.hpp"
 #include "uld_occ_observer/interface_trace.hpp"
+#include "uld_occ_observer/observation_evidence.hpp"
+#include <cstdlib>
 #include "uld_occ_observer/snapshot_wait_board.hpp"
 #include "uld_occ_observer/srv/integrate_observation.hpp"
 #include "uld_occ_observer/srv/get_snapshot.hpp"
@@ -14,6 +17,12 @@
 #include "uld_occ_observer/srv/release_snapshot.hpp"
 #include "uld_occ_observer/srv/reset_observation.hpp"
 #include "uld_occ_observer/srv/initialize_empty.hpp"
+#include "uld_occ_observer/srv/apply_verified_empty.hpp"
+#include "uld_occ_observer/srv/invalidate_verified_empty.hpp"
+#include "uld_occ_observer/srv/apply_cargo_geometry.hpp"
+#include "uld_occ_observer/srv/apply_cargo_state_v2.hpp"
+#include "uld_occ_observer/srv/read_cargo_geometry.hpp"
+#include "uld_occ_observer/verified_empty_ros.hpp"
 #include "uld_occ_observer/srv/checkpoint_observation.hpp"
 #include "uld_occ_observer/srv/get_observation_status.hpp"
 #include "uld_occ_observer/srv/wait_snapshot.hpp"
@@ -43,6 +52,15 @@
 #include <thread>
 
 namespace uld_occ_observer {
+namespace {
+void log_snapshot_time_refusal(const rclcpp::Logger& logger, const std::exception& error) {
+  if (const auto* time = dynamic_cast<const SnapshotQueryTimeError*>(&error)) {
+    RCLCPP_WARN(logger, "snapshot_time_refused query_ns=%ld evidence_ns=%ld epoch=%lu revision=%lu observed=%lu",
+        time->query_time_ns, time->evidence_time_ns, time->identity.epoch,
+        time->identity.map_revision, time->identity.observed_revision);
+  }
+}
+}  // namespace
 // Lock order table (never acquire in a different order; documented per the
 // unified delivery contract §3). Acquirer -> what it protects:
 //   1. ObservationStore::mutex_ (writer lock, held by integrate/reset/restore
@@ -89,12 +107,22 @@ class ObserverNode : public rclcpp::Node {
       throw Error("OPTICAL_FRAME_REQUIRED");
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
-        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints);
+        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints, config_.structure);
+    verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
+    store_->bind_verification_history(verification_history_->read(),
+        [this](const auto& records) { verification_history_->write(records); });
     repository_ = std::make_unique<SnapshotRepository>(*store_);
     receipt_pub_ = create_publisher<msg::UpdateReceipt>(
         "receipts", rclcpp::QoS(rclcpp::KeepLast(1024)).reliable());
     health_pub_ = create_publisher<std_msgs::msg::String>("health",rclcpp::QoS(10).reliable());
-    worker_ = std::make_unique<ObservationWorker>(*store_);
+    ObservationWorker::EvidenceHook evidence;
+    if (const char* directory = std::getenv("ELFIN_OBSERVER_FLOOR_EVIDENCE"); directory && *directory) {
+      observation_evidence_ = std::make_unique<ObservationEvidence>(directory, store_->domain(), config_.depth);
+      evidence = [this](const OpticalObservation& input, const UpdateReceipt& receipt) {
+        observation_evidence_->record(input, receipt);
+      };
+    }
+    worker_ = std::make_unique<ObservationWorker>(*store_, std::move(evidence));
     behavior_hooks_ = declare_parameter<bool>("behavior_test_hooks", false);
     if (behavior_hooks_) install_behavior_hooks();
     // Validity readiness: BUILDING->VALID requires the newest publish to be
@@ -143,6 +171,10 @@ class ObserverNode : public rclcpp::Node {
     adapter_cv_.notify_all();
     if (adapter_.joinable()) adapter_.join();
     worker_.reset();
+    if (observation_evidence_) {
+      try { observation_evidence_->close(); }
+      catch (const std::exception& error) { RCLCPP_ERROR(get_logger(), "%s", error.what()); }
+    }
     interface_trace_flush();
   }
   void run() {
@@ -383,9 +415,8 @@ class ObserverNode : public rclcpp::Node {
           response.status = "TIMEOUT";
           response.handle.clear();
         } else {
-          const auto now_ns = now().nanoseconds();
           const auto lease = repository_->try_acquire(
-              now_ns, waiter.board_request.max_age_ms * 1000000LL, false,
+              [this] { return now().nanoseconds(); }, waiter.board_request.max_age_ms * 1000000LL, false,
               waiter.board_request.expected_epoch, std::nullopt);
           if (!lease) return false;
           if (std::chrono::steady_clock::now() >= deadline) {
@@ -420,6 +451,7 @@ class ObserverNode : public rclcpp::Node {
       } catch (const std::exception& error) {
         response.status = error.what();
         response.handle.clear();
+        log_snapshot_time_refusal(get_logger(), error);
       }
     } else if (latest) {
       response.identity = ros_identity(*latest);
@@ -497,7 +529,8 @@ class ObserverNode : public rclcpp::Node {
     // readiness re-fires on the next stored observation.
     std::shared_ptr<const Snapshot> snapshot;
     try {
-      snapshot = store_->try_snapshot();
+      const auto read = store_->try_snapshot_at([this] { return now().nanoseconds(); });
+      if (read) snapshot = read->snapshot;
     } catch (const Error&) {
       return;
     }
@@ -608,7 +641,7 @@ class ObserverNode : public rclcpp::Node {
             response->validity = ros_validity(validity);
             return;
           }
-          const auto lease = repository_->acquire(now().nanoseconds(),request->max_age_ms*1000000,
+          const auto lease = repository_->acquire([this] { return now().nanoseconds(); },request->max_age_ms*1000000,
               request->allow_stale,request->expected_epoch,request->exact_revision ?
                 std::optional<std::uint64_t>(request->expected_revision) : std::nullopt);
           // Deterministic V1 injection boundary, after the lease exists.
@@ -629,6 +662,7 @@ class ObserverNode : public rclcpp::Node {
         } catch (const std::exception& error) {
           response->status = error.what();
           response->validity = ros_validity(validity_.load());
+          log_snapshot_time_refusal(get_logger(), error);
         }
       });
     cells_ = service<srv::ReadCells>("read_cells",
@@ -671,7 +705,7 @@ class ObserverNode : public rclcpp::Node {
           for (const auto& cell : page.cells) {
             response->states.push_back(!cell.active ? 3 : !cell.known ? 0 : cell.value.occupied ? 2 : 1);
             response->log_odds.push_back(cell.known ? cell.value.log_odds : 0);
-            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.declared_free ? 2 : 1);
+            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.cargo_model ? 5 : cell.value.structural ? 3 : cell.value.verified_empty ? 4 : cell.value.declared_free ? 2 : 1);
           }
           inflight = repository_->begin_response(reserved_bytes(response->states) + reserved_bytes(response->log_odds) + reserved_bytes(response->evidence_sources));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
@@ -700,6 +734,7 @@ class ObserverNode : public rclcpp::Node {
           const auto count = std::min<std::uint64_t>(request->limit, surface->size() - request->cursor);
           const auto stop = request->cursor + count;
           response->x.reserve(count); response->y.reserve(count);
+          response->sensor_known_count.reserve(count);
           response->active_count.reserve(count); response->known_count.reserve(count);
           response->has_occupied.reserve(count); response->top_z.reserve(count);
           // Deterministic V1 injection boundaries: the page slice and the
@@ -723,12 +758,13 @@ class ObserverNode : public rclcpp::Node {
           for (auto i = request->cursor; i < stop; ++i) {
             const auto& column = surface->at(i);
             response->x.push_back(column.x); response->y.push_back(column.y);
+            response->sensor_known_count.push_back(column.sensor_known_count);
             response->active_count.push_back(column.active_count); response->known_count.push_back(column.known_count);
             response->has_occupied.push_back(column.has_occupied); response->top_z.push_back(column.top_z);
           }
           inflight = repository_->begin_response(
               reserved_bytes(response->x) + reserved_bytes(response->y) +
-              reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
+              reserved_bytes(response->sensor_known_count) + reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
               reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - fill_started).count();
@@ -850,6 +886,75 @@ class ObserverNode : public rclcpp::Node {
               : page.feasible_total == 0 ? "NO_KNOWN_FREE" : "OK";
         } catch (const std::exception& error) { response->status = error.what(); }
       });
+    apply_verification_ = service<srv::ApplyVerifiedEmpty>("apply_verified_empty",
+      [this](const std::shared_ptr<srv::ApplyVerifiedEmpty::Request> request,
+             std::shared_ptr<srv::ApplyVerifiedEmpty::Response> response) {
+        try {
+          if (request->geometry_hash != config_.geometry.geometry_hash || request->config_digest != config_.digest)
+            throw Error("VERIFICATION_OWNER_IDENTITY_MISMATCH");
+          const auto record = verification_from_message(request->region);
+          response->identity = ros_identity(store_->apply_verified_empty(request->expected_epoch, record, now().nanoseconds()));
+          response->verification_sha256 = verification_digest(record);
+          response->status = "OK";
+          worker_->refresh_store_diagnostics();
+        } catch (const std::exception& error) { response->status = error.what(); }
+      });
+    invalidate_verification_ = service<srv::InvalidateVerifiedEmpty>("invalidate_verified_empty",
+      [this](const std::shared_ptr<srv::InvalidateVerifiedEmpty::Request> request,
+             std::shared_ptr<srv::InvalidateVerifiedEmpty::Response> response) {
+        try {
+          if (request->geometry_hash != config_.geometry.geometry_hash || request->config_digest != config_.digest)
+            throw Error("VERIFICATION_OWNER_IDENTITY_MISMATCH");
+          const Vec3 begin{request->begin_container[0],request->begin_container[1],request->begin_container[2]};
+          const Vec3 end{request->end_container[0],request->end_container[1],request->end_container[2]};
+          response->identity = ros_identity(store_->invalidate_verified_empty(request->expected_epoch,
+              request->reason, request->has_region ? &begin : nullptr, request->has_region ? &end : nullptr));
+          response->status = "OK";
+          worker_->refresh_store_diagnostics();
+        } catch (const std::exception& error) { response->status = error.what(); }
+      });
+    apply_cargo_ = service<srv::ApplyCargoGeometry>("apply_cargo_geometry",
+      [this](const std::shared_ptr<srv::ApplyCargoGeometry::Request> request,
+             std::shared_ptr<srv::ApplyCargoGeometry::Response> response) {
+        (void)request;
+        response->status="CARGO_STATE_V2_REQUIRED";
+      });
+    apply_cargo_v2_ = service<srv::ApplyCargoStateV2>("apply_cargo_state_v2",
+      [this](const std::shared_ptr<srv::ApplyCargoStateV2::Request> request,
+             std::shared_ptr<srv::ApplyCargoStateV2::Response> response) {
+        try {
+          if(request->geometry_hash!=config_.geometry.geometry_hash || request->config_digest!=config_.digest)
+            throw Error("CARGO_OWNER_IDENTITY_MISMATCH");
+          const auto cargo=cargo_state_from_json(request->update_json);
+          if(request->event_id!=cargo.operation_id+":"+cargo.phase) throw Error("CARGO_EVENT_OWNER_MISMATCH");
+          std::optional<CargoShrinkProof> proof;
+          if(cargo.phase=="settled") {
+            const auto record=YAML::Load(cargo.record_json);
+            if(sha256(request->shrink_proof_json)!=record["geometry"]["qualification_id"].as<std::string>())
+              throw Error("CARGO_PROOF_DIGEST_MISMATCH");
+            proof=cargo_shrink_proof_from_json(request->shrink_proof_json,*store_->domain());
+          } else if(!request->shrink_proof_json.empty()) throw Error("CARGO_UNEXPECTED_PROOF");
+          response->identity=ros_identity(store_->apply_cargo_geometry(request->expected_epoch,cargo,
+              request->expected_previous_state_digest,request->event_id,request->expected_map_revision,
+              proof ? &*proof : nullptr));
+          response->status="OK";worker_->refresh_store_diagnostics();
+        } catch(const std::exception& error) {response->status=error.what();}
+      });
+    read_cargo_ = service<srv::ReadCargoGeometry>("read_cargo_geometry",
+      [this](const std::shared_ptr<srv::ReadCargoGeometry::Request> request,
+             std::shared_ptr<srv::ReadCargoGeometry::Response> response) {
+        try {
+          const auto snapshot=repository_->get(request->handle);
+          response->identity=ros_identity(snapshot->identity());
+          response->validity=ros_validity(validity_.load());
+          if(!validity_admits(snapshot->identity().epoch)) throw Error("INVALIDATED");
+          response->geometry_json=snapshot->cargo_geometry_records();
+          response->sensor_free_indices_under_cargo=snapshot->cargo_sensor_free_indices();
+          response->validity=ros_validity(validity_.load());
+          if(!validity_admits(snapshot->identity().epoch)) throw Error("INVALIDATED");
+          response->status="OK";
+        } catch(const std::exception& error) {response->status=error.what();}
+      });
     initialize_ = service<srv::InitializeEmpty>("initialize_empty",
       [this](const std::shared_ptr<srv::InitializeEmpty::Request> request,
              std::shared_ptr<srv::InitializeEmpty::Response> response) {
@@ -913,7 +1018,7 @@ class ObserverNode : public rclcpp::Node {
             // A verified restore publishes VALID for the restored epoch: the
             // payload integrity is proven by the restore's fingerprint check,
             // and the epoch guard above rejects stale restores.
-            const auto identity = store_->snapshot()->identity();
+            const auto identity = store_->snapshot(now().nanoseconds())->identity();
             validity_.publish_restored(response->epoch, identity.map_revision,
                 identity.observed_revision, identity.last_integrated_stamp_ns,
                 identity.geometry_hash, identity.config_digest, identity.clock_domain);
@@ -1237,9 +1342,11 @@ class ObserverNode : public rclcpp::Node {
     std_msgs::msg::String message; message.data = YAML::Dump(health); health_pub_->publish(message);
   }
   ObserverConfiguration config_;
+  std::unique_ptr<VerificationHistoryFile> verification_history_;
   std::string mode_, optical_frame_, sensor_id_, lidar_frame_, lidar_sensor_id_;
   std::unique_ptr<ObservationStore> store_;
   std::unique_ptr<SnapshotRepository> repository_;
+  std::unique_ptr<ObservationEvidence> observation_evidence_;
   std::unique_ptr<ObservationWorker> worker_;
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
@@ -1276,6 +1383,11 @@ class ObserverNode : public rclcpp::Node {
   rclcpp::Service<srv::QueryFreespace>::SharedPtr freespace_;
   rclcpp::Service<srv::ResetObservation>::SharedPtr reset_;
   rclcpp::Service<srv::InitializeEmpty>::SharedPtr initialize_;
+  rclcpp::Service<srv::ApplyVerifiedEmpty>::SharedPtr apply_verification_;
+  rclcpp::Service<srv::InvalidateVerifiedEmpty>::SharedPtr invalidate_verification_;
+  rclcpp::Service<srv::ApplyCargoGeometry>::SharedPtr apply_cargo_;
+  rclcpp::Service<srv::ApplyCargoStateV2>::SharedPtr apply_cargo_v2_;
+  rclcpp::Service<srv::ReadCargoGeometry>::SharedPtr read_cargo_;
   rclcpp::Service<srv::CheckpointObservation>::SharedPtr checkpoint_;
   rclcpp::Service<srv::GetObservationStatus>::SharedPtr status_;
   rclcpp::Service<srv::GetResourceUsage>::SharedPtr resource_;

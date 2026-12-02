@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ST09-PD deploy asset campaign: four atlases + four route graphs + the
+# ST09-PD deploy asset campaign: four atlases + the
 # identity manifest, sampled against the deploy scene through the
 # no-Gazebo planning-scene stack. No hardware motion.
 # Usage: bash scripts/build_deploy_assets_campaign.sh <ws-root> <evidence-dir>
@@ -123,22 +123,7 @@ if [[ "$STATUS" -eq 0 ]]; then
   done
 fi
 
-# 6. Build the four directed route graphs (still against the stack).
-if [[ "$STATUS" -eq 0 ]]; then
-  echo "{\"stage\": \"graph-build\", \"ts\": \"$(date -Is)\"}" >> "$EV/lifecycle.jsonl"
-  if python3 scripts/build_deploy_route_graphs.py \
-      --data-dir "$DATA" --scene-tf "$SCENE" \
-      --output "$DATA/graphs/summary.json" \
-      > "$EV/logs/graphs.log" 2>&1; then
-    echo "{\"stage\": \"graph-build-ok\", \"ts\": \"$(date -Is)\"}" >> "$EV/lifecycle.jsonl"
-  else
-    rc=$?
-    echo "{\"stage\": \"graph-build-fail\", \"rc\": $rc, \"ts\": \"$(date -Is)\"}" >> "$EV/lifecycle.jsonl"
-    STATUS=1
-  fi
-fi
-
-# 7. Generate the identity manifest from the finished artifacts.
+# 6. Generate the identity manifest from the finished artifacts.
 if [[ "$STATUS" -eq 0 ]]; then
   echo "{\"stage\": \"manifest\", \"ts\": \"$(date -Is)\"}" >> "$EV/lifecycle.jsonl"
   if python3 scripts/generate_deploy_asset_manifest.py \

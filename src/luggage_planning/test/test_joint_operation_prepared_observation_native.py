@@ -107,19 +107,14 @@ def test_forged_retention_reply_cannot_issue_a_plan(prepare_stack,monkeypatch):
 
 
 def test_occ_change_while_remote_observation_check_is_pending_refuses_plan(prepare_stack,monkeypatch):
-    from std_msgs.msg import String
-    from rclpy.serialization import serialize_message
     f=prepare_stack;original=f.root.observed_contacts._call;changed=[]
     def update(client,request,**kw):
         value=original(client,request,**kw)
-        if request.expected_binding.binding_sha256:
-            record=json.loads(f.messages[1].data);record['pending_changes']=[{'event':'observed_change'}]
-            message=String(data=json.dumps(record))
-            (f.directory/'occ_during_retention_check.cdr').write_bytes(serialize_message(message))
-            f.publishers[1].publish(message)
-            limit=time.monotonic()+1.
-            while f.root.store.current() is not None and time.monotonic()<limit:time.sleep(.005)
-            assert f.root.store.current() is None
+        if request.expected_binding.binding_sha256 and not changed:
+            # The current G fixture owns a real query lease, not the retired
+            # confirmation topic. A fresh observation invalidates that lease.
+            f.g_map.reset_empty()
+            f.g_map.snapshot_receipt()
             changed.append(True)
         return value
     monkeypatch.setattr(f.root.observed_contacts,'_call',update)
@@ -129,7 +124,5 @@ def test_occ_change_while_remote_observation_check_is_pending_refuses_plan(prepa
         assert changed
         assert not result.success and not result.plan.legs
     finally:
-        f.publishers[1].publish(f.messages[1])
-        limit=time.monotonic()+1.
-        while f.root.store.current() is None and time.monotonic()<limit:time.sleep(.005)
-        assert f.root.store.current() is not None
+        f.request.expected_map_revision=f.g_map.store.identity.revision
+        f.request.expected_map_epoch=f.g_map.store.identity.epoch

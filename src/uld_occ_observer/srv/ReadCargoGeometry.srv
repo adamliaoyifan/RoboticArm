@@ -1,0 +1,10 @@
+# Same immutable lease as ReadCells and ReadSurface.
+string handle
+---
+string status
+uld_occ_observer/SnapshotIdentity identity
+uld_occ_observer/ValidityStamp validity
+string[] geometry_json
+# Original sensor-free provenance under source-5 projection, x-fastest indices.
+# Diagnostic/qualification only: these cells remain blocked for planning.
+uint32[] sensor_free_indices_under_cargo

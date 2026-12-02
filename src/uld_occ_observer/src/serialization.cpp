@@ -94,6 +94,18 @@ OpticalObservation observation_from_yaml(const YAML::Node& input) {
   id.geometry_hash = input["geometry_hash"].as<std::string>();
   id.epoch = input["epoch"].as<std::uint64_t>();
   id.stamp_ns = input["stamp_ns"].as<std::int64_t>();
+  // Match the ROS ingress DTO: XYZ LiDAR is not camera optical-Z depth.
+  // Omission retains the historical optical-input default.
+  result.lidar_xyz = input["lidar_xyz"].as<bool>(false);
+  if (input["structure_terminal"]) {
+    if (!input["structure_terminal"].IsSequence())
+      throw Error("INVALID_STRUCTURE_TERMINALS");
+    for (const auto& item : input["structure_terminal"]) {
+      const auto label = item.as<int>();
+      if (label < 0 || label > 1) throw Error("INVALID_STRUCTURE_TERMINAL");
+      result.structure_terminal.push_back(static_cast<std::uint8_t>(label));
+    }
+  }
   const auto tf = input["transform"];
   result.uld_from_optical.stamp_ns = tf["stamp_ns"].as<std::int64_t>();
   const auto rotation = tf["rotation"].as<std::vector<double>>();
@@ -117,7 +129,8 @@ YAML::Node identity_to_yaml(const SnapshotIdentity& id) {
   out["geometry_hash"] = id.geometry_hash; out["config_digest"] = id.config_digest;
   out["clock_domain"] = id.clock_domain;
   out["initialization_id"] = id.initialization_id; out["declared_by"] = id.declared_by;
-  out["initialization_stamp_ns"] = id.initialization_stamp_ns; return out;
+  out["initialization_stamp_ns"] = id.initialization_stamp_ns;
+  out["verified_empty_sha256"] = id.verified_empty_sha256; return out;
 }
 YAML::Node receipt_to_yaml(const UpdateReceipt& r) {
   auto out = identity_to_yaml(r.identity);
@@ -138,7 +151,7 @@ YAML::Node cells_to_yaml(const CellPage& page) {
   for (const auto& cell : page.cells) {
     YAML::Node row;
     row["index"] = std::vector<int>{cell.index.x,cell.index.y,cell.index.z};
-    row["evidence_source"] = !cell.known ? "unknown" : cell.value.declared_free ? "initial_empty" : "sensor";
+    row["evidence_source"] = !cell.known ? "unknown" : cell.value.cargo_model ? "cargo_model" : cell.value.structural ? "structure" : cell.value.verified_empty ? "verified_empty" : cell.value.declared_free ? "initial_empty" : "sensor";
     row["state"] = !cell.active ? "out_of_domain" : !cell.known ? "unknown" :
                     cell.value.occupied ? "occupied" : "free";
     if (cell.known) row["log_odds"] = cell.value.log_odds;
@@ -152,6 +165,7 @@ YAML::Node surface_to_yaml(const std::vector<SurfaceColumn>& surface) {
     YAML::Node row;
     row["x"] = column.x; row["y"] = column.y;
     row["active_count"] = column.active_count; row["known_count"] = column.known_count;
+    row["sensor_known_count"] = column.sensor_known_count;
     row["unknown_present"] = column.known_count < column.active_count;
     row["has_occupied"] = column.has_occupied;
     if (column.has_occupied) row["top_z"] = column.top_z;

@@ -199,7 +199,7 @@ def generate_launch_description():
             "scene_tf_config",
             default_value=os.path.join(
                 get_package_share_directory("luggage_description"),
-                "config", "scene_tf.yaml.example"),
+                "config", "scene_tf_deploy_update.yaml"),
         ),
         SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", _resource_path()),
         SetEnvironmentVariable("IGN_GAZEBO_RESOURCE_PATH", _resource_path()),

@@ -10,6 +10,9 @@ import time
 
 
 DEFAULT_MAX_PREPARATION_BUDGET_S = 300.
+DEFAULT_PREPARATION_EVIDENCE_BYTES = 256 * 1024 * 1024
+# A search must not consume the space needed to record its terminal response.
+PREPARATION_TERMINAL_EVIDENCE_BYTES = 16 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,17 @@ class PreparationBudget:
     def admits(self, requested_s):
         return (not isinstance(requested_s, bool) and math.isfinite(requested_s)
                 and 0 < requested_s <= self.max_budget_s)
+
+    @property
+    def evidence_byte_limit(self):
+        """Stored CDR allowance per request, scaled with the owner watchdog.
+
+        Retain the normal 256 MiB allowance for budgets up to 300 seconds.
+        Extended exploration retains the same bytes-per-second allowance;
+        the campaign's independent disk cap still bounds the whole run.
+        """
+        scale = max(1., self.max_budget_s / DEFAULT_MAX_PREPARATION_BUDGET_S)
+        return math.ceil(DEFAULT_PREPARATION_EVIDENCE_BYTES * scale)
 
 
 def execution_observation_age_limit_ns(max_preparation_budget_s):
@@ -52,5 +66,11 @@ class StageTimings:
             outcome = 'error'
             raise
         finally:
-            row = ('timing', self.scope, stage, max(0., self.clock()-began), outcome)
+            ended = self.clock()
+            row = ('timing', self.scope, stage, max(0., ended-began), outcome)
             self.trace.append(row if self.unit is None else row+(self.unit,))
+            # Preserve the duration row's wire shape. Absolute intervals let
+            # evidence consumers union nested/concurrent work on this host;
+            # adding durations would count the same preparation work twice.
+            self.trace.append(('timing_interval', self.scope, stage, began,
+                               ended, outcome, self.unit))

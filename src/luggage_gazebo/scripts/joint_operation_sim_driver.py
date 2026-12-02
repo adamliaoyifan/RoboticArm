@@ -8,15 +8,21 @@ is serialized with its ROS type so a refusal remains inspectable.
 import argparse
 import hashlib
 import json
+import copy
 import math
 from pathlib import Path
 import threading
 import time
 from luggage_gazebo.operation_workload import workload_count, failure_classification
+from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization
+from luggage_gazebo.startup_observation import (
+    initial_view_names, site_view, unknown_interior_scene, APERTURE_VIEW, aperture_joint_values)
+from luggage_gazebo.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
 
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
 from rclpy.serialization import serialize_message
@@ -26,7 +32,7 @@ from rosgraph_msgs.msg import Clock
 from tf2_msgs.msg import TFMessage
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint
-from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene
+from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
 from shape_msgs.msg import SolidPrimitive
 from luggage_msgs.action import ExecuteJointOperationV2
@@ -39,8 +45,10 @@ from luggage_planning.joint_operation.runtime_ports import OperationRpc
 from luggage_planning.placement_prior.snapshot import build_private_snapshot, COLUMN_PREFIX
 from luggage_planning.placement_prior.contracts import Transform
 from controller_manager_msgs.srv import ListControllers
+from rcl_interfaces.srv import GetParameters
 import yaml
 from luggage_gazebo.operation_readiness import wait_active_controllers, wait_static_scene
+from luggage_planning.joint_operation.atlas_activation import require_activation, STATUS_PARAMETER
 from luggage_gazebo.operation_pickup import ObservedPickupPreparation
 from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
@@ -53,7 +61,7 @@ JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
 
 
 from luggage_gazebo.operation_cycle import can_reprepare_before_pick,run_observed_cycle
-from luggage_gazebo.acquisition_capture import AcquisitionCapture
+from luggage_gazebo.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
 
 
 def load_diagnostic_views(path, launch):
@@ -92,11 +100,20 @@ class OperationSimDriver(Node):
             if self.map_backend == 'observer' else (String, '/cargo_map/physical_input_status'))
         self.extra_views=load_diagnostic_views(args.view_poses,self.launch)
         self.records, self.stages, self.joint, self.domain = [], [], None, None
+        self._record_bytes=0
+        # Keep the existing single-case allowance across a declared multi-box
+        # workload. A lifetime256MiB cap would stop a long run on instrumentation
+        # size and could be mistaken for a packing capacity limit.
+        self.record_limit_bytes=256*1024*1024*workload_count(args)
         self._record_lock=threading.RLock()
         self.images = {}
         self.sensor_diagnostics = {}
         self.clock_count = 0
+        self.sensor_window_progress = SensorWindowProgress()
         self.failure_capture = None
+        self._operation_capture = None
+        self._capture_lock = threading.Lock()
+        self._sensor_callback_groups = []
         self._static_tf_blocks={}
         self._capture_number=1
         self.completed_boxes=[]
@@ -105,12 +122,7 @@ class OperationSimDriver(Node):
         self.pickup_capture=AcquisitionCapture() if getattr(args,'start',False) else None
         self.pickup_capture_active=self.pickup_capture is not None
         self.pickup_capture_count=0
-        self.pickup_capture_required=(
-            '/luggage/preprocessed/camera/color/image',
-            '/luggage/preprocessed/camera/depth/image',
-            '/luggage/preprocessed/camera/depth/camera_info',
-            '/luggage/semantic/mask','/luggage/semantic/instance_mask',
-            '/luggage/semantic/cargo_points')
+        self.pickup_capture_required=SELECTED_INPUT_TOPICS
         if self.pickup_capture is not None:
             inputs=[(name,Image) for name in self.pickup_capture_required[:2]]
             inputs.extend([(self.pickup_capture_required[2],CameraInfo),
@@ -118,11 +130,10 @@ class OperationSimDriver(Node):
                 (self.pickup_capture_required[5],PointCloud2),
                 ('/luggage/preprocessed/camera/color/camera_info',CameraInfo),
                 ('/luggage/perception/detection_frame',DetectionFrame)])
-            for topic,cls in inputs:
-                self.create_subscription(cls,topic,
-                    lambda msg,t=topic,c=cls:self.capture_pickup_input(t,c,msg),qos_profile_sensor_data)
+            self.subscribe_pickup_inputs(inputs)
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
+                memory_limit=512*1024*1024,
                 disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if workload_count(args)>1 else 256))*1024*1024)
             for topic,cls in [('/joint_states',JointState),('/tf',TFMessage),
                     ('/tf_static',TFMessage),(map_receipt_topic,map_receipt_type),
@@ -130,14 +141,23 @@ class OperationSimDriver(Node):
                     ('/luggage/observation/lidar_points',PointCloud2),
                     ('/luggage/observation/optical_points_unmasked',PointCloud2),
                     ('/luggage/observation/lidar_points_unmasked',PointCloud2),
-                    ('/luggage/observation/self_mask_status',String)]:
+                    ('/luggage/observation/self_mask_status',String),
+                    ('/camera/color/image_raw',Image),('/camera/depth/image_raw',Image),
+                    ('/camera/depth/camera_info',CameraInfo)]:
                 qos = (QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
                        if topic=='/tf_static' else qos_profile_sensor_data)
-                self.create_subscription(cls,topic,lambda msg,t=topic,c=cls:self.capture_sensor(t,c,msg),qos)
+                # One group per stream: serialization on a large cloud must not
+                # exclude /clock or another topic's lightweight progress update.
+                group = MutuallyExclusiveCallbackGroup()
+                self._sensor_callback_groups.append(group)
+                self.create_subscription(cls,topic,lambda msg,t=topic,c=cls:self.capture_sensor(t,c,msg),
+                    qos,callback_group=group)
         self.create_subscription(JointState,'/joint_states',lambda msg:setattr(self,'joint',msg),qos_profile_sensor_data)
         self.create_subscription(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',
             lambda msg:setattr(self,'domain',msg),qos_profile_sensor_data)
-        self.create_subscription(Clock,'/clock',lambda msg:setattr(self,'clock_count',self.clock_count+1),qos_profile_sensor_data)
+        self._clock_callback_group = MutuallyExclusiveCallbackGroup()
+        self.create_subscription(Clock,'/clock',self.capture_clock,qos_profile_sensor_data,
+            callback_group=self._clock_callback_group)
         for key, cls, topic in [('rgb',Image,'/luggage/preprocessed/camera/color/image'),
                 ('depth',Image,'/luggage/preprocessed/camera/depth/image'),
                 ('info',CameraInfo,'/luggage/preprocessed/camera/depth/camera_info')]:
@@ -156,14 +176,18 @@ class OperationSimDriver(Node):
         self.create_subscription(String,'/luggage/simulation_release',
             lambda msg:self.record('physics_release_report',msg),QoSProfile(
                 depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        from luggage_msgs.action import RecoverOrSkipBoxV1
+        self.skip_box=ActionClient(self,RecoverOrSkipBoxV1,'/joint_operation/recover_or_skip_box')
         self.prepare = self.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
         self.detect = self.create_client(DetectLuggage,'/luggage_detector/detect_luggage')
         self.spawn = self.create_client(SpawnNextBox,'/pickup_box_spawner/spawn_next_box')
         self.finalize=self.create_client(FinalizeCurrentBox,'/pickup_box_spawner/finalize_current_box')
         self.execute = ActionClient(self,ExecuteJointOperationV2,'/joint_operation/execute')
         self.move = ActionClient(self,MoveGroup,'/move_action')
+        self.view_ik = self.create_client(GetPositionIK,'/compute_ik')
         self.controllers = self.create_client(ListControllers,'/controller_manager/list_controllers')
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
+        self.atlas_status_client = self.create_client(GetParameters,'/joint_operation_prepare/get_parameters')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
         owner=self.launch['map_owner']
         self.map_rpc=OperationRpc(self.record)
@@ -179,44 +203,107 @@ class OperationSimDriver(Node):
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
 
     def capture_sensor(self,topic,cls,message):
+        stamp = (message.transforms[0].header.stamp if topic=='/tf' and message.transforms
+                 else message.header.stamp if hasattr(message,'header') else None)
+        stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
+        self.sensor_window_progress.add(topic, stamp_ns)
         raw=serialize_message(message);kind=cls.__module__+'.'+cls.__name__
         key=tuple(sorted(v.child_frame_id for v in message.transforms)) if topic=='/tf_static' else False
         if key:self._static_tf_blocks[key]=(topic,kind,raw)
-        self.failure_capture.add(topic,kind,raw,persistent=key)
+        capture_stamp_ns = stamp_ns if stamp_ns is not None else (self.sensor_window_progress.boundary_ns() or 0)
+        with self._capture_lock:
+            self.failure_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
+            if self._operation_capture is not None:
+                self._operation_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
         if self.pickup_capture_active and topic in ('/tf','/joint_states'):
             stamp=(message.transforms[0].header.stamp if topic=='/tf' and message.transforms
                    else message.header.stamp if hasattr(message,'header') else None)
             if stamp is not None:self.pickup_capture.add(topic,kind,
                 stamp.sec*10**9+stamp.nanosec,raw)
 
+    def capture_clock(self, message):
+        self.clock_count += 1
+        self.sensor_window_progress.clock(message.clock.sec*10**9+message.clock.nanosec)
+
+    def hold_failure_capture(self):
+        start_ns = self.sensor_window_progress.boundary_ns()
+        if start_ns is None:
+            result = dict(complete=False, reason='FAILURE_CAPTURE_CLOCK_MISSING')
+        else:
+            result = wait_for_window(self.sensor_window_progress, start_ns, POST_SECONDS,
+                                     self.args.failure_hold_s)
+        self.record('failure_capture_wait.json',json.dumps(result).encode())
+        return result
+
+    def subscribe_pickup_inputs(self, inputs):
+        # Exact-input recording must not wait behind domain/service callbacks.
+        # Keep each stream ordered, with the existing bounded sensor QoS.
+        for topic, cls in inputs:
+            group = MutuallyExclusiveCallbackGroup()
+            self._sensor_callback_groups.append(group)
+            self.create_subscription(cls, topic,
+                lambda msg, t=topic, c=cls: self.capture_pickup_input(t, c, msg),
+                qos_profile_sensor_data, callback_group=group)
+
     def capture_pickup_input(self,topic,cls,message):
-        if not self.pickup_capture_active:return
         stamp=message.header.stamp
+        if not self.pickup_capture_active:
+            if self.pickup_capture is not None:
+                self.pickup_capture.record_late_arrival(topic, stamp.sec*10**9+stamp.nanosec)
+            return
         self.pickup_capture.add(topic,cls.__module__+'.'+cls.__name__,
             stamp.sec*10**9+stamp.nanosec,serialize_message(message))
+
+    def trigger_operation_capture(self):
+        """Keep the earlier operation artifact and reserve the terminal window."""
+        with self._capture_lock:
+            if self.failure_capture is None or self._operation_capture is not None:return
+            earlier = self.failure_capture
+            self.failure_capture = earlier.fork_window(earlier.folder.with_name(earlier.folder.name+'_terminal'))
+            self._operation_capture = earlier
+            # Automatic post-place evidence is a bounded stage window. Keeping
+            # it open through every view and the return motion exhausts a fixed
+            # disk cap. Explicit --capture-operation remains a separate stream.
+            earlier.trigger(post_window_s=(None if getattr(self.args,'capture_operation',False)
+                                          else earlier.window_s))
+
+    def close_captures(self):
+        errors = []
+        for capture in (self.failure_capture, getattr(self,'_operation_capture',None)):
+            if capture is None:continue
+            try:capture.close()
+            except Exception as error:
+                errors.append('observer_close_error:'+type(error).__name__+':'+str(error))
+            if getattr(capture,'dropped',0):errors.append('observer_window_dropped_records')
+        return errors
 
     def rotate_capture(self):
         self.pickup_capture_active=self.pickup_capture is not None
         if self.failure_capture is None:return
-        self.failure_capture.close()
-        if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+        if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+        self._operation_capture=None
         self._capture_number+=1
-        self.failure_capture=ObserverFailureCapture(self.folder/('observer_box'+str(self._capture_number)),disk_limit=384*1024*1024)
+        self.failure_capture=ObserverFailureCapture(self.folder/('observer_box'+str(self._capture_number)),
+            memory_limit=512*1024*1024,disk_limit=384*1024*1024)
         for key,(topic,kind,raw) in tuple(self._static_tf_blocks.items()):
             self.failure_capture.add(topic,kind,raw,persistent=key)
+
+    def require_capture_closure(self):
+        if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
 
     def record(self, name, message):
         with self._record_lock:self._record_locked(name,message)
 
     def _record_locked(self, name, message):
         raw = message if isinstance(message,bytes) else serialize_message(message)
-        if sum(row['bytes'] for row in self.records)+len(raw)>256*1024*1024:
+        if self._record_bytes+len(raw)>self.record_limit_bytes:
             raise RuntimeError('DRIVER_CAPTURE_LIMIT')
         file = '%04d_%s.cdr'%(len(self.records),name)
         if name.startswith('physics_'):
             (self.folder/'reference').mkdir(exist_ok=True)
             file = 'reference/'+file
         (self.folder/file).write_bytes(raw)
+        self._record_bytes+=len(raw)
         self.records.append(dict(file=file,ros_type='raw_bytes' if isinstance(message,bytes) else type(message).__module__+'.'+type(message).__name__,
             bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),wall_monotonic=time.monotonic()))
         self.flush()
@@ -227,7 +314,10 @@ class OperationSimDriver(Node):
             # terminal result. Keep that result when refreshing the index.
             self._final_status={**getattr(self,'_final_status',{}),**result}
             (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
-                stages=self.stages,completed_boxes=self.completed_boxes, **self._final_status),indent=2)+'\n')
+                stages=self.stages,completed_boxes=self.completed_boxes,
+                cycles=getattr(self,'cycles',[]),
+                diagnostic_skip_control=getattr(self.args,'safe_skip_control',None) if hasattr(self,'args') else None,
+                arrival_ledger=self.box_ledger.report() if hasattr(self,'box_ledger') else None, **self._final_status),indent=2)+'\n')
 
     def wait(self, predicate, timeout, reason):
         deadline = time.monotonic()+timeout
@@ -258,17 +348,23 @@ class OperationSimDriver(Node):
         if not ready or not client.wait_for_server(timeout_sec=ready):raise TimeoutError(name+'_UNAVAILABLE')
         self.record(name+'_goal',goal)
         options={}
+        skip_control=None
+        if name.startswith('execute') and getattr(self.args,'safe_skip_control',None) in ('held-return','held-binding-refusal'):
+            from luggage_gazebo.skip_diagnostic import LoadedBoundaryCancellation
+            skip_control=LoadedBoundaryCancellation(self.record)
         if name.startswith('execute'):
             def feedback(message):
                 stage=message.feedback.stage
+                if skip_control is not None:skip_control.feedback(message)
                 if getattr(self.args,'capture_operation',False) or (workload_count(self.args)>1
                         and stage.startswith('post_place_explore:')):
-                    self.failure_capture.trigger()
+                    self.trigger_operation_capture()
             options['feedback_callback']=feedback
         admission = 10. if deadline is None else min(10.,max(0.,deadline-time.monotonic()))
         if admission<=0:raise TimeoutError(name+'_ADMISSION_TIMEOUT')
         handle = self.future(client.send_goal_async(goal,**options),admission,name+'_ADMISSION_TIMEOUT')
         if not handle.accepted:raise RuntimeError(name+'_REJECTED')
+        if skip_control is not None:skip_control.accepted(handle)
         try:
             wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
             if wait<=0:raise TimeoutError(name+'_RESULT_TIMEOUT')
@@ -280,7 +376,8 @@ class OperationSimDriver(Node):
         return wrapped
 
     def execute_prepared(self,plan,detection,domain,name):
-        budget=float(self.launch['resolved'].get('operation_execution_budget_s',600.))
+        from luggage_gazebo.operation_skip import execution_budget
+        budget=execution_budget(self)
         durations=[leg.trajectory.trajectory.points[-1].time_from_start for leg in plan.legs]
         minimum=sum(t.sec+t.nanosec/1e9 for t in durations)
         if not durations or not math.isfinite(budget) or budget<=minimum:
@@ -288,31 +385,37 @@ class OperationSimDriver(Node):
         self.record(name+'_budget',json.dumps(dict(trajectory_time_s=minimum,
             action_budget_s=budget,includes_certification_and_observation=True)).encode())
         return self.action(self.execute,ExecuteJointOperationV2.Goal(plan=plan,
-            detection=detection,top_domain=domain,budget_s=budget),name,budget+10.)
+            detection=detection,top_domain=domain,budget_s=budget),name,budget+10.,deadline=self.operation_execution_deadline)
 
     def capture_failure_state(self):
         """Latest failed boundary; preserve capture errors without masking cause."""
         failures=[]
         for name,read in (
                 ('planning_scene',lambda:self.read_scene('failure_current_scene')),
-                ('map',lambda:self.map_port.capture(
-                    scene_revision=self.launch['scene_revision'],request_id='failed-boundary',
+                ('map',lambda:self.map_port.capture_diagnostics(
                     expected_epoch=self.map_session.validity(stage='failure_validity').epoch,
-                    expected_revision=None,deadline=time.monotonic()+15.,require_latest=False))):
-            try:read()
+                    deadline=time.monotonic()+15.))):
+            try:
+                receipt=read()
+                if name=='map':
+                    self.record('failure_map_receipt',json.dumps(receipt).encode())
             except Exception as error:
                 failures.append(name)
                 self.record('failure_'+name+'_capture_error',json.dumps(dict(
                     error=type(error).__name__+':'+str(error))).encode())
         return failures
 
-    def stage(self, name, function):
+    def stage(self, name, function, *, result_failure=None):
         began = time.monotonic()
         row = dict(stage=name,begin=began,outcome='running')
         self.stages.append(row);self.flush()
         try:
             value = function()
-            row['outcome']='pass'
+            # Semantic refusal must be journaled at the action boundary, but
+            # returned to the cycle owner so safe pre-pick recovery can run.
+            failure = result_failure(value) if result_failure is not None else None
+            row['outcome']='refused' if failure else 'pass'
+            if failure:row['reason']=failure
             return value
         except Exception as error:
             row.update(outcome='refused',reason=type(error).__name__+':'+str(error))
@@ -322,6 +425,16 @@ class OperationSimDriver(Node):
             self.flush()
 
     def readiness(self):
+        atlas = self.launch.get('operation_atlas',{})
+        mode = atlas.get('mode','optional')
+        if mode == 'required':
+            request = GetParameters.Request(names=[STATUS_PARAMETER])
+            response = self.call(self.atlas_status_client,request,'ready_atlas_activation',
+                deadline=time.monotonic()+10.)
+            if len(response.values)!=1:
+                raise ValueError('ATLAS_ACTIVATION_STATUS_MISSING')
+            require_activation(json.loads(response.values[0].string_value),expected_mode=mode,
+                model_sha256=self.launch['model_sha256'],artifact_sha256=atlas.get('artifact_sha256',''))
         self.wait(lambda:self.joint is not None and self.clock_count>1 and len(self.images)==3,
                   120.,'SENSOR_OR_JOINTS_NOT_READY')
         self.wait(lambda:self.count_publishers('/clock')==1,5.,'CLOCK_PUBLISHER_COUNT')
@@ -343,21 +456,39 @@ class OperationSimDriver(Node):
         xyz,rpy=world_transform(config,'container_link')
         static_world=StaticWorldAdmission(config,Transform(xyz,
             tuple(Rotation.from_euler('xyz',rpy).as_quat())))
-        wait_static_scene(lambda:self.read_scene('ready_scene'),required_static_object_ids(config),
-            deadline=time.monotonic()+45.,admit=static_world.admit)
+        from luggage_planning.motion.static_scene_sync import STATIC_SCENE_READINESS_TIMEOUT_S
+        from luggage_planning.motion.moveit_state_validity import DECLARED_STRUCTURE_PAIRS
+        static_deadline=time.monotonic()+STATIC_SCENE_READINESS_TIMEOUT_S
+        wait_static_scene(lambda:self.read_scene('ready_scene',deadline=static_deadline),
+            required_static_object_ids(config),deadline=static_deadline,admit=static_world.admit,
+            required_acm_pairs=DECLARED_STRUCTURE_PAIRS if 'robot_pedestal' in required_static_object_ids(config) else ())
 
-    def read_scene(self,name):
+    def read_scene(self,name, *, deadline=None):
         request=GetPlanningScene.Request()
         request.components.components=1023
-        return self.call(self.scene,request,name)
+        return self.call(self.scene,request,name, **({} if deadline is None else dict(deadline=deadline)))
 
-    def observe_pose(self, name, *, require_uld_observation=True):
-        poses = yaml.safe_load(Path(self.launch['resolved']['robot_poses_config']).read_text())['poses']
-        poses.update(self.extra_views)
-        target = poses[name]
-        if not target['valid']:raise ValueError('INVALID_SITE_POSE:'+name)
+    def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
+                     initialization=None, deadline=None, extra_collision_objects=(), planning_attempts=3):
+        if name == APERTURE_VIEW:
+            # Reuse the existing read before selecting an intent; no extra RPC.
+            before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+            if extra_collision_objects:
+                if before is None:
+                    raise RuntimeError('CONTAINER_VIEW_FULL_SCENE_REQUIRED')
+                existing = {obj.id for obj in before.scene.world.collision_objects}
+                if any(obj.id in existing for obj in extra_collision_objects):
+                    raise RuntimeError('CONTAINER_VIEW_GUARD_NAMESPACE_ALREADY_OWNED')
+                before.scene.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
+            target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+                scene=before.scene if before is not None else None, **({} if deadline is None else dict(deadline=deadline)))}
+        else:
+            target = site_view(self.launch, self.extra_views, name)
+            self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         goal = MoveGroup.Goal()
-        goal.request.group_name='elfin_arm';goal.request.num_planning_attempts=3
+        from luggage_gazebo.entry_survey import EntryViewContext
+        goal.request.group_name='elfin_arm'
+        goal.request.num_planning_attempts = 1 if isinstance(initialization, EntryViewContext) else planning_attempts
         goal.request.allowed_planning_time=10.
         goal.request.max_velocity_scaling_factor=.2;goal.request.max_acceleration_scaling_factor=.1
         goal.request.start_state.is_diff=True
@@ -365,12 +496,19 @@ class OperationSimDriver(Node):
             JointConstraint(joint_name=joint,position=float(value),tolerance_above=.01,
                             tolerance_below=.01,weight=1.) for joint,value in zip(JOINTS,target['values'])])]
         goal.planning_options.plan_only=False
-        self.read_scene('before_observe_'+name)
-        execute_observation_goal(self,goal,'observe_'+name,timeout=90.)
-        self.read_scene('after_observe_'+name)
+        if protect_unknown_interior:
+            goal.planning_options.planning_scene_diff = unknown_interior_scene(self.launch)
+        if extra_collision_objects:
+            diff = goal.planning_options.planning_scene_diff
+            diff.is_diff = True; diff.robot_state.is_diff = True
+            diff.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
+        execute_observation_goal(self,goal,'observe_'+name,timeout=90. if deadline is None else max(0., min(90., deadline-time.monotonic())))
+        self.read_scene('after_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
+        if deadline is not None and deadline-time.monotonic() < 1.:
+            raise TimeoutError('CONTAINER_OBSERVATION_SETTLE_DEADLINE')
         time.sleep(1.)
-        validity = self.map_session.validity(stage='view_validity')
+        validity = self.map_session.validity(stage='view_validity', **({} if deadline is None else dict(deadline=deadline)))
         # Pickup is outside ULD. Its view must provide measured detection, not
         # an unrelated ULD hit; initial empty authorization comes from O.
         if require_uld_observation and validity.last_integrated_stamp_ns<=0:
@@ -386,11 +524,14 @@ class OperationSimDriver(Node):
         Only this diagnostic's generated O objects are applied/removed. Keep
         them on unresolved action/transport failure; never restore a whole scene.
         """
-        validity=self.map_session.validity(stage='return_view_validity')
+        deadline=getattr(self,'operation_execution_deadline',None)
+        options={} if deadline is None else dict(deadline=deadline)
+        if deadline is not None and time.monotonic()>=deadline:raise TimeoutError('BOX_EXECUTION_BUDGET_EXHAUSTED')
+        validity=self.map_session.validity(stage='return_view_validity',**options)
         captured=self.map_port.capture(scene_revision=self.launch['scene_revision'],
             request_id='return-pick-view',expected_epoch=validity.epoch,
-            expected_revision=None,deadline=time.monotonic()+15.,require_latest=False)
-        baseline=self.read_scene('return_view_baseline').scene
+            expected_revision=None,deadline=min(time.monotonic()+15.,deadline if deadline is not None else math.inf),require_latest=False)
+        baseline=self.read_scene('return_view_baseline',**options).scene
         if any(obj.id.startswith(COLUMN_PREFIX) for obj in baseline.world.collision_objects):
             raise RuntimeError('OBSERVATION_OCC_NAMESPACE_ALREADY_OWNED')
         xyz,rpy=world_transform(load_scene_tf_config(self.launch['resolved']['scene_tf_config']),'container_link')
@@ -403,26 +544,35 @@ class OperationSimDriver(Node):
         pickup.header.frame_id='world'
         if any(obj.id==pickup.id for obj in baseline.world.collision_objects):
             raise RuntimeError('OBSERVATION_PICKUP_NAMESPACE_ALREADY_OWNED')
-        pickup.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,
-            dimensions=list(plan.predicted_attachment.measured_dimensions_wdh))]
-        pickup.primitive_poses=[plan.world_from_pick_box]
-        if pickup_present:objects.append(pickup)
+        if pickup_present:
+            pickup.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,
+                dimensions=list(plan.predicted_attachment.measured_dimensions_wdh))]
+            pickup.primitive_poses=[plan.world_from_pick_box]
+            objects.append(pickup)
         diff=PlanningScene(is_diff=True);diff.robot_state.is_diff=True
         diff.world.collision_objects=objects
-        applied=self.call(self.apply_scene,ApplyPlanningScene.Request(scene=diff),'return_view_apply_o')
+        from luggage_planning.motion.scene_write_scope import require_scene_scope
+        require_scene_scope(diff,allowed_world={obj.id for obj in objects})
+        applied=self.call(self.apply_scene,ApplyPlanningScene.Request(scene=diff),'return_view_apply_o',**options)
         if not applied.success:raise RuntimeError('OBSERVATION_OCC_APPLY_REFUSED')
-        self.observe_pose(self.launch['resolved']['observe_pose_name'],require_uld_observation=False)
+        self.observe_pose(self.launch['resolved']['observe_pose_name'],require_uld_observation=False,**options)
         # observe_pose only returns on an acknowledged successful terminal action.
         remove=PlanningScene(is_diff=True);remove.robot_state.is_diff=True
         remove.world.collision_objects=[CollisionObject(id=obj.id,operation=CollisionObject.REMOVE)
                                         for obj in objects]
-        if not self.call(self.apply_scene,ApplyPlanningScene.Request(scene=remove),'return_view_remove_o').success:
+        require_scene_scope(remove,allowed_world={obj.id for obj in objects})
+        if not self.call(self.apply_scene,ApplyPlanningScene.Request(scene=remove),'return_view_remove_o',**options).success:
             raise RuntimeError('OBSERVATION_OCC_CLEANUP_REFUSED')
 
     def plan(self, *, task_mode=None):
         return self.pickup_preparation.plan(task_mode=task_mode)
 
     def run(self):
+        self.cycles = []
+        from luggage_planning.joint_operation.box_ledger import BoxLedger
+        from luggage_gazebo.operation_skip import SkippedCycle,loaded_receipt,skipped_receipt,record_receipt,fault_receipt
+        self.box_ledger=BoxLedger()
+        current_cycle = None
         try:
             self.stage('readiness',self.readiness)
             if not self.args.start:
@@ -431,58 +581,127 @@ class OperationSimDriver(Node):
             # Include the first sensor writes after initial-empty declaration;
             # action-only capture cannot explain O changes made during prepare.
             if getattr(self.args,'capture_operation',False):
-                self.failure_capture.trigger()
+                self.trigger_operation_capture()
             # --start is an explicit operator authorization for this diagnostic.
-            self.stage('initialize_empty',lambda:self.map_session.initialize_empty(
-                'initial-empty-'+self.folder.name, 'explicit_operator_start'))
-            views=self.args.views.split(',') if self.args.views else list(self.extra_views)
-            for pose in views:
-                self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p))
-            self.stage('return_pick_observe',lambda:self.observe_pose(
-                self.launch['resolved']['observe_pose_name'],require_uld_observation=False))
+            if getattr(self.args, 'entry_survey_config', None):
+                from luggage_gazebo.operation_entry_survey import initialize_with_entry_survey
+                self.stage('entry_survey', lambda: initialize_with_entry_survey(self))
+                if getattr(self.args, 'entry_survey_only', False):
+                    capture_errors = self.close_captures() if (getattr(self, 'failure_capture', None) is not None
+                        or getattr(self, '_operation_capture', None) is not None) else []
+                    if capture_errors:
+                        raise RuntimeError('ENTRY_SURVEY_CAPTURE_INCOMPLETE')
+                    self.flush(outcome='ENTRY_SURVEY_COMPLETE', capture_complete=True, replay_possible=True,
+                               product='not_evaluated', stop_classification='entry_survey_only')
+                    return 0
+            else:
+                initialization = self.stage('map_initialization',lambda:begin_initialization(self))
+                views=initial_view_names(self.args,self.extra_views)
+                protected=getattr(self.args,'map_initialization','declared-empty') in ('observed-only','verified-empty')
+                # Resolve every intent before executing the first motion.
+                for pose in views:
+                    if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
+                for pose in views:
+                    self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
+                        protect_unknown_interior=protected, initialization=initialization))
+                self.stage('return_pick_observe',lambda:self.observe_pose(
+                    self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
+                    protect_unknown_interior=protected))
+                self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
             box_count=workload_count(self.args)
             modes=(None,)*box_count
             epoch=None
             for index,mode in enumerate(modes):
+                from luggage_gazebo.operation_workload import require_capacity_resource_headroom
+                require_capacity_resource_headroom(self.args.run_dir,self.record)
                 if index:
-                    self.rotate_capture()
-                    self.stage('return_pick_box'+str(index+1),lambda:self.return_to_pick_observation(
-                        previous_plan,pickup_present=False))
+                    self.stage('capture_rotation',self.rotate_capture)
                 prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''
-                plan,outcome=run_observed_cycle(self,task_mode=mode,prefix=prefix)
+                self.pickup_task_id = None
+                self.current_arrival_id='arrival-'+str(index+1).zfill(3)
+                self.current_arrival_index=index+1
+                self.last_skip_result=None
+                current_cycle = dict(index=index+1, prefix=prefix,
+                    begin=time.monotonic(), status='running', placed=None)
+                self.cycles.append(current_cycle)
+                self.flush()
+                cycle_result=run_observed_cycle(self,task_mode=mode,prefix=prefix)
+                if isinstance(cycle_result,SkippedCycle):
+                    receipt=skipped_receipt(self,index+1,cycle_result.result)
+                    record_receipt(self,current_cycle,receipt)
+                    current_cycle.update(status='skipped',placed=False,task_id=self.pickup_task_id,end=time.monotonic())
+                    self.flush()
+                    self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
+                        cycle_result.failed_plan,pickup_present=False))
+                    current_cycle['end']=time.monotonic();self.flush()
+                    continue
+                plan,outcome=cycle_result
+                self.box_ledger.present(self.current_arrival_id,index+1)
                 source=outcome.final_map_source
                 if epoch is None:epoch=source.epoch
                 if source.epoch!=epoch:raise RuntimeError('PERSISTENT_MAP_EPOCH_CHANGED')
-                self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
-                    map_epoch=source.epoch,map_revision=source.map_revision,success=True))
-                if self.failure_capture is not None:self.failure_capture.trigger()
+                current_cycle.update(placed=True, task_id=self.pickup_task_id,
+                    request_id=plan.request_id, plan_digest=plan.plan_digest,
+                    measured_dimensions=list(plan.predicted_attachment.measured_dimensions_wdh),
+                    map_epoch=source.epoch, map_revision=source.map_revision)
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
                 if mode is not None or box_count>1:
                     final=self.call(self.finalize,FinalizeCurrentBox.Request(),'physics_finalize')
                     if not final.success:raise RuntimeError('PHYSICS_FINALIZE_REFUSED')
-                previous_plan=plan
+                # Complete the same physical cycle even for the final box.
+                # A release alone is not readiness to accept the next box.
+                self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
+                    plan,pickup_present=False))
+                # A return-motion failure needs recent prehistory, not a stream
+                # already frozen at release. Keep this terminal ring rolling
+                # until the full cycle has actually reached next-ready.
+                if self.failure_capture is not None:self.failure_capture.trigger()
+                current_cycle.update(status='complete', end=time.monotonic())
+                record_receipt(self,current_cycle,loaded_receipt(self,index+1,plan))
+                self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
+                    map_epoch=source.epoch,map_revision=source.map_revision,success=True))
+                self.flush()
             if getattr(self,'failure_capture',None) is not None:
-                self.failure_capture.close()
-                if self.failure_capture.dropped:raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
+                self.stage('capture_close',self.require_capture_closure)
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
                           else 'TWO_BOX_PASS' if box_count==2
                           else 'BOX_LIMIT_REACHED' if box_count>1 else 'FULL_CYCLE_PASS')
+            if self.box_ledger.report()['skipped']:outcome_name='BOX_SEQUENCE_PROCESSED_WITH_SKIPS'
             self.flush(outcome=outcome_name,capture_complete=True,replay_possible=True,
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
         except Exception as error:
-            if (getattr(self,'failure_capture',None) is not None
-                    and (str(error).endswith(('CURRENT_SOURCE_REFUSED','BOUND_NATIVE_ADMISSION_REQUIRED'))
-                         or workload_count(self.args)>1
-                         or (getattr(self.args,'capture_operation',False) and 'EXECUTE:' in str(error)))):
-                self.failure_capture.trigger()
-                self.stage('failure_stationary_capture',lambda:time.sleep(self.args.failure_hold_s))
-                self.failure_capture.close()
-            elif getattr(self,'failure_capture',None) is not None:
-                self.failure_capture.close()
+            if current_cycle is not None and current_cycle['status'] == 'running':
+                current_cycle.update(status='failed', end=time.monotonic(),
+                    task_id=self.pickup_task_id, reason=type(error).__name__+':'+str(error))
+                fault_receipt(self,current_cycle,current_cycle['reason'])
+                self.flush()
+            elif current_cycle is not None and current_cycle['status']=='skipped':
+                current_cycle.update(end=time.monotonic(),next_ready_failure=str(error))
+                self.flush()
+            # This boundary is terminal: recoverable refusals stay inside the
+            # cycle. Preserve the configured post-failure window for every
+            # terminal stage, including single-box observation qualification.
+            # Error spelling and box count must not decide evidence retention.
+            post_capture={'complete':False}
+            capture_close_errors=[]
+            if getattr(self,'failure_capture',None) is not None:
+                try:
+                    self.failure_capture.trigger()
+                    post_capture=self.stage('failure_stationary_capture',self.hold_failure_capture)
+                except Exception as capture_error:
+                    post_capture={'complete':False,'reason':type(capture_error).__name__+':'+str(capture_error)}
+                finally:
+                    try:capture_close_errors.extend(self.close_captures())
+                    except Exception as close_error:
+                        post_capture={'complete':False,'reason':type(close_error).__name__+':'+str(close_error)}
             capture_errors=self.capture_failure_state() or []
-            if getattr(getattr(self,'failure_capture',None),'dropped',0):
+            capture_errors.extend(capture_close_errors)
+            if getattr(self,'failure_capture',None) is not None and not post_capture['complete']:
+                capture_errors.append('failure_post_window_incomplete')
+            if any(getattr(capture,'dropped',0) for capture in
+                    (getattr(self,'failure_capture',None),getattr(self,'_operation_capture',None))):
                 capture_errors.append('observer_window_dropped_records')
             for name,msg in self.sensor_diagnostics.items():self.record('failure_'+name,msg)
             if self.domain is not None:self.record('failure_top_domain',self.domain)
@@ -491,6 +710,7 @@ class OperationSimDriver(Node):
             self.flush(outcome='INCOMPLETE',reason=type(error).__name__+':'+str(error),
                        stop_classification=failure_classification(str(error)),
                        capture_complete=not capture_errors,replay_possible=not capture_errors,
+                       failure_post_capture=post_capture,
                        latest_boundary_capture_errors=capture_errors)
             print(str(error),flush=True)
             return 1
@@ -499,21 +719,38 @@ class OperationSimDriver(Node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
+    parser.add_argument('--map-initialization',choices=('declared-empty','observed-only','verified-empty'),
+        default='observed-only',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
-    parser.add_argument('--views',help='Optional supplemental site-pose names; no default initial ULD observation motion')
+    parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
+    parser.add_argument('--entry-survey-config',help='Explicit once-per-empty-ULD survey policy JSON (strict v1 or partial-map v2)')
+    parser.add_argument('--entry-survey-only',action='store_true',help='Stop before spawn/Prepare after entry coverage; no product sample')
     parser.add_argument('--view-poses',help='Exact model/scene-bound diagnostic observation goals JSON')
     parser.add_argument('--failure-hold-s',type=float,default=0.,
         help='Diagnostic stationary observer capture after a terminal source refusal (0..60 s)')
     parser.add_argument('--pickup-recovery-config',help='Explicit extra-view limits, camera sampling and association policy JSON; omitted disables views')
+    parser.add_argument('--verified-empty-record',help='Independent verified_empty_region_v1 entry survey JSON; requires verified-empty policy')
     parser.add_argument('--prepick-replans',type=int,default=0,
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
+    parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'),help='Explicit non-scored skip control; never enables automatic retries.')
+    parser.add_argument('--safe-skip',action='store_true',help='Use the shared terminal/empty/recovery/feeder skip protocol on failure.')
     parser.add_argument('--box-count',type=int,default=1,
         help='Autonomous cycles in one map epoch (1..64), finalizing each placed body before the next spawn.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     args = parser.parse_args()
+    from luggage_gazebo.skip_diagnostic import require_control_options
+    try:
+        require_control_options(args.safe_skip_control, start=args.start,
+            safe_skip=args.safe_skip, box_count=args.box_count, three_box=args.three_box)
+    except ValueError as error:
+        parser.error(str(error))
+    if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
+        parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
+    if bool(args.verified_empty_record) != (args.map_initialization == 'verified-empty'):
+        parser.error('verified-empty policy and verified-empty-record must be supplied together')
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')

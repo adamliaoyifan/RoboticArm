@@ -4,6 +4,12 @@ project(luggage_gazebo)
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
 
+find_package(ignition-gazebo6 REQUIRED)
+add_executable(rigid_attachment_probe src/rigid_attachment_probe.cpp)
+target_compile_features(rigid_attachment_probe PRIVATE cxx_std_17)
+target_link_libraries(rigid_attachment_probe ignition-gazebo6::ignition-gazebo6)
+install(TARGETS rigid_attachment_probe DESTINATION lib/${PROJECT_NAME})
+
 ament_python_install_package(${PROJECT_NAME})
 
 install(DIRECTORY launch worlds models config rviz
@@ -31,6 +37,9 @@ install(PROGRAMS
 
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(native_attachment_controls_pytest test/test_native_attachment_controls.py)
+  ament_add_pytest_test(rigid_attachment_pytest test/test_rigid_attachment.py)
+  ament_add_pytest_test(attachment_worker_pytest test/test_attachment_worker.py)
   ament_add_pytest_test(pose_text_pytest test/test_pose_text.py)
   ament_add_pytest_test(driver_executor_pytest test/test_driver_executor.py)
   ament_add_pytest_test(handoff_failure_capture_pytest test/test_handoff_failure_capture.py)

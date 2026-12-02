@@ -51,7 +51,7 @@ def main():
     sys.modules['__main__']=module
     peers=['cargo_volume_mapper','occ_g2_load']
     assets=source/'src/luggage_planning/data/reachability_atlas'
-    scene=source/'src/luggage_description/config/scene_tf.yaml'
+    scene=source/'src/luggage_description/config/scene_tf_deploy_update.yaml'
     identity=build_identity(scene_tf_config=str(scene),calibration_revision='occ-g2-frozen',
         urdf_text=(assets/'robot_description.xml').read_text(),
         srdf_text=(source/'src/luggage_description/config/S20_with_camera.srdf').read_text(),

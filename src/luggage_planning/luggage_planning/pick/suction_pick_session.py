@@ -291,7 +291,10 @@ class PickSession:
                              candidate.contact.position.z),
                     model_version=candidate.model_version,
                     model_hash=candidate.model_hash,
-                    score=candidate.score)
+                    score=candidate.score,
+                    valid_coverage=candidate.valid_coverage,
+                    p95_residual=candidate.p95_residual,
+                    boundary_clearance=candidate.boundary_clearance)
         return SessionResult(
             reason_code="DRY_RUN_COMPLETE", detail="", exit_code=EXIT_OK,
             completed=True, selected_candidate_id="",
@@ -442,6 +445,18 @@ class PickSession:
                 candidate,
                 detection_yaw=self._detection_yaw,
                 yaw_valid=self._detection_yaw_valid)
+            # ROS-free sessions retain geometric proposals. The production
+            # tool port binds this exact candidate to certified incoming legs.
+            prepare = getattr(self._ports,'prepare_candidate',None)
+            if prepare is not None:
+                ok,reason = prepare(candidate_id,segments)
+                if not ok:
+                    self._selection=record_rejection(self._selection,candidate_id,'PICK_BUILD_REFUSED',reason)
+                    self._emit('io','candidate_rejected',candidate_id=candidate_id,
+                        reason='PICK_BUILD_REFUSED',detail=reason)
+                    self._feed(RetryEvent(RetryEventType.CANDIDATE_REJECTED,
+                        candidate_id=candidate_id,reason_code='PICK_BUILD_REFUSED',detail=reason))
+                    continue
             self._emit("io", "plan", candidate_id=candidate_id,
                        segments=[s.name for s in segments])
             records = []

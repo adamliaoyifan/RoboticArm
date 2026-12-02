@@ -18,6 +18,8 @@ class KnownFreeVolume:
 
     def __init__(self, evidence):
         self.error = REASON_VOLUME_UNVERIFIED
+        from luggage_packing.cargo_constraints import CargoConstraints
+        self.cargo = CargoConstraints((evidence or {}).get('cargo_geometry_json', ()))
         if not evidence or evidence.get('error'):
             return
         try:
@@ -28,7 +30,7 @@ class KnownFreeVolume:
                     or len(self.origin) != 3 or not all(map(math.isfinite, self.origin))
                     or min(self.dimensions) <= 0):
                 return
-            raw = evidence['states']
+            raw = self.cargo.sensor_states(evidence)
             states = (np.frombuffer(raw, dtype=np.uint8) if isinstance(raw, bytes)
                       else np.asarray(raw)).reshape(tuple(reversed(self.dimensions)))
             # Inactive cells are never authorization, even if their state byte
@@ -40,6 +42,7 @@ class KnownFreeVolume:
                 active = np.asarray(active, dtype=bool).reshape(states.shape)
             self.unknown = self._prefix(~active | ((states != 1) & (states != 2)))
             self.occupied = self._prefix(active & (states == 2))
+            self.states, self.active = states, active
             self.error = None
         except (KeyError, TypeError, ValueError, OverflowError):
             return
@@ -61,6 +64,9 @@ class KnownFreeVolume:
                    + prefix[z1, y0, x0] - prefix[z0, y0, x0])
 
     def __call__(self, candidate):
+        return self._candidate(candidate)
+
+    def _candidate(self, candidate, unknown_sink=None):
         if self.error:
             return self.error
         center = tuple(map(float, candidate['center_container']))
@@ -68,6 +74,8 @@ class KnownFreeVolume:
         if (len(center) != 3 or len(size) != 3 or min(size) <= 0
                 or not all(map(math.isfinite, (*center, *size)))):
             return REASON_VOLUME_UNVERIFIED
+        if self.cargo.overlaps(center, size, np.eye(3)):
+            return REASON_VOLUME_OCCUPIED
         lower, upper = [], []
         for value, extent, origin, count in zip(center, size, self.origin, self.dimensions):
             lo = (value - extent / 2 - origin) / self.resolution
@@ -81,9 +89,62 @@ class KnownFreeVolume:
             lower.append(first)
             upper.append(stop)
         if self._count(self.unknown, lower, upper):
-            return REASON_VOLUME_UNKNOWN
+            if unknown_sink is None:
+                return REASON_VOLUME_UNKNOWN
+            x0, y0, z0 = lower
+            x1, y1, z1 = upper
+            states = self.states[z0:z1, y0:y1, x0:x1]
+            active = self.active[z0:z1, y0:y1, x0:x1]
+            if not active.all():
+                return REASON_VOLUME_UNVERIFIED
+            zz, yy, xx = np.nonzero(states == 0)
+            unknown_sink(zip(xx+x0, yy+y0, zz+z0))
         if self._count(self.occupied, lower, upper):
             return REASON_VOLUME_OCCUPIED
+        return None
+
+    def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
+        return self._oriented_box(center, dimensions, axes, obstacle_margin_xyz=obstacle_margin_xyz)
+
+    def _oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.), unknown_sink=None):
+        """Check exactly overlapping source voxels, preserving unknown space.
+
+        The supplied obstacle margin is the same O representation margin used
+        by the scene builder. The attachment dimensions are already grown.
+        """
+        from luggage_packing.placement_geometry import boxes_overlap
+        if self.error: return self.error
+        center, half = np.asarray(center), np.asarray(dimensions)/2
+        axes, margin = np.asarray(axes), np.asarray(obstacle_margin_xyz)
+        if (margin.shape!=(3,) or np.any(margin<0) or not np.isfinite(margin).all()):
+            raise ValueError('NONNEGATIVE_OBSTACLE_MARGIN_REQUIRED')
+        if self.cargo.overlaps(center, dimensions, axes):
+            return REASON_VOLUME_OCCUPIED
+        projected = np.abs(axes)@half
+        grid_end = np.asarray(self.origin)+np.asarray(self.dimensions)*self.resolution
+        if np.any(center-projected<np.asarray(self.origin)-1e-9) or np.any(center+projected>grid_end+1e-9):
+            return REASON_VOLUME_UNVERIFIED
+        low = np.maximum(0,np.floor((center-projected-margin-self.origin)/self.resolution+1e-9).astype(int))
+        high = np.minimum(self.dimensions,np.ceil((center+projected+margin-self.origin)/self.resolution-1e-9).astype(int))
+        x0,y0,z0=low; x1,y1,z1=high
+        states = self.states[z0:z1,y0:y1,x0:x1]
+        active = self.active[z0:z1,y0:y1,x0:x1]
+        zz,yy,xx = np.nonzero(~active | (states!=1))
+        if not len(xx):return None
+        # Unknown space is not padded; only occupied obstacles use O margins.
+        occupied = active[zz,yy,xx] & (states[zz,yy,xx]==2)
+        centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
+        for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
+                (occupied,margin,REASON_VOLUME_OCCUPIED)):
+            overlaps = boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
+                                     center,dimensions,axes)
+            if overlaps.any():
+                if unknown_sink is None or reason != REASON_VOLUME_UNKNOWN:
+                    return reason
+                keys = np.column_stack((xx[selected]+x0, yy[selected]+y0, zz[selected]+z0))[overlaps]
+                if any(not self.active[z,y,x] for x,y,z in keys):
+                    return REASON_VOLUME_UNVERIFIED
+                unknown_sink(keys)
         return None
 
 
@@ -94,4 +155,34 @@ def evidence_from_volume(volume):
     nx, ny, nz = volume.dimensions_xyz
     return dict(resolution=volume.resolution_m, nx=nx, ny=ny, nz=nz,
                 origin_xy=volume.origin_container[:2], floor_z=volume.origin_container[2],
-                states=volume.states, active=volume.active)
+                states=volume.states, active=volume.active,
+                evidence_sources=getattr(volume, 'evidence_sources', b''),
+                cargo_geometry_json=getattr(volume, 'cargo_geometry_json', ()))
+
+
+class UnknownBlockerProbe:
+    """Diagnostic only: find unknown keys after checking every known hard gate.
+
+    Shares the real intersection routines and immutable grid. A successful probe
+    is NOT placement admission and must never feed motion or plan issuance.
+    """
+    MAX_KEYS = 65536  # diagnostic compute/output bound, not a safety threshold
+
+    def __init__(self, volume):
+        self.volume = volume
+        self.keys = set()
+        self.complete = True
+
+    def _collect(self, keys):
+        for key in keys:
+            if len(self.keys) >= self.MAX_KEYS:
+                self.complete = False
+                return
+            self.keys.add(tuple(map(int, key)))
+
+    def __call__(self, candidate):
+        return self.volume._candidate(candidate, self._collect)
+
+    def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
+        return self.volume._oriented_box(center, dimensions, axes,
+            obstacle_margin_xyz=obstacle_margin_xyz, unknown_sink=self._collect)

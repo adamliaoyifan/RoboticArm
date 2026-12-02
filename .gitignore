@@ -62,3 +62,10 @@ SDK_sample/CppLinux_SDK/bin/
 build-fresh-pd/
 install-fresh-pd/
 pydeps-frozen/
+
+# Local colcon variants and experiment data are never publication inputs.
+/build-*/
+/install-*/
+/log-*/
+/docs/status/evidence/
+**/evidence/

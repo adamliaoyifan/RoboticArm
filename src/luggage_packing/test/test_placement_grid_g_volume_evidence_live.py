@@ -46,7 +46,10 @@ def test_current_g_compute_placement_service(resolution,query_graph,tmp_path):
     parameters=dict(scene_tf_config=str(scene),frame_scene_revision='compute-native-scene',
         volume_evidence_source='grid_g',validity_backend='grid_g',validity_topic='/cargo_map/validity',
         validity_status_service='/cargo_map/get_validity',floor_prior_resolution=resolution,
-        atlas_enabled=False,volume_service_timeout_s=2. if query_graph else .1)
+        atlas_enabled=False,volume_service_timeout_s=2. if query_graph else .1,
+        # This finite fixture stops all sensor writes before the two read-only
+        # captures. Retain exact version checks without claiming fresh sensing.
+        map_static_environment=True)
     planner=None;worker=None;store=None;failure=None
     executor=MultiThreadedExecutor(num_threads=4)
     counter=[];lock=threading.Lock()
@@ -54,9 +57,9 @@ def test_current_g_compute_placement_service(resolution,query_graph,tmp_path):
         with lock:i=len(counter);counter.append(label)
         (folder/('%03d_%s.cdr'%(i,label))).write_bytes(serialize_message(message))
     class RecordedService(MapQueryService):
-        def _execute(self,request,response,operation):
+        def _execute(self,request,response,operation,**kwargs):
             record(type(request).__name__+'_request',request)
-            result=super()._execute(request,response,operation)
+            result=super()._execute(request,response,operation,**kwargs)
             record(type(result).__name__+'_response',result)
             return result
     try:
@@ -106,6 +109,18 @@ def test_current_g_compute_placement_service(resolution,query_graph,tmp_path):
         time.sleep(.03)
         request=ComputePlacementV2.Request(box_wdh=[.03,.03,.03],height_measured=True,
             geometry_hash=d['geometry_hash'],expected_map_revision=store.identity.revision,max_candidates=4)
+        if query_graph:
+            # Current V2 callers pin both a measured grasp geometry and the
+            # owner's actual snapshot. A bare dimension tuple is no longer a
+            # valid request; obtain the source through the real read port.
+            from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
+            from luggage_description.payload_geometry.payload_envelope import EnvelopeLimits
+            from luggage_description.payload_geometry.transport import geometry_to_message
+            from luggage_mapping.source import map_source_to_message
+            planner._compute_inputs()
+            request.map_source=map_source_to_message(planner._compute_source)
+            request.geometry=geometry_to_message(freeze_geometry((.03,.03,.03),
+                (0.,0.,.015),(1.,0.,0.,0.),EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.)))
         record('ComputePlacementV2_request',request)
         start=time.monotonic();future=client.call_async(request);done=threading.Event()
         future.add_done_callback(lambda _:done.set());assert done.wait(25.)

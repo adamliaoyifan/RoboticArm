@@ -3,8 +3,9 @@
 Container usable space is defined by one ROS-free geometry authority:
 `luggage_description.container_geometry`.
 
-The current non-box geometry is the convex seven-face inner hull from
-`scene_tf.yaml`: an axis-aligned cuboid with the lower `positive_y` triangular
+The current non-box geometry is the convex seven-face inner hull from the
+active scene configuration (default `scene_tf_deploy_update.yaml`): an
+axis-aligned cuboid with the lower `positive_y` triangular
 prism removed. A missing chamfer describes a cuboid fallback. Arbitrary meshes,
 non-convex hulls, and platform tilt are out of scope for this contract.
 
@@ -29,6 +30,13 @@ Hard rules:
 
 The kernel stays importable under plain Python with no ROS, TF, Gazebo, or
 message imports. ROS nodes and adapters translate descriptors at the boundary.
+
+## Internal structure
+
+Non-convex ribs and other authoritative internal obstructions remain separate
+from the convex usable hull. Their O-grid projection and evidence precedence
+are specified in [observation_priors.md](observation_priors.md); do not shrink
+the hull or copy simulator geometry to represent them.
 
 ## Identity propagation
 

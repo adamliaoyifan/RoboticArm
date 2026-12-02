@@ -137,8 +137,10 @@ def test_layout_rechecks_bound_slot_while_native_keeps_fk_derived_release_geomet
     actual=freeze_geometry(original.measured_dimensions_wdh,xyz,
         original.t_tool_box_quaternion_xyzw,EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.))
     admitted=[]
+    derived_targets=[]
     def admit(snapshot,geometry,target,**kwargs):
         admitted.append(target)
+        derived_targets.append(kwargs['released_box_target'])
         return target==plan.world_from_settled_box
     before=len(native_gate.records)
     result=run(native_gate,issued,geometry=actual,admit_settled_box=admit)
@@ -149,6 +151,7 @@ def test_layout_rechecks_bound_slot_while_native_keeps_fk_derived_release_geomet
     settled=settled_box_from_release(native_gate.model,plan,actual,
         context(native_gate,issued)['snapshot'].world_from_container,.05)
     assert settled!=plan.world_from_settled_box
+    assert derived_targets == [settled]
     xyz,quat=actual.conservative_pose_at_box(settled.translation,settled.quaternion_xyzw)
     expected=_box('pickup_box',actual.conservative.dimensions_wdh,Transform(xyz,quat),'world')
     observed=next(o for o in query.load_state_scenes[2].world.collision_objects if o.id=='pickup_box')

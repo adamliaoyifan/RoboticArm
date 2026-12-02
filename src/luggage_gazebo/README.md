@@ -1,5 +1,80 @@
 # Gazebo scene geometry
 
+## Packing entry and configuration
+
+`sim_world.launch.py` defaults `profile_config` to
+[joint_operation.profile.yaml](config/joint_operation.profile.yaml), selecting
+complete-operation packing with O/`observer` and RGB-D observations. Explicit
+CLI arguments override that profile; the profile overrides built-in fallbacks.
+An empty profile path exposes the built-in `legacy_segments` fallback.
+`frame_runtime` is a separate compatibility option. See
+[planning route ownership](../luggage_planning/README.md#selecting-the-route)
+and the [production build/run guide](../../scripts/production/README.md).
+Launch starts the graph; a cycle still requires explicit operator/client start.
+
+The production build includes the pinned
+[`ignition_rendering_vendor`](../vendor/ignition_rendering_vendor/PROVENANCE.md)
+core and Ogre1 plugin. It repairs the GPU LiDAR final ray's range/direction
+association and texture-coordinate roundoff. Sourcing the production install
+selects the paired libraries; readiness checks their actual mapped paths and
+hashes. No map cells or sensor endpoints are removed to compensate for the old
+renderer. The native plane/obstacle controls qualify this specific mechanism,
+not all simulator sensor errors or physical LiDAR accuracy.
+
+## Physical attachment confirmation
+
+The complete-operation profile reserves each cargo attempt before replacement
+and injects the native DetachableJoint plugin at most once. The installed
+`rigid_attachment_probe` uses typed ignition-transport requests and full world
+state to confirm exactly one fixed joint between the current parent/child link
+IDs. A service acknowledgement or `attached` topic alone cannot authorize carry.
+A timed-out acknowledgement is reconciled within the same deadline; it never
+triggers another injection. Unknown outcomes block carry, duplicate replacement,
+clear and finalize, including adapter reconstruction in the same run.
+
+Carry replacement plus attachment share 12 seconds within the existing 15-second
+client wait. Detach plus physical release replacement share nine seconds within
+the existing 12-second release wait. The three-second overhead reserve is an
+internal bound, not a measured production latency SLA. Confirmed detach clears
+ownership; repeated attachment of the same model remains prohibited. A new run
+requires a fresh world and fresh `operation_run_dir`.
+
+`carry_transition.CarryTransitionCoordinator` owns carry/release ordering,
+shared deadlines and cached release outcomes; the spawner only supplies ROS
+actuator ports and serializes callbacks. Every destructive path, including
+restoring collision masks after adapter reconstruction, uses the attachment
+owner's persistent replacement guard. Node callbacks must not infer ownership
+from an in-memory pending field.
+
+`operation_run_dir/physical_attachment/<model>/` retains reservation identity,
+replacement report, native request, baseline/latest state snapshots, native stage
+timings, complete helper stdout/stderr and release identity. Missing confirmation
+fails closed. The helper is installed by colcon with the package; no manual link
+or overlay is needed. These simulator identities never feed planning geometry.
+
+## Selected acquisition diagnostics
+
+`AcquisitionCapture` keeps geometry inputs at the exact selected stamp. RGB
+context uses `rgb-nearest-15hz-v1`: nearest already-retained color frame within
+inclusive67ms (one15Hz period rounded up to milliseconds), earlier on equal
+distance. It never waits, rewrites timestamps or claims that associated RGB was
+consumed by segmentation. `rgb_association` records the chosen file, actual stamp
+and signed offset. `missing_at_acquisition` still lists exact-stamp gaps;
+`missing_required_inputs` and completeness apply the RGB rule. Other inputs
+remain exact. Each manifest adds `capture_diagnostics`: frozen monotonic time and
+receive sequence, at most 32 topic counter records, and the latest 64 eviction
+records with memory/time reasons. This identifies receiver-side observations,
+not publisher/transport causes. The retention and byte limits are unchanged.
+
+When an exact missing callback arrives after freeze, `post_freeze.jsonl` records
+its topic/stamp and receipt time once. At most 64 pending exact keys are tracked;
+inactive capture performs no raw serialization or export. These late records do
+not repair the frozen manifest or authorize a pass. Test controls cover eviction,
+late callback wiring and bounded RGB association; capture overhead under
+live load remains unmeasured.
+
+## Scene geometry
+
 `sim_world.launch.py` spawns the pickup platform using the selected
 `scene_tf_config` dimensions. `luggage_gazebo.platform_model.platform_sdf`
 copies the stock SDF and sets both visual and collision box sizes and their
@@ -22,12 +97,42 @@ The prior rehearsal starts its launch in a private session and tears down with
 replacement launch or uses a foreign pidfile. Keep the one-simulation rule;
 private teardown scope does not authorize concurrent worlds.
 
-The explicit `joint_operation.profile.yaml` selects observed, retained whole-chain
+The default `joint_operation.profile.yaml` selects observed, retained whole-chain
 planning. `operation_source_refresh_attempts` bounds full suffix recertifications
 after a source-change refusal before controller submission; every retry retains
 the original action deadline and all O/static-model collision checks. The profile
-uses three attempts after diagnostic20 measured both sensors converging just
-after the second capture. Other launches retain the two-attempt default.
+sets `operation_source_refresh_attempts: 8`; the current diagnostic rationale is
+recorded next to that value in the profile. The built-in fallback is two.
+These are bounded diagnostic retry settings, not a production latency target.
+
+`joint_operation_sim_driver.py --map-initialization observed-only` is the default
+coverage qualification path for the `observer` backend. It preserves the owner's
+initial unknown map and accepted sensor evidence, rejects an existing empty
+declaration or epoch change, and adds no observation motions. Only the existing
+`--views`/`--view-poses` sequence and pickup observation run. Before preparation it
+requires a VALID measured map and a coherent full snapshot; unknown cells remain
+blocked by the existing preparation consumers. Missing observations are reported
+as observation insufficiency. This mode does not establish that those views can
+produce a complete plan; that requires the actual preparation gate. Explicit `declared-empty` remains available for controlled legacy use;
+`grid_g` is rejected in observed-only mode because its
+current launch requires an initial declaration.
+
+The existing default observed-only startup intent may be ranked using a complete
+pre-view snapshot when both RGB-D and LiDAR are explicitly integrated. The
+immutable initialization context passes that already acquired evidence directly
+to the view boundary; it does not cache or refresh map authority. Four fixed
+input-derived intents, sparse unknown-cell sampling, calibrated aperture ray
+passage and own/public foreground geometry form a bounded prediction. A candidate
+must improve floor visibility counts without reducing volume visibility counts.
+Otherwise the baseline remains. This is one intent for the existing single native
+IK and full-arm guarded action, under the existing IK deadline; it does not
+write free cells, add motion or establish observed coverage. See
+[`SIMULATION.md`](../../scripts/production/SIMULATION.md) for limits and failure
+semantics. Prediction geometry and source binding live in `startup_visibility.py`
+and `startup_view_inputs.py`; policy lives in `startup_view_intent.py`.
+Finite nonzero optical distortion keeps the baseline because this optional
+prediction assumes a pinhole camera. Nonfinite intrinsics or distortion are
+corrupt inputs and refuse before native IK or motion, rather than falling back.
 
 For source-change diagnosis, `joint_operation_sim_driver.py --failure-hold-s 25`
 retains ten seconds of mapper input clouds, TF, joints and O receipts, then records
@@ -47,3 +152,46 @@ volume temporarily present in MoveIt's scene, using the exact launch-recorded
 collision policy. Unknown and occupied voxels remain obstacles. Only generated
 O object IDs are removed after acknowledged terminal success; an unresolved
 motion retains them. Unrelated static/world objects are never replaced.
+
+Optional pre-pick view recovery has two different time scopes. The configured
+recovery allowance persists across the box's views and planning calls; each
+individual view Action is bounded by the resolved `operation_execution_budget_s`
+that also configures the runtime server. `pickup_view_budget.json` records the
+requested allowance, effective action budget and both deadlines. Capping one
+action neither renews the box allowance nor changes motion-count/empty-tool gates.
+
+The physical attachment owner keeps one `rigid_attachment_probe --serve` process
+for the spawner's lifetime. Each serialized command retains its own deadline,
+entity identity and evidence directory; there is still one mutation followed by
+read-only reconciliation. Repeated short-lived ignition-transport clients can
+reuse a response address while the server retains its old routing association.
+The persistent endpoint avoids that reuse between this owner's operations.
+Worker exit, timeout, malformed response or explicit refusal is terminal: no
+restart/replay, and unresolved cargo ownership stays held. Spawner teardown
+closes the worker. `process.json` binds the worker PID and transport log; native
+results include response endpoint/identity and per-read transport flags.
+
+Failure-map capture uses `ObserverSnapshotPort.capture_diagnostics`, which can
+archive an old but identity-valid lease. Its receipt explicitly reports age and
+staleness and contains no planning snapshot. Planning freshness and unknown-space
+rules remain enforced by the normal capture API; a diagnostic read cannot renew
+or authorize a plan.
+
+### Promoted joint-operation defaults (2026-12-02)
+
+The installed default profile now selects canonical cargo/OCC ownership with
+Observer RGB-D, builtin_1cm engineering qualification, and top_fresh termination.
+Simulation and driver default to observed-only initialization. This does not fill
+unseen cells or manufacture measured support. LiDAR fusion remains quarantined.
+
+Trajectory selection is EIT* v2, seed 1, ordered aperture routing, direct check
+off and graph reuse off. Carry and existing observation motions use bounded
+OMPL shortcut/TOTG with independent certification and original-plan retention
+on failed optimization. Drake/TrajOpt remain explicit experimental selections.
+Preparation/execution budgets are 1200 s each; request quotas are 32 positions,
+64 native candidates and 32 branch attempts, with 1 GiB session accounting.
+Explicit profile/launch overrides and legacy library fallbacks remain available.
+
+User authorization promotes this configuration, not its acceptance verdict:
+latest top-tilt repair has offline controls but no new complete single/three-box
+run. No capacity, reliability or whole-cycle speed improvement is claimed.

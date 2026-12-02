@@ -22,7 +22,7 @@ from luggage_mapping.source import OperationMapSource
 from luggage_mapping.evidence_age import acquisition_age_admitted
 # Compatibility names; snapshot ownership is backend-neutral.
 from luggage_mapping.snapshot import (
-    MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_planning_content,
+    MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_native_collision_content,
 )
 from luggage_mapping.surface import ConfirmedSurface, freeze
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
@@ -35,6 +35,7 @@ class ObserverConfiguration:
     resolution_m: float
     config_digest: str
     dimensions_xyz: tuple
+    structure_model_sha256: str = ''
 
     @classmethod
     def load(cls, geometry_file, config_file):
@@ -47,7 +48,9 @@ class ObserverConfiguration:
         descriptor = json.loads(canonical)
         if normalize_descriptor(descriptor).descriptor() != descriptor:
             raise ValueError('OBSERVER_NORMALIZED_GEOMETRY_REQUIRED')
-        allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain', 'discretize_endpoints'}
+        allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain',
+                   'discretize_endpoints', 'structure_file', 'structure_sha256',
+                   'scene_revision', 'calibration_sha256', 'verification_history_file'}
         resolution = float(config['resolution_m'])
         if (set(config)-allowed or config['clock_domain'] != 'ros'
                 or not math.isfinite(resolution) or resolution <= 0):
@@ -59,7 +62,43 @@ class ObserverConfiguration:
         if min(dimensions) <= 0 or math.prod(dimensions) > MAX_VOLUME_CELLS:
             raise ValueError('OBSERVER_VOLUME_CONTRACT_LIMIT')
         digest = hashlib.sha256(geometry_bytes+b'\n'+config_bytes+b'\nprobability-profile-v1').hexdigest()
-        return cls(canonical, resolution, digest, dimensions)
+        structure_model_sha256 = ''
+        if ('structure_file' in config) != ('structure_sha256' in config):
+            raise ValueError('STRUCTURE_FILE_AND_HASH_REQUIRED')
+        if 'structure_file' in config:
+            from luggage_description.container_structure import ContainerStructure
+            path = Path(config['structure_file'])
+            if not str(config['structure_file']).strip():
+                raise ValueError('STRUCTURE_FILE_UNAVAILABLE')
+            if not path.is_absolute():
+                path = Path(config_file).parent/path
+            structure_bytes = path.read_bytes()
+            if hashlib.sha256(structure_bytes).hexdigest() != config['structure_sha256']:
+                raise ValueError('STRUCTURE_ARTIFACT_CORRUPT')
+            projection = json.loads(structure_bytes)
+            structure = ContainerStructure.from_record(json.loads(projection['model_json']))
+            structure_model_sha256 = structure.sha256
+            origin = [-descriptor['length']/2, -descriptor['width']/2, descriptor['floor_z']]
+            if (projection['schema'] != 'uld_structure_grid_v1'
+                    or projection['frame_id'] != 'container_link'
+                    or projection['geometry_hash'] != descriptor['geometry_hash']
+                    or structure.sha256 != projection['model_sha256']
+                    or json.loads(structure.record_json)['geometry_hash'] != descriptor['geometry_hash']
+                    or projection['container_instance_id'] != json.loads(structure.record_json)['container_instance_id']
+                    or projection['origin_container'] != origin
+                    or projection['dimensions_xyz'] != list(dimensions)
+                    or projection['resolution_m'] != resolution):
+                raise ValueError('STRUCTURE_IDENTITY_MISMATCH')
+            digest = hashlib.sha256(digest.encode()+b'\nstructure-grid-v1\n'+structure_bytes).hexdigest()
+        if ('scene_revision' in config) != ('calibration_sha256' in config):
+            raise ValueError('VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED')
+        if 'scene_revision' in config:
+            calibration = config['calibration_sha256']
+            if ('structure_file' not in config or not config['scene_revision']
+                    or not isinstance(calibration, str) or len(calibration) != 64
+                    or any(c not in '0123456789abcdef' for c in calibration)):
+                raise ValueError('VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED')
+        return cls(canonical, resolution, digest, dimensions, structure_model_sha256)
 
     def descriptor(self):
         return json.loads(self.descriptor_json)
@@ -67,24 +106,24 @@ class ObserverConfiguration:
 
 IDENTITY_FIELDS = ('epoch', 'map_revision', 'observed_revision', 'last_integrated_stamp_ns',
                    'geometry_hash', 'config_digest', 'clock_domain',
-                   'initialization_id', 'declared_by', 'initialization_stamp_ns')
+                   'initialization_id', 'declared_by', 'initialization_stamp_ns', 'verified_empty_sha256')
 # A lease page must match IDENTITY_FIELDS exactly. A later lease may contain
 # repeated observations of unchanged content: O advances map_revision for every
 # changed CellValue, including known/unknown, occupancy and log-odds changes.
 CONTENT_VERSION_FIELDS = ('epoch', 'map_revision', 'geometry_hash', 'config_digest', 'clock_domain',
-                   'initialization_id', 'declared_by', 'initialization_stamp_ns')
+                   'initialization_id', 'declared_by', 'initialization_stamp_ns', 'verified_empty_sha256')
 # ReadCells/ReadSurface owner transport maximum, not a spatial coverage limit.
 OBSERVER_PAGE_CELLS = 65536
 
 
 def identity_record(identity):
-    optional = dict(initialization_id='', declared_by='', initialization_stamp_ns=0)
+    optional = dict(initialization_id='', declared_by='', initialization_stamp_ns=0, verified_empty_sha256='')
     return {name: getattr(identity, name, optional[name]) if name in optional else getattr(identity, name)
             for name in IDENTITY_FIELDS}
 
 
 def normalize_identity(identity):
-    return dict(dict(initialization_id='', declared_by='', initialization_stamp_ns=0), **identity)
+    return dict(dict(initialization_id='', declared_by='', initialization_stamp_ns=0, verified_empty_sha256=''), **identity)
 
 
 def declaration_only(identity):
@@ -117,7 +156,8 @@ def _owner_bridge():
     return module
 
 
-def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id):
+def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id,
+                      evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=()):
     """Convert only complete identity-admitted pages, preserving owner semantics."""
     from rclpy.serialization import serialize_message
     from luggage_description.frame_diagnostics import BoundaryContext
@@ -126,15 +166,38 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     if (len(columns) != nx*ny or len(states) != nx*ny*nz
             or any(v not in (0, 1, 2, 3) for v in states)):
         raise ValueError('OBSERVER_INCOMPLETE_GRID')
+    if evidence_sources is None:
+        if config.structure_model_sha256 or identity.get('verified_empty_sha256'):
+            raise ValueError('OBSERVER_EVIDENCE_SOURCES_REQUIRED')
+        evidence_sources = bytes(1 if s in (1,2) else 0 for s in states)
+    evidence_sources = bytes(evidence_sources)
+    if len(evidence_sources) != len(states):
+        raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
+    legal = {0: (0,), 1: (1,2,4), 2: (1,3,5), 3: (0,)}
+    if any(e not in legal[s] for s, e in zip(states, evidence_sources)):
+        raise ValueError('OBSERVER_EVIDENCE_SOURCE_STATE_MISMATCH')
+    from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+    cargo_geometry_json = tuple(cargo_geometry_json)
+    cargo = tuple(PlacedGeometry.from_record(json.loads(row)) for row in cargo_geometry_json)
+    if (any(row.frame_id != 'container_link' for row in cargo)
+            or len({row.geometry.object_id for row in cargo}) != len(cargo)
+            or any(e == 5 for e in evidence_sources) and not cargo):
+        raise ValueError('OBSERVER_CARGO_AUTHORITY_REQUIRED')
+    cargo_sensor_free_indices = tuple(cargo_sensor_free_indices)
+    if (len(set(cargo_sensor_free_indices)) != len(cargo_sensor_free_indices)
+            or any(type(i) is not int or not 0 <= i < len(states) or evidence_sources[i] != 5
+                   for i in cargo_sensor_free_indices)):
+        raise ValueError('OBSERVER_CARGO_SENSOR_PROVENANCE_MISMATCH')
     by_index = {}
     for column in columns:
         x, y = column['x'], column['y']
         if not 0 <= x < nx or not 0 <= y < ny or (x,y) in by_index:
             raise ValueError('OBSERVER_AMBIGUOUS_SURFACE_INDEX')
         values = [states[x+nx*(y+ny*z)] for z in range(nz)]
+        sources = [evidence_sources[x+nx*(y+ny*z)] for z in range(nz)]
         active = sum(v != 3 for v in values)
         known = sum(v in (1,2) for v in values)
-        occupied = 2 in values
+        occupied = any(v == 2 and e not in (3,5) for v, e in zip(values, sources))
         # The independent surface and volume views must describe the same lease.
         if (column['active_count'] != active or column['known_count'] != known
                 or column['has_occupied'] != occupied):
@@ -142,9 +205,10 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
         if occupied:
             descriptor = config.descriptor()
             top = min(descriptor['ceiling_z'], descriptor['floor_z']+
-                      (max(z for z,v in enumerate(values) if v == 2)+1)*config.resolution_m)
+                      (max(z for z,(v,e) in enumerate(zip(values,sources)) if v == 2 and e not in (3,5))+1)*config.resolution_m)
             if not math.isfinite(column['top_z']) or abs(column['top_z']-top) > 1e-8:
                 raise ValueError('OBSERVER_SURFACE_TOP_DISAGREEMENT')
+        column["sensor_known_count"] = sum(e == 1 for e in sources)
         by_index[x,y] = column
     geometry = config.descriptor()
     geometry['_resolution'] = config.resolution_m
@@ -161,7 +225,20 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     # Record the actual acquisition, never a query/confirmation wall time.
     record['stamp_ns'] = identity['last_integrated_stamp_ns'] or identity.get('initialization_stamp_ns', 0)
     record['time_basis'] = 'scene' if declaration_only(identity) else 'acquisition'
-    content = hashlib.sha256(freeze(dict(identity=identity, surface=record))+bytes(states)).hexdigest()
+    # A lease request/observation is provenance, not map content. Hashing the
+    # request ID (or acquisition stamp) prevents independent consumers from
+    # sharing the very same map and makes repeated observations look changed.
+    # Keep those fields losslessly in source/record for age and lifecycle checks.
+    content_fields = ('frame_id', 'height_datum', 'origin_xy_container',
+        'resolution_m', 'floor_z_container', 'ceiling_z_container',
+        'surface_z_container', 'state', 'confidence')
+    content_data = dict(schema='observer_planning_content_v2',
+        descriptor=config.descriptor(), config_digest=config.config_digest,
+        surface={key:record[key] for key in content_fields})
+    if cargo_geometry_json:
+        content_data['cargo_geometry'] = cargo_geometry_json
+        content_data['evidence_sources'] = list(evidence_sources)
+    content = hashlib.sha256(freeze(content_data)+bytes(states)).hexdigest()
     source = OperationMapSource(scene_revision=scene_revision, content_sha256=content, **identity)
     record['content_digest'] = content
     context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
@@ -172,27 +249,47 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
     volume = ObserverVolume(source, config.resolution_m,
         (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
-        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states))
+        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states), evidence_sources, cargo_geometry_json, cargo_sensor_free_indices)
     return ObserverSnapshot(source, surface, volume)
 
 
 class ObserverSnapshotPort:
     def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
-                 recorder=None, static_environment=False):
+                 recorder=None, static_environment=False, canonical_geometry=False):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
         if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
             raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
         self.config, self.call, self.max_age_ms = configuration, call, max_age_ms
+        self.node, self.prefix = node, prefix.rstrip('/')
+        self._invalidate_verification_client = None
         if type(static_environment) is not bool:
             raise ValueError('STATIC_ENVIRONMENT_MUST_BE_BOOL')
         self.static_environment = static_environment
+        if type(canonical_geometry) is not bool:
+            raise ValueError('CANONICAL_GEOMETRY_MUST_BE_BOOL')
+        self.canonical_geometry = canonical_geometry
+        self._cargo_writer = None
         self.recorder = recorder
         self.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface, read_cells=ReadCells,
                              release_snapshot=ReleaseSnapshot)
+        from uld_occ_observer.srv import ReadCargoGeometry
+        self.services['read_cargo_geometry'] = ReadCargoGeometry
         self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
                         for name,service in self.services.items()}
         self._pending_releases, self._release_lock = [], threading.Lock()
         self._capture_fault = None
+        from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
+        from uld_occ_observer.msg import UpdateReceipt
+        from luggage_mapping.receipt_window import ObservationReceiptWindow
+        self._receipt_window = ObservationReceiptWindow()
+        self._receipt_subscription = node.create_subscription(UpdateReceipt, self.prefix+'/receipts',
+            self._receipt_window.add, QoSProfile(depth=1024, history=HistoryPolicy.KEEP_LAST,
+                reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE))
+
+    def qualified_free_transitions(self, baseline_snapshot, final_snapshot, settled_stamp_ns):
+        """Temporal proof only; missing receipts do not invalidate map captures."""
+        return self._receipt_window.qualified_free_transitions(
+            baseline_snapshot, final_snapshot, settled_stamp_ns)
 
     def _release(self, lease):
         if lease.handle:
@@ -241,18 +338,53 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
 
-    def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+    def _lease_identity(self, lease, expected_epoch, expected_revision=None):
+        """Validate owner/lease identity independently of its acquisition age."""
         identity = identity_record(lease.identity)
         admit_response(lease, identity, lease.validity.generation)
-        if (not lease.handle or not lease_age_admitted(lease, self.max_age_ms,
-                    static_environment=self.static_environment)
-                or identity['epoch'] != expected_epoch
+        if (not lease.handle or identity['epoch'] != expected_epoch
                 or (expected_revision is not None and identity['map_revision'] != expected_revision)
                 or identity['config_digest'] != self.config.config_digest
                 or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
                 or identity['clock_domain'] != 'ros'):
             raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
         return identity
+
+    def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+        identity = self._lease_identity(lease, expected_epoch, expected_revision)
+        if not lease_age_admitted(lease, self.max_age_ms,
+                                  static_environment=self.static_environment):
+            raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
+        return identity
+
+    def capture_diagnostics(self, *, expected_epoch, deadline):
+        """Archive frozen raw pages, including stale data, without a planning snapshot.
+
+        The call recorder owns the raw request/response bytes. Return only an
+        evidence receipt: this path cannot supply a MapSnapshot to a planner.
+        Invalid epochs, owner identities and incomplete pages still fail.
+        """
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        self._await_releases(deadline)
+        request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=True)
+        lease = self._get(request, deadline)
+        try:
+            identity = self._lease_identity(lease, int(epoch))
+            generation = lease.validity.generation
+            nx, ny, nz = self.config.dimensions_xyz
+            columns = self._pages('read_surface', lease.handle, nx*ny,
+                                  identity, generation, deadline)
+            evidence = bytearray()
+            states = self._pages('read_cells', lease.handle, nx*ny*nz,
+                identity, generation, deadline, evidence=evidence)
+            return dict(purpose='diagnostic_only', identity=identity,
+                validity_generation=generation, stale=lease.stale, age_ns=lease.age_ns,
+                surface_columns=len(columns), volume_cells=len(states))
+        finally:
+            self._release(lease)
 
     @contextmanager
     def pin_reference(self, *, scene_revision, request_id, expected_epoch, deadline):
@@ -292,13 +424,19 @@ class ObserverSnapshotPort:
             generation = lease.validity.generation
             nx, ny, nz = self.config.dimensions_xyz
             columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)
-            block = self.read_region(handle, identity, generation,
-                                     CellRegion((0, 0, 0), (nx, ny, nz)), deadline=deadline)
-            # The surface bridge uses the owner's explicit out-of-domain code;
-            # shared blocks instead expose it as unknown plus inactive coverage.
-            states = bytes(s if a else 3 for s, a in zip(block.states, block.active))
+            evidence = bytearray()
+            states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline,
+                                region=CellRegion((0,0,0),(nx,ny,nz)), evidence=evidence)
+            response = self.call(self.clients['read_cargo_geometry'],
+                self.services['read_cargo_geometry'].Request(handle=handle), deadline, 'read_cargo_geometry')
+            admit_response(response, identity, generation)
+            cargo = tuple(response.geometry_json)
+            cargo_sensor_free = tuple(response.sensor_free_indices_under_cargo)
+            if cargo and not self.canonical_geometry:
+                raise ValueError('CANONICAL_CARGO_REQUIRES_CANONICAL_CONSUMER')
             snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
-                                        scene_revision=scene_revision,request_id=request_id)
+                scene_revision=scene_revision,request_id=request_id,evidence_sources=evidence,
+                cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free)
             if require_latest and not self.current(snapshot.source,deadline=deadline):
                 raise ValueError('OBSERVER_SOURCE_CHANGED_DURING_CAPTURE')
             return snapshot
@@ -323,7 +461,7 @@ class ObserverSnapshotPort:
         return CellBlock(grid, region, provenance, bytes(0 if s == 3 else s for s in raw),
                          bytes(s != 3 for s in raw))
 
-    def _pages(self, name, handle, count, identity, generation, deadline, *, region=None):
+    def _pages(self, name, handle, count, identity, generation, deadline, *, region=None, evidence=None):
         if name == 'read_cells':
             region = region or CellRegion((0, 0, 0), self.config.dimensions_xyz)
             if (region.count != count or any(b > n for b, n in
@@ -342,6 +480,14 @@ class ObserverSnapshotPort:
                 chunk = page.states
                 if any(v not in (0, 1, 2, 3) for v in chunk):
                     raise ValueError('OBSERVER_INVALID_CELL_STATE')
+                if evidence is not None:
+                    sources = getattr(page, 'evidence_sources', ())
+                    if not sources and not self.config.structure_model_sha256 and not identity.get('verified_empty_sha256'):
+                        sources = (1 if s in (1,2) else 0 for s in chunk)
+                    sources = bytes(sources)
+                    if len(sources) != len(chunk):
+                        raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
+                    evidence.extend(sources)
             else:
                 fields = ('x','y','active_count','known_count','has_occupied','top_z')
                 if len({len(getattr(page,field)) for field in fields}) != 1:
@@ -360,6 +506,45 @@ class ObserverSnapshotPort:
                 return bytes(values) if name == 'read_cells' else values
             cursor = page.next_cursor
         raise ValueError('OBSERVER_PAGE_LIMIT')
+
+    def apply_cargo_geometry(self, source, geometry, *, event_id, expected_previous_digest, deadline, shrink_proof=None):
+        """CAS through O's sole writer; a failed update cannot authorize planning."""
+        if not self.canonical_geometry or source.producer != 'observer':
+            raise ValueError('CANONICAL_OBSERVER_SOURCE_REQUIRED')
+        from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+        from uld_occ_observer.srv import ApplyCargoStateV2
+        if type(geometry) is not PlacedGeometry or geometry.frame_id != 'container_link':
+            raise ValueError('CONTAINER_CARGO_AUTHORITY_REQUIRED')
+        if self._cargo_writer is None:
+            self._cargo_writer = self.node.create_client(ApplyCargoStateV2, self.prefix+'/apply_cargo_state_v2')
+        request = ApplyCargoStateV2.Request(expected_epoch=int(source.epoch),
+            geometry_hash=source.geometry_hash, config_digest=source.config_digest,
+            event_id=event_id, expected_previous_state_digest=expected_previous_digest,
+            expected_map_revision=source.map_revision if geometry.geometry.phase == 'settled' else 0,
+            update_json=json.dumps(geometry.update_record(event_id.split(':',1)[0]), sort_keys=True, separators=(',', ':'), allow_nan=False),
+            shrink_proof_json=json.dumps(shrink_proof,sort_keys=True,separators=(',', ':'),allow_nan=False) if shrink_proof else '')
+        result = self.call(self._cargo_writer, request, deadline, 'apply_cargo_geometry')
+        if result.status != 'OK':
+            raise RuntimeError('APPLY_CARGO_GEOMETRY:'+result.status)
+        return result
+
+    def invalidate_verified_empty(self, source, *, begin_container, end_container, reason, deadline):
+        """Withdraw prior authority after a physical disturbance; never write hits."""
+        if type(source) is not OperationMapSource or source.producer != 'observer':
+            raise ValueError('BOUND_OBSERVER_SOURCE_REQUIRED')
+        from uld_occ_observer.srv import InvalidateVerifiedEmpty
+        if self._invalidate_verification_client is None:
+            self._invalidate_verification_client = self.node.create_client(
+                InvalidateVerifiedEmpty, self.prefix+'/invalidate_verified_empty')
+        request = InvalidateVerifiedEmpty.Request(expected_epoch=int(source.epoch),
+            geometry_hash=source.geometry_hash, config_digest=source.config_digest,
+            reason=reason, has_region=begin_container is not None,
+            begin_container=list(begin_container) if begin_container is not None else [0.]*3,
+            end_container=list(end_container) if end_container is not None else [0.]*3)
+        result = self.call(self._invalidate_verification_client, request, deadline, 'invalidate_verified_empty')
+        if result.status != 'OK':
+            raise RuntimeError('INVALIDATE_VERIFIED_EMPTY:'+result.status)
+        return result
 
     def current(self, source, *, deadline):
         # GetValidity reports the transition-time version, not the latest map.
@@ -395,8 +580,8 @@ class ObserverSnapshotPort:
         current=self.capture(scene_revision=source.scene_revision,request_id=checked.surface.record()['request_id'],
             expected_epoch=source.epoch,expected_revision=None,deadline=deadline,require_latest=False)
         fixed=('producer','scene_revision','geometry_hash','epoch','config_digest','clock_domain',
-               'validity_generation','initialization_id','declared_by','initialization_stamp_ns')
+               'validity_generation','initialization_id','declared_by','initialization_stamp_ns', 'verified_empty_sha256')
         advances=('map_revision','observed_revision','last_integrated_stamp_ns')
         return (all(getattr(source,key)==getattr(current.source,key) for key in fixed)
             and all(getattr(source,key)<=getattr(current.source,key) for key in advances)
-            and same_planning_content(checked,current))
+            and same_native_collision_content(checked,current))

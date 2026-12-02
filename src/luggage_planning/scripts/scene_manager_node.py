@@ -14,6 +14,9 @@ PlanningSceneClient inside vacuum_controller; this node only owns:
 from __future__ import division
 
 import threading
+import math
+import time
+import json
 
 import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -28,11 +31,12 @@ from luggage_description.scene_mesh_utils import (
 )
 from luggage_description.scene_tf_config_utils import (
     load_scene_tf_config,
-    origin_in_world,
     resolve_scene_tf_config_path,
 )
-from luggage_description.scene_tf_publisher import rpy_to_quaternion
-from luggage_planning.motion.static_workspace import STATIC_BOX_IDS, static_workspace_boxes
+from luggage_planning.motion.static_workspace import static_workspace_boxes
+from luggage_planning.motion.static_scene_sync import (
+    STATIC_SYNC_TIMEOUT_S, STATIC_SCENE_READINESS_TIMEOUT_S, sync_static_workspace,
+)
 from luggage_msgs.srv import (
     AddSceneBoxV2, RemoveSceneBoxV2, SyncStaticScene,
 )
@@ -56,6 +60,10 @@ class SceneManagerNode(Node):
         self.declare_parameter("container_collision_mesh", "")
         self.declare_parameter("mesh_max_faces", 0)
         self.declare_parameter("auto_sync", True)
+        self.declare_parameter("static_sync_timeout_s", STATIC_SYNC_TIMEOUT_S)
+        self._sync_timeout_s = float(self.get_parameter("static_sync_timeout_s").value)
+        if not math.isfinite(self._sync_timeout_s) or not 0 < self._sync_timeout_s < STATIC_SCENE_READINESS_TIMEOUT_S:
+            raise ValueError('STATIC_SYNC_BUDGET_MUST_PRECEDE_READINESS')
 
         self._world_frame = str(self.get_parameter("world_frame").value)
         self._pickup_id = str(self.get_parameter("pickup_object_id").value)
@@ -132,8 +140,6 @@ class SceneManagerNode(Node):
     def _auto_sync_tick(self):
         if self._synced or self._sync_stopped:
             return
-        if not self._scene.wait_ready(timeout_sec=0.2):
-            return
         ok, message = self._sync_static()
         if ok:
             self._synced = True
@@ -147,6 +153,8 @@ class SceneManagerNode(Node):
                 self._sync_timer.cancel()
             self.get_logger().error(
                 "auto sync_static_scene failed closed: %s" % message)
+            return
+        if message == 'SYNC_STATIC_BUSY':
             return
         self.get_logger().warn(
             "auto sync_static_scene waiting: %s" % message)
@@ -168,6 +176,9 @@ class SceneManagerNode(Node):
         if not self._sync_lock.acquire(blocking=False):
             return False, 'SYNC_STATIC_BUSY'
         try:
+            if getattr(self, '_sync_stopped', False):
+                return False, 'SYNC_STATIC_WRITE_UNCONFIRMED:automatic resubmission disabled'
+            deadline = time.monotonic() + self._sync_timeout_s
             try:
                 config = self._config()
                 static_boxes = static_workspace_boxes(config)
@@ -181,42 +192,25 @@ class SceneManagerNode(Node):
             except Exception as exc:  # noqa: BLE001
                 return False, "container mesh: %s" % exc
             obj_id = container_model_name(config)
-            xyz, rpy = origin_in_world(config)
-            quat = rpy_to_quaternion(rpy)
             try:
                 mesh_msg = load_stl_mesh_msg(
                     mesh_path,
                     max_faces=int(self.get_parameter("mesh_max_faces").value))
             except Exception as exc:  # noqa: BLE001
                 return False, "stl load failed: %s" % exc
-            self._scene.remove_object(obj_id)
-            ok, message = self._scene.add_collision_mesh(
-                obj_id, xyz, quat, mesh_msg, frame_id=self._world_frame)
-            if not ok:
-                return False, "container mesh apply: %s" % message
-            self._container_id = obj_id
-
-            # Validate every configured BOX above before the first mutation.
-            # Remove disabled owned objects, retaining unrelated world obstacles.
-            for static_id in STATIC_BOX_IDS:
-                self._scene.remove_object(static_id)
-            for box in static_boxes:
-                ok, message = self._scene.add_collision_box(
-                    box.object_id, box.centre_world, box.quaternion_world_xyzw,
-                    box.dimensions, frame_id=self._world_frame)
-                if not ok:
-                    return False, "%s apply: %s" % (box.object_id, message)
-            if any(box.object_id == 'robot_pedestal' for box in static_boxes):
-                from luggage_planning.motion.moveit_state_validity import (
-                    DECLARED_STRUCTURE_PAIRS,
-                )
-
-                ok, message = self._scene.set_acm_pairs(
-                    DECLARED_STRUCTURE_PAIRS, True)
-                if not ok:
-                    return False, "pedestal structure acm: %s" % message
-            return True, "static scene synced (%s, %d triangles)" % (
-                obj_id, len(mesh_msg.triangles))
+            self.get_logger().info('STATIC_SYNC ' + json.dumps(dict(
+                stage='load_config_and_mesh', elapsed_s=time.monotonic()-(deadline-self._sync_timeout_s),
+                remaining_s=max(0.,deadline-time.monotonic()), outcome='loaded')))
+            ok, message = sync_static_workspace(self._scene, config, obj_id,
+                static_boxes, mesh_msg, mesh_path, self._world_frame, deadline,
+                self.get_logger().info)
+            if ok:
+                self._container_id = obj_id
+                self._synced = True
+            elif static_sync_failure_is_permanent(message):
+                # A missing reply does not mean the write was not executed.
+                self._sync_stopped = True
+            return ok, message
         finally:
             self._sync_lock.release()
 

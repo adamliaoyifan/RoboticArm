@@ -293,6 +293,9 @@ def highest_generation(threads_dir: Path, parent: str, subtask: str, *, legacy_o
 
 
 def result_passed(path: Path) -> bool:
+    # Imported historical notes can describe claims, never certify dependencies.
+    if read_metadata(path).get("historical_import"):
+        return False
     text = path.read_text(encoding="utf-8")
     return "## Result -- " in text and "\n- outcome: pass\n" in text
 
@@ -335,6 +338,8 @@ def parse_dependency_snapshot(value: str) -> dict[str, int]:
 def validate_thread_and_row(thread_path: Path, open_path: Path, role: str, agent: str, model: str) -> tuple[dict[str, str], dict[str, str], list[Row], list[str], list[str]]:
     columns, rows, lines = read_open(open_path)
     meta = read_metadata(thread_path)
+    if meta.get("historical_import"):
+        raise SystemExit("historical imports cannot be runnable owner work")
     row = find_row(rows, thread_path.name)
     if row is None:
         raise SystemExit(f"thread has no open mailbox row: {thread_path.name}")
@@ -350,6 +355,8 @@ def validate_thread_and_row(thread_path: Path, open_path: Path, role: str, agent
 
 
 def ensure_open_and_current(thread_path: Path, row: dict[str, str], meta: dict[str, str], threads_dir: Path) -> tuple[int, str]:
+    if meta.get("historical_import"):
+        raise SystemExit("historical imports cannot be runnable owner work")
     if meta.get("status") != "open":
         raise SystemExit(f"thread is terminal: {meta.get('status', '')}")
     dispatch_ready = meta.get("dispatch_ready", "")

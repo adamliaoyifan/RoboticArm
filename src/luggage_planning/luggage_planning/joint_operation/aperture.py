@@ -7,6 +7,8 @@ scene; no unconstrained direct fallback can silently skip a required opening.
 import math
 import time
 
+from luggage_planning.joint_operation.native_work import native_work, complete_work
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -48,10 +50,13 @@ class ApertureRouter:
         self.hull = hull
         self.connection_repair = connection_repair
 
-    def _inside_connection(self, scene, start, goal, *, trace, **kwargs):
+    def _inside_work(self, scene, start, goal, *, trace, **kwargs):
         if self.connection_repair is not None:
-            return self.connection_repair.connect(scene, start, goal, trace=trace, **kwargs)
-        return self.connections.connect(scene, start, goal, **kwargs)
+            return (yield from self.connection_repair.work(scene, start, goal, trace=trace, **kwargs))
+        return (yield native_work('connection', self.connections.connect, scene, start, goal, **kwargs))
+
+    def _inside_connection(self, scene, start, goal, **kwargs):
+        return complete_work(self._inside_work(scene, start, goal, **kwargs))
 
     def _container_tool(self, snapshot, q):
         world = Transform.from_matrix(self.model.urdf.tcp(q, self.model.path))
@@ -92,7 +97,10 @@ class ApertureRouter:
         return (contains_point(self.hull,tool.translation)
                 and all(contains_point(self.hull,p) for p in vertices))
 
-    def connect(self, candidate, start, goal, *, request_id, deadline, cancelled, trace):
+    def connect(self, candidate, start, goal, **kwargs):
+        return complete_work(self.work(candidate, start, goal, **kwargs))
+
+    def work(self, candidate, start, goal, *, request_id, deadline, cancelled, trace):
         scene = candidate.scenes.carry
         def stopped(): return cancelled() or self.clock() >= deadline
         def failure(reason): return GeometricConnection(False, False, reason)
@@ -104,8 +112,8 @@ class ApertureRouter:
             if self.aperture.coordinates(end.translation)[0] < -tolerance:
                 return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
             trace.append(('aperture', 'ALREADY_INSIDE_NO_FORCED_REENTRY'))
-            return self._inside_connection(scene, start, goal, request_id=request_id+':inside',
-                deadline=deadline, cancelled=cancelled, trace=trace)
+            return (yield from self._inside_work(scene, start, goal, request_id=request_id+':inside',
+                deadline=deadline, cancelled=cancelled, trace=trace))
         if self.aperture.coordinates(end.translation)[0] < -tolerance:
             return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
         reference = scene.world_from_container.inverse().compose(candidate.world_from_release_tool)
@@ -131,14 +139,14 @@ class ApertureRouter:
                 for seed_name, seed in self._seeds(gate, start, goal):
                     tag = request_id+':aperture:'+str(heading)+':'+str(index)+':'+seed_name
                     began = self.clock()
-                    centre = self.ik.refine(scene, targets[1], seed, request_id=tag+':plane',
+                    centre = yield native_work('aperture_ik', self.ik.refine, scene, targets[1], seed, request_id=tag+':plane',
                         deadline=deadline, cancelled=cancelled)
                     if not centre.success or not centre.complete:
                         trace.append(('aperture_ik', tag, centre.reason, self.clock()-began))
                         continue
-                    outside = self.ik.refine(scene, targets[0], centre.joints, request_id=tag+':outside',
+                    outside = yield native_work('aperture_ik', self.ik.refine, scene, targets[0], centre.joints, request_id=tag+':outside',
                         deadline=deadline, cancelled=cancelled)
-                    inside = self.ik.refine(scene, targets[2], centre.joints, request_id=tag+':inside',
+                    inside = yield native_work('aperture_ik', self.ik.refine, scene, targets[2], centre.joints, request_id=tag+':inside',
                         deadline=deadline, cancelled=cancelled)
                     if not all(r.success and r.complete for r in (outside, inside)):
                         trace.append(('aperture_crossing_ik', tag, outside.reason, inside.reason))
@@ -146,14 +154,14 @@ class ApertureRouter:
                     constraints = passage_constraints(self.aperture, region,
                                                        scene.world_from_container, 2*tolerance)
                     waypoints = (tuple(start), outside.joints, centre.joints, inside.joints, tuple(goal))
-                    rows, checked = [], 0
+                    rows, checked, spans = [], 0, []
                     for edge, (a, b) in enumerate(zip(waypoints, waypoints[1:])):
                         kwargs = dict(request_id=tag+':edge:'+str(edge), deadline=deadline, cancelled=cancelled)
                         if edge in (1, 2): kwargs['path_constraints'] = constraints
                         if edge == 3:
-                            result = self._inside_connection(scene, a, b, trace=trace, **kwargs)
+                            result = yield from self._inside_work(scene, a, b, trace=trace, **kwargs)
                         else:
-                            result = self.connections.connect(scene, a, b, **kwargs)
+                            result = yield native_work('connection', self.connections.connect, scene, a, b, **kwargs)
                         from luggage_planning.joint_operation.planner import _connection_rows
                         segment = _connection_rows(result, a, b)
                         if segment is None:
@@ -161,24 +169,30 @@ class ApertureRouter:
                             break
                         rows.extend(segment if not rows else segment[1:])
                         checked += result.checked_states
+                        spans.extend(result.constraint_spans)
                     else:
                         if stopped(): return failure('CANCELLED_OR_DEADLINE')
                         trace.append(('aperture_selected', tag,
                             [dict(position_world=t.translation, quaternion_xyzw=t.quaternion_xyzw,
                                   joints=q) for t, q in zip(targets, waypoints[1:4])], self.clock()-began))
                         return GeometricConnection(True, True, 'ORDERED_APERTURE_CONNECTION', tuple(rows), checked,
-                                                   tuple(waypoints[1:4]))
+                                                   tuple(waypoints[1:4]), tuple(spans))
         return failure('APERTURE_SEARCH_INCOMPLETE')
 
-    def has_plane_witness(self, draft, candidate):
+    def has_plane_witness(self, draft, candidate, *, deadline=math.inf, cancelled=lambda:False):
         """Independent FK check before native whole-chain certification."""
-        leg = draft.legs[3]
+        return self.has_leg_plane_witness(draft.legs[3], candidate, deadline=deadline, cancelled=cancelled)
+
+    def has_leg_plane_witness(self, leg, candidate, *, deadline=math.inf, cancelled=lambda:False):
+        """The same opening witness for a read-only independent carry leg."""
         scene = candidate.scenes.carry
         tolerance = self.model.position_tolerance_m
         initial = self._container_tool(scene, leg.knots[0].positions)
         if self._already_inside(candidate,initial):
             return True
         for knot in leg.knots:
+            if cancelled() or self.clock()>=deadline:
+                return False
             tool = self._container_tool(scene, knot.positions)
             coordinates = self.aperture.coordinates(tool.translation)
             if abs(coordinates[0]) > tolerance:

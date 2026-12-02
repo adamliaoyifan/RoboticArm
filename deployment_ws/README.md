@@ -31,9 +31,12 @@ workspace next to the luggage stack (`src/`). Build it from
 The Noetic package is not under `src/` so `colcon build` does not touch it.
 The Noetic container bind-mounts it to `/catkin_ws/src/elfin_cps_executor`.
 
-This host currently has **Jazzy only** (`/opt/ros/jazzy`). Build and run
-the executor against Jazzy. Do not source Humble (or a Humble colcon
-overlay) in the same shell.
+The procedure below targets a **Jazzy-only site host** (`/opt/ros/jazzy`),
+not every machine using this repository. The main luggage workspace targets
+Humble. Select the executor's supported ROS distribution for the actual host
+and keep its shell/build overlay separate; do not source Humble and Jazzy
+overlays in the same shell. The Docker/Noetic path remains a separate site
+deployment option, not a Gazebo reference-code retirement target.
 
 Site worksheet: copy [`config/site_vars.yaml.example`](config/site_vars.yaml.example)
 to `config/site_vars.yaml` and fill measured IPs / geometry.

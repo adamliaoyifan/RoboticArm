@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """PlanMotion action server + GoToRobotPose (ROS 2 Humble port).
 
+With ``enable_joint_operation:=true`` this node instead hosts
+``JointOperationRuntime`` (the ``/joint_operation/execute`` action server,
+joint_operation/runtime.py) — the joint-operation v2 production route.
+The PlanMotion/GoToRobotPose/probe servers below exist only under
+``enable_legacy_interfaces:=true`` (legacy_segments/eval boots); the two
+modes are mutually exclusive.
+
 One segment per PlanMotion goal; the eval driver loops the four pick
 segments itself. Feedback walks planning -> executing -> settling
 (``settle_criterion.SettleTracker`` on /joint_states) so the caller can
@@ -112,6 +119,7 @@ class MotionPlannerNode(Node):
         self._group = ReentrantCallbackGroup()
         self._motion_owner = MotionOwnership()
         self.declare_parameter("enable_joint_operation", False)
+        self.declare_parameter('diagnostics_only', False)
         self._joint_operation = None
 
         self.declare_parameter("robot_poses_config", "")
@@ -301,32 +309,41 @@ class MotionPlannerNode(Node):
         self._fjt = OwnedActionClient(self._fjt, self._motion_owner,
             str(self.get_parameter("fjt_action").value))
 
-        self._plan_action = ActionServer(
-            self, PlanMotion, "/motion_planner/plan_motion",
-            execute_callback=self._execute_plan_motion,
-            goal_callback=self._accept_goal,
-            cancel_callback=self._accept_cancel,
-            callback_group=self._group)
-        self._pose_action = ActionServer(
-            self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
-            execute_callback=self._execute_goto_pose,
-            goal_callback=self._accept_goal,
-            cancel_callback=self._accept_cancel,
-            callback_group=self._group)
-        # Plan-only reachability probe (candidate selection, gate C1):
-        # IK + raw Cartesian fraction; never moves the arm.
-        self._probe_service = self.create_service(
-            ProbeMotionSegment, "/motion_planner/probe_motion_segment",
-            self._handle_probe_segment, callback_group=self._group)
-        self._probe_v2_service = self.create_service(
-            ProbeMotionSegmentV2, "/motion_planner/probe_motion_segment_v2",
-            self._handle_probe_segment_v2, callback_group=self._group)
-        self._plan_v2_action = ActionServer(
-            self, PlanMotionV2, "/motion_planner/plan_motion_v2",
-            execute_callback=self._execute_plan_motion_v2,
-            goal_callback=self._accept_goal,
-            cancel_callback=self._accept_cancel,
-            callback_group=self._group)
+        legacy_enabled=bool(self.declare_parameter('enable_legacy_interfaces',False).value)
+        if legacy_enabled and self.get_parameter('enable_joint_operation').value:
+            raise ValueError('JOINT_OPERATION_CANNOT_ENABLE_LEGACY_INTERFACES')
+        if self.get_parameter('diagnostics_only').value and (
+                legacy_enabled or self.get_parameter('enable_joint_operation').value):
+            raise ValueError('READ_ONLY_DIAGNOSTICS_CANNOT_ENABLE_EXECUTION_OWNERS')
+        if legacy_enabled:
+            self._plan_action = ActionServer(
+                self, PlanMotion, "/motion_planner/plan_motion",
+                execute_callback=self._execute_plan_motion,
+                goal_callback=self._accept_goal,
+                cancel_callback=self._accept_cancel,
+                callback_group=self._group)
+            self._pose_action = ActionServer(
+                self, GoToRobotPose, "/motion_planner/go_to_robot_pose",
+                execute_callback=self._execute_goto_pose,
+                goal_callback=self._accept_goal,
+                cancel_callback=self._accept_cancel,
+                callback_group=self._group)
+            # Plan-only reachability probe (candidate selection, gate C1):
+            # IK + raw Cartesian fraction; never moves the arm.
+            self._probe_service = self.create_service(
+                ProbeMotionSegment, "/motion_planner/probe_motion_segment",
+                self._handle_probe_segment, callback_group=self._group)
+        if not self.get_parameter('enable_joint_operation').value:
+            self._probe_v2_service = self.create_service(
+                ProbeMotionSegmentV2, "/motion_planner/probe_motion_segment_v2",
+                self._handle_probe_segment_v2, callback_group=self._group)
+        if not (self.get_parameter('enable_joint_operation').value or self.get_parameter('diagnostics_only').value):
+            self._plan_v2_action = ActionServer(
+                self, PlanMotionV2, "/motion_planner/plan_motion_v2",
+                execute_callback=self._execute_plan_motion_v2,
+                goal_callback=self._accept_goal,
+                cancel_callback=self._accept_cancel,
+                callback_group=self._group)
         latch = QoSProfile(
             depth=1, reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -669,6 +686,29 @@ class MotionPlannerNode(Node):
         )
 
     def _handle_probe_segment_v2(self, request, response):
+        # Explicit compatibility only; O production never reaches the old
+        # executor's structural-only joint-path probe.
+        if self.get_parameter('enable_legacy_interfaces').value:
+            return self._handle_probe_segment_v2_compatibility(request, response)
+        try:
+            if getattr(self, '_frame_runtime', None) is not None:
+                self._frame_runtime.admit_request(request.segment.request_id,
+                    endpoint='/motion_planner/probe_motion_segment_v2')
+            if not hasattr(self, '_independent_probe'):
+                from luggage_description.scene_tf_config_utils import load_scene_tf_config
+                from luggage_planning.isolated_pick.evidence import PickBoundaryEvidence
+                from luggage_planning.standalone.probe import IndependentProbeService
+                self.declare_parameter('independent_probe_evidence_dir', '')
+                recorder = PickBoundaryEvidence(str(self.get_parameter('independent_probe_evidence_dir').value))
+                scene = load_scene_tf_config(str(self.get_parameter('scene_tf_config').value))
+                self._independent_probe = IndependentProbeService(self, scene, record=recorder)
+            return self._independent_probe.handle(request, response)
+        except Exception as error:
+            response.success = response.ik_ok = False
+            response.message = str(error)
+            return response
+
+    def _handle_probe_segment_v2_compatibility(self, request, response):
         from luggage_planning.motion.motion_v2_service import handle_probe_v2
         if getattr(self, "_frame_runtime", None) is not None:
             from luggage_description.frame_contracts import ContractError
@@ -678,7 +718,6 @@ class MotionPlannerNode(Node):
                     endpoint="/motion_planner/probe_motion_segment_v2")
             except ContractError as error:
                 response.success = False
-                response.reason_code = error.code
                 response.message = "%s: %s" % (error.code, error.field)
                 return response
         start = None
@@ -698,7 +737,6 @@ class MotionPlannerNode(Node):
                                    or ""))
             except ContractError as error:
                 response.success = False
-                response.reason_code = error.code
                 response.message = "%s: %s" % (error.code, error.field)
         return response
 

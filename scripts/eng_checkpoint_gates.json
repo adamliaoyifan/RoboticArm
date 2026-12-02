@@ -3,6 +3,10 @@
   "path_prefixes": [
     {"prefix": "scripts/agent_notify.sh", "checkpoint": "WF1"},
     {"prefix": "scripts/check_agent_contract.sh", "checkpoint": "WF1"},
+    {"prefix": "scripts/agent_contract/", "checkpoint": "WF1"},
+    {"prefix": "scripts/agent_mailbox.py", "checkpoint": "WF1"},
+    {"prefix": "scripts/agent_scheduler.py", "checkpoint": "WF1"},
+    {"prefix": "docs/status/evidence/agent_contract_repair/20261117/imports.json", "checkpoint": "WF1"},
     {"prefix": "AGENTS.md", "checkpoint": "WF1"},
     {"prefix": "CLAUDE.md", "checkpoint": "WF1"},
     {"prefix": "docs/agents/", "checkpoint": "WF1"},

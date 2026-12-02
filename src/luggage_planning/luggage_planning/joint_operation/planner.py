@@ -13,13 +13,14 @@ import time
 from luggage_planning.joint_operation.contracts import (
     JointKnot, JointOperationPlan, OperationBarrier, OperationIdentity, OperationLeg,
     OPERATION_JOINTS, operation_digest, seal_operation_plan,
-    MAX_PLACEMENT_CANDIDATES, DIRECTED_CONTACT_REVERSALS,
+    DEFAULT_NATIVE_CANDIDATES, MAX_NATIVE_CANDIDATES, DIRECTED_CONTACT_REVERSALS,
 )
 from luggage_planning.joint_operation.scenes import OperationScenes
 from luggage_planning.joint_operation.connection import GeometricConnection
 from luggage_planning.placement_prior.contracts import Transform, finite_tuple
 from luggage_planning.motion.trajectory_timing import time_parameterize_cartesian
 from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
+from luggage_planning.joint_operation.search_steps import OperationSearchSteps
 
 
 def geometric_rows(rows):
@@ -134,6 +135,8 @@ class PreparationResult:
     plan: JointOperationPlan | None
     trace: tuple
     elapsed_s: float
+    candidate: OperationCandidate | None = None
+    carry_constraint_spans: tuple = ()
 
 
 def timed_operation_leg(name, phase, positions, identity, velocity_scale, acceleration_scale,
@@ -180,7 +183,7 @@ class JointOperationPlanner:
     """
     def __init__(self, endpoint_port, connection_port, certification_port, *,
                  velocity_scale, acceleration_scale, certification_reserve_s,
-                 max_candidates=MAX_PLACEMENT_CANDIDATES * len(DIRECTED_CONTACT_REVERSALS),
+                 max_candidates=DEFAULT_NATIVE_CANDIDATES,
                  max_branch_attempts=3,
                  max_branch_attempts_per_candidate=None, aperture_router=None, path_cache=None,
                  branch_search=None, clock=time.monotonic):
@@ -189,7 +192,7 @@ class JointOperationPlanner:
             if type(value) not in (int, float) or not math.isfinite(value) or not 0 < value <= 1:
                 raise ValueError(name+" must be in (0,1]")
         if (not math.isfinite(certification_reserve_s) or certification_reserve_s <= 0
-                or type(max_candidates) is not int or not 1 <= max_candidates <= 32
+                or type(max_candidates) is not int or not 1 <= max_candidates <= MAX_NATIVE_CANDIDATES
                 or type(max_branch_attempts) is not int or not 1 <= max_branch_attempts <= 32):
             raise ValueError("explicit finite budgets and bounded attempt counts required")
         if (max_branch_attempts_per_candidate is not None and
@@ -208,7 +211,8 @@ class JointOperationPlanner:
         self.clock = clock
 
     def prepare(self, identity, start_joints, candidates, *, budget_s, cancelled=lambda: False,
-                absolute_deadline=None):
+                absolute_deadline=None, candidate_deadline=None, schedule=None, solution_score=None,
+                adjacent_depth_regions=False, layout_area_tolerance_cells=0, on_incumbent=None):
         if not isinstance(identity, OperationIdentity) or not math.isfinite(budget_s) or budget_s <= 0:
             raise ValueError("operation identity and finite positive budget required")
         start = finite_tuple(start_joints, 6, "actual planning start")
@@ -222,142 +226,209 @@ class JointOperationPlanner:
         trace, attempts = [], 0
         from luggage_planning.joint_operation.preparation_profile import StageTimings
         timing = StageTimings('native_planner', trace, clock=self.clock)
+        steps = OperationSearchSteps(self.endpoints, self.connections, self.certification,
+                                     aperture_router=self.aperture_router)
 
         def stopped(limit):
             return cancelled() or self.clock() >= limit
 
-        def finish(status, plan=None):
-            return PreparationResult(status, plan, tuple(trace), self.clock()-began)
+        incumbent = None
+        incumbent_score = None
+        from luggage_planning.joint_operation.certified_layout import CertifiedLayoutSelection
+        layout_selection = (CertifiedLayoutSelection(area_tolerance_cells=layout_area_tolerance_cells)
+                            if adjacent_depth_regions else None)
+        iterator = iter(candidates)
 
-        for candidate_index, candidate in enumerate(candidates):
-            timing.unit = getattr(candidate, 'candidate_id', '<invalid>')
-            if stopped(planning_deadline):
-                return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-            if candidate_index >= self.max_candidates:
-                trace.append(("budget", "CANDIDATE_CAP"))
-                break
-            if not self._candidate_matches(candidate, identity):
-                trace.append((getattr(candidate, 'candidate_id', '<invalid>'), "CANDIDATE_IDENTITY_MISMATCH"))
-                continue
-            if self.path_cache is not None:
-                cached = timing.call('successful_path_lookup',self.path_cache.proposal,identity,start,candidate)
-                if cached is not None:
-                    trace.append(('cached_geometry_revalidation',cached.source_plan_digest,
-                        cached.source_geometry_digest,candidate.predicted_attachment.digest(),
-                        cached.source_acquisition_stamp_ns,identity.observation_stamp_ns,
-                        'RECERTIFY_ORIGINAL_PATH_WITH_CURRENT_MODEL'))
-                    cached = cached.plan
-                    receipt = timing.call('cached_whole_chain_certification',self.certification.certify,
-                        cached,candidate,deadline=deadline,cancelled=cancelled)
-                    if not stopped(deadline) and certificate_matches(receipt,cached,candidate):
-                        plan = seal_operation_plan(replace(cached,certificate_id=receipt.certificate_id))
-                        trace.append((candidate.candidate_id,'SUCCESSFUL_PATH_RECERTIFIED'))
-                        return finish('PLAN_READY',plan)
-                    trace.append((candidate.candidate_id,'CACHED_PATH_REFUSED_FALLBACK',
-                                  getattr(receipt,'reason','INVALID_RECEIPT')))
-                else:
-                    trace.append((candidate.candidate_id,'SUCCESSFUL_PATH_MISS'))
-            evidence = timing.call('local_paths',self.endpoints.solve,candidate, request_id=identity.request_id,
-                deadline=planning_deadline, cancelled=cancelled)
-            if stopped(planning_deadline):
-                return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-            if not self._evidence_matches(evidence, candidate, identity):
-                trace.append((candidate.candidate_id, "LOCAL_EVIDENCE_REFUSED",
-                              getattr(evidence, 'reason', 'INVALID_EVIDENCE_TYPE')))
-                continue
-            # Both branch sets remain distinct. A failed carrying connection may
-            # be recovered by another pick q at exactly the same spatial grasp.
-            alignment = {}
-            candidate_attempts = 0
-            branch_sets = tuple((pick, self.branch_search.placements(pick,evidence.place_branches,trace=trace)
-                if self.branch_search is not None else evidence.place_branches)
-                for pick in evidence.pick_branches)
-            for pick_index, (pick, places) in enumerate(branch_sets):
-                for place_index, place in enumerate(places):
+        def retain(plan, candidate, spans=()):
+            nonlocal incumbent, incumbent_score
+            score = timing.call('certified_layout_score', solution_score, candidate) if solution_score is not None else ()
+            if solution_score is not None:
+                # Layout dominates time; compare only already-certified plans.
+                duration_ns = sum(leg.knots[-1].time_from_start_ns for leg in plan.legs)
+                score = (*score, duration_ns, candidate.candidate_id)
+                trace.append(('certified_layout_score', candidate.candidate_id, score))
+            if layout_selection is not None:
+                chosen_score, chosen = layout_selection.retain(score, (plan, candidate, spans))
+                trace.append(('certified_layout_selection', layout_selection.last_decision))
+                if chosen is not incumbent:
+                    incumbent = chosen
+                    incumbent_score = chosen_score
+                    trace.append(('incumbent', chosen[1].candidate_id, chosen_score, self.clock()))
+            elif incumbent is None or score < incumbent_score:
+                incumbent, incumbent_score = (plan, candidate, spans), score
+                trace.append(('incumbent', candidate.candidate_id, score, self.clock()))
+            if schedule is not None:
+                schedule.begin_improvement()
+            if on_incumbent is not None:
+                on_incumbent(incumbent[0], incumbent[1], incumbent_score)
+
+        def finish(status, plan=None):
+            selected = None
+            spans = ()
+            if schedule is not None:
+                if cancelled():schedule.terminal_reason = 'CANCELLED'
+                elif self.clock() >= deadline:schedule.terminal_reason = 'TOTAL_DEADLINE'
+                elif self.clock() >= planning_deadline:schedule.terminal_reason = 'SEARCH_DEADLINE'
+                elif attempts >= self.max_branch_attempts:schedule.terminal_reason = 'BRANCH_CAP'
+                elif schedule.improvement_done():schedule.terminal_reason = 'IMPROVEMENT_LIMIT'
+            if incumbent is not None and status in ('PLAN_READY', 'SEARCH_INCOMPLETE'):
+                if not cancelled() and self.clock() < deadline:
+                    status = 'PLAN_READY'
+                    plan, selected, spans = incumbent
+            if cancelled():
+                status, plan, selected = 'CANCELLED', None, None
+            trace.append(('search_finished', self.clock(), status, attempts))
+            return PreparationResult(status, plan, tuple(trace), self.clock()-began, selected, spans)
+
+        try:
+            for candidate_index in range(self.max_candidates):
+                if stopped(planning_deadline) or (schedule is not None and schedule.improvement_done()):
+                    return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                try:
+                    candidate = next(iterator)
+                except StopIteration:
+                    break
+                timing.unit = getattr(candidate, 'candidate_id', '<invalid>')
+                work_deadline = planning_deadline
+                if candidate_deadline is not None:
+                    limit = candidate_deadline(candidate)
+                    if not math.isfinite(limit):
+                        raise ValueError('FINITE_CANDIDATE_DEADLINE_REQUIRED')
+                    work_deadline = min(work_deadline, limit)
+                if stopped(work_deadline):
+                    trace.append((candidate.candidate_id, 'CANDIDATE_SLICE_EXPIRED'))
+                    continue
+                if not self._candidate_matches(candidate, identity):
+                    trace.append((getattr(candidate, 'candidate_id', '<invalid>'), "CANDIDATE_IDENTITY_MISMATCH"))
+                    continue
+                # Regional slices bound geometric search. A route found within
+                # that slice still needs timing and independent certification;
+                # give it the existing reserve without extending the request.
+                # Late geometric results remain rejected at carry_deadline.
+                certificate_deadline = (min(deadline, work_deadline+self.reserve_s)
+                    if solution_score is not None else deadline)
+                if self.path_cache is not None:
+                    cached = timing.call('successful_path_lookup',self.path_cache.proposal,identity,start,candidate)
+                    if cached is not None:
+                        trace.append(('cached_geometry_revalidation',cached.source_plan_digest,
+                            cached.source_geometry_digest,candidate.predicted_attachment.digest(),
+                            cached.source_acquisition_stamp_ns,identity.observation_stamp_ns,
+                            'RECERTIFY_ORIGINAL_PATH_WITH_CURRENT_MODEL'))
+                        cached = cached.plan
+                        receipt = steps.certify(cached, candidate, deadline=certificate_deadline,
+                            cancelled=cancelled, timing=timing, cached=True)
+                        if not stopped(certificate_deadline) and certificate_matches(receipt,cached,candidate):
+                            plan = seal_operation_plan(replace(cached,certificate_id=receipt.certificate_id))
+                            trace.append((candidate.candidate_id,'SUCCESSFUL_PATH_RECERTIFIED'))
+                            retain(plan, candidate)
+                            if solution_score is None:return finish('PLAN_READY', plan)
+                            continue
+                        trace.append((candidate.candidate_id,'CACHED_PATH_REFUSED_FALLBACK',
+                                      getattr(receipt,'reason','INVALID_RECEIPT')))
+                    else:
+                        trace.append((candidate.candidate_id,'SUCCESSFUL_PATH_MISS'))
+                if stopped(work_deadline):continue
+                evidence = steps.solve_local(candidate, request_id=identity.request_id,
+                    deadline=work_deadline, cancelled=cancelled, timing=timing)
+                if stopped(planning_deadline):
+                    return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                if stopped(work_deadline):
+                    trace.append((candidate.candidate_id, 'CANDIDATE_SLICE_EXPIRED'))
+                    continue
+                if not self._evidence_matches(evidence, candidate, identity):
+                    trace.append((candidate.candidate_id, "LOCAL_EVIDENCE_REFUSED",
+                                  getattr(evidence, 'reason', 'INVALID_EVIDENCE_TYPE')))
+                    continue
+                # Both branch sets remain distinct. A failed carrying connection may
+                # be recovered by another pick q at exactly the same spatial grasp.
+                alignment = {}
+                solved = False
+                candidate_attempts = 0
+                branch_sets = tuple((pick, self.branch_search.placements(pick,evidence.place_branches,trace=trace)
+                    if self.branch_search is not None else evidence.place_branches)
+                    for pick in evidence.pick_branches)
+                for pick_index, (pick, places) in enumerate(branch_sets):
+                    if stopped(work_deadline):break
+                    for place_index, place in enumerate(places):
+                        if stopped(work_deadline):break
+                        if (self.candidate_branch_cap < self.max_branch_attempts
+                                and candidate_attempts >= self.candidate_branch_cap):
+                            break
+                        if stopped(planning_deadline) or attempts >= self.max_branch_attempts:
+                            trace.append((candidate.candidate_id, "BRANCH_CAP_OR_DEADLINE"))
+                            return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                        if schedule is not None and not schedule.take('branches'):
+                            trace.append((candidate.candidate_id, 'PHASE_BRANCH_CAP'))
+                            break
+                        attempts += 1
+                        candidate_attempts += 1
+                        branch_id = candidate.candidate_id+":"+pick.branch_id+":"+place.branch_id
+                        if pick.branch_id not in alignment:
+                            response = steps.connect_align(candidate, start, pick.incoming[0],
+                                request_id=identity.request_id+":"+branch_id+":align",
+                                deadline=work_deadline, cancelled=cancelled, timing=timing)
+                            alignment[pick.branch_id] = _connection_rows(response, start, pick.incoming[0])
+                        align = alignment[pick.branch_id]
+                        if stopped(planning_deadline):
+                            return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                        if align is None:
+                            trace.append((branch_id, "ALIGN_CONNECTION_MISS"))
+                            # Place alternatives cannot repair this pick approach.
+                            # Preserve the remaining budget for another pick branch.
+                            break
+                        if stopped(work_deadline):break
+                        known_remaining = len(places)-place_index+sum(len(rows) for _,rows in branch_sets[pick_index+1:])
+                        available_attempts = min(known_remaining,self.max_branch_attempts-attempts+1,
+                                                 self.candidate_branch_cap-candidate_attempts+1)
+                        now = self.clock()
+                        carry_deadline = now+(work_deadline-now)/available_attempts
+                        trace.append(('carry_branch_budget',branch_id,available_attempts,
+                                      max(0.,carry_deadline-now),work_deadline))
+                        carry_kwargs = dict(request_id=identity.request_id+":"+branch_id+":carry",
+                            deadline=carry_deadline, cancelled=cancelled)
+                        response = steps.connect_carry(candidate, pick.outgoing[-1], place.incoming[0],
+                            timing=timing, trace=trace, **carry_kwargs)
+                        if stopped(planning_deadline):
+                            return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                        # A late child result cannot borrow the next branch's slice.
+                        carrying = (None if stopped(carry_deadline) else
+                            _connection_rows(response, pick.outgoing[-1], place.incoming[0]))
+                        if carrying is None:
+                            trace.append((branch_id, "CARRY_CONNECTION_MISS"))
+                            continue
+                        draft = steps.assemble(identity, candidate, start, pick, place, align, carrying,
+                            carry_required=response.required_positions, velocity_scale=self.velocity_scale,
+                            acceleration_scale=self.acceleration_scale, time_leg=timed_operation_leg,
+                            timing=timing, trace=trace)
+                        if stopped(deadline):
+                            return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
+                        receipt = steps.certify(draft, candidate, deadline=certificate_deadline,
+                            cancelled=cancelled, timing=timing)
+                        if stopped(certificate_deadline):
+                            trace.append((branch_id, 'CERTIFICATION_SLICE_EXPIRED'))
+                            continue
+                        if not certificate_matches(receipt, draft, candidate):
+                            trace.append((branch_id, "WHOLE_CHAIN_CERTIFICATION_REFUSED",
+                                          getattr(receipt,'reason','INVALID_RECEIPT')))
+                            continue
+                        plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id))
+                        trace.append((branch_id, "PLAN_READY"))
+                        retain(plan, candidate, response.constraint_spans)
+                        if solution_score is None:return finish("PLAN_READY", plan)
+                        solved = True
+                        break
+                    if solved:break
                     if (self.candidate_branch_cap < self.max_branch_attempts
                             and candidate_attempts >= self.candidate_branch_cap):
+                        trace.append((candidate.candidate_id, 'CANDIDATE_BRANCH_CAP'))
                         break
-                    if stopped(planning_deadline) or attempts >= self.max_branch_attempts:
-                        trace.append((candidate.candidate_id, "BRANCH_CAP_OR_DEADLINE"))
-                        return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-                    attempts += 1
-                    candidate_attempts += 1
-                    branch_id = candidate.candidate_id+":"+pick.branch_id+":"+place.branch_id
-                    if pick.branch_id not in alignment:
-                        response = timing.call('align_connection',self.connections.connect,
-                            candidate.scenes.pick, start, pick.incoming[0],
-                            request_id=identity.request_id+":"+branch_id+":align",
-                            deadline=planning_deadline, cancelled=cancelled)
-                        alignment[pick.branch_id] = _connection_rows(response, start, pick.incoming[0])
-                    align = alignment[pick.branch_id]
-                    if stopped(planning_deadline):
-                        return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-                    if align is None:
-                        trace.append((branch_id, "ALIGN_CONNECTION_MISS"))
-                        # Place alternatives cannot repair this pick approach.
-                        # Preserve the remaining budget for another pick branch.
-                        break
-                    known_remaining = len(places)-place_index+sum(len(rows) for _,rows in branch_sets[pick_index+1:])
-                    available_attempts = min(known_remaining,self.max_branch_attempts-attempts+1,
-                                             self.candidate_branch_cap-candidate_attempts+1)
-                    now = self.clock()
-                    carry_deadline = now+(planning_deadline-now)/available_attempts
-                    trace.append(('carry_branch_budget',branch_id,available_attempts,
-                                  max(0.,carry_deadline-now),planning_deadline))
-                    carry_kwargs = dict(request_id=identity.request_id+":"+branch_id+":carry",
-                        deadline=carry_deadline, cancelled=cancelled)
-                    if self.aperture_router is None:
-                        response = timing.call('carry_connection',self.connections.connect,candidate.scenes.carry,
-                            pick.outgoing[-1], place.incoming[0], **carry_kwargs)
-                    else:
-                        response = timing.call('carry_connection',self.aperture_router.connect,candidate,
-                            pick.outgoing[-1], place.incoming[0], trace=trace, **carry_kwargs)
-                    if stopped(planning_deadline):
-                        return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-                    # A late child result cannot borrow the next branch's slice.
-                    carrying = (None if stopped(carry_deadline) else
-                        _connection_rows(response, pick.outgoing[-1], place.incoming[0]))
-                    if carrying is None:
-                        trace.append((branch_id, "CARRY_CONNECTION_MISS"))
-                        continue
-                    carry_required = response.required_positions
-                    paths = (("align", "pick", align), ("pick_contact", "pick", pick.incoming),
-                             ("pick_lift", "carry", pick.outgoing), ("carry", "carry", carrying),
-                             ("place_release", "carry", place.incoming),
-                             ("place_retreat", "retreat", place.outgoing))
-                    legs = timing.call('time_parameterization',lambda:tuple(
-                        timed_operation_leg(name, phase, rows, identity,
-                            self.velocity_scale, self.acceleration_scale,
-                            required_positions=carry_required if name=='carry' else ())
-                        for name, phase, rows in paths))
-                    trace.append(('timed_legs',[(leg.name,len(leg.knots),
-                        leg.knots[-1].time_from_start_ns) for leg in legs]))
-                    draft = JointOperationPlan(identity, candidate.candidate_id, "pending-native-certification",
-                        candidate.world_from_pick_box, candidate.world_from_pick_tool,
-                        candidate.world_from_release_box, candidate.world_from_release_tool,
-                        candidate.world_from_settled_box, candidate.predicted_attachment,
-                        start, legs, (OperationBarrier(2, "attachment_confirmed"),
-                                      OperationBarrier(5, "release_confirmed")), "")
-                    # Structural checks before spending native certification work.
-                    draft = seal_operation_plan(draft)
-                    if stopped(deadline):
-                        return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-                    receipt = timing.call('whole_chain_certification',self.certification.certify,draft, candidate,
-                        deadline=deadline, cancelled=cancelled)
-                    if stopped(deadline):
-                        return finish("CANCELLED" if cancelled() else "SEARCH_INCOMPLETE")
-                    if not certificate_matches(receipt, draft, candidate):
-                        trace.append((branch_id, "WHOLE_CHAIN_CERTIFICATION_REFUSED",
-                                      getattr(receipt,'reason','INVALID_RECEIPT')))
-                        continue
-                    plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id))
-                    trace.append((branch_id, "PLAN_READY"))
-                    return finish("PLAN_READY", plan)
-                if (self.candidate_branch_cap < self.max_branch_attempts
-                        and candidate_attempts >= self.candidate_branch_cap):
-                    trace.append((candidate.candidate_id, 'CANDIDATE_BRANCH_CAP'))
-                    break
-        return finish("SEARCH_INCOMPLETE")
+            else:
+                trace.append(('budget', 'NATIVE_CAP'))
+                if schedule is not None:schedule.terminal_reason = 'NATIVE_CAP'
+            return finish("SEARCH_INCOMPLETE")
+        finally:
+            close = getattr(iterator, 'close', None)
+            if close is not None:close()
 
     @staticmethod
     def _candidate_matches(candidate, identity):

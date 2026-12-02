@@ -12,6 +12,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.serialization import serialize_message
+from rcl_interfaces.msg import ParameterDescriptor
 from sensor_msgs.msg import JointState
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
@@ -27,13 +28,12 @@ from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.scene_tf_config_utils import load_scene_tf_config
 from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
 from luggage_planning.joint_operation.certification import EndpointModel, NativeOperationCertificationPort
-from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
 from luggage_planning.joint_operation.connection_repair import BoundedConnectionRepair
 from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
 from luggage_planning.joint_operation.contacts import DirectedContactPort
 from luggage_planning.joint_operation.actual_contact import FrozenActualContactPort
 from luggage_perception.frozen_suction_service import binding_to_message
-from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, OperationIdentity, MAX_PLACEMENT_CANDIDATES
+from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, OperationIdentity, MAX_PLACEMENT_CANDIDATES, DEFAULT_NATIVE_CANDIDATES
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.issuance import IssuedOperationRegistry
 from luggage_planning.joint_operation.map_source import map_source_to_message
@@ -42,9 +42,9 @@ from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPort
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
-from luggage_planning.joint_operation.aperture import ApertureRouter
 from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
 from luggage_planning.joint_operation.atlas import AtlasOperationHints, load_operation_atlas
+from luggage_planning.joint_operation.atlas_activation import atlas_mode, activation_status, STATUS_PARAMETER
 from luggage_planning.joint_operation.planner import JointOperationPlanner
 from luggage_planning.joint_operation.local_branch_search import LocalBranchSearch
 from luggage_planning.joint_operation.preparation import JointOperationPreparation, PreparationInputs
@@ -57,6 +57,7 @@ from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
 from luggage_planning.joint_operation.preparation_profile import (
     DEFAULT_MAX_PREPARATION_BUDGET_S, PreparationBudget, StageTimings,
+    PREPARATION_TERMINAL_EVIDENCE_BYTES,
 )
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAULT_PLACE_CLEARANCE_Z
 
@@ -78,6 +79,10 @@ class JointOperationPrepareNode(Node):
                                    param('container_quaternion_xyzw',[float('nan')]*4))
         self.model = EndpointModel(xml,semantic,position_tolerance_m=param('endpoint_position_tolerance_m',.002),
                                   orientation_tolerance_rad=param('endpoint_orientation_tolerance_rad',.02))
+        self.postprocess_backend = str(param('trajectory_postprocess_backend','off'))
+        if self.postprocess_backend not in ('off','ompl_totg','drake','trajopt'):
+            raise ValueError('UNKNOWN_POSTPROCESS_BACKEND')
+        self.postprocess_model = (xml,semantic)
         scene_path = param('scene_tf_config','')
         if not scene_path:
             raise ValueError('EXPLICIT_APERTURE_SCENE_CONFIG_REQUIRED')
@@ -115,16 +120,27 @@ class JointOperationPrepareNode(Node):
         self._rpc_completions = {}
         self._evidence = str(param('evidence_dir',''))
         self._evidence_seq,self._evidence_bytes = 0,0
+        self._request_evidence_bytes=0
         self._evidence_lock = threading.Lock()
         if self._evidence: Path(self._evidence).mkdir(parents=True,exist_ok=False)
         def recorder(port): return lambda kind,value:self._record(port+'_'+kind,value)
         contacts = DirectedContactPort(self,recorder=recorder('quality'))
         self.observed_contacts = FrozenActualContactPort(self,recorder=recorder('observation'))
         endpoints = NativeOperationEndpointPort(self,recorder=recorder('local'))
-        connections = NativeSnapshotConnectionPort(self,recorder=recorder('connection'),
-            max_edge_s=float(param('connection_max_edge_s',2.)))
+        from luggage_planning.joint_operation.connection_configuration import ConnectionConfiguration
+        connection_configuration = ConnectionConfiguration(**{name:param('connection_'+name,default)
+            for name,default in dict(backend='legacy',interface='v2',random_seed=0,
+                direct_check=True,reuse_graph=False,routing='ordered').items()})
+        result_bytes,native_bytes = connection_configuration.partition_bytes(
+            param('search_session_max_bytes',1024*1024*1024))
+        connections,self.connection_sessions = connection_configuration.create_port(self,
+            recorder=recorder,max_edge_s=float(param('connection_max_edge_s',2.)),native_bytes=native_bytes)
         repair_enabled = param('connection_guide_repair_enabled',True)
         max_repairs = param('connection_max_repairs',2)
+        self._record('connection_configuration',json.dumps(dict(
+            **connection_configuration.prepare_parameters,result_cache_bytes=result_bytes,
+            native_cache_bytes=native_bytes,connection_guide_repair_enabled=repair_enabled,
+            connection_max_repairs=max_repairs),sort_keys=True).encode())
         if (type(repair_enabled) is not bool or type(max_repairs) is not int
                 or not 1 <= max_repairs <= 8):
             raise ValueError('BOUNDED_CONNECTION_REPAIR_CONFIGURATION_REQUIRED')
@@ -133,12 +149,13 @@ class JointOperationPrepareNode(Node):
             connection_repair = BoundedConnectionRepair(connections,
                 NativeGeometricPathCheck(self,recorder=recorder('connection_check'),
                     max_query_s=connections.max_edge_s),max_repairs=max_repairs)
-        aperture_router = ApertureRouter(aperture,self.model,
+        aperture_router = connection_configuration.create_router(aperture,self.model,
             NativeSnapshotIKPort(self,self.model,recorder=recorder('aperture_ik')),connections,
             hull=descriptor_from_scene_config(scene_config),
             max_points=param('aperture_max_points_per_heading',6),
             max_seeds=param('aperture_max_ik_seeds',3),connection_repair=connection_repair)
         velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
+        self._postprocess_record = recorder('postprocess')
         vmax,amax = cartesian_joint_limits(velocity,acceleration)
         certifier = NativeOperationCertificationPort(self,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,recorder=recorder('certification'),
@@ -147,22 +164,34 @@ class JointOperationPrepareNode(Node):
         cache_directory = str(param('successful_path_cache_directory',
             str(Path.home()/'.ros'/'luggage_successful_paths')))
         path_cache = SuccessfulPathCache(cache_directory) if cache_directory else None
-        planner = JointOperationPlanner(endpoints,connections,certifier,velocity_scale=velocity,
+        from luggage_planning.joint_operation.search_configuration import SearchConfiguration, create_search
+        from luggage_planning.joint_operation.phase_endpoints import NativeOperationPhasePort
+        search_configuration = SearchConfiguration(
+            mode=str(param('search_mode','legacy')),
+            allowed_orientation_ids=tuple(param('search_allowed_orientations',['wdh','dwh'])),
+            session_max_bytes=result_bytes)
+        planner, search_policy = create_search(search_configuration,endpoints,connections,certifier,
+            phase_factory=lambda:NativeOperationPhasePort(self,recorder=recorder('local_phase')),
+            velocity_scale=velocity,
             acceleration_scale=acceleration,certification_reserve_s=float(param('certification_reserve_s',5.)),
+            max_candidates=param('max_native_candidates',DEFAULT_NATIVE_CANDIDATES),
             max_branch_attempts=param('max_branch_attempts',3),
             max_branch_attempts_per_candidate=param('max_branch_attempts_per_candidate',2),
             aperture_router=aperture_router,path_cache=path_cache,
             branch_search=LocalBranchSearch(self.model))
-        atlas,atlas_reason = None,'ATLAS_UNAVAILABLE_ONLINE_IK'
+        atlas,reader,atlas_reason = None,None,'ATLAS_UNAVAILABLE_ONLINE_IK'
+        mode = atlas_mode(str(param('atlas_mode','optional')))
         atlas_paths = [str(param(name,'')) for name in
             ('atlas_npz','atlas_yaml','atlas_qualification_file','atlas_scene_tf_config')]
-        if any(atlas_paths):
+        if mode == 'disabled':
+            atlas_reason = 'ATLAS_DISABLED'
+        elif any(atlas_paths):
             try:
                 if not all(atlas_paths): raise ValueError('all four explicit atlas paths required')
                 reader = load_operation_atlas(*atlas_paths,robot_description=xml,
+                    robot_description_semantic=semantic,
                     model_sha256=self.model.model_sha256,scene_revision=self.revision,
                     world_from_container=self.container)
-                aperture_router.atlas = reader
                 atlas = AtlasOperationHints(reader,NativeSnapshotIKPort(self,self.model,
                     recorder=recorder('atlas_ik')),connections,scene_revision=self.revision,
                     prefer_branch_quality=param('atlas_prefer_branch_quality',False),
@@ -171,17 +200,33 @@ class JointOperationPrepareNode(Node):
                         load_scene_tf_config(atlas_paths[3])).geometry_hash,
                     max_refinement_s=float(param('atlas_refinement_budget_s',1.)),
                     fallback_time_fraction=float(param('atlas_fallback_time_fraction',.5)))
+                aperture_router.atlas = reader
             except (OSError,TypeError,ValueError,KeyError) as error:
                 atlas_reason = 'ATLAS_REFUSED_ONLINE_IK:'+type(error).__name__+':'+str(error)
+        status = activation_status(mode,reader,aperture_router,atlas,
+            model_sha256=self.model.model_sha256,reason=atlas_reason)
+        self.declare_parameter(STATUS_PARAMETER,json.dumps(status,sort_keys=True),
+            ParameterDescriptor(read_only=True,description='Actual post-wiring atlas activation; not motion approval.'))
+        self._record('atlas_activation',json.dumps(status,sort_keys=True).encode())
+        search_policy.configure_atlas(planner,atlas)
+        self._record('search_configuration',json.dumps(dict(mode=search_configuration.mode,
+            allowed_orientations=[value.value for value in search_configuration.allowed_orientation_ids],
+            session_max_bytes=search_configuration.session_max_bytes,
+            identity=search_configuration.identity),sort_keys=True).encode())
         self.preparation = JointOperationPreparation(contacts,planner,contact_model,self.limits,
+            search_policy=search_policy,
             max_center_checks=int(param('max_center_checks',256)),
             placement_batch_size=param('placement_batch_size',4),
             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
+        canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
+        if canonical_geometry != (search_configuration.mode == 'canonical'):
+            raise ValueError('SEARCH_AND_GEOMETRY_MODE_MISMATCH')
         self.map_port = operation_map_port(self, backend=self.map_backend,
-            scene_config=scene_config, param=param, call=self._call, recorder=self._record)
+            scene_config=scene_config, param=param, call=self._call, recorder=self._record,
+            canonical_geometry=canonical_geometry)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
             velocity_scale=velocity,acceleration_scale=acceleration,
@@ -224,15 +269,24 @@ class JointOperationPrepareNode(Node):
         with self._evidence_lock:
             self._record_owned(boundary,value)
 
+    def _begin_request_evidence(self):
+        # Only the admitted single preparation owner resets this allowance.
+        if self._evidence:
+            with self._evidence_lock:self._request_evidence_bytes=0
+
     def _record_owned(self,boundary,value):
         raw = value if isinstance(value,bytes) else serialize_message(value)
         # Full private scenes repeat at native boundaries. Lossless compression
         # keeps those exact replay inputs without spending the budget on copies
         # of the same mesh. Budget counts bytes actually retained on disk.
         stored = gzip.compress(raw,compresslevel=1,mtime=0)
-        if self._evidence_bytes+len(stored) > 256*1024*1024:
+        limit = self.budget.evidence_byte_limit
+        if boundary in ('prepare_response', 'issuance_failure_response'):
+            limit += PREPARATION_TERMINAL_EVIDENCE_BYTES
+        if self._request_evidence_bytes+len(stored) > limit:
             raise RuntimeError('OPERATION_EVIDENCE_BUDGET_EXHAUSTED')
         self._evidence_seq += 1;self._evidence_bytes += len(stored)
+        self._request_evidence_bytes+=len(stored)
         name = '%05d.cdr.gz'%self._evidence_seq
         (Path(self._evidence)/name).write_bytes(stored)
         with (Path(self._evidence)/'boundaries.jsonl').open('a') as stream:
@@ -387,7 +441,7 @@ class JointOperationPrepareNode(Node):
         if mode:
             from luggage_planning.placement_prior.task_slots import observed_placement_slots
             slots,report=observed_placement_slots(confirmed,volume,dimensions,mode,
-                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin)
+                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin,proposal_pool=True)
             self._record('placement_task_candidates.json',json.dumps(report,sort_keys=True).encode())
             if not slots:raise ValueError('NO_OBSERVED_'+mode.upper()+'_PLACEMENT')
             return tuple(PlacementCandidate('observed-'+str(index),slot) for index,slot in enumerate(slots))
@@ -415,7 +469,7 @@ class JointOperationPrepareNode(Node):
         pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z,
-            scene_bounds=scene_bounds)
+            scene_bounds=scene_bounds,proposal_pool=True)
         # Diversity selects membership; execution retains floor/depth priority.
         # The preparation cursor continues batches under the same request caps.
         return pool
@@ -428,13 +482,17 @@ class JointOperationPrepareNode(Node):
         domain = None
         observed = None
         map_source = None
+        bound_admission = None
         response.trace_json,response.elapsed_s = '[]',0.
         if not self._active.acquire(blocking=False):
             response.reason = 'OPERATION_PREPARATION_BUSY';return response
+        self._begin_request_evidence()
         self.pickup_views.contexts.forget(request.request_id)
         budget_value = request.budget_s if math.isfinite(request.budget_s) else str(request.budget_s)
         root_trace = [('preparation_budget',budget_value,self.budget.max_budget_s,
-                       'diagnostic_watchdog_not_latency_target')]
+                       'diagnostic_watchdog_not_latency_target'),
+                      ('preparation_evidence_budget',self.budget.evidence_byte_limit,
+                       PREPARATION_TERMINAL_EVIDENCE_BYTES,'stored_bytes_per_request')]
         timing = StageTimings('root',root_trace,unit=request.request_id)
         def admit_request():
             if (not self.budget.admits(request.budget_s)
@@ -453,6 +511,7 @@ class JointOperationPrepareNode(Node):
             self._record('prepare_request',request)
             timing.call('input_admission',admit_request)
             deadline = started+request.budget_s
+            self.connection_sessions.begin(request.request_id,deadline)
             domain = timing.call('domain_admission',self._current,request)
             retained = timing.call('frozen_observation',self.observed_contacts.retain,domain,request.detection,
                 request_id=request.request_id,observation_id=request.observation_id,
@@ -484,7 +543,21 @@ class JointOperationPrepareNode(Node):
             placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
                                      ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
-            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,observed)
+            from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
+            bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
+                release_gap_m=PLACE_RELEASE_GAP_M,
+                obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin),
+                replay_store=(Path(self._evidence)/'admission'/hashlib.sha256(
+                    request.request_id.encode()).hexdigest() if self._evidence else None),
+                request_id=request.request_id, observation_id=request.observation_id)
+            from luggage_planning.joint_operation.hull_boundary_voxels import HullBoundaryVoxels
+            from luggage_description.container_geometry import normalize_descriptor
+            boundary_voxels = timing.call('hull_boundary_voxels', HullBoundaryVoxels,
+                normalize_descriptor(json.loads(confirmed.confirmation_json)['geometry_descriptor']),
+                bound_admission.volume.origin, bound_admission.volume.resolution,
+                bound_admission.volume.dimensions)
+            inputs = PreparationInputs(snapshot,domain,placements,reference,self.pickup_id,
+                                       observed,bound_admission,boundary_voxels)
             captured_maps = {map_source:MapSnapshot(map_source,confirmed,volume)}
             def observation_current(limit):
                 checked = self.observed_contacts.retain(domain,request.detection,
@@ -521,6 +594,20 @@ class JointOperationPrepareNode(Node):
                 return result
             kwargs = dict(deadline=deadline,revalidate=revalidate)
             kwargs['finalize'] = finalize
+            if self.postprocess_backend != 'off':
+                import tempfile
+                from ament_index_python.packages import get_package_prefix
+                from luggage_planning.trajectory_postprocess.native_worker import NativePostprocessWorker
+                from luggage_planning.trajectory_postprocess.operation import CarryPostprocessor
+                worker = NativePostprocessWorker(
+                    get_package_prefix('luggage_planning')+'/lib/luggage_planning/trajectory_postprocess_worker',
+                    scratch_directory=tempfile.gettempdir(), recorder=self._postprocess_record,
+                    backend=self.postprocess_backend)
+                optimizer = CarryPostprocessor(worker,*self.postprocess_model,self.preparation.planner.certification)
+                kwargs['postprocess'] = lambda plan,candidate,spans,limit,trace:optimizer.improve(
+                    plan,candidate,spans,deadline=limit,cancelled=lambda:False,
+                    current=lambda end:revalidate(inputs,end),trace=trace)
+
             timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
             if response.success:
                 # Internal owner output, before publication; external check
@@ -533,7 +620,22 @@ class JointOperationPrepareNode(Node):
             response.unresolved_contacts = []
             response.reason = 'PREPARATION_REFUSED:'+type(error).__name__+':'+str(error)
         finally:
+            try:
+                self.connection_sessions.finish()
+            except Exception as error:
+                response.success=False;response.plan=JointOperationPlanV2()
+                response.reason='PREPARATION_CONNECTION_CLEANUP_FAILED:'+type(error).__name__+':'+str(error)
+            if (not response.success and response.reason == 'SEARCH_INCOMPLETE'
+                    and bound_admission is not None and bound_admission.observation_needs):
+                root_trace.append(('container_observation_needs', bound_admission.observation_needs))
             core_trace = json.loads(response.trace_json)
+            outstanding = [dict(service=getattr(client, 'srv_name', type(client).__name__),
+                future_done=future.done(), cleanup_complete=(
+                    self._rpc_completions.get(client) is None or self._rpc_completions[client].is_set()))
+                for client, future in getattr(self, '_inflight', {}).items()
+                if not future.done() or (self._rpc_completions.get(client) is not None
+                                        and not self._rpc_completions[client].is_set())]
+            root_trace.append(('outstanding_rpc_at_response', outstanding))
             sync_trace()
             try: self._record('prepare_response',response)
             except Exception as error:
@@ -541,6 +643,8 @@ class JointOperationPrepareNode(Node):
                 # strand the ROS request by escaping from the service callback.
                 response.success = False;response.plan = JointOperationPlanV2()
                 response.reason = 'PREPARATION_EVIDENCE_FAILED:'+type(error).__name__
+                if str(error) == 'OPERATION_EVIDENCE_BUDGET_EXHAUSTED':
+                    response.reason += ':'+str(error)
                 response.unresolved_contacts = []
                 self.get_logger().error(response.reason+':'+str(error))
             else:
