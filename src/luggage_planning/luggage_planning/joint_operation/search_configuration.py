@@ -10,8 +10,11 @@ class SearchConfiguration:
     mode: str = 'legacy'
     allowed_orientation_ids: tuple = ('wdh', 'dwh')
     session_max_bytes: int = 1024*1024*1024
+    pipeline_mode: str = 'reference'
 
     def __post_init__(self):
+        from .pipeline_configuration import PipelineConfiguration
+        PipelineConfiguration(self.pipeline_mode)
         if self.mode not in ('legacy', 'shared', 'joint', 'batched', 'canonical'):
             raise ValueError('UNKNOWN_OPERATION_SEARCH_MODE')
         object.__setattr__(self, 'allowed_orientation_ids', allowed_orientations(self.allowed_orientation_ids))
@@ -38,4 +41,5 @@ def create_search(configuration, endpoints, connections, certification, *, phase
                        batched=(BatchedSearchPlanner, BatchedPreparationSearch),
                        canonical=(BatchedSearchPlanner, CanonicalPreparationSearch))[configuration.mode]
     return (cls(endpoints, connections, certification, phase_port=phase_factory(),
-                session_max_bytes=configuration.session_max_bytes, **kwargs), policy(configuration))
+                session_max_bytes=configuration.session_max_bytes,
+                content_reuse=configuration.pipeline_mode != 'reference', **kwargs), policy(configuration))

@@ -65,7 +65,7 @@ class JointSearchPlanner(SharedOperationPlanner):
             schedule.configure(slots=self.max_candidates, native=self.max_candidates,
                                branches=self.max_branch_attempts, upper_present=False)
         schedule.certification_deadline = deadline
-        session = SearchSession(context, max_bytes=self.session_max_bytes, clock=self.clock,
+        session = SearchSession(context,content_reuse=self.content_reuse, max_bytes=self.session_max_bytes, clock=self.clock,
                                 cancelled=cancelled, trace=trace)
         phases = SharedPhasePort(session, self.phase_port)
         connections = SharedConnectionPort(session, self.connections)

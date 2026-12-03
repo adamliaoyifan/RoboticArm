@@ -12,8 +12,9 @@ from luggage_planning.joint_operation.shared_search_ports import (
 class SharedOperationPlanner(JointOperationPlanner):
     search_mode = 'shared'
 
-    def __init__(self, *args, phase_port, session_max_bytes=1024*1024*1024, **kwargs):
+    def __init__(self, *args, phase_port, session_max_bytes=1024*1024*1024, content_reuse=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.content_reuse = content_reuse
         self.phase_port, self.session_max_bytes = phase_port, session_max_bytes
 
     def prepare(self, identity, start_joints, candidates, *, search_context, **kwargs):
@@ -22,7 +23,7 @@ class SharedOperationPlanner(JointOperationPlanner):
             raise ValueError('SEARCH_CONTEXT_OPERATION_MISMATCH')
         cancelled = kwargs.get('cancelled', lambda: False)
         session = SearchSession(search_context, max_bytes=self.session_max_bytes,
-                                clock=self.clock, cancelled=cancelled)
+                                clock=self.clock, cancelled=cancelled, content_reuse=self.content_reuse)
         phases, connections = SharedPhasePort(session, self.phase_port), SharedConnectionPort(session, self.connections)
         planner = JointOperationPlanner(phases, connections, self.certification,
             velocity_scale=self.velocity_scale, acceleration_scale=self.acceleration_scale,

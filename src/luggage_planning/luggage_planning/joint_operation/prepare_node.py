@@ -169,7 +169,7 @@ class JointOperationPrepareNode(Node):
         search_configuration = SearchConfiguration(
             mode=str(param('search_mode','legacy')),
             allowed_orientation_ids=tuple(param('search_allowed_orientations',['wdh','dwh'])),
-            session_max_bytes=result_bytes)
+            session_max_bytes=result_bytes, pipeline_mode=str(param('pipeline_mode','reference')))
         planner, search_policy = create_search(search_configuration,endpoints,connections,certifier,
             phase_factory=lambda:NativeOperationPhasePort(self,recorder=recorder('local_phase')),
             velocity_scale=velocity,

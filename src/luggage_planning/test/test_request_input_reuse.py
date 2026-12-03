@@ -81,3 +81,21 @@ def test_bound_check_matches_materialized_scene_checker(x):
     assert early(bound) == old
     assert early(bound) == old
     assert [kind for kind,_ in captured].count('bound_prefilter_scene') == 1
+
+
+def test_content_memoization_preserves_complete_legacy_keys():
+    session, candidate, _ = session_fixture()
+    old, new = RequestInputKeys(), RequestInputKeys(content_reuse=True)
+    snapshot = candidate.scenes.pick
+    for changes in ({}, {}, {'map_revision': snapshot.map_revision+1},
+                    {'scene_revision': 'different'}, {'surface_cdr': b'different'}):
+        value = replace(snapshot, **changes)
+        assert old.scene(value) == new.scene(value)
+    assert new.scene_decodes == 1
+    assert new.scene_timing['content_hits'] == 4
+    scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
+    scene.world.collision_objects.append(box('new-obstacle'))
+    changed = replace(snapshot, scene_cdr=serialize_message(scene))
+    assert new.scene(changed) == old.scene(changed)
+    assert new.scene(changed) != new.scene(snapshot)
+    assert new.scene_decodes == 2

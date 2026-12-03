@@ -6,6 +6,8 @@ wrapping. Only Transform quaternion sign is canonicalized.
 """
 from dataclasses import fields, is_dataclass
 from enum import Enum
+from collections import OrderedDict
+import time
 import hashlib
 import math
 
@@ -62,18 +64,21 @@ def attempt_key(witness_key, *, seeds=(), configuration=(), budget_s, allocation
     return input_key('attempt-v1', witness_key, seeds, configuration, float(budget_s), allocation)
 
 
-def snapshot_inputs(snapshot):
+def snapshot_fields(snapshot):
     from luggage_planning.joint_operation.connection_guidance import OccupancyGuide
-    from moveit_msgs.msg import PlanningScene
-    from rclpy.serialization import deserialize_message
-    scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
     if type(snapshot) is OccupancyGuide:
         # This is only a proposal scene. Its validity can never match a full
         # snapshot; connection repair still checks the original scene.
         return ('OCCUPANCY_GUIDE_ONLY', snapshot.original_identity,
-                snapshot.model_hash, snapshot.omitted_object_ids, scene)
+                snapshot.model_hash, snapshot.omitted_object_ids)
     return (snapshot.scene_revision, snapshot.map_revision, snapshot.geometry_hash,
-            snapshot.model_hash, snapshot.world_from_container, snapshot.surface_cdr, scene)
+            snapshot.model_hash, snapshot.world_from_container, snapshot.surface_cdr)
+
+
+def snapshot_inputs(snapshot):
+    from moveit_msgs.msg import PlanningScene
+    from rclpy.serialization import deserialize_message
+    return (*snapshot_fields(snapshot), deserialize_message(snapshot.scene_cdr, PlanningScene))
 
 
 def phase_key(context, query, *, validation=('local-v1', .005, .03, .01, .15)):
@@ -95,9 +100,14 @@ class RequestInputKeys:
     Identity hits hold the object itself; Python id reuse cannot alias a scene.
     Different CDR padding is normalized once on first sight, preserving the old
     checker-field equality. Supplied content hashes are never trusted alone.
-    Only small digests are cached, not a second mutable PlanningScene graph.
+    Exact immutable text/bytes are cached, never a second mutable scene graph.
     """
-    def __init__(self):
+    def __init__(self, *, content_reuse=False):
+        self.content_reuse = content_reuse
+        from .scene_key_text import SceneKeyText
+        self.scene_text = SceneKeyText()
+        self.scene_contents = OrderedDict()
+        self.scene_timing = dict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
         self.snapshots = {}
         self.records = {}
         self.scene_decodes = 0
@@ -109,8 +119,38 @@ class RequestInputKeys:
             assert old[0] is snapshot
             self.scene_hits += 1
             return old[1]
-        key = input_key('phase-scene', snapshot_inputs(snapshot))
-        self.scene_decodes += 1
+        if not self.content_reuse:
+            key = input_key('phase-scene', snapshot_inputs(snapshot))
+            self.scene_decodes += 1
+        else:
+            from moveit_msgs.msg import PlanningScene
+            from rclpy.serialization import deserialize_message
+            began = time.monotonic()
+            raw = bytes(snapshot.scene_cdr)
+            digest = hashlib.sha256(raw).hexdigest()
+            self.scene_timing['hash_s'] += time.monotonic()-began
+            cached = self.scene_contents.get(digest)
+            if cached is not None and cached[0] == raw:
+                text = cached[1]
+                self.scene_timing['content_hits'] += 1
+            else:
+                began = time.monotonic()
+                decoded = deserialize_message(raw, PlanningScene)
+                self.scene_timing['decode_s'] += time.monotonic()-began
+                began = time.monotonic()
+                text = self.scene_text.render(decoded)
+                self.scene_timing['semantic_s'] += time.monotonic()-began
+                self.scene_contents[digest] = (raw, text)
+                while len(self.scene_contents)>4:
+                    self.scene_contents.popitem(last=False)
+                self.scene_decodes += 1
+            # Reconstruct the EXACT old input_key preimage. Cache its expensive
+            # scene component, not a new digest scheme or a second ROS graph.
+            began = time.monotonic()
+            fields = repr(exact_value(snapshot_fields(snapshot)))
+            preimage = "('phase-scene', (" + fields[:-1] + ', ' + text + '),))'
+            key = hashlib.sha256(preimage.encode()).hexdigest()
+            self.scene_timing['hash_s'] += time.monotonic()-began
         self.snapshots[id(snapshot)] = (snapshot, key)
         return key
 

@@ -50,7 +50,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             schedule.configure(slots=self.max_candidates,native=self.max_candidates,
                 branches=self.max_branch_attempts,upper_present=False)
         schedule.certification_deadline=deadline
-        session=SearchSession(context,max_bytes=self.session_max_bytes,clock=self.clock,
+        session=SearchSession(context,content_reuse=self.content_reuse,max_bytes=self.session_max_bytes,clock=self.clock,
                               cancelled=cancelled,trace=trace)
         phases=SharedPhasePort(session,self.phase_port)
         connections=SharedConnectionPort(session,self.connections)
@@ -110,7 +110,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             candidate=timing.call('position_materialization',source.materialize,position.alternatives[row_index])
             if candidate is None:return None
             if not schedule.take('native'):return None
-            candidate=intern_candidate(session,candidate)
+            candidate=timing.call('candidate_intern',intern_candidate,session,candidate)
             pose=context.snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
             proposal=session.register_proposal(PlacementProposal(candidate.candidate_id,pose,
                 horizontal_orientation(pose),input_key('support-inputs',context.snapshot.identity,pose),

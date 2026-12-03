@@ -52,7 +52,7 @@ class WorkTicket:
 
 class SearchSession:
     def __init__(self, context, *, max_bytes=1024*1024*1024, clock=time.monotonic,
-                 cancelled=lambda: False, trace=None):
+                 cancelled=lambda: False, trace=None, content_reuse=False):
         if type(context) is not SearchContext or type(max_bytes) is not int or max_bytes < 1:
             raise ValueError('TYPED_CONTEXT_AND_POSITIVE_RESOURCE_LIMIT_REQUIRED')
         self.context, self.max_bytes, self.clock, self.cancelled = context, max_bytes, clock, cancelled
@@ -71,8 +71,9 @@ class SearchSession:
         self.peak_bytes = 0
         self.accounting = AccountingDiagnostics()
         self.memory = IncrementalMemory()
-        self.input_keys = RequestInputKeys()
-        self.retained_state["input_keys"] = (self.input_keys.snapshots, self.input_keys.records)
+        self.input_keys = RequestInputKeys(content_reuse=content_reuse)
+        self.retained_state["input_keys"] = (self.input_keys.snapshots, self.input_keys.records,
+                                              self.input_keys.scene_contents, self.input_keys.scene_text.objects, self.input_keys.scene_timing)
 
     def _live(self):
         if self.invalid_reason:
@@ -305,7 +306,9 @@ class SearchSession:
         with self.lock:
             retained_bytes = self._measure_memory("record")
             self.peak_bytes = max(self.peak_bytes, retained_bytes)
-            return dict(schema='request-search-session-v1', accounting=self.accounting.data, counts=dict(self.counts),
+            return dict(schema='request-search-session-v1',
+                input_key_timing=dict(self.input_keys.scene_timing, scene_decodes=self.input_keys.scene_decodes,
+                    identity_hits=self.input_keys.scene_hits, subtree_hits=self.input_keys.scene_text.hits), accounting=self.accounting.data, counts=dict(self.counts),
                 backend_s=dict(self.backend_s), retained_bytes=retained_bytes, peak_bytes=self.peak_bytes,
                 max_bytes=self.max_bytes, resource_reason=self.resource_reason,
                 invalid_reason=self.invalid_reason, retained_results=len(self.results),
