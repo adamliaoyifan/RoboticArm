@@ -5,6 +5,46 @@ same state machine and exploration contracts apply in simulation and on
 hardware. Adapters may differ by backend; authorization, state progression, and
 online map inputs may not.
 
+## Implemented boundaries and simulation adapter (2026-12-03)
+
+The shared-state-machine statement above is the required architecture, not a
+claim that the entire hardware and simulation lifecycle is already unified.
+Current ownership is:
+
+| Boundary | Product owner | Simulation adapter |
+|---|---|---|
+| Preparation and full certification | `luggage_planning.joint_operation` | Calls Prepare |
+| Admitted plan execution and payload barriers | `JointOperationExecution` / runtime | Calls Execute |
+| Auxiliary map consumer configuration | `map_inputs.operation_consumer_parameters` | `operation_driver_map` translates frozen launch fields |
+| Return-observation collision scene and cleanup | `return_observation` | Supplies read/apply/motion ports and active scene transform |
+| Initial survey, repeated arrivals, retries and full-cycle ledger progression | Outer lifecycle still needs a common product reducer | Currently `OperationSimDriver.run` and `operation_cycle` |
+| Simulation spawning, physics finalization, capture and scoring | Simulation only | Gazebo driver / experiment tools |
+
+`return_observation.ReturnObservationPorts` is an internal runtime interface,
+not a new public action or an independent motion authority. The caller must
+supply its existing serialized motion entry, authorization and remaining box
+execution deadline. The helper reads the current O snapshot, validates canonical
+cargo against the published scene, adds scoped temporary OCC/pickup objects,
+and removes only those objects after acknowledged terminal motion. On motion
+failure it retains them for explicit recovery; it never restores a whole scene
+or writes O. Container transforms come from the active scene.
+
+All auxiliary map readers must select `canonical_phase_geometry` from the same
+frozen operation policy as preparation and execution. This boolean declares
+support for versioned cargo; it is neither an OCC write permission nor a geometry
+certificate. O refuses a noncanonical consumer when canonical cargo is present.
+Downstream identity, phase and published geometry checks remain mandatory.
+The simulation driver now uses this shared configuration and return runtime.
+
+`hardware_packing.launch.py` currently starts the complete-operation services,
+not an autonomous multi-box lifecycle. Its declared search default remains
+`legacy`; matching configuration must be explicit when comparing with canonical
+simulation. A future shared outer reducer must own initialization, readiness,
+Prepare/Execute, return, retry/skip and next-box transitions. Hardware adapters
+replace feeder/controller/sensor connections; simulation adapters keep only
+experiment-specific effects. This change does not certify hardware integration
+or claim completion of that outer reducer.
+
 ## Startup Boundary
 
 `WAIT_START` is the initial state. Launch completion, lifecycle activation,

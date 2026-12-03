@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 TARGET="$WS/third_party/python/pydeps-frozen"
-OVERLAY="$WS/artifacts/production/install"
+OVERLAY="$WS/install"
 # Explicit compatibility for archived ST09 commands, never a runtime fallback.
 if [[ "$LEGACY_LAYOUT" -eq 1 ]]; then
   TARGET="$WS/pydeps-frozen"

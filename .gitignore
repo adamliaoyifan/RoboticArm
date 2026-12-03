@@ -71,5 +71,4 @@ pydeps-frozen/
 **/evidence/
 
 # Generated build/install/log trees and local frozen Python dependencies.
-/artifacts/
 /third_party/python/pydeps-frozen/

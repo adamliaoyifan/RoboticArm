@@ -1,7 +1,8 @@
 """Generated production paths, independent of planning module ownership.
 
 Historical frozen installations remain at their recorded paths. New builds use
-one subtree; never auto-select an old overlay merely because it exists.
+the standard colcon build/install/log directories; never auto-select a
+historical task-named overlay merely because it exists.
 """
 from pathlib import Path
 import argparse
@@ -10,7 +11,7 @@ import argparse
 def production_path(workspace: Path, kind: str) -> Path:
     if kind not in ("build", "install", "log"):
         raise ValueError(f"unknown production artifact kind: {kind}")
-    return Path(workspace) / "artifacts" / "production" / kind
+    return Path(workspace) / kind
 
 
 def main():

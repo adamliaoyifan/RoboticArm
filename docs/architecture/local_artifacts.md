@@ -12,7 +12,7 @@ with --all or --mirror.
 ## Installation ownership
 
 New builds use [the unified layout](workspace_layout.md):
-`artifacts/production/{build,install,log}`. The following inventory describes
+`build/`, `install/`, `log/`. The following inventory describes
 pre-migration local installations, not the new build defaults.
 
 

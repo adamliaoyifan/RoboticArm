@@ -1,6 +1,6 @@
 # Production build and runtime boundary
 
-New outputs use `artifacts/production/{build,install,log}`. Resolve paths through
+New outputs use `build/`, `install/`, `log/`. Resolve paths through
 `workspace_layout.py`; do not add another task-named top-level install prefix.
 Existing frozen installs remain at their recorded paths and require their
 recorded runner revision. See [workspace layout](../../docs/architecture/workspace_layout.md).

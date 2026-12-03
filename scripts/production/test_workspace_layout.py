@@ -20,7 +20,7 @@ class LayoutTests(unittest.TestCase):
     def test_production_outputs_and_unknown_kind(self):
         for kind in ('build', 'install', 'log'):
             self.assertEqual(production_path(Path('/ws with space'), kind),
-                             Path('/ws with space/artifacts/production') / kind)
+                             Path('/ws with space') / kind)
         with self.assertRaises(ValueError):
             production_path(Path('/ws'), 'install-mo')
 
@@ -118,7 +118,7 @@ class LayoutTests(unittest.TestCase):
             self.assertTrue((target/'DEPLOYED.json').is_file())
             self.assertFalse((root/'src').exists())
 
-    def test_build_uses_same_paths_and_ignores_generated_subtree(self):
+    def test_build_uses_standard_colcon_paths(self):
         import build
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -134,7 +134,7 @@ class LayoutTests(unittest.TestCase):
             command = run.call_args.args[0]
             for option, kind in (('--build-base', 'build'), ('--install-base', 'install'), ('--log-base', 'log')):
                 self.assertEqual(command[command.index(option)+1], str(production_path(root, kind)))
-            self.assertTrue((root/'artifacts/COLCON_IGNORE').is_file())
+            self.assertFalse((root/'artifacts').exists())
 
 
 if __name__ == '__main__':

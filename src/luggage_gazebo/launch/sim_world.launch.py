@@ -285,11 +285,7 @@ def _require_semantic_assets(vendor, model):
 
 def _workspace_root():
     """Resolve source workspace for isolated colcon prefixes, old or unified."""
-    root = os.path.dirname(os.path.dirname(get_package_prefix("luggage_gazebo")))
-    if (os.path.basename(root) == "production"
-            and os.path.basename(os.path.dirname(root)) == "artifacts"):
-        return os.path.dirname(os.path.dirname(root))
-    return root
+    return os.path.dirname(os.path.dirname(get_package_prefix("luggage_gazebo")))
 
 
 def _semantic_pydeps_env(cfg):

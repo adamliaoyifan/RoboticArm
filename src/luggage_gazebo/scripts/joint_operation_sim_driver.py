@@ -34,7 +34,6 @@ from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint
 from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
-from shape_msgs.msg import SolidPrimitive
 from luggage_msgs.action import ExecuteJointOperationV2
 from luggage_msgs.msg import SuctionTopDomainV2, DetectionFrame
 from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, SpawnNextBox, FinalizeCurrentBox
@@ -42,7 +41,6 @@ from uld_occ_observer.msg import UpdateReceipt
 from luggage_mapping.session import OperationMapSession
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.runtime_ports import OperationRpc
-from luggage_planning.placement_prior.snapshot import build_private_snapshot, COLUMN_PREFIX
 from luggage_planning.placement_prior.contracts import Transform
 from controller_manager_msgs.srv import ListControllers
 from rcl_interfaces.srv import GetParameters
@@ -54,7 +52,6 @@ from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from scipy.spatial.transform import Rotation
-from rclpy.serialization import deserialize_message
 
 
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
@@ -189,10 +186,9 @@ class OperationSimDriver(Node):
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.atlas_status_client = self.create_client(GetParameters,'/joint_operation_prepare/get_parameters')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
-        owner=self.launch['map_owner']
+        from luggage_gazebo.operation_driver_map import driver_map_parameters
         self.map_rpc=OperationRpc(self.record)
-        map_parameters=dict(observer_geometry_file=owner['geometry_file'],
-            observer_config_file=owner['config_file'], cargo_map_resolution_m=str(owner['resolution_m']))
+        map_parameters=driver_map_parameters(self.launch)
         self.map_port=operation_map_port(self, backend=self.map_backend,
             scene_config=load_scene_tf_config(self.launch['resolved']['scene_tf_config']),
             param=lambda name,default:map_parameters.get(name,default),
@@ -519,50 +515,21 @@ class OperationSimDriver(Node):
         self.record('view_'+name+'_joints',self.joint)
 
     def return_to_pick_observation(self, plan, *, pickup_present=True):
-        """Existing MoveGroup view motion with actual O in its live scene.
-
-        Only this diagnostic's generated O objects are applied/removed. Keep
-        them on unresolved action/transport failure; never restore a whole scene.
-        """
-        deadline=getattr(self,'operation_execution_deadline',None)
-        options={} if deadline is None else dict(deadline=deadline)
-        if deadline is not None and time.monotonic()>=deadline:raise TimeoutError('BOX_EXECUTION_BUDGET_EXHAUSTED')
-        validity=self.map_session.validity(stage='return_view_validity',**options)
-        captured=self.map_port.capture(scene_revision=self.launch['scene_revision'],
-            request_id='return-pick-view',expected_epoch=validity.epoch,
-            expected_revision=None,deadline=min(time.monotonic()+15.,deadline if deadline is not None else math.inf),require_latest=False)
-        baseline=self.read_scene('return_view_baseline',**options).scene
-        if any(obj.id.startswith(COLUMN_PREFIX) for obj in baseline.world.collision_objects):
-            raise RuntimeError('OBSERVATION_OCC_NAMESPACE_ALREADY_OWNED')
+        """Adapt the shared product return runtime to this diagnostic's ports."""
+        from luggage_planning.joint_operation.return_observation import (
+            ReturnObservationPorts, return_to_pick_observation)
         xyz,rpy=world_transform(load_scene_tf_config(self.launch['resolved']['scene_tf_config']),'container_link')
-        container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat()))
-        snapshot=build_private_snapshot(captured.surface,baseline,self.launch['model_sha256'],container,
-            volume=captured.volume,**self.launch['collision_policy'])
-        private=deserialize_message(snapshot.scene_cdr,PlanningScene)
-        objects=[obj for obj in private.world.collision_objects if obj.id.startswith(COLUMN_PREFIX)]
-        pickup=CollisionObject(id='diagnostic-return-pickup',operation=CollisionObject.ADD)
-        pickup.header.frame_id='world'
-        if any(obj.id==pickup.id for obj in baseline.world.collision_objects):
-            raise RuntimeError('OBSERVATION_PICKUP_NAMESPACE_ALREADY_OWNED')
-        if pickup_present:
-            pickup.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,
-                dimensions=list(plan.predicted_attachment.measured_dimensions_wdh))]
-            pickup.primitive_poses=[plan.world_from_pick_box]
-            objects.append(pickup)
-        diff=PlanningScene(is_diff=True);diff.robot_state.is_diff=True
-        diff.world.collision_objects=objects
-        from luggage_planning.motion.scene_write_scope import require_scene_scope
-        require_scene_scope(diff,allowed_world={obj.id for obj in objects})
-        applied=self.call(self.apply_scene,ApplyPlanningScene.Request(scene=diff),'return_view_apply_o',**options)
-        if not applied.success:raise RuntimeError('OBSERVATION_OCC_APPLY_REFUSED')
-        self.observe_pose(self.launch['resolved']['observe_pose_name'],require_uld_observation=False,**options)
-        # observe_pose only returns on an acknowledged successful terminal action.
-        remove=PlanningScene(is_diff=True);remove.robot_state.is_diff=True
-        remove.world.collision_objects=[CollisionObject(id=obj.id,operation=CollisionObject.REMOVE)
-                                        for obj in objects]
-        require_scene_scope(remove,allowed_world={obj.id for obj in objects})
-        if not self.call(self.apply_scene,ApplyPlanningScene.Request(scene=remove),'return_view_remove_o',**options).success:
-            raise RuntimeError('OBSERVATION_OCC_CLEANUP_REFUSED')
+        ports=ReturnObservationPorts(
+            map_session=self.map_session, map_port=self.map_port,
+            read_scene=self.read_scene,
+            apply_scene=lambda request,name,**options:self.call(self.apply_scene,request,name,**options),
+            observe_pose=self.observe_pose, scene_revision=self.launch['scene_revision'],
+            model_sha256=self.launch['model_sha256'],
+            world_from_container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat())),
+            collision_policy=self.launch['collision_policy'],
+            observe_pose_name=self.launch['resolved']['observe_pose_name'],
+            deadline=getattr(self,'operation_execution_deadline',None))
+        return return_to_pick_observation(ports,plan,pickup_present=pickup_present)
 
     def plan(self, *, task_mode=None):
         return self.pickup_preparation.plan(task_mode=task_mode)

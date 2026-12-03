@@ -11,5 +11,5 @@ This is the canonical non-ROS dependency root; do not create a parallel
   differs from these non-package dependencies.
 
 Generated binaries, build logs and installed ROS packages belong in
-`artifacts/production`, not here. See
+the workspace `build/`, `install/`, `log/` directories, not here. See
 [workspace layout](../docs/architecture/workspace_layout.md).

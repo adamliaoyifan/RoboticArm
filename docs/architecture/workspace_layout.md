@@ -11,12 +11,9 @@ scripts/
 third_party/
   python/pydeps-frozen/       local frozen Python dependencies (ignored)
   ...                        external SDKs/assets and their provenance
-artifacts/                   generated, local, ignored; never source
-  production/
-    build/                   colcon/CMake intermediate output
-    install/                 installed runtime packages
-    log/                     colcon build logs
-  ...                        future explicitly named non-production builds
+build/                       colcon/CMake intermediates, local and ignored
+install/                     colcon-installed runtime packages, local and ignored
+log/                         colcon build logs, local and ignored
 docs/                        documentation
   diagrams/                  maintained explanatory graphics
   status/evidence/            local immutable experiment evidence
@@ -24,22 +21,23 @@ docs/                        documentation
 
 Build/run commands remain `scripts/production/build.sh` and
 `scripts/production/run.sh`. Python consumers and the shell launcher resolve the
-same paths through `scripts/production/workspace_layout.py`. New builds never
-select a root-level old installation merely because it exists. Install checks,
+standard colcon paths through `scripts/production/workspace_layout.py`. New builds never
+select a task-named old installation merely because it exists. Install checks,
 native replay executables and simulator library paths use the same new prefix.
 The source algorithms, ROS interfaces, planner parameters and constraints are
 unchanged by this layout migration.
 
 ## Existing workspaces and frozen runs
 
-`build-production`, `install-production`, `log-production`, generic `build`,
-`install`, `log`, `install-mo` and `install-st09` may remain in existing
+`build-production`, `install-production`, `log-production`,
+`install-mo` and `install-st09` may remain in existing
 workspaces. They are historical generated outputs, not competing module owners.
 Do not move CMake/ament installations by filesystem rename: generated files may
 embed absolute paths. Rebuild into the new prefix, verify installation identity,
 and only then retire old outputs after checking users and historical contracts.
 Frozen tests continue with the runner/source revision recorded by their receipt.
-This refactor does not recertify an old installation at a new location.
+Each isolated worktree uses its own standard directories. This refactor does
+not recertify an old installation at a new location.
 
 The primary workspace also contains a literal `$PWD/install-st09` directory.
 Its name contains unexpanded shell-variable text; it is not a supported output
@@ -65,5 +63,5 @@ contracts. The separate deployment workspace remains independently buildable.
 
 Maintained HTML diagrams live in `docs/diagrams`. Raw plots and run-specific
 outputs stay with their evidence, not in a new top-level diagrams directory.
-Build logs belong to artifacts; experiment evidence still belongs to
+Build logs belong to `log/`; experiment evidence still belongs to
 `docs/status/evidence`. Do not combine their retention or deletion policies.

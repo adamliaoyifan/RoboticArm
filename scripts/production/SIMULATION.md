@@ -28,8 +28,8 @@ not establish hardware contact/uncertainty performance. Sim vacuum uses measured
 planning attachment and a separate Gazebo kinematic-follow physics adapter.
 
 Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
-only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
-are not this entry. Check installed hashes with `check_install.py`.
+only `scripts/production/run.sh`, which sources this workspace’s standard
+`install/`. The legacy rehearsal shell wrapper is not this entry. Check installed hashes with `check_install.py`.
 
 The build also selects `src/vendor/ignition_rendering_vendor` and
 `src/vendor/ignition_sensors_vendor`. Their pinned local sources build the paired
@@ -76,7 +76,7 @@ Select explicitly:
 
 ```bash
 scripts/production/run.sh ros2 launch luggage_gazebo sim_world.launch.py \
-  profile_config:=/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/share/luggage_gazebo/config/joint_operation.profile.yaml \
+  profile_config:=/home/adamliao/work/elfin_humble_ws/install/luggage_gazebo/share/luggage_gazebo/config/joint_operation.profile.yaml \
   operation_run_dir:=/absolute/fresh/run \
   semantic_pydeps_dir:=/absolute/frozen/semantic/dependencies
 ```
@@ -206,7 +206,8 @@ sources, production Python tools, profile, build receipt and DEPLOYED.json;
 the campaign still owns full install/library/dependency identity proof. This
 produces startup observations, never a product pass or reliability estimate.
 After readiness, use a separate frozen scored invocation with its own budget.
-The legacy `sim_startup_rehearsal.sh` sources `install/` and is not this route.
+The legacy `sim_startup_rehearsal.sh` is not this route; sharing the colcon
+directory name does not make its startup protocol equivalent.
 
 The complete-operation entry defaults to `atlas_runtime_gazebo_operation.yaml`,
 whose unchanged empty-load seed arrays passed all12,098 FK/native state checks

@@ -35,3 +35,17 @@ def operation_map_port(node, *, backend, scene_config, param, call, recorder, ca
             max_age_ms=int(param('grid_g_max_age_ms',1000)), recorder=recorder,
             static_environment=static_environment)
     raise ValueError('map_backend must be observer or grid_g')
+
+
+def operation_consumer_parameters(*, search_mode, map_owner):
+    """Bind every auxiliary reader to the same frozen operation policy.
+
+    This declares cargo-contract support, not write permission or certification.
+    The observer and scene composer still validate snapshot and cargo identity.
+    """
+    from .search_configuration import SearchConfiguration
+    selection = SearchConfiguration(search_mode)
+    return dict(observer_geometry_file=map_owner['geometry_file'],
+                observer_config_file=map_owner['config_file'],
+                cargo_map_resolution_m=str(map_owner['resolution_m']),
+                canonical_phase_geometry=selection.mode == 'canonical')

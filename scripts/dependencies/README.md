@@ -2,7 +2,7 @@
 
 `deploy_python_deps.sh --ws WORKSPACE` deploys to
 `third_party/python/pydeps-frozen` using model assets from
-`artifacts/production/install`. It preserves the existing bootstrap, dependency
+`install`. It preserves the existing bootstrap, dependency
 hashing and user-site isolation behavior. New deployment receipts are written
 inside the dependency prefix; only explicit historical compatibility mode
 updates the old ST09 acceptance manifest. This is an explicit provisioning

@@ -36,9 +36,6 @@ def main():
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
-    artifact_root = production_path(ROOT, "build").parents[1]
-    artifact_root.mkdir(parents=True, exist_ok=True)
-    (artifact_root / "COLCON_IGNORE").touch()
     # These packages sit behind intentional recursive-discovery
     # boundaries. Select their exact directories without enabling unrelated
     # vendor/site workspaces or sourcing a different ROS distribution.
