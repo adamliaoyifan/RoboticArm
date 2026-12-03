@@ -44,3 +44,9 @@ source/freshness admission; changed native content requires full recertification
 Independent planning request bindings use source identity; O/G planning-current
 checks and runtime collision-map reuse compare native content after their own
 source admission. There is no automatic fallback between these comparisons.
+
+Receipt windows admit an integrated frame with `map_revision=0`: an observed
+frame need not change occupancy. Identifiable malformed receipts poison their
+own epoch/window and cannot be healed by a conflicting replay. Unidentifiable
+malformation remains fail-closed until the reader admits a strictly newer owner
+epoch. A receipt callback cannot reset owner identity on its own.

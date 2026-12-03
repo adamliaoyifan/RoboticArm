@@ -105,6 +105,27 @@ class ObservationReceiptWindow:
         self._receipts = OrderedDict()
         self._lock = threading.Lock()
         self._malformed = False
+        self._active_epoch = None
+        self._malformed_epochs = set()
+
+    def bind_epoch(self, epoch):
+        """Only a successfully admitted owner lease may establish/reset epoch.
+
+        Sensor callbacks cannot heal malformed evidence. An unidentifiable bad
+        receipt poisons the current epoch; first binding does not erase it.
+        """
+        epoch = int(epoch)
+        if epoch <= 0:
+            raise ValueError('POSITIVE_OWNER_EPOCH_REQUIRED')
+        with self._lock:
+            if self._active_epoch is not None and epoch < self._active_epoch:
+                raise ValueError('RECEIPT_OWNER_EPOCH_REGRESSED')
+            if self._active_epoch is not None and epoch > self._active_epoch:
+                self._malformed = False
+                self._malformed_epochs = {e for e in self._malformed_epochs if e >= epoch}
+                self._receipts = OrderedDict((k, v) for k, v in self._receipts.items()
+                                             if int(k[0]) >= epoch)
+            self._active_epoch = epoch
 
     def add(self, message):
         """Consume existing UpdateReceipt messages without storing ROS aliases."""
@@ -118,12 +139,28 @@ class ObservationReceiptWindow:
             if (not receipt.sensor_id or not receipt.observation_id
                     or any(type(value) is not int or value <= 0 for value in (
                         identity.epoch, receipt.input_stamp_ns, receipt.observed_revision,
-                        receipt.map_revision, receipt.last_integrated_stamp_ns))
+                        receipt.last_integrated_stamp_ns))
+                    or type(receipt.map_revision) is not int or receipt.map_revision < 0
                     or receipt.input_stamp_ns > receipt.last_integrated_stamp_ns):
                 raise ValueError('INVALID_INTEGRATED_RECEIPT')
         except (AttributeError, TypeError, ValueError):
             with self._lock:
-                self._malformed = True
+                identity = getattr(message, 'identity', None)
+                epoch = getattr(identity, 'epoch', None)
+                revision = getattr(identity, 'observed_revision', None)
+                if type(epoch) is int and epoch > 0:
+                    if self._active_epoch is not None and epoch < self._active_epoch:
+                        return
+                    if type(revision) is int and revision > 0:
+                        self._receipts[(str(epoch), revision)] = None
+                        while len(self._receipts) > self.max_receipts:
+                            self._receipts.popitem(last=False)
+                    elif len(self._malformed_epochs) < self.max_receipts:
+                        self._malformed_epochs.add(epoch)
+                    else:
+                        self._malformed = True  # Bounded metadata; fail closed.
+                else:
+                    self._malformed = True
             return
         key = (receipt.identity[0], receipt.observed_revision)
         with self._lock:
@@ -165,7 +202,7 @@ class ObservationReceiptWindow:
         except (ValueError, TypeError, AttributeError, KeyError) as error:
             return refused(str(error))
         with self._lock:
-            if self._malformed:
+            if self._malformed or int(before.epoch) in self._malformed_epochs:
                 return refused('FRESH_FREE_MALFORMED_RECEIPT')
             keys = [(before.epoch, revision) for revision in
                     range(before.observed_revision + 1, after.observed_revision + 1)]
