@@ -19,6 +19,11 @@ def runtime_map(g_case):
     f = g_case
     _, _, source = capture(f)
     ports = OperationRuntimePorts.__new__(OperationRuntimePorts)
+    from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
+    from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
+    ports.pipeline = PipelineConfiguration('reference')
+    ports.prefetch_job = SuffixPrefetch()
+    ports.native = SimpleNamespace(unresolved=lambda:False,next_request=None,witnesses=None)
     ports._reset_goal_state()
     ports.map_backend, ports.map_port = 'grid_g', f.port
     ports.revision, ports.original_source = source.scene_revision, source

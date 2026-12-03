@@ -104,6 +104,7 @@ def runtime_boundary():
     runtime.owner=SimpleNamespace(motion_lock=threading.Lock(),finish=lambda session:True)
     runtime.ports=SimpleNamespace(rpc=SimpleNamespace(unresolved=lambda:False),
         readonly_unresolved=lambda:False,reconcile_readonly=lambda:True,
+        finish_prefetch=lambda:None,
         finalize_world=lambda:None)
     runtime.journal=SimpleNamespace(write=lambda active:None)
     runtime.record=lambda *args:None

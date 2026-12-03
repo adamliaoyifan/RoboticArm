@@ -23,10 +23,11 @@ pytestmark = [pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECU
     pytest.mark.parametrize('prepare_stack', [os.environ.get('JOINT_MAP_BACKEND', 'observer')], indirect=True)]
 
 
-@pytest.fixture
+@pytest.fixture(params=['reference', 'deduplicated', 'prefetched'])
 def runtime_ports(prepare_stack, request):
     from rclpy.serialization import serialize_message
     from rclpy.callback_groups import ReentrantCallbackGroup
+    from rclpy.parameter import Parameter
     from moveit_msgs.msg import CollisionObject
     from moveit_msgs.srv import ApplyPlanningScene
     from luggage_msgs.action import ExecuteJointOperationV2
@@ -74,6 +75,12 @@ def runtime_ports(prepare_stack, request):
         record('prepare_input', query)
         record('prepare_output', prepared)
         assert prepared.success, prepared.reason
+        # Real runtime composition for all modes; preparation remains the
+        # fixture's frozen policy. This is wiring/admission, not a speed gate.
+        if not f.root.has_parameter('pipeline_mode'):
+            f.root.declare_parameter('pipeline_mode', request.param)
+        else:
+            f.root.set_parameters([Parameter('pipeline_mode', value=request.param)])
         ports = OperationRuntimePorts(f.root, record=record)
         for client in (ports.check_client, ports.apply_client, ports.scene_client, ports.native.client):
             assert client.wait_for_service(timeout_sec=5.)
