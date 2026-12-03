@@ -947,3 +947,16 @@ Existing frozen records/registered obstacles are not rewritten or shrunk; restar
 with a fresh cargo authority for an all-measured-size experiment. Historical
 nonzero-envelope inputs remain conservative. Do not reuse old certificates for
 new attachment identities. Sensor OCC remains observation-owned.
+
+### Planar-only padding amendment (2026-12-03)
+
+The latest user-selected default supersedes zero-size inflation above:
+`planar_padding_m: 0.01` adds 1 cm to each local X/Y face of the measured box
+(width/depth each +2 cm). Local height, measured centre and orientation stay
+unchanged; yaw and position uncertainty remain zero. A tilted box retains its
+measured orientation; its world AABB is not its local dimensions. The policy
+resolves once to dimension-bound fractions in the existing geometry wire and
+digest, so phase reconstruction and transport never reapply padding. Original
+measured dimensions remain unchanged for support and target synthesis. Explicit
+legacy four-field uncertainty configs remain supported; mixed configs refuse.
+The independent collision clearance and release-gap checks remain unchanged.

@@ -1,8 +1,5 @@
-# Plan new cargo from the measured oriented cuboid (no uncertainty inflation).
-# This is a model choice, not a claim that measurement error is zero.
-# Collision clearance, support, unknown-space and native certification remain.
-# Nonzero limits explicitly opt back into the conservative swept envelope.
-yaw_half_range_deg: 0.0
-size_growth_fraction_wdh: [0.0, 0.0, 0.0]
-position_half_range_tool_xy_m: [0.0, 0.0]
-away_from_contact_position_error_m: 0.0
+# Box-local X/Y: 1 cm per face, width/depth +2 cm total; height unchanged.
+# Preserve measured pose. No yaw sweep or position uncertainty.
+# Resolved once into frozen geometry; consumers must not add it again.
+# Collision clearance, support, unknown and release-gap checks stay separate.
+planar_padding_m: 0.01

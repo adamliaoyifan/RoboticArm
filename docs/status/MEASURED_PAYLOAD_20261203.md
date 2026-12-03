@@ -1,5 +1,8 @@
 # 感知原尺寸／原朝向规划
 
+后续用户改为平面每侧1cm、高度不膨胀；最新规则见
+[PLANAR_PAYLOAD_20261203.md](PLANAR_PAYLOAD_20261203.md)。以下保留本轮历史结果。
+
 用户明确要求取消箱体尺寸、偏航和位置膨胀。基线 3e4bf54a；
 在 feat/placement-policy-priority-20261203 实施，未合入master或推送。
 
