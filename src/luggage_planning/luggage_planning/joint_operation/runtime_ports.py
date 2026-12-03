@@ -45,6 +45,8 @@ class OperationRuntimePorts:
         def param(name, default):
             return (node.get_parameter(name) if node.has_parameter(name)
                     else node.declare_parameter(name,default)).value
+        from .pipeline_configuration import PipelineConfiguration
+        self.pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference')))
         self.revision = str(param('frame_scene_revision',''))
         self.model = EndpointModel(param('robot_description',''),param('robot_description_semantic',''),
             position_tolerance_m=param('endpoint_position_tolerance_m',.002),
@@ -92,7 +94,9 @@ class OperationRuntimePorts:
         vmax,amax = cartesian_joint_limits(float(param('velocity_scale',.2)),float(param('acceleration_scale',.1)))
         self.native = NativeOperationRevalidationPort(node,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,
-            start_tolerance_rad=self.start_tolerance,recorder=record)
+            start_tolerance_rad=self.start_tolerance,recorder=record,content_reuse=self.pipeline.reuse)
+        from .suffix_prefetch import SuffixPrefetch
+        self.prefetch_job = SuffixPrefetch()
         self.deadline, self.cancelled = 0., lambda:False
         self._reset_goal_state()
 
@@ -102,6 +106,14 @@ class OperationRuntimePorts:
         This never resets RPC transport, motion ownership or durable journals.
         Unresolved prior sessions are refused by execute() before open().
         """
+        self.prefetch_job.finish(cancel=True)
+        self.native.next_request = None
+        if self.native.witnesses is not None:
+            from .native_witness_cache import NativeWitnessCache
+            self.native.witnesses = NativeWitnessCache()
+        from .private_scene_reuse import PrivateSceneReuse
+        self.private_scenes = PrivateSceneReuse()
+        self._last_world_hash = None
         self.plan = self.message = self.observation = self.original_source = None
         self.provider = self.attachment = self.detection = None
         self.snapshot = self.refresh = self.released_target = None
@@ -124,7 +136,9 @@ class OperationRuntimePorts:
             raise ValueError('OPERATION_JOINTS_MALFORMED')
         positions = dict(zip(message.name,message.position))
         stamp = message.header.stamp.sec*10**9+message.header.stamp.nanosec
-        return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0)
+        velocities = dict(zip(message.name, message.velocity)) if len(message.velocity) == len(message.name) else {}
+        return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0,
+            tuple(velocities[name] for name in OPERATION_JOINTS) if velocities else ())
 
     def check_issued(self, plan):
         # Native suffix revalidation keeps the issued plan; only map evidence
@@ -230,19 +244,38 @@ class OperationRuntimePorts:
         return self.static_world.admit(scene)
 
     def capture(self):
+        started = time.monotonic()
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
             deadline=self.deadline,require_latest=False)
+        map_done = time.monotonic()
         baseline = self.scene()
-        snapshot = build_private_snapshot(current.surface,baseline,self.model.model_sha256,self.container,
-                                          collision_margin_m=self.margin,volume=current.volume,
-                                          vertical_collision_margin_m=self.vertical_margin,
-                                          active_cargo_alias=((self.cargo_authority.geometry.object_id,self.pickup_id)
-                                              if self.cargo_authority is not None and not self.finalized else None))
+        world_done = time.monotonic()
+        before_hits = self.private_scenes.hits
+        settings = dict(collision_margin_m=self.margin,
+            vertical_collision_margin_m=self.vertical_margin,
+            active_cargo_alias=((self.cargo_authority.geometry.object_id,self.pickup_id)
+                if self.cargo_authority is not None and not self.finalized else None))
+        world_hash = proposal_scene_hash(baseline) if self.pipeline.reuse else None
+        if self.pipeline.reuse:
+            snapshot = self.private_scenes.build(current,baseline,self.model.model_sha256,
+                self.container,world_hash=world_hash,**settings)
+        else:
+            snapshot = build_private_snapshot(current.surface,baseline,self.model.model_sha256,
+                self.container,volume=current.volume,**settings)
         refresh = OperationMapRefresh(self.original_source,current.source,
                                       hashlib.sha256(current.surface.record_json).hexdigest())
         if not refresh.admits(self.plan.identity,snapshot):raise ValueError('OPERATION_MAP_SOURCE_RESET_OR_REBOUND')
         self.last_map,self.snapshot,self.refresh,self._last_scene = current,snapshot,refresh,baseline
+        if self.pipeline.reuse:
+            self._last_world_hash = world_hash
+        finished = time.monotonic()
+        self.record('execution_capture_timing.json', json.dumps(dict(
+            started_monotonic_s=started, finished_monotonic_s=finished,
+            map_s=map_done-started, world_s=world_done-map_done, private_scene_s=finished-world_done,
+            private_scene_reused=self.private_scenes.hits>before_hits,
+            map_revision=current.source.map_revision,
+            page_cache_hits=getattr(self.map_port, 'page_cache_hits', 0))).encode())
         return current
 
     @staticmethod
@@ -266,8 +299,10 @@ class OperationRuntimePorts:
                         surface_content_hash=refresh.surface_record_sha256)
         source_admitted=refresh.admits(self.plan.identity,probe)
         map_equal=self.same_collision_map(checked,current)
-        constraints=compare_motion_constraints(checked,current)
-        world_equal=proposal_scene_hash(self.scene())==proposal_scene_hash(self._last_scene)
+        constraints=compare_motion_constraints(checked,current,allow_free_discovery=self.pipeline.reuse)
+        checked_world = (self._last_world_hash if self.pipeline.reuse
+                         else proposal_scene_hash(self._last_scene))
+        world_equal=proposal_scene_hash(self.scene())==checked_world
         self.retryable_change=source_admitted and (not constraints.compatible or not world_equal)
         self.record('current_source_verdict.json',json.dumps(dict(source_admitted=source_admitted,
             map_equal=map_equal,world_equal=world_equal,
@@ -307,7 +342,17 @@ class OperationRuntimePorts:
             release_gap_m=PLACE_RELEASE_GAP_M,
             obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 
+    def prefetch_after_dispatch(self, index):
+        if self.pipeline.prefetch:
+            self.prefetch_job.start(lambda limit, stop: self.native.prefetch_next(
+                index, deadline=limit, cancelled=stop), deadline=self.deadline,
+                cancelled=self.cancelled)
+
+    def finish_prefetch(self):
+        self.prefetch_job.finish(cancel=True)
+
     def validate(self,index):
+        self.prefetch_job.finish()
         self.retryable_change=False
         self.capture()
         geometry = None if index<2 else self.geometry

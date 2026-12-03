@@ -32,11 +32,12 @@ def operation_search_parameters(config):
     orientations=config.get('operation_search_allowed_orientations','wdh,dwh')
     if isinstance(orientations,str): orientations=tuple(value.strip() for value in orientations.split(','))
     selection=SearchConfiguration(str(config.get('operation_search_mode','legacy')),
-        tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)))
+        tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
+        pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')))
     if (selection.mode == 'canonical'
             and config.get('operation_post_place_completion_policy','top_fresh') != 'top_fresh'):
         raise ValueError('CANONICAL_GEOMETRY_REQUIRES_TOP_TERMINAL_OBSERVATION')
-    return dict(search_mode=selection.mode,
+    return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,
         search_allowed_orientations=[value.value for value in selection.allowed_orientation_ids],
         search_session_max_bytes=selection.session_max_bytes)
 
@@ -163,6 +164,7 @@ def operation_composition(config, robot_xml, semantic_xml):
     atlas_parameters = dict(atlas_preflight['parameters'],atlas_mode=mode)
     (folder/'atlas_preflight.json').write_text(json.dumps(atlas_preflight,indent=2)+'\n')
     common = dict(use_sim_time=True, frame_scene_revision=revision,
+        pipeline_mode=operation_search_parameters(config)['pipeline_mode'],
         **phase_parameters,
         successful_path_cache_directory=operation_path_cache_directory(config),
         robot_description=ParameterValue(robot_xml, value_type=str),

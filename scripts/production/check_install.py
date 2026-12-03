@@ -9,6 +9,12 @@ from workspace_layout import production_path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
+    'luggage_planning.joint_operation.pipeline_configuration',
+    'luggage_planning.joint_operation.scene_key_text',
+    'luggage_planning.joint_operation.stop_confirmation',
+    'luggage_planning.joint_operation.native_witness_cache',
+    'luggage_planning.joint_operation.private_scene_reuse',
+    'luggage_planning.joint_operation.suffix_prefetch',
     'luggage_planning.joint_operation.spatial_error_policy',
     'luggage_description.payload_geometry.envelope_accounting',
     'luggage_description.payload_geometry.phase_geometry',

@@ -207,6 +207,7 @@ def _frame_nodes(context, *args, **kwargs):
             observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
             vacuum_backend='stub' if _plan_only(context) else 'hardware',
+            pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
             search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
             settled_geometry_policy_file=LaunchConfiguration('operation_settled_geometry_policy_file',default='').perform(context),
             settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
@@ -605,6 +606,7 @@ def _launch_description():
             ),
             DeclareLaunchArgument('planning_pipeline',default_value='isolated_pick'),
             DeclareLaunchArgument('operation_run_dir',default_value=''),
+            DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
             DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
             DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),

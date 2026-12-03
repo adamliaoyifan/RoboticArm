@@ -284,7 +284,8 @@ class JointOperationRuntime:
                             validate_current=lambda p,i,**kwargs:self.ports.validate(i),
                             source_current=lambda p,i:self.ports.source_current(self.ports.snapshot,
                                 None if i<2 else self.ports.geometry),read_joints=self.ports.joints,
-                            deadline=deadline,cancelled=cancelled)
+                            deadline=deadline,cancelled=cancelled,
+                            on_accept=lambda i=command.leg_index:self.ports.prefetch_after_dispatch(i))
                         self.record('strict_motion_outcome.json',json.dumps(dict(index=command.leg_index,
                             attempt=attempt,success=motion.success,terminal=motion.terminal,
                             submitted=motion.submitted,reason=motion.reason),sort_keys=True).encode())
@@ -342,6 +343,7 @@ class JointOperationRuntime:
             result.outcome='CARRY_FAULT' if self.machine.may_have_payload else 'STOPPED'
             result.motion_terminal=not self.owner.motion_lock.locked()
         finally:
+            self.ports.finish_prefetch()
             self.finish_action(handle,result,plan)
         return result
 

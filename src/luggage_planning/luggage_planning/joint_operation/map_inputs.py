@@ -12,6 +12,8 @@ from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 def operation_map_port(node, *, backend, scene_config, param, call, recorder, canonical_geometry=None):
     """Resolve startup configuration once; never select a fallback after failure."""
+    from .pipeline_configuration import PipelineConfiguration
+    pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference')))
     static_environment = param('map_static_environment', False)
     # Preparation resolves this flag together with its search mode. Execution
     # has no search policy and resolves the launch parameter at this boundary.
@@ -23,7 +25,7 @@ def operation_map_port(node, *, backend, scene_config, param, call, recorder, ca
         return ObserverSnapshotPort(node, configuration=configuration, call=call,
             prefix=str(param('observer_prefix','/uld_occ_observer')),
             max_age_ms=int(param('observer_max_age_ms',1000)), recorder=recorder,
-            static_environment=static_environment, canonical_geometry=canonical_geometry)
+            static_environment=static_environment, canonical_geometry=canonical_geometry, content_reuse=pipeline.reuse)
     if backend == 'grid_g':
         if canonical_geometry:
             raise ValueError('CANONICAL_GEOMETRY_REQUIRES_OBSERVER_OWNER')

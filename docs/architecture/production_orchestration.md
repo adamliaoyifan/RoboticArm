@@ -985,3 +985,40 @@ does not qualify physical vacuum release, gravity settling or feeder removal.
 Those remain explicit live gates. A blocked skip writes its shutdown checkpoint
 without publishing feedback on an already terminal action. ROS numeric arrays
 are converted to plain finite numeric dimensions at the driver ledger boundary.
+
+## Repeated-work experiment boundary
+
+`pipeline_mode=reference|deduplicated|prefetched` is selected at composition;
+`reference` remains the default until the frozen acceptance campaign passes.
+All modes keep the same placement, motion constraints, suffix certification and
+1200-second owner deadline. Modes do not supply additional execution authority.
+
+The optimized map reader always acquires and admits a fresh O lease and reads
+cargo identity. One cached immutable page set may serve the same epoch, map
+revision, validity generation, geometry/configuration and cargo/provenance.
+Acquisition metadata comes from the new lease; cached content never renews age.
+A private scene reuses its world only when complete content and non-joint MoveIt
+state match; measured joint state is refreshed. Unknown-to-free floor discovery
+may weaken motion obstacles, but changed occupied support, newly blocked cells,
+world/ACM, owner identity and attachment still require new checks.
+
+Native witnesses retain the original request/response identity. Current start,
+contact, settled-box admission and source validity remain mandatory before a hit
+can become a new admission receipt. Native request keys preserve every collision,
+curve and constraint field; they omit only work budget and the joint seed state
+that `validate_route_node` resets before checking the route. CDR padding is not
+semantic identity. The request-local cache has a 64 MiB payload allowance,
+including its bounded scene-text memo; this is separate from search accounting.
+
+Prefetch owns at most one read-only worker and one next-suffix request, bounded
+by five seconds and the original operation deadline. It starts after controller
+acceptance, stays within the same attachment phase and never crosses pickup or
+release. The next dispatch still performs current admission. Completion/cancel
+joins the worker; a late native call remains owned and cannot authorize motion.
+
+A MoveIt cancel acknowledgement alone does not release motion ownership. The
+transport sends the supported `trajectory_execution_event=stop` for its accepted
+goal and requires the action terminal, fresh inactive controller status and
+measured speed <=0.01 rad/s for 100 ms. If these are absent after five seconds,
+it records unresolved stop and retains ownership. This is measured standstill,
+not a claim about hardware emergency-stop performance.

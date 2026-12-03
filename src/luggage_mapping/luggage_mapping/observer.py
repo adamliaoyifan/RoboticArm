@@ -255,7 +255,7 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
 
 class ObserverSnapshotPort:
     def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
-                 recorder=None, static_environment=False, canonical_geometry=False):
+                 recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
         if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
             raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
@@ -268,6 +268,9 @@ class ObserverSnapshotPort:
         if type(canonical_geometry) is not bool:
             raise ValueError('CANONICAL_GEOMETRY_MUST_BE_BOOL')
         self.canonical_geometry = canonical_geometry
+        self.content_reuse = content_reuse
+        self._page_cache = None
+        self.page_cache_hits = 0
         self._cargo_writer = None
         self.recorder = recorder
         self.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface, read_cells=ReadCells,
@@ -421,12 +424,9 @@ class ObserverSnapshotPort:
         handle = lease.handle
         try:
             identity = self._admit_lease(lease, expected_epoch, expected_revision)
+            self._receipt_window.bind_epoch(identity['epoch'])
             generation = lease.validity.generation
             nx, ny, nz = self.config.dimensions_xyz
-            columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)
-            evidence = bytearray()
-            states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline,
-                                region=CellRegion((0,0,0),(nx,ny,nz)), evidence=evidence)
             response = self.call(self.clients['read_cargo_geometry'],
                 self.services['read_cargo_geometry'].Request(handle=handle), deadline, 'read_cargo_geometry')
             admit_response(response, identity, generation)
@@ -434,9 +434,29 @@ class ObserverSnapshotPort:
             cargo_sensor_free = tuple(response.sensor_free_indices_under_cargo)
             if cargo and not self.canonical_geometry:
                 raise ValueError('CANONICAL_CARGO_REQUIRES_CANONICAL_CONSUMER')
+            # A fresh admitted lease and cargo response are mandatory even on
+            # a hit. Observation age is never renewed by cached content. O's
+            # map_revision versions cells, provenance and surface projection.
+            content_identity = tuple(sorted((k, v) for k, v in identity.items()
+                if k not in ('observed_revision', 'last_integrated_stamp_ns')))
+            page_key = (content_identity, generation, cargo, cargo_sensor_free)
+            cached = self._page_cache if self.content_reuse else None
+            if cached is not None and cached[0] == page_key:
+                _, frozen_columns, states, evidence = cached
+                columns = [dict(row) for row in frozen_columns]
+                self.page_cache_hits += 1
+            else:
+                columns = self._pages('read_surface',handle,nx*ny,identity,generation,deadline)
+                evidence = bytearray()
+                states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline,
+                    region=CellRegion((0,0,0),(nx,ny,nz)), evidence=evidence)
+                evidence = bytes(evidence)
             snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
                 scene_revision=scene_revision,request_id=request_id,evidence_sources=evidence,
                 cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free)
+            if self.content_reuse:
+                self._page_cache = (page_key, tuple(tuple(row.items()) for row in columns),
+                                    bytes(states), bytes(evidence))
             if require_latest and not self.current(snapshot.source,deadline=deadline):
                 raise ValueError('OBSERVER_SOURCE_CHANGED_DURING_CAPTURE')
             return snapshot
