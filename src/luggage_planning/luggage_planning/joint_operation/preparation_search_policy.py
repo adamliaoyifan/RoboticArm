@@ -24,10 +24,9 @@ class LegacyPreparationSearch:
                 if close is not None: close()
         return serial()
 
-    @staticmethod
-    def compact_placements(*args, **kwargs):
+    def compact_placements(self, *args, **kwargs):
         from .placement_frontier import compact_placements
-        return compact_placements(*args, **kwargs)
+        return compact_placements(*args, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)
 
     def allows(self, placement):
         return horizontal_orientation(placement.container_from_box) in self.configuration.allowed_orientation_ids
@@ -90,7 +89,7 @@ class BatchedPreparationSearch(JointPreparationSearch):
 
     def candidate_source(self, rows, **kwargs):
         from luggage_planning.joint_operation.position_batches import PositionBatchSource
-        return PositionBatchSource(rows, **kwargs)
+        return PositionBatchSource(rows, resumable=self.configuration.placement_policy=='priority', **kwargs)
 
 
 class CanonicalPreparationSearch(BatchedPreparationSearch):
@@ -99,7 +98,6 @@ class CanonicalPreparationSearch(BatchedPreparationSearch):
         from .layer_budget_schedule import LayerBudgetSchedule
         return LayerBudgetSchedule(**kwargs)
 
-    @staticmethod
-    def compact_placements(*args, **kwargs):
+    def compact_placements(self, *args, **kwargs):
         from .placement_frontier import compact_placements
-        return compact_placements(*args, rebind_support=True, **kwargs)
+        return compact_placements(*args, rebind_support=True, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)

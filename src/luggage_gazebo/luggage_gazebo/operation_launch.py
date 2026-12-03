@@ -33,11 +33,12 @@ def operation_search_parameters(config):
     if isinstance(orientations,str): orientations=tuple(value.strip() for value in orientations.split(','))
     selection=SearchConfiguration(str(config.get('operation_search_mode','legacy')),
         tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
-        pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')))
+        pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')),
+        placement_policy=str(config.get('operation_placement_policy', 'legacy')))
     if (selection.mode == 'canonical'
             and config.get('operation_post_place_completion_policy','top_fresh') != 'top_fresh'):
         raise ValueError('CANONICAL_GEOMETRY_REQUIRES_TOP_TERMINAL_OBSERVATION')
-    return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,
+    return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,placement_policy=selection.placement_policy,
         search_allowed_orientations=[value.value for value in selection.allowed_orientation_ids],
         search_session_max_bytes=selection.session_max_bytes)
 

@@ -11,8 +11,13 @@ class SearchConfiguration:
     allowed_orientation_ids: tuple = ('wdh', 'dwh')
     session_max_bytes: int = 1024*1024*1024
     pipeline_mode: str = 'reference'
+    placement_policy: str = 'legacy'
 
     def __post_init__(self):
+        if self.placement_policy not in ('legacy', 'priority'):
+            raise ValueError('UNKNOWN_PLACEMENT_POLICY')
+        if self.placement_policy == 'priority' and self.mode not in ('batched', 'canonical'):
+            raise ValueError('PRIORITY_PLACEMENT_REQUIRES_BATCHED_SEARCH')
         from .pipeline_configuration import PipelineConfiguration
         PipelineConfiguration(self.pipeline_mode)
         if self.mode not in ('legacy', 'shared', 'joint', 'batched', 'canonical'):
@@ -40,6 +45,8 @@ def create_search(configuration, endpoints, connections, certification, *, phase
                        joint=(JointSearchPlanner, JointPreparationSearch),
                        batched=(BatchedSearchPlanner, BatchedPreparationSearch),
                        canonical=(BatchedSearchPlanner, CanonicalPreparationSearch))[configuration.mode]
-    return (cls(endpoints, connections, certification, phase_port=phase_factory(),
+    planner = cls(endpoints, connections, certification, phase_port=phase_factory(),
                 session_max_bytes=configuration.session_max_bytes,
-                content_reuse=configuration.pipeline_mode != 'reference', **kwargs), policy(configuration))
+                content_reuse=configuration.pipeline_mode != 'reference', **kwargs)
+    planner.placement_policy = configuration.placement_policy
+    return planner, policy(configuration)

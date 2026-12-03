@@ -58,7 +58,8 @@ class PositionBatchSource:
     def __init__(self, rows, *, key, score, screen, materialize, clock, deadline,
                  cancelled, trace, schedule=None, allowed=None, batch_size=8,
                  visit_items=64, visit_s=5., adjacent_regions=False, area_tolerance_cells=0,
-                 layer=lambda row: "floor"):
+                 layer=lambda row: "floor", resumable=False):
+        self.resumable = resumable
         self.rows = iter(rows)
         self.layer = layer
         self.key, self.score, self.screen, self.materialize = key, score, screen, materialize
@@ -114,7 +115,7 @@ class PositionBatchSource:
                 self.admitted_count += 1
                 # An exhausted position cannot acquire a new time allowance by
                 # being proposed again. New bindings remain diagnostic evidence.
-                if position.first_spent_s>=20. and position.retry_spent_s>=40.:
+                if not self.resumable and position.first_spent_s>=20. and position.retry_spent_s>=40.:
                     self.trace.append(('position_budget_already_spent',key,bound.candidate_id))
                     continue
                 batch[key] = position

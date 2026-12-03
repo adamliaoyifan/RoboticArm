@@ -255,7 +255,8 @@ def test_search_mode_and_orientation_subset_reach_composition(mode):
     from luggage_gazebo.operation_launch import operation_search_parameters
     selected=operation_search_parameters(dict(operation_search_mode=mode,
         operation_search_allowed_orientations='dwh',operation_search_session_max_bytes='1048576'))
-    assert selected==dict(search_mode=mode,search_allowed_orientations=['dwh'],search_session_max_bytes=1048576)
+    assert selected==dict(search_mode=mode,search_allowed_orientations=['dwh'],search_session_max_bytes=1048576,
+                          pipeline_mode='reference',placement_policy='legacy')
     assert operation_search_parameters({})['search_mode']=='legacy'
     with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_ORIENTATION'):
         operation_search_parameters(dict(operation_search_allowed_orientations='wdh,whd'))

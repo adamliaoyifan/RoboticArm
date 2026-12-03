@@ -34,6 +34,7 @@ def main():
     parser.add_argument('--seed',type=int,required=True)
     parser.add_argument('--backend',choices=('legacy','rrt_connect','lazy_prm','eit_star','eirm_star'),required=True)
     parser.add_argument('--pipeline-mode',choices=('reference','deduplicated','prefetched'),default='reference')
+    parser.add_argument('--placement-policy',choices=['legacy','priority'],default='legacy')
     parser.add_argument('--search-mode',choices=('legacy','shared','joint','batched','canonical'),
                         help='Explicit search organization override; otherwise frozen input profile')
     parser.add_argument('--cargo-inputs',type=Path,
@@ -137,6 +138,7 @@ def main():
                               else repr(fixture['snapshot'].source))
         common, prepare = parameters(folder,inputs,fixture,evidence,configuration,repair=args.repair=='on')
         prepare['pipeline_mode']=args.pipeline_mode
+        prepare['placement_policy']=args.placement_policy
         if args.search_mode is not None: prepare['search_mode']=args.search_mode
         if args.session_max_bytes is not None:
             if args.session_max_bytes < 1: raise ValueError('POSITIVE_SESSION_RESOURCE_LIMIT_REQUIRED')
@@ -149,7 +151,7 @@ def main():
             json.dumps(policy,sort_keys=True,separators=(',',':')).encode()).hexdigest()
         report['search_profile']=dict(budget_s=fixture['request'].budget_s,
             candidate_limit=fixture['request'].candidate_limit,
-            **{name:prepare[name] for name in ('search_mode','pipeline_mode','max_native_candidates',
+            **{name:prepare[name] for name in ('search_mode','pipeline_mode','placement_policy','max_native_candidates',
                 'max_branch_attempts','max_branch_attempts_per_candidate','placement_batch_size',
                 'connection_max_edge_s','search_allowed_orientations','search_session_max_bytes')})
 

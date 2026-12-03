@@ -69,6 +69,7 @@ MODULES = (
     'luggage_planning.joint_operation.contact_search',
     'luggage_planning.joint_operation.placement_frontier',
     'luggage_planning.joint_operation.compact_layout',
+    'luggage_planning.joint_operation.priority_placement',
     'luggage_planning.joint_operation.search_schedule',
     'luggage_planning.joint_operation.search_steps',
     'luggage_planning.joint_operation.search_types',

@@ -7,7 +7,7 @@ another global budget: SearchSchedule retains layer/global credits, SearchSessio
 retains validity and resources, and CandidateWorkflow retains native phase,
 connection and certification semantics. Geometry ranking cannot authorize motion;
 only a complete certificate and current-input finalization can leave preparation.
-First-certificate return applies only to this configuration. Existing interleaved
+First-certificate return applies to the legacy placement preference within this configuration. Existing interleaved
 and legacy policies remain available; production defaults do not change.
 
 Request-local joint search represents settled placement poses in container
@@ -879,3 +879,54 @@ FK-derived released-box target must equal the release transaction's saved
 target in collision scenes. Do not compare the nominal slot against the derived
 target, snap away actual release geometry, or enlarge endpoint tolerances to
 make those distinct quantities equal. Missing derived identity refuses.
+
+## Switchable complete-operation placement preference
+
+`operation_placement_policy:=legacy|priority` is the composition switch, mapping
+unchanged to prepare's `placement_policy`. Default is legacy. This is separate
+from `operation_pipeline_mode` (reuse/prefetch) and `operation_search_mode`.
+Priority requires canonical or batched search; incompatible choices fail at the
+configuration boundary rather than silently changing geometry or search mode.
+The current production canonical profile needs only this one preference switch.
+
+Priority uses one tuple for batch ordering and certified incumbent replacement:
+floor, one-native-cell depth band, perpendicular boundary-anchor pair, worst
+avoidable narrow-gap excess above max(0.05m, required geometric clearance),
+current-box-unusable cell count, fragmentation,
+layout expansion, support height. Motion duration and stable identity break
+remaining certified ties. Depth follows the existing -X opening contract;
+coordinates remain exact. The one-cell band is a preference tolerance, not a
+coordinate snap or enlarged safety tolerance.
+
+Faces are recorded separately with axis/sign, observed-grid or hull source,
+nominal distance, required envelope/margin clearance, avoidable excess, target-met
+and geometric-limit flags. Unavoidable safety clearance is not treated as a
+layout defect that sorting could remove.
+An anchor lies within one native cell of the envelope/margin-offset boundary;
+this is a proposal preference, not proof of physical face contact. Open space
+at least the current box's shortest horizontal dimension is not penalized as a
+narrow gap. The residual score unions all fitting allowed horizontal nominal
+footprints on known-free cells, then counts uncovered cells. It does not prove
+3D accessibility, future-box waste or packing capacity.
+
+Nominal EMS corners supplement the original offset proposals. Both use actual
+support rebinding and the same envelope/volume/full-arm/retreat admission. Unsafe
+nominal anchors are refused; no safety threshold is relaxed to meet the5cm goal.
+
+Priority retains a complete incumbent and grants half the remaining request
+wall time once for improvement. Worse certificates cannot replace it. Pending
+coroutines resume across20/40s visits without a new position/native allocation;
+full work that cannot fit is deferred or explicitly reported unavailable. Atlas
+hints use those visit grants instead of the legacy1s total refinement window.
+No stage allowance or global/layer quota is increased. A work item over40s is
+reported VISIT_ALLOWANCE_LIMIT, not repeatedly dispatched or declared infeasible.
+Certification retains its existing reserve, and actual overrun remains visible.
+Cancellation, invalidation and late results never authorize execution.
+
+`priority_search_result` records the incumbent, unfinished/unattempted positions,
+whether each outranks the incumbent, unavailable allowances and terminal reason.
+`priority_time_ledger` separates elapsed time, available work, reserved final
+certification and overrun; there is no simultaneous native call in this driver.
+Stream exhaustion and resource limits are never labeled container-full. Batch
+bounds mean the incumbent is best among certificates found, not a proof that all
+possible placements were considered. Legacy remains default pending real A/B.
