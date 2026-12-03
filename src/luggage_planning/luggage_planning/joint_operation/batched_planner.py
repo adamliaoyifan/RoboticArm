@@ -152,6 +152,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             deferred.pop(position.key, None)
             if allowance<=0:return
             entered=self.clock()
+            dispatched=0
             end=min(entered+allowance,schedule.active_deadline,schedule.deadline,improvement_end[0])
             trace.append(('position_visit',position.key,pass_number,entered,end))
             try:
@@ -231,6 +232,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                     trace.append(('work_dequeued',item.item_id,item.group,item.kind.value))
                     timing.unit=cursor.candidate.candidate_id
                     result=timing.call(operation.stage,dispatcher.run,queued,grant)
+                    dispatched+=1
                     trace.append(('work_dispatched',item.item_id,result.result_ref,result.actual_calls,self.clock()))
                     if result.valid and result.result_ref:cursor.dependencies.add(result.result_ref)
                     if not session._live() or session.resource_reason:break
@@ -245,6 +247,11 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                                 and op.budget_s <= 40.
                                 and min(schedule.deadline,schedule.active_deadline,improvement_end[0],op.kwargs['deadline'])-self.clock() >= op.budget_s):
                             deferred[position.key]=position
+                if priority and pass_number and not dispatched and position.key in deferred:
+                    deferred.pop(position.key)
+                    blocked_allowances.append(dict(position=position.key,
+                        reason='NO_PROGRESS_WITH_FULL_VISIT',granted_s=0.,
+                        remaining_request_s=max(0.,schedule.deadline-self.clock())))
                 elapsed=self.clock()-entered
                 setattr(position,attribute,getattr(position,attribute)+elapsed)
                 trace.append(('position_visit_finished',position.key,pass_number,elapsed,

@@ -920,6 +920,8 @@ full work that cannot fit is deferred or explicitly reported unavailable. Atlas
 hints use those visit grants instead of the legacy1s total refinement window.
 No stage allowance or global/layer quota is increased. A work item over40s is
 reported VISIT_ALLOWANCE_LIMIT, not repeatedly dispatched or declared infeasible.
+A full resumed visit with no dispatched work stops revisiting that pending item
+(NO_PROGRESS_WITH_FULL_VISIT), retaining its unfinished diagnostic record.
 Certification retains its existing reserve, and actual overrun remains visible.
 Cancellation, invalidation and late results never authorize execution.
 

@@ -169,3 +169,17 @@ def test_nominal_ems_anchors_remain_proposals_under_original_admission():
     assert nominal
     assert any(not admission.check(g,r.container_from_box)['accepted'] for r in nominal)
     assert any(admission.check(g,r.container_from_box)['accepted'] for r in rows)
+
+
+def test_management_cost_cannot_create_endless_zero_progress_revisits(monkeypatch):
+    from luggage_planning.joint_operation.work_dispatch import WorkDispatcher
+    values=batch_bundle();context,candidate,clock,phases,connections,certificate,planner=values
+    planner.placement_policy='priority';calls=[];old=WorkDispatcher.keys
+    def costly(self,operation):
+        result=old(self,operation);clock.now+=41.;calls.append(operation.stage);return result
+    monkeypatch.setattr(WorkDispatcher,'keys',costly)
+    result=run(values)
+    assert len(calls)==2 and not phases.calls and not result.plan
+    summary=next(r[1] for r in result.trace if r[0]=='priority_search_result')
+    assert summary['blocked_allowances'][-1]['reason']=='NO_PROGRESS_WITH_FULL_VISIT'
+    assert summary['unfinished'] and not summary['container_full']
