@@ -72,6 +72,8 @@ class NativeOperationRevalidationPort:
         from .native_witness_cache import NativeWitnessCache
         self.witnesses = NativeWitnessCache() if content_reuse else None
         self.next_request = None
+        self._late_pending = False
+        self._transport_uncertain = False
 
     def validate(self, plan, *, expected_identity, expected_digest, snapshot,
                  pickup_object_id, next_leg_index, actual_joints, geometry,
@@ -289,11 +291,32 @@ class NativeOperationRevalidationPort:
                 original_validation_id=hashlib.sha256(raw_request+raw_response).hexdigest())).encode())
 
 
+    def unresolved(self):
+        return (self._transport_uncertain or self._late_pending
+                or self.inflight is not None and not self.inflight.done())
+
+    def reconcile_late(self):
+        """Retain late read-only evidence in its original owner; never cache it."""
+        if self._late_pending and self.inflight is not None and self.inflight.done():
+            from rclpy.serialization import serialize_message
+            try:
+                response = self.inflight.result()
+            except Exception as error:
+                if self.recorder:
+                    self.recorder('native_late_error.json', json.dumps(dict(reason=str(error),
+                        execution_authorized=False)).encode())
+            else:
+                if self.recorder:
+                    self.recorder('native_late_response', serialize_message(response))
+            self._late_pending = False
+        return not self.unresolved()
+
     def _calculate(self, request, *, deadline, cancelled):
         from rclpy.serialization import serialize_message
         def stopped():
             return cancelled() or time.monotonic() >= deadline
-        if self.inflight is not None and not self.inflight.done():
+        self.reconcile_late()
+        if self.unresolved():
             raise RuntimeError('REVALIDATION_BACKEND_BUSY')
         if stopped():
             raise RuntimeError('CANCELLED_OR_DEADLINE')
@@ -301,7 +324,12 @@ class NativeOperationRevalidationPort:
         raw_request = serialize_message(request)
         if self.recorder:
             self.recorder('request',raw_request)
-        self.inflight = self.client.call_async(request)
+        try:
+            self.inflight = self.client.call_async(request)
+        except Exception:
+            self._transport_uncertain = True
+            raise
+        self._late_pending = True
         ready = threading.Event()
         self.inflight.add_done_callback(lambda _:ready.set())
         while not ready.wait(min(.01,max(0.,deadline-time.monotonic()))):
@@ -311,6 +339,7 @@ class NativeOperationRevalidationPort:
         raw_response = serialize_message(response)
         if self.recorder:
             self.recorder('response',raw_response)
+        self._late_pending = False
         if stopped():
             raise RuntimeError('CANCELLED_OR_DEADLINE')
         error = _valid_response(response,request,self.model.model_sha256)

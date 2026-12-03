@@ -41,6 +41,14 @@ def test_position_difference_fallback_preserves_hold_interval():
     assert observe(stop, 400_000_000, velocities=(), q=.1)
 
 
+def test_backwards_sample_resets_standstill_interval():
+    stop=StopConfirmation(0)
+    assert not observe(stop,100_000_000)
+    assert not observe(stop,50_000_000)
+    assert not observe(stop,200_000_000)
+    assert observe(stop,300_000_000)
+
+
 def test_cancel_ack_and_even_terminal_do_not_release_until_still():
     clock = SimpleNamespace(t=0)
     port = object.__new__(StrictOperationMotionPort)

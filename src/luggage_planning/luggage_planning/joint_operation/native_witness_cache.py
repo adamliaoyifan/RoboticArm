@@ -82,10 +82,11 @@ class NativeWitnessCache:
 
 
 def geometric_request_key(request, model_hash, *, scene_text=None):
-    """Keep every collision/curve/constraint input, omit budget and seed state.
+    """Keep every collision/curve/constraint input, normalize safe seed states.
 
     validate_route_node resets each RobotState to defaults then overwrites all
-    route joints for every sample. Measured starting joints are admitted before
+    route joints for every sample. Scene loading can still consume joints for
+    objects in moving frames; those seeds remain part of the key. Starting joints are admitted before
     this function and before dispatch. No world, attachment, ACM or robot-model
     data is removed. Scene hashes are rebuilt after normalization.
     """
@@ -93,9 +94,25 @@ def geometric_request_key(request, model_hash, *, scene_text=None):
     from .scene_key_text import SceneKeyText, tuple_text
     from .search_keys import exact_value
     renderer = scene_text if scene_text is not None else SceneKeyText()
-    value = copy.deepcopy(request)
+    value = copy.copy(request)
+    value.load_state_scenes = [copy.copy(scene) for scene in request.load_state_scenes]
     value.budget_s = 0.
     for scene in value.load_state_scenes:
+        # Loading a world object expressed in a moving link can consume the
+        # seed joints before the checker resets its sampled RobotState. Retain
+        # the complete seed in that case; only proven world/local frames share.
+        independent = (all(obj.header.frame_id == 'world'
+                           for obj in scene.world.collision_objects)
+            and (not scene.world.octomap.octomap.data
+                 or scene.world.octomap.header.frame_id == 'world')
+            and all(item.object.header.frame_id == item.link_name
+                    for item in scene.robot_state.attached_collision_objects))
+        if not independent:
+            continue
+        scene.robot_state = copy.copy(scene.robot_state)
+        scene.robot_state.joint_state = copy.copy(scene.robot_state.joint_state)
+        scene.robot_state.joint_state.header = copy.copy(scene.robot_state.joint_state.header)
+        scene.robot_state.joint_state.header.stamp = copy.copy(scene.robot_state.joint_state.header.stamp)
         scene.robot_state.joint_state.position = []
         scene.robot_state.joint_state.velocity = []
         scene.robot_state.joint_state.effort = []

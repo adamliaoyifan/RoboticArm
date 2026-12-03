@@ -55,3 +55,50 @@ def test_all_native_collision_inputs_remain_in_key():
     assert geometric_request_key(request,'different-model')!=key
     changed=copy.deepcopy(request);changed.max_sample_step_m=.001
     assert geometric_request_key(changed,'model')!=key
+
+
+@pytest.mark.parametrize('frame',('world','elfin_link_3'))
+def test_seed_normalization_requires_world_objects_and_preserves_request(frame):
+    import copy
+    from luggage_msgs.srv import ValidateRouteV2
+    from moveit_msgs.msg import PlanningScene, CollisionObject
+    scene=PlanningScene()
+    obstacle=CollisionObject(id='obstacle');obstacle.header.frame_id=frame
+    scene.world.collision_objects=[obstacle]
+    scene.robot_state.joint_state.position=[.2]*6
+    request=ValidateRouteV2.Request(load_state_scenes=[scene],budget_s=5.)
+    original=copy.deepcopy(request)
+    key=geometric_request_key(request,'model')
+    assert request==original
+    changed=copy.deepcopy(request)
+    changed.load_state_scenes[0].robot_state.joint_state.position=[.3]*6
+    assert (geometric_request_key(changed,'model')==key)==(frame=='world')
+
+
+@pytest.mark.parametrize('late_error',(False,True))
+def test_timed_out_native_future_is_retained_as_evidence_only(late_error):
+    from concurrent.futures import Future
+    from types import SimpleNamespace
+    from luggage_msgs.srv import ValidateRouteV2
+    from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
+    port=object.__new__(NativeOperationRevalidationPort)
+    future=Future();records=[];cancelled=[False]
+    port.inflight=None;port._late_pending=False;port._transport_uncertain=False
+    port.recorder=lambda name,data:records.append(name)
+    def send(request):
+        cancelled[0]=True
+        return future
+    port.client=SimpleNamespace(call_async=send)
+    cache=NativeWitnessCache()
+    with pytest.raises(RuntimeError,match='CANCELLED_OR_DEADLINE'):
+        run(cache,b'key',lambda:port._calculate(ValidateRouteV2.Request(),
+            deadline=time.monotonic()+5.,cancelled=lambda:cancelled[0]))
+    assert port.unresolved() and not cache.entries
+    assert not port.reconcile_late()
+    with pytest.raises(RuntimeError,match='BACKEND_BUSY'):
+        port._calculate(ValidateRouteV2.Request(),deadline=time.monotonic()+5.,cancelled=lambda:False)
+    if late_error:future.set_exception(RuntimeError('transport failed'))
+    else:future.set_result(ValidateRouteV2.Response())
+    assert port.reconcile_late() and not port.unresolved()
+    assert records==['request','native_late_error.json' if late_error else 'native_late_response']
+    assert port.reconcile_late() and len(records)==2 and not cache.entries

@@ -103,10 +103,26 @@ def runtime_boundary():
     runtime.cleanup_budget=1.
     runtime.owner=SimpleNamespace(motion_lock=threading.Lock(),finish=lambda session:True)
     runtime.ports=SimpleNamespace(rpc=SimpleNamespace(unresolved=lambda:False),
+        readonly_unresolved=lambda:False,reconcile_readonly=lambda:True,
         finalize_world=lambda:None)
     runtime.journal=SimpleNamespace(write=lambda active:None)
     runtime.record=lambda *args:None
     return runtime
+
+
+def test_late_readonly_response_keeps_owner_until_reconciled():
+    runtime=runtime_boundary()
+    calls=[]
+    pending=[True]
+    runtime.motion=SimpleNamespace(poll_terminal=lambda:None)
+    runtime.ports.readonly_unresolved=lambda:pending[0]
+    runtime.ports.reconcile_readonly=lambda:calls.append('reconcile')
+    runtime.ports.finalize_world=lambda:calls.append('finalize')
+    runtime.poll_terminal()
+    assert runtime.session is not None and calls==['reconcile']
+    pending[0]=False
+    runtime.poll_terminal()
+    assert runtime.session is None and calls==['reconcile','reconcile','finalize']
 
 
 def test_late_terminal_poll_is_serialized_before_consuming_controller_result():

@@ -107,6 +107,8 @@ class OperationRuntimePorts:
         Unresolved prior sessions are refused by execute() before open().
         """
         self.prefetch_job.finish(cancel=True)
+        if self.native.unresolved():
+            raise ValueError('NATIVE_READONLY_WORK_UNRESOLVED')
         self.native.next_request = None
         if self.native.witnesses is not None:
             from .native_witness_cache import NativeWitnessCache
@@ -342,8 +344,14 @@ class OperationRuntimePorts:
             release_gap_m=PLACE_RELEASE_GAP_M,
             obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 
+    def readonly_unresolved(self):
+        return self.native.unresolved()
+
+    def reconcile_readonly(self):
+        return self.native.reconcile_late()
+
     def prefetch_after_dispatch(self, index):
-        if self.pipeline.prefetch:
+        if self.pipeline.prefetch and self.native.next_request is not None:
             self.prefetch_job.start(lambda limit, stop: self.native.prefetch_next(
                 index, deadline=limit, cancelled=stop), deadline=self.deadline,
                 cancelled=self.cancelled)

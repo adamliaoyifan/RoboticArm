@@ -21,7 +21,10 @@ class StopConfirmation:
             self.first_still_ns, self.previous = None, None
             return False
         old = self.previous
-        if old is not None and stamp <= old.stamp_ns:
+        if old is not None and stamp < old.stamp_ns:
+            self.first_still_ns, self.previous = None, None
+            return False
+        if old is not None and stamp == old.stamp_ns:
             return False  # Re-reading one sample cannot establish a time interval.
         self.previous = sample
         velocities = getattr(sample, 'velocities', ())

@@ -1005,8 +1005,11 @@ world/ACM, owner identity and attachment still require new checks.
 Native witnesses retain the original request/response identity. Current start,
 contact, settled-box admission and source validity remain mandatory before a hit
 can become a new admission receipt. Native request keys preserve every collision,
-curve and constraint field; they omit only work budget and the joint seed state
-that `validate_route_node` resets before checking the route. CDR padding is not
+curve and constraint field; they omit only work budget and seed joints when
+world obstacles use `world` and attachments use their owning link frame. Other
+frames retain seed joints because loading the scene can consume that state before
+`validate_route_node` resets it. Only modified message shells are copied; caller
+messages remain unchanged. CDR padding is not
 semantic identity. The request-local cache has a 64 MiB payload allowance,
 including its bounded scene-text memo; this is separate from search accounting.
 
@@ -1015,6 +1018,10 @@ by five seconds and the original operation deadline. It starts after controller
 acceptance, stays within the same attachment phase and never crosses pickup or
 release. The next dispatch still performs current admission. Completion/cancel
 joins the worker; a late native call remains owned and cannot authorize motion.
+The runtime retains the request owner until a late response/error is durably
+recorded. Transport ambiguity remains unresolved; opening another goal cannot
+discard it. Five seconds limits the solver/wait budget; non-preemptible Python
+key construction and serialization overhead are charged as actual wall time.
 
 A MoveIt cancel acknowledgement alone does not release motion ownership. The
 transport sends the supported `trajectory_execution_event=stop` for its accepted

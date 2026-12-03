@@ -356,6 +356,7 @@ class JointOperationRuntime:
         """
         try:
             result.may_have_payload=self.machine.may_have_payload
+            self._uncertain = self._uncertain or self.ports.readonly_unresolved()
             if self.session is not None:
                 retain=(result.may_have_payload or self._uncertain or self.ports.rpc.unresolved())
                 if not retain:
@@ -414,6 +415,7 @@ class JointOperationRuntime:
                 self.skip_box.poll_terminal();return
             if getattr(self,'pickup_view',None) and self.pickup_view.owns_session:
                 self.pickup_view.poll_terminal();return
+            self.ports.reconcile_readonly()
             terminal=self.motion.poll_terminal()
             if terminal is not None:
                 self.record('late_motion_terminal.json',json.dumps(dict(success=terminal.success,
@@ -422,6 +424,7 @@ class JointOperationRuntime:
                 self.machine.motion_finished(self.pending_motion_command.token,success=False)
                 self.pending_motion_command=None
             if (self.owner.motion_lock.locked() or self.ports.rpc.unresolved()
+                    or self.ports.readonly_unresolved()
                     or self.machine.may_have_payload):return
             self.ports.deadline=time.monotonic()+self.cleanup_budget
             self.ports.rpc.cancelled=lambda:False
