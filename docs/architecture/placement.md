@@ -932,3 +932,18 @@ certification and overrun; there is no simultaneous native call in this driver.
 Stream exhaustion and resource limits are never labeled container-full. Batch
 bounds mean the incumbent is best among certificates found, not a proof that all
 possible placements were considered. Legacy remains default pending real A/B.
+
+## Measured-size cargo planning (2026-12-03)
+
+New attachment geometry defaults to zero uncertainty limits: use the measured
+oriented cuboid, preserving its tool-relative translation and quaternion rather
+than computing a tool-aligned enclosing box. Candidate generation, admission,
+phase scenes and certification consume this same frozen geometry. Both placement
+policies use this default; policy selection changes ordering, not cargo size.
+Nonzero explicit limits retain the swept-envelope implementation. Collision
+clearances, support, unknown blocking, scene identity and certification remain.
+Zero limits are an explicit engineering model choice, not measured zero error.
+Existing frozen records/registered obstacles are not rewritten or shrunk; restart
+with a fresh cargo authority for an all-measured-size experiment. Historical
+nonzero-envelope inputs remain conservative. Do not reuse old certificates for
+new attachment identities. Sensor OCC remains observation-owned.

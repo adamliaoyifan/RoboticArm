@@ -118,6 +118,14 @@ def build_envelope(dimensions, translation, quaternion, limits):
     dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
     translation = finite_tuple(translation, 3, 't_tool_box.translation')
     quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    # Zero uncertainty means the measured oriented cuboid, not its tool-axis
+    # AABB. Reboxing even a perfect measurement would reintroduce yaw growth.
+    if (limits.yaw_half_range_deg == 0.
+            and not any(limits.size_growth_fraction_wdh)
+            and not any(limits.position_half_range_tool_xy_m)
+            and limits.away_from_contact_position_error_m == 0.):
+        return PayloadEnvelope(dimensions, translation, quaternion, limits,
+                               digest_of(dimensions, translation, quaternion))
     corners, away_tool_sign, axis = _expanded_tool_corners(dimensions, translation, quaternion, limits)
     radius = math.radians(limits.yaw_half_range_deg)
     low, high = [math.inf] * 3, [-math.inf] * 3
