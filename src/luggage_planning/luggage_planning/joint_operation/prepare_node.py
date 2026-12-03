@@ -226,7 +226,7 @@ class JointOperationPrepareNode(Node):
             raise ValueError('SEARCH_AND_GEOMETRY_MODE_MISMATCH')
         self.map_port = operation_map_port(self, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self._call, recorder=self._record,
-            canonical_geometry=canonical_geometry)
+            canonical_geometry=canonical_geometry,pipeline_mode=search_configuration.pipeline_mode)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
             velocity_scale=velocity,acceleration_scale=acceleration,

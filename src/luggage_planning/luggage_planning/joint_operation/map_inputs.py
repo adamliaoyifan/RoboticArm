@@ -10,10 +10,10 @@ from luggage_mapping.grid_g_snapshot import GridGConfiguration
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 
-def operation_map_port(node, *, backend, scene_config, param, call, recorder, canonical_geometry=None):
+def operation_map_port(node, *, backend, scene_config, param, call, recorder, canonical_geometry=None, pipeline_mode=None):
     """Resolve startup configuration once; never select a fallback after failure."""
     from .pipeline_configuration import PipelineConfiguration
-    pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference')))
+    pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference') if pipeline_mode is None else pipeline_mode))
     static_environment = param('map_static_environment', False)
     # Preparation resolves this flag together with its search mode. Execution
     # has no search policy and resolves the launch parameter at this boundary.
