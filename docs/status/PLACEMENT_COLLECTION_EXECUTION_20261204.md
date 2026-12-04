@@ -77,3 +77,14 @@ controls, one independent voxel-margin control, and six release/provenance tool
 controls. Earlier harness collection/input-identity failures are retained; they
 are not product attempts. Full historical preparation export still fails missing
 exact measured suction capture, and the 16 D/G cells remain explicitly unexecuted.
+
+The first non-scored rehearsal stopped before product work: the 17-topic frozen
+list includes two `grid_g` topics with zero publishers under `observer`. Source
+routing confirms the driver instead consumes `/uld_occ_observer/receipts` and
+placement consumes `/uld_occ_observer/validity`. Their empty offered-QoS lists
+are now explicitly recorded as inactive, while absent active topics and unexpected
+publishers on those inactive topics still reject collection. The first rehearsal
+had incomplete raw-ring preservation; its failure is retained. Exception handling
+now attempts one diagnostic flush before owned teardown. Ten capture/provenance
+controls validate the new gate, including missing-active and unexpected-inactive
+publisher cases. This changes no robot behavior and consumes no scored box.

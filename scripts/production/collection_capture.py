@@ -16,12 +16,13 @@ def save(path, value):
     temporary.replace(path)
 
 
-def capture_graph_contract(node, topics, output, *, duration_s=5.):
+def capture_graph_contract(node, topics, output, *, duration_s=5., inactive_topics=None):
     import rclpy
     from rclpy.qos import qos_profile_sensor_data
     from rosidl_runtime_py.utilities import get_message
     from rosidl_runtime_py import get_interface_path
     subscriptions=[]; samples={topic:[] for topic in topics}; errors=[]
+    inactive_topics=inactive_topics or {}
     started=time.monotonic(); result={}
     def endpoint(info):
         q=info.qos_profile
@@ -38,6 +39,10 @@ def capture_graph_contract(node, topics, output, *, duration_s=5.):
             row=dict(publishers=[endpoint(p) for p in pubs],subscribers=[endpoint(s) for s in subs],
                      types=types,dds_type_hash=None,dds_type_hash_reason='not exposed by Humble graph API')
             result[topic]=row
+            if topic in inactive_topics:
+                row['inactive_reason']=inactive_topics[topic]
+                if pubs:errors.append('UNEXPECTED_INACTIVE_TOPIC_PUBLISHER:'+topic)
+                continue
             if len(types)!=1:
                 errors.append('EXPECTED_ONE_TYPE:'+topic);continue
             path=Path(get_interface_path(types[0]))

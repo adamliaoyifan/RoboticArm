@@ -596,7 +596,7 @@ def main():
             if collection_enabled:
                 # One prehistory + at most five shared release/failure windows + final.
                 maximum_snapshots=7
-                if survey_input or actual_sources!='rgbd' or args.safe_skip:
+                if survey_input or actual_sources!='rgbd' or args.safe_skip or resolved['map_owner']['backend']!='observer':
                     raise ValueError('COLLECTION_PROFILE_REQUIRES_RGBD_NO_SURVEY_NO_SKIP')
             manifest['sensor_snapshot_budget']=dict(
                 cache_bytes_per_buffer=SENSOR_SNAPSHOT_CACHE_BYTES,
@@ -668,7 +668,9 @@ def main():
                 if result == 0 and collection_enabled:
                     from collection_capture import capture_graph_contract
                     manifest['collection_graph_contract']=capture_graph_contract(
-                        probe,topics,folder/'capture_contract.json')
+                        probe,topics,folder/'capture_contract.json',inactive_topics={
+                            '/cargo_map/physical_input_status':'grid_g-only publisher; observer driver reads /uld_occ_observer/receipts',
+                            '/luggage/cargo_map/validity':'grid_g-only map publisher; observer uses its own validity'})
                     write()
                 if result == 0 and args.start:
                     from capture_readiness import wait_capture_history
@@ -765,6 +767,12 @@ def main():
     except Exception as error:
         result=1
         manifest['exception']=type(error).__name__+':'+str(error);write()
+        if bag is not None and bag.poll() is None:
+            try:
+                manifest['exception_snapshot']=flush_sensor_snapshot(probe)
+            except Exception as capture_error:
+                manifest['exception_snapshot']=dict(success=False,reason=str(capture_error))
+            write()
     finally:
         stop(client);stop(bag)
         # Recorder owns its native queries: finish a current<=3s read before
