@@ -6,7 +6,7 @@ import time
 
 from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
 from luggage_planning.joint_operation.rpc import OperationRpc
-from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 
 
 @dataclass(frozen=True)

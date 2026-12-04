@@ -10,6 +10,7 @@ from pickup_continuation_fixtures import case_archive
 from luggage_msgs.srv import PrepareJointOperationV2
 from luggage_planning.joint_operation.preparation_profile import PreparationBudget, StageTimings
 from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
+from luggage_planning.joint_operation.connection_session import NoConnectionSession
 from luggage_planning.joint_operation.preparation import JointOperationPreparation, PreparationInputs
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
@@ -57,6 +58,7 @@ def test_real_root_callback_budget_gate_timing_and_unlock(budget, cap, accepted,
         looked_up.append(query.request_id)
         raise ValueError('DOMAIN_ADMISSION_PROBE')
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(cap),
+        connection_sessions=NoConnectionSession(),
         model=SimpleNamespace(model_sha256=request.expected_model_sha256), _current=domain,
         _record=record, _begin_request_evidence=lambda:None,
         pickup_views=SimpleNamespace(contexts=SimpleNamespace(forget=forgotten.append),

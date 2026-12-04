@@ -48,6 +48,7 @@ def sync_static_workspace(client, config, object_id, boxes, mesh, mesh_path,
     quat = rpy_to_quaternion(rpy)
     diff = PlanningScene()
     diff.is_diff = True
+    diff.robot_state.is_diff = True
     diff.world.collision_objects = [build_mesh_collision_object(
         object_id, xyz, quat, mesh, world_frame, CollisionObject.ADD)]
     enabled = {box.object_id for box in boxes}
@@ -66,6 +67,8 @@ def sync_static_workspace(client, config, object_id, boxes, mesh, mesh_path,
     if not remaining():
         return False, 'SYNC_STATIC_PROBE_NOT_READY'
     try:
+        from .scene_write_scope import require_scene_scope
+        require_scene_scope(diff,allowed_world=set(STATIC_BOX_IDS)|{object_id},allow_acm=True)
         ok, message = stage('apply_owned_diff', lambda:client.apply_diff(diff, timeout=remaining()))
     except Exception as error:
         # An RPC exception does not establish nonexecution at the receiver.

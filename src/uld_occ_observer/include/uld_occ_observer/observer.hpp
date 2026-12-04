@@ -5,6 +5,7 @@
 #include "uld_occ_observer/profiling.hpp"
 #include "uld_occ_observer/structural_occupancy.hpp"
 #include "uld_occ_observer/verified_empty.hpp"
+#include "uld_occ_observer/cargo_geometry.hpp"
 #include <atomic>
 #include <deque>
 #include <functional>
@@ -84,6 +85,10 @@ class ObservationStore {
   SnapshotIdentity invalidate_verified_empty(std::uint64_t expected_epoch,
       const std::string& reason, const Vec3* begin_container = nullptr,
       const Vec3* end_container = nullptr);
+  SnapshotIdentity apply_cargo_geometry(std::uint64_t expected_epoch,
+      const CargoGeometry& geometry, const std::string& expected_previous_digest,
+      const std::string& event_id, std::uint64_t expected_map_revision = 0,
+      const CargoShrinkProof* proof = nullptr);
   void expire_verified_empty(std::int64_t now_ns);
   std::vector<VerifiedEmptyRegion> verification_history() const;
   std::shared_ptr<const UldDomain> domain() const { return domain_; }
@@ -106,6 +111,10 @@ class ObservationStore {
   std::map<std::string, std::vector<CellIndex>> verified_cells_;
   std::set<CellIndex> invalidated_verification_cells_;
   std::string verified_empty_sha256_;
+  std::map<std::string, CargoGeometry> cargo_geometry_;
+  std::map<std::string, std::string> cargo_events_;
+  // Receiver-owned transitions; old unchanged free never acquires a fresh stamp.
+  std::map<CellIndex, std::int64_t> cargo_free_since_;
   VerificationHistorySink verification_history_sink_;
   mutable std::shared_ptr<const Snapshot> cached_snapshot_;
   std::uint64_t epoch_{1}, map_revision_{}, observed_revision_{};

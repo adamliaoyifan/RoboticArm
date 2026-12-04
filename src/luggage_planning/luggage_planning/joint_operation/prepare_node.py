@@ -28,7 +28,6 @@ from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.scene_tf_config_utils import load_scene_tf_config
 from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
 from luggage_planning.joint_operation.certification import EndpointModel, NativeOperationCertificationPort
-from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
 from luggage_planning.joint_operation.connection_repair import BoundedConnectionRepair
 from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
 from luggage_planning.joint_operation.contacts import DirectedContactPort
@@ -43,7 +42,6 @@ from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPort
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
-from luggage_planning.joint_operation.aperture import ApertureRouter
 from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
 from luggage_planning.joint_operation.atlas import AtlasOperationHints, load_operation_atlas
 from luggage_planning.joint_operation.atlas_activation import atlas_mode, activation_status, STATUS_PARAMETER
@@ -81,6 +79,10 @@ class JointOperationPrepareNode(Node):
                                    param('container_quaternion_xyzw',[float('nan')]*4))
         self.model = EndpointModel(xml,semantic,position_tolerance_m=param('endpoint_position_tolerance_m',.002),
                                   orientation_tolerance_rad=param('endpoint_orientation_tolerance_rad',.02))
+        self.postprocess_backend = str(param('trajectory_postprocess_backend','off'))
+        if self.postprocess_backend not in ('off','ompl_totg','drake','trajopt'):
+            raise ValueError('UNKNOWN_POSTPROCESS_BACKEND')
+        self.postprocess_model = (xml,semantic)
         scene_path = param('scene_tf_config','')
         if not scene_path:
             raise ValueError('EXPLICIT_APERTURE_SCENE_CONFIG_REQUIRED')
@@ -125,10 +127,20 @@ class JointOperationPrepareNode(Node):
         contacts = DirectedContactPort(self,recorder=recorder('quality'))
         self.observed_contacts = FrozenActualContactPort(self,recorder=recorder('observation'))
         endpoints = NativeOperationEndpointPort(self,recorder=recorder('local'))
-        connections = NativeSnapshotConnectionPort(self,recorder=recorder('connection'),
-            max_edge_s=float(param('connection_max_edge_s',2.)))
+        from luggage_planning.joint_operation.connection_configuration import ConnectionConfiguration
+        connection_configuration = ConnectionConfiguration(**{name:param('connection_'+name,default)
+            for name,default in dict(backend='legacy',interface='v2',random_seed=0,
+                direct_check=True,reuse_graph=False,routing='ordered').items()})
+        result_bytes,native_bytes = connection_configuration.partition_bytes(
+            param('search_session_max_bytes',1024*1024*1024))
+        connections,self.connection_sessions = connection_configuration.create_port(self,
+            recorder=recorder,max_edge_s=float(param('connection_max_edge_s',2.)),native_bytes=native_bytes)
         repair_enabled = param('connection_guide_repair_enabled',True)
         max_repairs = param('connection_max_repairs',2)
+        self._record('connection_configuration',json.dumps(dict(
+            **connection_configuration.prepare_parameters,result_cache_bytes=result_bytes,
+            native_cache_bytes=native_bytes,connection_guide_repair_enabled=repair_enabled,
+            connection_max_repairs=max_repairs),sort_keys=True).encode())
         if (type(repair_enabled) is not bool or type(max_repairs) is not int
                 or not 1 <= max_repairs <= 8):
             raise ValueError('BOUNDED_CONNECTION_REPAIR_CONFIGURATION_REQUIRED')
@@ -137,12 +149,13 @@ class JointOperationPrepareNode(Node):
             connection_repair = BoundedConnectionRepair(connections,
                 NativeGeometricPathCheck(self,recorder=recorder('connection_check'),
                     max_query_s=connections.max_edge_s),max_repairs=max_repairs)
-        aperture_router = ApertureRouter(aperture,self.model,
+        aperture_router = connection_configuration.create_router(aperture,self.model,
             NativeSnapshotIKPort(self,self.model,recorder=recorder('aperture_ik')),connections,
             hull=descriptor_from_scene_config(scene_config),
             max_points=param('aperture_max_points_per_heading',6),
             max_seeds=param('aperture_max_ik_seeds',3),connection_repair=connection_repair)
         velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
+        self._postprocess_record = recorder('postprocess')
         vmax,amax = cartesian_joint_limits(velocity,acceleration)
         certifier = NativeOperationCertificationPort(self,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,recorder=recorder('certification'),
@@ -151,7 +164,15 @@ class JointOperationPrepareNode(Node):
         cache_directory = str(param('successful_path_cache_directory',
             str(Path.home()/'.ros'/'luggage_successful_paths')))
         path_cache = SuccessfulPathCache(cache_directory) if cache_directory else None
-        planner = JointOperationPlanner(endpoints,connections,certifier,velocity_scale=velocity,
+        from luggage_planning.joint_operation.search_configuration import SearchConfiguration, create_search
+        from luggage_planning.joint_operation.phase_endpoints import NativeOperationPhasePort
+        search_configuration = SearchConfiguration(
+            mode=str(param('search_mode','legacy')),
+            allowed_orientation_ids=tuple(param('search_allowed_orientations',['wdh','dwh'])),
+            session_max_bytes=result_bytes, pipeline_mode=str(param('pipeline_mode','reference')))
+        planner, search_policy = create_search(search_configuration,endpoints,connections,certifier,
+            phase_factory=lambda:NativeOperationPhasePort(self,recorder=recorder('local_phase')),
+            velocity_scale=velocity,
             acceleration_scale=acceleration,certification_reserve_s=float(param('certification_reserve_s',5.)),
             max_candidates=param('max_native_candidates',DEFAULT_NATIVE_CANDIDATES),
             max_branch_attempts=param('max_branch_attempts',3),
@@ -187,15 +208,25 @@ class JointOperationPrepareNode(Node):
         self.declare_parameter(STATUS_PARAMETER,json.dumps(status,sort_keys=True),
             ParameterDescriptor(read_only=True,description='Actual post-wiring atlas activation; not motion approval.'))
         self._record('atlas_activation',json.dumps(status,sort_keys=True).encode())
+        search_policy.configure_atlas(planner,atlas)
+        self._record('search_configuration',json.dumps(dict(mode=search_configuration.mode,
+            allowed_orientations=[value.value for value in search_configuration.allowed_orientation_ids],
+            session_max_bytes=search_configuration.session_max_bytes,
+            identity=search_configuration.identity),sort_keys=True).encode())
         self.preparation = JointOperationPreparation(contacts,planner,contact_model,self.limits,
+            search_policy=search_policy,
             max_center_checks=int(param('max_center_checks',256)),
             placement_batch_size=param('placement_batch_size',4),
             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
+        canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
+        if canonical_geometry != (search_configuration.mode == 'canonical'):
+            raise ValueError('SEARCH_AND_GEOMETRY_MODE_MISMATCH')
         self.map_port = operation_map_port(self, backend=self.map_backend,
-            scene_config=scene_config, param=param, call=self._call, recorder=self._record)
+            scene_config=scene_config, param=param, call=self._call, recorder=self._record,
+            canonical_geometry=canonical_geometry,pipeline_mode=search_configuration.pipeline_mode)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
             velocity_scale=velocity,acceleration_scale=acceleration,
@@ -480,6 +511,7 @@ class JointOperationPrepareNode(Node):
             self._record('prepare_request',request)
             timing.call('input_admission',admit_request)
             deadline = started+request.budget_s
+            self.connection_sessions.begin(request.request_id,deadline)
             domain = timing.call('domain_admission',self._current,request)
             retained = timing.call('frozen_observation',self.observed_contacts.retain,domain,request.detection,
                 request_id=request.request_id,observation_id=request.observation_id,
@@ -562,6 +594,20 @@ class JointOperationPrepareNode(Node):
                 return result
             kwargs = dict(deadline=deadline,revalidate=revalidate)
             kwargs['finalize'] = finalize
+            if self.postprocess_backend != 'off':
+                import tempfile
+                from ament_index_python.packages import get_package_prefix
+                from luggage_planning.trajectory_postprocess.native_worker import NativePostprocessWorker
+                from luggage_planning.trajectory_postprocess.operation import CarryPostprocessor
+                worker = NativePostprocessWorker(
+                    get_package_prefix('luggage_planning')+'/lib/luggage_planning/trajectory_postprocess_worker',
+                    scratch_directory=tempfile.gettempdir(), recorder=self._postprocess_record,
+                    backend=self.postprocess_backend)
+                optimizer = CarryPostprocessor(worker,*self.postprocess_model,self.preparation.planner.certification)
+                kwargs['postprocess'] = lambda plan,candidate,spans,limit,trace:optimizer.improve(
+                    plan,candidate,spans,deadline=limit,cancelled=lambda:False,
+                    current=lambda end:revalidate(inputs,end),trace=trace)
+
             timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
             if response.success:
                 # Internal owner output, before publication; external check
@@ -574,6 +620,11 @@ class JointOperationPrepareNode(Node):
             response.unresolved_contacts = []
             response.reason = 'PREPARATION_REFUSED:'+type(error).__name__+':'+str(error)
         finally:
+            try:
+                self.connection_sessions.finish()
+            except Exception as error:
+                response.success=False;response.plan=JointOperationPlanV2()
+                response.reason='PREPARATION_CONNECTION_CLEANUP_FAILED:'+type(error).__name__+':'+str(error)
             if (not response.success and response.reason == 'SEARCH_INCOMPLETE'
                     and bound_admission is not None and bound_admission.observation_needs):
                 root_trace.append(('container_observation_needs', bound_admission.observation_needs))

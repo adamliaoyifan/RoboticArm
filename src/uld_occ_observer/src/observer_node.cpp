@@ -19,6 +19,9 @@
 #include "uld_occ_observer/srv/initialize_empty.hpp"
 #include "uld_occ_observer/srv/apply_verified_empty.hpp"
 #include "uld_occ_observer/srv/invalidate_verified_empty.hpp"
+#include "uld_occ_observer/srv/apply_cargo_geometry.hpp"
+#include "uld_occ_observer/srv/apply_cargo_state_v2.hpp"
+#include "uld_occ_observer/srv/read_cargo_geometry.hpp"
 #include "uld_occ_observer/verified_empty_ros.hpp"
 #include "uld_occ_observer/srv/checkpoint_observation.hpp"
 #include "uld_occ_observer/srv/get_observation_status.hpp"
@@ -702,7 +705,7 @@ class ObserverNode : public rclcpp::Node {
           for (const auto& cell : page.cells) {
             response->states.push_back(!cell.active ? 3 : !cell.known ? 0 : cell.value.occupied ? 2 : 1);
             response->log_odds.push_back(cell.known ? cell.value.log_odds : 0);
-            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.structural ? 3 : cell.value.verified_empty ? 4 : cell.value.declared_free ? 2 : 1);
+            response->evidence_sources.push_back(!cell.known ? 0 : cell.value.cargo_model ? 5 : cell.value.structural ? 3 : cell.value.verified_empty ? 4 : cell.value.declared_free ? 2 : 1);
           }
           inflight = repository_->begin_response(reserved_bytes(response->states) + reserved_bytes(response->log_odds) + reserved_bytes(response->evidence_sources));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
@@ -909,6 +912,48 @@ class ObserverNode : public rclcpp::Node {
           response->status = "OK";
           worker_->refresh_store_diagnostics();
         } catch (const std::exception& error) { response->status = error.what(); }
+      });
+    apply_cargo_ = service<srv::ApplyCargoGeometry>("apply_cargo_geometry",
+      [this](const std::shared_ptr<srv::ApplyCargoGeometry::Request> request,
+             std::shared_ptr<srv::ApplyCargoGeometry::Response> response) {
+        (void)request;
+        response->status="CARGO_STATE_V2_REQUIRED";
+      });
+    apply_cargo_v2_ = service<srv::ApplyCargoStateV2>("apply_cargo_state_v2",
+      [this](const std::shared_ptr<srv::ApplyCargoStateV2::Request> request,
+             std::shared_ptr<srv::ApplyCargoStateV2::Response> response) {
+        try {
+          if(request->geometry_hash!=config_.geometry.geometry_hash || request->config_digest!=config_.digest)
+            throw Error("CARGO_OWNER_IDENTITY_MISMATCH");
+          const auto cargo=cargo_state_from_json(request->update_json);
+          if(request->event_id!=cargo.operation_id+":"+cargo.phase) throw Error("CARGO_EVENT_OWNER_MISMATCH");
+          std::optional<CargoShrinkProof> proof;
+          if(cargo.phase=="settled") {
+            const auto record=YAML::Load(cargo.record_json);
+            if(sha256(request->shrink_proof_json)!=record["geometry"]["qualification_id"].as<std::string>())
+              throw Error("CARGO_PROOF_DIGEST_MISMATCH");
+            proof=cargo_shrink_proof_from_json(request->shrink_proof_json,*store_->domain());
+          } else if(!request->shrink_proof_json.empty()) throw Error("CARGO_UNEXPECTED_PROOF");
+          response->identity=ros_identity(store_->apply_cargo_geometry(request->expected_epoch,cargo,
+              request->expected_previous_state_digest,request->event_id,request->expected_map_revision,
+              proof ? &*proof : nullptr));
+          response->status="OK";worker_->refresh_store_diagnostics();
+        } catch(const std::exception& error) {response->status=error.what();}
+      });
+    read_cargo_ = service<srv::ReadCargoGeometry>("read_cargo_geometry",
+      [this](const std::shared_ptr<srv::ReadCargoGeometry::Request> request,
+             std::shared_ptr<srv::ReadCargoGeometry::Response> response) {
+        try {
+          const auto snapshot=repository_->get(request->handle);
+          response->identity=ros_identity(snapshot->identity());
+          response->validity=ros_validity(validity_.load());
+          if(!validity_admits(snapshot->identity().epoch)) throw Error("INVALIDATED");
+          response->geometry_json=snapshot->cargo_geometry_records();
+          response->sensor_free_indices_under_cargo=snapshot->cargo_sensor_free_indices();
+          response->validity=ros_validity(validity_.load());
+          if(!validity_admits(snapshot->identity().epoch)) throw Error("INVALIDATED");
+          response->status="OK";
+        } catch(const std::exception& error) {response->status=error.what();}
       });
     initialize_ = service<srv::InitializeEmpty>("initialize_empty",
       [this](const std::shared_ptr<srv::InitializeEmpty::Request> request,
@@ -1340,6 +1385,9 @@ class ObserverNode : public rclcpp::Node {
   rclcpp::Service<srv::InitializeEmpty>::SharedPtr initialize_;
   rclcpp::Service<srv::ApplyVerifiedEmpty>::SharedPtr apply_verification_;
   rclcpp::Service<srv::InvalidateVerifiedEmpty>::SharedPtr invalidate_verification_;
+  rclcpp::Service<srv::ApplyCargoGeometry>::SharedPtr apply_cargo_;
+  rclcpp::Service<srv::ApplyCargoStateV2>::SharedPtr apply_cargo_v2_;
+  rclcpp::Service<srv::ReadCargoGeometry>::SharedPtr read_cargo_;
   rclcpp::Service<srv::CheckpointObservation>::SharedPtr checkpoint_;
   rclcpp::Service<srv::GetObservationStatus>::SharedPtr status_;
   rclcpp::Service<srv::GetResourceUsage>::SharedPtr resource_;

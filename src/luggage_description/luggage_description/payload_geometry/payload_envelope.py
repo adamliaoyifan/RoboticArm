@@ -73,7 +73,7 @@ def sinusoid_bounds(a, b, lower, upper):
     return min(values), max(values)
 
 
-def build_envelope(dimensions, translation, quaternion, limits):
+def _expanded_tool_corners(dimensions, translation, quaternion, limits):
     from .transforms import rotate_vector, transform_point
 
     dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
@@ -83,7 +83,6 @@ def build_envelope(dimensions, translation, quaternion, limits):
     # Retain the existing numerical parallelism tolerance, not a physical
     # acceptance angle. Surface-quality gates own admissible contact normals.
     parallel_axes = math.hypot(axis[0], axis[1]) <= 1e-9
-    radius = math.radians(limits.yaw_half_range_deg)
     growth = limits.size_growth_fraction_wdh
     half_xy = [dimensions[i] * (1 + growth[i]) / 2 for i in range(2)]
     z_low, z_high = -dimensions[2] / 2, dimensions[2] / 2
@@ -110,10 +109,19 @@ def build_envelope(dimensions, translation, quaternion, limits):
         z_low -= dimensions[2] * growth[2]
     if away_local_sign is None or away_local_sign > 0:
         z_high += dimensions[2] * growth[2]
+    corners = tuple(transform_point(translation, quaternion, (sx * half_xy[0], sy * half_xy[1], z))
+                    for sx, sy, z in product((-1, 1), (-1, 1), (z_low, z_high)))
+    return corners, away_tool_sign, axis
+
+
+def build_envelope(dimensions, translation, quaternion, limits):
+    dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
+    translation = finite_tuple(translation, 3, 't_tool_box.translation')
+    quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    corners, away_tool_sign, axis = _expanded_tool_corners(dimensions, translation, quaternion, limits)
+    radius = math.radians(limits.yaw_half_range_deg)
     low, high = [math.inf] * 3, [-math.inf] * 3
-    for sx, sy, z in product((-1, 1), (-1, 1), (z_low, z_high)):
-        corner = (sx * half_xy[0], sy * half_xy[1], z)
-        x, y, z = transform_point(translation, quaternion, corner)
+    for x, y, z in corners:
         bounds = (sinusoid_bounds(x, -y, -radius, radius),
                   sinusoid_bounds(y, x, -radius, radius), (z, z))
         for i, (lo, hi) in enumerate(bounds):

@@ -30,3 +30,25 @@ def test_real_predicate_unknown_then_late_release_obstacle():
     assert gate.observation_needs==[]
     assert gate.check(geometry,Transform((1.,0.,.35),(0.,0.,0.,1.)),candidate_id='outside')['reason']=='outside_hull'
     assert gate.observation_needs==[]
+
+
+def test_retained_cargo_blocks_observation_recovery_for_repeated_candidates():
+    import json
+    from test_canonical_cargo_geometry import authority
+    geometry=freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.))
+    volume=confirmed_volume()
+    volume.source=OperationMapSource('scene','hull','1',3,1,1,'a'*64,'ros',1,'b'*64)
+    states=bytearray(volume.states)
+    states[4+10*(4+10*0)]=0
+    volume.states=bytes(states)
+    volume.cargo_geometry_json=(json.dumps(authority().record()),)
+    identity=Transform((0.,0.,0.),(0.,0.,0.,1.))
+    for batch in range(3):
+        gate=BoundPlacementAdmission(confirmed_grid(),volume,identity,release_gap_m=.05,
+            request_id='batch-'+str(batch),observation_id='domain')
+        for candidate in range(8):
+            verdict=gate.check(geometry,Transform((0.,0.,.35),(0.,0.,0.,1.)),
+                               candidate_id=str(candidate))
+            assert verdict['reason']=='volume_unknown'
+            assert verdict['observation_recovery_policy']=='post_release_no_extra_views'
+        assert gate.observation_needs==[]

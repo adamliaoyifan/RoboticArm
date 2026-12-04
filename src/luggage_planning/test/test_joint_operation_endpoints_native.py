@@ -70,16 +70,17 @@ def native_stack(request):
         frozen = directory/(name+'_executable')
         shutil.copy2(executable,frozen)
         executable_hashes[name] = hashlib.sha256(frozen.read_bytes()).hexdigest()
+    domain=int(os.environ.get('JOINT_NATIVE_TEST_DOMAIN','175'))
     processes,logs,records = [],[],[]
     for name,executable in executables:
         log = (directory/(name+'.log')).open('wb')
         logs.append(log)
         processes.append(subprocess.Popen([executable,'--ros-args','--params-file',str(parameters)],
-            env=dict(os.environ,ROS_DOMAIN_ID='175',ROS_LOCALHOST_ONLY='1'),stdout=log,stderr=subprocess.STDOUT))
+            env=dict(os.environ,ROS_DOMAIN_ID=str(domain),ROS_LOCALHOST_ONLY='1'),stdout=log,stderr=subprocess.STDOUT))
     context = rclpy.context.Context()
     old_localhost = os.environ.get('ROS_LOCALHOST_ONLY')
     os.environ['ROS_LOCALHOST_ONLY']='1'
-    rclpy.init(context=context,domain_id=175)
+    rclpy.init(context=context,domain_id=domain)
     node = rclpy.create_node('joint_endpoint_gate',context=context)
     if old_localhost is None: os.environ.pop('ROS_LOCALHOST_ONLY',None)
     else: os.environ['ROS_LOCALHOST_ONLY']=old_localhost
@@ -117,6 +118,7 @@ def native_stack(request):
                 except subprocess.TimeoutExpired: process.kill();process.wait(timeout=5.)
         for log in logs: log.close()
         (directory/'manifest.json').write_text(json.dumps({'model_sha256':model.model_sha256,
+            'domain':domain,
             'scope':'isolated full-pose KDL+OMPL+native certification; not deployment qualification',
             'commands':[(name,path) for name,path in executables],'records':records,
             'executable_sha256':executable_hashes,'worker_joined':not worker.is_alive(),
@@ -125,7 +127,7 @@ def native_stack(request):
         assert all(p.returncode==0 for p in processes), 'native endpoint backend teardown failed'
 
 
-def candidate_for(model, *, pick_q=None, place_q=None):
+def candidate_for(model, *, pick_q=None, place_q=None, return_snapshot=False):
     import math
     from scipy.spatial.transform import Rotation
     from moveit_msgs.msg import PlanningScene
@@ -163,7 +165,8 @@ def candidate_for(model, *, pick_q=None, place_q=None):
         geometry,scenes,raised(pick_tool,.04),raised(pick_tool,.06),raised(release_tool,.08),raised(release_tool,.08),
         (JointSeedHint('out-of-bounds',(100.,)*6),JointSeedHint('pick-prior',pick_q)),
         (JointSeedHint('out-of-bounds',(100.,)*6),JointSeedHint('place-prior',place_q)))
-    return identity,start_q,candidate
+    result = (identity, start_q, candidate)
+    return (*result, snapshot) if return_snapshot else result
 
 
 def test_real_native_ik_skips_bad_hint_and_retains_alternative_branch_provenance(native_stack):

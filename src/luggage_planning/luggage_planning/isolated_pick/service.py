@@ -139,8 +139,8 @@ class IsolatedPickBuildService:
         latest = self.static.admit(self.rpc.call(self.scene_client,scene_query,deadline,'isolated_scene_recheck').scene)
         if proposal_scene_hash(latest)!=proposal_scene_hash(baseline):
             raise ValueError('PICK_PHASE_WORLD_CHANGED')
-        from luggage_planning.routing.producer import _leg_record
-        from luggage_planning.place.place_service import _route_motion_messages
+        from luggage_planning.adapters.trajectory_records import _leg_record
+        from luggage_planning.adapters.trajectory_records import _route_motion_messages
         records = [_leg_record(leg.name,_trajectory(leg),request.request_id,request.scene_revision,stamp) for leg in result.legs]
         response.motion_segments = _route_motion_messages(records,dict(request_id=request.request_id,scene_revision=request.scene_revision))
         from luggage_mapping.source import map_source_to_message

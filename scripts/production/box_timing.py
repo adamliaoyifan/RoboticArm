@@ -46,11 +46,19 @@ def box_ledger(driver, preparations):
             missing.append('cycle terminal')
         if any('elapsed_s' not in s for s in stages):
             missing.append('stage terminal')
-        if not attempts:
+        skipped=cycle['status']=='skipped'
+        if not attempts and not skipped:
             missing.append('preparation request')
         if any(p.get('end_host_s') is None for p in attempts):
             missing.append('preparation response')
-        completed = cycle['status'] == 'complete'
+        if skipped:
+            receipt=cycle.get('box_receipt',{})
+            if (receipt.get('disposition')!='SKIPPED' or receipt.get('index')!=cycle['index']
+                    or not all(receipt.get(name) for name in ('motion_terminal','empty_confirmed',
+                        'pickup_clear_confirmed','removal_receipt'))
+                    or not any(s['stage']==prefix+'safe_skip' and s['outcome']=='pass' for s in stages)):
+                missing.append('skipped-cycle evidence')
+        completed = cycle['status'] == 'complete' 
         if completed and (not cycle.get('placed') or not cycle.get('plan_digest')
                           or not any(s['stage'] == prefix+'return_pick_ready' and s['outcome'] == 'pass'
                                      for s in stages)):

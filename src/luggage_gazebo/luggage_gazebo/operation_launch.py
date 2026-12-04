@@ -26,6 +26,34 @@ from luggage_planning.joint_operation.atlas_configuration import preflight_atlas
 from luggage_planning.placement_prior.contracts import Transform
 
 
+def operation_search_parameters(config):
+    """Validate mode/subset at launch, before creating a simulation run."""
+    from luggage_planning.joint_operation.search_configuration import SearchConfiguration
+    orientations=config.get('operation_search_allowed_orientations','wdh,dwh')
+    if isinstance(orientations,str): orientations=tuple(value.strip() for value in orientations.split(','))
+    selection=SearchConfiguration(str(config.get('operation_search_mode','legacy')),
+        tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
+        pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')))
+    if (selection.mode == 'canonical'
+            and config.get('operation_post_place_completion_policy','top_fresh') != 'top_fresh'):
+        raise ValueError('CANONICAL_GEOMETRY_REQUIRES_TOP_TERMINAL_OBSERVATION')
+    return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,
+        search_allowed_orientations=[value.value for value in selection.allowed_orientation_ids],
+        search_session_max_bytes=selection.session_max_bytes)
+
+
+
+def operation_path_cache_directory(config):
+    """Select proposal storage once; run-local mode cannot inherit another run."""
+    scope=str(config.get('operation_path_cache_scope','shared'))
+    if scope=='shared':return str(Path.home()/'.ros'/'luggage_successful_paths')
+    if scope=='disabled':return ''
+    if scope!='run_local':raise ValueError('UNKNOWN_OPERATION_PATH_CACHE_SCOPE')
+    folder=Path(config['operation_run_dir'])
+    if not folder.is_absolute():raise ValueError('ABSOLUTE_RUN_LOCAL_PATH_CACHE_REQUIRED')
+    return str(folder/'successful_paths')
+
+
 def server_render_engine(config):
     """Explicit simulator sensor backend; never a map or collision-policy knob."""
     engine = str(config.get('server_render_engine', 'ogre2'))
@@ -76,12 +104,14 @@ def operation_atlas_config(config):
 
 
 def validate_operation_selection(config):
+    from luggage_gazebo.operation_connection_launch import connection_selection
+    connection_selection(config)
     pipeline = config['planning_pipeline']
-    if pipeline not in ('legacy_segments', 'joint_operation'):
-        raise ValueError('planning_pipeline must be legacy_segments or joint_operation')
-    if pipeline == 'legacy_segments':
-        return False
+    if pipeline != 'joint_operation':
+        raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: planning_pipeline must be joint_operation')
     selected_map_backend(config)
+    operation_search_parameters(config)
+    operation_path_cache_directory(config)
     required = ('use_moveit', 'use_motion', 'use_vacuum', 'use_perception', 'use_semantic')
     enabled = lambda name: str(config[name]).lower() == 'true'
     if any(not enabled(name) for name in required):
@@ -105,6 +135,12 @@ def operation_o_sources(config):
 
 
 def operation_composition(config, robot_xml, semantic_xml):
+    from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
+    phase_parameters=phase_geometry_parameters(operation_search_parameters(config)['search_mode'],
+        str(config.get('operation_settled_geometry_policy_file','')),
+        str(config.get('operation_settled_geometry_calibration_file','')))
+    from luggage_gazebo.operation_connection_launch import connection_selection
+    connection_config=connection_selection(config)
     sources=operation_o_sources(config)
     backend=selected_map_backend(config)
     folder = Path(config['operation_run_dir'])
@@ -128,6 +164,9 @@ def operation_composition(config, robot_xml, semantic_xml):
     atlas_parameters = dict(atlas_preflight['parameters'],atlas_mode=mode)
     (folder/'atlas_preflight.json').write_text(json.dumps(atlas_preflight,indent=2)+'\n')
     common = dict(use_sim_time=True, frame_scene_revision=revision,
+        pipeline_mode=operation_search_parameters(config)['pipeline_mode'],
+        **phase_parameters,
+        successful_path_cache_directory=operation_path_cache_directory(config),
         robot_description=ParameterValue(robot_xml, value_type=str),
         robot_description_semantic=ParameterValue(semantic_xml, value_type=str),
         container_translation=list(translation),
@@ -171,11 +210,16 @@ def operation_composition(config, robot_xml, semantic_xml):
                 **placement_map)])]
     for executable, name in (('grasp_local_check_node','grasp_local_check'),
                               ('snapshot_joint_path_node','snapshot_joint_path')):
+        search_parameters = connection_config.native_parameters if name == 'snapshot_joint_path' else {}
         nodes.append(Node(package='luggage_planning', executable=executable, name=name,
-                          output='screen', parameters=[common,kinematics]))
+                          output='screen', parameters=[common,kinematics,search_parameters]))
     nodes.append(Node(package='luggage_planning', executable='joint_operation_prepare_node.py',
         name='joint_operation_prepare', output='screen', parameters=[common,dict(
             evidence_dir=str(folder/'prepare'),
+            trajectory_postprocess_backend=str(config.get('trajectory_postprocess_backend','off')),
+            **operation_search_parameters(config),
+            **connection_config.prepare_parameters,
+            connection_guide_repair_enabled=str(config.get('operation_connection_guide_repair_enabled','true')).lower()=='true',
             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
             placement_batch_size=int(config.get('operation_placement_batch_size',4)),
             atlas_prefer_branch_quality=str(config.get('operation_atlas_prefer_branch_quality','false')).lower()=='true',
@@ -220,6 +264,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         operation_max_budget_s=float(config.get('operation_execution_budget_s',600.)),
         operation_source_refresh_attempts=int(config.get('operation_source_refresh_attempts',2)),
         operation_post_place_views=int(config.get('operation_post_place_views',0)),
+        operation_post_place_completion_policy=str(config.get('operation_post_place_completion_policy','top_fresh')),
+        observation_postprocess_backend=str(config.get('observation_postprocess_backend','off')),
         release_observation_min_ratio=float(config.get('min_support_ratio',.6)),
         operation_state_file=str(folder/'operation_state.json'),
         operation_evidence_dir=str(folder/'execution'))

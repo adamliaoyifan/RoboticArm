@@ -40,7 +40,19 @@ def controller(native_gate):
                 'case':os.environ.get('PYTEST_CURRENT_TEST')})
     capture_lock=threading.Lock()
     def sample():
-        return MeasuredJointSample(state.q,state.stamp_ns,True)
+        return MeasuredJointSample(state.q,state.stamp_ns,True,(0.,)*6)
+    from action_msgs.msg import GoalStatusArray, GoalStatus
+    from rclpy.qos import qos_profile_action_status_default
+    status_publisher=node.create_publisher(GoalStatusArray,
+        '/elfin_arm_controller/follow_joint_trajectory/_action/status',qos_profile_action_status_default)
+    def measured_status():
+        # This fixture represents a stopped synthetic controller after its
+        # terminal result. It does not turn action cancel ACK into standstill.
+        if state.results and state.mode != 'old_stamp':
+            state.stamp_ns=gate.node.get_clock().now().nanoseconds
+        active = not state.results or (state.mode=='hold' and not state.execution_gate.is_set())
+        status_publisher.publish(GoalStatusArray(status_list=[GoalStatus(status=2 if active else 5)]))
+    status_timer=node.create_timer(.02,measured_status)
     def update(q):
         state.q=tuple(q);state.stamp_ns=gate.node.get_clock().now().nanoseconds
     def goal(request):
@@ -109,6 +121,7 @@ def controller(native_gate):
 def invocation(native_gate,issued,controller,request):
     gate,c= native_gate,controller
     c.state.mode='success';c.state.accept_gate.set();c.state.execution_gate.clear()
+    c.state.results.clear()
     plan=issued[0]
     index=getattr(request,'param',2)
     c.update(plan.legs[index].knots[0].positions)

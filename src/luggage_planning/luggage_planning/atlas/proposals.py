@@ -247,6 +247,25 @@ class AtlasEndpointResult:
 def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
                        world_from_container, refine, check_carrying, connect,
                        deadline, cancelled, clock, prefer_branch_quality=False):
+    """Compatibility adapter over resumable, callback-neutral pair steps."""
+    steps = atlas_pair_steps(proposals, expected_source=expected_source,
+        exact_contact_world=exact_contact_world, world_from_container=world_from_container,
+        deadline=deadline, cancelled=cancelled, clock=clock, prefer_branch_quality=prefer_branch_quality)
+    ports = dict(refine=refine, check_carrying=check_carrying, connect=connect)
+    response = None
+    try:
+        while True:
+            operation, args, kwargs = steps.send(response)
+            response = ports[operation](*args, **kwargs)
+    except StopIteration as result:
+        return result.value
+    finally:
+        steps.close()
+
+
+def atlas_pair_steps(proposals, *, expected_source, exact_contact_world,
+                       world_from_container,
+                       deadline, cancelled, clock, prefer_branch_quality=False):
     """Use both stored branches in the CURRENT carrying scene.
 
     Ports own the predicted attachment/snapshot and share the request deadline.
@@ -277,14 +296,14 @@ def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         kwargs = dict(deadline=deadline, cancelled=cancelled)
-        q = refine(exact_contact_world, branch.contact_joints, **kwargs)
+        q = yield 'refine', (exact_contact_world, branch.contact_joints), kwargs
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         if q is None:
             trace.append((branch.branch_id, "CONTACT_REFINE_MISS"))
             continue
         q = finite_tuple(q, 6, "refined contact")
-        contact_valid = check_carrying(q, **kwargs)
+        contact_valid = yield 'check_carrying', (q,), kwargs
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         if contact_valid is not True:
@@ -298,14 +317,14 @@ def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
         _, quat = tool_target_in_base(0., 0., 0., proposals.sample_yaw_rad,
                                       (0., 0., 0.), (0., 0., 0.))
         transit_world = world_from_container.compose(Transform(branch.transit_xyz_container, quat))
-        transit = refine(transit_world, branch.transit_joints, **kwargs)
+        transit = yield 'refine', (transit_world, branch.transit_joints), kwargs
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         if transit is None:
             trace.append((branch.branch_id, "TRANSIT_REFINE_MISS"))
             continue
         transit = finite_tuple(transit, 6, "refined transit")
-        transit_valid = check_carrying(transit, **kwargs)
+        transit_valid = yield 'check_carrying', (transit,), kwargs
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         if transit_valid is not True:
@@ -313,7 +332,7 @@ def refine_atlas_pairs(proposals, *, expected_source, exact_contact_world,
             continue
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
-        connection = connect(transit, q, **kwargs)
+        connection = yield 'connect', (transit, q), kwargs
         if stopped():
             return AtlasEndpointResult((), (), tuple(trace), True, "CANCELLED_OR_DEADLINE")
         positions = tuple(tuple(p) for p in connection.positions)

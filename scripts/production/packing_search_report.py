@@ -104,8 +104,9 @@ def analyze(contract_path, owner_path):
                     raise ValueError("REPORT_OWNER_CASE_CONTRADICTION:" + name)
             completed = driver["completed_boxes"]
             if (len(completed) > limit
-                    or any(box.get("index") != i or box.get("success") is not True
-                           for i, box in enumerate(completed, 1))):
+                    or any(type(box.get("index")) is not int or not 1<=box["index"]<=limit
+                           or box.get("success") is not True for box in completed)
+                    or [box.get("index") for box in completed] != sorted(set(box["index"] for box in completed))):
                 raise ValueError("REPORT_COMPLETION_PREFIX_INVALID:" + name)
             row.update(classified)
             row["product_gate"] = "PASS" if len(completed) >= 3 else "FAIL"

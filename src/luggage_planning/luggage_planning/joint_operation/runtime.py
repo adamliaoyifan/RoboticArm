@@ -32,8 +32,22 @@ class OperationJournal:
         self.path,self.capacity = Path(path),capacity
         self.path.parent.mkdir(parents=True,exist_ok=True)
         self.value = json.loads(self.path.read_text()) if self.path.exists() else dict(active=None,used=[])
-        if (set(self.value)!= {'active','used'} or not isinstance(self.value['used'],list)
+        if (not {'active','used'}<=set(self.value) or set(self.value)-{'active','used','skip_receipts','cargo_transaction'} or not isinstance(self.value['used'],list)
                 or len(self.value['used'])>capacity):raise ValueError('INVALID_OPERATION_JOURNAL')
+        if not isinstance(self.value.get('skip_receipts',{}),dict) or len(self.value.get('skip_receipts',{}))>capacity:
+            raise ValueError('INVALID_SKIP_RECEIPT_JOURNAL')
+        transaction=self.value.get('cargo_transaction')
+        if transaction is not None:
+            from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+            if (not isinstance(transaction,dict) or transaction.get('schema')!='cargo-publication-v2'
+                    or transaction.get('stage') not in ('intent','owner_committed','scene_verified')
+                    or len(json.dumps(transaction))>262144):
+                raise ValueError('INVALID_CARGO_JOURNAL')
+            authority=PlacedGeometry.from_record(transaction['authority'])
+            if authority.state_digest()!=transaction.get('state_digest'):
+                raise ValueError('CARGO_JOURNAL_DIGEST')
+            if self.value['active'] is None and transaction['stage']!='scene_verified':
+                raise ValueError('CARGO_JOURNAL_WITHOUT_ACTIVE_OWNER')
         self.lock = threading.RLock()
 
     def write(self, active):
@@ -48,10 +62,27 @@ class OperationJournal:
             try:os.fsync(fd)
             finally:os.close(fd)
 
+    def skip_receipt(self,request_id):
+        return self.value.get('skip_receipts',{}).get(request_id)
+
+    def remember_skip(self,request_id,binding,result):
+        with self.lock:
+            rows=self.value.setdefault('skip_receipts',{})
+            if request_id in rows:
+                if rows[request_id]!=dict(binding=binding,result=result):
+                    raise ValueError('SKIP_RECEIPT_REBOUND')
+                return
+            if len(rows)>=self.capacity:raise ValueError('SKIP_RECEIPT_CAPACITY')
+            rows[request_id]=dict(binding=binding,result=result)
+            self.write(self.value['active'])
+
     def used(self,digest):
         return any(row['digest']==digest for row in self.value['used'])
 
     def finish(self,plan,now_ns):
+        transaction=self.value.get('cargo_transaction')
+        if transaction and transaction['stage']!='scene_verified':
+            raise ValueError('CARGO_TRANSACTION_UNRESOLVED')
         # Expiry uses original physical observation age, never storage TTL.
         used=[row for row in self.value['used'] if now_ns-row['stamp_ns']<=self.max_acquisition_age_ns]
         if not any(row['digest']==plan.plan_digest for row in used):
@@ -93,6 +124,8 @@ class JointOperationRuntime:
             str(Path.home()/'.ros'/'luggage_successful_paths')))
         self.path_cache=SuccessfulPathCache(cache_directory) if cache_directory else None
         self.ports=OperationRuntimePorts(node,record=self.record)
+        self.ports.cargo_journal=self.journal
+        self.ports.controller_terminal=lambda:not self.owner.motion_lock.locked()
         self.motion=StrictOperationMotionPort(node,motion_lock=self.owner.motion_lock,
             start_tolerance_rad=self.ports.start_tolerance,
             end_tolerance_rad=float(param('operation_endpoint_joint_tolerance_rad',.01)),
@@ -104,12 +137,15 @@ class JointOperationRuntime:
             from luggage_planning.joint_operation.post_place_explore import PostPlaceExplorer
             self.explorer=PostPlaceExplorer(node,self.ports,self.motion,max_views=max_views,
                 refresh_attempts=self.refresh_attempts,settled=self.settled,
-                checkpoint=self.checkpoint,record=self.record)
+                checkpoint=self.checkpoint,record=self.record,
+                completion_policy=str(param('operation_post_place_completion_policy','top_fresh')),
+                postprocess_backend=str(param('observation_postprocess_backend','off')))
         self.machine=JointOperationExecution(start_tolerance_rad=self.ports.start_tolerance)
         self.session=self.handle=None
         self._active=threading.Lock()
         self._uncertain=False
         self._restored_unresolved=False
+        self._cargo_restart_attempted=False
         self.pending_motion_command=None
         if self.journal.value['active'] is not None:
             self.session=self.owner.begin('unresolved_previous_joint_operation')
@@ -130,6 +166,12 @@ class JointOperationRuntime:
         self.timer=node.create_timer(.05,self.poll_terminal,callback_group=node._group)
         from luggage_planning.joint_operation.view_execution import PickupViewExecution
         self.pickup_view=PickupViewExecution(self)
+        from luggage_planning.joint_operation.skip_execution import SkipBoxExecution
+        self.skip_box=SkipBoxExecution(self)
+        from std_srvs.srv import Trigger
+        from .cargo_reconciliation import reconcile_runtime
+        self.cargo_reconcile_service=node.create_service(Trigger,'/joint_operation/reconcile_cargo_state',
+            lambda request,response:reconcile_runtime(self,response),callback_group=node._group)
 
     def record(self,name,value):
         from rclpy.serialization import serialize_message
@@ -218,6 +260,7 @@ class JointOperationRuntime:
             self.record('execute_goal',handle.request)
             self.checkpoint('ADMITTING_PREPARED_PLAN')
             deadline=time.monotonic()+handle.request.budget_s
+            self.operation_deadline=deadline
             cancelled=lambda:handle.is_cancel_requested
             plan=self.ports.open(handle.request,deadline=deadline,cancelled=cancelled)
             command=self.machine.start(plan,plan.identity,plan.plan_digest)
@@ -241,7 +284,8 @@ class JointOperationRuntime:
                             validate_current=lambda p,i,**kwargs:self.ports.validate(i),
                             source_current=lambda p,i:self.ports.source_current(self.ports.snapshot,
                                 None if i<2 else self.ports.geometry),read_joints=self.ports.joints,
-                            deadline=deadline,cancelled=cancelled)
+                            deadline=deadline,cancelled=cancelled,
+                            on_accept=lambda i=command.leg_index:self.ports.prefetch_after_dispatch(i))
                         self.record('strict_motion_outcome.json',json.dumps(dict(index=command.leg_index,
                             attempt=attempt,success=motion.success,terminal=motion.terminal,
                             submitted=motion.submitted,reason=motion.reason),sort_keys=True).encode())
@@ -299,6 +343,7 @@ class JointOperationRuntime:
             result.outcome='CARRY_FAULT' if self.machine.may_have_payload else 'STOPPED'
             result.motion_terminal=not self.owner.motion_lock.locked()
         finally:
+            self.ports.finish_prefetch()
             self.finish_action(handle,result,plan)
         return result
 
@@ -311,6 +356,7 @@ class JointOperationRuntime:
         """
         try:
             result.may_have_payload=self.machine.may_have_payload
+            self._uncertain = self._uncertain or self.ports.readonly_unresolved()
             if self.session is not None:
                 retain=(result.may_have_payload or self._uncertain or self.ports.rpc.unresolved())
                 if not retain:
@@ -354,12 +400,22 @@ class JointOperationRuntime:
                 self._active.release()
 
     def poll_terminal(self):
+        if (self._restored_unresolved and not self._cargo_restart_attempted
+                and self.journal.value.get('cargo_transaction') and self.pickup_view.vacuum is not None):
+            self._cargo_restart_attempted=True
+            from std_srvs.srv import Trigger
+            from .cargo_reconciliation import reconcile_runtime
+            result=reconcile_runtime(self,Trigger.Response())
+            self.node.get_logger().info('CARGO_RESTART_RECONCILIATION:'+result.message)
         if not self._active.acquire(blocking=False):return
         try:
             if (self.session is None or not self._uncertain
                     or self._restored_unresolved):return
+            if getattr(self,'skip_box',None) and self.skip_box.owns_session:
+                self.skip_box.poll_terminal();return
             if getattr(self,'pickup_view',None) and self.pickup_view.owns_session:
                 self.pickup_view.poll_terminal();return
+            self.ports.reconcile_readonly()
             terminal=self.motion.poll_terminal()
             if terminal is not None:
                 self.record('late_motion_terminal.json',json.dumps(dict(success=terminal.success,
@@ -368,6 +424,7 @@ class JointOperationRuntime:
                 self.machine.motion_finished(self.pending_motion_command.token,success=False)
                 self.pending_motion_command=None
             if (self.owner.motion_lock.locked() or self.ports.rpc.unresolved()
+                    or self.ports.readonly_unresolved()
                     or self.machine.may_have_payload):return
             self.ports.deadline=time.monotonic()+self.cleanup_budget
             self.ports.rpc.cancelled=lambda:False
@@ -384,6 +441,9 @@ class JointOperationRuntime:
 
     def shutdown(self):
         self.motion.cancel()
+        if getattr(self,'skip_box',None) and self.skip_box.owns_session:
+            self.skip_box.checkpoint('SHUTDOWN_SKIP_UNRESOLVED',feedback=False)
+            return
         if self.session is not None:
             self.journal.write(dict(stage='SHUTDOWN_UNRESOLVED',
                 kind='pickup_view' if self.pickup_view.owns_session else 'joint_operation',

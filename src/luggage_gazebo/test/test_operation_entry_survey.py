@@ -83,7 +83,8 @@ def test_two_cycles_keep_terminal_ring_live_and_journal_capture_failures(tmp_pat
         host.trigger_operation_capture()
         assert host._operation_capture.post_window_s==10.
         for second in range(11,101):feed(index*1000+second)
-        return JointOperationPlanV2(plan_digest='plan'+str(index),request_id='request'+str(index)),NS(final_map_source=NS(epoch=1,map_revision=index))
+        from test_operation_sim_driver import measured_plan
+        return measured_plan('plan'+str(index),'request'+str(index)),NS(final_map_source=NS(epoch=1,map_revision=index))
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
     def return_ready(*args,**kwargs):
         # Release did not prematurely freeze the late-failure ring.

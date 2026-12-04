@@ -5,6 +5,7 @@ online connection validate both stored seeds; the endpoint service still checks
 its own actual entry/contact/exit targets, followed by full-chain certification.
 """
 from dataclasses import asdict, replace
+from luggage_planning.joint_operation.native_work import native_work, complete_work
 import hashlib
 import json
 import math
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from scipy.spatial.transform import Rotation
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
-from luggage_planning.atlas.proposals import AtlasProposalReader, AtlasQualification, refine_atlas_pairs
+from luggage_planning.atlas.proposals import AtlasProposalReader, AtlasQualification, atlas_pair_steps
 from luggage_planning.joint_operation.planner import JointSeedHint
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.joint_operation.atlas_qualification import package_resource, validate_runtime_model
@@ -84,7 +85,10 @@ class AtlasOperationHints:
         return (-count,), dict(reason=hints.reason, branches=count,
                                target_xyz=list(target.translation), yaw=yaw)
 
-    def augment(self,candidate,*,request_id,deadline,cancelled,clock):
+    def augment(self, candidate, **kwargs):
+        return complete_work(self.work(candidate, **kwargs))
+
+    def work(self,candidate,*,request_id,deadline,cancelled,clock):
         scene=candidate.scenes.carry
         source=self.reader.source
         if ((scene.scene_revision,scene.model_hash,scene.geometry_hash)!=
@@ -112,7 +116,8 @@ class AtlasOperationHints:
         def refine(target,seed,**kwargs):
             nonlocal sequence
             sequence+=1
-            result=self.ik.refine(scene,target,seed,request_id=request_id+':atlas-ik:'+str(sequence),**kwargs)
+            result=yield native_work('atlas_ik', self.ik.refine, scene,target,seed,
+                request_id=request_id+':atlas-ik:'+str(sequence),**kwargs)
             trace.append(('atlas_ik',sequence,result.reason))
             if result.success and result.complete:
                 checked.add(result.joints)
@@ -123,12 +128,23 @@ class AtlasOperationHints:
             # on these exact scene bytes and q, not a rigid-tool approximation.
             return tuple(q) in checked
         def connect(start,goal,**kwargs):
-            return self.connections.connect(scene,start,goal,request_id=request_id+':atlas-pair:'+str(sequence),**kwargs)
-        refined=refine_atlas_pairs(release,expected_source=source,
+            return (yield native_work('atlas_connection', self.connections.connect, scene,start,goal,
+                request_id=request_id+':atlas-pair:'+str(sequence),**kwargs))
+        steps=atlas_pair_steps(release,expected_source=source,
             exact_contact_world=candidate.world_from_release_tool,
-            world_from_container=scene.world_from_container,refine=refine,
-            check_carrying=check_carrying,connect=connect,deadline=refine_deadline,
+            world_from_container=scene.world_from_container,deadline=refine_deadline,
             cancelled=cancelled,clock=clock,prefer_branch_quality=self.prefer_branch_quality)
+        answer = None
+        try:
+            while True:
+                operation, args, kwargs = steps.send(answer)
+                if operation == 'refine': answer = yield from refine(*args, **kwargs)
+                elif operation == 'connect': answer = yield from connect(*args, **kwargs)
+                else: answer = check_carrying(*args, **kwargs)
+        except StopIteration as result:
+            refined = result.value
+        finally:
+            steps.close()
         trace.append(('atlas_pairs',refined.reason,refined.trace))
         hints=[JointSeedHint('atlas-pair:'+p.branch_id,p.transit_joints) for p in refined.pairs]
         if not hints:

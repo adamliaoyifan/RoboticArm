@@ -135,3 +135,25 @@ def test_readiness_requires_actual_renderer_and_sensor_not_system_fallback():
     assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=stale_sensor),expected)
     changed_sensor={**expected,'/production/libignition-sensors6-gpu_lidar.so.6.9.0':'different'}
     assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=changed_sensor),expected)
+
+
+def test_campaign_storage_does_not_revisit_closed_history(tmp_path):
+    from runtime_metrics import CampaignStorage, tree_bytes
+    old, active = tmp_path/'closed', tmp_path/'active'
+    old.mkdir(); active.mkdir()
+    (old/'large.bin').write_bytes(b'x'*100)
+    calls = []
+    def count(path):
+        calls.append(path)
+        return tree_bytes(path)
+    meter = CampaignStorage(active, counter=count)
+    assert calls == [old]
+    for size in (10, 20):
+        (active/'trace').write_bytes(b'x'*size)
+        assert meter.sample() == (size, 100+size)
+    assert calls == [old, active, active]
+    (old/'large.bin').unlink()  # archival cannot increase allowed headroom
+    assert meter.sample() == (20,120)
+    (tmp_path/'unexpected_writer').mkdir()
+    with pytest.raises(ValueError, match='CONCURRENT_CAMPAIGN_WRITER'):
+        meter.sample()

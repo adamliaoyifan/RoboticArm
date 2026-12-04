@@ -18,9 +18,7 @@ and DWH. An unsupported configured flip must refuse explicitly. Search records
 reference the existing immutable map/scene; they do not own a second map.
 Callable local, connection, timing and certification stages retain the original
 geometry and execution boundaries. A partial local witness is never execution
-authority. The hardware launch argument still defaults to `legacy`. The
-simulation profile selects `canonical`; that selection is not a passed
-qualification of the canonical gates.
+authority. Legacy remains the default search policy during qualification.
 
 The joint scheduler admits a work item only when its full frozen native solver
 allowance fits the active request deadline. The solver enforces that allowance;

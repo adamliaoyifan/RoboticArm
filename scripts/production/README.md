@@ -1,5 +1,10 @@
 # Production build and runtime boundary
 
+New outputs use `build/`, `install/`, `log/`. Resolve paths through
+`workspace_layout.py`; do not add another task-named top-level install prefix.
+Existing frozen installs remain at their recorded paths and require their
+recorded runner revision. See [workspace layout](../../docs/architecture/workspace_layout.md).
+
 The production closure also explicitly builds the existing
 `deployment_ws/src/elfin_trajectory_executor` on this host's Humble and the bounded
 URDF-reader vendor plugin. Neither starts hardware during simulation. No Jazzy
@@ -64,14 +69,12 @@ does not replace the frozen run or authorize a scored retry.
 
 The measured diagnosis and review gate are in
 `docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md` and
-`docs/archive/plans/packing_acceptance_202611/O_PACKING_DIAGNOSIS_20261117.md`.
+`docs/plans/O_PACKING_DIAGNOSIS_20261117.md`.
 
-Build from ROS Humble with `scripts/production/build.sh`. The current master
-layout writes `build/`, `install/` and `log/` through
-[workspace_layout.md](../../docs/architecture/workspace_layout.md).
-`build-production/`, `install-production/` and `log-production/` are historical
-prefixes, not the new default. An existing evidence directory refuses overwrite;
-later rebuilds use `--evidence docs/status/evidence/<task>/<new-run>`.
+Build from ROS Humble with `scripts/production/build.sh`. It uses only
+`build-production/`, `install-production/` and `log-production/`; old prefixes are
+not modified. An existing evidence directory refuses overwrite; later rebuilds
+use `--evidence docs/status/evidence/<task>/<new-run>`.
 
 Use `scripts/production/run.sh COMMAND [ARGS...]` for all production commands.
 It clears inherited Python/library/workspace overlays, sources ROS Humble and
@@ -102,7 +105,7 @@ The checker imports actual modules, verifies resolved origins and source bytes,
 checks executable installation and package resources. A passing installation
 check is not a map/model/trajectory or whole-cycle qualification. Current default
 flow convergence is tracked in
-`docs/archive/plans/production_route_202611/PRODUCTION_PLACEMENT_CONVERGENCE_G3_20261112.md`.
+`docs/plans/PRODUCTION_PLACEMENT_CONVERGENCE_G3_20261112.md`.
 
 Planning module ownership and actual route entries are indexed in
 `src/luggage_planning/README.md`. After a successful stable-source build, the
@@ -219,3 +222,108 @@ historical semantic YAML region; confidence and workspace margin stay unchanged.
 The existing plane predicate requires a horizontal platform. With the platform
 disabled, its acceptance predicate is disabled. This uses known static scene
 geometry, not box geometry or planned occupancy; hardware entry is unaffected.
+
+### Physical reference pose transport
+
+`physics_reference.py` owns one persistent `ign topic -e` pose subscriber.
+`reference_pose_stream.py` retains bounded original complete messages and
+requires a newly received frame for each periodic/phase sample. It never
+restarts a failed subscriber or accepts old cached bytes as a fresh sample.
+The 16 MiB frame and 1 MiB stderr bounds are capture resource limits, not
+collision parameters. Final records preserve process exit, PID/sequence,
+raw stderr, partial tail and latest frame; `reference_capture_audit.py`
+checks their hashes and independently parses each sampled Pose_V. Unexpected
+exit, malformed/unfinished sample, stale stream or resource limit makes
+capture incomplete. Historical one-shot records retain their old exit-code
+semantics, including rejection of a crashed producer with nonempty stdout.
+
+### Startup capture prehistory
+
+Admission requires the newest contiguous 16 seconds of recorded history for
+all five failure-window topics, gaps at most 1 second, and a fresh final stamp.
+The live gate follows a current window through sensor warmup; an early startup
+gap cannot permanently anchor the test to discarded samples. The SQLite guard
+checks each topic's newest contiguous suffix and retains the discarded-prefix
+count. Missing, short, stale, future or persistently gapped data still refuses.
+`capture_readiness.py --run RUN --latest-sim-ns NS --output NEW.json` replays
+that exact recorded-byte guard. The owner retains final per-topic subscription
+coverage and, on failure before an admission snapshot, requests one diagnostic
+snapshot with a 15-second cleanup allowance. Diagnostic success never admits a
+failed startup or changes its original failure reason.
+
+### Frozen connection replay inputs
+
+`connection_replay_inputs.py --evidence NEW_DIRECTORY` accepts three explicit
+source options. `--runs` reads native preparation queries; `--postplace-runs`
+derives joint-center benchmarks from recorded MoveGroup goals and preserves
+their original tolerances and action bytes. `--exploration-runs` reads original
+native post-release view queries from closed execution captures, preserving
+their RPC identities and exact request/response bytes. These view queries are
+separate from the MoveGroup return to pickup.
+
+Exploration captures must be finished, complete and free of missing inputs or
+residual processes. Missing pairs, corrupt bytes, inconsistent identities and
+loaded/diff scenes refuse rather than supply defaults. Each recorded native
+RPC owns only its original query allowance; the parent execution budget is
+provenance, not an additional planning allowance. An unloaded-only corpus can
+be captured correctly while the full align/carry/unloaded workload remains
+incomplete. Adding inputs creates a new corpus; it does not amend a completed
+experiment or establish a performance result without replay.
+
+Focused provenance controls use the installed environment and disable unrelated
+pytest plugin autoloading:
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 scripts/production/run.sh /usr/bin/python3 -m pytest --noconftest -q \
+  scripts/production/test_connection_exploration_inputs.py \
+  scripts/production/test_connection_replay_inputs.py
+```
+
+
+`preparation_backend_replay.py --search-mode batched` overrides only the internal
+search organization of the frozen measured fixture, recording the effective
+profile and its digest. Omitting it retains the fixture's original mode. Native
+backend, ordered/soft routing, seed, repair and direct-check settings remain
+explicit independent inputs. The six-hour batch experiment compares a frozen old
+install against the new install; the old same-artifact campaign judge is therefore
+not its acceptance gate. No P95 or broad reliability claim follows from three
+cases and one seed.
+
+Fresh worktrees omit ignored semantic assets. For simulation, build with
+`build.sh --semantic-assets-source /absolute/source/luggage_perception --evidence NEW`.
+This explicit option links the existing CLIP package/dependencies/checkpoint and
+YOLO-World checkpoint read-only, refuses conflicting destinations, and records
+content hashes in the build receipt. No download or source-tree fallback occurs.
+`check_install.py` now refuses missing/empty required installed assets before a
+world starts. Its asset check proves deployment presence, not neural inference.
+
+Canonical cargo experiments use `canonical_preparation_inputs.py` to freeze
+measured attachment / final world authorities for the three historical
+preparation fixtures. `preparation_backend_replay.py --search-mode canonical
+--cargo-inputs FILE` requires that explicit derived file. Original sensor pages,
+physical boxes and journals remain unchanged; the derived composition is
+reported separately and never represented as a historical observer response.
+Missing measurements, changed configuration bytes, scene shape mismatch or
+incomplete cargo coverage refuse the fixture. Other modes require the original
+inputs without derived authorities. These comparisons measure the combined
+geometry/support/scheduling intervention, not a single-factor speedup.
+
+`canonical_geometry_replay.py` checks the frozen 4,032-cell old-free failure;
+`canonical_candidate_replay.py` closes the original 227-binding ledger and
+replays actual-layer credit eligibility for the 18 unattempted upper bindings.
+The latter is a controlled grant test, not evidence that those bindings have
+valid motion. Run these through `run.sh` after the installed source check.
+Cargo constraints do not create observed support. A real settled-envelope
+reduction additionally requires source-bound spatial calibration and the
+independent removed-volume proof; temporal free evidence alone is insufficient.
+
+`canonical_geometry_campaign.py` freezes exactly six seed-0 preparation cells
+before launching three workers. Each case compares `batched` and `canonical` on
+the same two physical cores (all SMT siblings), with A/C, C/A, A/C order. Both
+use EIT*, ordered aperture routing, identical direct-check/repair settings and
+1200-second requests. The current clean build and installed check are mandatory;
+private per-unit caches and fresh native processes prevent experience transfer.
+The coordinator preserves failed/incomplete units and names unstarted units.
+Its offline disk reserve is separate from the unchanged148GiB live-simulation
+entry gate. Placement quality uses the retained actual layout policy and score,
+not trajectory duration or a newly invented ranking.

@@ -14,14 +14,22 @@ window separately from the runner's end-of-run snapshot, including raw RGB-D;
 the pre-trigger memory cap is512MiB and its summary reports actual coverage and
 memory evictions. Selected acquisitions remain durable outside either ring.
 
+Prepare campaign-level summaries, helper scripts and log files before starting
+a collector. While a run is active, write new artifacts only inside that run or
+outside its campaign parent. `CampaignStorage` freezes closed siblings once;
+creating even a small new sibling file triggers `CONCURRENT_CAMPAIGN_WRITER`.
+Do not disable that guard or recursively rescan history to work around it.
+A pre-product interruption must retain its incomplete-capture receipt and prove
+zero presented boxes before using the startup-repair protocol.
+
 Use Gazebo Fortress with the existing full S20, camera, suction panel, ULD meshes
 and controller. This is the integration baseline environment; sim success does
 not establish hardware contact/uncertainty performance. Sim vacuum uses measured
 planning attachment and a separate Gazebo kinematic-follow physics adapter.
 
 Build with `scripts/production/build.sh --evidence <fresh-build-folder>` and use
-only `scripts/production/run.sh`; `install/` and the legacy rehearsal shell wrapper
-are not this entry. Check installed hashes with `check_install.py`.
+only `scripts/production/run.sh`, which sources this workspace’s standard
+`install/`. The legacy rehearsal shell wrapper is not this entry. Check installed hashes with `check_install.py`.
 
 The build also selects `src/vendor/ignition_rendering_vendor` and
 `src/vendor/ignition_sensors_vendor`. Their pinned local sources build the paired
@@ -68,7 +76,7 @@ Select explicitly:
 
 ```bash
 scripts/production/run.sh ros2 launch luggage_gazebo sim_world.launch.py \
-  profile_config:=/home/adamliao/work/elfin_humble_ws/install-production/luggage_gazebo/share/luggage_gazebo/config/joint_operation.profile.yaml \
+  profile_config:=/home/adamliao/work/elfin_humble_ws/install/luggage_gazebo/share/luggage_gazebo/config/joint_operation.profile.yaml \
   operation_run_dir:=/absolute/fresh/run \
   semantic_pydeps_dir:=/absolute/frozen/semantic/dependencies
 ```
@@ -78,6 +86,22 @@ Set ROS_DOMAIN_ID=7 before launching. Check exclusive sim ownership and follow
 with `scripts/stop_sim.sh --owned-pgid <pgid> --pidfile <pidfile>` after each run.
 The frozen dependency prefix requires a DEPLOYED.json inventory; the legacy
 self-referential pydeps-frozen symlink is not a valid dependency installation.
+
+Before starting nodes, `simulation.py` freezes the effective profile and checks
+its selected evidence consumer. A started `lidar`/`rgbd_lidar` workload using
+`declared-empty` initialization refuses with
+`LIDAR_EVIDENCE_REQUIRES_OBSERVED_OR_VERIFIED_MAP`: the existing measured-LiDAR
+judge rejects legacy declarations. Profile selection and the explicit sensor
+override use the same resolver as launch. This check does not change the map or
+weaken that judge. A startup-only rehearsal has no map consumer and therefore
+does not establish compatibility of a later started workload.
+
+The same offline check is callable through `capture_contract.py --input JSON
+--output NEW_JSON`; input fields are `profile`, optional `observation_sources`,
+`map_initialization`, and boolean `start`. A PASS covers input compatibility
+only. Observed/verified inputs still need their existing geometry, acquisition,
+native-consumer and final capture audits. Preserve failed run verdicts; changing
+initialization requires a separately frozen workload, not a scored retry.
 
 The grouped profile selects `planning_pipeline=joint_operation`. It starts one
 mapper using `occupancy_backend=observer|grid_g` (default observer), observed depth-to-optical-rays adapter, dynamic suction
@@ -145,7 +169,8 @@ under `startup/controller_manager`; missing replies remain named startup failure
 This gate does not certify active controllers or repair a lost vendor-plugin
 URDF response. The driver separately requires active controllers and sensors.
 
-Readiness rehearsal (add `--start` for one explicit cycle):
+Readiness rehearsal (a later `--start` cycle also requires a frozen compatible
+map initialization; default fused sensing rejects `declared-empty`):
 
 ```bash
 scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
@@ -181,7 +206,8 @@ sources, production Python tools, profile, build receipt and DEPLOYED.json;
 the campaign still owns full install/library/dependency identity proof. This
 produces startup observations, never a product pass or reliability estimate.
 After readiness, use a separate frozen scored invocation with its own budget.
-The legacy `sim_startup_rehearsal.sh` sources `install/` and is not this route.
+The legacy `sim_startup_rehearsal.sh` is not this route; sharing the colcon
+directory name does not make its startup protocol equivalent.
 
 The complete-operation entry defaults to `atlas_runtime_gazebo_operation.yaml`,
 whose unchanged empty-load seed arrays passed all12,098 FK/native state checks
@@ -203,7 +229,7 @@ scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
   --evidence /absolute/fresh/three-box \
   --semantic-deps /absolute/frozen/semantic/dependencies \
   --build-receipt /absolute/passing/build/manifest.json \
-  --start --three-box --capture-physics
+  --start --three-box --capture-physics --map-initialization observed-only
 ```
 
 Three-box uses the installed production driver, one initially-empty O epoch,
@@ -533,3 +559,66 @@ unknown server elapsed time, completion and counters remain null/unavailable.
 A request missing both its response and a valid caller terminal is incomplete
 evidence. A caller terminal does not certify a path or retrospectively complete
 an older journal.
+
+
+`--safe-skip` selects the shared failed-box protocol for either search mode.
+Removal requires a terminal empty robot and confirmed feeder clearance. Held
+return is an explicit action under retained ownership and the original box
+execution deadline. Refused return, release or evidence capture stops the run.
+The driver reports an `arrival-box-ledger-v1` ledger and preserves noncontinuous
+loaded indices; skipped boxes add no loaded volume. A box released into the ULD
+without completed withdrawal/confirmation remains a FAULT. Search selection is
+`operation_search_mode:=legacy|shared|joint`; legacy remains the default.
+
+For the joint-search comparison, freeze30 boxes using
+`--complete-inch-catalog --balanced-ids inch20 inch22 inch24 inch26 inch28 inch30`.
+Missing catalog rows are exported from the repository's INCH_SIZE_TIERS; existing
+rows must agree with those dimensions and masses. The manifest retains the exact
+spawner yaw/XY random draws separately from the shuffled sequence RNG. Future
+workload data stays with the feeder and offline scorer.
+
+`joint_capacity_report.py` recomputes LOADED count and scoring-side artifact
+volume divided by the frozen true hull volume, including its chamfer. Hull
+bounds are container-absolute; dimensions remain sizes. It separately reports
+online measured volume. Exact rational artifact-volume/utilization values accompany
+the display floats, so rounding or arrival order cannot invent a strict gain.
+Any incomplete30-box sequence or missing safety/evidence
+gate yields not_evaluated for full fixed-sequence capacity benefit. All per-seed
+changes remain visible even if the aggregate dual-metric gate passes.
+The runner/campaign preserve BOX_SEQUENCE_PROCESSED_WITH_SKIPS as its own result;
+it cannot satisfy a required all-box loading checkpoint.
+
+Capacity A/C profiles set `operation_path_cache_scope: run_local`. Preparation
+and execution share that fresh run's proposal directory; later algorithms
+cannot inherit earlier successful paths. The default remains the historical
+shared proposal directory. Neither directory grants collision validity.
+
+
+For non-scored skip qualification, `--safe-skip-control prepick|held-return|held-binding-refusal`
+requires explicit `--start --safe-skip --box-count 1`. The pre-pick control fails
+before Prepare. Held controls cancel the actual Execute action after completed
+pick lift (before or during carry); they neither alter attachment measurements
+nor manufacture controller terminal state. Binding refusal changes only the
+recovery request's original-plan binding. A held-control verdict requires evidence
+that the loaded cancellation boundary was reached; an earlier preparation refusal
+cannot pass it. The runner labels successful diagnostic runs SAFE_SKIP_CONTROL_COMPLETE,
+never a product loading success.
+
+Each safe skip triggers the existing failure rings and retains at least the
+normal post window before the next arrival. The rosbag snapshot allocation adds
+one possible flush per arrival (2GiB per native buffer, two buffers). The final
+auditor checks every original failure's10s pre/5s post interval with at most1s
+sample gaps, rather than only the last refusal. Runtime and physics removal
+receipts are joined by arrival and content hashes, with before/after physical
+presence checks. Only proved all-pre-pick skips can mark an empty contact stream
+not_evaluated; held recovery keeps the normal contact evidence requirement.
+
+Exact suction-input retention now has an explicit per-run configuration receipt.
+The runner freezes the declared arrival count, extra view count and pre-pick
+replan count; identities and stamps are bounded from those work limits (at
+least the historical4/4 allowance). The detector records the consumed config
+hash. Selected files are never evicted to admit a later box. Tiny-array public
+stage/pin controls reproduce the historical fifth-identity refusal and verify
+all30 identities remain on disk with the campaign configuration. Default direct
+consumers retain their historical limits; ring memory and the8MiB per-case cap
+are unchanged. The case's128GiB guard still limits total retained evidence.

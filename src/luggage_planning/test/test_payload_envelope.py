@@ -154,8 +154,6 @@ def envelope_attachment(kind='eccentric'):
 
 def test_attachment_binding_and_nominal_target_preserved():
     from dataclasses import replace
-    from luggage_planning.planning_contract.attachment import compose_transform
-    from luggage_planning.attachment.payload_envelope_geometry import geometry_at_box_pose
     nominal, attached = envelope_attachment()
     assert nominal.dimensions_wdh == attached.dimensions_wdh
     assert nominal.t_tcp_box_translation == attached.t_tcp_box_translation
@@ -163,33 +161,10 @@ def test_attachment_binding_and_nominal_target_preserved():
     with pytest.raises(ContractViolation, match='BINDING_MISMATCH'):
         replace(attached, dimensions_wdh=(attached.dimensions_wdh[0] * 1.01,
                                          *attached.dimensions_wdh[1:]))
-    placed = geometry_at_box_pose(attached, (1,2,3), (0,0,0,1))
-    assert placed[2] == attached.collision_envelope.dimensions_wdh
-    assert placed[0][2] == pytest.approx(3-(attached.dimensions_wdh[2]*.1+.005)/2)
 
 
 
-def test_scenes_and_graph_identity_share_geometry():
-    from types import SimpleNamespace
-    from luggage_planning.routing.producer import RouteProducer
-    from luggage_planning.atlas.graph import GraphRoutePlanner
-    _, attachment = envelope_attachment()
-    env = attachment.collision_envelope
-    producer = object.__new__(RouteProducer)
-    candidate = SimpleNamespace(position_container=(0,0,1),quaternion_xyzw_container=(0,0,0,1))
-    states = producer.edge_scene_states(None,
-        [SimpleNamespace(edge_id='carry',load_state='carrying'),
-         SimpleNamespace(edge_id='exit',load_state='unloaded')],
-        None, attachment, candidate,
-        {'container_transform':{'translation':(0,0,0),'quaternion_xyzw':(0,0,0,1)}})
-    payload = states['carry'].payload
-    assert payload.dimensions_wdh == env.dimensions_wdh
-    assert payload.t_tcp_box_translation == env.t_tcp_box_translation
-    assert states['exit'].released_box.size_whd == env.dimensions_wdh
-    graph = object.__new__(GraphRoutePlanner)
-    identity = graph._payload_identity(attachment)
-    assert identity.dimensions_wdh == env.dimensions_wdh
-    assert identity.t_tcp_box_translation == env.t_tcp_box_translation
+
 
 
 @pytest.mark.parametrize('values', [(True,0), ('0.1',0), (-.1,0), (float('nan'),0), (0,)])

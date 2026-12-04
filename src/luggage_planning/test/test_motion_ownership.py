@@ -241,3 +241,18 @@ def test_journal_storage_is_bounded_without_clearing_motion():
     assert len(owner.snapshot()['events']) == 3
     assert_held(owner)
     assert owner.finish(session)
+
+
+def test_explicit_recovery_continues_same_retained_session_only_after_terminal():
+    owner=MotionOwnership();failed=object();recovery=object()
+    session=owner.begin('failed operation',request_key=failed)
+    owner.request_stop(failed)
+    owner.motion_lock.acquire()
+    assert not owner.continue_recovery(session,failed_request_key=failed,recovery_request_key=recovery)
+    owner.motion_lock.release()
+    assert not owner.continue_recovery(session,failed_request_key=object(),recovery_request_key=recovery)
+    assert owner.continue_recovery(session,failed_request_key=failed,recovery_request_key=recovery)
+    assert session.request_key is recovery and not session.stopping
+    assert owner.snapshot()['active']['sequence']==session.sequence
+    assert owner.begin('unrelated operation') is None
+    assert owner.finish(session)

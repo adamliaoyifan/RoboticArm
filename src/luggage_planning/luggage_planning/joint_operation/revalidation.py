@@ -26,7 +26,7 @@ from luggage_planning.joint_operation.map_source import OperationMapRefresh
 from luggage_planning.joint_operation.scenes import (
     PHASES, build_operation_scenes, validate_phase_payloads, _reset_payload_contacts,
 )
-from luggage_planning.motion.moveit_state_validity import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
 from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
 
@@ -52,7 +52,7 @@ def settled_box_from_release(model, plan, geometry, world_from_container, releas
 class NativeOperationRevalidationPort:
     def __init__(self, node, endpoint_model, *, velocity_limits,
                  acceleration_limits, release_drop_m, start_tolerance_rad,
-                 recorder=None, max_samples=50000):
+                 recorder=None, max_samples=50000, content_reuse=False):
         from luggage_msgs.srv import ValidateRouteV2
         self.service = ValidateRouteV2
         self.client = node.create_client(ValidateRouteV2, '/validate_route_v2')
@@ -69,6 +69,11 @@ class NativeOperationRevalidationPort:
         self.release_drop_m = release_drop_m
         self.start_tolerance_rad = start_tolerance_rad
         self.max_samples, self.recorder, self.inflight = max_samples, recorder, None
+        from .native_witness_cache import NativeWitnessCache
+        self.witnesses = NativeWitnessCache() if content_reuse else None
+        self.next_request = None
+        self._late_pending = False
+        self._transport_uncertain = False
 
     def validate(self, plan, *, expected_identity, expected_digest, snapshot,
                  pickup_object_id, next_leg_index, actual_joints, geometry,
@@ -165,7 +170,7 @@ class NativeOperationRevalidationPort:
             # was checked above; exact FK-derived geometry remains in every
             # native collision phase below, including the released obstacle.
             if admit_settled_box(snapshot, active_geometry, plan.world_from_settled_box,
-                    deadline=deadline, cancelled=cancelled) is not True:
+                    released_box_target=settled_from_grasp, deadline=deadline, cancelled=cancelled) is not True:
                 return result('SETTLED_BOX_ADMISSION_REFUSED')
             if stopped():
                 return result('CANCELLED_OR_DEADLINE')
@@ -204,7 +209,7 @@ class NativeOperationRevalidationPort:
         except Exception as error:
             return result('REVALIDATION_ADMISSION_REFUSED:'+str(error))
 
-        if self.inflight is not None and not self.inflight.done():
+        if self.witnesses is None and self.inflight is not None and not self.inflight.done():
             return result('REVALIDATION_BACKEND_BUSY')
         if not self.client.service_is_ready():
             return result('REVALIDATION_BACKEND_UNAVAILABLE')
@@ -233,31 +238,24 @@ class NativeOperationRevalidationPort:
             return result('PICKUP_SUPPORT_BINDING_REFUSED:'+str(error))
         if stopped():
             return result('CANCELLED_OR_DEADLINE')
-        request.budget_s = deadline-time.monotonic()
+        def calculate():
+            return self._calculate(request, deadline=deadline, cancelled=cancelled)
         try:
-            raw_request = serialize_message(request)
-            if self.recorder:
-                self.recorder('request',raw_request)
-            self.inflight = self.client.call_async(request)
-            ready = threading.Event()
-            self.inflight.add_done_callback(lambda _:ready.set())
-            while not ready.wait(min(.01,max(0.,deadline-time.monotonic()))):
-                if stopped():
-                    return result('CANCELLED_OR_DEADLINE')
-            response = self.inflight.result()
-            raw_response = serialize_message(response)
-            if self.recorder:
-                self.recorder('response',raw_response)
-            if stopped():
-                return result('CANCELLED_OR_DEADLINE')
-            error = _valid_response(response,request,self.model.model_sha256)
-            if error:
-                if self.recorder and any(not leg.valid for leg in response.leg_results):
-                    from luggage_planning.routing.collision_diagnostics import route_refusal_summary
-                    self.recorder('refusal_summary.json',json.dumps(
-                        route_refusal_summary(request,response,model=self.model),
-                        sort_keys=True,allow_nan=False).encode())
-                return result(error)
+            if self.witnesses is None:
+                raw_request, raw_response = calculate()
+            else:
+                from .native_witness_cache import geometric_request_key
+                key = geometric_request_key(request, self.model.model_sha256, scene_text=self.witnesses.scene_text)
+                (raw_request, raw_response), reuse = self.witnesses.run(
+                    key, calculate, deadline=deadline, cancelled=cancelled)
+                if self.recorder:
+                    self.recorder('native_witness_reuse.json', json.dumps(dict(
+                        reuse=reuse, next_leg_index=next_leg_index,
+                        input_sha256=hashlib.sha256(key).hexdigest(),
+                        original_validation_id=hashlib.sha256(raw_request+raw_response).hexdigest(),
+                        execution_authorized=False)).encode())
+        except ValueError as error:
+            return result(str(error))
         except Exception as error:
             return result('REVALIDATION_TRANSPORT_REFUSED:'+str(error))
         try:
@@ -267,4 +265,89 @@ class NativeOperationRevalidationPort:
             return result('FINAL_SOURCE_READ_REFUSED:'+str(error))
         if stopped():
             return result('CANCELLED_OR_DEADLINE')
+        self.next_request = None
+        if next_leg_index < 5 and plan.legs[next_leg_index+1].phase == phase:
+            following = copy.deepcopy(request)
+            following.legs = following.legs[1:]
+            self.next_request = (next_leg_index+1, following)
         return result('',hashlib.sha256(raw_request+raw_response).hexdigest())
+
+    def prefetch_next(self, current_index, *, deadline, cancelled):
+        # Caller starts this only after submitting the preceding admitted leg.
+        # Scene, attached geometry and original full suffix are captured values.
+        # No source callback or mutable runtime context is touched by this worker.
+        staged = self.next_request
+        if self.witnesses is None or staged is None or staged[0] != current_index+1:
+            return
+        index, request = staged
+        from .native_witness_cache import geometric_request_key
+        key = geometric_request_key(request, self.model.model_sha256, scene_text=self.witnesses.scene_text)
+        (raw_request, raw_response), reuse = self.witnesses.run(key,
+            lambda: self._calculate(request, deadline=deadline, cancelled=cancelled),
+            deadline=deadline, cancelled=cancelled)
+        if self.recorder:
+            self.recorder('suffix_prefetch.json', json.dumps(dict(index=index,
+                reuse=reuse, execution_authorized=False,
+                original_validation_id=hashlib.sha256(raw_request+raw_response).hexdigest())).encode())
+
+
+    def unresolved(self):
+        return (self._transport_uncertain or self._late_pending
+                or self.inflight is not None and not self.inflight.done())
+
+    def reconcile_late(self):
+        """Retain late read-only evidence in its original owner; never cache it."""
+        if self._late_pending and self.inflight is not None and self.inflight.done():
+            from rclpy.serialization import serialize_message
+            try:
+                response = self.inflight.result()
+            except Exception as error:
+                if self.recorder:
+                    self.recorder('native_late_error.json', json.dumps(dict(reason=str(error),
+                        execution_authorized=False)).encode())
+            else:
+                if self.recorder:
+                    self.recorder('native_late_response', serialize_message(response))
+            self._late_pending = False
+        return not self.unresolved()
+
+    def _calculate(self, request, *, deadline, cancelled):
+        from rclpy.serialization import serialize_message
+        def stopped():
+            return cancelled() or time.monotonic() >= deadline
+        self.reconcile_late()
+        if self.unresolved():
+            raise RuntimeError('REVALIDATION_BACKEND_BUSY')
+        if stopped():
+            raise RuntimeError('CANCELLED_OR_DEADLINE')
+        request.budget_s = deadline-time.monotonic()
+        raw_request = serialize_message(request)
+        if self.recorder:
+            self.recorder('request',raw_request)
+        try:
+            self.inflight = self.client.call_async(request)
+        except Exception:
+            self._transport_uncertain = True
+            raise
+        self._late_pending = True
+        ready = threading.Event()
+        self.inflight.add_done_callback(lambda _:ready.set())
+        while not ready.wait(min(.01,max(0.,deadline-time.monotonic()))):
+            if stopped():
+                raise RuntimeError('CANCELLED_OR_DEADLINE')
+        response = self.inflight.result()
+        raw_response = serialize_message(response)
+        if self.recorder:
+            self.recorder('response',raw_response)
+        self._late_pending = False
+        if stopped():
+            raise RuntimeError('CANCELLED_OR_DEADLINE')
+        error = _valid_response(response,request,self.model.model_sha256)
+        if error:
+            if self.recorder and any(not leg.valid for leg in response.leg_results):
+                from luggage_planning.motion.collision_diagnostics import route_refusal_summary
+                self.recorder('refusal_summary.json',json.dumps(
+                    route_refusal_summary(request,response,model=self.model),
+                    sort_keys=True,allow_nan=False).encode())
+            raise ValueError(error)
+        return raw_request, raw_response

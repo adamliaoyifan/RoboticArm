@@ -56,11 +56,11 @@ def _validated_arrays(snapshot):
     return grid, surface, states, active
 
 
-def compare_motion_constraints(checked, current):
+def compare_motion_constraints(checked, current, *, allow_free_discovery=False):
     """Prove current obstacles are contained in checked obstacles, or refuse.
 
-    Full surface equality retains support/placement constraints, independently of
-    volume containment. The source readers and caller own provenance admission;
+    Occupied support heights remain exact. Optional unknown-to-free floor
+    discovery may remove obstacles; it cannot add support or motion permission. The source readers and caller own provenance admission;
     this function neither updates snapshots nor renews any evidence timestamp.
     Malformed evidence raises ValueError instead of entering the reuse path.
     """
@@ -75,7 +75,17 @@ def compare_motion_constraints(checked, current):
     removed = int(np.count_nonzero(old_active & (old != 1) & (new == 1)))
     fields = tuple(key for key in SURFACE_CONSTRAINT_FIELDS if old_surface[key] != new_surface[key])
     if fields:
-        return ConstraintComparison(False, 'surface_changed', changed, added, removed, fields)
+        discovery_only = allow_free_discovery and set(fields) <= {'state', 'surface_z_container'}
+        if discovery_only:
+            for x, row in enumerate(old_surface['state']):
+                for y, state in enumerate(row):
+                    before = state, old_surface['surface_z_container'][x][y]
+                    after = new_surface['state'][x][y], new_surface['surface_z_container'][x][y]
+                    if before != after and not (before == ('unknown', None)
+                            and after == ('free', new_surface['floor_z_container'])):
+                        discovery_only = False
+        if not discovery_only:
+            return ConstraintComparison(False, 'surface_changed', changed, added, removed, fields)
     if added:
         return ConstraintComparison(False, 'new_blocked_cells', changed, added, removed)
     relation = 'weaker' if removed else 'equal'

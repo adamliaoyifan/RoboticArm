@@ -20,6 +20,8 @@ class MapVolume:
     states: bytes
     active: tuple
     evidence_sources: bytes = b''
+    cargo_geometry_json: tuple = ()
+    cargo_sensor_free_indices: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -83,8 +85,8 @@ def same_native_collision_content(left, right):
     Use source.same_planning_source_identity when a source binding is required.
     """
     a, b = left.volume, right.volume
-    if (a.resolution_m, a.origin_container, a.dimensions_xyz, a.states, a.active, a.evidence_sources) != (
-            b.resolution_m, b.origin_container, b.dimensions_xyz, b.states, b.active, b.evidence_sources):
+    if (a.resolution_m, a.origin_container, a.dimensions_xyz, a.states, a.active, a.evidence_sources, a.cargo_geometry_json) != (
+            b.resolution_m, b.origin_container, b.dimensions_xyz, b.states, b.active, b.evidence_sources, b.cargo_geometry_json):
         return False
     a, b = left.surface.record(), right.surface.record()
     return all(a[key] == b[key] for key in (

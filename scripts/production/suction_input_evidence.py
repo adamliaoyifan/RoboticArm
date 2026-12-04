@@ -26,6 +26,28 @@ def configure_capture(environment, folder, *, enabled):
                 scope='exact selected detector inputs; no extra observation or motion')
 
 
+def configure_capture_limits(environment, folder, *, box_count, extra_views, prepick_replans):
+    """Bound retained selected inputs by the declared arrival/observation work."""
+    if (type(box_count) is not int or not 1<=box_count<=64
+            or type(extra_views) is not int or not 0<=extra_views<2**32
+            or type(prepick_replans) is not int or not 0<=prepick_replans<=2):
+        raise ValueError('BOUNDED_CAPTURE_WORKLOAD_REQUIRED')
+    selections=(1+extra_views)*(1+prepick_replans)
+    identities=max(4,box_count*selections);per_identity=max(4,selections)
+    limits=dict(max_identities=identities,per_identity=per_identity,max_case_bytes=8*1024*1024,
+                buffer_frames=8,event_limit=max(64,2*identities*per_identity))
+    if identities>4096 or per_identity>64 or limits['event_limit']>65536:
+        raise ValueError('SUCTION_CAPTURE_WORKLOAD_RESOURCE_LIMIT')
+    path=Path(folder).resolve()/'input_suction_capture.json'
+    record=dict(schema='suction-input-capture-limits-v1',root=environment['ELFIN_SUCTION_INPUT_CAPTURE'],
+        box_count=box_count,extra_views=extra_views,prepick_replans=prepick_replans,limits=limits)
+    raw=json.dumps(record,sort_keys=True,indent=2).encode()
+    with path.open('xb') as stream:stream.write(raw)
+    environment['ELFIN_SUCTION_INPUT_CAPTURE_CONFIG']=str(path)
+    return dict(path=str(path),sha256=hashlib.sha256(raw).hexdigest(),limits=limits,
+                maximum_selected_uncompressed_bytes=identities*per_identity*limits['max_case_bytes'])
+
+
 def _hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -185,11 +207,27 @@ def audit_selected_inputs(folder, *, rgb_policy=RGB_ASSOCIATION_POLICY):
         except Exception as error:
             # Evidence errors must not escape the owner's teardown finally.
             result['reason'] = str(error) if isinstance(error, ValueError) else type(error).__name__+':'+str(error)
+    configuration = dict(status='historical_unconfigured')
+    config_path=folder/'input_suction_capture.json'
+    if config_path.is_file():
+        try:
+            expected=json.loads(config_path.read_bytes())
+            receipt_path=folder/'suction_inputs/configuration.json'
+            if selected or captured or receipt_path.is_file():
+                receipt=json.loads(receipt_path.read_bytes())
+                if (receipt['sha256']!=_hash(config_path) or receipt['limits']!=expected['limits']
+                        or Path(receipt['source']).resolve()!=config_path.resolve()):
+                    raise ValueError('SUCTION_CAPTURE_CONFIGURATION_IDENTITY')
+                configuration=dict(status='verified',**receipt)
+            else:configuration=dict(status='not_evaluated',reason='NO_SELECTED_INPUTS')
+        except (OSError,ValueError,KeyError,TypeError) as error:
+            invalid.append(dict(file=str(config_path.relative_to(folder)),
+                                reason=type(error).__name__+':'+str(error)))
     rows = list(selected.values())
     complete = not invalid and all(row['complete'] for row in rows)
     status = 'INCOMPLETE' if not complete else ('COMPLETE' if rows else 'NOT_EVALUATED')
     return dict(status=status, complete=complete, rgb_policy=rgb_policy, selected_count=len(rows),
-                captured_count=len(captured), selected=rows, invalid=invalid,
+                captured_count=len(captured), selected=rows, invalid=invalid, configuration=configuration,
                 scope='selected identity/depth parity and bounded RGB context; not exact RGB replay or motion qualification')
 
 

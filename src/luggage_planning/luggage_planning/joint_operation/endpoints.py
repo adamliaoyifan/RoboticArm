@@ -146,6 +146,10 @@ class NativeOperationEndpointPort:
         self.client = node.create_client(self.service, '/placement_prior/check_local_paths')
         self.max_query_s, self.recorder, self.inflight = max_query_s, recorder, None
 
+    def make_bound_prefilter(self, snapshot, pickup_object_id):
+        from luggage_planning.joint_operation.bound_target_prefilter import BoundTargetPrefilter
+        return BoundTargetPrefilter(snapshot, pickup_object_id, recorder=self.recorder)
+
     def prefilter(self, candidate, *, request_id, deadline, cancelled, place_only=False):
         """Check a materialized candidate before charging native search credits.
 

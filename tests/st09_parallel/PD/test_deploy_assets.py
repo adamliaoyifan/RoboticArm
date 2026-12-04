@@ -24,12 +24,6 @@ from luggage_planning.atlas.runtime import (
     load_runtime_atlas,
     resolve_atlas_files,
 )
-from luggage_planning.deploy.deploy_graph_assets import (
-    expected_static_identity,
-    load_deploy_graph,
-    validate_graph_structure,
-)
-from luggage_planning.atlas.graph import GraphStore
 
 from conftest import DATA_DIR, MANIFEST_PATH, PROFILES, requires_assets
 
@@ -42,7 +36,7 @@ def cell():
 @requires_assets
 def test_manifest_pins_the_frozen_cell(cell):
     manifest = cell["manifest"]
-    assert manifest["schema"] == "luggage.deploy_manifest/1"
+    assert manifest["schema"] == "luggage.deploy_manifest/2"
     assert manifest["scene"]["scene_revision_md5"] == cell["scene_tf_hash"]
     assert manifest["urdf"]["md5"] == cell["urdf_hash"]
     assert manifest["urdf"]["joint_names"] == [
@@ -79,54 +73,8 @@ def test_four_atlas_pairs_strict_load(cell):
         assert seeds["n_seeds"] >= 0  # query path works; count varies by cell
 
 
-@requires_assets
-def test_four_graphs_strict_load(cell):
-    summary = json.loads(
-        (DATA_DIR / "graphs" / "summary.json").read_text("utf-8"))
-    by_id = {entry["graph_id"]: entry for entry in summary["graphs"]}
-    for _basename, payload, graph_id in PROFILES:
-        entry = by_id[graph_id]
-        path = str(DATA_DIR / "graphs" / ("%s.json" % graph_id))
-        identity = expected_static_identity(
-            entry["urdf_md5"], "seven_face_hull", entry["geometry_hash"],
-            dict(entry["planner_config"], payload=list(payload)
-                 if payload else None))
-        graph = load_deploy_graph(path, expected_identity=identity)
-        assert graph.static_identity == identity
-        report = validate_graph_structure(graph)
-        assert report["structure_ok"], report["issues"]
-        assert report["node_count"] > 0 and report["edge_count"] > 0
-        assert report["not_evaluated"] == [], (
-            "route coverage missing: %s" % report["not_evaluated"])
-        assert report["target_nodes"] > 0
-        assert report["prior_gaps"] == [] or all(
-            "OFFLINE_EDGE_INVALID" not in gap
-            and "ATLAS_CHAIN_UNCOVERED" not in gap
-            for gap in report["prior_gaps"])
 
 
-@requires_assets
-def test_graph_edge_semantics(cell):
-    """Directed edges carry portal/release/exit semantics with twins."""
-    for _basename, _payload, graph_id in PROFILES:
-        graph = load_deploy_graph(
-            str(DATA_DIR / "graphs" / ("%s.json" % graph_id)))
-        edges = list(graph.candidate_edges.values())
-        classes = {str(edge.attributes.get("edge_class")) for edge in edges}
-        assert {"TRAVERSE", "INSERT", "DESCEND", "RETREAT", "RETURN"} <= \
-            classes, classes
-        for edge in edges:
-            assert edge.trajectory.joint_names == (
-                "elfin_joint1", "elfin_joint2", "elfin_joint3",
-                "elfin_joint4", "elfin_joint5", "elfin_joint6")
-            times = edge.trajectory.time_from_start_ns
-            assert all(b > a for a, b in zip(times, times[1:]))
-        retreat = [edge for edge in edges
-                   if edge.attributes.get("edge_class") == "RETREAT"]
-        for edge in retreat:
-            source = graph.node(edge.source_node_id)
-            assert str(source.load_state) == "unloaded"
-            assert source.region == "slot"
 
 
 def mutation_tree(tmp_path, target):
@@ -250,17 +198,3 @@ def test_atlas_one_byte_mutation(cell, tmp_path):
     with pytest.raises(ContractError) as caught:
         dp.resolve_deploy_profile(resolver=mutated_resolver(root))
     assert caught.value.code in ("HASH_MISMATCH", "ATLAS_IDENTITY_MISMATCH")
-
-
-@requires_assets
-def test_graph_one_byte_mutation(cell, tmp_path):
-    root, data_dir = mutation_tree(tmp_path, "graph")
-    # Zero usable edges: the store refuses to hand out a mutated graph.
-    with pytest.raises(ValueError):
-        load_deploy_graph(
-            str(data_dir / "graphs" / "s20_deploy_empty.json"),
-            expected_identity=None)
-    from luggage_description.frame_contracts import ContractError
-    with pytest.raises(ContractError) as caught:
-        dp.resolve_deploy_profile(resolver=mutated_resolver(root))
-    assert caught.value.code == "HASH_MISMATCH"

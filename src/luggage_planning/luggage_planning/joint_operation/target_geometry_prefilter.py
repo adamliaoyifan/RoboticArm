@@ -108,7 +108,7 @@ def _overlap(left, left_half, right, right_half):
                         + np.abs(axes @ right_rotation) @ right_half - np.abs(axes @ delta)))
 
 
-def prefilter_place_targets(query):
+def prefilter_place_targets(query, *, scene_index=None):
     """Reject only proven collisions at this binding's required place targets.
 
     Entry is world_from_tool * inverse(box_from_tcp); release is the actual
@@ -137,38 +137,54 @@ def prefilter_place_targets(query):
     proof_half = dimensions / 2 - inset
     if np.any(proof_half <= 0):
         return TargetGeometryResult(reason='TARGET_GEOMETRY_TOLERANCE_CORE_EMPTY')
-    identities = Counter(obj.id for obj in scene.world.collision_objects)
-    collisions, checked, deferred = [], 0, 0
-    for obj in scene.world.collision_objects:
-        if (not obj.id or identities[obj.id] != 1 or obj.id == LOCAL_PAYLOAD_ID
-                or obj.header.frame_id not in ('world', '') or obj.operation != obj.ADD
-                or len(obj.primitives) != len(obj.primitive_poses)):
-            deferred += 1
-            continue
-        if _acm_allows(scene.allowed_collision_matrix, obj.id):
-            continue
-        try:
-            outer_xyz, outer_rotation = _pose(obj.pose, legacy_object_pose=True)
-        except (ValueError, TypeError, AttributeError):
-            deferred += 1
-            continue
-        unsupported = bool(obj.meshes or obj.planes)
-        for index, (shape, pose) in enumerate(zip(obj.primitives, obj.primitive_poses)):
-            if shape.type != shape.BOX:
-                unsupported = True
-                continue
-            try:
-                other_half = _dimensions(shape.dimensions) / 2
-                local_xyz, local_rotation = _pose(pose)
-            except (ValueError, TypeError, AttributeError):
-                unsupported = True
-                continue
-            other = (outer_xyz + outer_rotation @ local_xyz, outer_rotation @ local_rotation)
-            checked += 1
-            for phase, target in (('place_release', release), ('place_entry', entry)):
-                margin = _overlap(target, proof_half, other, other_half)
-                if margin > STRICT_OVERLAP_EPSILON_M:
-                    collisions.append(TargetCollision(phase, obj.id, index, margin, inset))
-        deferred += int(unsupported)
+    indexed = scene_index if scene_index is not None else TargetSceneIndex(scene)
+    collisions = []
+    for object_id, index, other, other_half in indexed.boxes:
+        for phase, target in (('place_release', release), ('place_entry', entry)):
+            margin = _overlap(target, proof_half, other, other_half)
+            if margin > STRICT_OVERLAP_EPSILON_M:
+                collisions.append(TargetCollision(phase, object_id, index, margin, inset))
+    checked, deferred = len(indexed.boxes), indexed.deferred
     return TargetGeometryResult(tuple(collisions), checked, deferred,
         'BOUND_PLACE_TARGET_COLLISION' if collisions else 'NO_PROVEN_TARGET_COLLISION')
+
+
+class TargetSceneIndex:
+    """Private read-only geometry derived from one normalized frozen scene.
+
+    This is a one-sided necessary check, never collision validity. Its owner
+    must replace the entire index when map, payload association or ACM changes.
+    """
+    def __init__(self, scene):
+        identities = Counter(obj.id for obj in scene.world.collision_objects)
+        boxes, deferred = [], 0
+        for obj in scene.world.collision_objects:
+            if (not obj.id or identities[obj.id] != 1 or obj.id == LOCAL_PAYLOAD_ID
+                    or obj.header.frame_id not in ('world', '') or obj.operation != obj.ADD
+                    or len(obj.primitives) != len(obj.primitive_poses)):
+                deferred += 1
+                continue
+            if _acm_allows(scene.allowed_collision_matrix, obj.id):
+                continue
+            try:
+                outer_xyz, outer_rotation = _pose(obj.pose, legacy_object_pose=True)
+            except (ValueError, TypeError, AttributeError):
+                deferred += 1
+                continue
+            unsupported = bool(obj.meshes or obj.planes)
+            for index, (shape, pose) in enumerate(zip(obj.primitives, obj.primitive_poses)):
+                if shape.type != shape.BOX:
+                    unsupported = True
+                    continue
+                try:
+                    other_half = _dimensions(shape.dimensions) / 2
+                    local_xyz, local_rotation = _pose(pose)
+                except (ValueError, TypeError, AttributeError):
+                    unsupported = True
+                    continue
+                other = (outer_xyz + outer_rotation @ local_xyz, outer_rotation @ local_rotation)
+                for array in (*other, other_half):
+                    array.setflags(write=False)
+                boxes.append((obj.id, index, other, other_half))
+            deferred += int(unsupported)
+        self.boxes, self.deferred = tuple(boxes), deferred

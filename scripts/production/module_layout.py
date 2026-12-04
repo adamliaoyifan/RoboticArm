@@ -52,6 +52,18 @@ def prune_relocated_modules(root, prefix):
         if not (root/'src'/new_package/new_relative).is_file() or not replacement.is_file():
             raise ValueError('relocated module missing from source/install: '+new)
         obsolete.append(installed/old_relative.name)
+    record = json.loads((root/'src/luggage_planning/config/python_module_layout.json').read_text())
+    for name in record.get('retired_modules', []):
+        if not isinstance(name, str) or not re.fullmatch(r'luggage_planning(?:\.[a-z_][a-z0-9_]*){1,2}', name):
+            raise ValueError('invalid retired module name')
+        relative = Path(*name.split('.')[1:]).with_suffix('.py')
+        if (root/'src/luggage_planning/luggage_planning'/relative).exists():
+            raise ValueError('retired module exists in source: '+name)
+        installed = installed_package_directory(prefix)
+        target = installed/relative
+        if not target.resolve().is_relative_to(installed.resolve()):
+            raise ValueError('retired module escapes installed package')
+        obsolete.append(target)
     removed = []
     for path in obsolete:
         if path.is_file() or path.is_symlink():

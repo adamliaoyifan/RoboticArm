@@ -1,0 +1,32 @@
+# Read-only local witness search. Never grants execution authority.
+string request_id
+string snapshot_id
+string model_sha256
+string phase
+moveit_msgs/PlanningScene scene
+# Conservative envelope, physical world pose, and envelope-to-tool binding.
+geometry_msgs/Pose box_world
+geometry_msgs/Pose box_from_tcp
+geometry_msgs/Pose entry_world
+geometry_msgs/Pose exit_world
+float64[3] box_wdh
+# PICK only. PLACE must carry an empty support condition.
+luggage_msgs/PickupDepartureV2 pickup_departure
+float64[] entry_seed_joints_flat
+# Explicit ordered distinct indices within the existing eight-seed domain.
+uint32[] seed_indices
+uint32 max_branches
+float64 budget_s
+---
+string request_id
+string snapshot_id
+string model_sha256
+string phase
+# Both paths in each branch were fully checked before publication.
+luggage_msgs/GraspLocalBranch[] branches
+# Fully processed indices only; an interrupted seed is absent and retryable.
+uint32[] processed_seed_indices
+bool complete
+string reason
+string diagnostics_json
+float64 elapsed_s

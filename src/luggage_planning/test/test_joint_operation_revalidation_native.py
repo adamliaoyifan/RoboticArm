@@ -137,8 +137,10 @@ def test_layout_rechecks_bound_slot_while_native_keeps_fk_derived_release_geomet
     actual=freeze_geometry(original.measured_dimensions_wdh,xyz,
         original.t_tool_box_quaternion_xyzw,EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.))
     admitted=[]
+    derived_targets=[]
     def admit(snapshot,geometry,target,**kwargs):
         admitted.append(target)
+        derived_targets.append(kwargs['released_box_target'])
         return target==plan.world_from_settled_box
     before=len(native_gate.records)
     result=run(native_gate,issued,geometry=actual,admit_settled_box=admit)
@@ -149,6 +151,7 @@ def test_layout_rechecks_bound_slot_while_native_keeps_fk_derived_release_geomet
     settled=settled_box_from_release(native_gate.model,plan,actual,
         context(native_gate,issued)['snapshot'].world_from_container,.05)
     assert settled!=plan.world_from_settled_box
+    assert derived_targets == [settled]
     xyz,quat=actual.conservative_pose_at_box(settled.translation,settled.quaternion_xyzw)
     expected=_box('pickup_box',actual.conservative.dimensions_wdh,Transform(xyz,quat),'world')
     observed=next(o for o in query.load_state_scenes[2].world.collision_objects if o.id=='pickup_box')
@@ -386,3 +389,36 @@ def test_actual_contact_requires_separate_whole_footprint_admission(native_gate,
     result=port(native_gate).validate(issued[0],**args)
     assert not result.receipt.accepted and not result.native_validation_id
     assert len(native_gate.records)==before
+
+
+def test_real_native_witness_hit_still_checks_start_and_source(native_gate, issued):
+    backend=port(native_gate,content_reuse=True)
+    plan,_=issued
+    arguments=context(native_gate,issued,2)
+    first=backend.validate(plan,**arguments)
+    assert first.receipt.accepted, first.receipt.reason
+    second=backend.validate(plan,**arguments)
+    assert second.receipt.accepted
+    assert first.native_validation_id==second.native_validation_id
+    assert backend.witnesses.calls==1 and backend.witnesses.hits==1
+    bad=dict(arguments,actual_joints=tuple(q+.2 for q in arguments['actual_joints']))
+    assert not backend.validate(plan,**bad).receipt.accepted
+    bad=dict(arguments,source_current=lambda *args:False)
+    assert not backend.validate(plan,**bad).receipt.accepted
+    assert backend.witnesses.calls==1
+
+
+def test_same_phase_prefetch_is_consumed_only_by_matching_full_suffix(native_gate, issued):
+    backend=port(native_gate,content_reuse=True)
+    plan,_=issued
+    first=backend.validate(plan,**context(native_gate,issued,2))
+    assert first.receipt.accepted, first.receipt.reason
+    backend.prefetch_next(2,deadline=time.monotonic()+5.,cancelled=lambda:False)
+    assert backend.witnesses.calls==2
+    next_result=backend.validate(plan,**context(native_gate,issued,3))
+    assert next_result.receipt.accepted, next_result.receipt.reason
+    assert backend.witnesses.calls==2 and backend.witnesses.hits==1
+    # place_release -> retreat crosses a release barrier: never stage it.
+    result=backend.validate(plan,**context(native_gate,issued,4))
+    assert result.receipt.accepted, result.receipt.reason
+    assert backend.next_request is None

@@ -190,45 +190,9 @@ def main():
     report["environment"] = {"revision": git("rev-parse", "HEAD").decode().strip(),
                              "dirty": git("status", "--porcelain", "-uno").decode().splitlines(),
                              "assets_sha256": {str(p): sha(p) for p in args.asset}}
-    if args.mode == "replay" and report["status"] == "READY":
-        if not all((args.scene_tf, args.robot_poses, args.observe_pose)):
-            report.update(status="NOT_EVALUATED", missing=["scene-tf, robot-poses, observe-pose"])
-        else:
-            command = ["python3", str(ROOT / "scripts/placement_prior/exact_route_replay.py"),
-                       "--capture", str(args.evidence), "--scene",
-                       str(args.evidence / "dumps/select_replay/planning_scene.cdr"),
-                       "--scene-tf", str(args.scene_tf), "--robot-poses", str(args.robot_poses),
-                       "--observe-pose", args.observe_pose]
-            report["native_attempts"] = []
-            for i in range(5):
-                target = args.out / f"native_{i}"
-                with (args.out / f"native_{i}.log").open("w") as log:
-                    result = subprocess.run(command + ["--output", str(target)],
-                                            stdout=log, stderr=subprocess.STDOUT)
-                native = read(target / "result.json", {})
-                size = sum(p.stat().st_size for p in args.out.rglob("*") if p.is_file())
-                complete = (native.get("callback_shutdown_complete") is True
-                            and "reason_code" in native and not native.get("error")
-                            and not native.get("teardown_incomplete")
-                            and (target / "response.cdr").is_file()
-                            and size <= RUN_BYTES)
-                report["native_attempts"].append({
-                    "path": target.name, "exit": result.returncode,
-                    "complete": complete, "success": native.get("success"),
-                    "reason_code": native.get("reason_code"),
-                    "wall_s": native.get("elapsed_s"),
-                    "stage_timings": native.get("stage_timings"),
-                })
-                if not complete:
-                    break
-            report["status"] = ("REPLAYED" if len(report["native_attempts"]) == 5 and
-                                complete else "NOT_EVALUATED")
-            successful = [a["wall_s"] for a in report["native_attempts"]
-                          if a["complete"] and a["success"] and a["wall_s"] is not None]
-            report["successful_replays"] = len(successful)
-            report["success_wall_s"] = (
-                {"median": statistics.median(successful), "max": max(successful)}
-                if successful else None)
+    if args.mode == "replay":
+        report.update(status="NOT_EVALUATED", reason="LEGACY_SEGMENTED_ROUTING_RETIRED",
+                      replay_revision="fdecaf3e")
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(report["status"])
     return {"FAIL": 1, "NOT_EVALUATED": 2}.get(report["status"], 0)

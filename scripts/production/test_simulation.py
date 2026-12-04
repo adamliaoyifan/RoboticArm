@@ -198,3 +198,21 @@ def test_verified_mode_and_record_cannot_be_silently_mixed(mode,record):
     runner=module('simulation')
     with pytest.raises(ValueError,match='REQUIRED_TOGETHER'):
         runner.client_command('/run','/evidence',map_initialization=mode,verified_empty_record=record)
+
+
+def test_explicit_skip_diagnostic_cannot_be_labeled_product_success():
+    runner=module('simulation')
+    manifest=dict(capture_complete=True,residuals_after=[])
+    driver=dict(diagnostic_skip_control='held-return')
+    assert runner.final_result(manifest,0,start=True,three_box=False,driver=driver)==('SAFE_SKIP_CONTROL_COMPLETE',0)
+    assert runner.final_result(manifest,1,start=True,three_box=False,driver=driver)==('INCOMPLETE',1)
+
+
+def test_physical_reference_keeps_explicit_recovery_stage(tmp_path):
+    import json
+    capture=module('physics_reference')
+    folder=tmp_path/'execution/123_skip_abcdef';folder.mkdir(parents=True)
+    name='000_skip_stage.json.gz'
+    (folder/name).write_bytes(gzip.compress(json.dumps(dict(stage='RECOVERY_DISPATCH_1')).encode()))
+    (folder/'manifest.json').write_text(json.dumps(dict(phase='FAULT',records=[dict(file=name)])))
+    assert capture.current_phase(tmp_path)=='123_skip_abcdef:RECOVERY_DISPATCH_1:na'

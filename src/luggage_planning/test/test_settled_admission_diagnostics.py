@@ -69,3 +69,26 @@ def test_nonhorizontal_target_has_explicit_refusal():
     assert admit_placement_targets(confirmed_grid(),(.2,.1,.2),(target,),
         volume=confirmed_volume(),on_verdict=records.append) == (False,)
     assert records[0]['reason']=='nonhorizontal_placement_target'
+
+
+@pytest.mark.parametrize('fault', ['none', 'nominal', 'derived', 'missing'])
+def test_canonical_release_checks_nominal_and_derived_targets_separately(fault):
+    nominal = Transform((.3, .2, .7), (0., 0., 0., 1.))
+    # A legitimate FK/actual-grasp residual, not a changed requested slot.
+    derived = Transform((.3000001, .2, .7), (0., 0., 0., 1.))
+    other = Transform((.301, .2, .7), (0., 0., 0., 1.))
+    source = OperationMapSource('scene','hull',2,297,2375,10,'a'*64,'ros',1,'b'*64)
+    records = []
+    host = SimpleNamespace(released=True, released_target=derived,
+        cargo_authority=object(), plan=SimpleNamespace(world_from_settled_box=nominal),
+        last_map=SimpleNamespace(source=source),
+        record=lambda name,raw:records.append(json.loads(raw)))
+    geometry = SimpleNamespace(digest=lambda:'frozen-actual-geometry')
+    options = {} if fault == 'missing' else dict(released_box_target=other if fault == 'derived' else derived)
+    accepted = OperationRuntimePorts.settled_admission(host, None, geometry,
+        other if fault == 'nominal' else nominal, **options)
+    assert accepted is (fault == 'none')
+    verdict = records[-1]['verdict']
+    assert verdict['policy'] == 'canonical_released_geometry'
+    assert verdict['requested_slot'] != verdict['bound_released_target']
+    if fault == 'missing': assert verdict['compared_released_target'] is None

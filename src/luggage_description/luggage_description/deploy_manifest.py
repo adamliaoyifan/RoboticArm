@@ -3,8 +3,8 @@
 ROS-free. The manifest is the machine-readable inventory of everything
 the deploy cell freezes: scene file, seven-face container geometry,
 expanded hardware URDF, SRDF, planning group / tool link / ordered
-joints / tool transform, and one entry per payload atlas with its
-directed route graph. Every hash is MEASURED from the bytes of the file
+joints / tool transform, and one entry per payload atlas without retired route graphs (schema v2). Schema v1 still requires and
+verifies its original graphs. Every hash is MEASURED from the bytes of the file
 the entry names -- nothing is copied from a launch argument or from an
 expected value a caller declared. ``validate_deploy_manifest`` repeats
 those measurements on the consumer side, so a tampered asset is a named
@@ -25,7 +25,8 @@ import xml.etree.ElementTree as ElementTree
 from .runtime_profile import canonical_hash, reject
 
 #: Schema identity of this manifest format.
-DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/1"
+LEGACY_DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/1"
+DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/2"
 
 #: Payload envelopes frozen by ST09-PD (length, width, height metres),
 #: matching the atlas basenames built by the campaign.
@@ -180,7 +181,8 @@ def file_entry_for(package, rel_path, abs_path):
 
 
 def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
-                          provenance, payload_envelopes=None):
+                          provenance, payload_envelopes=None,
+                          schema=DEPLOY_MANIFEST_SCHEMA):
     """Assemble the manifest record, measuring every hash on the way in.
 
     ``scene``/``urdf``/``srdf`` are ``(abs_path, package_rel_path)``
@@ -222,6 +224,8 @@ def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
             "meta": file_entry_for(
                 "luggage_planning", entry["meta_rel"], entry["meta_path"]),
         }
+        if "graph" in entry and schema != LEGACY_DEPLOY_MANIFEST_SCHEMA:
+            reject("RETIRED_GRAPH_ASSET", "atlas.graph", "absent in schema v2", entry["graph"])
         if entry.get("graph"):
             graph = dict(entry["graph"])
             record["graph"] = {
@@ -234,7 +238,7 @@ def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
         entries.append(record)
 
     manifest = {
-        "schema": DEPLOY_MANIFEST_SCHEMA,
+        "schema": schema,
         "generated": dict(provenance),
         "scene": dict(
             file_entry_for("luggage_description", scene_rel, scene_path),
@@ -277,7 +281,7 @@ def validate_deploy_manifest(manifest, resolve):
     """
     if not isinstance(manifest, dict):
         reject("INVALID_MANIFEST", "manifest", "mapping", manifest)
-    if manifest.get("schema") != DEPLOY_MANIFEST_SCHEMA:
+    if manifest.get("schema") not in (DEPLOY_MANIFEST_SCHEMA, LEGACY_DEPLOY_MANIFEST_SCHEMA):
         reject("MANIFEST_SCHEMA_MISMATCH", "schema",
                DEPLOY_MANIFEST_SCHEMA, manifest.get("schema"))
     for section in ("generated", "scene", "geometry", "urdf", "srdf",
@@ -322,14 +326,17 @@ def validate_deploy_manifest(manifest, resolve):
             reject("INVALID_MANIFEST", label, "basename entry", entry)
         _check_file(entry.get("npz") or {}, resolve, label + ".npz")
         _check_file(entry.get("meta") or {}, resolve, label + ".meta")
-        graph = entry.get("graph")
-        if not isinstance(graph, dict) or not graph.get("graph_id"):
-            reject("MISSING_MANIFEST_SECTION", label + ".graph",
-                   "graph_id/path/sha256 mapping", graph)
-        _check_file(graph, resolve, label + ".graph")
-        if not str(graph.get("digest") or ""):
-            reject("MISSING_MANIFEST_SECTION", label + ".graph.digest",
-                   "nonempty graph digest", graph.get("digest"))
+        if manifest["schema"] == LEGACY_DEPLOY_MANIFEST_SCHEMA:
+            graph = entry.get("graph")
+            if not isinstance(graph, dict) or not graph.get("graph_id"):
+                reject("MISSING_MANIFEST_SECTION", label + ".graph",
+                       "graph_id/path/sha256 mapping", graph)
+            _check_file(graph, resolve, label + ".graph")
+            if not str(graph.get("digest") or ""):
+                reject("MISSING_MANIFEST_SECTION", label + ".graph.digest",
+                       "nonempty graph digest", graph.get("digest"))
+        elif "graph" in entry:
+            reject("RETIRED_GRAPH_ASSET", label + ".graph", "absent in schema v2", entry["graph"])
 
     semantics = manifest["semantics"]
     for key, value in DEPLOY_SEMANTICS.items():

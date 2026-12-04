@@ -58,6 +58,9 @@ def _pipeline_gate(context, *args, **kwargs):
     if pipeline not in ('isolated_pick','joint_operation'):
         raise ValueError('planning_pipeline must be isolated_pick or joint_operation')
     if not _joint_pipeline(context):
+        if (_placement_enabled(context) and
+                LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'grid_g'):
+            raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
         return []
     if _bool_text(LaunchConfiguration('frame_runtime', default='true').perform(context)):
         raise ValueError('joint_operation cannot compose the isolated frame/driver graph; use hardware_packing.launch.py')
@@ -204,6 +207,10 @@ def _frame_nodes(context, *args, **kwargs):
             observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
             vacuum_backend='stub' if _plan_only(context) else 'hardware',
+            pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
+            search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
+            settled_geometry_policy_file=LaunchConfiguration('operation_settled_geometry_policy_file',default='').perform(context),
+            settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
             collision_margin_m=float(LaunchConfiguration('collision_margin_m').perform(context)),
             vertical_collision_margin_m=float(LaunchConfiguration('vertical_collision_margin_m').perform(context)))
     frame = _frame_runtime_params(context)
@@ -334,6 +341,8 @@ def _placement_service_nodes(context, *args, **kwargs):
     from luggage_planning.deploy.hardware_placement_launch import placement_nodes
     from luggage_mapping.configuration import owner_configuration
     backend = LaunchConfiguration('occupancy_backend', default='observer').perform(context)
+    if backend == 'grid_g':
+        raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
     observer_share = get_package_share_directory('uld_occ_observer')
     owner = owner_configuration(backend=backend,
         scene=LaunchConfiguration('scene_tf_config').perform(context),
@@ -597,6 +606,10 @@ def _launch_description():
             ),
             DeclareLaunchArgument('planning_pipeline',default_value='isolated_pick'),
             DeclareLaunchArgument('operation_run_dir',default_value=''),
+            DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
+            DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
+            DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
+            DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
             DeclareLaunchArgument('collision_margin_m',default_value='.05'),
             DeclareLaunchArgument('vertical_collision_margin_m',default_value='.05'),
             DeclareLaunchArgument("use_rviz", default_value="false"),

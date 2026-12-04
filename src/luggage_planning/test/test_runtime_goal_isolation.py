@@ -20,6 +20,9 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
     def result(**kw):return NS(success=False,reason='',**kw)
     r.action=NS(Result=result)
     p=object.__new__(OperationRuntimePorts)
+    from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
+    p.prefetch_job=SuffixPrefetch()
+    p.native=NS(unresolved=lambda:False,next_request=None,witnesses=None)
     def refused(*a):raise ValueError('controlled prepared refusal')
     p.rpc=NS(call=refused,unresolved=lambda:rpc_unresolved)
     p.check_client=object();p.check_type=NS(Request=lambda **kw:NS(**kw))
@@ -36,6 +39,17 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
     assert ('owner_finish' in effects)==(not rpc_unresolved)
     assert effects[-1]=='abort' and not r._active.locked()
     assert p.released is False and p.geometry is None
+
+
+def test_reset_cannot_discard_timed_out_native_request():
+    from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
+    p=object.__new__(OperationRuntimePorts)
+    p.prefetch_job=SuffixPrefetch()
+    p.native=NS(unresolved=lambda:True,next_request='old-request',witnesses=None)
+    p.geometry='original-owner'
+    with pytest.raises(ValueError,match='NATIVE_READONLY_WORK_UNRESOLVED'):
+        p._reset_goal_state()
+    assert p.geometry=='original-owner' and p.native.next_request=='old-request'
 
 
 def test_response_recorded_then_deadline_expired_runs_late_cleanup(monkeypatch):

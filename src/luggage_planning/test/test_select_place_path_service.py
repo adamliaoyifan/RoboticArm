@@ -20,7 +20,7 @@ for entry in (str(PKG_DIR), str(PKG_DIR / "scripts")):
         sys.path.insert(0, entry)
 
 from luggage_planning.place import place_service  # noqa: E402
-from luggage_planning.routing.producer import _leg_record  # noqa: E402
+from luggage_planning.adapters.trajectory_records import _leg_record  # noqa: E402
 from luggage_planning.planning_contract.fixtures import make_timed_trajectory  # noqa: E402
 
 JOINTS = tuple("elfin_joint%d" % i for i in range(1, 7))
@@ -59,11 +59,6 @@ class RouteLegViews(unittest.TestCase):
         self.assertTrue(all(
             m.segment_type == "joint_path" for m in messages))
 
-    def test_knot_carriers_are_gone(self):
-        import luggage_planning.motion.motion_executor as executor
-        self.assertFalse(hasattr(place_service, "fill_select_response"))
-        self.assertTrue(callable(getattr(
-            place_service, "fill_select_response_route")))
 
 
 if __name__ == "__main__":

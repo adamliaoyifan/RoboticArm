@@ -11,7 +11,7 @@ find_package(yaml-cpp REQUIRED)
 add_library(uld_occ_observer_core src/validity.cpp
   src/preprocessing.cpp src/observation_fingerprint.cpp src/geometry.cpp src/block_storage.cpp src/snapshot.cpp
   src/occupancy_grid.cpp src/observer.cpp src/initial_empty.cpp src/structural_occupancy.cpp
-  src/verified_empty.cpp src/verified_empty_store.cpp
+  src/verified_empty.cpp src/verified_empty_store.cpp src/cargo_geometry.cpp src/cargo_geometry_store.cpp src/cargo_shrink.cpp
   src/snapshot_repository.cpp src/observation_worker.cpp
   src/observation_ledger.cpp src/observation_ingress.cpp src/snapshot_wait_board.cpp
   src/observation_terminal.cpp src/interface_trace.cpp
@@ -24,10 +24,13 @@ target_compile_options(uld_occ_observer_core PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(uld_occ_observer_core PROPERTIES
   BUILD_RPATH "${OCTOMAP_LIBRARY_DIRS}" INSTALL_RPATH "${OCTOMAP_LIBRARY_DIRS}")
 add_library(uld_occ_observer_io src/observation_evidence.cpp src/configuration.cpp src/structure_configuration.cpp
-  src/verified_empty_io.cpp src/verification_history_file.cpp src/checkpoint_io.cpp src/serialization.cpp)
+  src/verified_empty_io.cpp src/cargo_geometry_io.cpp src/cargo_state_io.cpp src/verification_history_file.cpp src/checkpoint_io.cpp src/serialization.cpp)
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(observer_cargo_state_checks test/test_cargo_state.cpp)
+  target_link_libraries(observer_cargo_state_checks PRIVATE uld_occ_observer_io)
+  add_test(NAME observer_cargo_state_checks COMMAND observer_cargo_state_checks)
   add_executable(observer_observation_evidence_checks test/test_observation_evidence.cpp)
   target_link_libraries(observer_observation_evidence_checks PRIVATE uld_occ_observer_io)
   add_test(NAME observer_observation_evidence_checks COMMAND observer_observation_evidence_checks)
@@ -36,6 +39,9 @@ if(BUILD_TESTING)
   target_link_libraries(observer_snapshot_clock_checks PRIVATE uld_occ_observer_core)
   add_test(NAME observer_snapshot_clock_checks COMMAND observer_snapshot_clock_checks)
   set_tests_properties(observer_snapshot_clock_checks PROPERTIES TIMEOUT 10)
+  add_executable(observer_cargo_geometry_checks test/test_cargo_geometry.cpp)
+  target_link_libraries(observer_cargo_geometry_checks PRIVATE uld_occ_observer_io)
+  add_test(NAME observer_cargo_geometry_checks COMMAND observer_cargo_geometry_checks)
   add_executable(observer_verified_empty_checks test/test_verified_empty.cpp)
   target_link_libraries(observer_verified_empty_checks PRIVATE uld_occ_observer_io)
   add_test(NAME observer_verified_empty_checks COMMAND observer_verified_empty_checks)
@@ -123,6 +129,7 @@ if(OBSERVER_WITH_ROS)
     "srv/ReadSurface.srv" "srv/ReleaseSnapshot.srv" "srv/ResetObservation.srv"
     "srv/CheckpointObservation.srv" "srv/InitializeEmpty.srv"
     "srv/ApplyVerifiedEmpty.srv" "srv/InvalidateVerifiedEmpty.srv"
+    "srv/ApplyCargoGeometry.srv" "srv/ApplyCargoStateV2.srv" "srv/ReadCargoGeometry.srv"
     "srv/GetObservationStatus.srv" "srv/WaitSnapshot.srv" "srv/GetResourceUsage.srv"
     "srv/SetBehaviorHook.srv" "srv/QueryFreespace.srv" "srv/GetValidity.srv"
     DEPENDENCIES sensor_msgs geometry_msgs)

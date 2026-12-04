@@ -1,0 +1,9 @@
+{
+  "schema": "spatial-error-policy-v1",
+  "version": 1,
+  "source_type": "engineering_assumption",
+  "frame_id": "container_link",
+  "error_bound_xyz_m": [0.01, 0.01, 0.01],
+  "sensor_ids": ["d555", "livox"],
+  "declaration": "User-declared combined observation spatial error; identical simulation/hardware policy. Not a sensor calibration or statistical coverage claim. Whole-cell conservative erosion."
+}

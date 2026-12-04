@@ -158,11 +158,13 @@ def test_full_one_cm_grid_requires_67_pages(record_property):
 
 
 @pytest.mark.parametrize('fail_cells', [False, True])
-def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
+@pytest.mark.parametrize('cargo_present', [False, True])
+@pytest.mark.parametrize('reuse', [False, True])
+def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells, cargo_present, reuse):
     import threading
     from concurrent.futures import Future
     from test_joint_operation_observer import configuration, identity as fixture_identity, columns_for
-    from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReleaseSnapshot
+    from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReleaseSnapshot, ReadCargoGeometry
     config, _, _ = configuration(tmp_path)
     ident = fixture_identity(config)
     validity = ValidityStamp(state='VALID', epoch=1, generation=2)
@@ -171,16 +173,22 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
     port = object.__new__(ObserverSnapshotPort)
     port.config, port.max_age_ms = config, 1000
     port.static_environment = False  # Match the constructor's default policy.
+    port.canonical_geometry = False
+    port.content_reuse = reuse
+    port._page_cache = None
+    port.page_cache_hits = 0
+    from luggage_mapping.receipt_window import ObservationReceiptWindow
+    port._receipt_window = ObservationReceiptWindow()
     port._pending_releases, port._release_lock, port._capture_fault = [], threading.Lock(), None
     port.recorder = None
     port.services = dict(get_snapshot=GetSnapshot, read_surface=ReadSurface,
-                         read_cells=ReadCells, release_snapshot=ReleaseSnapshot)
+                         read_cells=ReadCells, release_snapshot=ReleaseSnapshot, read_cargo_geometry=ReadCargoGeometry)
     released = []
     def release(request):
         released.append(request.handle)
         future = Future();future.set_result(ReleaseSnapshot.Response(status='OK'))
         return future
-    port.clients = dict(read_surface=object(), read_cells=object(),
+    port.clients = dict(read_surface=object(), read_cells=object(), read_cargo_geometry=object(),
                         release_snapshot=SimpleNamespace(call_async=release))
     port._get = lambda request, deadline: lease
     states = [1]*64;states[-1] = 3
@@ -188,6 +196,9 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
     requests = []
     def call(client, request, deadline, stage):
         requests.append(request)
+        if type(request) is ReadCargoGeometry.Request:
+            return ReadCargoGeometry.Response(status='OK',identity=SnapshotIdentity(**ident),validity=validity,
+                geometry_json=['registered-cargo'] if cargo_present else [])
         if type(request) is ReadSurface.Request:
             fields = ('x', 'y', 'active_count', 'known_count', 'has_occupied', 'top_z')
             return ReadSurface.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
@@ -200,14 +211,32 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells):
     def capture():
         return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
             expected_revision=7, deadline=123., require_latest=False)
-    if fail_cells:
+    if cargo_present:
+        with pytest.raises(ValueError,match='CANONICAL_CARGO_REQUIRES_CANONICAL_CONSUMER'):capture()
+    elif fail_cells:
         with pytest.raises(TimeoutError):capture()
     else:
         snapshot = capture()
         assert snapshot.volume.dimensions_xyz == (4, 4, 4)
         assert snapshot.volume.active[-1] is False and snapshot.volume.states[-1] == 0
         assert snapshot.volume.source == snapshot.source
-    assert len(requests) == 2 and released == ['frozen-lease']
+    assert len(requests) == (1 if cargo_present else 3) and released == ['frozen-lease']
+    if not fail_cells and not cargo_present:
+        ident['observed_revision'] += 1
+        ident['last_integrated_stamp_ns'] += 1
+        lease.identity = SnapshotIdentity(**ident)
+        again = capture()
+        assert again.source.observed_revision == snapshot.source.observed_revision+1
+        assert again.surface.record()['stamp_ns'] == snapshot.surface.record()['stamp_ns']+1
+        assert again.source.content_sha256 == snapshot.source.content_sha256
+        assert len(requests) == (4 if reuse else 6)
+        assert port.page_cache_hits == int(reuse)
+        assert released == ['frozen-lease']*2
+        # Cargo is read from each new lease even if map revision is unchanged.
+        cargo_present = True
+        with pytest.raises(ValueError,match='CANONICAL_CARGO_REQUIRES_CANONICAL_CONSUMER'):
+            capture()
+        assert released == ['frozen-lease']*3
 
 
 def test_real_o_g_volume_dtos_share_region_result(tmp_path):

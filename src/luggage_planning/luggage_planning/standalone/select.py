@@ -21,7 +21,8 @@ from luggage_planning.joint_operation.place_targets import placement_waypoints
 from luggage_planning.joint_operation.planner import OperationCandidate
 from luggage_planning.joint_operation.scenes import build_operation_scenes
 from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
-from luggage_planning.place.place_service import request_dict, _route_motion_messages, _route_carry_segments
+from luggage_planning.place.place_service import request_dict
+from luggage_planning.adapters.trajectory_records import _route_motion_messages, _route_carry_segments
 from luggage_planning.placement_prior.contracts import Transform, finite_tuple
 from luggage_planning.standalone.context import ReadOnlyPlanningContext, requested_source, scene_joints
 from luggage_planning.standalone.payload_scene import phase_scene
@@ -135,7 +136,7 @@ class IndependentSelectService:
                     trace.append(('route_rejected',index,str(error)))
                     continue
                 self.context.recheck(captured,baseline,query,deadline)
-                from luggage_planning.routing.producer import _leg_record
+                from luggage_planning.adapters.trajectory_records import _leg_record
                 from luggage_planning.joint_operation.certification import _trajectory
                 records = [_leg_record(leg.name,_trajectory(leg),message.request_id,
                     request['scene_revision'],stamp) for leg in plan.legs]

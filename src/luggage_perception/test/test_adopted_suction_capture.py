@@ -153,7 +153,13 @@ def test_nearby_identity_cannot_substitute_for_exact_capture(adopted, field):
 
 
 @pytest.mark.parametrize('failure',['missing','evicted','io','callback','disabled'])
-def test_optional_capture_failure_preserves_retention_and_quality(adopted, failure, caplog):
+def test_optional_capture_failure_preserves_retention_and_quality(adopted, failure, caplog, monkeypatch):
+    import logging
+    # Detector dependencies may configure the root logger during import. Capture
+    # this service's actual warning directly, independently of suite ordering.
+    logger = logging.getLogger('luggage_perception.frozen_suction_service')
+    monkeypatch.setattr(logger, 'handlers', [caplog.handler])
+    monkeypatch.setattr(logger, 'propagate', False)
     f = adopted
     request, context, _, _ = f.stage(12_000_000_000)
     if failure == 'missing':

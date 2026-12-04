@@ -157,7 +157,7 @@ def test_driver_generates_retry_and_loaded_exit_before_joint_execution(loaded):
 def test_service_pick_keeps_selected_contact_and_omits_unloaded_departure():
     from luggage_planning.isolated_pick.service import IsolatedPickBuildService
     from luggage_msgs.srv import BuildMotionSequenceV2
-    from test_typed_candidate_pick import request
+    from isolated_pick_fixtures import request
     import threading
     owner=object.__new__(IsolatedPickBuildService)
     owner.lock=threading.Lock();owner.record=lambda *a:None

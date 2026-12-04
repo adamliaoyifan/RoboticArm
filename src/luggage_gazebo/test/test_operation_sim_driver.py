@@ -10,6 +10,14 @@ from luggage_msgs.srv import PrepareJointOperationV2
 from uld_occ_observer.srv import GetSnapshot,GetValidity,ReleaseSnapshot
 
 
+def measured_plan(digest='fixture-plan',request_id='fixture-request'):
+    """A completed execution fixture carries the measured receipt inputs."""
+    from luggage_msgs.msg import JointOperationPlanV2
+    plan=JointOperationPlanV2(plan_digest=digest,request_id=request_id)
+    plan.predicted_attachment.measured_dimensions_wdh=[.2,.15,.1]
+    return plan
+
+
 def capture_host(module, probe):
     """Bind the capture boundary when the rest of the node is a test port."""
     probe.resource_records=[]
@@ -211,7 +219,7 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
         validity='validity',initialize='initialize',spawn='spawn',execute='execute',call=call,
         readiness=lambda:None,observe_pose=lambda p,**kwargs:poses.append(p),
         return_to_pick_observation=lambda plan,**kwargs:poses.append('next_ready' if kwargs else 'retry_pick'),
-        plan=lambda **kw:(JointOperationPlanV2(),DetectedLuggage(),SuctionTopDomainV2(instance_id='observed-instance')),
+        plan=lambda **kw:(measured_plan(),DetectedLuggage(),SuctionTopDomainV2(instance_id='observed-instance')),
         action=action,execute_prepared=lambda plan,detection,domain,name:action('execute',
             module.ExecuteJointOperationV2.Goal(plan=plan,detection=detection,top_domain=domain),name,610.),
         flush=lambda **kwargs:None,capture_failure_state=lambda:None,domain=None,images={})
@@ -394,22 +402,24 @@ def test_operation_source_capture_starts_with_first_action_feedback():
 
 
 @pytest.mark.parametrize('budget,admitted',[(200.,False),(273.,False),(300.,True),(600.,True)])
-def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted):
+def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted,monkeypatch):
     from luggage_msgs.msg import JointOperationPlanV2,JointOperationLegV2
     from trajectory_msgs.msg import JointTrajectoryPoint
     from builtin_interfaces.msg import Duration
     module=driver_module();plan=JointOperationPlanV2();events=[]
+    monkeypatch.setattr('luggage_gazebo.operation_skip.time.monotonic',lambda:1.)
     for seconds in (10,3,3,253,2,2):
         leg=JointOperationLegV2();leg.trajectory.trajectory.points=[
             JointTrajectoryPoint(time_from_start=Duration(sec=seconds))];plan.legs.append(leg)
     owner=SimpleNamespace(launch={'resolved':{'operation_execution_budget_s':budget}},
         record=lambda *args:events.append(('evidence',args)),execute='execute',
-        action=lambda client,goal,name,timeout:events.append(('motion',goal,timeout)))
+        action=lambda client,goal,name,timeout,**kw:events.append(('motion',goal,timeout,kw)))
     args=(owner,plan,DetectedLuggage(),SuctionTopDomainV2(),'execute')
     if admitted:
         module.OperationSimDriver.execute_prepared(*args)
         assert events[-1][0]=='motion' and events[-1][1].budget_s==budget
         assert events[-1][2]==budget+10.
+        assert events[-1][3]['deadline']==1.+budget
         evidence=json.loads(events[0][1][1]);assert evidence['trajectory_time_s']==273.
     else:
         with pytest.raises(ValueError,match='TRAJECTORY_TIME_EXCEEDS'):
@@ -455,7 +465,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         if resource_stop and index==0:
             (tmp_path/'metrics').mkdir()
             (tmp_path/'metrics/boundary_stop.json').write_text('{"reason":"CAPACITY_RESOURCE_LIMIT"}')
-        return JointOperationPlanV2(plan_digest='plan'+str(index)),result
+        return measured_plan('plan'+str(index)),result
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
     probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,three_box=count==3,
         box_count=1 if count==3 else count,failure_hold_s=0.),

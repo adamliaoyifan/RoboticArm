@@ -18,7 +18,12 @@ from luggage_mapping.composition import observer_node_kwargs
 
 
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
-                  observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m):
+                  observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
+                  search_mode='legacy',pipeline_mode='reference',settled_geometry_policy_file='',settled_geometry_calibration_file=''):
+    from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
+    PipelineConfiguration(pipeline_mode)
+    from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
+    phase_parameters=phase_geometry_parameters(search_mode,settled_geometry_policy_file,settled_geometry_calibration_file)
     folder = Path(run_dir)
     if not folder.is_absolute() or folder.exists():
         raise ValueError('HARDWARE_PACKING_REQUIRES_FRESH_ABSOLUTE_RUN_DIRECTORY')
@@ -33,6 +38,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
     owner = owner_configuration(backend='observer',scene=scene,observer_config=observer_config,
         artifact_root=folder/'map_owner')
     common = dict(use_sim_time=False,frame_runtime=False,frame_scene_revision=revision,
+        search_mode=search_mode,pipeline_mode=pipeline_mode,**phase_parameters,
         robot_description=robot_xml,robot_description_semantic=semantic_xml,scene_tf_config=scene,
         container_translation=list(xyz),container_quaternion_xyzw=Rotation.from_euler('xyz',rpy).as_quat().tolist(),
         map_backend='observer',map_static_environment=True,
@@ -40,6 +46,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m,
         enable_legacy_interfaces=False)
     receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
+        phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
         map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
             geometry_file=owner.geometry_file,config_file=owner.observer_config_file),

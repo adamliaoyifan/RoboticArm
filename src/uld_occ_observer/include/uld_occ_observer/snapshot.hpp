@@ -19,11 +19,21 @@ struct SnapshotIdentity {
   std::string verified_empty_sha256;
 };
 struct CellValue {
-  float log_odds{};
-  bool occupied{}, declared_free{};
-  bool structural{};  // Immutable collision evidence, never cargo support.
-  bool verified_empty{};  // Independently verified region; no sensor probability.
+  float log_odds;
+  // Pack provenance flags so the fifth source bit does not grow every native
+  // voxel from 8 to 12 bytes. Wire formats serialize fields, never this layout.
+  bool occupied : 1;
+  bool declared_free : 1;
+  bool structural : 1;
+  bool verified_empty : 1;
+  bool cargo_model : 1;
+  constexpr CellValue(float odds = 0, bool occupied_value = false,
+      bool declared_value = false, bool structural_value = false,
+      bool verified_value = false, bool cargo_value = false)
+      : log_odds(odds), occupied(occupied_value), declared_free(declared_value),
+        structural(structural_value), verified_empty(verified_value), cargo_model(cargo_value) {}
 };
+static_assert(sizeof(CellValue) <= 8, "Native cargo provenance must not enlarge each voxel");
 // One edge length for block coordinates, the directory, and this storage.
 inline constexpr int kBlockEdge = 8;
 inline constexpr int kBlockCells = kBlockEdge * kBlockEdge * kBlockEdge;
@@ -80,7 +90,11 @@ struct SurfaceCache {
 class Snapshot {
  public:
   Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> domain,
-           BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache = nullptr);
+           BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache = nullptr,
+           std::vector<std::string> cargo_geometry_records = {},
+           std::vector<std::uint32_t> cargo_sensor_free_indices = {});
+  const std::vector<std::uint32_t>& cargo_sensor_free_indices() const { return cargo_sensor_free_indices_; }
+  const std::vector<std::string>& cargo_geometry_records() const { return cargo_geometry_records_; }
   const SnapshotIdentity& identity() const { return identity_; }
   CellSample cell(CellIndex index) const;
   CellPage read_cells(CellIndex begin, CellIndex end, std::size_t cursor,
@@ -108,6 +122,9 @@ class Snapshot {
   // Declared before surface_cache_ so the init list can use it: true when
   // this snapshot CREATED the cache (counted once here), false when it
   // shares an existing one (never re-counted).
+  const std::vector<std::string> cargo_geometry_records_;
+  const std::vector<std::uint32_t> cargo_sensor_free_indices_;
+  std::size_t cargo_record_bytes_{};
   const bool fresh_surface_cache_;
   const std::shared_ptr<SurfaceCache> surface_cache_;
   // Ownership-ledger id (0 when tracing is disabled): identity for the

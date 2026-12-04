@@ -591,7 +591,7 @@ def pair_boundary_continuations(new_placements, old_placements, geometry, admiss
     return tuple(placement for group in groups for placement in group)
 
 
-def compact_placements(placement, geometry, admission, ranking, *, stop_requested):
+def compact_placements(placement, geometry, admission, ranking, *, stop_requested, rebind_support=False):
     """EMS-edge proposals for one directed support/depth slice; never a gate.
 
     The 2D rectangle may hide a high obstacle: every yielded pose still passes
@@ -599,6 +599,10 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     and frontier streams remain independent, including interrupted scans.
     """
     pose = placement.container_from_box
+    support = None
+    if rebind_support:
+        from .proposal_support import ProposalSupport
+        support = ProposalSupport(ranking.surface, geometry.measured_dimensions_wdh)
     z = pose.translation[2]
     q = pose.quaternion_xyzw
     yaw = 2*math.atan2(q[2], q[3])
@@ -628,9 +632,20 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
         for x in (low[0], high[0]):
             for y in (low[1], high[1]):
                 target = Transform((float(x), float(y), z), q)
+                if support is not None:
+                    target = support.rebind(target)
+                    if target is None:
+                        continue
+                    rebound_bounds = eroded_xy_bounds(ranking.surface['geometry_descriptor'],
+                        geometry, yaw, target.translation[2], admission.release_gap_m,
+                        nominal_hull_margin_m=ranking.resolution)
+                    if rebound_bounds is None or any(not rebound_bounds[0][i]-1e-9 <= target.translation[i]
+                                                      <= rebound_bounds[1][i]+1e-9 for i in range(2)):
+                        continue
                 identity = hashlib.sha256(repr((geometry.digest(), target)).encode()).hexdigest()[:20]
                 proposal = PlacementCandidate('compact-'+identity, target)
-                if ranking.key(proposal, 0)[:3] == ranking.key(placement, 0)[:3]:
+                if ((support is not None and ranking.key(proposal, 0)[2] == region)
+                        or (support is None and ranking.key(proposal, 0)[:3] == ranking.key(placement, 0)[:3])):
                     proposals[target] = proposal
     # Sorting is local to this slice. Do not use an empty/cancelled source to
     # infer a full bin; retained coverage and bound frontier are still pending.

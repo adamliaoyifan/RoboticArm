@@ -168,6 +168,11 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
           if (!change.existed || change.old_occupied != change.occupied)
             ++receipt.occupancy_changed_keys;
           if (!change.existed && initialization_id_.empty()) ++known_cells_;
+          if (!cargo_geometry_.empty()) {
+            if (change.occupied) cargo_free_since_.erase(change.index);
+            else if (!change.existed || change.old_occupied)
+              cargo_free_since_[change.index] = id.stamp_ns;
+          }
           batch->write(change.index, CellValue{change.new_log_odds, change.occupied});
         }
         batch->commit(blocks_);
@@ -222,8 +227,13 @@ std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t
   if (now_ns > 0) expire_verified_unlocked(now_ns);
   if (!last_integrated_stamp_ns_ && initialization_id_.empty()) throw Error("NO_DATA");
   if (cached_snapshot_) return cached_snapshot_;
-  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_,
-      composed_blocks_unlocked());
+  std::vector<CargoGeometry> cargo;
+  std::vector<std::string> records;
+  for(const auto& entry:cargo_geometry_) {cargo.push_back(entry.second);records.push_back(entry.second.record_json);}
+  std::vector<std::uint32_t> cargo_sensor_free;
+  auto blocks = compose_cargo_geometry(*domain_, composed_blocks_unlocked(), cargo, &cargo_sensor_free);
+  auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, std::move(blocks),
+      nullptr, std::move(records), std::move(cargo_sensor_free));
   cached_snapshot_ = result;
   return result;
 }
@@ -254,6 +264,7 @@ Diagnostics ObservationStore::diagnostics() const {
 std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (epoch_ != expected_epoch) throw Error("EPOCH_MISMATCH");
+  if (!cargo_geometry_.empty()) throw Error("CARGO_ACTIVE_RESET_REFUSED");
   // Occupancy accounting: the registry nodes are released here; the blocks
   // they referenced release themselves wherever their last owner drops.
   AllocationTotals::instance().subtract(
@@ -264,6 +275,7 @@ std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
   ++epoch_; map_revision_ = observed_revision_ = 0; last_integrated_stamp_ns_ = 0;
   published_epoch_.store(epoch_, std::memory_order_release);
   known_cells_ = 0; blocks_.clear(); cached_snapshot_.reset();
+  cargo_geometry_.clear(); cargo_events_.clear(); cargo_free_since_.clear();
   initialization_id_.clear(); declared_by_.clear(); initialization_stamp_ns_ = 0;
   active_verifications_.clear(); verified_cells_.clear(); invalidated_verification_cells_.clear();
   verified_empty_sha256_.clear();
@@ -272,6 +284,7 @@ std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
 }
 Checkpoint ObservationStore::checkpoint() const {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_CHECKPOINT_UNSUPPORTED");
   ++full_serializations_;
   Checkpoint result{identity_unlocked(), grid_.serialize(), sensor_stamps_, fingerprints_, fingerprint_order_};
   for (const auto& entry : verification_history_) result.verification_history.push_back(entry.second);
@@ -279,6 +292,7 @@ Checkpoint ObservationStore::checkpoint() const {
 }
 std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint64_t expected_epoch) {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_RESTORE_ACTIVE_OBJECTS");
   if (expected_epoch != epoch_) throw Error("EPOCH_MISMATCH");
   const auto& id = checkpoint.identity;
   if (id.geometry_hash != domain_->descriptor().geometry_hash || id.config_digest != config_digest_ ||

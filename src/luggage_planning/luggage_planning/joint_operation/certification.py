@@ -20,9 +20,8 @@ from luggage_planning.joint_operation.contracts import (
 )
 from luggage_planning.joint_operation.planner import OperationCertification
 from luggage_planning.joint_operation.scenes import PHASES, validate_phase_payloads
-from luggage_planning.motion.moveit_state_validity import (
-    MAX_CERT_SAMPLE_DT_NS, sample_grid, sample_states,
-)
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.moveit_state_validity import sample_grid, sample_states
 from luggage_planning.motion.offline_ik import Urdf
 from luggage_planning.planning_contract.graph import TimedTrajectory
 
@@ -57,6 +56,19 @@ def _trajectory(leg):
     return TimedTrajectory(leg.joint_names,
         tuple(k.positions for k in leg.knots), tuple(k.velocities for k in leg.knots),
         tuple(k.accelerations for k in leg.knots), tuple(k.time_from_start_ns for k in leg.knots))
+
+
+def _wire_sample_count(leg):
+    """Count the unique timestamps actually sent by _wire_leg, without allocation.
+
+    The interpolation adapter includes each shared interval endpoint twice;
+    _wire_leg removes those duplicates. The resource cap applies to the unique
+    native samples, not that temporary adapter representation. Keep the 10 ms
+    checking interval and every original knot unchanged.
+    """
+    return 1 + sum(max(1, (right.time_from_start_ns-left.time_from_start_ns
+                          + MAX_CERT_SAMPLE_DT_NS-1)//MAX_CERT_SAMPLE_DT_NS)
+                   for left, right in zip(leg.knots, leg.knots[1:]))
 
 
 def _wire_leg(leg):
@@ -133,8 +145,9 @@ class NativeOperationCertificationPort:
         # Single preparation owner; request IDs distinguish repeated certification
         # attempts while certificates remain bound to the original plan identity.
         self.request_sequence = 0
+        self.submitted_calls, self.last_request_id = 0, ''
 
-    def certify(self, draft, candidate, *, deadline, cancelled):
+    def certify(self, draft, candidate, *, deadline, cancelled, query_budget_s=None):
         from moveit_msgs.msg import PlanningScene
         from rclpy.serialization import deserialize_message, serialize_message
         def receipt(reason, certificate_id=''):
@@ -143,6 +156,9 @@ class NativeOperationCertificationPort:
                 reason or 'CONTROLLER_SAMPLED_PRIVATE_SCENES', certificate_id)
         def stopped():
             return cancelled() or time.monotonic() >= deadline
+        if query_budget_s is not None and (type(query_budget_s) not in (int, float)
+                or not math.isfinite(query_budget_s) or query_budget_s <= 0):
+            return receipt('INVALID_NATIVE_QUERY_BUDGET')
         admit_operation_plan(draft, draft.identity, draft.plan_digest)
         if stopped():
             return receipt('CANCELLED_OR_DEADLINE')
@@ -175,7 +191,8 @@ class NativeOperationCertificationPort:
         if any(not self.model.matches(leg.knots[-1].positions, target)
                for leg, target in zip(draft.legs, target_poses)):
             return receipt('ENDPOINT_FK_MISMATCH')
-        if self.aperture_router is not None and not self.aperture_router.has_plane_witness(draft, candidate):
+        if self.aperture_router is not None and not self.aperture_router.has_plane_witness(
+                draft, candidate, deadline=deadline, cancelled=cancelled):
             return receipt('APERTURE_WAYPOINT_FK_MISSING')
         request = self.service.Request()
         request.request_id, request.scene_revision = draft.identity.request_id, draft.identity.scene_revision
@@ -194,9 +211,7 @@ class NativeOperationCertificationPort:
         request.joint_velocity_limits, request.joint_acceleration_limits = list(self.velocity_limits), list(self.acceleration_limits)
         request.distance_stride = 2**30  # every sample collision-checked; once per leg distance, existing policy
         # Estimate the grid before allocating interpolated samples.
-        count = sum(sum(max(1, (b.time_from_start_ns-a.time_from_start_ns+MAX_CERT_SAMPLE_DT_NS-1)
-                            //MAX_CERT_SAMPLE_DT_NS)+1 for a,b in zip(leg.knots,leg.knots[1:]))
-                    for leg in draft.legs)
+        count = sum(_wire_sample_count(leg) for leg in draft.legs)
         if count > self.max_samples:
             return receipt('CERTIFICATION_SAMPLE_CAP')
         request.legs = [_wire_leg(leg) for leg in draft.legs]
@@ -208,6 +223,8 @@ class NativeOperationCertificationPort:
         if stopped():
             return receipt('CANCELLED_OR_DEADLINE')
         request.budget_s = deadline-time.monotonic()
+        if query_budget_s is not None:
+            request.budget_s = min(request.budget_s, query_budget_s)
         # A draft can be certified more than once. Identify each dispatched
         # RPC separately, including attempts abandoned before a response.
         self.request_sequence += 1
@@ -219,6 +236,8 @@ class NativeOperationCertificationPort:
         reason, received = 'CALL_ERROR', False
         try:
             ready = threading.Event()
+            self.submitted_calls = getattr(self, 'submitted_calls', 0)+1
+            self.last_request_id = request.request_id
             self.inflight = self.client.call_async(request)
             self.inflight.add_done_callback(lambda _: ready.set())
             while not ready.wait(min(.01, max(0., deadline-time.monotonic()))):

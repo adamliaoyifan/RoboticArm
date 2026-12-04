@@ -58,6 +58,20 @@ def classify_case(evidence, code):
         if type(run.get('box_count')) is not int or len(driver['completed_boxes'])!=run['box_count']:
             raise CampaignError('CASE_BOX_COUNT_MISMATCH')
         classification='product_success'
+    elif code==0 and outcome=='BOX_SEQUENCE_PROCESSED_WITH_SKIPS':
+        from luggage_planning.joint_operation.box_ledger import BoxLedger,BoxReceipt
+        raw=driver.get('arrival_ledger',{});ledger=BoxLedger()
+        try:
+            for arrival in raw['arrivals']:ledger.present(arrival['arrival_id'],arrival['index'])
+            for receipt in raw['receipts']:ledger.record(BoxReceipt(**receipt))
+            report=ledger.report()
+            if (report['presented']!=run.get('box_count') or report['processed']!=run['box_count']
+                    or report['fault'] or not report['skipped']
+                    or report['loaded_indices']!=[row['index'] for row in driver['completed_boxes']]):
+                raise ValueError('incomplete sequence')
+        except (KeyError,ValueError,TypeError) as error:
+            raise CampaignError('CASE_SKIP_RECEIPTS_INCOMPLETE') from error
+        classification='sequence_processed_with_skips'
     elif (code==1 and outcome=='INCOMPLETE' and driver.get('capture_complete') is True
           and stop in ('search_incomplete','observation_insufficient','no_admissible_placement')):
         classification='bounded_sequence_stop'

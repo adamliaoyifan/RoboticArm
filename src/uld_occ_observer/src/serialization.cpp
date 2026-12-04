@@ -151,7 +151,7 @@ YAML::Node cells_to_yaml(const CellPage& page) {
   for (const auto& cell : page.cells) {
     YAML::Node row;
     row["index"] = std::vector<int>{cell.index.x,cell.index.y,cell.index.z};
-    row["evidence_source"] = !cell.known ? "unknown" : cell.value.structural ? "structure" : cell.value.verified_empty ? "verified_empty" : cell.value.declared_free ? "initial_empty" : "sensor";
+    row["evidence_source"] = !cell.known ? "unknown" : cell.value.cargo_model ? "cargo_model" : cell.value.structural ? "structure" : cell.value.verified_empty ? "verified_empty" : cell.value.declared_free ? "initial_empty" : "sensor";
     row["state"] = !cell.active ? "out_of_domain" : !cell.known ? "unknown" :
                     cell.value.occupied ? "occupied" : "free";
     if (cell.known) row["log_odds"] = cell.value.log_odds;

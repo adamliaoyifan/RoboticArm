@@ -64,6 +64,33 @@ def tree_bytes(root):
                if not p.is_symlink() and p.is_file())
 
 
+class CampaignStorage:
+    """Count closed sibling evidence once; poll only this active run.
+
+    Closed evidence is immutable. Concurrent archival may reduce its disk use;
+    retaining the original count is conservative. Real filesystem headroom is
+    still checked every poll. A new sibling means another writer has entered
+    this campaign and is rejected instead of silently undercounted.
+    """
+    def __init__(self, run_root, *, counter=tree_bytes):
+        self.run_root = Path(run_root)
+        self.counter = counter
+        self.siblings = frozenset(p.name for p in self.run_root.parent.iterdir()
+                                 if p != self.run_root and not p.is_symlink())
+        self.closed_bytes = sum(counter(self.run_root.parent/name)
+                                if (self.run_root.parent/name).is_dir()
+                                else (self.run_root.parent/name).stat().st_size
+                                for name in self.siblings)
+
+    def sample(self):
+        current = frozenset(p.name for p in self.run_root.parent.iterdir()
+                            if p != self.run_root and not p.is_symlink())
+        if current - self.siblings:
+            raise ValueError('CONCURRENT_CAMPAIGN_WRITER')
+        used = self.counter(self.run_root)
+        return used, self.closed_bytes + used
+
+
 def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20*1024**3):
     """Reserve one existing headroom allowance for finishing the active box.
 
@@ -95,6 +122,7 @@ def main():
     rclpy.init()
     node=rclpy.create_node('operation_passive_runtime_metrics')
     writer=MetricsWriter(args.output)
+    storage=CampaignStorage(args.run_root)
     stopped=threading.Event()
     clock=[None]
     def stop(*_):stopped.set()
@@ -168,10 +196,11 @@ def main():
                     except (FileNotFoundError,subprocess.TimeoutExpired) as error:
                         writer.add('resource_unavailable',resource='gpu',reason=str(error))
                 if tick%10==0:
-                    used=tree_bytes(args.run_root)
-                    campaign=tree_bytes(args.run_root.parent)
+                    used,campaign=storage.sample()
                     free=shutil.disk_usage(args.run_root).free
-                    writer.add('disk',run_bytes=used,campaign_bytes=campaign,free_bytes=free)
+                    writer.add('disk',run_bytes=used,campaign_bytes=campaign,free_bytes=free,
+                               accounting='closed_siblings_frozen_active_run_measured',
+                               closed_bytes=storage.closed_bytes)
                     state=storage_state(used,campaign,free,run_limit=args.disk_limit_gib*1024**3,
                                         campaign_limit=args.campaign_disk_limit_gib*1024**3)
                     if args.boundary_resource_stop and state!='continue':

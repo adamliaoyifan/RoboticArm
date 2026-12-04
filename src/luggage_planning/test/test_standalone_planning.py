@@ -20,7 +20,7 @@ from test_joint_operation_endpoints import fixture, query, response
 from test_joint_operation_scenes import baseline
 from test_isolated_pick_phases import geometry
 from test_select_place_path_service import _legs
-from luggage_planning.place.place_service import _route_motion_messages
+from luggage_planning.adapters.trajectory_records import _route_motion_messages
 
 
 def test_repeated_observation_preserves_content_identity_and_original_age():

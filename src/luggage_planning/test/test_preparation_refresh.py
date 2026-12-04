@@ -341,7 +341,10 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
             response.success = True
         return response
     if mode == 'native_refuses':f.certifier.alter = lambda receipt:replace(receipt, passed=False)
+    from luggage_planning.joint_operation.connection_session import NoConnectionSession
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(60.),
+        postprocess_backend="off",
+        connection_sessions=NoConnectionSession(),
         model=SimpleNamespace(model_sha256='model', urdf=SimpleNamespace(tcp=lambda *args:np.eye(4)), path='fixture'),
         _current=lambda *args, **kwargs:context.domain,
         _record=record, _capture_map=capture_map, _evidence='',
@@ -386,7 +389,8 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
 
 
 @pytest.mark.parametrize('accept', [True, False])
-def test_real_core_uses_selected_candidate_and_serializes_finalized_identity(accept):
+@pytest.mark.parametrize('postprocess_mode',['off','retained','invalidated'])
+def test_real_core_uses_selected_candidate_and_serializes_finalized_identity(accept,postprocess_mode):
     from luggage_msgs.srv import PrepareJointOperationV2
     from luggage_perception.directed_suction_service import DirectedSuctionService
     from luggage_planning.joint_operation.contacts import contact_query, contact_evidence
@@ -418,7 +422,7 @@ def test_real_core_uses_selected_candidate_and_serializes_finalized_identity(acc
             candidate.world_from_release_box,candidate.world_from_release_tool,candidate.world_from_settled_box,
             candidate.predicted_attachment,rows[0],legs,
             (OperationBarrier(2,'attachment_confirmed'), OperationBarrier(5,'release_confirmed')),''))
-        return SimpleNamespace(status='PLAN_READY',plan=plan,trace=())
+        return SimpleNamespace(status='PLAN_READY',plan=plan,trace=(),carry_constraint_spans=())
     def finalizing(plan, candidate, current, deadline):
         assert candidate is selected[0] and current is inputs and deadline == 40.
         if not accept:return FinalizedPreparation(None,None,'REFRESH_SOURCE_UNSTABLE')
@@ -432,7 +436,9 @@ def test_real_core_uses_selected_candidate_and_serializes_finalized_identity(acc
         budget=PreparationBudget(60.),clock=lambda:10.)
     def forbidden(*args):pytest.fail('O finalization fell through G strict gate')
     response = owner.prepare(request,PrepareJointOperationV2.Response(),inputs,deadline=40.,
-        revalidate=forbidden,finalize=finalizing)
+        revalidate=forbidden,finalize=finalizing,
+        postprocess=(None if postprocess_mode=='off' else
+            lambda plan,candidate,spans,deadline,trace:None if postprocess_mode=='invalidated' else plan))
     assert response.success is accept, response.reason
     if accept:assert response.plan.map_revision == 8 and response.plan.snapshot_id == 'fresh'
     else:assert response.reason == 'REFRESH_SOURCE_UNSTABLE' and not response.plan.plan_digest

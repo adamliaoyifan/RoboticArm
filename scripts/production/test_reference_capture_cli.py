@@ -172,8 +172,10 @@ def test_official_recorder_owns_stop_and_refuses_exhaustion(tmp_path,kind):
     bindir=tmp_path/'bin';bindir.mkdir();fake=bindir/'ign'
     fake.write_text('''#!/usr/bin/python3
 import sys,time
-if '--num' in sys.argv:
- print('pose { name: "fixture" id: 1 }');sys.exit(0)
+if '/pose/info' in ' '.join(sys.argv):
+ while True:
+  print('header { stamp { sec: 7 } }\\npose { name: "fixture" id: 1 position { z: 1 } orientation { w: 1 } }\\n',flush=True)
+  time.sleep(.01)
 for n in range(%d):
  print('header { stamp { sec: 7 } }\\ncollision1 { name: "box%%d" }\\ncollision2 { name: "floor" }\\n'%%n,flush=True)
 %s
@@ -219,8 +221,10 @@ def test_official_recorder_exceeds_legacy_pose_count_with_controlled_clock(tmp_p
     bindir=tmp_path/'bin';bindir.mkdir()
     (bindir/'ign').write_text('''#!/usr/bin/python3
 import sys,time
-if '--num' in sys.argv:
- print('pose { name: "fixture" id: 1 }');sys.exit(0)
+if '/pose/info' in ' '.join(sys.argv):
+ while True:
+  print('header { stamp { sec: 7 } }\\npose { name: "fixture" id: 1 position { z: 1 } orientation { w: 1 } }\\n',flush=True)
+  time.sleep(.01)
 while True:
  print('header { stamp { sec: 7 } }\\ncollision1 { name: "box" }\\ncollision2 { name: "floor" }\\n',flush=True)
  time.sleep(.01)
@@ -234,7 +238,7 @@ if sys.argv[0].endswith('physics_reference.py'):
     folder=tmp_path/'capture'
     cmd=[sys.executable,str(SCRIPTS/'physics_reference.py'),'--run-dir',str(tmp_path/'runtime'),
         '--output',str(folder),'--contact-topic','/controlled/contacts','--duration-s','1000000']
-    env=dict(os.environ,PATH=str(bindir)+':'+os.environ['PATH'],PYTHONPATH=str(hooks))
+    env=dict(os.environ,PATH=str(bindir)+':'+os.environ['PATH'],PYTHONPATH=str(hooks)+':'+os.environ.get('PYTHONPATH',''))
     with (tmp_path/'stdout.log').open('wb') as out,(tmp_path/'stderr.log').open('wb') as err:
         p=subprocess.Popen(cmd,env=env,stdout=out,stderr=err)
         try:
@@ -261,8 +265,10 @@ def test_official_recorder_contact_allowance_is_per_phase(tmp_path):
     fake.write_text('''#!/usr/bin/python3
 import sys,time,json,os
 from pathlib import Path
-if '--num' in sys.argv:
- print('pose { name: "fixture" id: 1 }');sys.exit(0)
+if '/pose/info' in ' '.join(sys.argv):
+ while True:
+  print('header { stamp { sec: 7 } }\\npose { name: "fixture" id: 1 position { z: 1 } orientation { w: 1 } }\\n',flush=True)
+  time.sleep(.01)
 def batch():
  for n in range(200):
   print('header { stamp { sec: 7 } }\\ncollision1 { name: "box%%d" }\\ncollision2 { name: "floor" }\\n'%%n,flush=True)

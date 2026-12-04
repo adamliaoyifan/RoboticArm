@@ -586,7 +586,10 @@ class TestWiring(unittest.TestCase):
     ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
     def _source(self, relative):
-        with open(os.path.join(self.ROOT, relative)) as handle:
+        import importlib.util
+        path = (importlib.util.find_spec(relative[:-3].replace(os.sep, ".")).origin
+                if relative.startswith("luggage_planning") else os.path.join(self.ROOT, relative))
+        with open(path) as handle:
             return handle.read()
 
     def test_driver_wires_session_ports_and_cli(self):
@@ -611,14 +614,6 @@ class TestWiring(unittest.TestCase):
         self.assertIn("probe_motion_segment", source)
         self.assertIn("probe_segment", source)
 
-    def test_build_refuses_retired_place_phase(self):
-        from luggage_msgs.srv import BuildMotionSequenceV2
-        from luggage_planning.place.place_service import handle_build_v2
-        request = BuildMotionSequenceV2.Request(phase='place')
-        response = handle_build_v2(request, BuildMotionSequenceV2.Response())
-        self.assertFalse(response.success)
-        self.assertEqual(response.reason_code, 'PLANNING_ROUTE_REQUIRED')
-        self.assertFalse(response.motion_segments)
     def test_executor_refuses_generation_segments(self):
         # [ST09-I] fraction enforcement moved upstream with generation:
         # the route adapter owns cartesian verdicts; the executor refuses
@@ -641,7 +636,8 @@ class TestArchitectureIsolation(unittest.TestCase):
 
     def test_no_ros_imports_no_io_no_time(self):
         here = os.path.dirname(os.path.abspath(__file__))
-        package = os.path.join(here, "..", "luggage_planning", "pick")
+        import luggage_planning.pick
+        package = os.path.dirname(luggage_planning.pick.__file__)
         forbidden = (
             "import rclpy", "import rospy", "tf2_ros", "luggage_msgs",
             "moveit_msgs", "geometry_msgs", "import time", "time.sleep",

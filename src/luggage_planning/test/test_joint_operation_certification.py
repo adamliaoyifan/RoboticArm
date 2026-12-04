@@ -74,7 +74,8 @@ def test_fk_model_keeps_world_base_transform_and_refuses_unsupported_joint_type(
             position_tolerance_m=.002,orientation_tolerance_rad=.02)
 
 
-def test_caller_cancellation_records_unique_rpc_without_native_response():
+@pytest.mark.parametrize('query_budget_s', [None, .2])
+def test_caller_cancellation_records_unique_rpc_without_native_response(query_budget_s):
     import json
     import time
     from rclpy.serialization import deserialize_message
@@ -99,15 +100,39 @@ def test_caller_cancellation_records_unique_rpc_without_native_response():
     draft,candidate = operation(model)
     for _ in range(2):
         stopped[0] = False
-        outcome = port.certify(draft,candidate,deadline=time.monotonic()+5.,cancelled=lambda:stopped[0])
+        outcome = port.certify(draft,candidate,deadline=time.monotonic()+5.,
+            cancelled=lambda:stopped[0],query_budget_s=query_budget_s)
         assert not outcome.passed and outcome.reason == 'CANCELLED_OR_DEADLINE'
     assert [kind for kind,_ in rows] == ['request','terminal','request','terminal']
     requests = [deserialize_message(raw, ValidateRouteV2.Request) for kind,raw in rows if kind=='request']
     terminals = [json.loads(raw) for kind,raw in rows if kind=='terminal']
     assert requests[0].request_id != requests[1].request_id
+    assert all(0 < request.budget_s <= 5. for request in requests)
+    if query_budget_s is not None:
+        assert all(request.budget_s == query_budget_s for request in requests)
     for request,terminal in zip(requests,terminals):
         assert terminal['request_id'] == request.request_id
         assert terminal['response_received'] is False
         assert terminal['reason'] == 'CANCELLED_OR_DEADLINE'
         assert terminal['end_monotonic_ns'] >= terminal['start_monotonic_ns']
     assert outcome.identity == draft.identity
+
+
+@pytest.mark.parametrize('interval_ns,count', [(10_000_000, 17000), (12_323_450, 17000),
+                                                (20_000_000, 3), (20_000_001, 3)])
+def test_resource_estimate_counts_actual_native_samples_not_shared_endpoints(interval_ns, count):
+    from dataclasses import replace
+    from luggage_planning.joint_operation.certification import _wire_sample_count
+    source = timed_operation_leg('carry', 'carry', ((0.,)*6, (.01,)*6),
+                                 example_plan().identity, .2, .1)
+    knot = source.knots[0]
+    dense = replace(source, knots=tuple(replace(knot, time_from_start_ns=i*interval_ns)
+                                       for i in range(count)))
+    wire = _wire_leg(dense)
+    assert _wire_sample_count(dense) == wire.n_samples
+    assert len(wire.sample_times_ns) == len(set(wire.sample_times_ns))
+    assert set(k.time_from_start_ns for k in dense.knots) <= set(wire.sample_times_ns)
+    assert max(b-a for a,b in zip(wire.sample_times_ns, wire.sample_times_ns[1:])) <= 10_000_000
+    if count == 17000 and interval_ns > 10_000_000:
+        assert 3*(count-1) > 50000  # old preflight rejected this valid bounded grid
+        assert wire.n_samples < 50000

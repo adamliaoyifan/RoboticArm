@@ -4,11 +4,9 @@
 
 `sim_world.launch.py` defaults `profile_config` to
 [joint_operation.profile.yaml](config/joint_operation.profile.yaml), selecting
-complete-operation packing with O/`observer` and RGB-D observations. The
-profile selects `operation_search_mode=canonical`, `builtin_1cm`, `top_fresh`
-and EIT* V2. Explicit CLI arguments override that profile; the profile
-overrides built-in fallbacks. `planning_pipeline` must be `joint_operation`;
-an empty profile does not restore retired segmented routing.
+complete-operation packing with O/`observer` and RGB-D observations. Explicit
+CLI arguments override that profile; the profile overrides built-in fallbacks.
+An empty profile path exposes the built-in `legacy_segments` fallback.
 `frame_runtime` is a separate compatibility option. See
 [planning route ownership](../luggage_planning/README.md#selecting-the-route)
 and the [production build/run guide](../../scripts/production/README.md).
@@ -107,7 +105,7 @@ sets `operation_source_refresh_attempts: 8`; the current diagnostic rationale is
 recorded next to that value in the profile. The built-in fallback is two.
 These are bounded diagnostic retry settings, not a production latency target.
 
-`joint_operation_sim_driver.py --map-initialization observed-only` is an opt-in
+`joint_operation_sim_driver.py --map-initialization observed-only` is the default
 coverage qualification path for the `observer` backend. It preserves the owner's
 initial unknown map and accepted sensor evidence, rejects an existing empty
 declaration or epoch change, and adds no observation motions. Only the existing
@@ -115,8 +113,8 @@ declaration or epoch change, and adds no observation motions. Only the existing
 requires a VALID measured map and a coherent full snapshot; unknown cells remain
 blocked by the existing preparation consumers. Missing observations are reported
 as observation insufficiency. This mode does not establish that those views can
-produce a complete plan; that requires the actual preparation gate. The default
-remains `declared-empty`; `grid_g` is rejected in observed-only mode because its
+produce a complete plan; that requires the actual preparation gate. Explicit `declared-empty` remains available for controlled legacy use;
+`grid_g` is rejected in observed-only mode because its
 current launch requires an initial declaration.
 
 The existing default observed-only startup intent may be ranked using a complete
@@ -178,3 +176,22 @@ archive an old but identity-valid lease. Its receipt explicitly reports age and
 staleness and contains no planning snapshot. Planning freshness and unknown-space
 rules remain enforced by the normal capture API; a diagnostic read cannot renew
 or authorize a plan.
+
+### Promoted joint-operation defaults (2026-12-02)
+
+The installed default profile now selects canonical cargo/OCC ownership with
+Observer RGB-D, builtin_1cm engineering qualification, and top_fresh termination.
+Simulation and driver default to observed-only initialization. This does not fill
+unseen cells or manufacture measured support. LiDAR fusion remains quarantined.
+
+Trajectory selection is EIT* v2, seed 1, ordered aperture routing, direct check
+off and graph reuse off. Carry and existing observation motions use bounded
+OMPL shortcut/TOTG with independent certification and original-plan retention
+on failed optimization. Drake/TrajOpt remain explicit experimental selections.
+Preparation/execution budgets are 1200 s each; request quotas are 32 positions,
+64 native candidates and 32 branch attempts, with 1 GiB session accounting.
+Explicit profile/launch overrides and legacy library fallbacks remain available.
+
+User authorization promotes this configuration, not its acceptance verdict:
+latest top-tilt repair has offline controls but no new complete single/three-box
+run. No capacity, reliability or whole-cycle speed improvement is claimed.

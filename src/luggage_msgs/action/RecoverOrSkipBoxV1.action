@@ -1,0 +1,29 @@
+# Separate failed-box recovery; never an ordinary packing-plan execution.
+string request_id
+string arrival_id
+string pickup_task_id
+string failed_request_id
+string failed_plan_digest
+# Opaque feeder identity only; no catalog size/pose enters planning.
+string feeder_box_id
+string reason
+bool may_have_payload
+bool physical_placed
+# Empty pre-pick case only starts this execution allowance. A held case uses
+# min(this allowance, the retained original execution deadline), never renews it.
+float64 budget_s
+---
+bool success
+string disposition
+string reason
+string receipt_id
+string recovery_receipt_id
+string removal_receipt_id
+bool motion_terminal
+bool empty_confirmed
+bool pickup_clear_confirmed
+# Released into the ULD but not completely withdrawn/confirmed. Never skipped.
+bool physical_placed
+---
+string arrival_id
+string stage

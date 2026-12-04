@@ -1,5 +1,5 @@
-# Colcon outputs (never commit). Variant builds use a -<variant> suffix
-# (build-production/, install-st09/, ...); the wildcards cover all of them.
+# Colcon outputs (never commit). New builds use build/ install/ log/ only;
+# historical variant trees (build-production/, install-st09/, ...) stay ignored.
 build/
 install/
 log/
@@ -57,8 +57,14 @@ orin_perception_pack_*.tar.gz
 # Test-built SDK sample binaries never enter commits.
 third_party/huayan/sdk_samples/CppLinux_SDK/bin/
 pydeps-frozen/
-.gstack/
+
+# Experiment evidence and local frozen Python dependencies are never
+# publication inputs (deploy with scripts/dependencies/deploy_python_deps.sh).
+/docs/status/evidence/
+**/evidence/
+/third_party/python/pydeps-frozen/
 
 # Offline semantic dependencies; provision with perception setup scripts.
 /third_party/perception/vendor/clip_pkg/
 /third_party/perception/vendor/deps/
+.gstack/

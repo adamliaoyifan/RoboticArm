@@ -52,7 +52,6 @@ from luggage_planning.atlas.wavefront import (
     SAFE_TOOL_Z,
     container_tool_z_in_frame,
 )
-from luggage_planning.place.place_service import handle_build_v2
 from luggage_planning.place.waypoint_generator import (
     DEFAULT_PICK_CLEARANCES,
     DEFAULT_PLACE_CLEARANCE_Z,
@@ -367,9 +366,11 @@ class WaypointGeneratorNode(Node):
                 response.reason_code = 'ISOLATED_PICK_CONFIGURATION_REFUSED'
                 response.message = str(error)
         else:
-            response = handle_build_v2(
-                request, response, pick=pick,
-                pick_encoder=None)
+            response.success = False
+            response.motion_segments = []
+            response.segments = []
+            response.reason_code = 'LEGACY_SEGMENTED_ROUTING_RETIRED'
+            response.message = 'Use Prepare/ExecuteJointOperationV2 for packing.'
         import json as _json
 
         response.stage_timings_json = _json.dumps(

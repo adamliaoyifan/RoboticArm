@@ -14,6 +14,7 @@ from luggage_planning.joint_operation.candidates import (
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.contact_search import ContactSearchCache
+from luggage_planning.joint_operation.orientations import horizontal_orientation
 from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
 from luggage_planning.joint_operation.search_accounting import SearchAccounting
 from luggage_planning.joint_operation.placement_frontier import (
@@ -55,7 +56,7 @@ class JointOperationPreparation:
                  max_center_checks, max_contact_proposals_per_direction=2,
                  atlas=None, atlas_unavailable_reason='ATLAS_UNAVAILABLE_ONLINE_IK',
                  placement_batch_size=4,
-                 budget=None, clock=time.monotonic):
+                 budget=None, search_policy=None, clock=time.monotonic):
         if type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096:
             raise ValueError('bounded geometric centre checks required')
         if (type(max_contact_proposals_per_direction) is not int
@@ -68,13 +69,15 @@ class JointOperationPreparation:
         if type(placement_batch_size) is not int or not 1 <= placement_batch_size <= MAX_PLACEMENT_CANDIDATES:
             raise ValueError('PLACEMENT_BATCH_SIZE_OUTSIDE_REQUEST_CAP')
         self.placement_batch_size = placement_batch_size
+        from luggage_planning.joint_operation.preparation_search_policy import LegacyPreparationSearch
+        self.search_policy = search_policy or LegacyPreparationSearch()
         self.atlas = atlas
         self.atlas_unavailable_reason = atlas_unavailable_reason
         self.budget = budget if budget is not None else PreparationBudget()
         if type(self.budget) is not PreparationBudget:
             raise ValueError('TYPED_PREPARATION_BUDGET_REQUIRED')
 
-    def prepare(self, request, response, inputs, *, deadline, revalidate, finalize=None, cancelled=lambda:False):
+    def prepare(self, request, response, inputs, *, deadline, revalidate, finalize=None, cancelled=lambda:False, postprocess=None):
         from luggage_msgs.msg import JointOperationPlanV2
         began = self.clock()
         response.success,response.reason = False,'SEARCH_INCOMPLETE'
@@ -119,10 +122,13 @@ class JointOperationPreparation:
             binding = timing.call('pickup_association', CandidateBindingContext,
                 snapshot, domain, self.limits, inputs.pickup_object_id, request.observation_id)
             selected = None
+            make_prefilter = getattr(getattr(self.planner, 'endpoints', None), 'make_bound_prefilter', None)
+            bound_prefilter = (timing.call('bound_prefilter_scene', make_prefilter,
+                snapshot, inputs.pickup_object_id) if make_prefilter is not None else None)
 
-            schedule = SearchSchedule(began=began, planning_deadline=planning_deadline,
+            schedule = self.search_policy.make_schedule(began=began, planning_deadline=planning_deadline,
                 clock=self.clock, cancelled=cancelled, trace=trace)
-            placements = group_placement_positions(inputs.placements)
+            placements = group_placement_positions(tuple(p for p in inputs.placements if self.search_policy.allows(p)))
             ranking_surface = None
             frontier_ranking = None
             if inputs.placement_admission is not None:
@@ -234,7 +240,7 @@ class JointOperationPreparation:
                     yield from ((p,) for p in coverage_cache[key])
                 geometry = bind(contact, placement, rank).predicted_attachment
                 def compact_groups():
-                    proposals = iter(compact_placements(placement, geometry,
+                    proposals = iter(self.search_policy.compact_placements(placement, geometry,
                         inputs.placement_admission, frontier_ranking, stop_requested=check_stop))
                     for first in proposals:
                         second = next(proposals, None)
@@ -390,73 +396,82 @@ class JointOperationPreparation:
                     finally:
                         for stream in pending:stream.close()
                 return [regional_work(buckets[key]) for key in sorted(buckets)]
-            def candidates():
-                nonlocal selected
+            def raw_candidates():
                 if inputs.placement_admission is None:
-                    work = (item for item in interleave_candidate_streams(
+                    return interleave_candidate_streams(
                         (candidates_for_placement(p, i+1) for i, p in enumerate(placement_stream(
                             placements, min(request.candidate_limit, self.placement_batch_size), trace))),
-                        len(DIRECTED_CONTACT_REVERSALS), trace) if item is not None)
-                else:
-                    work = schedule.candidates(streams(floor_slots), streams(upper_slots))
-                try:
-                    for bound, target in work:
-                        timing.unit = target.slot_id
-                        candidate = timing.call('candidate_scenes', materialize_candidate,
-                            snapshot, bound, pickup_object_id=inputs.pickup_object_id)
-                        prefilter = getattr(getattr(self.planner, 'endpoints', None), 'prefilter', None)
-                        if prefilter is not None:
-                            screened = timing.call('candidate_prefilter', prefilter, candidate,
-                                request_id=request.request_id,
-                                deadline=min(schedule.current_candidate_deadline, schedule.improvement_deadline),
-                                cancelled=cancelled)
-                            if screened.rejected:
-                                accounting.branch(candidate, target, status='geometry_prefilter_rejected',
-                                                  reason=screened.reason)
-                                trace.append(('candidate_prefilter_rejected', candidate.candidate_id, screened.record()))
-                                continue
-                        if stopped():return
-                        if self.clock() >= min(schedule.current_candidate_deadline,
-                                               schedule.improvement_deadline, planning_deadline):
-                            # Scene construction/prefiltering can finish after
-                            # this region's slice. Let the scheduler advance;
-                            # no native opportunity or Atlas work occurred.
-                            accounting.branch(candidate, target, status='time_deferred',
-                                              reason='CANDIDATE_SLICE_EXPIRED')
-                            trace.append(('candidate_prefilter_deferred', candidate.candidate_id,
-                                          'CANDIDATE_SLICE_EXPIRED'))
-                            continue
-                        # A proven geometric rejection spent no native search
-                        # opportunity. Charge position/native quotas only once
-                        # this candidate can actually reach the native planner.
-                        if inputs.placement_admission is not None and not schedule.admit_pose(target.container_from_box):
-                            schedule.floor_work_limited |= floor(target)
-                            schedule.terminal_reason = 'SLOTS_CAP'
-                            return
-                        if inputs.placement_admission is not None and not schedule.take('native'):
-                            schedule.terminal_reason = 'NATIVE_CAP'
-                            return
-                        if self.atlas is not None:
-                            candidate, atlas_trace = timing.call('atlas_augmentation', self.atlas.augment,
-                                candidate, request_id=request.request_id,
-                                deadline=min(schedule.current_candidate_deadline, schedule.improvement_deadline),
-                                cancelled=cancelled, clock=self.clock)
-                            trace.extend(atlas_trace)
-                        selected = candidate
-                        accounting.branch(candidate, target, status='native_candidate')
-                        schedule.native_regions.add(region(target))
-                        search_evidence.candidate_yielded()
-                        trace.append(('candidate_scheduled', candidate.candidate_id,
-                            'floor' if floor(target) else 'upper',
-                            min(schedule.current_candidate_deadline, schedule.improvement_deadline)))
-                        trace.append(('candidate_region', candidate.candidate_id, region(target),
-                                      pose_key(target.container_from_box)))
-                        yield candidate
-                        candidate = selected = None
-                finally:
-                    close = getattr(work, 'close', None)
-                    if close is not None:close()
-            def solution_score(candidate):
+                        len(DIRECTED_CONTACT_REVERSALS), trace)
+                return schedule.candidates(streams(floor_slots), streams(upper_slots))
+
+            def screen_position(row):
+                bound, target = row
+                timing.unit = target.slot_id
+                if bound_prefilter is not None:
+                    screened = timing.call('bound_target_prefilter', bound_prefilter, bound)
+                    if screened.rejected:
+                        accounting.branch(bound, target, status='geometry_prefilter_rejected', reason=screened.reason)
+                        trace.append(('candidate_prefilter_rejected', bound.candidate_id, screened.record()))
+                        return False
+                return True
+
+            def materialize_position(row):
+                nonlocal selected
+                bound, target = row
+                timing.unit = target.slot_id
+                candidate = timing.call('candidate_scenes', materialize_candidate,
+                    snapshot, bound, pickup_object_id=inputs.pickup_object_id)
+                prefilter = getattr(getattr(self.planner, 'endpoints', None), 'prefilter', None)
+                if prefilter is not None and bound_prefilter is None:
+                    screened = timing.call('candidate_prefilter', prefilter, candidate,
+                        request_id=request.request_id,
+                        deadline=self.search_policy.candidate_deadline(schedule, planning_deadline),
+                        cancelled=cancelled)
+                    if screened.rejected:
+                        accounting.branch(candidate, target, status='geometry_prefilter_rejected',
+                                          reason=screened.reason)
+                        trace.append(('candidate_prefilter_rejected', candidate.candidate_id, screened.record()))
+                        return None
+                if stopped():return
+                if self.clock() >= self.search_policy.candidate_deadline(schedule, planning_deadline):
+                    # Scene construction/prefiltering can finish after
+                    # this region's slice. Let the scheduler advance;
+                    # no native opportunity or Atlas work occurred.
+                    accounting.branch(candidate, target, status='time_deferred',
+                                      reason='CANDIDATE_SLICE_EXPIRED')
+                    trace.append(('candidate_prefilter_deferred', candidate.candidate_id,
+                                  'CANDIDATE_SLICE_EXPIRED'))
+                    return None
+                # A proven geometric rejection spent no native search
+                # opportunity. Charge position/native quotas only once
+                # this candidate can actually reach the native planner.
+                if inputs.placement_admission is not None and not schedule.admit_pose(target.container_from_box,
+                        layer="floor" if floor(target) else "upper"):
+                    schedule.floor_work_limited |= floor(target)
+                    schedule.terminal_reason = 'SLOTS_CAP'
+                    return
+                if inputs.placement_admission is not None and not self.search_policy.charge_native(schedule):
+                    schedule.terminal_reason = 'NATIVE_CAP'
+                    return
+                if self.atlas is not None:
+                    candidate, atlas_trace = timing.call('atlas_augmentation', self.search_policy.augment,
+                        self.atlas, candidate, request_id=request.request_id,
+                        deadline=self.search_policy.candidate_deadline(schedule, planning_deadline),
+                        cancelled=cancelled, clock=self.clock)
+                    trace.extend(atlas_trace)
+                selected = candidate
+                accounting.branch(candidate, target, status='native_candidate')
+                self.search_policy.native_opportunity(schedule, region(target))
+                from luggage_planning.joint_operation.orientations import horizontal_orientation
+                schedule.candidate_groups[candidate.candidate_id] = (*region(target), horizontal_orientation(target.container_from_box).value)
+                search_evidence.candidate_yielded()
+                trace.append(('candidate_scheduled', candidate.candidate_id,
+                    'floor' if floor(target) else 'upper',
+                    min(schedule.current_candidate_deadline, schedule.improvement_deadline)))
+                trace.append(('candidate_region', candidate.candidate_id, region(target),
+                              pose_key(target.container_from_box)))
+                return candidate
+            def solution_score(candidate, *, stage="certified"):
                 pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
                 score = frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
                 if inputs.boundary_voxels is None:
@@ -467,13 +482,27 @@ class JointOperationPreparation:
                     inputs.placement_admission.release_gap_m)
                 overlap = inputs.boundary_voxels.overlap_count(centre,
                     geometry.conservative_dimensions_wdh, axes, inputs.placement_admission.margin)
-                trace.append(('certified_hull_boundary_voxels', candidate.candidate_id, overlap))
+                trace.append((stage+'_hull_boundary_voxels', candidate.candidate_id, overlap))
                 return (*score[:3], overlap, *score[3:])
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
-            result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),candidates(),
+            from luggage_planning.joint_operation.search_keys import input_key
+            from luggage_planning.joint_operation.position_batches import placement_position_key
+            support_context_key = input_key("batch-support-context", snapshot.identity)
+            source = self.search_policy.candidate_source(raw_candidates(),
+                key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
+                score=lambda row:solution_score(row[0], stage='proposal') if frontier_ranking is not None else (),
+                screen=screen_position, materialize=materialize_position, clock=self.clock,
+                deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
+                allowed=lambda row:self.search_policy.allows(row[1]),
+                layer=lambda row:"floor" if floor(row[1]) else "upper",
+                adjacent_regions=frontier_ranking is not None,
+                area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
+            result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
-                candidate_deadline=lambda candidate:min(schedule.current_candidate_deadline, schedule.improvement_deadline),
-                **(dict(schedule=schedule, solution_score=solution_score, adjacent_depth_regions=True,
+                candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),
+                **self.search_policy.planner_inputs(identity, snapshot, tuple(float(v) for v in request.start_joints), deadline),
+                **self.search_policy.schedule_inputs(schedule, frontier_ranking),
+                **(dict(solution_score=solution_score, adjacent_depth_regions=True,
                         layout_area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells)
                    if frontier_ranking is not None else {}))
             trace.extend(result.trace)
@@ -482,6 +511,17 @@ class JointOperationPreparation:
                 return finish(result.status)
             final_plan = result.plan
             selected = getattr(result, 'candidate', None) or selected
+            if postprocess is not None:
+                improved = timing.call('carry_postprocess', postprocess, final_plan, selected,
+                    result.carry_constraint_spans, deadline, trace)
+                if improved is None:
+                    if finalize is None:return finish('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
+                    # The old certificate is not current execution authority.
+                    # Existing map finalization may recertify this unchanged
+                    # geometric seed against its latest captured scene.
+                    trace.append(('postprocess_invalidated', 'REQUIRES_LATEST_MAP_FINALIZATION'))
+                else:
+                    final_plan = improved
             if finalize is not None:
                 if selected is None or selected.candidate_id != final_plan.candidate_id:
                     return finish('PREPARATION_SELECTED_CANDIDATE_MISMATCH')

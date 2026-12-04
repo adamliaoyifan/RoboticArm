@@ -306,6 +306,10 @@ class PickupBoxSpawner(Node):
             SyncPickupBox, "/pickup_box_spawner/sync_detected_pickup_box",
             self.handle_sync_detected, callback_group=self._group)
 
+        from luggage_gazebo.pickup_removal import PickupRemoval
+        removal_evidence=(self.get_parameter('attachment_evidence_dir').value
+            if self.has_parameter('attachment_evidence_dir') else '')
+        self._pickup_removal=PickupRemoval(self,_parse_gz_pose_v,evidence_dir=removal_evidence)
         self._publish_box_state()
         self.get_logger().info(
             "pickup_box_spawner ready (visual_kind=%s size_mode=%s)"
@@ -544,18 +548,9 @@ class PickupBoxSpawner(Node):
         return self._entries[-1]
 
     def _sample_yaw_offset(self, entry):
-        mode = (
-            self._yaw_mode_override or entry.get("yaw_mode", "discrete")
-        ).strip().lower()
-        if mode == "continuous":
-            if self._yaw_range_override and len(self._yaw_range_override) == 2:
-                lo, hi = (float(self._yaw_range_override[0]),
-                          float(self._yaw_range_override[1]))
-            else:
-                lo, hi = entry.get("yaw_range", [-3.14159265, 3.14159265])
-            return self._rng.uniform(float(lo), float(hi))
-        allowed = entry.get("allowed_yaws") or [0.0]
-        return self._rng.choice(allowed)
+        from luggage_gazebo.spawn_randomness import sample_yaw
+        return sample_yaw(entry,self._rng,mode=self._yaw_mode_override,
+                          yaw_range=self._yaw_range_override)
 
     def _entry_pose(self, entry, size=None):
         """Return (pose, world_yaw) for a lying box on the pickup platform.
@@ -570,12 +565,8 @@ class PickupBoxSpawner(Node):
         if forced_yaw == forced_yaw:
             yaw_offset = forced_yaw
         size = list(size) if size is not None else entry["size"]
-        dx = (
-            self._rng.uniform(-self._xy_jitter[0], self._xy_jitter[0])
-            if self._xy_jitter[0] else 0.0)
-        dy = (
-            self._rng.uniform(-self._xy_jitter[1], self._xy_jitter[1])
-            if self._xy_jitter[1] else 0.0)
+        from luggage_gazebo.spawn_randomness import sample_xy
+        dx,dy=sample_xy(self._rng,self._xy_jitter)
         try:
             xy = list(self.get_parameter("next_xy_offset").value or [])
         except Exception:  # noqa: BLE001

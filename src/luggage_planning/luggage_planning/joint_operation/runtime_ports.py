@@ -45,6 +45,8 @@ class OperationRuntimePorts:
         def param(name, default):
             return (node.get_parameter(name) if node.has_parameter(name)
                     else node.declare_parameter(name,default)).value
+        from .pipeline_configuration import PipelineConfiguration
+        self.pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference')))
         self.revision = str(param('frame_scene_revision',''))
         self.model = EndpointModel(param('robot_description',''),param('robot_description_semantic',''),
             position_tolerance_m=param('endpoint_position_tolerance_m',.002),
@@ -77,6 +79,11 @@ class OperationRuntimePorts:
             mesh_path=str(param('container_collision_mesh','')))
         self.map_port = operation_map_port(node, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self.rpc.call, recorder=record)
+        from .spatial_error_policy import load_spatial_sources
+        self.settled_spatial_policy,self.settled_spatial_model = load_spatial_sources(
+            policy_file=str(param('settled_geometry_policy_file','')),
+            calibration_file=str(param('settled_geometry_calibration_file','')),
+            canonical=getattr(self.map_port, 'canonical_geometry', False))
         self.check_type, self.vacuum_type = CheckPreparedOperationV2, VacuumCommandV2
         self.check_client = node.create_client(CheckPreparedOperationV2,'/joint_operation/check_prepared')
         self.vacuum_client = node.create_client(VacuumCommandV2,'/vacuum/command_v2')
@@ -87,7 +94,9 @@ class OperationRuntimePorts:
         vmax,amax = cartesian_joint_limits(float(param('velocity_scale',.2)),float(param('acceleration_scale',.1)))
         self.native = NativeOperationRevalidationPort(node,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,
-            start_tolerance_rad=self.start_tolerance,recorder=record)
+            start_tolerance_rad=self.start_tolerance,recorder=record,content_reuse=self.pipeline.reuse)
+        from .suffix_prefetch import SuffixPrefetch
+        self.prefetch_job = SuffixPrefetch()
         self.deadline, self.cancelled = 0., lambda:False
         self._reset_goal_state()
 
@@ -97,6 +106,16 @@ class OperationRuntimePorts:
         This never resets RPC transport, motion ownership or durable journals.
         Unresolved prior sessions are refused by execute() before open().
         """
+        self.prefetch_job.finish(cancel=True)
+        if self.native.unresolved():
+            raise ValueError('NATIVE_READONLY_WORK_UNRESOLVED')
+        self.native.next_request = None
+        if self.native.witnesses is not None:
+            from .native_witness_cache import NativeWitnessCache
+            self.native.witnesses = NativeWitnessCache()
+        from .private_scene_reuse import PrivateSceneReuse
+        self.private_scenes = PrivateSceneReuse()
+        self._last_world_hash = None
         self.plan = self.message = self.observation = self.original_source = None
         self.provider = self.attachment = self.detection = None
         self.snapshot = self.refresh = self.released_target = None
@@ -104,6 +123,10 @@ class OperationRuntimePorts:
         self.geometry = self.last_map = self.validated = self._last_scene = None
         self.owned_payload = False
         self.released = False
+        self.cargo_authority = None
+        self.pending_retained_authority = None
+        self.release_top_gate_source = None
+        self.recovery_release = False
         self.finalized = False
         self.retryable_change = False
 
@@ -115,7 +138,9 @@ class OperationRuntimePorts:
             raise ValueError('OPERATION_JOINTS_MALFORMED')
         positions = dict(zip(message.name,message.position))
         stamp = message.header.stamp.sec*10**9+message.header.stamp.nanosec
-        return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0)
+        velocities = dict(zip(message.name, message.velocity)) if len(message.velocity) == len(message.name) else {}
+        return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0,
+            tuple(velocities[name] for name in OPERATION_JOINTS) if velocities else ())
 
     def check_issued(self, plan):
         # Native suffix revalidation keeps the issued plan; only map evidence
@@ -221,17 +246,38 @@ class OperationRuntimePorts:
         return self.static_world.admit(scene)
 
     def capture(self):
+        started = time.monotonic()
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
             deadline=self.deadline,require_latest=False)
+        map_done = time.monotonic()
         baseline = self.scene()
-        snapshot = build_private_snapshot(current.surface,baseline,self.model.model_sha256,self.container,
-                                          collision_margin_m=self.margin,volume=current.volume,
-                                          vertical_collision_margin_m=self.vertical_margin)
+        world_done = time.monotonic()
+        before_hits = self.private_scenes.hits
+        settings = dict(collision_margin_m=self.margin,
+            vertical_collision_margin_m=self.vertical_margin,
+            active_cargo_alias=((self.cargo_authority.geometry.object_id,self.pickup_id)
+                if self.cargo_authority is not None and not self.finalized else None))
+        world_hash = proposal_scene_hash(baseline) if self.pipeline.reuse else None
+        if self.pipeline.reuse:
+            snapshot = self.private_scenes.build(current,baseline,self.model.model_sha256,
+                self.container,world_hash=world_hash,**settings)
+        else:
+            snapshot = build_private_snapshot(current.surface,baseline,self.model.model_sha256,
+                self.container,volume=current.volume,**settings)
         refresh = OperationMapRefresh(self.original_source,current.source,
                                       hashlib.sha256(current.surface.record_json).hexdigest())
         if not refresh.admits(self.plan.identity,snapshot):raise ValueError('OPERATION_MAP_SOURCE_RESET_OR_REBOUND')
         self.last_map,self.snapshot,self.refresh,self._last_scene = current,snapshot,refresh,baseline
+        if self.pipeline.reuse:
+            self._last_world_hash = world_hash
+        finished = time.monotonic()
+        self.record('execution_capture_timing.json', json.dumps(dict(
+            started_monotonic_s=started, finished_monotonic_s=finished,
+            map_s=map_done-started, world_s=world_done-map_done, private_scene_s=finished-world_done,
+            private_scene_reused=self.private_scenes.hits>before_hits,
+            map_revision=current.source.map_revision,
+            page_cache_hits=getattr(self.map_port, 'page_cache_hits', 0))).encode())
         return current
 
     @staticmethod
@@ -255,8 +301,10 @@ class OperationRuntimePorts:
                         surface_content_hash=refresh.surface_record_sha256)
         source_admitted=refresh.admits(self.plan.identity,probe)
         map_equal=self.same_collision_map(checked,current)
-        constraints=compare_motion_constraints(checked,current)
-        world_equal=proposal_scene_hash(self.scene())==proposal_scene_hash(self._last_scene)
+        constraints=compare_motion_constraints(checked,current,allow_free_discovery=self.pipeline.reuse)
+        checked_world = (self._last_world_hash if self.pipeline.reuse
+                         else proposal_scene_hash(self._last_scene))
+        world_equal=proposal_scene_hash(self.scene())==checked_world
         self.retryable_change=source_admitted and (not constraints.compatible or not world_equal)
         self.record('current_source_verdict.json',json.dumps(dict(source_admitted=source_admitted,
             map_equal=map_equal,world_equal=world_equal,
@@ -275,9 +323,20 @@ class OperationRuntimePorts:
         if self.released:
             # Release follows the successful pre-release check. Native retreat
             # still includes both current map obstacles and the released world box.
-            accepted = self.released_target==settled
+            canonical = getattr(self, 'cargo_authority', None) is not None
+            released_box_target = kwargs.get('released_box_target')
+            # Layout admits the requested slot; canonical release binds the
+            # FK-derived box actually used by native collision phases. Never
+            # compare these two different meanings or loosen their tolerances.
+            nominal_matches = (not canonical or settled == self.plan.world_from_settled_box)
+            compared_target = released_box_target if canonical else settled
+            accepted = nominal_matches and self.released_target == compared_target
             record_verdict(dict(accepted=accepted, reason=None if accepted else 'released_target_mismatch',
-                                policy='bound_released_target'))
+                policy='canonical_released_geometry' if canonical else 'bound_released_target',
+                nominal_target_matches=nominal_matches,
+                requested_slot=asdict(settled),
+                bound_released_target=asdict(self.released_target),
+                compared_released_target=(asdict(compared_target) if compared_target is not None else None)))
             return accepted
         target = self.container.inverse().compose(settled)
         return admit_placement_targets(self.last_map.surface,geometry.measured_dimensions_wdh,
@@ -285,7 +344,23 @@ class OperationRuntimePorts:
             release_gap_m=PLACE_RELEASE_GAP_M,
             obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 
+    def readonly_unresolved(self):
+        return self.native.unresolved()
+
+    def reconcile_readonly(self):
+        return self.native.reconcile_late()
+
+    def prefetch_after_dispatch(self, index):
+        if self.pipeline.prefetch and self.native.next_request is not None:
+            self.prefetch_job.start(lambda limit, stop: self.native.prefetch_next(
+                index, deadline=limit, cancelled=stop), deadline=self.deadline,
+                cancelled=self.cancelled)
+
+    def finish_prefetch(self):
+        self.prefetch_job.finish(cancel=True)
+
     def validate(self,index):
+        self.prefetch_job.finish()
         self.retryable_change=False
         self.capture()
         geometry = None if index<2 else self.geometry
@@ -323,11 +398,25 @@ class OperationRuntimePorts:
             world_from_pick_box=self.plan.world_from_pick_box,
             world_from_settled_box=settled)
         desired = deserialize_message(phases.for_phase(phase).scene_cdr,PlanningScene)
+        if phase == 'retreat' and self.cargo_authority is not None:
+            from luggage_planning.placement_prior.cargo_scene import collision_object, validate_object
+            world = self.cargo_authority.transformed('world',self.container.translation,self.container.quaternion_xyzw)
+            owned = [obj for obj in desired.world.collision_objects if obj.id == self.pickup_id]
+            if len(owned) != 1:
+                raise ValueError('RELEASED_CARGO_SCENE_MISSING')
+            validate_object(owned[0],world,alias=self.pickup_id)
+            desired.world.collision_objects = [obj for obj in desired.world.collision_objects
+                if obj.id != self.pickup_id] + [collision_object(world,alias=self.pickup_id)]
         diff = owned_payload_diff(live,desired,self.pickup_id)
+        from luggage_planning.motion.scene_write_scope import require_scene_scope
+        require_scene_scope(diff,allowed_world={self.pickup_id},allowed_attached={self.pickup_id},allow_acm=True)
         result = self.rpc.call(self.apply_client,self.apply_type.Request(scene=diff),self.deadline,'owned_payload_scene')
         if result.success is not True:raise ValueError('OWNED_PAYLOAD_SCENE_REFUSED')
         self.owned_payload=True
         self.last_owned_world = copy.deepcopy([obj for obj in desired.world.collision_objects if obj.id==self.pickup_id])
+        if phase=='retreat' and self.cargo_authority is not None:
+            from .cargo_transition import verify_publication
+            verify_publication(self,self.cargo_authority,alias=self.pickup_id)
 
     def vacuum_request(self,enable):
         from luggage_planning.place.place_service import pose_message
@@ -359,6 +448,12 @@ class OperationRuntimePorts:
         self.release_stamp_ns=self.node.get_clock().now().nanoseconds
         self.released_target=self.plan.world_from_settled_box
         self.released=True
+        if getattr(self.map_port, 'canonical_geometry', False):
+            from .cargo_transition import publish_pending_release
+            from .revalidation import settled_box_from_release
+            self.released_target = settled_box_from_release(self.model,self.plan,self.geometry,
+                self.container,PLACE_RELEASE_GAP_M)
+            publish_pending_release(self)
         if getattr(getattr(self, 'original_source', None), 'verified_empty_sha256', ''):
             from luggage_planning.joint_operation.release_map_invalidation import invalidate_released_region
             invalidate_released_region(self.map_port, self.original_source, self.geometry,
@@ -369,14 +464,19 @@ class OperationRuntimePorts:
     def finalize_world(self):
         """Retain released cargo under a unique ID, or restore untouched pickup.
 
-        This is a collision-world bookkeeping transaction, never a map write
-        or an observed-placement claim. No attached load can enter this path.
+        Legacy mode changes collision-world bookkeeping only. Canonical mode
+        coordinates the O-owned phase CAS and matching scene publication;
+        neither path claims an observed placement. No attached load can enter this path.
         """
         if not self.owned_payload or self.finalized:return
         from moveit_msgs.msg import PlanningScene, CollisionObject
         live = self.scene()
         if live.robot_state.attached_collision_objects:
             raise ValueError('CANNOT_FINALIZE_ATTACHED_PAYLOAD')
+        if self.cargo_authority is not None:
+            from .cargo_transition import reconcile_retained_release
+            if reconcile_retained_release(self, live):
+                return
         owned = [obj for obj in live.world.collision_objects if obj.id==self.pickup_id]
         from luggage_planning.joint_operation.scenes import same_payload_object
         if (len(owned)!=1 or len(self.last_owned_world)!=1
@@ -389,14 +489,25 @@ class OperationRuntimePorts:
             identifier='joint-operation-placed:'+self.plan.plan_digest
             if any(obj.id==identifier for obj in live.world.collision_objects):
                 raise ValueError('RELEASED_WORLD_ID_ALREADY_OWNED')
-            retained=copy.deepcopy(owned)
-            for obj in retained:obj.id=identifier
+            if self.cargo_authority is not None:
+                from .cargo_transition import publish_retained_release
+                retained=[publish_retained_release(self)]
+            else:
+                retained=copy.deepcopy(owned)
+                for obj in retained:obj.id=identifier
             diff.world.collision_objects.extend(retained)
         else:diff.world.collision_objects.extend(self.backup_owned_objects)
+        from luggage_planning.motion.scene_write_scope import require_scene_scope
+        require_scene_scope(diff,allowed_world={self.pickup_id,'joint-operation-placed:'+self.plan.plan_digest})
         if not self.rpc.call(self.apply_client,self.apply_type.Request(scene=diff),
                              self.deadline,'finalize_owned_world').success:
             raise ValueError('FINALIZE_OWNED_WORLD_REFUSED')
+        if self.pending_retained_authority is not None:
+            from .cargo_transition import verify_publication
+            verify_publication(self,self.pending_retained_authority)
         self.finalized=True
+        if self.pending_retained_authority is not None:
+            self.cargo_authority = self.pending_retained_authority
 
     def observed_target(self, captured):
         """Confirm measured released-top coverage, without filling missing cells.
@@ -407,7 +518,7 @@ class OperationRuntimePorts:
         Unconfigured consumers retain historical full-rectangle coverage.
         """
         from luggage_planning.joint_operation.release_coverage import release_coverage
-        target=self.container.inverse().compose(self.plan.world_from_settled_box)
+        target=self.container.inverse().compose(self.released_target or self.plan.world_from_settled_box)
         coverage=release_coverage(captured.surface.record(),target,self.geometry.measured_dimensions_wdh,
             min_observed_ratio=getattr(self,"release_observation_min_ratio",1.))
         self.last_release_coverage=coverage
@@ -431,12 +542,59 @@ class OperationRuntimePorts:
                     actual_acquisition_stamp_ns=captured.source.last_integrated_stamp_ns,
                     source=captured.source.__dict__),sort_keys=True).encode())
                 if explore is not None or accepted:
+                    # Top acceptance is terminal. Qualification never asks for
+                    # another view; failed candidates cannot reopen this phase.
                     observed=explore(captured,settled_view_stamp_ns) if explore is not None else captured
+                    top_ok,_ = self.observed_target(observed)
+                    if (not top_ok or observed.source.last_integrated_stamp_ns < settled_view_stamp_ns
+                            or observed.source.last_integrated_stamp_ns <= self.release_stamp_ns):
+                        raise ValueError('RETURNED_RELEASE_OBSERVATION_NOT_QUALIFIED')
+                    self.release_top_gate_source = observed.source
                     from .released_geometry_evidence import record_released_geometry_evidence
                     record_released_geometry_evidence(baseline,observed,settled_view_stamp_ns,
                         qualify_transitions=getattr(self.map_port,'qualified_free_transitions',None),
-                        record=self.record)
+                        record=self.record, qualify_geometry=(self.qualify_settled
+                            if getattr(self,'cargo_authority',None) is not None else None))
+                    if (getattr(self,'cargo_authority',None) is not None
+                            and self.cargo_authority.geometry.phase == 'settled'):
+                        # Read the new coherent version; never request another view.
+                        return self.capture()
                     return observed
             time.sleep(.01)
         reason='POST_RELEASE_OBSERVATION_NOT_EVALUATED' if last_count==0 else 'POST_RELEASE_TARGET_NOT_OBSERVED'
         raise ValueError(reason)
+
+    def qualify_settled(self, observed, temporal):
+        from .settled_geometry import qualify_settled_geometry
+        from .cargo_transition import publish_settled_release
+        policy=getattr(self,'settled_spatial_policy',None)
+        spatial=policy.bind(observed.source,temporal) if policy is not None else self.settled_spatial_model
+        result = qualify_settled_geometry(self.cargo_authority, observed, temporal,
+            spatial, top_accepted=self.release_top_gate_source == observed.source,
+            stopped=lambda:self.cancelled() or time.monotonic()>=self.deadline)
+        if result.proof:
+            self.record('settled_geometry_proof.json',json.dumps(result.proof,
+                sort_keys=True,allow_nan=False).encode())
+        if result.reason == 'CARGO_ENCLOSURE_CONTRADICTION':
+            raise ValueError(result.reason)
+        if result.qualified:
+            try:
+                publish_settled_release(self,result.authority,observed.source,result.proof)
+            except RuntimeError as error:
+                from .cargo_transition import OPTIONAL_PROOF_REFUSALS
+                reason=str(error).removeprefix('APPLY_CARGO_GEOMETRY:')
+                if reason not in OPTIONAL_PROOF_REFUSALS:
+                    raise
+                # An ordinary newer sensor map invalidates this optional proof.
+                # The native CAS published nothing; keep the prior bound.
+                result = replace(result,authority=self.cargo_authority,qualified=False,
+                    reason=reason)
+        self.record('settled_geometry_qualification.json',json.dumps(dict(
+            qualified=result.qualified, reason=result.reason, authority=result.authority.record(),
+            spatial_basis=result.spatial_basis,
+            sensor_calibration_verified=result.qualified and result.spatial_basis=='calibrated',
+            policy_sha256=policy.digest() if policy is not None else '',
+            requested_error_bound_xyz_m=list(spatial.error_bound_xyz_m) if spatial is not None and hasattr(spatial,'error_bound_xyz_m') else None,
+            qualification_id=result.authority.geometry.qualification_id),
+            sort_keys=True,allow_nan=False).encode())
+        return result

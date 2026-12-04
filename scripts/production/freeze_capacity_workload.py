@@ -15,12 +15,29 @@ from luggage_description.box_catalog_utils import (
 
 
 def freeze_workload(profile_path, catalog_path, output, *, seed, count=64,
-                    balanced_ids=None, prefix_profile=None, exploration_budgets=False):
+                    balanced_ids=None, prefix_profile=None, exploration_budgets=False, complete_inch_catalog=False):
     if not 1 <= count <= 64:
         raise ValueError('experiment cap must be 1..64')
     profile_raw, catalog_raw = Path(profile_path).read_bytes(), Path(catalog_path).read_bytes()
     profile = copy.deepcopy(yaml.safe_load(profile_raw))
-    catalog = box_catalog_entries(yaml.safe_load(catalog_raw))
+    catalog_config=yaml.safe_load(catalog_raw)
+    derived=[]
+    if complete_inch_catalog:
+        from luggage_description.suitcase_visual import INCH_SIZE_TIERS
+        by_id={row['id']:row for row in catalog_config['box_catalog']}
+        for name,size,mass,catalog_id in INCH_SIZE_TIERS:
+            if name=='inch32':continue
+            if catalog_id in by_id:
+                row=by_id[catalog_id]
+                if tuple(row['size'])!=size or float(row['mass_kg'])!=mass:
+                    raise ValueError('INCH_CATALOG_AUTHORITY_MISMATCH:'+catalog_id)
+            else:
+                catalog_config['box_catalog'].append(dict(id=catalog_id,model='suitcase_loafbrr_'+name,
+                    visual='suitcase_loafbrr',size=list(size),mass_kg=mass,weight=0.,
+                    allowed_yaws=[0.,1.5708],yaw_mode='discrete'))
+                derived.append(catalog_id)
+        catalog_raw=yaml.safe_dump(catalog_config,sort_keys=False).encode()
+    catalog = box_catalog_entries(catalog_config)
     rng = random.Random(seed)
     if balanced_ids is None:
         rows = [choose_catalog_entry(catalog, rng) for _ in range(count)]
@@ -50,14 +67,25 @@ def freeze_workload(profile_path, catalog_path, output, *, seed, count=64,
     if prefix_raw is not None:(output/'prefix_profile.yaml').write_bytes(prefix_raw)
     frozen_catalog = output/'catalog.yaml'
     frozen_catalog.write_bytes(catalog_raw)
+    (output/'original_catalog.yaml').write_bytes(Path(catalog_path).read_bytes())
     (output/'original_profile.yaml').write_bytes(profile_raw)
     profile.setdefault('spawner', {}).update(size_mode='catalog',
         sequence_ids=[row['id'] for row in rows], random_seed=seed,
         box_catalog_config=str(frozen_catalog))
     frozen_profile = output/'profile.yaml'
     frozen_profile.write_text(yaml.safe_dump(profile,sort_keys=False))
+    # Catalog sequence selection does not consume the spawner's RNG. Freeze
+    # the exact yaw and jitter draws from its own seed before the first box.
+    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    pose_rng=random.Random(seed);spawn=profile['spawner'];random_inputs=[]
+    for row in rows:
+        yaw=sample_yaw(row,pose_rng,mode=spawn.get('yaw_mode',''),
+                       yaw_range=spawn.get('yaw_range',[0.,0.]))
+        xy=sample_xy(pose_rng,spawn.get('xy_jitter_range',[0.,0.]))
+        random_inputs.append(dict(yaw_offset_rad=yaw,xy_offset_m=list(xy)))
     manifest = dict(schema='mixed_capacity_workload_v1',seed=seed,box_limit=count,
-        randomness_scope='catalog selection only; not OMPL seed control',
+        derived_inch_ids=derived,initial_pose_random_inputs=random_inputs,
+        randomness_scope='catalog order and spawner yaw/XY draws; not OMPL seed control',
         use='spawn/evaluation only; online inputs remain measured',
         catalog_sha256=hashlib.sha256(catalog_raw).hexdigest(),
         source_profile_sha256=hashlib.sha256(profile_raw).hexdigest(),
@@ -67,7 +95,7 @@ def freeze_workload(profile_path, catalog_path, output, *, seed, count=64,
         prefix_count=len(prefix_ids) if prefix_raw is not None else 0,
         balanced_ids=list(balanced_ids) if balanced_ids is not None else None,
         boxes=[dict(index=i+1,catalog_id=row['id'],model=row['model'],
-                    nominal_dimensions_wdh=row['size'])
+                    nominal_dimensions_wdh=row['size'],mass_kg=row['mass_kg'])
                for i,row in enumerate(rows)])
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     return manifest
@@ -82,11 +110,12 @@ def main():
     parser.add_argument('--count',type=int,default=64)
     parser.add_argument('--balanced-ids',nargs='+')
     parser.add_argument('--prefix-profile',type=Path,help='Preserve its exact spawn sequence prefix')
+    parser.add_argument('--complete-inch-catalog',action='store_true',help='Export missing 20-30 inch rows from INCH_SIZE_TIERS')
     parser.add_argument('--exploration-budgets',action='store_true',help='Separate 1200/1200 s and 32/64/32 search profile')
     args = parser.parse_args()
     manifest = freeze_workload(args.profile,args.catalog,args.output,seed=args.seed,
                                count=args.count,balanced_ids=args.balanced_ids,prefix_profile=args.prefix_profile,
-                               exploration_budgets=args.exploration_budgets)
+                               exploration_budgets=args.exploration_budgets,complete_inch_catalog=args.complete_inch_catalog)
     print(json.dumps(dict(output=str(args.output),boxes=manifest['box_limit'],
                           profile_sha256=manifest['profile_sha256'])))
 

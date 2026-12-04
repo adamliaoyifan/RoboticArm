@@ -35,7 +35,7 @@ def pose_key(pose):
     """Exact coordinates; q and -q identify the same orientation, no rounding."""
     q = pose.quaternion_xyzw
     sign = next((1. if v > 0 else -1. for v in reversed(q) if v), 1.)
-    return (*pose.translation, *(sign * v for v in q))
+    return (*pose.translation, *(0. if v == 0. else sign * v for v in q))
 
 
 def diverse_members(rows, category):
@@ -72,6 +72,37 @@ class SearchSchedule:
         self.terminal_reason = 'NOT_STARTED'
         self.regions = set()
         self.native_regions = set()
+        self.candidate_groups = {}
+        self.phase_yield_requested = False
+        self.work_sequence = 0
+        self.work_grants = []
+        self.certification_deadline = planning_deadline
+
+    def request_phase_yield(self, reason):
+        self.phase_yield_requested = True
+        self.trace.append(('work_phase_yield', self.phase, reason, self.clock()))
+
+    def grant_work(self, item, allowance_s, *, certificate=False, operation_deadline=None):
+        """Admit a full native allowance under the existing request deadline.
+
+        The native port enforces its solver allowance. Serialization, evidence
+        capture and response delivery consume request wall time; they must not
+        turn a .2-second solver allowance into a .2-second transport timeout.
+        """
+        if not math.isfinite(allowance_s) or allowance_s <= 0:
+            raise ValueError('POSITIVE_FROZEN_WORK_ALLOWANCE_REQUIRED')
+        now = self.clock()
+        limit = (self.certification_deadline if certificate else
+                 min(self.deadline, self.active_deadline, self.improvement_deadline))
+        if operation_deadline is not None:
+            limit = min(limit, operation_deadline)
+        if self.cancelled() or limit-now < allowance_s:
+            self.trace.append(('work_deferred', item.item_id, item.group,
+                'CANCELLED' if self.cancelled() else 'INSUFFICIENT_FULL_ALLOWANCE', allowance_s, max(0., limit-now)))
+            return None
+        self.work_grants.append((item.item_id, item.group, allowance_s, now, limit))
+        self.trace.append(('work_granted', item.item_id, item.group, allowance_s, now, limit))
+        return limit
 
     def configure(self, *, slots, native, branches, upper_present):
         self.limits = dict(slots=slots, native=native, branches=branches)
@@ -90,7 +121,7 @@ class SearchSchedule:
         return next((name.upper() + '_CAP' for name in self.limits
                      if self.used[name] >= self.limit(name)), None)
 
-    def admit_pose(self, pose):
+    def admit_pose(self, pose, *, layer=None):
         key = pose_key(pose)
         if key in self.poses:
             return True
@@ -213,8 +244,12 @@ class SearchSchedule:
 
     def _phase(self, iterator, name):
         self.phase = name
+        self.phase_yield_requested = False
         self.trace.append(('search_phase', name, self.clock(), self.active_deadline))
         while not self.stopped():
+            if self.phase_yield_requested:
+                self.terminal_reason = 'WORK_PHASE_YIELD'
+                return False
             reason = self.credit_reason()
             if reason:
                 self.terminal_reason = reason

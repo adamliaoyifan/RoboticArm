@@ -35,7 +35,7 @@ def _rectangles(rows):
     return sorted(rectangles, key=lambda r: (r[2], r[0], r[3], r[1]))
 
 
-def blocked_volume_runs(response, confirmed_surface):
+def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=False):
     """Return an exact container-frame box partition of blocked active cells.
 
     Adjacent columns merge only with identical vertical run endpoints. Free
@@ -74,6 +74,10 @@ def blocked_volume_runs(response, confirmed_surface):
             nx != len(surface['state']) or ny != len(surface['state'][0]) or
             nz != math.ceil((surface['ceiling_z_container']-origin[2])/resolution)):
         raise ValueError('volume/surface grid geometry mismatch')
+    if exact_cargo_present:
+        from luggage_packing.cargo_constraints import CargoConstraints
+        from luggage_packing.placement_volume_query import evidence_from_volume
+        states = CargoConstraints(response.cargo_geometry_json).sensor_states(evidence_from_volume(response))
     by_height = {}
     run_count = 0
     for y in range(ny):

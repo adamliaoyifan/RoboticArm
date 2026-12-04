@@ -1,11 +1,5 @@
 atlas:
 - basename: s20_container_collision_aware
-  graph:
-    digest: 6808ba772a8c2332d4b2d8c430292853cbc9fa791a05828db5571a72d5757fe0
-    graph_id: s20_deploy_empty
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/graphs/s20_deploy_empty.json
-    sha256: ec3e28a83804ff5cdea191a9e33e61f6bf95e330411d47d415d62df9794ba1d4
   meta:
     package: luggage_planning
     path: data/reachability_atlas_deploy/s20_container_collision_aware.yaml
@@ -16,12 +10,6 @@ atlas:
     sha256: 3516b8d36574d710110a9c028d3a48a9c3e6244b8beee8c8d4ccf419d0684517
   payload: null
 - basename: s20_container_collision_aware_payload_0.55x0.40x0.25
-  graph:
-    digest: e3605996e84f0c784110b5766563471f5948046a0f04c855c1939c8501af218c
-    graph_id: s20_deploy_payload_0.55x0.40x0.25
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/graphs/s20_deploy_payload_0.55x0.40x0.25.json
-    sha256: 43cdb56c66fb22e8ad103ada018860ee2aee52561ac028ef55c5bad7a59c61ac
   meta:
     package: luggage_planning
     path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.55x0.40x0.25.yaml
@@ -35,12 +23,6 @@ atlas:
   - 0.4
   - 0.25
 - basename: s20_container_collision_aware_payload_0.70x0.45x0.28
-  graph:
-    digest: 5a1f88c0830d94ae35fb615fdfa4f4697735274d1324befbf7cd07146b560026
-    graph_id: s20_deploy_payload_0.70x0.45x0.28
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/graphs/s20_deploy_payload_0.70x0.45x0.28.json
-    sha256: d767f355df514e6ff8a9aa6d3daa8a13d02217ed630dad4336f69925eee1a7e4
   meta:
     package: luggage_planning
     path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.70x0.45x0.28.yaml
@@ -54,12 +36,6 @@ atlas:
   - 0.45
   - 0.28
 - basename: s20_container_collision_aware_payload_0.80x0.50x0.32
-  graph:
-    digest: 2f203c0152c09051ba936ecadd0bb68caa51c7a8c75f5acb79473cad2e23140a
-    graph_id: s20_deploy_payload_0.80x0.50x0.32
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/graphs/s20_deploy_payload_0.80x0.50x0.32.json
-    sha256: 020287c26903de6d391c253a56339a9015f65c22bf2e39fcfc2045397b85e6ea
   meta:
     package: luggage_planning
     path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.80x0.50x0.32.yaml
@@ -78,6 +54,10 @@ generated:
   host: adamliao-X870-EAGLE-WIFI7
   python: 3.10.12
   ros_distro: humble
+  schema_migration:
+    reason: retire segmented route graph requirement; retained asset hashes unchanged,
+      not a new asset measurement
+    source_revision: fdecaf3e
   workspace_revision: ab9e91091d1fdd06eafd27bbf66a265e48a00147
 geometry:
   ceiling_z: 2.01
@@ -121,7 +101,7 @@ scene:
   path: config/scene_tf_deploy.yaml
   scene_revision_md5: 98313fb8b30e51521a4c45a829ff6d5d
   sha256: bd25b76b93f49715a86fb57090eca6439d611cc003b60463e991a52b2e91ea53
-schema: luggage.deploy_manifest/1
+schema: luggage.deploy_manifest/2
 semantics:
   angle_unit: rad
   height_datum: container_origin

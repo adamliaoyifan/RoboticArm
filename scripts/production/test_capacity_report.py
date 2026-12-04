@@ -88,6 +88,22 @@ def test_official_cli_safe_refusal_and_named_damage(tmp_path,damage,expected):
         assert report['observed_maximum']==0
         assert report['physical_maximum']=='not_evaluated'
         assert report['cases'][0]['stop_classification']=='search_incomplete'
-    elif damage=='count':assert 'CAPACITY_COMPLETED_PREFIX_MISMATCH' in str(report['rules'])
+    elif damage=='count':assert 'CAPACITY_COMPLETED_ARRIVALS_MISMATCH' in str(report['rules'])
     elif damage=='timing':assert 'CAPACITY_TIMING_INCOMPLETE' in str(report['rules'])
     else:assert 'CAMPAIGN_INPUT_DRIFT' in report['reason']
+
+
+def test_noncontinuous_loaded_arrivals_keep_skip_out_of_count_and_volume():
+    complete=dict(status='complete',placed=True,measured_dimensions=[.5,.4,.2],cycle_host_s=12.,prepare_host_s=3.)
+    skipped=dict(index=2,status='skipped',placed=False,cycle_host_s=4.,prepare_host_s=2.,
+        box_receipt=dict(disposition='SKIPPED',index=2,motion_terminal=True,empty_confirmed=True,
+            pickup_clear_confirmed=True,removal_receipt='remove-2',physical_placed=False))
+    boxes=[dict(complete,index=1),skipped,dict(complete,index=3)]
+    driver=dict(completed_boxes=[dict(index=1),dict(index=3)],stop_classification='experiment_limit')
+    result=summarize_case(driver,dict(box_ledger=dict(status='complete',boxes=boxes)),30)
+    assert result['loaded_indices']==[1,3] and result['skipped_boxes']==1
+    assert result['completed_boxes']==2 and result['completed_nominal_measured_volume_m3']==pytest.approx(.08)
+    assert result['capacity_statement']=='observed_completed_subset'
+    skipped['box_receipt']['pickup_clear_confirmed']=False
+    with pytest.raises(ValueError,match='SKIPPED_RECEIPT_INCOMPLETE'):
+        summarize_case(driver,dict(box_ledger=dict(status='complete',boxes=boxes)),30)

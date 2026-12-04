@@ -1,9 +1,8 @@
-"""ST09-I: the real MoveIt validity adapter behind C's certifier.
+"""Native validity adapter and controller-matched trajectory sampling.
 
-``TrajectoryCertifier`` (ST09-C) samples every route edge at the frozen
-temporal bound (<= 10 ms between samples) and asks one question per
-sample: is this robot state valid, and what is its clearance? This
-module answers through the batched ``ValidateRouteV2`` service:
+Current whole-operation and independent-planning consumers use the unchanged
+10 ms temporal bound from certification_sampling. Original trajectory samples
+are checked through the batched ValidateRouteV2 service.
 
 * The ORIGINAL joint states of the whole route are certified in ONE
   request — no GetCartesianPath, no IK, no re-planning, and no
@@ -53,7 +52,7 @@ from luggage_planning.motion.moveit_validity_adapter import (
     MoveItValidityAdapter,
     ValiditySample,
 )
-from luggage_planning.motion.trajectory_certifier import MAX_CERT_SAMPLE_DT_NS
+from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 
 CANONICAL_JOINTS = tuple("elfin_joint%d" % i for i in range(1, 7))
 PAYLOAD_OBJECT_ID = "cert-payload"

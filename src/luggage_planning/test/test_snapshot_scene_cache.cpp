@@ -78,6 +78,30 @@ int main() {
     require(!collision(*warm.scene, 0.) && collision(*warm.scene, 1.), "warm collision parity");
     require(warm.scene->getCurrentState().getVariablePosition("slide") == 0., "queries do not mutate snapshot state");
 
+    // Canonical cargo identity must survive MoveIt's world storage and the
+    // full-message / diff-message round trip used by the execution owner.
+    auto tagged = message;
+    tagged.world.collision_objects[0].type.db = "elfin:phase-geometry:v1";
+    tagged.world.collision_objects[0].type.key = "frozen-authority-version-3";
+    planning_scene::PlanningScene tagged_scene(robot);
+    require(tagged_scene.setPlanningSceneMsg(tagged), "tagged full scene applies");
+    moveit_msgs::msg::PlanningScene roundtrip;
+    tagged_scene.getPlanningSceneMsg(roundtrip);
+    require(roundtrip.world.collision_objects.size() == 1, "one tagged world object retained");
+    require(roundtrip.world.collision_objects[0].type == tagged.world.collision_objects[0].type,
+            "native full scene retains canonical authority metadata");
+    moveit_msgs::msg::PlanningScene phase_update;
+    phase_update.is_diff = true;
+    phase_update.robot_state.is_diff = true;
+    phase_update.world.collision_objects = tagged.world.collision_objects;
+    phase_update.world.collision_objects[0].type.key = "frozen-authority-version-4";
+    tagged_scene.setPlanningSceneDiffMsg(phase_update);
+    tagged_scene.getPlanningSceneMsg(roundtrip);
+    require(roundtrip.world.collision_objects[0].type == phase_update.world.collision_objects[0].type,
+            "native diff updates canonical authority version");
+    require(!collision(tagged_scene, 0.) && collision(tagged_scene, 1.),
+            "authority metadata does not change fixed-state collision verdicts");
+
     unsigned comparisons = 0;
     auto compare = [&](const moveit_msgs::msg::PlanningScene& input) {
       planning_scene::PlanningScene baseline(robot);

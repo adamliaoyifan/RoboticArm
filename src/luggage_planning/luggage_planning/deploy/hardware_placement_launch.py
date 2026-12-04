@@ -35,18 +35,7 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
         diagnostic = dict(observer_geometry_file=owner.geometry_file,
             observer_config_file=owner.observer_config_file, enable_legacy_interfaces=False)
     elif owner.backend == 'grid_g':
-        producer = Node(package="luggage_perception", executable="cargo_volume_mapper_node.py",
-             name="cargo_volume_mapper", output="screen", parameters=[{
-                 **common, "base_frame": "container_link", "resolution": resolution,
-                 "cargo_cloud_topic": "/luggage/semantic/cargo_points_untracked",
-                 "cloud_buffer_size": 12, "freshness_window_sec": 0.20,
-                 "require_confirmed_map": True,
-             }])
-        consumer = dict(volume_evidence_source='grid_g', validity_backend='grid_g',
-            validity_topic='/cargo_map/validity',
-            validity_status_service='/cargo_map/get_validity', volume_grid_g_cells=True,
-            allow_unbound_geometry=True)  # Explicit frozen-G compatibility only.
-        diagnostic = dict(enable_legacy_interfaces=True)
+        raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent selection requires observer; joint-operation simulation still supports grid_g')
     else:
         raise ValueError('Unknown map owner backend')
     return [producer,
@@ -58,7 +47,7 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
         Node(package="luggage_planning", executable="trajectory_selector_node.py",
              name="trajectory_selector", output="screen", parameters=[{
                  **common, "atlas_runtime_config": atlas,
-                 "robot_poses_config": poses, "corridor_planner": "graph",
+                 "robot_poses_config": poses,
                  **diagnostic,
              }, *model_parameters]),
     ]

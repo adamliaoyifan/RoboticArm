@@ -840,7 +840,8 @@ class TestH3NodeAdapterLive(unittest.TestCase):
         # the topic-map v1 handler is the subject under test; the
         # product default became "observer" (user ruling 2026-11-10)
         rclpy.init(args=[
-            "--ros-args", "-p", 'volume_evidence_source:=""'])
+            "--ros-args", "-p", 'volume_evidence_source:=""',
+            "-p", "enable_legacy_interfaces:=true"])
         self.executor = SingleThreadedExecutor()
         self.nodes = []
         self.addCleanup(self._shutdown)

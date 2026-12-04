@@ -43,7 +43,7 @@ def assets_present():
         return False
     return all(
         (DATA_DIR / ("%s.npz" % basename)).is_file()
-        and (DATA_DIR / "graphs" / ("%s.json" % graph_id)).is_file()
+        and (DATA_DIR / ("%s.yaml" % basename)).is_file()
         for basename, _payload, graph_id in PROFILES)
 
 

@@ -37,10 +37,26 @@ ament_target_dependencies(grasp_local_check_node rclcpp moveit_core moveit_ros_p
 target_link_libraries(grasp_local_check_node OpenSSL::Crypto)
 target_compile_options(grasp_local_check_node PRIVATE -Wall -Wextra)
 install(TARGETS grasp_local_check_node DESTINATION lib/${PROJECT_NAME})
+add_executable(operation_local_phase_replay src/operation_local_phase_replay.cpp)
+target_include_directories(operation_local_phase_replay PRIVATE include)
+ament_target_dependencies(operation_local_phase_replay rclcpp moveit_core moveit_ros_planning moveit_msgs geometry_msgs luggage_msgs)
+target_link_libraries(operation_local_phase_replay OpenSSL::Crypto)
+target_compile_options(operation_local_phase_replay PRIVATE -Wall -Wextra)
+install(TARGETS operation_local_phase_replay DESTINATION lib/${PROJECT_NAME})
 
-add_executable(snapshot_joint_path_node src/snapshot_joint_path_node.cpp)
+find_package(ompl REQUIRED)
+find_package(trajectory_msgs REQUIRED)
+add_executable(trajectory_postprocess_worker src/trajectory_postprocess_worker.cpp)
+target_compile_features(trajectory_postprocess_worker PRIVATE cxx_std_17)
+target_include_directories(trajectory_postprocess_worker PRIVATE include ${OMPL_INCLUDE_DIRS})
+ament_target_dependencies(trajectory_postprocess_worker rclcpp moveit_core moveit_msgs trajectory_msgs urdf srdfdom)
+target_link_libraries(trajectory_postprocess_worker ${OMPL_LIBRARIES})
+install(TARGETS trajectory_postprocess_worker DESTINATION lib/${PROJECT_NAME})
+
+add_executable(snapshot_joint_path_node src/snapshot_joint_path_node.cpp src/connection_search.cpp src/connection_experience.cpp)
+target_include_directories(snapshot_joint_path_node PRIVATE include ${OMPL_INCLUDE_DIRS})
 ament_target_dependencies(snapshot_joint_path_node rclcpp moveit_core moveit_ros_planning moveit_msgs geometry_msgs luggage_msgs)
-target_link_libraries(snapshot_joint_path_node OpenSSL::Crypto)
+target_link_libraries(snapshot_joint_path_node OpenSSL::Crypto ${OMPL_LIBRARIES})
 target_compile_options(snapshot_joint_path_node PRIVATE -Wall -Wextra)
 install(TARGETS snapshot_joint_path_node DESTINATION lib/${PROJECT_NAME})
 
@@ -52,6 +68,7 @@ install(FILES include/luggage_planning/pickup_departure.hpp
 
 install(DIRECTORY data
   DESTINATION share/${PROJECT_NAME}
+  PATTERN "graphs" EXCLUDE
 )
 
 install(DIRECTORY launch
@@ -77,6 +94,10 @@ install(PROGRAMS
 )
 
 if(BUILD_TESTING)
+  add_executable(test_connection_experience test/test_connection_experience.cpp src/connection_experience.cpp)
+  target_include_directories(test_connection_experience PRIVATE include)
+  target_compile_options(test_connection_experience PRIVATE -Wall -Wextra -UNDEBUG)
+  add_test(NAME connection_experience COMMAND test_connection_experience)
   add_executable(test_snapshot_scene_cache test/test_snapshot_scene_cache.cpp)
   target_include_directories(test_snapshot_scene_cache PRIVATE include)
   ament_target_dependencies(test_snapshot_scene_cache rclcpp moveit_core moveit_msgs urdf srdfdom)

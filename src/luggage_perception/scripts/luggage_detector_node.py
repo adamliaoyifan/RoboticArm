@@ -1146,7 +1146,7 @@ class LuggageDetector(Node):
             try:
                 from luggage_perception.suction_input_capture import SuctionInputCapture
                 if not hasattr(self, '_suction_input_capture'):
-                    self._suction_input_capture = SuctionInputCapture(capture_root)
+                    self._suction_input_capture = SuctionInputCapture.from_environment(capture_root)
                 self._suction_input_capture.stage(
                     depth, intr, mat4, result, instance_region,
                     self._suction_evaluator.contact_model, suction,

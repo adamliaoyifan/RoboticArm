@@ -18,6 +18,8 @@ class KnownFreeVolume:
 
     def __init__(self, evidence):
         self.error = REASON_VOLUME_UNVERIFIED
+        from luggage_packing.cargo_constraints import CargoConstraints
+        self.cargo = CargoConstraints((evidence or {}).get('cargo_geometry_json', ()))
         if not evidence or evidence.get('error'):
             return
         try:
@@ -28,7 +30,7 @@ class KnownFreeVolume:
                     or len(self.origin) != 3 or not all(map(math.isfinite, self.origin))
                     or min(self.dimensions) <= 0):
                 return
-            raw = evidence['states']
+            raw = self.cargo.sensor_states(evidence)
             states = (np.frombuffer(raw, dtype=np.uint8) if isinstance(raw, bytes)
                       else np.asarray(raw)).reshape(tuple(reversed(self.dimensions)))
             # Inactive cells are never authorization, even if their state byte
@@ -72,6 +74,8 @@ class KnownFreeVolume:
         if (len(center) != 3 or len(size) != 3 or min(size) <= 0
                 or not all(map(math.isfinite, (*center, *size)))):
             return REASON_VOLUME_UNVERIFIED
+        if self.cargo.overlaps(center, size, np.eye(3)):
+            return REASON_VOLUME_OCCUPIED
         lower, upper = [], []
         for value, extent, origin, count in zip(center, size, self.origin, self.dimensions):
             lo = (value - extent / 2 - origin) / self.resolution
@@ -114,6 +118,8 @@ class KnownFreeVolume:
         axes, margin = np.asarray(axes), np.asarray(obstacle_margin_xyz)
         if (margin.shape!=(3,) or np.any(margin<0) or not np.isfinite(margin).all()):
             raise ValueError('NONNEGATIVE_OBSTACLE_MARGIN_REQUIRED')
+        if self.cargo.overlaps(center, dimensions, axes):
+            return REASON_VOLUME_OCCUPIED
         projected = np.abs(axes)@half
         grid_end = np.asarray(self.origin)+np.asarray(self.dimensions)*self.resolution
         if np.any(center-projected<np.asarray(self.origin)-1e-9) or np.any(center+projected>grid_end+1e-9):
@@ -149,7 +155,9 @@ def evidence_from_volume(volume):
     nx, ny, nz = volume.dimensions_xyz
     return dict(resolution=volume.resolution_m, nx=nx, ny=ny, nz=nz,
                 origin_xy=volume.origin_container[:2], floor_z=volume.origin_container[2],
-                states=volume.states, active=volume.active)
+                states=volume.states, active=volume.active,
+                evidence_sources=getattr(volume, 'evidence_sources', b''),
+                cargo_geometry_json=getattr(volume, 'cargo_geometry_json', ()))
 
 
 class UnknownBlockerProbe:

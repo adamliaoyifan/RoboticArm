@@ -40,8 +40,9 @@ def test_payload_geometry_survives_moveit_object_pose_round_trip_but_detects_cha
 def test_live_phase_diff_removes_only_present_payload_and_keeps_other_objects(before,after):
     phases=compose(baseline())
     desired=deserialize_message(phases.for_phase(after).scene_cdr,PlanningScene)
-    live=PlanningScene() if before=='absent' else deserialize_message(
+    live=deserialize_message(baseline().scene_cdr,PlanningScene) if before=='absent' else deserialize_message(
         phases.for_phase(before).scene_cdr,PlanningScene)
+    if before=='absent':live.world.collision_objects=[obj for obj in live.world.collision_objects if obj.id!='pickup_box']
     diff=owned_payload_diff(live,desired,'pickup_box')
     assert diff.is_diff and diff.robot_state.is_diff
     assert all(obj.id=='pickup_box' for obj in diff.world.collision_objects)

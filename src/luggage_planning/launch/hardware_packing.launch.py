@@ -16,8 +16,16 @@ def generate_launch_description():
     path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
     return LaunchDescription([
         DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
+        DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
+        DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
+        DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
+        DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
             'planning_pipeline':'joint_operation','frame_runtime':'false',
             'operation_run_dir':LaunchConfiguration('operation_run_dir'),
+            'operation_pipeline_mode':LaunchConfiguration('operation_pipeline_mode'),
+            'operation_search_mode':LaunchConfiguration('operation_search_mode'),
+            'operation_settled_geometry_policy_file':LaunchConfiguration('operation_settled_geometry_policy_file'),
+            'operation_settled_geometry_calibration_file':LaunchConfiguration('operation_settled_geometry_calibration_file'),
         }.items()),
     ])

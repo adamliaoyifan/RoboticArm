@@ -29,7 +29,6 @@ from luggage_planning.place.place_tcp import (
     container_transform_dict,
     grasp_dict_from_contract,
 )
-from luggage_planning.place.waypoint_generator import build_sequence
 
 
 def boundary_context(request_id, scene_revision, frame_id, reference,
@@ -211,53 +210,10 @@ def request_dict(message):
     }
 
 
-def _route_boundary(request_id, scene_revision, time_basis):
-    from luggage_description.frame_diagnostics import BoundaryContext
-    return BoundaryContext(
-        interface_id="F15", producer="route_producer",
-        consumer="motion_executor",
-        request_id=str(request_id), scene_revision=str(scene_revision),
-        frame_id="world", reference="suction_contact_frame",
-        time_basis=str(time_basis))
 
 
-def _route_motion_messages(legs, request):
-    """Admit + encode each certified route leg as a typed joint-path."""
-    from luggage_planning.motion.motion_frame_adapters import message_from_admitted
-    from luggage_planning.motion.motion_frame_contracts import (
-        TARGET_LINK, ExecutionContext,
-    )
-    boundary = _route_boundary(
-        request["request_id"], request["scene_revision"], "robot_state")
-    context = ExecutionContext(boundary, TARGET_LINK, "world")
-    return [message_from_admitted(dict(leg), context) for leg in legs]
 
 
-def _route_carry_segments(legs, request):
-    """v1-compatible joint-path views of the same certified legs."""
-    from trajectory_msgs.msg import JointTrajectoryPoint
-
-    segments = []
-    for leg in legs:
-        segment = MotionSegment()
-        segment.name = str(leg.get("name") or "route_leg")
-        segment.type = "joint_path"
-        segment.allow_ompl_fallback = False
-        segment.keep_tool_down = True
-        joint = leg.get("joint_trajectory") or {}
-        for point in joint.get("points") or ():
-            knot = JointTrajectoryPoint()
-            knot.positions = [float(v) for v in point.get("positions") or ()]
-            knot.velocities = [
-                float(v) for v in point.get("velocities") or ()]
-            knot.accelerations = [
-                float(v) for v in point.get("accelerations") or ()]
-            time_ns = int(point.get("time_from_start_ns") or 0)
-            knot.time_from_start.sec, knot.time_from_start.nanosec = divmod(
-                time_ns, 10 ** 9)
-            segment.joint_waypoints.append(knot)
-        segments.append(segment)
-    return segments
 
 
 def _reject(response, error):
@@ -275,198 +231,8 @@ def _reject(response, error):
     return response
 
 
-def fill_select_response_route(message, response, producer,
-                               surface_validity=None):
-    """Route-mode select: the producer's certified legs are the answer.
-
-    The request is admitted exactly as in the legacy path; the measured
-    grasp fields freeze a route-grade attachment record before planning.
-    The response keeps the frozen SelectPlacePathV2 surface — the typed
-    legs carry the complete certified trajectories.
-    """
-    from luggage_planning.routing.producer import register_attach_from_request
-
-    try:
-        request = request_dict(message)
-        if surface_validity:
-            request["surface"]["occupancy_confirmed"] = bool(
-                surface_validity.get("occupancy_confirmed", True))
-            request["surface"]["change_event"] = str(
-                surface_validity.get("change_event") or "")
-        generation = int(request.get("generation") or 0)
-        register_attach_from_request(
-            producer.attachment_provider, request,
-            box_wdh=request["box_wdh"],
-            box_id=str(request.get("box_id") or ""),
-            generation=(generation or None))
-    except ContractError as exc:
-        return _reject(response, exc)
-    # [ST09-I] scene hygiene at the service boundary: a select that
-    # fails after entry planning strands the frozen payload attached in
-    # the live scene (the retreat chain's unload never runs); the next
-    # motion then collides with the phantom. Every exit resets.
-    reset_scene = getattr(producer.edge_builder, "reset_scene", None)
-    result = None
-    planning_error = None
-    cleanup_error = None
-    try:
-        result = producer.plan_place_route(request)
-    except Exception as exc:
-        planning_error = exc
-    finally:
-        if callable(reset_scene):
-            try:
-                reset_scene()
-            except Exception as exc:
-                cleanup_error = exc
-    if cleanup_error is not None:
-        response.success = False
-        response.reason_code = "SCENE_CLEANUP_FAILED"
-        response.slot_index = -1
-        response.motion_segments = []
-        response.carry_segments = []
-        response.rows_json = json.dumps((result or {}).get("rows", []) + [{
-            "reason": "SCENE_CLEANUP_FAILED", "detail": str(cleanup_error),
-            "planning_error": repr(planning_error) if planning_error else None}])
-        response.stage_timings_json = json.dumps((result or {}).get("stage_timings", {}))
-        return response
-    if planning_error is not None:
-        raise planning_error
-    if not result.get("success"):
-        response.success = False
-        response.reason_code = str(result.get("reason_code") or "NO_FEASIBLE_ROUTE")
-        response.slot_index = -1
-        response.rows_json = json.dumps(result.get("rows") or [])
-        response.stage_timings_json = json.dumps(
-            result.get("stage_timings") or {})
-        return response
-    response.success = True
-    response.reason_code = "OK"
-    response.slot_index = int(result["slot_index"])
-    response.selection_id = str(result["selection_id"])
-    response.path_source = str(result["path_source"])
-    response.path_hash = str(result["path_hash"])
-    response.rows_json = json.dumps(result.get("rows") or [])
-    # [ST09-I S5.7-6] frozen-budget attribution (search/certify/
-    # revalidate, ms) for the evidence records.
-    response.stage_timings_json = json.dumps(
-        result.get("stage_timings") or {})
-    response.motion_segments = _route_motion_messages(
-        result["legs"], request)
-    response.carry_segments = _route_carry_segments(result["legs"], request)
-    return response
 
 
-def handle_build_v2(request, response, pick=None, pick_encoder=None):
-    phase = str(request.phase or "")
-    try:
-        if phase == "pick":
-            if pick is None:
-                raise ContractError(
-                    "MISSING_IDENTITY", "pick", "pick observation", None)
-            _require_request_id(str(request.request_id))
-            if not str(request.scene_revision).strip():
-                raise ContractError(
-                    "MISSING_IDENTITY", "scene_revision", "nonempty", request.scene_revision)
-            if int(request.pick_pose.identity.contract_version) == 0:
-                raise ContractError(
-                    "MISSING_IDENTITY", "pick_pose", "detection pose", None)
-            context = BoundaryContext(
-                interface_id="F11", producer="driver", consumer="waypoint_generator",
-                request_id=str(request.request_id), scene_revision=str(request.scene_revision),
-                frame_id="world", reference="box_center", time_basis="acquisition")
-            pick_record = pose_from_message(request.pick_pose, "detection", context)
-            from luggage_planning.attachment.attachment_frame_adapters import measured_dict
-            from luggage_planning.attachment.attachment_frame_contracts import require_measured_pose_agreement
-            require_measured_pose_agreement(pick_record, measured_dict(request.pick, request.pick.id))
-            # [ST09-I] pick waypoints are candidates; timed legs come
-            # from the MoveIt edge builder (no pose-spec execution).
-            if pick_encoder is None:
-                raise ContractError(
-                    "PLANNING_ROUTE_REQUIRED", "pick",
-                    "timed pick legs require the edge builder", None)
-            legs = None
-            from luggage_planning.routing.grid_search import RoutePlanningError
-            candidate_kwargs = {}
-            candidate_id = str(request.suction_candidate_id or "")
-            if candidate_id or request.pick.suction_candidates:
-                from luggage_planning.placement_prior.requests import measured_detection_view
-                from luggage_planning.placement_prior.pick import candidates_for_prior
-                # Validate frame/stamp/object/contact-model identity before
-                # passing any selected contact to the timed path encoder.
-                try:
-                    detection = measured_detection_view(request.pick)
-                    candidates_for_prior(detection)
-                except ValueError as error:
-                    raise ContractError("INVALID_RECORD", "suction_candidate", "measured coherent candidates", str(error))
-                selected = [c for c in detection.candidates if c.candidate_id == candidate_id]
-                if len(selected) != 1:
-                    raise ContractError("INVALID_RECORD", "suction_candidate_id", "one explicit measured candidate", candidate_id)
-                candidate_kwargs["suction_candidate"] = selected[0]
-
-            try:
-                legs = pick_encoder(
-                    pick,
-                    request_id=str(request.request_id),
-                    scene_revision=str(request.scene_revision),
-                    stamp_ns=int(pick_record.get("stamp_ns") or 0),
-                    **candidate_kwargs)
-            except RoutePlanningError as error:
-                # [ST09-I S5.7-4] a refused pick keeps its own named
-                # reason (IK/edge/certification) — the CERT_* codes must
-                # reach the caller, not collapse into a generic
-                # encoder-exception label.
-                response.motion_segments = []
-                response.segments = []
-                response.success = False
-                response.reason_code = str(error.reason.value)
-                response.message = "%s %s" % (
-                    error.reason.value,
-                    json.dumps(error.detail, default=str)[:400])
-                return response
-            except Exception as error:  # noqa: BLE001 - service boundary
-                # [ST09-I] reason-loss fix: an encoder failure (IK, edge
-                # build, an import error) must surface as its own named
-                # refusal — an exception escaping the service callback
-                # kills the whole node (observed live: an ImportError in
-                # pick_leg_records took waypoint_generator down and the
-                # client saw a bare 15 s timeout).
-                import traceback
-
-                detail = repr(error)[:300]
-                trace = traceback.format_exc(limit=4).replace("\n", " | ")
-                response.motion_segments = []
-                response.segments = []
-                response.success = False
-                response.reason_code = "BUILD_ENCODER_EXCEPTION"
-                response.message = "%s %s" % (detail, trace)
-                return response
-            response.motion_segments = _route_motion_messages(
-                legs, {"request_id": str(request.request_id),
-                       "scene_revision": str(request.scene_revision)})
-            response.segments = _route_carry_segments(legs, None)
-            response.success = bool(legs)
-            response.message = "pick delegated (%d timed legs)" % len(legs)
-            response.reason_code = ""
-            return response
-        if int(request.pick_pose.identity.contract_version) != 0 or str(
-                request.pick_pose.identity.frame_id):
-            raise ContractError(
-                "INVALID_RECORD", "pick_pose", "inactive on place", request.phase)
-        if phase != "place":
-            raise ContractError("INVALID_RECORD", "phase", "pick or place", phase)
-        # [ST09-I] fixed-clearance place legs were the geometric bypass:
-        # place motion comes from the certified route (SelectPlacePathV2).
-        raise ContractError(
-            "PLANNING_ROUTE_REQUIRED", "phase",
-            "select_place_path_v2 certified route legs", "place")
-    except ContractError as exc:
-        response.motion_segments = []
-        response.segments = []
-        response.success = False
-        response.reason_code = exc.code
-        response.message = exc.code
-    return response
 
 
 def empty_select_response():
@@ -475,3 +241,5 @@ def empty_select_response():
 
 def empty_build_response():
     return BuildMotionSequenceV2.Response()
+
+from luggage_planning.adapters.trajectory_records import _route_boundary, _route_motion_messages, _route_carry_segments

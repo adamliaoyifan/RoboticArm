@@ -51,7 +51,7 @@ def evidence(tmp_path):
         for name, value in [('checked', old), ('current', new)]:
             record = dict(source=asdict(value.source), surface=value.surface.record(),
                 confirmation=json.loads(value.surface.confirmation_json),
-                volume={**asdict(value.volume), 'states':list(value.volume.states)})
+                volume={**asdict(value.volume), 'states':list(value.volume.states), 'evidence_sources':list(value.volume.evidence_sources)})
             (tmp_path/(name+'.json')).write_text(json.dumps(record, indent=2))
         result = compare_motion_constraints(old, new)
         records.append(asdict(result))
@@ -142,6 +142,8 @@ def test_individual_surface_fields_never_silently_reuse(field, value, evidence):
 
 def runtime(old, new, records):
     ports = OperationRuntimePorts.__new__(OperationRuntimePorts)
+    from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
+    ports.pipeline = PipelineConfiguration()
     ports.plan = SimpleNamespace(identity=SimpleNamespace(request_id='case', scene_revision='scene',
         geometry_hash='hull', map_revision=old.source.map_revision))
     ports.original_source = old.source
@@ -208,3 +210,15 @@ def test_runtime_other_gates_remain_mandatory(producer, fault, evidence, tmp_pat
         ports.actual = SimpleNamespace(evidence=SimpleNamespace(digest=lambda:'original'))
     assert not ports.source_current(snapshot, geometry)
     (tmp_path/'runtime.json').write_text(json.dumps(records, indent=2))
+
+
+def test_newly_seen_floor_is_weaker_but_changed_support_and_new_obstacles_are_not():
+    old=make_snapshot([0,0])
+    free=make_snapshot([1,1],surface_state='free',top=0.,revision=2)
+    assert not compare_motion_constraints(old,free).compatible
+    result=compare_motion_constraints(old,free,allow_free_discovery=True)
+    assert result.compatible and result.added_blocked==0 and result.removed_blocked==2
+    occupied=make_snapshot([2,1],surface_state='occupied',top=.1,revision=2)
+    assert not compare_motion_constraints(old,occupied,allow_free_discovery=True).compatible
+    moved_top=make_snapshot([2,1],surface_state='occupied',top=.2,revision=3)
+    assert not compare_motion_constraints(occupied,moved_top,allow_free_discovery=True).compatible

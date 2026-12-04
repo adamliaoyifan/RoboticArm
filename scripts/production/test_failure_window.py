@@ -197,3 +197,53 @@ def test_semantic_action_refusal_reaches_actual_window_cli(tmp_path, monkeypatch
                              capture_output=True, text=True, timeout=10)
     assert process.returncode == 0, process.stderr
     assert json.loads(output.read_text())['verdict'] == 'PASS'
+
+
+@pytest.mark.parametrize('rpc_ok', [True, False])
+def test_each_skip_flushes_its_original_window_once(tmp_path, rpc_ok):
+    run = tmp_path/'run'
+    failed = fixture_window(run)
+    stages = [failed, dict(stage='box1_safe_skip', outcome='running')]
+    path = run/'driver/manifest.json'
+    clock = run/'metrics/health.json'
+    calls = []
+    collector = FailureSnapshots(run, lambda: calls.append('flush') or dict(success=rpc_ok))
+    def poll(value):
+        path.write_text(json.dumps(dict(stages=stages)))
+        clock.write_text(json.dumps(dict(last_sim_ns=value*10**9)))
+        collector.poll()
+    poll(102);poll(107)
+    assert not calls
+    poll(108);poll(109)
+    assert calls == ['flush']
+    stages.extend([dict(stage='box2_prepare', outcome='refused', begin=115., elapsed_s=5.),
+                   dict(stage='box2_safe_skip', outcome='pass')])
+    poll(121);poll(127);poll(128)
+    assert calls == ['flush', 'flush']
+    assert len(collector.skip_triggers)==2 and collector.trigger is None
+    assert all(row['success'] is rpc_ok for row in collector.receipts)
+
+
+@pytest.mark.parametrize('second_clock', [101, 105])
+def test_completed_skips_audit_every_window_not_only_last_refusal(tmp_path, second_clock, monkeypatch):
+    import failure_window
+    from failure_window import audit_window
+    reads=[];original=failure_window.read_bag_samples
+    monkeypatch.setattr(failure_window,'read_bag_samples',lambda run:reads.append(run) or original(run))
+    run = tmp_path/'run'
+    first = fixture_window(run)
+    second = dict(stage='box2_prepare', outcome='refused', begin=float(second_clock), elapsed_s=0.)
+    (run/'driver/manifest.json').write_text(json.dumps(dict(capture_complete=True,
+        outcome='BOX_SEQUENCE_PROCESSED_WITH_SKIPS', stages=[first,
+        dict(stage='box1_safe_skip', outcome='pass'), second,
+        dict(stage='box2_safe_skip', outcome='pass')])))
+    with gzip.open(run/'metrics/trace.jsonl.gz', 'at') as stream:
+        for offset in (-.01,.01):
+            stream.write(json.dumps(dict(kind='joints', monotonic_ns=int((second_clock+offset)*1e9),
+                stamp_ns=int((second_clock+offset+.01)*1e9)))+'\n')
+    result = audit_window(run)
+    assert len(reads)==1
+    assert len(result['windows'])==2 and result['windows'][0]['verdict']=='PASS'
+    assert result['verdict']==('PASS' if second_clock==101 else 'INCOMPLETE')
+    if second_clock==105:
+        assert any('T2_POST_WINDOW_SHORT' in reason for reason in result['reasons'])

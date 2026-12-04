@@ -103,10 +103,27 @@ def runtime_boundary():
     runtime.cleanup_budget=1.
     runtime.owner=SimpleNamespace(motion_lock=threading.Lock(),finish=lambda session:True)
     runtime.ports=SimpleNamespace(rpc=SimpleNamespace(unresolved=lambda:False),
+        readonly_unresolved=lambda:False,reconcile_readonly=lambda:True,
+        finish_prefetch=lambda:None,
         finalize_world=lambda:None)
     runtime.journal=SimpleNamespace(write=lambda active:None)
     runtime.record=lambda *args:None
     return runtime
+
+
+def test_late_readonly_response_keeps_owner_until_reconciled():
+    runtime=runtime_boundary()
+    calls=[]
+    pending=[True]
+    runtime.motion=SimpleNamespace(poll_terminal=lambda:None)
+    runtime.ports.readonly_unresolved=lambda:pending[0]
+    runtime.ports.reconcile_readonly=lambda:calls.append('reconcile')
+    runtime.ports.finalize_world=lambda:calls.append('finalize')
+    runtime.poll_terminal()
+    assert runtime.session is not None and calls==['reconcile']
+    pending[0]=False
+    runtime.poll_terminal()
+    assert runtime.session is None and calls==['reconcile','reconcile','finalize']
 
 
 def test_late_terminal_poll_is_serialized_before_consuming_controller_result():
@@ -203,3 +220,15 @@ def test_barrier_rechecks_only_valid_source_changes_with_bounded_attempts(case):
     assert len(calls)==({'converges':2,'exhausted':3}.get(case,1))
     assert result.receipt.accepted==(case=='converges')
     assert len(records)==len(calls) and all(row['index']==5 for row in records)
+
+
+def test_skip_receipts_survive_restart_without_clearing_retained_payload_ownership(tmp_path):
+    path=tmp_path/'skip-owner.json';journal=OperationJournal(str(path),capacity=2)
+    active=dict(stage='CARRY_FAULT',may_have_payload=True,plan_digest='failed-plan')
+    journal.write(active)
+    journal.remember_skip('skip-1','exact-input',dict(success=False,reason='RETURN_REFUSED'))
+    restored=OperationJournal(str(path),capacity=2)
+    assert restored.value['active']==active
+    assert restored.skip_receipt('skip-1')['result']['reason']=='RETURN_REFUSED'
+    with pytest.raises(ValueError,match='REBOUND'):
+        restored.remember_skip('skip-1','changed-input',dict(success=True))

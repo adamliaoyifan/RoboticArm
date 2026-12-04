@@ -210,3 +210,55 @@ def test_observer_port_subscribes_existing_receipts_and_delegates_qualification(
     callback(receipt(11))
     callback(receipt(12))
     assert port.qualified_free_transitions(snapshot(), final(), 1000).cleared_indices == (0,2)
+
+
+def test_model_constraint_does_not_hide_new_sensor_free_temporal_evidence():
+    before,after=snapshot(),final()
+    # Source 5 is still occupied to planners; only the original sensor provenance
+    # returned by the same lease is used for this diagnostic transition proof.
+    after=replace(after,volume=replace(after.volume,states=bytes((2,1,2,0)),
+        evidence_sources=bytes((5,1,5,0)),cargo_sensor_free_indices=(0,2)))
+    result=complete_window().qualified_free_transitions(before,after,1000)
+    assert result.qualified and result.cleared_indices==(0,2)
+    assert after.volume.states==bytes((2,1,2,0))
+    before=replace(before,volume=replace(before.volume,states=bytes((2,1,2,0)),
+        evidence_sources=bytes((5,1,1,0)),cargo_sensor_free_indices=(0,)))
+    assert complete_window().qualified_free_transitions(before,after,1000).cleared_indices==(2,)
+    malformed=replace(after,volume=replace(after.volume,cargo_sensor_free_indices=(1,)))
+    assert not complete_window().qualified_free_transitions(before,malformed,1000).qualified
+
+
+def test_zero_map_revision_is_valid_and_does_not_poison_later_window():
+    window = complete_window()
+    window.add(receipt(1, stamp=1, identity_changes={'map_revision': 0}))
+    assert window.qualified_free_transitions(snapshot(), final(), 1000).qualified
+
+
+def test_locatable_bad_receipt_only_invalidates_its_interval():
+    window = complete_window()
+    window.add(receipt(2, sensor=''))
+    assert window.qualified_free_transitions(snapshot(), final(), 1000).qualified
+    window.add(receipt(11, sensor=''))
+    window.add(receipt(11))
+    assert window.qualified_free_transitions(snapshot(), final(), 1000).reason == 'FRESH_FREE_RECEIPT_CONFLICT'
+
+
+def test_unknown_bad_receipt_requires_explicit_owner_epoch_reset():
+    window = complete_window()
+    window.bind_epoch(1)
+    window.add(NS(status='INTEGRATED'))
+    window.bind_epoch(1)
+    assert window.qualified_free_transitions(snapshot(), final(), 1000).reason == 'FRESH_FREE_MALFORMED_RECEIPT'
+    window.bind_epoch(2)
+    for rev in (11, 12):
+        window.add(receipt(rev, identity_changes={'epoch': 2}))
+    assert window.qualified_free_transitions(rebind(snapshot(), epoch=2), rebind(final(), epoch=2), 1000).qualified
+    with pytest.raises(ValueError, match='REGRESSED'):
+        window.bind_epoch(1)
+
+
+def test_invalid_map_revision_types_and_negative_do_not_authorize():
+    for value in (-1, True, 1.5):
+        window = complete_window()
+        window.add(receipt(11, identity_changes={'map_revision': value}))
+        assert not window.qualified_free_transitions(snapshot(), final(), 1000).qualified

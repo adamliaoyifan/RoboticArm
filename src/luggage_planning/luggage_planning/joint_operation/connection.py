@@ -3,7 +3,7 @@
 Geometric results are endpoint/scene-bound seeds for the whole-chain certifier.
 They have no timing, no execution authorization and no actual-attachment claim.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 import math
@@ -15,6 +15,25 @@ from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
 
 
 @dataclass(frozen=True)
+class ConnectionSpan:
+    """Exact constraint interval retained for optional trajectory postprocessing.
+
+    Collision validity is never reused: the optimizer receives the final full
+    scene and its candidate is independently certified again.
+    """
+    start: tuple
+    end: tuple
+    constraints_cdr: bytes
+
+
+def constraint_span(start, end, constraints=None):
+    from moveit_msgs.msg import Constraints
+    from rclpy.serialization import serialize_message
+    return ConnectionSpan(tuple(start), tuple(end), serialize_message(
+        Constraints() if constraints is None else constraints))
+
+
+@dataclass(frozen=True)
 class GeometricConnection:
     success: bool
     complete: bool
@@ -23,6 +42,7 @@ class GeometricConnection:
     checked_states: int = 0
     # Exact checked opening rows that timing must retain as public knots.
     required_positions: tuple = ()
+    constraint_spans: tuple = ()
 
 
 @dataclass
@@ -72,15 +92,17 @@ def validate_connection_response(response, *, request_id, snapshot_id,
 
 
 class NativeSnapshotConnectionPort:
-    def __init__(self, node, *, recorder=None, max_edge_s=2.):
+    def __init__(self, node, *, recorder=None, max_edge_s=2., transport_service=None,
+                 service_name='/joint_operation/plan_connection'):
         from luggage_msgs.srv import PlanSnapshotJointPathV2
         if not math.isfinite(max_edge_s) or not 0 < max_edge_s <= 10:
             raise ValueError("max_edge_s must be in (0,10]")
         self.service = PlanSnapshotJointPathV2
-        self.client = node.create_client(self.service, "/joint_operation/plan_connection")
+        self.client = node.create_client(transport_service or self.service, service_name)
         self.recorder = recorder
         self.max_edge_s = float(max_edge_s)
         self.inflight = None
+        self.submitted_calls = 0
         self.logger = node.get_logger()
 
     def _receive(self, future, completion, request_id):
@@ -109,7 +131,16 @@ class NativeSnapshotConnectionPort:
         finally:
             completion.ready.set()
 
-    def connect(self, snapshot, start, goal, *, request_id, deadline, cancelled, path_constraints=None):
+    def transport_request(self, query, *, guide_positions=()):
+        if guide_positions:
+            raise ValueError('V2_CONNECTION_GUIDANCE_UNSUPPORTED')
+        return query
+
+    def control_error(self, response, transport):
+        return ''
+
+    def connect(self, snapshot, start, goal, *, request_id, deadline, cancelled, path_constraints=None,
+                guide_positions=()):
         start = vector(start, 6, "connection_start")
         goal = vector(goal, 6, "connection_goal")
         if not isinstance(request_id, str) or not request_id.strip():
@@ -132,10 +163,12 @@ class NativeSnapshotConnectionPort:
         request.budget_s = min(self.max_edge_s, deadline-time.monotonic())
         if request.budget_s <= 0:
             return GeometricConnection(False, False, "CANCELLED_OR_DEADLINE")
+        transport = self.transport_request(request, guide_positions=guide_positions)
         if self.recorder:
-            self.recorder("request", request)
+            self.recorder("request", transport)
         completion = _ConnectionCompletion()
-        future = self.client.call_async(request)
+        self.submitted_calls = getattr(self, 'submitted_calls', 0)+1
+        future = self.client.call_async(transport)
         self.inflight = future
         future.add_done_callback(lambda finished: self._receive(finished, completion, request_id))
         while not completion.ready.wait(min(.01, max(0., deadline-time.monotonic()))):
@@ -146,6 +179,11 @@ class NativeSnapshotConnectionPort:
         if completion.error is not None:
             raise completion.error
         response = completion.response
-        return validate_connection_response(response, request_id=request_id,
+        control_error = self.control_error(response, transport)
+        if control_error:
+            return GeometricConnection(False, False, control_error)
+        result = validate_connection_response(response, request_id=request_id,
             snapshot_id=request.snapshot_id, model_sha256=request.model_sha256,
             scene_sha256=request.scene_sha256, start=start, goal=goal)
+        return (replace(result, constraint_spans=(constraint_span(start, goal, request.path_constraints),))
+                if result.success else result)

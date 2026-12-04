@@ -19,6 +19,8 @@ import signal
 import subprocess
 import time
 
+from reference_pose_stream import ReferencePoseStream
+
 
 def atomic_json(path, value):
     temporary=path.with_suffix('.tmp')
@@ -111,7 +113,10 @@ def current_phase(run_dir):
         if stages:
             data=(path.parent/stages[-1]).read_bytes()
             stage=json.loads(gzip.decompress(data) if stages[-1].endswith('.gz') else data)
-            phase+=':'+str(stage.get('next_leg_index',stage.get('index','na')))
+            if stages[-1].endswith(('_skip_stage.json','_skip_stage.json.gz')):
+                phase=path.parent.name+':'+stage['stage']+':na'
+            else:
+                phase+=':'+str(stage.get('next_leg_index',stage.get('index','na')))
         return phase
     except (OSError,ValueError,KeyError):return path.parent.name+':updating'
 
@@ -131,6 +136,7 @@ def main():
     store=CaptureStore(args.output,args.byte_limit,args.metadata_limit)
     ledger=ContactLedger(args.output,store)
     rows=[];stopped=False;error='';finished=False;tail_record=None
+    pose_stream=None;pose_stream_receipt=None
     def stop_requested(*_):
         nonlocal stopped
         stopped=True
@@ -143,13 +149,16 @@ def main():
             error=error,tail_record=tail_record,started=started,started_monotonic_ns=int(begin*10**9),
             updated=time.time(),updated_monotonic_ns=int(time.monotonic()*10**9),
             partition=os.environ.get('IGN_PARTITION',''),command=command,scope=__doc__,
+            pose_stream=pose_stream_receipt,
             requested_stop=stopped,finished=finished,
             duration_s=args.duration_s,compressed_bytes=store.bytes,
             metadata_reserved_bytes=store.metadata_bytes,
             limits=dict(compressed_bytes=store.byte_limit,metadata_bytes=store.metadata_limit,
-                pairs_per_phase=256,pose_period_s=10.,pose_timeout_s=3.,phase_poll_s=1.),
+                pairs_per_phase=256,pose_period_s=10.,pose_timeout_s=3.,phase_poll_s=1.,
+                pose_message_bytes=ReferencePoseStream.MESSAGE_LIMIT,
+                pose_stderr_bytes=ReferencePoseStream.STDERR_LIMIT),
             capture_complete=bool(finished and stopped and ledger.messages and rows and not error
-                and all(row.get('exit_code')==0 and row.get('bytes',0)>0 for row in rows)))
+                and all(row.get('sample_complete') is True and row.get('bytes',0)>0 for row in rows)))
         atomic_json(args.output/'summary.json',value)
         atomic_json(args.output/'health.json',dict(pose_samples=len(rows),error=error,
             updated_monotonic_ns=value['updated_monotonic_ns'],finished=finished))
@@ -158,26 +167,36 @@ def main():
         with (args.output/'contact_stderr.log').open('wb') as log:
             process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=log)
             os.set_blocking(process.stdout.fileno(),False)
+            pose_stream=ReferencePoseStream(['ign','topic','-e','-t','/world/airport_loading/pose/info'])
             phase='startup';last_phase=last_pose=last_flush=0.;sampled=set()
             while not stopped:
                 now=time.monotonic()
+                if pose_stream.error:raise RuntimeError(pose_stream.error)
                 if now>=deadline:raise RuntimeError('REFERENCE_DEADLINE_EXCEEDED')
                 if now-last_phase>=1.:
                     phase=current_phase(args.run_dir);last_phase=now
                 if phase not in sampled or now-last_pose>=10.:
                     sampled.add(phase);last_pose=now
                     sample_begin=time.monotonic();wall_begin=time.time()
-                    result=subprocess.run(['ign','topic','-e','-t',
-                        '/world/airport_loading/pose/info','--num','1'],capture_output=True,
-                        timeout=min(3.,max(.001,deadline-time.monotonic())))
-                    raw=result.stdout;name=f'{len(rows):06d}_pose.txt.gz'
+                    sequence,raw,received_ns=pose_stream.sample(min(3.,max(.001,deadline-time.monotonic())))
+                    name=f'{len(rows):06d}_pose.txt.gz'
                     row=dict(file=name,phase=phase,wall_started=wall_begin,
                         started_monotonic_ns=int(sample_begin*10**9),
                         finished_monotonic_ns=int(time.monotonic()*10**9),
-                        exit_code=result.returncode,bytes=len(raw),
+                        exit_code=None,bytes=len(raw),stream_sequence=sequence,
+                        transport='persistent_pose_stream',stream_pid=pose_stream.process.pid,
+                        sample_complete=False,
+                        received_monotonic_ns=received_ns,
                         sha256=hashlib.sha256(raw).hexdigest())
                     store.reserve_record(row);store.write(name,raw);rows.append(row)
-                    if result.returncode or not raw:raise RuntimeError('REFERENCE_POSE_READ_FAILED')
+                    from luggage_gazebo.pose_text import PoseTextDecoder
+                    decoder=PoseTextDecoder()
+                    samples=[]
+                    for line in raw.decode().splitlines():samples.extend(decoder.feed_line(line))
+                    decoder.finish()
+                    if decoder.errors or decoder.counts['headers']!=1 or not samples:
+                        raise RuntimeError('REFERENCE_POSE_FRAME_INVALID')
+                    row['sample_complete']=True
                     flush();last_flush=now
                 ready,_,_=select.select([process.stdout],[],[],.2)
                 if ready:
@@ -191,6 +210,16 @@ def main():
     except subprocess.TimeoutExpired:error='REFERENCE_POSE_READ_TIMEOUT'
     except Exception as exc:error=type(exc).__name__+':'+str(exc)
     finally:
+        if pose_stream is not None:
+            pose_stream_receipt=pose_stream.stop()
+            error=error or pose_stream.error
+            try:
+                for name,raw in (('pose_stderr.txt.gz',bytes(pose_stream.stderr)),
+                                 ('pose_partial_tail.txt.gz',pose_stream.buffer),
+                                 ('pose_latest_frame.txt.gz',pose_stream.latest[1] if pose_stream.latest else b'')):
+                    store.write(name,raw)
+                    pose_stream_receipt[name]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+            except Exception as exc:error=error or type(exc).__name__+':'+str(exc)
         if process is not None:
             process.terminate()
             try:process.wait(timeout=3.)

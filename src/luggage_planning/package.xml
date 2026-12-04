@@ -13,6 +13,7 @@
   <build_depend>rclcpp</build_depend>
   <build_depend>moveit_core</build_depend>
   <depend>moveit_ros_planning</depend>
+  <depend>ompl</depend>
   <build_depend>urdf</build_depend>
   <build_depend>srdfdom</build_depend>
 
@@ -48,7 +49,7 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>shape_msgs</exec_depend>
-  <exec_depend>trajectory_msgs</exec_depend>
+  <depend>trajectory_msgs</depend>
   <exec_depend>visualization_msgs</exec_depend>
 
   <test_depend>python3-pytest</test_depend>

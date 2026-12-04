@@ -94,3 +94,14 @@ def test_official_timing_cli_records_a_failed_box_before_prepare(tmp_path):
     assert report['product_outcome'] == 'INCOMPLETE'
     row = json.loads((tmp_path/'boxes/boxes.jsonl').read_text())
     assert row['status'] == 'failed' and row['prepare_host_s'] is None
+
+
+def test_preparation_unavailable_skip_is_measured_from_explicit_clear_receipt():
+    driver=dict(cycles=[dict(index=1,prefix='box1_',begin=1.,end=4.,status='skipped',placed=False,
+        box_receipt=dict(disposition='SKIPPED',index=1,motion_terminal=True,empty_confirmed=True,
+            pickup_clear_confirmed=True,removal_receipt='remove-1'))],
+        stages=[dict(stage='box1_safe_skip',begin=2.,elapsed_s=2.,outcome='pass')])
+    result=box_ledger(driver,[])
+    assert result['status']=='complete' and result['boxes'][0]['status']=='skipped'
+    driver['cycles'][0]['box_receipt']['pickup_clear_confirmed']=False
+    assert box_ledger(driver,[])['status']=='incomplete'

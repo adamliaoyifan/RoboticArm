@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 
-def stopped_before_execution(run, driver):
+def stopped_before_execution(run, driver, skip_audit=None):
     """Prove stage applicability from independent driver and execution journals.
 
     A sparse contact sensor need not publish while the pickup body is static.
@@ -20,10 +20,11 @@ def stopped_before_execution(run, driver):
     """
     stages = driver.get('stages')
     records = driver.get('records')
+    skipped = bool(skip_audit and skip_audit['prepick_only'])
     survey = (driver.get('outcome') == 'ENTRY_SURVEY_COMPLETE'
               and driver.get('product') == 'not_evaluated')
     if (driver.get('capture_complete') is not True
-            or (driver.get('outcome') != 'INCOMPLETE' and not survey)
+            or (driver.get('outcome') != 'INCOMPLETE' and not survey and not skipped)
             or driver.get('completed_boxes') != []
             or not isinstance(stages, list) or not isinstance(records, list)):
         return False
@@ -55,7 +56,7 @@ def stopped_before_execution(run, driver):
            or (survey and any(marker in row['file'] for marker in ('_spawn_', '_prepare_')))
            for row in records):
         return False
-    return not any((run/'runtime/execution').glob('*'))
+    return skipped or not any((run/'runtime/execution').glob('*'))
 
 
 def audit_reference(run, process_exit_code):
@@ -67,6 +68,10 @@ def audit_reference(run, process_exit_code):
     try:
         summary=json.loads((root/'summary.json').read_text())
         driver=json.loads((run/'driver/manifest.json').read_text())
+        from skip_capture_audit import audit_skips
+        skip_audit = audit_skips(run, driver)
+        result['skip_evidence'] = skip_audit
+        reasons.extend(skip_audit['reasons'])
         # v2's exit1/capture=false also encodes an unmet contact minimum sample.
         # Reclassify only that exact, owner-stopped pre-execution outcome. Keep
         # its raw exit and flags; every pose/interval/hash obligation still runs.
@@ -80,7 +85,7 @@ def audit_reference(run, process_exit_code):
             and type(summary.get('received_bytes')) is int and summary['received_bytes'] == 0
             and summary.get('pairs') == []
             and type(tail.get('bytes')) is int and tail['bytes'] == 0
-            and stopped_before_execution(run, driver))
+            and stopped_before_execution(run, driver, skip_audit))
         result.update(process_exit_code=process_exit_code,
             reported_capture_complete=summary.get('capture_complete'),
             contact_evidence=dict(status='not_evaluated' if empty_before_execution else
@@ -114,9 +119,42 @@ def audit_reference(run, process_exit_code):
                 reasons.append('REFERENCE_RAW_IDENTITY:'+name)
             if not raw and not allow_empty:reasons.append('REFERENCE_RAW_EMPTY:'+name)
             result['checked_raw_files']+=1
+            return raw
+        stream=summary.get('pose_stream')
+        persistent=any(row.get('transport')=='persistent_pose_stream' for row in samples)
+        if persistent:
+            good=(isinstance(stream,dict) and stream.get('worker_joined') is True
+                  and stream.get('error')=='' and type(stream.get('pid')) is int and stream['pid']>0
+                  and stream.get('exit_code') in (0,-15)
+                  and stream.get('command')==['ign','topic','-e','-t','/world/airport_loading/pose/info']
+                  and type(stream.get('messages')) is int and stream['messages']>0)
+            if not good:reasons.append('REFERENCE_POSE_STREAM_OWNERSHIP')
+            if isinstance(stream,dict):
+                for name in ('pose_stderr.txt.gz','pose_partial_tail.txt.gz','pose_latest_frame.txt.gz'):
+                    evidence=stream.get(name)
+                    if evidence is None:reasons.append('REFERENCE_POSE_STREAM_DIAGNOSTIC_MISSING:'+name)
+                    else:verify(name,evidence['sha256'],evidence['bytes'],allow_empty=True)
+            result['pose_transport']=stream
+        previous_sequence=0
         for row in samples:
-            if row.get('exit_code')!=0 or not row.get('bytes'):reasons.append('REFERENCE_POSE_READ_FAILED')
-            verify(row['file'],row['sha256'],row.get('bytes'))
+            if row.get('transport')=='persistent_pose_stream':
+                sequence=row.get('stream_sequence')
+                if (row.get('sample_complete') is not True or row.get('exit_code') is not None
+                        or not isinstance(stream,dict) or row.get('stream_pid')!=stream.get('pid')
+                        or type(sequence) is not int or not previous_sequence<sequence<=stream.get('messages',-1)):
+                    reasons.append('REFERENCE_POSE_STREAM_SAMPLE_IDENTITY')
+                if type(sequence) is int:previous_sequence=sequence
+            elif row.get('exit_code')!=0:
+                reasons.append('REFERENCE_POSE_READ_FAILED')
+            if not row.get('bytes'):reasons.append('REFERENCE_POSE_READ_FAILED')
+            raw=verify(row['file'],row['sha256'],row.get('bytes'))
+            if row.get('transport')=='persistent_pose_stream' and raw:
+                from luggage_gazebo.pose_text import PoseTextDecoder
+                decoder=PoseTextDecoder();poses=[]
+                for line in raw.decode().splitlines():poses.extend(decoder.feed_line(line))
+                decoder.finish()
+                if decoder.errors or decoder.counts['headers']!=1 or not poses:
+                    reasons.append('REFERENCE_POSE_FRAME_INVALID')
         for row in summary.get('pairs',[]):verify(row['example'],row['example_sha256'])
         tail=summary.get('tail_record')
         if tail:verify(tail['file'],tail['sha256'],tail['bytes'],allow_empty=empty_before_execution)

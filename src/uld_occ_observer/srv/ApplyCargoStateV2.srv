@@ -1,0 +1,12 @@
+# Complete-state CAS. Legacy ApplyCargoGeometry is read-compatibility only.
+uint64 expected_epoch
+string geometry_hash
+string config_digest
+string event_id
+string expected_previous_state_digest
+string update_json
+uint64 expected_map_revision
+string shrink_proof_json
+---
+string status
+uld_occ_observer/SnapshotIdentity identity

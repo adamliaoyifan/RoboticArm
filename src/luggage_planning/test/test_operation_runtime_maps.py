@@ -19,6 +19,12 @@ def runtime_map(g_case):
     f = g_case
     _, _, source = capture(f)
     ports = OperationRuntimePorts.__new__(OperationRuntimePorts)
+    from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
+    from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
+    ports.pipeline = PipelineConfiguration('reference')
+    ports.prefetch_job = SuffixPrefetch()
+    ports.native = SimpleNamespace(unresolved=lambda:False,next_request=None,witnesses=None)
+    ports._reset_goal_state()
     ports.map_backend, ports.map_port = 'grid_g', f.port
     ports.revision, ports.original_source = source.scene_revision, source
     ports.plan = SimpleNamespace(identity=SimpleNamespace(request_id='runtime-map',
@@ -187,7 +193,7 @@ def test_temporal_release_evidence_cannot_shrink_owned_static_world(runtime_map,
     assert evidence['static_geometry_qualified'] is False
 
 
-def test_top_acceptance_still_offers_existing_view_budget_to_side_coverage(runtime_map):
+def test_top_acceptance_keeps_explorer_receipt_boundary(runtime_map):
     _,ports=runtime_map
     current=release_target(ports)
     calls=[]

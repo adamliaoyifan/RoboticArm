@@ -49,6 +49,8 @@ class NativeSnapshotIKPort:
         self.model,self.recorder,self.max_query_s=model,recorder,max_query_s
         self.inflight=None
         self.request_sequence=0
+        self.submitted_calls=0
+        self.last_request_id=''
 
     def refine(self,snapshot,target,seed,*,request_id,deadline,cancelled,
                pickup_departure=None,support_payload_id=""):
@@ -77,6 +79,8 @@ class NativeSnapshotIKPort:
         if self.recorder:self.recorder('request',request)
         began=time.monotonic_ns();reason='CALL_ERROR';received=False
         try:
+            self.submitted_calls = getattr(self, 'submitted_calls', 0)+1
+            self.last_request_id = request.request_id
             event=threading.Event();self.inflight=self.client.call_async(request)
             self.inflight.add_done_callback(lambda _:event.set())
             while not event.wait(min(.01,max(0.,deadline-time.monotonic()))):

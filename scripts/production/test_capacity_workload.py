@@ -107,3 +107,38 @@ def test_balanced_campaign_has_same_mix_but_different_orders(tmp_path):
     ('PLACE_CANDIDATE_EXHAUSTED','unclassified_failure')])
 def test_failure_does_not_invent_geometric_capacity(reason,expected):
     assert failure_classification(reason)==expected
+
+
+def test_six_inch_catalog_uses_authoritative_artifacts_and_freezes_pose_draws(tmp_path):
+    import random
+    from luggage_description.suitcase_visual import INCH_SIZE_TIERS
+    from luggage_description.box_catalog_utils import box_catalog_entries
+    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    module=load('freeze_capacity_workload')
+    profile=tmp_path/'source.yaml'
+    profile.write_text('spawner:\n  yaw_mode: continuous\n  yaw_range: [-0.2, 0.3]\n  xy_jitter_range: [0.01, 0.02]\n')
+    ids=['inch'+str(size) for size in (20,22,24,26,28,30)]
+    frozen=module.freeze_workload(profile,module.default_box_catalog_path(),tmp_path/'frozen',
+        seed=1,count=30,balanced_ids=ids,complete_inch_catalog=True,exploration_budgets=True)
+    assert Counter(row['catalog_id'] for row in frozen['boxes'])=={name:5 for name in ids}
+    authoritative={name:(size,mass) for name,size,mass,_ in INCH_SIZE_TIERS}
+    for row in frozen['boxes']:
+        size,mass=authoritative[row['catalog_id']]
+        assert tuple(row['nominal_dimensions_wdh'])==size and row['mass_kg']==mass
+    assert frozen['derived_inch_ids']==['inch22','inch24','inch26']
+    entries={row['id']:row for row in box_catalog_entries(yaml.safe_load((tmp_path/'frozen/catalog.yaml').read_text()))}
+    rng=random.Random(1)
+    for row,draw in zip(frozen['boxes'],frozen['initial_pose_random_inputs']):
+        assert draw['yaw_offset_rad']==sample_yaw(entries[row['catalog_id']],rng,mode='continuous',yaw_range=[-.2,.3])
+        assert draw['xy_offset_m']==list(sample_xy(rng,[.01,.02]))
+
+
+def test_pose_sampler_preserves_existing_draw_order_including_zero_jitter():
+    import random
+    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    for seed in (0,1,2):
+        old,new=random.Random(seed),random.Random(seed)
+        for jitter in ((0.,0.),(.01,0.),(.01,.02)):
+            assert sample_yaw({'allowed_yaws':[0.,1.5708]},new)==old.choice([0.,1.5708])
+            assert sample_xy(new,jitter)==tuple(old.uniform(-v,v) if v else 0. for v in jitter)
+        assert old.getstate()==new.getstate()

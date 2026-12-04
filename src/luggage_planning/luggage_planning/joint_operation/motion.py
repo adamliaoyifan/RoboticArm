@@ -24,6 +24,7 @@ class MeasuredJointSample:
     positions: tuple
     stamp_ns: int
     stamp_valid: bool
+    velocities: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,11 @@ class _Submission:
     uncertainty: str = ''
     capture_error: str = ''
     cancel_sent: bool = False
+    stop_confirmation: object = None
+    stop_sent: bool = False
+    stop_started: float = 0.
+    stop_overdue_recorded: bool = False
+    on_accept: object = None
     changed: threading.Event = field(default_factory=threading.Event)
 
 
@@ -78,6 +84,20 @@ class StrictOperationMotionPort:
         self.action = ExecuteTrajectory
         self.client = ActionClient(node, ExecuteTrajectory, '/execute_trajectory')
         self._lock, self._active = threading.RLock(), None
+        from std_msgs.msg import String
+        from action_msgs.msg import GoalStatusArray
+        from rclpy.qos import qos_profile_action_status_default
+        self._stop_message = String
+        self._stop_publisher = node.create_publisher(String, '/trajectory_execution_event', 10)
+        self._controller_active, self._controller_status_stamp_ns = True, -1
+        self._status_subscription = node.create_subscription(GoalStatusArray,
+            '/elfin_arm_controller/follow_joint_trajectory/_action/status',
+            self._controller_status, qos_profile_action_status_default)
+
+    def _controller_status(self, message):
+        with self._lock:
+            self._controller_active = any(item.status in (1, 2, 3) for item in message.status_list)
+            self._controller_status_stamp_ns = self.node.get_clock().now().nanoseconds
 
     def _record(self, kind, raw):
         if self.recorder is not None:
@@ -120,7 +140,7 @@ class StrictOperationMotionPort:
 
     def execute(self, plan, index, *, expected_identity, expected_digest,
                 geometry, validate_current, source_current, read_joints,
-                deadline, cancelled):
+                deadline, cancelled, on_accept=None):
         """Validate then submit once. A nonterminal result still owns motion.
 
         After a nonterminal outcome, call poll_terminal() until it returns a
@@ -182,7 +202,7 @@ class StrictOperationMotionPort:
             if cancelled() or time.monotonic() >= deadline:
                 raise ValueError('CANCELLED_OR_DEADLINE')
             submitted = True
-            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled)
+            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,on_accept=on_accept)
         except Exception as exc:
             return MotionOutcome(False, not submitted, submitted, str(exc) or type(exc).__name__)
         finally:
@@ -257,13 +277,13 @@ class StrictOperationMotionPort:
         finally:
             if not submitted:self.motion_lock.release()
 
-    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled):
+    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled,on_accept=None):
         """Transport shared by certified operation and post-release view paths.
 
         Caller owns the motion lock and has checked the exact timed goal. This
         method retains that lock until an actual terminal receipt is consumed.
         """
-        session = _Submission(leg, read_joints, self.node.get_clock().now().nanoseconds)
+        session = _Submission(leg, read_joints, self.node.get_clock().now().nanoseconds, on_accept=on_accept)
         with self._lock:
             self._active = session
             # Even a synchronous send failure can mean transmission happened.
@@ -300,6 +320,21 @@ class StrictOperationMotionPort:
     def _stop(self, session, reason):
         # Called under _lock, including by a late-acceptance callback.
         session.stop_reason = session.stop_reason or reason
+        if session.stop_confirmation is None:
+            from .stop_confirmation import StopConfirmation
+            session.stop_confirmation = StopConfirmation(self.node.get_clock().now().nanoseconds)
+            session.stop_started = time.monotonic()
+        # MoveIt 2.5.9 accepts ExecuteTrajectory cancel without stopping TEM.
+        # Send its supported stop event only for our accepted, still-owned goal.
+        if session.handle is not None and session.handle.accepted and not session.stop_sent:
+            try:
+                self._stop_publisher.publish(self._stop_message(data='stop'))
+                session.stop_sent = True
+                self._record('motion_stop_requested', json.dumps(dict(
+                    reason=session.stop_reason, goal_uuid=list(bytes(session.handle.goal_id.uuid)),
+                    stamp_ns=session.stop_confirmation.requested_stamp_ns)).encode())
+            except Exception as exc:
+                session.uncertainty = 'STOP_TRANSPORT_UNCERTAIN:' + type(exc).__name__
         if session.handle is not None and not session.cancel_sent and session.result is None:
             session.cancel_sent = True
             try:
@@ -331,6 +366,8 @@ class StrictOperationMotionPort:
                         lambda result: self._result(session, result))
                     if session.stop_reason:
                         self._stop(session, session.stop_reason)
+                    elif session.on_accept is not None:
+                        session.on_accept()
             except Exception as exc:
                 session.uncertainty = 'ACCEPTANCE_TRANSPORT_UNCERTAIN:' + type(exc).__name__
             session.changed.set()
@@ -371,8 +408,31 @@ class StrictOperationMotionPort:
         """
         with self._lock:
             session = self._active
-            if session is None or (not session.rejected and session.result is None):
+            if session is None:
                 return None
+            if (session.stop_reason and time.monotonic()-session.stop_started >= 5.
+                    and not session.stop_overdue_recorded):
+                self._record('motion_stop_unresolved', b'STOP_NOT_CONFIRMED_OWNERSHIP_RETAINED')
+                session.stop_overdue_recorded = True
+            if not session.rejected and session.result is None:
+                return None
+            if session.stop_reason and not session.rejected:
+                try:
+                    confirmed = session.stop_confirmation.observe(session.read_joints(),
+                        now_ns=self.node.get_clock().now().nanoseconds,
+                        max_age_ns=self.max_joint_age_ns,
+                        controller_inactive=(not self._controller_active and
+                            self._controller_status_stamp_ns >= session.stop_confirmation.requested_stamp_ns))
+                except Exception:
+                    confirmed = False
+                if not confirmed:
+                    if time.monotonic()-session.stop_started >= 5. and not session.stop_overdue_recorded:
+                        self._record('motion_stop_unresolved', b'STOP_NOT_CONFIRMED_OWNERSHIP_RETAINED')
+                        session.stop_overdue_recorded = True
+                    return None
+                self._record('motion_stop_confirmed', json.dumps(dict(
+                    requested_stamp_ns=session.stop_confirmation.requested_stamp_ns,
+                    confirmed_stamp_ns=self.node.get_clock().now().nanoseconds)).encode())
             status, code, success = 0, 0, False
             reason = 'CONTROLLER_REJECTED'
             if session.result is not None:

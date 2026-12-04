@@ -28,9 +28,18 @@ def summarize_case(driver, timing, limit):
     boxes = ledger['boxes']
     completed = [b for b in boxes if b['status'] == 'complete']
     indices = [b['index'] for b in completed]
-    if (indices != list(range(1,len(completed)+1)) or len(boxes)>limit
+    if (any(type(i) is not int or i<1 or i>limit for i in indices)
+            or indices != sorted(set(indices)) or len(boxes)>limit
+            or [b['index'] for b in boxes] != list(range(1,len(boxes)+1))
             or [b['index'] for b in driver['completed_boxes']] != indices):
-        raise ValueError('CAPACITY_COMPLETED_PREFIX_MISMATCH')
+        raise ValueError('CAPACITY_COMPLETED_ARRIVALS_MISMATCH')
+    skipped=[b for b in boxes if b['status']=='skipped']
+    for box in skipped:
+        receipt=box.get('box_receipt',{})
+        if (receipt.get('disposition')!='SKIPPED' or receipt.get('index')!=box['index']
+                or not all(receipt.get(name) for name in ('motion_terminal','empty_confirmed',
+                    'pickup_clear_confirmed','removal_receipt')) or receipt.get('physical_placed')):
+            raise ValueError('CAPACITY_SKIPPED_RECEIPT_INCOMPLETE')
     volumes = []
     for box in completed:
         dimensions = box.get('measured_dimensions')
@@ -39,6 +48,8 @@ def summarize_case(driver, timing, limit):
             raise ValueError('CAPACITY_MEASURED_DIMENSIONS_MISSING')
         volumes.append(math.prod(dimensions))
     return dict(completed_boxes=len(completed),attempted_boxes=len(boxes),
+        loaded_indices=indices,skipped_boxes=len(skipped),processed_boxes=sum(
+            b['status'] in ('complete','skipped','failed') for b in boxes),
         confirmed_placed_boxes=sum(b.get('placed') is True for b in boxes),
         placement_unconfirmed_boxes=sum(b.get('placed') is None for b in boxes),
         completed_nominal_measured_volume_m3=sum(volumes),
@@ -46,7 +57,8 @@ def summarize_case(driver, timing, limit):
         first_incomplete_box=next((b['index'] for b in boxes if b['status']!='complete'),None),
         cycle_host_s=[b['cycle_host_s'] for b in boxes],
         prepare_host_s=[b['prepare_host_s'] for b in boxes],
-        capacity_statement='at_least_cap_for_this_sequence' if len(completed)==limit else 'observed_completed_prefix')
+        capacity_statement='at_least_cap_for_this_sequence' if len(completed)==limit else ('observed_completed_prefix' if indices==list(range(1,len(indices)+1))
+                  else 'observed_completed_subset'))
 
 
 def analyze(contract_path, owner_path, output):

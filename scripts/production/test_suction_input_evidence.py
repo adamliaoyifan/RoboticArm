@@ -336,3 +336,38 @@ def test_rgb_association_through_actual_audit_cli(tmp_path, condition, offset, r
         assert association['offset_ns'] == offset
         assert association['rgb_stamp_ns'] == stamp
         assert association['policy'] == RGB_ASSOCIATION_POLICY
+
+
+def test_declared_thirty_arrivals_keep_all_selected_inputs_without_eviction(tmp_path):
+    from dataclasses import dataclass
+    from types import SimpleNamespace
+    from suction_input_evidence import configure_capture_limits
+    from luggage_perception.suction_input_capture import SuctionInputCapture
+    @dataclass
+    class Top:
+        plane_labels:object
+    @dataclass
+    class Evaluation:
+        instance_id:str
+        generation:int=1
+        stamp:float=1.
+        frame:str='fixture_optical'
+    env={};configure_capture(env,tmp_path,enabled=True)
+    receipt=configure_capture_limits(env,tmp_path,box_count=30,extra_views=4,prepick_replans=0)
+    assert receipt['limits']['max_identities']==150 and receipt['limits']['per_identity']==5
+    capture=SuctionInputCapture.from_environment(env['ELFIN_SUCTION_INPUT_CAPTURE'],env)
+    first=None
+    for index in range(30):
+        evaluation=Evaluation('arrival-'+str(index));stamp=index+1
+        capture.stage(np.ones((2,2)),SimpleNamespace(fx=1.,fy=1.,cx=0.,cy=0.),np.eye(4),
+            Top(np.zeros((2,2))),None,SimpleNamespace(as_dict=lambda:{}),evaluation,stamp_ns=stamp)
+        result=capture.pin(evaluation.instance_id,1,stamp)
+        assert result['status']=='saved'
+        if index==0:first=(capture.root/result['case']/'inputs.npz').read_bytes()
+    assert len(list(capture.root.glob('case-*/inputs.npz')))==30
+    assert (capture.root/'case-000/inputs.npz').read_bytes()==first
+    assert capture.pin('arrival-0',1,1)['status']=='already_saved'
+    consumed=json.loads((capture.root/'configuration.json').read_bytes())
+    assert consumed['sha256']==receipt['sha256'] and consumed['limits']==receipt['limits']
+    with pytest.raises(ValueError,match='BINDING'):
+        SuctionInputCapture.from_environment(tmp_path/'other',env)

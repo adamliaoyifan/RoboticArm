@@ -22,7 +22,7 @@ IDENTITY_FIELDS = (
     'epoch', 'geometry_hash', 'config_digest', 'clock_domain',
     'initialization_id', 'declared_by', 'initialization_stamp_ns', 'verified_empty_sha256',
 )
-LEGAL_STATE_SOURCES = {0: (0,), 1: (1, 2, 4), 2: (1, 3)}
+LEGAL_STATE_SOURCES = {0: (0,), 1: (1, 2, 4), 2: (1, 3, 5)}
 
 
 def _fixed_identity(value):
@@ -83,6 +83,10 @@ def _validate_snapshot(snapshot):
                 or (evidence == 2 and not snapshot.source.initialization_id)
                 or (evidence == 4 and not snapshot.source.verified_empty_sha256)):
             raise ValueError('FRESH_FREE_INVALID_CELL_PROVENANCE')
+    raw_free = volume.cargo_sensor_free_indices
+    if (len(set(raw_free)) != len(raw_free) or any(type(i) is not int or not 0 <= i < count
+            or volume.evidence_sources[i] != 5 for i in raw_free)):
+        raise ValueError('FRESH_FREE_INVALID_CARGO_PROVENANCE')
     return grid
 
 
@@ -101,6 +105,27 @@ class ObservationReceiptWindow:
         self._receipts = OrderedDict()
         self._lock = threading.Lock()
         self._malformed = False
+        self._active_epoch = None
+        self._malformed_epochs = set()
+
+    def bind_epoch(self, epoch):
+        """Only a successfully admitted owner lease may establish/reset epoch.
+
+        Sensor callbacks cannot heal malformed evidence. An unidentifiable bad
+        receipt poisons the current epoch; first binding does not erase it.
+        """
+        epoch = int(epoch)
+        if epoch <= 0:
+            raise ValueError('POSITIVE_OWNER_EPOCH_REQUIRED')
+        with self._lock:
+            if self._active_epoch is not None and epoch < self._active_epoch:
+                raise ValueError('RECEIPT_OWNER_EPOCH_REGRESSED')
+            if self._active_epoch is not None and epoch > self._active_epoch:
+                self._malformed = False
+                self._malformed_epochs = {e for e in self._malformed_epochs if e >= epoch}
+                self._receipts = OrderedDict((k, v) for k, v in self._receipts.items()
+                                             if int(k[0]) >= epoch)
+            self._active_epoch = epoch
 
     def add(self, message):
         """Consume existing UpdateReceipt messages without storing ROS aliases."""
@@ -114,12 +139,28 @@ class ObservationReceiptWindow:
             if (not receipt.sensor_id or not receipt.observation_id
                     or any(type(value) is not int or value <= 0 for value in (
                         identity.epoch, receipt.input_stamp_ns, receipt.observed_revision,
-                        receipt.map_revision, receipt.last_integrated_stamp_ns))
+                        receipt.last_integrated_stamp_ns))
+                    or type(receipt.map_revision) is not int or receipt.map_revision < 0
                     or receipt.input_stamp_ns > receipt.last_integrated_stamp_ns):
                 raise ValueError('INVALID_INTEGRATED_RECEIPT')
         except (AttributeError, TypeError, ValueError):
             with self._lock:
-                self._malformed = True
+                identity = getattr(message, 'identity', None)
+                epoch = getattr(identity, 'epoch', None)
+                revision = getattr(identity, 'observed_revision', None)
+                if type(epoch) is int and epoch > 0:
+                    if self._active_epoch is not None and epoch < self._active_epoch:
+                        return
+                    if type(revision) is int and revision > 0:
+                        self._receipts[(str(epoch), revision)] = None
+                        while len(self._receipts) > self.max_receipts:
+                            self._receipts.popitem(last=False)
+                    elif len(self._malformed_epochs) < self.max_receipts:
+                        self._malformed_epochs.add(epoch)
+                    else:
+                        self._malformed = True  # Bounded metadata; fail closed.
+                else:
+                    self._malformed = True
             return
         key = (receipt.identity[0], receipt.observed_revision)
         with self._lock:
@@ -161,7 +202,7 @@ class ObservationReceiptWindow:
         except (ValueError, TypeError, AttributeError, KeyError) as error:
             return refused(str(error))
         with self._lock:
-            if self._malformed:
+            if self._malformed or int(before.epoch) in self._malformed_epochs:
                 return refused('FRESH_FREE_MALFORMED_RECEIPT')
             keys = [(before.epoch, revision) for revision in
                     range(before.observed_revision + 1, after.observed_revision + 1)]
@@ -185,9 +226,12 @@ class ObservationReceiptWindow:
         a, b = baseline_snapshot.volume, final_snapshot.volume
         if any(old == 3 and new != 3 for old, new in zip(a.evidence_sources, b.evidence_sources)):
             return refused('FRESH_FREE_IMMUTABLE_STRUCTURE_CHANGED', receipts)
+        old_raw_free = set(a.cargo_sensor_free_indices)
+        new_raw_free = set(b.cargo_sensor_free_indices)
         indices = tuple(index for index, (old, old_source, new, new_source, active) in
             enumerate(zip(a.states, a.evidence_sources, b.states, b.evidence_sources, b.active))
-            if active and (old, old_source) != (1, 1) and (new, new_source) == (1, 1))
+            if active and not ((old, old_source) == (1, 1) or index in old_raw_free)
+            and ((new, new_source) == (1, 1) or index in new_raw_free))
         material = dict(baseline_source=asdict(before), final_source=asdict(after),
             settled_stamp_ns=settled_stamp_ns, receipts=[receipt.record() for receipt in receipts],
             cleared_indices=indices)

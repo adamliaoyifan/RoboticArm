@@ -5,9 +5,39 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+from workspace_layout import production_path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
+    'luggage_planning.joint_operation.pipeline_configuration',
+    'luggage_planning.joint_operation.scene_key_text',
+    'luggage_planning.joint_operation.stop_confirmation',
+    'luggage_planning.joint_operation.native_witness_cache',
+    'luggage_planning.joint_operation.private_scene_reuse',
+    'luggage_planning.joint_operation.suffix_prefetch',
+    'luggage_planning.joint_operation.spatial_error_policy',
+    'luggage_description.payload_geometry.envelope_accounting',
+    'luggage_description.payload_geometry.phase_geometry',
+    'luggage_packing.cargo_constraints',
+    'luggage_planning.placement_prior.cargo_scene',
+    'luggage_planning.joint_operation.cargo_transition',
+    'luggage_planning.joint_operation.settled_geometry',
+    'luggage_planning.joint_operation.layer_budget_schedule',
+    'luggage_planning.joint_operation.proposal_support',
+    'uld_occ_observer.srv._apply_cargo_geometry',
+    'uld_occ_observer.srv._apply_cargo_state_v2',
+    'uld_occ_observer.srv._read_cargo_geometry',
+    'luggage_planning.joint_operation.position_batches',
+    'luggage_planning.joint_operation.batched_planner',
+    'luggage_planning.joint_operation.batch_schedule',
+    'luggage_planning.joint_operation.incremental_memory',
+    'luggage_planning.joint_operation.bound_target_prefilter',
+    'luggage_planning.joint_operation.connection_configuration',
+    'luggage_planning.joint_operation.connection_session',
+    'luggage_planning.joint_operation.aperture_crossings',
+    'luggage_planning.joint_operation.aperture_guidance',
+    'luggage_gazebo.operation_connection_launch',
+    'luggage_planning.motion.certification_sampling',
     'luggage_description.atlas_model_identity',
     'luggage_planning.joint_operation.atlas_qualification',
     'luggage_planning.joint_operation.atlas_activation',
@@ -40,6 +70,31 @@ MODULES = (
     'luggage_planning.joint_operation.placement_frontier',
     'luggage_planning.joint_operation.compact_layout',
     'luggage_planning.joint_operation.search_schedule',
+    'luggage_planning.joint_operation.search_steps',
+    'luggage_planning.joint_operation.search_types',
+    'luggage_planning.joint_operation.phase_endpoints',
+    'luggage_planning.joint_operation.search_keys',
+    'luggage_planning.joint_operation.search_session',
+    'luggage_planning.joint_operation.shared_search_ports',
+    'luggage_planning.joint_operation.shared_planner',
+    'luggage_planning.joint_operation.native_work',
+    'luggage_planning.joint_operation.joint_planner',
+    'luggage_planning.joint_operation.joint_candidate_work',
+    'luggage_planning.joint_operation.work_dispatch',
+    'luggage_planning.joint_operation.work_queue',
+    'luggage_planning.joint_operation.box_ledger',
+    'luggage_planning.joint_operation.safe_skip',
+    'luggage_planning.joint_operation.recovery_geometry',
+    'luggage_planning.joint_operation.recovery_planner',
+    'luggage_planning.joint_operation.recovery_motion',
+    'luggage_planning.joint_operation.recovery_ports',
+    'luggage_planning.joint_operation.skip_execution',
+    'luggage_gazebo.pickup_removal',
+    'luggage_gazebo.operation_skip',
+    'luggage_planning.joint_operation.preparation_search_policy',
+    'luggage_planning.joint_operation.search_configuration',
+
+    'luggage_planning.joint_operation.orientations',
     'luggage_planning.joint_operation.placement_coverage',
     'luggage_planning.joint_operation.remaining_space',
     'luggage_planning.joint_operation.hull_boundary_voxels',
@@ -198,13 +253,14 @@ def check_python_syntax(prefix):
 def main():
     from module_layout import load_layout
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--prefix', type=Path, default=ROOT/'install-production')
+    parser.add_argument('--prefix', type=Path, default=production_path(ROOT, 'install'))
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error('output already exists; preserve previous result')
     prefix = args.prefix.resolve()
-    checks = []
+    from semantic_assets import check as check_semantic_assets
+    checks = [check_semantic_assets(prefix)]
     # Backup directories inside an ament prefix are not a rollback store. They
     # can retain retired interfaces and become reachable after overlay edits.
     # Archive them outside the active prefix before removing the exact entries.
@@ -214,24 +270,24 @@ def main():
     checks.append(check_python_syntax(prefix))
     for package,relative,source in (
         ('gz_ros2_control','lib/libign_ros2_control-system.so',
-         ROOT/'build-production/gz_ros2_control/libign_ros2_control-system.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libign_ros2_control-system.so'),
         ('gz_ros2_control','lib/libgz_ros2_control-system.so',
-         ROOT/'build-production/gz_ros2_control/libgz_ros2_control-system.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libgz_ros2_control-system.so'),
         ('gz_ros2_control','lib/libgz_hardware_plugins.so',
-         ROOT/'build-production/gz_ros2_control/libgz_hardware_plugins.so'),
+         production_path(ROOT, 'build')/'gz_ros2_control/libgz_hardware_plugins.so'),
     ):
         installed=prefix/package/relative
         checks.append(dict(name=package+'/'+relative,kind='native_library',
             passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
     renderer=prefix/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
     sensor=prefix/'ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
-    sensor_build=ROOT/'build-production/ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
+    sensor_build=production_path(ROOT, 'build')/'ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
     checks.append(dict(name='ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so',kind='native_library',
         passed=sensor.is_file() and sensor_build.is_file() and digest(sensor)==digest(sensor_build)))
     for relative in ('libignition-rendering6.so',
                      'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so'):
         installed=renderer/relative
-        staged=ROOT/'build-production/ignition_rendering_vendor/stage'/str(installed).lstrip('/')
+        staged=production_path(ROOT, 'build')/'ignition_rendering_vendor/stage'/str(installed).lstrip('/')
         checks.append(dict(name='ignition_rendering_vendor/'+relative,kind='native_library',
             passed=installed.is_file() and staged.is_file() and digest(installed)==digest(staged)))
     for module_name,source_name in (
@@ -260,11 +316,21 @@ def main():
         else:
             passed = spec is None
         checks.append(dict(name=old, check='retired_flat_module_absent', passed=passed))
+    layout = json.loads((ROOT/'src/luggage_planning/config/python_module_layout.json').read_text())
+    for name in layout.get('retired_modules', []):
+        try:
+            spec = importlib.util.find_spec(name)
+        except ModuleNotFoundError:
+            spec = None
+        checks.append(dict(name=name, check='retired_algorithm_absent', passed=spec is None))
+    graph_assets = list((prefix/'luggage_planning/share/luggage_planning/data').rglob('graphs'))
+    checks.append(dict(name='retired_graph_assets', passed=not graph_assets,
+                       paths=[str(p) for p in graph_assets]))
     for package, names in EXECUTABLES.items():
         for name in names:
             source = ROOT/'src'/package/'scripts'/name if name.endswith('.py') else None
             if name == 'rigid_attachment_probe':
-                source = ROOT/'build-production/luggage_gazebo/rigid_attachment_probe'
+                source = production_path(ROOT, 'build')/'luggage_gazebo/rigid_attachment_probe'
             checks.append(check_executable(prefix, package, name, source=source))
     try:
         from ament_index_python.packages import get_package_prefix, get_package_share_directory

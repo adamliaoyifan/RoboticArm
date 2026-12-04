@@ -36,7 +36,7 @@ def proposal_scene_hash(scene):
 
 def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
                            world_from_container, *, collision_margin_m, volume=None,
-                           vertical_collision_margin_m=None):
+                           vertical_collision_margin_m=None, active_cargo_alias=None):
     from geometry_msgs.msg import Pose
     from moveit_msgs.msg import CollisionObject
     from shape_msgs.msg import SolidPrimitive
@@ -67,7 +67,10 @@ def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
     tops = surface['surface_z_container']
     if volume is not None:
         from luggage_planning.placement_prior.volume import blocked_volume_runs
-        for index, (centre, dimensions) in enumerate(blocked_volume_runs(volume, confirmed_surface)):
+        from luggage_planning.placement_prior.cargo_scene import compose_cargo
+        exact_cargo = compose_cargo(scene, volume, world_from_container, active_alias=active_cargo_alias)
+        for index, (centre, dimensions) in enumerate(blocked_volume_runs(volume, confirmed_surface,
+                exact_cargo_present=exact_cargo)):
             world = world_from_container.compose(Transform(centre, (0,0,0,1)))
             obj = CollisionObject(); obj.id = COLUMN_PREFIX+"voxel-"+str(index)
             obj.header.frame_id="world"; obj.operation=CollisionObject.ADD

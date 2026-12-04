@@ -34,7 +34,6 @@ from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint
 from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
-from shape_msgs.msg import SolidPrimitive
 from luggage_msgs.action import ExecuteJointOperationV2
 from luggage_msgs.msg import SuctionTopDomainV2, DetectionFrame
 from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, SpawnNextBox, FinalizeCurrentBox
@@ -42,7 +41,6 @@ from uld_occ_observer.msg import UpdateReceipt
 from luggage_mapping.session import OperationMapSession
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.runtime_ports import OperationRpc
-from luggage_planning.placement_prior.snapshot import build_private_snapshot, COLUMN_PREFIX
 from luggage_planning.placement_prior.contracts import Transform
 from controller_manager_msgs.srv import ListControllers
 from rcl_interfaces.srv import GetParameters
@@ -54,7 +52,6 @@ from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from scipy.spatial.transform import Rotation
-from rclpy.serialization import deserialize_message
 
 
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
@@ -176,6 +173,8 @@ class OperationSimDriver(Node):
         self.create_subscription(String,'/luggage/simulation_release',
             lambda msg:self.record('physics_release_report',msg),QoSProfile(
                 depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        from luggage_msgs.action import RecoverOrSkipBoxV1
+        self.skip_box=ActionClient(self,RecoverOrSkipBoxV1,'/joint_operation/recover_or_skip_box')
         self.prepare = self.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
         self.detect = self.create_client(DetectLuggage,'/luggage_detector/detect_luggage')
         self.spawn = self.create_client(SpawnNextBox,'/pickup_box_spawner/spawn_next_box')
@@ -187,10 +186,9 @@ class OperationSimDriver(Node):
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.atlas_status_client = self.create_client(GetParameters,'/joint_operation_prepare/get_parameters')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
-        owner=self.launch['map_owner']
+        from luggage_gazebo.operation_driver_map import driver_map_parameters
         self.map_rpc=OperationRpc(self.record)
-        map_parameters=dict(observer_geometry_file=owner['geometry_file'],
-            observer_config_file=owner['config_file'], cargo_map_resolution_m=str(owner['resolution_m']))
+        map_parameters=driver_map_parameters(self.launch)
         self.map_port=operation_map_port(self, backend=self.map_backend,
             scene_config=load_scene_tf_config(self.launch['resolved']['scene_tf_config']),
             param=lambda name,default:map_parameters.get(name,default),
@@ -313,7 +311,9 @@ class OperationSimDriver(Node):
             self._final_status={**getattr(self,'_final_status',{}),**result}
             (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
                 stages=self.stages,completed_boxes=self.completed_boxes,
-                cycles=getattr(self,'cycles',[]), **self._final_status),indent=2)+'\n')
+                cycles=getattr(self,'cycles',[]),
+                diagnostic_skip_control=getattr(self.args,'safe_skip_control',None) if hasattr(self,'args') else None,
+                arrival_ledger=self.box_ledger.report() if hasattr(self,'box_ledger') else None, **self._final_status),indent=2)+'\n')
 
     def wait(self, predicate, timeout, reason):
         deadline = time.monotonic()+timeout
@@ -344,9 +344,14 @@ class OperationSimDriver(Node):
         if not ready or not client.wait_for_server(timeout_sec=ready):raise TimeoutError(name+'_UNAVAILABLE')
         self.record(name+'_goal',goal)
         options={}
+        skip_control=None
+        if name.startswith('execute') and getattr(self.args,'safe_skip_control',None) in ('held-return','held-binding-refusal'):
+            from luggage_gazebo.skip_diagnostic import LoadedBoundaryCancellation
+            skip_control=LoadedBoundaryCancellation(self.record)
         if name.startswith('execute'):
             def feedback(message):
                 stage=message.feedback.stage
+                if skip_control is not None:skip_control.feedback(message)
                 if getattr(self.args,'capture_operation',False) or (workload_count(self.args)>1
                         and stage.startswith('post_place_explore:')):
                     self.trigger_operation_capture()
@@ -355,6 +360,7 @@ class OperationSimDriver(Node):
         if admission<=0:raise TimeoutError(name+'_ADMISSION_TIMEOUT')
         handle = self.future(client.send_goal_async(goal,**options),admission,name+'_ADMISSION_TIMEOUT')
         if not handle.accepted:raise RuntimeError(name+'_REJECTED')
+        if skip_control is not None:skip_control.accepted(handle)
         try:
             wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
             if wait<=0:raise TimeoutError(name+'_RESULT_TIMEOUT')
@@ -366,7 +372,8 @@ class OperationSimDriver(Node):
         return wrapped
 
     def execute_prepared(self,plan,detection,domain,name):
-        budget=float(self.launch['resolved'].get('operation_execution_budget_s',600.))
+        from luggage_gazebo.operation_skip import execution_budget
+        budget=execution_budget(self)
         durations=[leg.trajectory.trajectory.points[-1].time_from_start for leg in plan.legs]
         minimum=sum(t.sec+t.nanosec/1e9 for t in durations)
         if not durations or not math.isfinite(budget) or budget<=minimum:
@@ -374,7 +381,7 @@ class OperationSimDriver(Node):
         self.record(name+'_budget',json.dumps(dict(trajectory_time_s=minimum,
             action_budget_s=budget,includes_certification_and_observation=True)).encode())
         return self.action(self.execute,ExecuteJointOperationV2.Goal(plan=plan,
-            detection=detection,top_domain=domain,budget_s=budget),name,budget+10.)
+            detection=detection,top_domain=domain,budget_s=budget),name,budget+10.,deadline=self.operation_execution_deadline)
 
     def capture_failure_state(self):
         """Latest failed boundary; preserve capture errors without masking cause."""
@@ -508,49 +515,30 @@ class OperationSimDriver(Node):
         self.record('view_'+name+'_joints',self.joint)
 
     def return_to_pick_observation(self, plan, *, pickup_present=True):
-        """Existing MoveGroup view motion with actual O in its live scene.
-
-        Only this diagnostic's generated O objects are applied/removed. Keep
-        them on unresolved action/transport failure; never restore a whole scene.
-        """
-        validity=self.map_session.validity(stage='return_view_validity')
-        captured=self.map_port.capture(scene_revision=self.launch['scene_revision'],
-            request_id='return-pick-view',expected_epoch=validity.epoch,
-            expected_revision=None,deadline=time.monotonic()+15.,require_latest=False)
-        baseline=self.read_scene('return_view_baseline').scene
-        if any(obj.id.startswith(COLUMN_PREFIX) for obj in baseline.world.collision_objects):
-            raise RuntimeError('OBSERVATION_OCC_NAMESPACE_ALREADY_OWNED')
+        """Adapt the shared product return runtime to this diagnostic's ports."""
+        from luggage_planning.joint_operation.return_observation import (
+            ReturnObservationPorts, return_to_pick_observation)
         xyz,rpy=world_transform(load_scene_tf_config(self.launch['resolved']['scene_tf_config']),'container_link')
-        container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat()))
-        snapshot=build_private_snapshot(captured.surface,baseline,self.launch['model_sha256'],container,
-            volume=captured.volume,**self.launch['collision_policy'])
-        private=deserialize_message(snapshot.scene_cdr,PlanningScene)
-        objects=[obj for obj in private.world.collision_objects if obj.id.startswith(COLUMN_PREFIX)]
-        pickup=CollisionObject(id='diagnostic-return-pickup',operation=CollisionObject.ADD)
-        pickup.header.frame_id='world'
-        if any(obj.id==pickup.id for obj in baseline.world.collision_objects):
-            raise RuntimeError('OBSERVATION_PICKUP_NAMESPACE_ALREADY_OWNED')
-        pickup.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,
-            dimensions=list(plan.predicted_attachment.measured_dimensions_wdh))]
-        pickup.primitive_poses=[plan.world_from_pick_box]
-        if pickup_present:objects.append(pickup)
-        diff=PlanningScene(is_diff=True);diff.robot_state.is_diff=True
-        diff.world.collision_objects=objects
-        applied=self.call(self.apply_scene,ApplyPlanningScene.Request(scene=diff),'return_view_apply_o')
-        if not applied.success:raise RuntimeError('OBSERVATION_OCC_APPLY_REFUSED')
-        self.observe_pose(self.launch['resolved']['observe_pose_name'],require_uld_observation=False)
-        # observe_pose only returns on an acknowledged successful terminal action.
-        remove=PlanningScene(is_diff=True);remove.robot_state.is_diff=True
-        remove.world.collision_objects=[CollisionObject(id=obj.id,operation=CollisionObject.REMOVE)
-                                        for obj in objects]
-        if not self.call(self.apply_scene,ApplyPlanningScene.Request(scene=remove),'return_view_remove_o').success:
-            raise RuntimeError('OBSERVATION_OCC_CLEANUP_REFUSED')
+        ports=ReturnObservationPorts(
+            map_session=self.map_session, map_port=self.map_port,
+            read_scene=self.read_scene,
+            apply_scene=lambda request,name,**options:self.call(self.apply_scene,request,name,**options),
+            observe_pose=self.observe_pose, scene_revision=self.launch['scene_revision'],
+            model_sha256=self.launch['model_sha256'],
+            world_from_container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat())),
+            collision_policy=self.launch['collision_policy'],
+            observe_pose_name=self.launch['resolved']['observe_pose_name'],
+            deadline=getattr(self,'operation_execution_deadline',None))
+        return return_to_pick_observation(ports,plan,pickup_present=pickup_present)
 
     def plan(self, *, task_mode=None):
         return self.pickup_preparation.plan(task_mode=task_mode)
 
     def run(self):
         self.cycles = []
+        from luggage_planning.joint_operation.box_ledger import BoxLedger
+        from luggage_gazebo.operation_skip import SkippedCycle,loaded_receipt,skipped_receipt,record_receipt,fault_receipt
+        self.box_ledger=BoxLedger()
         current_cycle = None
         try:
             self.stage('readiness',self.readiness)
@@ -597,11 +585,25 @@ class OperationSimDriver(Node):
                     self.stage('capture_rotation',self.rotate_capture)
                 prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''
                 self.pickup_task_id = None
+                self.current_arrival_id='arrival-'+str(index+1).zfill(3)
+                self.current_arrival_index=index+1
+                self.last_skip_result=None
                 current_cycle = dict(index=index+1, prefix=prefix,
                     begin=time.monotonic(), status='running', placed=None)
                 self.cycles.append(current_cycle)
                 self.flush()
-                plan,outcome=run_observed_cycle(self,task_mode=mode,prefix=prefix)
+                cycle_result=run_observed_cycle(self,task_mode=mode,prefix=prefix)
+                if isinstance(cycle_result,SkippedCycle):
+                    receipt=skipped_receipt(self,index+1,cycle_result.result)
+                    record_receipt(self,current_cycle,receipt)
+                    current_cycle.update(status='skipped',placed=False,task_id=self.pickup_task_id,end=time.monotonic())
+                    self.flush()
+                    self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
+                        cycle_result.failed_plan,pickup_present=False))
+                    current_cycle['end']=time.monotonic();self.flush()
+                    continue
+                plan,outcome=cycle_result
+                self.box_ledger.present(self.current_arrival_id,index+1)
                 source=outcome.final_map_source
                 if epoch is None:epoch=source.epoch
                 if source.epoch!=epoch:raise RuntimeError('PERSISTENT_MAP_EPOCH_CHANGED')
@@ -623,6 +625,7 @@ class OperationSimDriver(Node):
                 # until the full cycle has actually reached next-ready.
                 if self.failure_capture is not None:self.failure_capture.trigger()
                 current_cycle.update(status='complete', end=time.monotonic())
+                record_receipt(self,current_cycle,loaded_receipt(self,index+1,plan))
                 self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
                     map_epoch=source.epoch,map_revision=source.map_revision,success=True))
                 self.flush()
@@ -631,6 +634,7 @@ class OperationSimDriver(Node):
             outcome_name=('THREE_BOX_PASS' if getattr(self.args,'three_box',False)
                           else 'TWO_BOX_PASS' if box_count==2
                           else 'BOX_LIMIT_REACHED' if box_count>1 else 'FULL_CYCLE_PASS')
+            if self.box_ledger.report()['skipped']:outcome_name='BOX_SEQUENCE_PROCESSED_WITH_SKIPS'
             self.flush(outcome=outcome_name,capture_complete=True,replay_possible=True,
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
@@ -638,6 +642,10 @@ class OperationSimDriver(Node):
             if current_cycle is not None and current_cycle['status'] == 'running':
                 current_cycle.update(status='failed', end=time.monotonic(),
                     task_id=self.pickup_task_id, reason=type(error).__name__+':'+str(error))
+                fault_receipt(self,current_cycle,current_cycle['reason'])
+                self.flush()
+            elif current_cycle is not None and current_cycle['status']=='skipped':
+                current_cycle.update(end=time.monotonic(),next_ready_failure=str(error))
                 self.flush()
             # This boundary is terminal: recoverable refusals stay inside the
             # cycle. Preserve the configured post-failure window for every
@@ -679,7 +687,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
     parser.add_argument('--map-initialization',choices=('declared-empty','observed-only','verified-empty'),
-        default='declared-empty',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
+        default='observed-only',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
     parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
@@ -692,12 +700,20 @@ def main():
     parser.add_argument('--verified-empty-record',help='Independent verified_empty_region_v1 entry survey JSON; requires verified-empty policy')
     parser.add_argument('--prepick-replans',type=int,default=0,
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
+    parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'),help='Explicit non-scored skip control; never enables automatic retries.')
+    parser.add_argument('--safe-skip',action='store_true',help='Use the shared terminal/empty/recovery/feeder skip protocol on failure.')
     parser.add_argument('--box-count',type=int,default=1,
         help='Autonomous cycles in one map epoch (1..64), finalizing each placed body before the next spawn.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     args = parser.parse_args()
+    from luggage_gazebo.skip_diagnostic import require_control_options
+    try:
+        require_control_options(args.safe_skip_control, start=args.start,
+            safe_skip=args.safe_skip, box_count=args.box_count, three_box=args.three_box)
+    except ValueError as error:
+        parser.error(str(error))
     if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
         parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
     if bool(args.verified_empty_record) != (args.map_initialization == 'verified-empty'):

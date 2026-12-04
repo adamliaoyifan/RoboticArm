@@ -14,6 +14,7 @@ class BoundPlacementAdmission:
                  obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
         self.request_id, self.observation_id = request_id, observation_id
         self.observation_needs = []
+        self.post_release_no_extra_views = bool(getattr(volume, 'cargo_geometry_json', ()))
         self.confirmed = surface
         self.surface = None
         self._volume_evidence = evidence_from_volume(volume)
@@ -53,6 +54,7 @@ class BoundPlacementAdmission:
         # A first-failure unknown verdict alone cannot authorize observation:
         # a later release-envelope or occupied gate may independently refuse.
         if (detail.get('reason') in ('volume_unknown', 'release_envelope_volume_unknown')
+                and not self.post_release_no_extra_views
                 and self._source and self.request_id and self.observation_id
                 and len(self.observation_needs) < 4):
             probe = UnknownBlockerProbe(self.volume)
@@ -73,6 +75,8 @@ class BoundPlacementAdmission:
         # Capture inputs even when an early hull/support check bypassed release.
         # Capture exceptions propagate; a successful admission is not proof that
         # its evidence was retained. No geometry is rebuilt from current defaults.
+        if self.post_release_no_extra_views:
+            detail['observation_recovery_policy'] = 'post_release_no_extra_views'
         detail['admission_inputs'] = dict(geometry_record(geometry,target,self.release_gap_m),
             snapshot_sha256=self._snapshot_sha256, surface_identity=self.confirmed.identity,
             geometry_hash=self.surface['geometry_descriptor']['geometry_hash'],
