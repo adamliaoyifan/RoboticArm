@@ -76,6 +76,7 @@ A running CLI refreshes its registry row with `scripts/agent_register.sh`.
 | `eng/` | 研发 | code/config/launch changes and why |
 | `test/` | 测试 | eval/sim runs; **pointers** to evidence, not copies |
 | `discuss/` | 讨论 / 跨 agent 线程 | architecture talk, decisions, questions, and runnable handoffs |
+| `archive/` | 已完成记录 | done, superseded, and cancelled threads, plus pre-2026-11-25 role notes; not a dispatch queue |
 
 Normative rules stay in `docs/architecture/` and `.cursor/rules/`.
 Raw eval artifacts stay in `docs/status/evidence/<run>/`.

@@ -1,6 +1,6 @@
 # Elfin Humble Workspace Context
 
-Last updated: 2026-11-18 (route orientation; dated evidence remains dated).
+Last updated: 2026-12-03 (route, search mode and install layout aligned to master).
 
 This repository is a ROS 2 Humble colcon workspace for an Elfin S20 luggage
 loading cell. The active production route is complete-operation planning and
@@ -12,16 +12,26 @@ operator START
   -> initialize one selected map owner (default O; explicit G alternative)
   -> integrate measured ULD map
   -> observe pickup box
-  -> shared PlacementQuery (directed headings)
-  -> joint-operation prepare (atlas / aperture routing)
-  -> execute certified joint plan
-  -> release / verify / return observe
+  -> joint-operation prepare
+       simulation profile: canonical search, builtin_1cm, top_fresh, EIT* V2
+       hardware launch default: search_mode=legacy
+  -> execute the certified plan
+  -> release, then top_fresh return observation
 ```
 
-`sim_world.launch.py` loads `joint_operation.profile.yaml` by default: complete
-operation, O/`observer`, RGB-D. CLI overrides profile, then built-in fallbacks;
-an empty profile path retains the legacy segmented fallback. Exactly one map
-owner supplies measured evidence, and launch alone authorizes no cycle.
+`sim_world.launch.py` loads `joint_operation.profile.yaml` by default.
+`planning_pipeline` must be `joint_operation`; `legacy_segments` is refused
+before composition. The profile selects O/`observer`, RGB-D
+(`operation_o_sources=rgbd`), `operation_search_mode=canonical`,
+`operation_settled_geometry_policy_file=builtin_1cm`,
+`operation_post_place_completion_policy=top_fresh`, and
+`operation_connection_backend=eit_star` on the V2 connection service with graph
+reuse disabled. CLI overrides the profile. An empty profile does not restore
+segmented packing. Hardware packing still defaults its search-mode argument to
+`legacy`; compare it with simulation only when that argument is set explicitly.
+Exactly one map owner supplies measured evidence, and launch alone authorizes
+no cycle. Production builds use `build/`, `install/` and `log/`; see
+[workspace layout](architecture/workspace_layout.md).
 
 Authoritative contracts:
 
@@ -30,11 +40,13 @@ Authoritative contracts:
 | Architecture index | `docs/architecture/README.md` |
 | Production cycle | `docs/architecture/production_orchestration.md` |
 | Placement / map | `docs/architecture/placement.md`, `cargo_grid.md` |
+| Workspace / connections | `docs/architecture/workspace_layout.md`, `connection_backends.md` |
 | Agent mailbox | `docs/agents/discuss/OPEN.md` |
 | Active plans | `docs/plans/README.md` |
 
-Historical 2026-09 closed-loop / calibration / migration context is archived
-under `docs/archive/` and is not the current product route.
+Historical closed-loop, calibration, migration, OCC, loading, and
+packing-search plans are under `docs/archive/plans/`. Completed agent threads
+are under `docs/agents/archive/`. Neither is the current product route.
 
 Recorded checkpoint (2026-11-13, not a current-revision acceptance claim):
 continuous selected-pose admission, stationary
@@ -50,7 +62,7 @@ and binds matching map readers during prepare and execution, without backend
 fallback after failure. Implementation support is not G physical three-box or
 mixed-sensor qualification; see the current
 [orchestration contract](architecture/production_orchestration.md).
-The [2026-11-13 G/O review](agents/reviews/2026-11-13_1222_tolerant-geometry-go-review.md)
+The [2026-11-13 G/O review](agents/archive/reviews/2026-11-13_1222_tolerant-geometry-go-review.md)
 records the earlier interface state, not the current implementation inventory.
 Simulation discrepancies alone do not authorize simulator-specific perception
 tuning. Atlas/cache benefit claims likewise require the named evaluation and

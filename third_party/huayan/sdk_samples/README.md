@@ -2,7 +2,7 @@
 
 Vendor samples for the Huayan / Elfin CPS SDK (C++ and Java). Runtime
 Python bindings used by `deployment_ws` live in
-`third_party/huayan_python_sdk/`. Do not import this tree from simulation
+`third_party/huayan/python_sdk/`. Do not import this tree from simulation
 nodes.
 
 2025-10-23:

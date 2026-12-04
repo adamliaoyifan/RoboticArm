@@ -1,9 +1,0 @@
-F........................                                                [100%]
-=================================== FAILURES ===================================
-___ test_required_prepare_publishes_actual_activation_as_read_only_parameter ___
-src/luggage_planning/test/test_joint_operation_atlas_native.py:108: in test_required_prepare_publishes_actual_activation_as_read_only_parameter
-    values={p.name:p.value for p in owner.get_parameters(owner.list_parameters([],0).names)}
-E   AttributeError: 'JointOperationPrepareNode' object has no attribute 'list_parameters'. Did you mean: '_set_parameters'?
-=========================== short test summary info ============================
-FAILED src/luggage_planning/test/test_joint_operation_atlas_native.py::test_required_prepare_publishes_actual_activation_as_read_only_parameter
-1 failed, 24 passed in 5.91s

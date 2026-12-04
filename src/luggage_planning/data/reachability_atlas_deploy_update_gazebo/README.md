@@ -9,7 +9,7 @@ checking against the original full static scene whose geometry inputs are
 unchanged; actual reader returns QUALIFIED. This is revalidation, not new sampling.
 
 Evidence: docs/status/evidence/moveit_atlas_joint_plan/g1/ST-4-GAZEBO-OPERATION/atlas_requalification_01/.
-Plan: docs/plans/GAZEBO_ATLAS_REQUALIFICATION_20261112.md at e65cb46e.
+Plan: docs/archive/plans/production_route_202611/GAZEBO_ATLAS_REQUALIFICATION_20261112.md at e65cb46e.
 
 The joint_operation Gazebo entry selects atlas_runtime_gazebo_operation.yaml.
 The hardware model retains its separate existing receipt. This artifact does

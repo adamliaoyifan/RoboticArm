@@ -312,7 +312,7 @@ OBSERVER_PROFILE_CLI=/tmp/elfin-observer-perf-build/observer_profile_cli python3
 ```
 
 Formal workload matrices, overhead qualification and evidence obligations are in
-`docs/plans/OCC_OCTOMAP_PERF_DIAG_G1_20261026.md`; Cursor Grok executes them after
+`docs/archive/plans/occ/OCC_OCTOMAP_PERF_DIAG_G1_20261026.md`; Cursor Grok executes them after
 receiving the exact implementation revision. No clipping optimization is included.
 
 ### ApplyBatch ownership and diagnostics

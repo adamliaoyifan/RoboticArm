@@ -67,7 +67,7 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供�
 
 |对象|本轮处置|仍保留的内容及原因|
 |---|---|---|
-|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍用于旧离线测试/历史仿真工具解码，尚未物理删除|
+|v1 BuildMotionSequence / SelectPlacePath 服务|默认和显式兼容均无服务注册；清除独立抓取 readiness/client 依赖|IDL仍被历史仿真工具引用；当前测试已解除依赖，尚未物理删除|
 |v1 PlanMotion/Probe/Vacuum/Compute/GoToRobotPose|生产禁用；仅显式 compatibility 注册|过渡期兼容实现；不声称IDL和实现已全删|
 |旧 Select 验证/观测/转换辅助端点|仅显式 compatibility 注册|冻结G/旧fixture使用，不纳入新O默认路线|
 |hardware_pick_driver 抓后分段装箱|分支移除，旧开关在 ROS 初始化前报错|保留独立抓取候选、重试、DI0、保持、显式释放|
@@ -81,11 +81,21 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供�
 - `src/luggage_gazebo/scripts/place_only_eval_driver.py`
 - `scripts/todo3_pick_driver.py`
 - `scripts/select_place_path_probe.py`
-- 部分 `src/luggage_planning/test/` 历史消息测试与旧 orchestration fixture。
+
+旧 orchestration 原型及其专属 fixture 已按后续授权移除。六个无消费者 IDL 和
+ROS1 专属三个 IDL 已退出源码生成；ROS1 源码/专属 IDL 保留带哈希归档。
+三个仅原型名称引用的 IDL 经 2026-11-17 用户追加授权，也已删除定义和生成声明，
+累计 12 个退役 IDL。具体函数调用与保留代码的历史目的见
+[清理记录](LEGACY_CLEANUP_DESIGN_PURPOSE_20261116.md)。生产安装尚未覆盖重建，
+不能把源码退役说成现有 install-production 已清理。
 
 这些工具的 v1 Build/Select 路线不能对新默认栈工作，不应再作为本轮验收入口。
-若要完全删除IDL，需要将上述历史工具归档/退役并迁移消息解码测试；本轮没有
-伪称已经完成这一步。G保持冻结，旧离线fixture不用于证明G整链通过。
+若要完全删除IDL，需要将上述历史工具归档/退役。当前消息测试已经改用
+BuildMotionSequenceV2、SelectPlacePathV2 和 PlanMotionV2；候选观测及显式候选 ID
+的 wire 保留检查继续存在。146项相关回归通过；移除两个旧服务类型导出后，
+126项目标测试仍通过，均零跳过。证据见
+`docs/status/evidence/retired_service_test_migration/20261116/run02/`。
+G保持冻结，旧离线fixture不用于证明G整链通过。
 
 ## 几何、地图与数值核对
 
@@ -114,3 +124,8 @@ Build 原有 slot/grasp/container 放置字段是历史 wire 残留，不提供�
 以上相对证据路径均在
 `docs/status/evidence/call_route_consolidation/20261116/`。
 源码依赖、端点注册、真实RPC、实际执行分别列证据，不相互替代。
+
+2026-11-17 补充：已复核上述三箱的实际 prefix、build08 回执、安装检查和7份
+运行源码归档哈希。完整三箱使用当时已更新的 install-production；后续 IDL 清理
+只在独立构建目录验证。PF-A1 过时源码检查也已清理，详见
+[源码检查与验收来源复核](SOURCE_AUDIT_PROVENANCE_20261117.md)。

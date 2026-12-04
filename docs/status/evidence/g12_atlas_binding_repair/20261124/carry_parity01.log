@@ -1,1 +1,0 @@
-{"passed": true, "branches": 8, "matched": 384, "dry_run": {"branches": 8, "modes": ["online", "atlas"], "baseline_plane_calls": 384, "atlas_plane_calls_upper_bound": 576, "controls": 3, "native_ik_hard_cap": 1024, "connection_hard_cap": 32, "wall_s_hard_cap": 300, "bytes_hard_cap": 268435456, "overflow": "stop; remaining units not_evaluated"}}

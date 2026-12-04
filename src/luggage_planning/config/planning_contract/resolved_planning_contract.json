@@ -13,8 +13,8 @@
     "arm": "Elfin S20 (6 DOF)",
     "tcp_frame": "suction_contact_frame",
     "joint_names": ["elfin_joint1", "elfin_joint2", "elfin_joint3", "elfin_joint4", "elfin_joint5", "elfin_joint6"],
-    "urdf_source": "src/luggage_description/urdf/elfin_s20_with_camera.urdf.xacro (expands robot_assets/elfin_description/urdf/S20.urdf.xacro)",
-    "source": "src/luggage_planning/luggage_planning/offline_ik.py:113-124; robot_assets/elfin_description/urdf/S20.urdf.xacro",
+    "urdf_source": "src/luggage_description/urdf/elfin_s20_with_camera.urdf.xacro (expands third_party/robot_assets/elfin_description/urdf/S20.urdf.xacro)",
+    "source": "src/luggage_planning/luggage_planning/offline_ik.py:113-124; third_party/robot_assets/elfin_description/urdf/S20.urdf.xacro",
     "status": "frozen"
   },
   "frame_semantics": {
@@ -40,7 +40,7 @@
     "velocity_rad_per_s": 1.57,
     "effort": {"elfin_joint1": 200, "elfin_joint2": 200, "elfin_joint3": 200, "elfin_joint4": 104, "elfin_joint5": 34, "elfin_joint6": 34},
     "joint_wrap_rule": "wraps must respect the real limits; never blindly take the nearest 2pi solution",
-    "source": "robot_assets/elfin_description/urdf/S20.urdf.xacro joint limits",
+    "source": "third_party/robot_assets/elfin_description/urdf/S20.urdf.xacro joint limits",
     "status": "frozen"
   },
   "start_and_fk_gates": {

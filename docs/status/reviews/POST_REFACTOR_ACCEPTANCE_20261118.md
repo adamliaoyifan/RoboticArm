@@ -73,3 +73,54 @@ reported separately. Original gen2 blocked verdict and attempt02 stay unchanged.
 Pointers: `docs/agents/discuss/2026-11-18_1357_post-refactor-acceptance-claude-g3.md`,
 `docs/status/evidence/post_refactor_acceptance/20261118/dispatch_g3.json`,
 `docs/agents/reviews/2026-11-18_1357_post-refactor-acceptance-g3.md`.
+
+## GEN3 收口（Q-20261118-5，attempt03，2026-11-18 14:04–14:3x）
+
+- 修复链闭环：df5c4e5e（rehearsal.py 协调器+SIMULATION.md/技能文档）全代生效——CP0
+  2627/2629 一致+3 修复文件字节=verification.json；CP1 261/261+6/6+12/12；CP2 **455/455
+  父用例 0 失败**（收集=期望集合相等，153 subtests）；CP3 复用 gen1 11/11（新身份证明
+  all_equal=true，new_runs=0）；CP4 baseline 50/50+migration 拒付 pending 27。
+- **CP5 预演 pass**：STARTUP_READY 1/1 尝试 35.2s，已知 gz_ros2_control URDF 竞态未发生，
+  retry 机制武装未用；scored_units=0；observer 唯一 owner/rgbd/采集完整/零残留。
+- **CP6 三箱 fail**：441.3s；**箱1 全链 COMPLETE**（含 attach/carry/place/release/finalize，
+  execute 169.1s，plan_digest d3fabd91…，map_epoch2 rev116）；**箱2 execution_failed@CARRY：
+  RIGID_PLUGIN_LOAD_UNCONFIRMED**（rigid_attachment.py:70 entity/system/add 未回 true，
+  空响应/2s 超时；同会话箱1 attach 成功；分类 unknown，仅记录症状）；箱3 unattempted。
+  driver 阶段已开始=计分预算已耗，无重试。次级：失败窗 map 边界采集
+  OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH（G3-SUSPECT-1）。
+- 判定：**scoped fail（1/3）**；PASS_SCOPED_O_RGBD_THREE_BOX 未产生。whole_project=incomplete
+  （hardware executor/迁移 pending 27/备份前缀债务保留）。全战役保护集漂移=0。
+- 证据：attempt03/（REPORT/summary/per_box/timing/protection_set_final/
+  ARTIFACT_MANIFEST.sha256 4616 文件）。
+- 重派建议：维护者先裁定箱2 CARRY 故因（gz service 注入超时 vs 其他）；新代预演输入身份
+  沿用 attempt03/inputs，计分战役沿用冻结命令；避免以"URDF 症状相似"作根因结论。
+
+## GEN4 收口（Q-20261118-7，attempt04，2026-11-18 19:30–19:57，test/claude）
+
+- 基础=修复 9e8781fa（HEAD c4b72876 仅 +9 条 docs 路径，已记录）；只读执行
+  POST_REFACTOR_ACCEPTANCE_G4_20261118.md；attempt01-03 原样保留。
+- **CP0-CP5 全过**：CP0 2191/2191 字节=build04 canonical、DEPS 14666/14666、
+  helper+61 so 冻结、脏集关系=声明修复；CP1 build exit0 + 264/264 + 12/12 退役 IDL
+  缺席；CP2 冻结 515 父身份 collect+执行 JUnit 双重精确相等、0 失败、153 子测试；
+  CP3 复用 attempt01 观测（新身份证明 all_equal、11 例/383 记录/46 对与计划陈述
+  精确一致、new_runs=0）；CP4 baseline 50/50+migration 27 pending+call_routes 0
+  （hardware_pick exit1 维持存量债务、不在所选组合）；CP5 STARTUP_READY 1/1、
+  零计分、捕获完整、零残留。
+- **CP6 fail/incomplete（909.6s，单次计分已耗、未重试）**：driver 侧
+  **THREE_BOX_PASS**——3/3 箱 COMPLETE、14/14 阶段 pass；**附着修复成立**：每箱
+  恰一次 injection_submit+确认（49/68 + 各箱子实体）、NATIVE_JOINT attach/detach
+  全 CONFIRMED（helper 0.68–1.11s ≪ 12s/9s 共享界）、released 身份=确认关节；
+  GEN3 箱2 RIGID_PLUGIN_LOAD_UNCONFIRMED 未复发。**runner 侧 exit1 INCOMPLETE**：
+  箱3 选中吸附输入采集快照 1s 环内缺 `/luggage/preprocessed/camera/color/image`
+  （selected_acquisition_complete=false）→ 审计 SELECTED_ACQUISITION_INCOMPLETE +
+  SELECTED_RAW_ACQUISITION_MISSING（盘上 case-002 身份虽匹配 gen6@498.697s 但不能
+  替代快照权威）→ missing=["exact selected suction inputs"]。色彩流缺口底层原因
+  存档不可定（无发布端 trace），记 unknown，不得推断拥塞。
+- 判定：scoped **FAIL_INCOMPLETE**（无 PASS_SCOPED_O_RGBD_THREE_BOX；driver 三箱
+  成功仅作观测）；whole_project=incomplete（hardware executor/迁移 pending 27 债务
+  保留）。全代零产品缺陷症状：0 附着拒绝/0 unknown 持留/0 捕获丢帧/0 残留。
+- 证据：attempt04/（REPORT/summary/per_box/timing/issue_ledger/
+  ARTIFACT_MANIFEST.sha256 8554 文件，1.3GiB）；role note
+  docs/agents/test/2026-11-18_1930_post-refactor-acceptance-claude-g4.md。
+- 重派建议：维护者裁定 (1) 色彩图像环缺口根因（需发布端记录）；(2) "已捕获但不可
+  join"用例的审计权威规则；(3) 重评分须新代新世界。

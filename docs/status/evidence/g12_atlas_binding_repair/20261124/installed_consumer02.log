@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_consumer_probe.py", line 65, in <module>
-    if __name__=='__main__':main()
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_consumer_probe.py", line 48, in main
-    require_activation(status,expected_mode='required',model_sha256=manifest['model_sha256'],artifact_sha256=manifest['operation_atlas']['artifact_sha256'])
-KeyError: 'model_sha256'

@@ -1,7 +1,0 @@
-{
-  "schema": "g12-native-timing-artifacts-v1",
-  "files": 2204,
-  "bytes": 222283180,
-  "raw_replay_storage": "Retained locally under carry_native01; every request/response bound by native_call_index.jsonl and manifest.sha256. Four controls committed; duplicated-scene comparison raw files deliberately not added to Git.",
-  "live_authorized": false
-}

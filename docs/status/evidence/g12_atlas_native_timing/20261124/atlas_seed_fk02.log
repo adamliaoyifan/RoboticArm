@@ -1,1 +1,0 @@
-{"scope": "Exact current raw model FK; offered seed versus exact archived target. A proposal can differ; these deltas do not prove infeasibility or collision.", "count": 192, "position_m": {"min": 0.07894845969648556, "max": 0.11106015660287068}, "orientation_rad": {"min": 0.04423855090781044, "max": 0.04423855092000585}, "native_calls": 0}

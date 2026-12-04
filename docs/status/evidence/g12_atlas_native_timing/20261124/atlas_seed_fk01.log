@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_native_timing/20261124/audit_atlas_seed_fk.py", line 19, in <module>
-    actual_container=unit.candidate.scenes.carry.world_from_container.inverse().matrix @ matrix
-AttributeError: 'Transform' object has no attribute 'matrix'

@@ -28,3 +28,7 @@ Separate RGB gap: selected409.926s, nearest retained409.795s, no memory eviction
 
 - `docs/status/evidence/capacity_closure/20261125/attachment_generation/failure_review/`
 - `docs/agents/eng/2026-11-25_2100_capacity-monitor.md`
+
+## Installed qualification
+
+Clean producta630ee19 build16packages157.75s/no drift. Installed399+198=597 tests exact collected/executed,zero noninstalled modules;302 install checks+explicit worker byteproof. Native safety3/IK1/view1/attachment9/Ostale1/Ofuture1/drivercapture1 and installedcore clock+expiry2 pass;17CLIcontrols. Newfreeze90116c4f binds7490 with plan d85e04c9;freshrehearsal active. Setup mistakes retained in clock_generation/engineering/SETUP_CORRECTIONS.md;no nativecase ran in failed setup. User-authorized same-owner release is not independent certification.

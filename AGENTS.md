@@ -162,12 +162,14 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | planner `_placed_aabbs` INPUT (v1 wire) | elfin_base_link poses | converts via frozen scene | — |
 | v1 `surface_map_2d` (topic / bridge / view) | container, floor-relative (height arrays) | z=0 at inner floor | [0, 1.48] |
 | v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.01] |
+| upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
 | G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.01] |
 | joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.01] / size 1.48 |
 | certified release hull-boundary ranking | container, ABSOLUTE | pinned grid origin/centres and configured fixed hull bounds; release envelope centres absolute, dimensions are sizes | active scene floor .. ceiling |
 | startup dual-sensor view lattice | container ABSOLUTE cell centres -> WORLD visibility | volume origin Z=floor; centre=origin+(iz+0.5)*resolution; dimensions are counts, not coordinates | active floor .. ceiling; source-bound scene transform |
 | oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.01] |
 | oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.48] |
+| complete-operation runtime target observation | container, ABSOLUTE | observed surface and nominal target top; dimensions remain size | floor .. ceiling |
 | K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.48 + `ceiling_z_container`=2.01 | both |
 | planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
 | standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |

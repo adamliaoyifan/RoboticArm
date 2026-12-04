@@ -18,7 +18,7 @@
     "restored_reference_only": 27
   },
   "files": {
-    "SDK_sample/CppLinux_SDK/bin/CppSdkSample": {
+    "third_party/huayan/sdk_samples/CppLinux_SDK/bin/CppSdkSample": {
       "disposition": "not_restored",
       "reason": "regenerable vendored artifacts / build binary; gitignored or not production code (checkpoint keeps the hash)",
       "sha256": "a0296b40aa53d97dab522f3960cb5b1ef9e37ba45b956f13a1cc2767955bcae6"

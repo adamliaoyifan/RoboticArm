@@ -1,5 +1,0 @@
-Initial inline producer failed before creating replay_freeze.json:
-Traceback (most recent call last):
-  File "<stdin>", line 8, in <module>
-AssertionError
-The assertion expected source_imports == []; actual runner serializes empty source_imports as {}. Build=true, install=true, native26 XML zero fail/error/skip. No native replay call occurred. Corrected saved producer requires a dict/list with zero members; it does not drop the check. Original inline script was not independently saved; this record discloses that limit.

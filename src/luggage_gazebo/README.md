@@ -4,9 +4,11 @@
 
 `sim_world.launch.py` defaults `profile_config` to
 [joint_operation.profile.yaml](config/joint_operation.profile.yaml), selecting
-complete-operation packing with O/`observer` and RGB-D observations. Explicit
-CLI arguments override that profile; the profile overrides built-in fallbacks.
-An empty profile path exposes the built-in `legacy_segments` fallback.
+complete-operation packing with O/`observer` and RGB-D observations. The
+profile selects `operation_search_mode=canonical`, `builtin_1cm`, `top_fresh`
+and EIT* V2. Explicit CLI arguments override that profile; the profile
+overrides built-in fallbacks. `planning_pipeline` must be `joint_operation`;
+an empty profile does not restore retired segmented routing.
 `frame_runtime` is a separate compatibility option. See
 [planning route ownership](../luggage_planning/README.md#selecting-the-route)
 and the [production build/run guide](../../scripts/production/README.md).

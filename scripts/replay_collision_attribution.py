@@ -158,7 +158,7 @@ def _resolve_package_path(uri):
     name, _, tail = rest.partition("/")
     for base in (os.path.join(REPO, "src", name),
                  os.path.join(REPO, "install", name, "share", name),
-                 os.path.join(REPO, "robot_assets", name)):
+                 os.path.join(REPO, "third_party", "robot_assets", name)):
         candidate = os.path.join(base, tail)
         if os.path.exists(candidate):
             return candidate

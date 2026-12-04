@@ -30,18 +30,22 @@ issuance. Search exhaustion is distinct from container capacity. See the
 | Read-only planning diagnostics | `planning_diagnostics.launch.py`; no controller/vacuum authority | [Planning ownership](../src/luggage_planning/README.md) |
 | Map evidence | one selected O/`observer` or G/`grid_g` owner; shared read-only snapshot boundary | [Map boundary and comparison semantics](../src/luggage_mapping/README.md), [cargo grid](architecture/cargo_grid.md), [observer](../src/uld_occ_observer/README.md) |
 | Device/TCP deployment | `deployment_ws`; site-specific ROS2 and Docker/Noetic executors | [Deployment guide](../deployment_ws/README.md), [hardware references](hardware/README.md) |
-| Frozen segmented compatibility | explicit `planning_pipeline=legacy_segments`; not the default packing route | [Route selection](../src/luggage_planning/README.md#selecting-the-route) |
+| Search mode | simulation profile selects `canonical`; hardware launch argument defaults to `legacy` | [Route selection](../src/luggage_planning/README.md#selecting-the-route) |
 | Research / evaluation | separately configured tools; their results do not authorize production motion | [Research](research/), [validation contract](architecture/validation.md) |
 
 ## Configuration and coordinates
 
 For the simulation launch, CLI settings override the grouped profile, which
 overrides built-in fallbacks. The default `profile_config` is
-`joint_operation.profile.yaml`; its effective route is `joint_operation` even
-though the built-in no-profile fallback is `legacy_segments`. The complete
-composition records resolved settings in `launch.json` under its run directory.
-`frame_runtime` is a separate legacy compatibility setting, not a route selector.
-G is an explicit alternative; selecting it does not establish physical qualification.
+`joint_operation.profile.yaml`. Packing requires `planning_pipeline=joint_operation`;
+segmented routing is retired and an empty profile does not restore it. The
+profile's search mode is `canonical`, with the `builtin_1cm` settled-geometry
+policy, `top_fresh` post-release completion, and EIT* on connection V2.
+`hardware_packing.launch.py` still defaults `operation_search_mode` to `legacy`.
+The complete composition records resolved settings in `launch.json` under its
+run directory. `frame_runtime` is a separate compatibility setting, not a route
+selector. G is an explicit alternative; selecting it does not establish physical
+qualification. New production installs use `build/`, `install/` and `log/`.
 
 The default scene is
 [scene_tf_deploy_update.yaml](../src/luggage_description/config/scene_tf_deploy_update.yaml).
@@ -66,14 +70,17 @@ their named revision, profile and workload.
 
 - `architecture/`: normative structure and data-pipeline rules; changes that
   contradict them are defects. Start at [architecture/README.md](architecture/README.md).
-- `plans/`: active implementation and discussion plans. Index:
-  [plans/README.md](plans/README.md).
+- `plans/`: active implementation plans. Index:
+  [plans/README.md](plans/README.md). Completed plans are under
+  [archive/plans/](archive/plans/README.md).
 - `research/`: bounded research notes (not production contracts).
 - `hardware/`: current device references. Historical dual-machine YOLO notes
   are under `archive/hardware/`.
 - `status/`: current validation records and evidence pointers.
-- `agents/`: per-role session notes and the cross-CLI mailbox
-  (`agents/discuss/OPEN.md`). See [agents/README.md](agents/README.md).
+- `agents/`: open role notes and the cross-CLI mailbox
+  (`agents/discuss/OPEN.md`). Completed threads and notes are in
+  [agents/archive/](agents/archive/README.md). See
+  [agents/README.md](agents/README.md).
 - `archive/`: completed or retired plans, status gate reports, and outdated
   context. Do not treat as current route.
 - [CONTEXT.md](CONTEXT.md): short current-route orientation.

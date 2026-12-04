@@ -1,6 +1,6 @@
 ---
 name: elfin-regression-closure
-description: Diagnose recurring failures or multi-round rework in the elfin workspace, audit acceptance tools, and turn demonstrated common causes into verified prevention. Use for retrospectives, recurring repair, or reissuing acceptance after retirement/startup failures, rather than routine first-time edits.
+description: Diagnose recurring failures or multi-round rework in the elfin workspace, audit acceptance tools, and turn demonstrated common causes into verified prevention. Use for retrospectives, recurring repair, or reissuing acceptance after retirement/startup failures, rather than routine first-time edits. Closing a merged branch, its eval data, plans, or discussions belongs to elfin-repo-closure, not this skill.
 ---
 
 # Elfin regression closure
@@ -9,6 +9,10 @@ Resolve the repository root with `git rev-parse --show-toplevel`. Read
 `docs/agents/INDEX.md` and `docs/architecture/validation.md`; follow their task
 lifecycle and evidence pointers. The historical case catalogue is
 `docs/status/reviews/MONTHLY_REWORK_REVIEW_20261117.md`.
+
+Closing one merged branch, its worktree, plans, discussions, and eval data is
+[elfin-repo-closure](../elfin-repo-closure/SKILL.md). Do not reuse this
+retrospective procedure for that cleanup.
 
 For a retrospective, freeze the requested time window, local-ref scope and dirty
 state before analysis. Index commit subjects and dated notes, then inspect

@@ -103,7 +103,8 @@ startup as its own deterministic subsystem with its own loop.
  the plugin's own retry line. The launch aborts this as
  `startup_failed: plugin_urdf_not_received` within
  `startup_watchdog_sec`; relaunch, and do not rebuild the ordering again.
- Evidence: `docs/status/evidence/platform_free_height/2026-09-16_startup_rehearsal/`.
+ The 2026-09-16 PF-R7 startup-rehearsal dump that first measured this
+ signature has been removed.
 - Pre-scoring startup attempts are bounded by wall clock, not by a fixed
  restart count, provided zero cases were attempted, hashes are unchanged, T2
  for the failed startup is complete, and residuals are zero. After the first

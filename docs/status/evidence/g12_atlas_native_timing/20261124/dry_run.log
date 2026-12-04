@@ -1,1 +1,0 @@
-{"passed": true, "branches": 8, "modes": 2, "planned_plane_plus_control_calls": 964, "prior_ik_calls": 1, "remaining_ik_cap": 1023, "connection_cap": 32, "wall_s": 296, "artifact_bytes": 268435456, "seed_tags_checked": 576, "native_calls": 0}

@@ -1,1 +1,0 @@
-{"passed": true, "scope": "Exact production router seed enumeration with qualified atlas; failure stub only completes enumeration and is not IK evidence.", "query_count": 192, "query_reasons": {"reachable": 176, "marginal": 16}, "offered_ik_seeds": 576, "added_atlas_seeds": 192, "native_calls": 0}

@@ -1,9 +1,0 @@
-calibration_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-clock_domain: ros
-depth_z_max_m: 6.0
-depth_z_min_m: 0.01
-resolution_m: 0.1
-scene_revision: fixture-scene
-structure_file: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/native01/structure.json
-structure_sha256: 4aece453711bd0b10754d11f5f6169cf2d3b93631397d1c710b6e76a5da0adcd
-verification_history_file: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_control_completion/20261124/native01/verification_history.yaml

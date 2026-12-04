@@ -1,6 +1,0 @@
-atlas_dir: /home/adamliao/work/elfin_humble_ws/docs/status/evidence/g12_atlas_binding_repair/20261124/installed_modes01/A5-disabled/atlas
-basename: s20_container_collision_aware
-enabled: true
-hash_policy: strict
-payload:
-  policy: auto

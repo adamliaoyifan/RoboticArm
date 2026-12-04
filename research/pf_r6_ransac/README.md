@@ -46,5 +46,5 @@ PYTHONPATH=research/pf_r6_ransac python3 \
 ```
 
 Raw dumps go to `/home/adamliao/work/pf_r6_ransac_data/` (outside Git).
-Compact machine-readable metrics land in
-`docs/status/evidence/platform_free_height/pf-r6-ransac-research/14c23038d0bdc0e211588d65cfb40c1cce7869a2/`.
+The compact metrics copy under `docs/status/evidence/platform_free_height/`
+was removed with that evidence tree on 2026-10-23.
