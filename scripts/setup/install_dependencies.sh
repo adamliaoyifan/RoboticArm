@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install what a plain `colcon build` cannot fetch on its own: the ROS apt
 # layer, every package.xml key through rosdep, pip-only Python libraries, the
-# frozen semantic Python prefix (pydeps-frozen/) and the offline perception
+# frozen semantic Python prefix (third_party/python/pydeps-frozen/) and the offline perception
 # checkpoints. Idempotent; re-run after a branch changes dependencies.
 #
 # Usage: scripts/setup/install_dependencies.sh [--ros-distro humble|jazzy]
@@ -39,7 +39,7 @@ pip_install() {
   python3 -m pip install --user "$@"
 }
 
-# Pinned to pydeps-frozen/DEPLOYED.json on the reference host (cu128 wheels
+# Pinned to the reference host's deployed prefix DEPLOYED.json (cu128 wheels
 # carry their own CUDA runtime; Blackwell GPUs need NVIDIA driver >= 570).
 TORCH_VERSION=2.10.0
 TORCHVISION_VERSION=0.25.0
@@ -118,16 +118,16 @@ if (( PY )); then
   fi
 
   echo "== [pydeps-frozen] candidate-owned prefix; sim_world.launch.py refuses use_semantic:=true without it"
-  if [[ -f pydeps-frozen/DEPLOYED.json ]]; then
+  if [[ -f third_party/python/pydeps-frozen/DEPLOYED.json ]]; then
     echo "   already deployed"
-  elif [[ -f install-st09/setup.bash ]]; then
-    run bash scripts/st09_i/deploy_python_deps.sh
+  elif [[ -d install/luggage_perception/share/luggage_perception ]]; then
+    run bash scripts/dependencies/deploy_python_deps.sh
   else
     cat <<EOF
-   NOT deployed. deploy_python_deps.sh proves the closure against the st09 overlay:
+   NOT deployed. deploy_python_deps.sh proves the closure against the install/ overlay:
      source /opt/ros/${DISTRO}/setup.bash
-     colcon build --symlink-install --build-base build-st09 --install-base install-st09
-     scripts/st09_i/deploy_python_deps.sh
+     colcon build --symlink-install
+     scripts/dependencies/deploy_python_deps.sh
 EOF
   fi
 fi

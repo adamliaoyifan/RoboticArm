@@ -12,7 +12,10 @@ only; map evidence, safety margins and full-motion certification remain authorit
 Repository layout: [source packages](src/README.md), [tools](scripts/README.md),
 [generated outputs and dependencies](docs/architecture/workspace_layout.md).
 Motion planning source is in `src/luggage_planning`; `install-*` directories are
-build outputs, not modules.
+build outputs, not modules. `scripts/setup/install_dependencies.sh` installs what
+`colcon build` cannot fetch itself on a fresh host (ROS apt layer, rosdep keys,
+pip-only libraries, the frozen semantic prefix, offline checkpoints); `--dry-run`
+lists the steps.
 
 Start with [the project guide](docs/README.md) for current entry points,
 configuration, module ownership and validation boundaries. The guide separates
