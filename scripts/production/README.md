@@ -64,12 +64,14 @@ does not replace the frozen run or authorize a scored retry.
 
 The measured diagnosis and review gate are in
 `docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md` and
-`docs/plans/O_PACKING_DIAGNOSIS_20261117.md`.
+`docs/archive/plans/packing_acceptance_202611/O_PACKING_DIAGNOSIS_20261117.md`.
 
-Build from ROS Humble with `scripts/production/build.sh`. It uses only
-`build-production/`, `install-production/` and `log-production/`; old prefixes are
-not modified. An existing evidence directory refuses overwrite; later rebuilds
-use `--evidence docs/status/evidence/<task>/<new-run>`.
+Build from ROS Humble with `scripts/production/build.sh`. The current master
+layout writes `build/`, `install/` and `log/` through
+[workspace_layout.md](../../docs/architecture/workspace_layout.md).
+`build-production/`, `install-production/` and `log-production/` are historical
+prefixes, not the new default. An existing evidence directory refuses overwrite;
+later rebuilds use `--evidence docs/status/evidence/<task>/<new-run>`.
 
 Use `scripts/production/run.sh COMMAND [ARGS...]` for all production commands.
 It clears inherited Python/library/workspace overlays, sources ROS Humble and
@@ -100,7 +102,7 @@ The checker imports actual modules, verifies resolved origins and source bytes,
 checks executable installation and package resources. A passing installation
 check is not a map/model/trajectory or whole-cycle qualification. Current default
 flow convergence is tracked in
-`docs/plans/PRODUCTION_PLACEMENT_CONVERGENCE_G3_20261112.md`.
+`docs/archive/plans/production_route_202611/PRODUCTION_PLACEMENT_CONVERGENCE_G3_20261112.md`.
 
 Planning module ownership and actual route entries are indexed in
 `src/luggage_planning/README.md`. After a successful stable-source build, the

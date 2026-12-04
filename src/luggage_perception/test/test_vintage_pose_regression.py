@@ -61,8 +61,8 @@ def _yolo_world_weight():
     env = os.environ.get("LUGGAGE_YOLO_WORLD_WEIGHT", "").strip()
     if env and os.path.isfile(env):
         return os.path.abspath(env)
-    for root in (os.path.join(_HERE, "..", "..", ".."),
-                 os.path.join(_HERE, "..")):
+    for root in (os.path.join(_HERE, "..", "..", "..",
+                              "third_party", "perception", "vendor"),):
         candidate = os.path.join(root, "yolov8s-world.pt")
         if os.path.isfile(candidate):
             return os.path.abspath(candidate)
@@ -94,7 +94,7 @@ def _clip_vendor_dir():
     if env and os.path.isdir(env):
         return env
     candidate = os.path.normpath(os.path.join(
-        _HERE, "..", "luggage_perception", "..", "vendor"))
+        _HERE, "..", "..", "..", "third_party", "perception", "vendor"))
     return candidate if os.path.isdir(candidate) else None
 
 

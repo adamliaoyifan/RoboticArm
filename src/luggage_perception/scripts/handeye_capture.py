@@ -27,7 +27,7 @@ from luggage_perception.charuco_board import (  # noqa: E402
 def read_cps_joints_deg(host="192.168.0.10", port=10003):
     sdk = os.environ.get(
         "HUAYAN_SDK_PATH",
-        "/home/adamliao/work/RoboticArm/third_party/huayan_python_sdk",
+        os.path.abspath(os.path.join(_PKG, "..", "..", "third_party", "huayan", "python_sdk")),
     )
     if sdk not in sys.path:
         sys.path.insert(0, sdk)

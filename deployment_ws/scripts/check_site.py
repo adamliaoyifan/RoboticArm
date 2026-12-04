@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "config" / "site_vars.yaml.example"
 SITE = ROOT / "config" / "site_vars.yaml"
 REPORT = ROOT / "config" / "site_check_report.yaml"
-SDK = ROOT.parent / "third_party" / "huayan_python_sdk"
+SDK = ROOT.parent / "third_party" / "huayan" / "python_sdk"
 
 
 def _load_yaml(path: Path) -> dict:

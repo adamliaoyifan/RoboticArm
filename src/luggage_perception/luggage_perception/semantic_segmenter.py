@@ -369,11 +369,11 @@ def _setup_clip_vendor():
     git+https://github.com/ultralytics/CLIP.git`` on first ``set_classes()``,
     which is slow / fragile behind proxies and unreachable offline. Instead we
     vendor CLIP + its ``ftfy``/``regex`` deps + the ViT-B/32 weights under
-    ``luggage_perception/vendor/`` and wire them up here so ``import clip``
+    ``third_party/perception/vendor/`` and wire them up here so ``import clip``
     resolves to the vendored copy and ``clip.load("ViT-B/32")`` finds the
     cached weights without a 338 MB download.
 
-    Looks for ``vendor/`` next to this module's parent dir; override the
+    Looks for the repository third_party assets or installed share; override the
     location with ``$LUGGAGE_CLIP_VENDOR_DIR`` (useful when the repo is mounted
     at a different path inside a container). Silently no-ops when the folder is
     absent, falling back to ultralytics' default auto-install behavior.
@@ -386,8 +386,9 @@ def _setup_clip_vendor():
     env_base = os.environ.get("LUGGAGE_CLIP_VENDOR_DIR")
     if env_base:
         candidates.append(env_base)
-    # Source tree: <pkg>/luggage_perception/../vendor
-    candidates.append(os.path.join(module_dir, "..", "vendor"))
+    # Source tree: <repo>/src/<pkg>/<module>.
+    candidates.append(os.path.join(module_dir, "..", "..", "..",
+                                   "third_party", "perception", "vendor"))
     # Installed tree: the ament python package sits anywhere inside
     # <prefix>/.../luggage_perception, and the vendor is installed at
     # <prefix>/share/luggage_perception/vendor. The install layout depth

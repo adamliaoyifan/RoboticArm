@@ -1566,7 +1566,7 @@ class HuayanInterface:
             if part:
                 candidates.append(Path(part))
         for parent in Path(__file__).resolve().parents:
-            candidates.append(parent / "third_party" / "huayan_python_sdk")
+            candidates.append(parent / "third_party" / "huayan" / "python_sdk")
         for cand in candidates:
             if (cand / "CPS.py").is_file():
                 path = str(cand)

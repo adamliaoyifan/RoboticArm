@@ -107,7 +107,7 @@ set -u
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
 unset ROS_LOCALHOST_ONLY
 export ROBOTICARM_ROOT="$REPO"
-export LUGGAGE_CLIP_VENDOR_DIR="$REPO/src/luggage_perception/vendor"
+export LUGGAGE_CLIP_VENDOR_DIR="$REPO/third_party/perception/vendor"
 if [[ -d "$DDS_LIB" ]]; then
   export LD_LIBRARY_PATH="$DDS_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi

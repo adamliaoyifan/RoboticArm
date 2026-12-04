@@ -3,8 +3,26 @@
 The Python algorithms live under `luggage_planning/`, grouped by responsibility.
 Prior and atlas are inputs to planning. Prepare/ExecuteJointOperationV2 is the
 only packing execution chain. Independent pickup/debug and read-only planning
-have explicitly separate launch entries; segmented packing is retired from the
-hardware driver.
+have explicitly separate launch entries; segmented packing and its Route Graph implementation are retired.
+
+## Source map
+
+| Layer | Location in this package | Responsibility |
+|---|---|---|
+| Whole operation | `luggage_planning/joint_operation/` | Candidate scheduling, phase binding, request sharing, certification and operation state |
+| Native geometry/path search | `src/connection_search.cpp`, `src/snapshot_joint_path_node.cpp`, `src/grasp_local_check_node.cpp` | OMPL EIT*/RRTConnect, phase-local paths and scene checks |
+| Motion adapters | `luggage_planning/motion/` | MoveIt execution, scene transactions, timing and frame boundaries |
+| Trajectory postprocessing | `luggage_planning/trajectory_postprocess/`, `src/trajectory_postprocess_worker.cpp` | Shortcut/TOTG, Drake, TrajOpt proposals and validation boundaries |
+| ROS entry adapters | `scripts/` | Nodes exposing algorithms; not another algorithm implementation |
+| Independent routes | `luggage_planning/isolated_pick/`, `standalone/` | Explicit independent pickup/read-only planning |
+
+`install-mo` and `install-st09` are historical colcon outputs, **not source
+modules**. New generated outputs live under `build/`, `install/` and `log/`.
+See [workspace layout](../../docs/architecture/workspace_layout.md) for ownership,
+and [connection backends](../../docs/architecture/connection_backends.md) for
+algorithm configuration and experimental reuse details.
+
+## Runtime boundaries
 
 Atlas qualification is owned by `joint_operation/atlas_qualification.py` and the
 real `load_operation_atlas` consumer. v1 retains exact raw-model matching; an
@@ -44,8 +62,8 @@ luggage_planning/
 ├── standalone/         read-only O snapshot + native-core adapters
 ├── isolated_pick/      phased independent pickup adapter, no packing strategy
 ├── placement_prior/    read-only candidate screening and snapshot evidence
-├── routing/            segmented route production and connection strategies
-├── atlas/              sampling, qualified proposals, graph and seed helpers
+├── adapters/           shared ROS boundary and trajectory serialization
+├── atlas/              sampling, qualified proposals and seed helpers
 └── *.py                shared attachment, geometry, observation and motion ports
 ```
 
@@ -56,8 +74,7 @@ luggage_planning/
 | Placement prior | `place_prior_node.py`, `/placement_prior/prepare` | [placement_prior/worker.py](luggage_planning/placement_prior/worker.py) | `core`, `snapshot`, `pick`, `local_paths`, `ranking`, `adoption` |
 | Independent planning | `planning_diagnostics.launch.py`, retained V2 planning services | [standalone/context.py](luggage_planning/standalone/context.py) | `select`, `probe`, `place_path`, shared native ports |
 | Independent pickup | `hardware_pick.launch.py`, `hardware_pick_driver.py` | [isolated_pick/service.py](luggage_planning/isolated_pick/service.py) | phased Build; typed joint execution, DI0/retry/hold/release |
-| Frozen compatibility | explicit legacy registration only | [routing/factory.py](luggage_planning/routing/factory.py) | frozen G/fixtures; excluded from O production |
-| Atlas | builder tools and planning consumers; no independent execution service | [atlas/proposals.py](luggage_planning/atlas/proposals.py), [atlas/runtime.py](luggage_planning/atlas/runtime.py) | `model`, `wavefront`, `graph`, `seed_chain`, `frame_contracts` |
+| Atlas | builder tools and planning consumers; no independent execution service | [atlas/proposals.py](luggage_planning/atlas/proposals.py), [atlas/runtime.py](luggage_planning/atlas/runtime.py) | `model`, `wavefront`, `frame_contracts` |
 
 `hardware_pick_driver.py --dry-run` is detection-only, including when
 `--observe-pose` names a stored pose. Position the arm beforehand: this mode
@@ -76,6 +93,17 @@ The installed Gazebo compatibility drivers remain required by existing
 evaluators and replay tests; this retirement does not remove their wires.
 
 ## Whole-operation route
+
+`joint_operation/search_steps.py` exposes local solving, align/carry connection,
+timed draft assembly and whole-chain certification as separate callable
+boundaries. The legacy planner retains its ordering, deadlines, scoring and
+adoption checks. Proposal binding, admission and phase-scene construction keep
+their existing focused owners. `search_types.py` defines immutable request-local
+records that reference those results; they never own another writable map or
+grant execution authority. `orientations.py` names all six dimension permutations
+separately from physical rotation; current operation configuration accepts only
+the horizontal `wdh`/`dwh` subset. Native witnesses still require complete-plan
+certification and live execution admission.
 
 Native snapshot IK retains at most one decoded full message and one constructed
 private `PlanningScene` per fixed loaded model. The full CDR bytes must match,
@@ -280,16 +308,18 @@ no edge allowance or candidate scheduling and adds no result cache.
 
 ## Selecting the route
 
-`luggage_gazebo` selects the route with `planning_pipeline`: `joint_operation`
-uses the complete-operation flow; `legacy_segments` uses the segmented flow.
-The bare simulation launch loads the grouped
-[joint-operation profile](../luggage_gazebo/config/joint_operation.profile.yaml)
-by default, so its effective route is `joint_operation`. CLI settings override
-the profile, which overrides built-in fallbacks. An empty `profile_config`
-retains the built-in `legacy_segments` fallback; selecting that route explicitly
-is a compatibility choice. Read the resolved run `launch.json`, not just
-`_default_launch_values`, to identify a complete-operation run's settings.
-`frame_runtime` is a separate compatibility setting, not the route selector.
+`planning_pipeline=joint_operation` is the only packing route. Explicit
+`legacy_segments` rejects before composition or evidence-directory creation.
+The default joint-operation profile supplies the motion and observation settings;
+an empty profile does not enable a retired fallback. Independent pickup and
+read-only selection keep their own launch entries and frame-runtime contract.
+`search_mode` is `legacy`, `shared`, `joint`, `batched`, or `canonical`.
+`legacy` is the whole-operation serial baseline, not segmented routing.
+`hardware_packing.launch.py` still defaults that argument to `legacy`.
+The simulation profile `joint_operation.profile.yaml` selects `canonical`,
+`builtin_1cm`, `top_fresh`, and EIT* on the V2 connection service with graph
+reuse off. `batched` and `canonical` stay opt-in until their named gates pass.
+
 The default profile currently integrates RGB-D only (`operation_o_sources=rgbd`)
 after measured simulated LiDAR floor returns generated a false support cell.
 The full LiDAR model and point outputs remain available; `rgbd_lidar` explicitly
@@ -396,3 +426,171 @@ only ranks where to look; actual sensors update the map. Incomplete side coverag
 is recorded as best effort and never clears occupied cells or relaxes the next
 placement's complete admission. See `joint_operation/release_side_views.py` and
 `post_place_explore.py` for the focused geometry/coordination boundary.
+
+The read-only `/joint_operation/check_local_phase` V1 service shares the native
+IK/collision core with `CheckGraspLocalPaths`. Each returned branch has complete
+incoming and outgoing validation. `complete` reports requested seed coverage;
+`DEADLINE` or `BRANCH_LIMIT` may retain valid branches. Only processed seed indices
+are resumable progress. The new path never merges nearby contact joints; raw
+paths and winding remain distinct. The old wire and timeout behavior stay intact.
+`phase_endpoints.py` checks identity, structure, progress and caller deadline and
+retains late raw responses through the existing RPC owner. Witnesses grant no
+execution authority. `operation_local_phase_replay` is an offline native-core
+replay executable; its controlled clock is absent from the live service contract.
+
+`SearchSession` owns request-local phase witnesses, connection results, exact
+attempts, consumers and the retained certificate dependencies. Keys include the
+immutable context and every checker input; seed/config/budget allocations use a
+separate attempt key. Semantic ROS fields exclude only serialization padding;
+raw original RPC captures keep their identities. Identical running checks share
+one future, and valid consumers reference the same result. An incomplete attempt
+is retained as attempted work, never as geometric infeasibility. Explicit new
+seed/budget allocations can continue it. The default 256 MiB repository limit
+counts shared payloads once; active consumers and incumbent dependencies prevent
+eviction. Resource stops retain the incumbent and never reject geometry. The
+same limit covers provenance added by suppressed duplicate attempts. Peak
+reporting includes final diagnostic growth. Each capacity check visits mutable ownership boundaries and reuses recursively
+immutable subgraph charges. The ownership index itself is charged to the same
+limit; eviction releases unreachable index nodes. Immutable snapshot semantic
+keys and phase-query templates are request-owned, and queued native work carries
+its prepared witness/attempt keys. Current-context checks still precede dispatch.
+The serial shared planner uses these ports while preserving candidate ordering,
+layout scoring and full certification; production still selects legacy.
+
+Aperture, connection-repair and qualified atlas refinement expose resumable
+work iterators. Each yielded NativeWork performs one original backend call;
+resuming retains verified intermediates and does not submit hidden calls. The
+legacy serial entry drains the same iterator with unchanged inputs and ordering.
+The iterator owns no time budget; SearchSchedule controls joint dispatch.
+
+### Request search modes
+
+`search_mode` selects `legacy` (default), `shared`, `joint`, or `batched` only at the
+preparation composition root. Simulation configuration uses
+`operation_search_mode`; all modes keep the same executor and safety checks.
+`search_allowed_orientations` allows a subset of `wdh,dwh`; other stable
+cuboid orientation IDs are represented but their operation is explicitly
+unsupported. `search_session_max_bytes` defaults to 256 MiB.
+
+`batched` keeps EMS/EP and the existing finite-set layout comparator. It forms
+at most eight exact position/orientation/support entries from a visit of at most
+64 raw bound/progress rows or five wall seconds, whichever ends first. Empty and
+short batches retain the producer cursor. Grasps are alternatives within an exact
+position, not extra positions. The position key is exact settled XYZ, stable
+orientation ID and support identity; opposite physical headings remain distinct
+bindings within that position. Bindings use the same layout comparator, with
+stable indices so paused motion cursors and position time budgets survive new
+arrivals. Proven bound-target rejection precedes all phase
+scene materialization; grasp-dependent checks remain explicitly bound checks.
+Batch ranking uses geometric quality and stable identity, with unknown motion
+cost zero. The shared `CandidateWorkflow` then handles the original native stages
+in rank order:20s per position, followed by up to40s in original order only when
+valid local witnesses exist. Resumable native boundaries survive the first sweep;
+finished attempts may get one explicit new allocation without resetting credits.
+The original global1200s and configured32/64/32 ledger remain authoritative.
+No work starts without its complete frozen allowance; transport overrun is logged.
+First complete certification returns through current-scene finalization, without
+starting the joint mode's improvement interval. This mode is experimental until
+its offline and closed-loop gates pass. It changes no execution/ownership API.
+
+
+Joint search resumes one native work item per regional visit, keeps local
+paths across visits, and prioritizes a ready whole-operation certificate.
+SearchSchedule owns the original layer, branch and global time allowances.
+Each backend receives its full frozen stage allowance or is deferred; a
+short remaining interval is not repeatedly submitted as a new attempt.
+Partial phase witnesses may arrive after the solver allowance, but must
+arrive before the global deadline. Cache references retain the original
+RPC identity and never replace complete-operation certification.
+
+
+### Failed-box recovery and skip
+
+`/joint_operation/recover_or_skip_box` is a separate explicit Action. It binds
+an arrival, failed request/plan, retained motion owner and opaque feeder token.
+Held return uses the original execution deadline, measured attachment and raw
+current joints; `recovery_geometry`, `recovery_planner`, `recovery_motion` and
+`recovery_ports` own its support, three-stage route, native admission and event
+boundaries. Every segment is independently timed/certified and checked again
+against the current scene before dispatch. The original packing plan remains
+unchanged. A late controller result or failed release never clears ownership.
+
+`safe_skip` orders terminal/empty proof, held return when needed, feeder removal
+and pickup-clear confirmation. `box_ledger` counts only full LOADED receipts;
+SKIPPED and released-but-incomplete FAULT receipts remain separate. Simulation
+opts in with `--safe-skip`, identically for legacy and joint search. Its physics
+feeder confirms fresh model absence and saves idempotent receipts; GT poses stay
+inside that physics adapter. Native or pure controls alone are not a live
+held-return qualification.
+
+### Request memory accounting diagnostics
+
+`SearchSession.record().accounting` records accounting calls, cumulative wall
+and current-thread CPU seconds, maximum duration, trigger reasons and bounded
+samples. `incremental_memory.py` indexes only recursively immutable objects;
+mutable containers are inspected at every resource boundary. `bytes` includes
+payload and ownership-index bytes; `payload_bytes` and `index_bytes` expose the
+tradeoff. The index holds object references, so Python ID reuse cannot alias an
+old object. Root rows count visited boundary objects and mutable bytes, not
+transitive attribution of already-indexed paths. The historical full scanner
+remains available for independent diagnostics, not the active session loop.
+Sampling stays first/every128/max32; diagnostic objects remain charged. This is
+retained Python ownership, not RSS or native allocator capacity.
+
+The bound-target prefilter compiles the frozen scene's interpreted box geometry
+once and runs before phase-scene materialization. It preserves the old one-sided
+SAT proof, tolerances, ACM semantics and unsupported-geometry deferral. Failure
+inputs retain one original scene plus exact per-binding transforms/dimensions.
+No geometric prefilter grants motion validity. Native connection diagnostics
+classify each checked state once in bounds/constraints/collision order; contact
+body types distinguish world from robot/attached self contact without extra FCL
+calls. `first_geometry_s` is solver return before final dense checking.
+
+Passive runtime storage checks freeze closed sibling sizes once and measure the
+active run and actual free filesystem bytes each poll. Closed evidence must stay
+immutable; archival size reduction is conservatively ignored. A newly appearing
+sibling writer stops the collector with an explicit resource-accounting error.
+
+`scripts/joint_operation/profile_retained_accounting.py --run RUN --output NEW_DIR`
+checks captured boundary hashes and profiles a partial reconstructed object graph
+without native solver calls. Run against an installed package. Its report declares
+missing roots; JSON decoding does not preserve runtime sharing, and final response
+trace rows can postdate search. Checkpoints at work results must therefore be
+interpreted separately from the final response. Neither is an original heap snapshot.
+
+Shared independent-planning/pickup wire serialization is owned by
+`adapters/trajectory_records.py`; it does not construct or authorize routes.
+Whole-operation collision diagnostics are owned by `motion/collision_diagnostics.py`.
+Neither requires the historical segmented search implementation.
+
+## Retired segmented implementation
+
+RouteProducer/factory, ST09 Route Graph, corridor lattice/supergraph/grid search,
+Atlas graph/prior/seed-chain builders and their exclusive campaigns are removed.
+Historical replay requires an isolated checkout of `fdecaf3e`; original evidence
+is unchanged. Public old packing-driver executables return exit 2 before ROS init.
+Deployment manifest v2 retains scene/model/Atlas byte checks without graph assets;
+v1 validation still requires and checks its original graph files. The checked-in
+manifest migration retains original hashes and explicitly records that it is not
+a new physical-asset measurement. Missing old deploy assets remain a rejection.
+
+Shared TimedTrajectory serialization is in `adapters/trajectory_records.py`,
+collision diagnostics in `motion/collision_diagnostics.py`, and offline FK used
+by collision visualization in `motion/fk_samples.py`. Atlas hints, aperture
+routing, native certification, O/G, independent pickup and readonly planning stay.
+This cleanup changes no safety geometry or search/trace-accounting policy and
+makes no runtime speed or capacity claim.
+
+Independent SelectPlacePathV2 diagnostics require O/observer. The historical G
+segmented diagnostic selection rejects at launch before identity or node creation.
+Joint-operation simulation continues to support both O and G map owners.
+
+Residual ST09 target generation, graph map-revalidation, Python graph certifier,
+old capture helpers and their exclusive tests are retired. Active execution is
+`joint_operation/runtime.py` -> `execution.py` -> `runtime_ports.py`, with
+`joint_operation/revalidation.py` issuing current-scene native checks. Independent
+pickup uses `PickSession` and `IsolatedPickBuildService`; standalone O planning
+uses its own native ports. These entry/state-machine paths do not use the retired
+algorithms. The shared 10 ms validation bound now belongs to
+`motion/certification_sampling.py`; its value and controller sampling are unchanged.
+`atlas/layout.py` and layout research assets are deliberately retained.

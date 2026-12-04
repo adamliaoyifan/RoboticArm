@@ -96,7 +96,7 @@ if [[ -d "${REPO}/src/luggage_planning" ]]; then
 else
   HUMBLE_WS="${REPO}/elfin_humble_ws"
 fi
-SDK="${REPO}/third_party/huayan_python_sdk"
+SDK="${REPO}/third_party/huayan/python_sdk"
 
 if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
   echo "need /opt/ros/jazzy" >&2

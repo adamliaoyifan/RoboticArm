@@ -17,7 +17,7 @@ set +u
 
 _REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 _DEPLOY="${_REPO}/deployment_ws"
-_SDK="${_REPO}/third_party/huayan_python_sdk"
+_SDK="${_REPO}/third_party/huayan/python_sdk"
 if [[ -d "${_REPO}/src/luggage_planning" ]]; then
   _HUMBLE_WS="${_REPO}"
 else

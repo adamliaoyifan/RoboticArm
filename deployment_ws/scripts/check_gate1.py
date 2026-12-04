@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SDK = ROOT.parent / "third_party" / "huayan_python_sdk"
+SDK = ROOT.parent / "third_party" / "huayan" / "python_sdk"
 DEFAULT_ACTION = "/elfin_arm_controller/follow_joint_trajectory"
 
 

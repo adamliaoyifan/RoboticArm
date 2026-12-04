@@ -114,8 +114,8 @@ export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
 unset ROS_LOCALHOST_ONLY
 
 if [[ -z "${LUGGAGE_CLIP_VENDOR_DIR:-}" ]]; then
-  if [[ -n "${PERC_PKG:-}" && -d "$PERC_PKG/vendor" ]]; then
-    export LUGGAGE_CLIP_VENDOR_DIR="$PERC_PKG/vendor"
+  if [[ -n "${PERC_PKG:-}" && -d "$PERC_PKG/../../third_party/perception/vendor" ]]; then
+    export LUGGAGE_CLIP_VENDOR_DIR="$PERC_PKG/../../third_party/perception/vendor"
   else
     _share="$(python3 - <<'PY'
 from ament_index_python.packages import get_package_share_directory

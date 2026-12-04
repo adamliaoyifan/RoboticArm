@@ -1,11 +1,11 @@
-# Colcon outputs (never commit)
+# Colcon outputs (never commit). Variant builds use a -<variant> suffix
+# (build-production/, install-st09/, ...); the wildcards cover all of them.
 build/
 install/
 log/
-build-production/
-install-production/
-install-mo/
-log-production/
+build-*/
+install-*/
+log-*/
 
 # Python
 __pycache__/
@@ -33,7 +33,9 @@ __pycache__/
 .codex/
 .claude/
 .agents/
+/aidlc/
 .cursor/*
+.cursorindexingignore
 !.cursor/rules/
 !.cursor/rules/**
 
@@ -52,13 +54,11 @@ docs/status/
 .env.*
 orin_perception_pack_*.tar.gz
 
-# ST09 parallel workspaces: per-worktree build/install trees and
-# test-built SDK sample binaries never enter commits.
-build-st09/
-install-st09/
-build-st09-*/
-install-st09-*/
-SDK_sample/CppLinux_SDK/bin/
-build-fresh-pd/
-install-fresh-pd/
+# Test-built SDK sample binaries never enter commits.
+third_party/huayan/sdk_samples/CppLinux_SDK/bin/
 pydeps-frozen/
+.gstack/
+
+# Offline semantic dependencies; provision with perception setup scripts.
+/third_party/perception/vendor/clip_pkg/
+/third_party/perception/vendor/deps/

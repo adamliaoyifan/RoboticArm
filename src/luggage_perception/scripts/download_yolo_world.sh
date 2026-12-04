@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Download yolov8s-world.pt into the perception package root so CMake can
+# Download yolov8s-world.pt into third_party/perception/vendor so CMake can
 # install it to share/luggage_perception/models.
 set -euo pipefail
 
 PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEST="$PKG_DIR/yolov8s-world.pt"
+VENDOR="${LUGGAGE_SEMANTIC_VENDOR_DIR:-$PKG_DIR/../../third_party/perception/vendor}"
+mkdir -p "$VENDOR"
+DEST="$VENDOR/yolov8s-world.pt"
 URL="${YOLO_WORLD_URL:-https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-world.pt}"
 
 if [[ -f "$DEST" ]]; then

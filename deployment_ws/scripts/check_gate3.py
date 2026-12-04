@@ -28,8 +28,8 @@ def _luggage_root(repo: Path) -> Path:
 LUGGAGE = _luggage_root(REPO)
 PERC = LUGGAGE / "src" / "luggage_perception"
 DESC = LUGGAGE / "src" / "luggage_description"
-YOLO = PERC / "yolov8s-world.pt"
-CLIP = PERC / "vendor" / "clip_models" / "ViT-B-32.pt"
+YOLO = PERC.parent.parent / "third_party" / "perception" / "vendor" / "yolov8s-world.pt"
+CLIP = PERC.parent.parent / "third_party" / "perception" / "vendor" / "clip_models" / "ViT-B-32.pt"
 REAL = PERC / "config" / "semantic_segmenter.real.yaml"
 DUMP = PERC / "scripts" / "dump_camera_frames.py"
 RS = PERC / "launch" / "realsense_d435.launch.py"

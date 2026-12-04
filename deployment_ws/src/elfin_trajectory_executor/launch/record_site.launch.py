@@ -13,7 +13,7 @@ Source (one shell, Jazzy only):
   source /home/adamliao/work/RoboticArm-master/install/setup.bash
   source /home/adamliao/work/RoboticArm-master/deployment_ws/install/setup.bash
   export ROS_DOMAIN_ID=7
-  export PYTHONPATH=/home/adamliao/work/RoboticArm-master/third_party/huayan_python_sdk:${PYTHONPATH}
+  export PYTHONPATH=/home/adamliao/work/RoboticArm-master/third_party/huayan/python_sdk:${PYTHONPATH}
   export LD_LIBRARY_PATH=/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH}
 
 Ctrl+C the launch to stop. Do not start scene.launch.py (zero joints).

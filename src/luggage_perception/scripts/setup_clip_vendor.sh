@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Populate luggage_perception/vendor/ with CLIP (package + deps + ViT-B/32
+# Populate third_party/perception/vendor/ with CLIP (package + deps + ViT-B/32
 # weights) so the YOLO-World semantic backends run offline, without
 # ultralytics' slow `pip install git+.../CLIP.git` auto-install.
 #
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VENDOR="$PKG_DIR/vendor"
+VENDOR="${LUGGAGE_SEMANTIC_VENDOR_DIR:-$PKG_DIR/../../third_party/perception/vendor}"
 PY="${PYTHON:-python3}"
 
 mkdir -p "$VENDOR/clip_pkg" "$VENDOR/deps" "$VENDOR/clip_models"

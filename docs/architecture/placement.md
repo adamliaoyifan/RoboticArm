@@ -1,5 +1,34 @@
 # Placement
 
+The optional `batched` search policy screens exact bound placements into finite
+position batches before native motion. Position/orientation/support identity is
+separate from grasp alternatives. Its position window and batch cursor do not own
+another global budget: SearchSchedule retains layer/global credits, SearchSession
+retains validity and resources, and CandidateWorkflow retains native phase,
+connection and certification semantics. Geometry ranking cannot authorize motion;
+only a complete certificate and current-input finalization can leave preparation.
+First-certificate return applies only to this configuration. Existing interleaved
+and legacy policies remain available; production defaults do not change.
+
+Request-local joint search represents settled placement poses in container
+absolute coordinates. Orientation IDs identify dimension permutations; physical
+rotation and measured grasp identity remain distinct. Six permutations are
+representable, but the current qualified operation allows only horizontal WDH
+and DWH. An unsupported configured flip must refuse explicitly. Search records
+reference the existing immutable map/scene; they do not own a second map.
+Callable local, connection, timing and certification stages retain the original
+geometry and execution boundaries. A partial local witness is never execution
+authority. The hardware launch argument still defaults to `legacy`. The
+simulation profile selects `canonical`; that selection is not a passed
+qualification of the canonical gates.
+
+The joint scheduler admits a work item only when its full frozen native solver
+allowance fits the active request deadline. The solver enforces that allowance;
+transport, serialization, evidence capture and result bookkeeping consume the
+same request wall budget. The solver allowance must not become a shorter caller
+deadline. Native certification receives its explicit allowance separately.
+No returned witness is admitted after the session deadline or invalidation.
+
 How a box is proposed inside the container after detection. Hull identity,
 clipping, and the `ComputePlacement` failure taxonomy stay in
 [container_geometry.md](container_geometry.md). What may fill the occupancy
@@ -777,3 +806,78 @@ negative observations, including sensor, calibration and cell coverage errors.
 Until it exists, the retained object and the attachment uncertainty policy stay
 unchanged even when the temporal interval qualifies. Top coverage remains a
 release observation criterion, not a complete measured object model.
+
+## Post-release top completion (2026-12-01)
+
+Default `operation_post_place_completion_policy=top_fresh` stops additional views as soon as existing top validation passes on a snapshot integrated after release and at/after settling. Side visibility is diagnostic, never an exit gate. An already accepted but stale snapshot gets at most three stationary captures; it cannot authorize success or justify a side-only move. Early acceptance requires neither camera calibration nor side reconstruction. Every exit emits one `explore_side_completion.json` receipt, including zero-view success and faults; uncomputed side counts are null, never zero. The existing return-ready chain is unchanged. `legacy_sides` is retained solely as an explicit comparison configuration. Thresholds, unknown semantics and maximum three-view cap are unchanged.
+
+## Experimental trajectory postprocessing boundary (2026-12-01)
+
+`trajectory_postprocess` and the standalone `trajectory_postprocess_worker` are
+offline computation components, not execution authorities or enabled runtime
+optimizers. Inputs must carry the exact frozen model, full scene, attachment,
+ACM, path constraints and required anchors. Worker state sampling and derivative
+extrema checks do not replace complete certification of the controller curve.
+Any future runtime consumer must bind the budget owner's `current` callback to
+the complete incumbent input identity, preserve event barriers, and independently
+certify a candidate before adoption. Current-identity failure invalidates both
+fallback and candidate. Generation, certification and failed attempts share the
+original deadline; observation attempts additionally share one per-box budget.
+See `docs/status/PLACEMENT_EFFICIENCY_20261201.md` for implemented and unverified
+parts. This component does not change production planning or execution defaults.
+
+
+## Experimental canonical geometry candidate mode (2026-12-02)
+
+`operation_search_mode=canonical` uses the existing bounded batch workflow with
+actual-support-layer credits. It is opt-in until the canonical geometry KR1-6
+gates pass. The legacy/shared/joint/batched composition remains available.
+Generator phase cannot grant a pending floor proposal access to upper reserves:
+slots, native opportunities, branch attempts and floor time use actual support.
+Only exhausted producers and no pending upper positions return an unused reserve.
+Compact XY moves re-query the pinned footprint, choose its measured highest
+contact/floor height and rerun hull/support/volume admission; inherited Z is not
+a support observation. Quota, incompletion and exhausted work are not infeasibility.
+
+The canonical mode binds admission and native scene composition to the same
+versioned object records from O. Nominal dimensions remain the support/layout
+view, while exact phase envelopes remain the collision view. Model occupancy
+cannot create support. A changed compact footprint uses the current native
+surface again before admission. Existing sensor-free cells inside a retained
+object no longer authorize a placement. The current original attachment error
+model is preserved pending independent settled spatial qualification.
+
+The approved explicit `builtin_1cm` observation policy may also condition a
+settled replacement on a declared engineering assumption, with identical
+simulation/hardware semantics. It affects observed-free-space erosion only;
+it does not replace carried uncertainty. Whole-cell erosion records both the
+requested bound and effective grid distance. Its receipts distinguish policy
+admission from calibrated spatial qualification; absent evidence never adds a
+view or grants free volume. Production default promotion remains gated by the
+frozen unified-envelope installation and closed-loop acceptance.
+
+Each canonical pending-release publication records one frame-qualified
+`cargo_envelope_accounting.json`, bound to the actual sealed attachment and
+the published authority digest. Directional extrema use the same expanded
+corners and continuous tool-pivot yaw family as the collision envelope.
+Ordered increments distinguish width/depth growth, height growth, yaw,
+position error, and box representation/roundoff. These are an ordered
+decomposition, not independent error estimates or authorization to shrink.
+Carried, release-pending and retained phases preserve the same collision
+shape; only qualified settled replacement can remove occupied volume.
+No accounting calculation belongs in per-candidate or cache-key work.
+
+After a canonical release has registered cargo, candidate unknown-blocker
+reports remain diagnostics and cannot request container-view recovery. The
+mode requires `top_fresh`; the release explorer still emits its normal zero-view
+receipt when the fresh top gate already passed. Geometry qualification failure
+cannot reopen observation. Pickup observations of a new arriving box remain
+separate from container recovery.
+
+Canonical post-release admission checks two identities separately: the requested
+layout slot must equal the issued plan's nominal settled target; the supplied
+FK-derived released-box target must equal the release transaction's saved
+`released_target`. Native revalidation supplies both and uses that same derived
+target in collision scenes. Do not compare the nominal slot against the derived
+target, snap away actual release geometry, or enlarge endpoint tolerances to
+make those distinct quantities equal. Missing derived identity refuses.

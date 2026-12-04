@@ -6,13 +6,19 @@ must be structured**. A change that contradicts them is a defect, not a style
 preference.
 
 Current product route orientation: [`docs/CONTEXT.md`](../CONTEXT.md).
-Completed calibration / YOLO closed-loop / platform-free / early-migration
-material is under [`docs/archive/`](../archive/README.md) and is not a current
-contract. Historical dual-machine hardware notes live in
+Completed calibration, YOLO, platform-free, migration, OCC, loading and
+packing-search plans are under [`docs/archive/plans/`](../archive/plans/README.md)
+and are not a current contract. Historical dual-machine hardware notes live in
 [`docs/archive/hardware/`](../archive/hardware/); current device references are
 [`docs/hardware/README.md`](../hardware/README.md) and
 [eef_sensor_frames.md](eef_sensor_frames.md).
 
+- [Workspace layout](workspace_layout.md): source owners, generated outputs,
+  third-party dependencies and historical installation boundaries.
+- [Local artifacts](local_artifacts.md): what stays in git, and which install
+  prefixes are historical.
+- [Connection backends](connection_backends.md): V2/V3 connection services,
+  EIT* production selection, and experimental graph reuse.
 - [Regression closure and acceptance tools](validation.md): recurring repair
   boundaries, official-command controls and evidence reuse limits.
 - [Perception module architecture](perception_architecture.md): algorithm
@@ -35,7 +41,7 @@ contract. Historical dual-machine hardware notes live in
 - [Placement prior](placement_prior.md): read-only snapshot ownership, grasp
   binding, native rigid-tool screening and adoption boundaries.
 - [Planning route ownership](../../src/luggage_planning/README.md): whole-operation,
-  segmented routing, candidate prior and atlas package boundaries and actual entries.
+  independent pickup/read-only planning, candidate prior and atlas package boundaries and actual entries.
 - [Real-scenario packing](real_scenario.md): no successive perfect priors;
   occupancy and box size from perception; defect catalog `RS-1` .. `RS-27`.
 - [Privilege boundary](privilege_boundary.md): chain modules read measured

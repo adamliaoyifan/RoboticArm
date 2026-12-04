@@ -5,6 +5,46 @@ same state machine and exploration contracts apply in simulation and on
 hardware. Adapters may differ by backend; authorization, state progression, and
 online map inputs may not.
 
+## Implemented boundaries and simulation adapter (2026-12-03)
+
+The shared-state-machine statement above is the required architecture, not a
+claim that the entire hardware and simulation lifecycle is already unified.
+Current ownership is:
+
+| Boundary | Product owner | Simulation adapter |
+|---|---|---|
+| Preparation and full certification | `luggage_planning.joint_operation` | Calls Prepare |
+| Admitted plan execution and payload barriers | `JointOperationExecution` / runtime | Calls Execute |
+| Auxiliary map consumer configuration | `map_inputs.operation_consumer_parameters` | `operation_driver_map` translates frozen launch fields |
+| Return-observation collision scene and cleanup | `return_observation` | Supplies read/apply/motion ports and active scene transform |
+| Initial survey, repeated arrivals, retries and full-cycle ledger progression | Outer lifecycle still needs a common product reducer | Currently `OperationSimDriver.run` and `operation_cycle` |
+| Simulation spawning, physics finalization, capture and scoring | Simulation only | Gazebo driver / experiment tools |
+
+`return_observation.ReturnObservationPorts` is an internal runtime interface,
+not a new public action or an independent motion authority. The caller must
+supply its existing serialized motion entry, authorization and remaining box
+execution deadline. The helper reads the current O snapshot, validates canonical
+cargo against the published scene, adds scoped temporary OCC/pickup objects,
+and removes only those objects after acknowledged terminal motion. On motion
+failure it retains them for explicit recovery; it never restores a whole scene
+or writes O. Container transforms come from the active scene.
+
+All auxiliary map readers must select `canonical_phase_geometry` from the same
+frozen operation policy as preparation and execution. This boolean declares
+support for versioned cargo; it is neither an OCC write permission nor a geometry
+certificate. O refuses a noncanonical consumer when canonical cargo is present.
+Downstream identity, phase and published geometry checks remain mandatory.
+The simulation driver now uses this shared configuration and return runtime.
+
+`hardware_packing.launch.py` currently starts the complete-operation services,
+not an autonomous multi-box lifecycle. Its declared search default remains
+`legacy`; matching configuration must be explicit when comparing with canonical
+simulation. A future shared outer reducer must own initialization, readiness,
+Prepare/Execute, return, retry/skip and next-box transitions. Hardware adapters
+replace feeder/controller/sensor connections; simulation adapters keep only
+experiment-specific effects. This change does not certify hardware integration
+or claim completion of that outer reducer.
+
 ## Startup Boundary
 
 `WAIT_START` is the initial state. Launch completion, lifecycle activation,
@@ -916,3 +956,76 @@ Legacy behavioural endpoints register only with explicit
 ownership. Frozen G compatibility remains separately listed and is not migrated
 or certified by this O-only work. Old IDL retained for frozen imports is not
 proof that a production endpoint is registered.
+
+
+## Safe skip and held recovery boundary
+
+Arrival identity survives failed preparation and execution requests. Only a full
+physical placement, withdrawal and confirmation is LOADED. A physically released
+box with incomplete withdrawal/confirmation is a separate FAULT observation.
+SKIPPED requires terminal motion, confirmed empty tool, successful feeder removal
+and confirmed pickup clearance; it contributes neither count nor volume. Duplicate
+receipts are inert and conflicting terminal receipts refuse. Loaded arrival indices
+may be noncontinuous; reports must retain all intervening skips and faults.
+
+Held recovery must bind the original failed operation and retained motion owner.
+It uses current measured attachment, raw joints, current complete collision scenes,
+independently certified return paths, support and release conditions. Recovery is
+a separate action, never an ordinary six-leg packing plan or a journal reset.
+Its deadline is the original box execution deadline, including failed attempts.
+Unresolved controller state, attachment, return, release or evidence capture leaves
+a safe blocked/fault state; it never authorizes the next box. Old paths may propose
+seeds only. Actual held-return support remains unqualified until a native/live
+positive control exists; pure coordinator tests establish ordering only.
+
+The current installed recovery gate demonstrates native local solving, three
+independent route certificates and exact ROS action dispatch with a synthetic
+controller. Changed path/scene/source/deadline controls submit no motion. This
+does not qualify physical vacuum release, gravity settling or feeder removal.
+Those remain explicit live gates. A blocked skip writes its shutdown checkpoint
+without publishing feedback on an already terminal action. ROS numeric arrays
+are converted to plain finite numeric dimensions at the driver ledger boundary.
+
+## Repeated-work experiment boundary
+
+`pipeline_mode=reference|deduplicated|prefetched` is selected at composition;
+`reference` remains the default until the frozen acceptance campaign passes.
+All modes keep the same placement, motion constraints, suffix certification and
+1200-second owner deadline. Modes do not supply additional execution authority.
+
+The optimized map reader always acquires and admits a fresh O lease and reads
+cargo identity. One cached immutable page set may serve the same epoch, map
+revision, validity generation, geometry/configuration and cargo/provenance.
+Acquisition metadata comes from the new lease; cached content never renews age.
+A private scene reuses its world only when complete content and non-joint MoveIt
+state match; measured joint state is refreshed. Unknown-to-free floor discovery
+may weaken motion obstacles, but changed occupied support, newly blocked cells,
+world/ACM, owner identity and attachment still require new checks.
+
+Native witnesses retain the original request/response identity. Current start,
+contact, settled-box admission and source validity remain mandatory before a hit
+can become a new admission receipt. Native request keys preserve every collision,
+curve and constraint field; they omit only work budget and seed joints when
+world obstacles use `world` and attachments use their owning link frame. Other
+frames retain seed joints because loading the scene can consume that state before
+`validate_route_node` resets it. Only modified message shells are copied; caller
+messages remain unchanged. CDR padding is not
+semantic identity. The request-local cache has a 64 MiB payload allowance,
+including its bounded scene-text memo; this is separate from search accounting.
+
+Prefetch owns at most one read-only worker and one next-suffix request, bounded
+by five seconds and the original operation deadline. It starts after controller
+acceptance, stays within the same attachment phase and never crosses pickup or
+release. The next dispatch still performs current admission. Completion/cancel
+joins the worker; a late native call remains owned and cannot authorize motion.
+The runtime retains the request owner until a late response/error is durably
+recorded. Transport ambiguity remains unresolved; opening another goal cannot
+discard it. Five seconds limits the solver/wait budget; non-preemptible Python
+key construction and serialization overhead are charged as actual wall time.
+
+A MoveIt cancel acknowledgement alone does not release motion ownership. The
+transport sends the supported `trajectory_execution_event=stop` for its accepted
+goal and requires the action terminal, fresh inactive controller status and
+measured speed <=0.01 rad/s for 100 ms. If these are absent after five seconds,
+it records unresolved stop and retains ownership. This is measured standstill,
+not a claim about hardware emergency-stop performance.

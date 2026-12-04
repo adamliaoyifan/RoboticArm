@@ -38,9 +38,12 @@ install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
 )
 
+# Canonical external assets; override for standalone package builds.
+set(LUGGAGE_SEMANTIC_VENDOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/perception/vendor"
+  CACHE PATH "Offline YOLO/CLIP source assets")
 # YOLO-World checkpoint. Optional until scripts/download_yolo_world.sh runs.
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/yolov8s-world.pt")
-  install(FILES yolov8s-world.pt
+if(EXISTS "${LUGGAGE_SEMANTIC_VENDOR_DIR}/yolov8s-world.pt")
+  install(FILES "${LUGGAGE_SEMANTIC_VENDOR_DIR}/yolov8s-world.pt"
     DESTINATION share/${PROJECT_NAME}/models)
 else()
   message(WARNING "yolov8s-world.pt missing; run scripts/download_yolo_world.sh before semantic bringup")
@@ -50,8 +53,11 @@ endif()
 # backends never trigger ultralytics' network auto-install. Search order in
 # semantic_segmenter._setup_clip_vendor: $LUGGAGE_CLIP_VENDOR_DIR, source
 # tree, this share location.
-install(DIRECTORY vendor
-  DESTINATION share/${PROJECT_NAME}
+install(DIRECTORY "${LUGGAGE_SEMANTIC_VENDOR_DIR}/"
+  DESTINATION share/${PROJECT_NAME}/vendor
+  PATTERN "yolov8s-world.pt" EXCLUDE
+  PATTERN ".git" EXCLUDE
+  PATTERN "__pycache__" EXCLUDE
 )
 
 if(BUILD_TESTING)
