@@ -1,9 +1,0 @@
-{
-  "status": "analysis_failed_before_output",
-  "reason": "Extractor assumed request IDs globally unique per consumer; archive repeats an ID. Preserve failure and join by ordered occurrence.",
-  "files": {
-    "analyze_attempt1.py": "e927bfcea4016d40b988529bbf3f9b59f5155170da2d7f4789d0e33686d23509",
-    "analysis_attempt1.log": "8061d4424714a14b3eed2b16054ff5a71f4db3427b66129a1d9108501545fdd6"
-  },
-  "recorded_at": "2026-11-27T20:04:54.054172+08:00"
-}

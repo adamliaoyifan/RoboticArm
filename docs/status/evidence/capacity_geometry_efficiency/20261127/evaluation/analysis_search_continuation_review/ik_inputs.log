@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_search_continuation_review/review_ik_inputs.py", line 157, in <module>
-    main()
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_geometry_efficiency/20261127/evaluation/analysis_search_continuation_review/review_ik_inputs.py", line 108, in main
-    host_interval_union_s=campaign.interval_union([(row['start'], row['end']) for row in selected]),
-AttributeError: module 'campaign_report' has no attribute 'interval_union'

@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/review_evidence.py", line 126, in <module>
-    main()
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/review_role_alignment/review_evidence.py", line 65, in main
-    assert install['passed'] and not install['failures']
-KeyError: 'failures'

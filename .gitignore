@@ -38,12 +38,13 @@ __pycache__/
 !.cursor/rules/
 !.cursor/rules/**
 
-# Docs kept in git: architecture/ and hardware/ only.
-# Session notes, plans, research notes, and status/evidence stay local.
-docs/agents/
+# Docs kept in git: architecture/, hardware/ and agents/ (mailbox and role notes).
+# Plans, research notes and status evidence stay local.
 docs/plans/
 docs/research/
 docs/status/
+docs/agents/RUNTIME.md
+docs/agents/discuss/.lock
 
 # Misc
 *.swp

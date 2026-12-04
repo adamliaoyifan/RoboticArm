@@ -1,5 +1,0 @@
-{
-  "observation": "An appended repair note transiently changed frozen REPAIR_DECISION.md after survey02 post-check.",
-  "correction": "Restored exact frozen bytes; saved new decision in REPAIR_DECISION03.md; no product or run bytes changed.",
-  "restored_sha256": "b461c5aeaa5b2d782bf2aef6dd45cdc5f4628294a2556c7a7536711daa24b202"
-}

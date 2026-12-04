@@ -1,1 +1,0 @@
-{"command":"git diff --cached --check", "exit_code":2, "reason":"Lifecycle helper left extra blank line at EOF in this task thread", "repair":"Normalize only this task thread EOF; stage and recheck"}

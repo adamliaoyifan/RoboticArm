@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "python3",
-    "docs/status/evidence/project_comprehension/20261118/collect.py"
-  ],
-  "exit_code": 1,
-  "sha256": "1060a585c622c5418b64a52472534ec03ce0ba14daa68601b990cc97cc9057a3",
-  "cases_collected": 0
-}

@@ -1,8 +1,0 @@
-{
-  "reason": "Both initial baseline failures bypass ObserverSnapshotPort.__init__ and omit its static_environment=False field.",
-  "source": "src/luggage_mapping/test/test_regions.py",
-  "source_before_sha256": "55b52dff2a7759fcabde5070d1bd622afe49f25e9d1a4be6ddfdddc5ccd5ebc3",
-  "initial_baseline": "before/tests.xml",
-  "scope": "Test-fixture initialization only; no runtime fallback or validation change.",
-  "normalization_for_comparison": "Repair fixture before freezing the valid rename baseline; keep original failures and cases durable."
-}

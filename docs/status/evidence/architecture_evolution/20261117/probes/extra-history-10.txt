@@ -1,4 +1,0 @@
-5dcf60bc6e8815ab3162ee96f99c7d29cc7c83e5 2026-11-14T23:59:18+08:00 fix(perception): await exact acquisition TF in bounded sensor queues
-28e802cfcd5c327421bc83b825186133ad7630c9 2026-11-13T07:20:26+08:00 Filter confirmed carried-load returns before static O integration
-8fa2aac08b0ec5aafde6cc9c9d6ed74663db9f20 2026-11-13T03:46:44+08:00 Bind simulation self-mask error to source range resolution and retain carry evidence
-9ea2c4534bcd60ebffc8124cd406e34dcc65ffb1 2026-11-13T03:28:24+08:00 Filter exact-URDF robot returns before observed O integration

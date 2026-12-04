@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/finalize_implementation.py", line 137, in <module>
-    main()
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/finalize_implementation.py", line 89, in main
-    assert np.array_equal(request.start_joints, original.robot_state.joint_state.position)
-AssertionError

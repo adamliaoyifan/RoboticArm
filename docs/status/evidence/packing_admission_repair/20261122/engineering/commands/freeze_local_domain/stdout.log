@@ -1,1 +1,0 @@
-{"continuous_completeness": false, "domain_sha256": "18eac5bc2d24dd1cc8f36d6850ed08f2db8381cb8a9d2cc9f452ca7ef0eff689", "expected_pairs": 107584, "groups": 64, "keys": 1681, "radius_m": 0.02, "seed_centres": [[-0.39499999999999996, -0.635]], "step_m": 0.001}

@@ -1,7 +1,0 @@
-{
-  "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/acceptance_prerequisite_repair/20261118/pytest01/test_recovery_configuration_is1/test_recovery_configuration_is_frozen_and_only_forwarded_to_authorized_driver_False-2_/operator_config.json",
-  "file": "input_pickup_recovery.json",
-  "sha256": "656f04b102255776ca14fa6f5ec2a69a88af7b9e149e0c13070370011ae0209c",
-  "max_extra_view_motions": 2,
-  "total_recovery_budget_s": 10.0
-}

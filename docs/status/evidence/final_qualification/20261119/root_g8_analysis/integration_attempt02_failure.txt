@@ -1,1 +1,0 @@
-Offline integration helper exited1: KeyError request_id at prep[request_id]. Refused preparation timing entries omit request_id. Corrected helper explicitly marks only that native join not_evaluated; raw failure branches remain in source timing/trace ledger. No product/runner changes.

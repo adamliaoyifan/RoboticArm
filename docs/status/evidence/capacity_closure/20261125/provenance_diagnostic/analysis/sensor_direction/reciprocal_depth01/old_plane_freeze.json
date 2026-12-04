@@ -1,8 +1,0 @@
-{
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_reciprocal_depth_control.py": "35f9450e09846ba3c2bd4d9bab8df0276ffd44d73f025484a5d6e231a9d1d230",
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/run_native_sequence.py": "cb0f1ac67626c0445d14a1a7ccbc37d29967670a2473298559d320906185a242",
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/reciprocal_depth01/plan.json": "963455220dff5f7b7afd604e1063d27830379a1a61f5a9398b28547f9c30a4f9",
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/reciprocal_depth01/resources/ogre/media/materials/programs/gpu_rays_1st_pass_fs.glsl": "0e3f9e5f6645f3d75cb4d16d676675d0ffcb0d22f8b6c20358467e825f2c18f3",
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/provenance_diagnostic/analysis/sensor_direction/reciprocal_depth01/resources/ogre/media/materials/scripts/gpu_rays.material": "c3fdd34ffeb46362ac111376b9d8aee87eb5596662f37ce9658c41425d0026d3",
-  "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/g3_failure_review/native_g7/patched_plane/world.sdf": "783d7183ae5c68bd7f91a740633de7cd65d465ea2de2ac0b1a9305bf5f3f8ebd"
-}

@@ -1,2 +1,0 @@
-89d9ba8253ff0b4b2ab9e62f4b693eff9c16bb4f 2026-09-21T21:40:33+08:00 packing: container hull geometry and placed-occupancy-aware solver
-abdf8811f7b781e078d46b107b67a28ec5e956a9 2026-09-04T11:06:17+08:00 Initial workspace baseline

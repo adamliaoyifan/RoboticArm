@@ -1,3 +1,0 @@
-870c1ff49044e97914bade3893c3df294e4c65cc 2026-09-20T11:55:29+08:00 perception: keep spawn epoch on stats and authorize pick on measured height
-d37b7286879e551ec4265b20ce9857a00abceb1e 2026-09-17T00:00:26+08:00 Close remaining sim camera-cloud consumers and fail closed on missing TF.
-76742a7c7f8c2360a1af89370861d362fe61098b 2026-09-04T15:52:06+08:00 Add PF-A1 privileged-input audit and PF-A2 Gate 5 bag readiness checker.

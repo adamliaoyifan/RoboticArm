@@ -1,7 +1,0 @@
-{
-  "source": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/focused02/test_recovery_configuration_is2/test_recovery_configuration_is_frozen_and_only_forwarded_to_authorized_driver_True-0_/operator_config.json",
-  "file": "input_pickup_recovery.json",
-  "sha256": "659a9ab823c5f511aaf4b42552231d6b60bc232200f067a71535461cb6786726",
-  "max_extra_view_motions": 0,
-  "total_recovery_budget_s": 10.0
-}

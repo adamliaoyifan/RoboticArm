@@ -1,0 +1,45 @@
+# 2026-11-04 -- Gen4 diagnostic and evidence plan review
+
+- role: reviews
+- agent: codex
+- model: gpt-6
+- cli: codex
+- status: done
+
+## Summary
+
+The proposed A/B/C split addresses the gen3 gaps. The following corrections are required before treating it as a decision-complete executable contract. This note reviews the proposal; it does not dispatch implementation or launch a live/scored run. Candidate 01dabbb0 remains integration FAIL. Existing run01/run02 artifacts and verdict histories remain immutable.
+
+## Required corrections
+
+1. **A attribution remains a hypothesis.** The query wake/health callback coincidence supports a shared client scheduling interruption. Two Python threads resuming together does not distinguish OS scheduling from GIL contention, and the input thread had no deadline inside the suspected pause. Do not call that three-thread freeze evidence or claim exclusion of server involvement through indirect client behavior. A small GC benchmark and short YAML parse exclude only those measured samples. Affinity removing one event supports a mitigation hypothesis; it does not establish its physical cause.
+
+   Persist native thread IDs, absolute target/wake/start/RPC-send/completion times, callback arrival/duration, GC intervals, process/thread CPU and scheduler counters where available, CPU affinity/governor and host load. Record scheduler evidence availability explicitly. Add a bounded pre/post-trigger ring for pauses, including callbacks and system samples even when they do not exceed 5ms. Distinguish oversleep, delayed Python execution, previous blocking RPC overlap and server execution/queue time; allow `unresolved`, never force every overshoot into a causal class. Server queue overlap alone does not establish the cause of a client send deadline miss.
+
+2. **Separate diagnosis, mitigation and qualification.** Freeze a diagnostic budget, baseline workload and arm order before running. One 120min baseline plus one 120min comparison already consumes four hours before overhead; adding pinning and GC together confounds them. Use one-factor arms, equal duration/input/profile, and report the actual number of events/opportunities. If the baseline does not reproduce, the comparison cannot demonstrate a reduction. A run with zero overshoots above 20ms is an observed result, not a proven field reliability improvement. Lack of recurrence neither repairs nor waives the existing 50ms maximum failure. A3-⑤ should request an explicit contract decision only if a requirement change is desired; no new pass arises from non-reproduction.
+
+3. **Affinity changes the formal environment.** Contract c9506893 §5 explicitly says powersave, no CPU affinity, four client executor threads. `--pin-client` is valid for diagnosis. Making it a scoring default requires a superseding plan/profile revision, exact CPU set and thread inheritance, competing-load/isolation policy and comparison scope. A pinned result cannot be represented as a pass under the unchanged no-affinity contract. GC hardening likewise requires exact phase boundaries and enabled/frozen state in the manifest. Rehearse and measure instrumentation overhead; final O9 and P/H must use the actual final tracing/collection profile. Source currently declares `ownership_trace` default true, so do not describe enabling it as a new runtime change without checking the frozen launch arguments.
+
+4. **R acceptance must preserve all inherited gates.** Require a nonempty 30k/20-box manifest with per-frame identity/hash; both sweep and score use it, with no mixed-frame fallback. Freeze the selected rate before scoring. Preserve three pressure windows and the agreed single final recovery. Every sent input/query needs exactly one timely terminal result, real pressure events per window, drain within 30s, first valid recovery read by completion time within 2s, then the inherited P/H latency/age/health gates. The extra receipt collection budget does not extend request deadlines or replace the drain stage. Define the exact recovery ID grid (75 inputs for an unextended 30s interval at 2.5Hz), health boundary coverage and health gap strictly below 1s; document endpoint/extra-ID handling. The driver releases its inherited lock before the tool acquires the same lock; the tool holds it through workload and final metric capture, then releases in finally. Record owner PID, lock identity and acquire/release monotonic times; a log saying 'locked' is insufficient. Add behavioral contention/release/error-path fixtures, not just a lock field check.
+
+5. **C board capture needs continuity.** `ValidityBoard` retains only 64 events. A latched current-state topic or a final service snapshot cannot prove 100 reset cycles. Capture an initial watermark and incrementally replay/merge the service event history, checking monotonic generation, deduplication and absence of gaps through the final watermark. Choose and freeze polling cadence plus catch-up/overrun behavior from the observed event rate; reset IDs, epoch and timestamps must bind each exemption to its actual transition. Boot timestamp zero is allowed only for the identified initial boot event, not arbitrary transitions. New scored evidence missing required transitions is incomplete/non-passing; 'downgraded' is a descriptive historical limitation, not a route to pass.
+
+6. **C ownership has a concrete loss boundary.** `OwnershipTrace` limits live and recent records to 4096 each; allocation silently erases the oldest live record on overflow, and release silently trims recent records. The current API exposes no overflow counter. Incremental collection must prove coverage of the relevant object allocation/release lifecycle and detect loss; absence from a snapshot cannot mean release. Prove capacity was not exceeded through independently supported allocation bounds and complete object-ID coverage, or add explicit loss/high-water/sequence instrumentation and treat any binary change under §8. No CellBlock expansion is required merely to resolve this issue. For held views/buffers correlate object ID, class, epoch, bytes, owning handle and explicit last-owner action with `released_mono_ns`; shared references must be counted once. A stale sampled refcount or aggregate external<=cache does not prove final release. Live valid cache objects are allowed: fail only residual objects whose final owner was actually released and whose 2s deadline expired, rather than every live ledger entry at shutdown. Missing deadline samples or release proof is incomplete evidence.
+
+7. **Fixture count follows failure coverage.** Keep all gen3 39 cases, but do not cap additions at four R cases and two C cases. Cover wrong/empty/mixed load, missing/duplicate/late recovery receipts, missing health and boundary gap, absent/unheld lock, board generation gap and illegal zero timestamp, lost/truncated ownership history, hidden live record, valid held/cache object and released-object timeout. Include healthy positive fixtures and mutation cases showing the new gates can change verdicts. Judge exit code is nonzero for fail or not_evaluated. Every scored exemption must retain epoch/state/payload/downstream evidence, not just a board event reference.
+
+8. **Freeze exact execution, not source-line intentions.** B and C both touch the campaign/collector path, so parallel work needs explicit file ownership and one merge owner. Before dispatch, publish a superseding plan revision with concrete owner/model, exact CLI commands and flags, diagnostic/preview/scoring budgets, fixture inventory and expectations, event schemas and failure triggers. Rehearse V, 30min L and R smoke non-scored; failure artifacts must be durable before teardown. Freeze commit/dirty state, all tools/judges/driver hashes, product binary hashes, frame manifests, rate, lock identity, collector cadence and environment. Default final qualification reruns O9/V/P-H/L/R on one frozen candidate/profile; changing a runner/judge must not reuse old formal scores. Formal failure stops qualification and preserves evidence; fixes require a new freeze/run, not edits inside the scored candidate. Run the agreed 8h budget from the documented boundary, separately reporting diagnostic/rehearsal time.
+
+## Verification
+
+Source inspection only for this review; no tests or live workloads were run. Confirmed the 64-event validity ring, both 4096 ownership limits and silent eviction behavior, and the true default for the ownership_trace node parameter at worktree bd53d065. The user's additional offline causal experiments are treated as reported measurements, not independently rerun results.
+
+## Pointers
+
+- docs/plans/OCTOMAP_RESET_VALIDITY_NEXT_20261103.md
+- docs/agents/reviews/2026-11-04_1103_octomap-integ-gen3-closeout.md
+- docs/agents/discuss/2026-11-04_1014_octomap-integ-offline-complete-g3.md
+- /tmp/elfin-occ-reset-g1/src/uld_occ_observer/include/uld_occ_observer/ownership_trace.hpp
+- /tmp/elfin-occ-reset-g1/src/uld_occ_observer/src/validity.cpp
+- /tmp/elfin-occ-reset-g1/src/uld_occ_observer/src/observer_node.cpp
+- bd53d0659eccd174e0baa097cb0bb1e07f551cca

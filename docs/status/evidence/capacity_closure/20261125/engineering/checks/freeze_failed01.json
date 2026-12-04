@@ -1,7 +1,0 @@
-{
-  "stage": "preflight",
-  "error": "KeyError:changed_inputs",
-  "actual_receipt_field": "concurrent_changes",
-  "processes_started": 0,
-  "freeze_created": false
-}

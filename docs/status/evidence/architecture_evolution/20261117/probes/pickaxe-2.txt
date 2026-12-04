@@ -1,2 +1,0 @@
-27248965e972b6f478074893b4f2ddc696b5a506 2026-11-13T08:18:44+08:00 Bound opening proposals by payload and retain native full-model checks
-ba3a1cde79ca30e07aa6f4a8ee6f7bbeeefede05 2026-11-12T20:29:38+08:00 feat(planning): route whole-operation carry through grasp-bound aperture poses

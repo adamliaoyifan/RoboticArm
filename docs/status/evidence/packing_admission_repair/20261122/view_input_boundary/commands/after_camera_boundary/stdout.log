@@ -1,5 +1,0 @@
-{"distortion": "nan", "ik_requests": 0, "actions": 0, "error": "STARTUP_VIEW_INVALID_INTRINSICS"}
-.{"distortion": "inf", "ik_requests": 0, "actions": 0, "error": "STARTUP_VIEW_INVALID_INTRINSICS"}
-.{"distortion": "-inf", "ik_requests": 0, "actions": 0, "error": "STARTUP_VIEW_INVALID_INTRINSICS"}
-.......
-9 passed, 25 deselected in 0.60s

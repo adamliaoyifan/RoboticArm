@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/p1_p3_implementation/20261122/native_prior_services.py", line 80, in <module>
-    snapshot=port.capture(scene_revision='fixture-scene',request_id='control',expected_epoch=1,
-  File "/home/adamliao/work/elfin_humble_ws/install-production/luggage_mapping/local/lib/python3.10/dist-packages/luggage_mapping/observer.py", line 351, in capture
-    lease = self._get(request,deadline)
-  File "/home/adamliao/work/elfin_humble_ws/install-production/luggage_mapping/local/lib/python3.10/dist-packages/luggage_mapping/observer.py", line 288, in _get
-    return self.call(self.clients['get_snapshot'], request, deadline, 'observer_get_snapshot',
-TypeError: call() got an unexpected keyword argument 'late_response'

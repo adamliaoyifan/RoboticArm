@@ -1,8 +1,0 @@
-[
-  {
-    "stage": "ad_hoc_frame_pointer_audit",
-    "observed_error": "TypeError: unsupported operand type(s) for /: 'PosixPath' and 'NoneType'",
-    "cause": "some historical inventory rows have runtime_evidence=null",
-    "correction": "treat null as absent proof; named recorder runs the corrected script; no proof renewed"
-  }
-]

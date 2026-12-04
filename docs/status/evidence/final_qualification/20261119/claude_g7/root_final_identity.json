@@ -1,7 +1,0 @@
-{
-  "frozen_count": 2335,
-  "mismatch": [],
-  "StopAck_received": true,
-  "release": true,
-  "window_adjudication": "INCOMPLETE; see root_timing_analysis/seed2_failure_window.json"
-}

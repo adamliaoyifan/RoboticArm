@@ -1,9 +1,0 @@
-F                                                                        [100%]
-=================================== FAILURES ===================================
-_ test_refined_hint_reaches_single_native_call_and_original_seed_owns_winding __
-src/luggage_gazebo/test/test_startup_seed_refinement.py:49: in test_refined_hint_reaches_single_native_call_and_original_seed_owns_winding
-    assert hint != measured
-E   assert [0.2, -0.3, 0.1, 0.25, -0.15, 0.2] != [0.2, -0.3, 0.1, 0.25, -0.15, 0.2]
-=========================== short test summary info ============================
-FAILED src/luggage_gazebo/test/test_startup_seed_refinement.py::test_refined_hint_reaches_single_native_call_and_original_seed_owns_winding
-1 failed in 0.43s

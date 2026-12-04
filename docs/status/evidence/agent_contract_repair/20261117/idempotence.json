@@ -1,9 +1,0 @@
-{
-  "scope": "entire final recorded after-state; subsequent live lifecycle edits excluded",
-  "plan_sha256": "7f14025b1df285d41502bb747ebc8617c4a630b598717f9a5d9f8b6d8aa9d29b",
-  "result": {
-    "verdict": "PASS",
-    "mode": "preview",
-    "changes": 0
-  }
-}

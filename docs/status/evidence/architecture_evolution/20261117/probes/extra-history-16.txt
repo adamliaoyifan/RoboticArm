@@ -1,8 +1,0 @@
-a2fdf8ce513db61b35af9ddeaa4bc6e8f8e3e76a 2026-11-16T18:21:46+08:00 fix: bind placement admission to actual grasp enclosure and map source
-daf5126eba683dd162e083db1150c314a44c3530 2026-11-15T05:45:14+08:00 fix(planning): account for frozen scene boxes in placement fallback hints
-316d2c250f2cfca1e52a0fd2f4d7841f5f3db83c 2026-11-15T04:59:08+08:00 fix(planning): share bounded contact search across retained placement alternatives
-1bf49e8b8bcca1d5179877d5026b841aa55179a5 2026-11-15T04:44:06+08:00 feat(atlas): retain branch quality and verify native paired-seed consumption
-2ad10333f0c28793f97484860d6fc8a92bb20d2a 2026-11-15T04:24:38+08:00 fix(packing): preserve floor and depth priority through route proposals
-ac45f3b73a858d2ca534e21bda43edba3dd03275 2026-11-14T14:33:21+08:00 feat(planning): repair incomplete pre-pick carrying connections in full scene
-04ac2d93a4dc38da0f4e26c7228db74d164b9920 2026-11-14T13:11:01+08:00 refactor(planning): use selected O/G maps during execution admission
-d2bfb149e4d05e75936d0d9361161d9ac0aec11a 2026-11-14T12:46:35+08:00 refactor(planning): bind complete preparation to shared O/G snapshots

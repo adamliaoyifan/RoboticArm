@@ -1,1 +1,0 @@
-{"reason":"pytest launch_testing autoload scans unrelated tests and imports unavailable pickup_continuation_fixtures", "repair":"Disable third-party pytest plugin autoload for these ordinary isolated unit cases; do not alter product or other tests"}

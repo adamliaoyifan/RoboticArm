@@ -1,4 +1,0 @@
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/project_comprehension/20261118/collect.py", line 132
-    print(json.dumps(dict(packages=len(packages), files=len(files), totals=dict(totals),
-         ^
-SyntaxError: '(' was never closed

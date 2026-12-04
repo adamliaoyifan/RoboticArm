@@ -1,2 +1,0 @@
-index,status,placed,task_id,request_id,plan_digest,map_epoch,map_revision,cycle_host_s,prepare_host_s,stage_union_s,unassigned_host_s,measurement_status
-1,complete,True,pickup-bb757a420a674befb705941fdb900ff9,observed-1795608848372319953,0c6682d586afdc7c3d8335cd893e5e74068092f0f353a55db8ddfd72447d7a4b,1,665,504.0216419128701,171.3668275391683,503.47953722346574,0.5421046894043684,complete

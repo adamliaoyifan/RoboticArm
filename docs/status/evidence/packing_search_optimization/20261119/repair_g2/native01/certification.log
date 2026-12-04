@@ -1,4 +1,0 @@
-[INFO] [1795069415.519239491] [moveit_robot_model.robot_model]: Loading robot model 'S20'...
-[INFO] [1795069415.519296519] [moveit_robot_model.robot_model]: No root/virtual joint specified in SRDF. Assuming fixed joint
-[INFO] [1795069415.649653444] [validate_route_v2]: validate_route_v2 ready (model root S20, 6 variables)
-[INFO] [1795069431.242820562] [rclcpp]: signal_handler(SIGINT/SIGTERM)

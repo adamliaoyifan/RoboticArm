@@ -1,1 +1,0 @@
-{"argv": ["python3", "scripts/validation/gate_controls.py", "--config", "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls02.json", "--output", "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/window_repair/audit_controls_result02"], "exit_code": 0}

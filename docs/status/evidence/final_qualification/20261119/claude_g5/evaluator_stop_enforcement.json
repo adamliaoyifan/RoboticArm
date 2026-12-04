@@ -1,7 +1,0 @@
-{
-  "at": "2026-11-18T18:04:16.835165+00:00",
-  "action": "terminated evaluator CLI only",
-  "reason": "Evaluator did not read authoritative STOP before speculating harness signal and attempting forbidden retry. No second simulation started: its precreated nonempty/existing evidence directory rejected it before manifest/node creation. No product process signalled in this action.",
-  "original_stop": "capacity-0-attempt01-interrupted/engineering_stop.json",
-  "correction": "Original engineering_stop follows moved directory; INTERRUPTION_RECORD speculation is unsupported; original root reason and preserved three completed boxes are authoritative."
-}

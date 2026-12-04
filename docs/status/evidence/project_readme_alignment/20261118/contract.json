@@ -1,9 +1,0 @@
-{
-  "command": [
-    "bash",
-    "scripts/check_agent_contract.sh"
-  ],
-  "exit_code": 0,
-  "checked_at": "2026-11-18T09:54:46.537772+08:00",
-  "output": "agent contract check passed\n"
-}

@@ -1,5 +1,0 @@
-aaeaa84d 2026-11-13T17:19:59+08:00 feat: certify pickup camera view paths in full private collision scenes
-b96a0d23 2026-11-13T12:30:45+08:00 Move planning modules into functional packages.
-a0c1e990 2026-11-13T01:29:20+08:00 Align bound slot admission and canonical payload scene geometry
-f5ca80cb 2026-11-13T01:21:58+08:00 Apply payload phase diffs only to existing owned objects
-e9e7cb9e 2026-11-12T21:00:12+08:00 refactor(planning): group whole-operation prior routing and atlas modules

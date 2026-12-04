@@ -1,1 +1,0 @@
-{"argv": ["scripts/production/run.sh", "python3", "-m", "scripts.production.packing_diagnosis.render", "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/final_qualification/20261119/evidence_repair/render_alternate"], "exit_code": 0, "scope": "synthetic renderer input, not product measurement"}

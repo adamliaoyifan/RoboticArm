@@ -1,9 +1,0 @@
-{
-  "original_run": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/current_three_box_acceptance/20261117/three_box_gpu",
-  "shadow_input": "docs/status/evidence/final_qualification/20261119/canonical_reconstructed_replay_input",
-  "recovered_sources_receipt": "docs/status/evidence/final_qualification/20261119/canonical_recovered_build_sources.json",
-  "new_reconstructed_archive_sha256": "1dde181bb4a2dbf507cf365710689018a44a27e98c286f5bd7a39c63ab246648",
-  "recovered_source_count": 2187,
-  "original_archive_present": false,
-  "scope": "Independent rejudgment: exact receipted build kernels, raw original input symlinks; no claim of original runtime archive recovery or historical source loading identity"
-}

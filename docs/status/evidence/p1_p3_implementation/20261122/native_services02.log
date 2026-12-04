@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/p1_p3_implementation/20261122/native_prior_services.py", line 95, in <module>
-    port._await_releases(deadline)
-  File "/home/adamliao/work/elfin_humble_ws/install-production/luggage_mapping/local/lib/python3.10/dist-packages/luggage_mapping/observer.py", line 303, in _await_releases
-    raise RuntimeError('OBSERVER_RELEASE_BACKEND_BUSY')
-RuntimeError: OBSERVER_RELEASE_BACKEND_BUSY

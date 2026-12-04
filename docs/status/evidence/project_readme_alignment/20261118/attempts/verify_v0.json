@@ -1,1 +1,0 @@
-{"exit_code":1,"stage":"offline_launch_description_construction","reason":"Underlay-only shell has no elfin_description package prefix; no nodes started", "repair":"Use existing production run wrapper for package-prefix lookup; source share overrides remain explicit"}

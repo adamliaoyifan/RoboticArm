@@ -1,6 +1,0 @@
-{
-  "passed": false,
-  "synthetic": true,
-  "nodes": "O owner + read-only test client; no simulator/controller",
-  "owner_exit_code": 0
-}

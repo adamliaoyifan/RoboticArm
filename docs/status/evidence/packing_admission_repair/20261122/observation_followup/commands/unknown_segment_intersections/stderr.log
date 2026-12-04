@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_unknown_segments.py", line 147, in <module>
-    main()
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/packing_admission_repair/20261122/observation_followup/trace_unknown_segments.py", line 43, in main
-    active = np.frombuffer(volume['active'],dtype=np.uint8).reshape(volume['nz'],volume['ny'],volume['nx'])
-TypeError: a bytes-like object is required, not 'list'

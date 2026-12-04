@@ -1,8 +1,0 @@
-{
-  "revision": "4020aa6636b71c45d991ea2a61b3d99a55354c3f",
-  "files": {
-    "src/luggage_gazebo/luggage_gazebo/startup_view_inputs.py": "2d330de80c330f08d0150053fcd55302a7e5f1f60ccd3d7757adf27e53af7e20",
-    "src/luggage_gazebo/test/test_startup_view_inputs.py": "8511f893c96c0f3403af842253d2d077bc548e31084fdfaa6e1fd3519a28054f",
-    "src/luggage_gazebo/test/test_startup_view_intent.py": "27f00b6a5c1d65ff02e54c8f0290e71cf5ce6c0a6c37d907e28894568a9c68d9"
-  }
-}

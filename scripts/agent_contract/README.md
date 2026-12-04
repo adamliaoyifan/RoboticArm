@@ -12,7 +12,10 @@ python3 -m unittest discover -s scripts/agent_contract -p 'test_*.py' -v
 Scoped diagnostics do not certify the mailbox or product. Preserve original
 inputs before repair. Never derive lifecycle/owner facts from the repairing
 agent, neighboring notes, file mtimes or commit timestamps. The 2026-11-17
-historical registry is closed to new work; see FORMAT section 15.
+historical registry is closed to new work; see FORMAT section 15. The registry
+(`imports.json`, `baseline.json`, `findings.json`, `originals/`) is tracked in
+`registry/agent_contract_repair_20261117/`; the migration plan and run logs stay
+with the local evidence.
 
 `migrate.py` consumes a reviewed `agent-document-migration-v1` JSON plan with
 entries containing `old_path`, `new_path`, `before_sha256`, and `after_text`.

@@ -1,7 +1,0 @@
-{
-  "time": "2026-11-25T16:20:24.112550+08:00",
-  "id": "Q-20261125-2",
-  "before_sha256": "81e6874f484df7efead95dde25f48999549bff7dcbe7d974c00e0d0d83f421b7",
-  "after_sha256": "66a06fcc71304b3f48ed15f3c5abeba5928ae42bf361937d979e278a8e98a81d",
-  "scope": "Append-only reservation of existing queued task under mailbox lock; no release or Claim edits"
-}

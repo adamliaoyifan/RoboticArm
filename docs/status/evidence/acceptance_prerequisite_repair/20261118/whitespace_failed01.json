@@ -1,5 +1,0 @@
-{
-  "exit_code": 2,
-  "stdout": "docs/agents/discuss/2026-11-18_1333_acceptance-prerequisite-repair-g1.md:34: new blank line at EOF.\ndocs/status/evidence/acceptance_prerequisite_repair/20261118/owned_lifecycle.patch:6: trailing whitespace.\n+ \n",
-  "stderr": ""
-}

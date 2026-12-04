@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/capacity_closure/20261125/precision_generation/failure_review/reconstruct_chain.py", line 68, in <module>
-    assert any(x[0]=='connection_repair' and x[1]=='guide-check' and x[2]=='GEOMETRIC_PATH_VALID' for x in trace), 'original-scene guide check required'
-AssertionError: original-scene guide check required

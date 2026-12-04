@@ -1,1 +1,0 @@
-{"baseline_pass": false, "migration_ready": false, "cases": 50, "failed_cases": [], "errors": ["ValueError: F19: invalid source pointer src/luggage_msgs/srv/VerifyPlacedBox.srv"], "pending_interfaces": 0, "evidence": "docs/status/evidence/frame_inventory_retirement_repair/20261118/before_cli", "exit_code": 1}

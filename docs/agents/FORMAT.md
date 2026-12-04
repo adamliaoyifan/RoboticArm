@@ -477,7 +477,7 @@ acceptance evidence.
 
 - `historical_import: agent-contract-20261117` is valid only for role-note
   paths registered in
-  `docs/status/evidence/agent_contract_repair/20261117/imports.json`.
+  `scripts/agent_contract/registry/agent_contract_repair_20261117/imports.json`.
 - The registry MUST bind each record to an original role note in the frozen
   findings, original SHA-256 and preserved bytes, migration timestamp, and
   a nonempty reason for each unknown field. It is reviewed migration data;

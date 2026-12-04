@@ -1,1 +1,0 @@
-{"stages": [{"stage": "box1_prepare", "outcome": "refused", "begin": 5645955.644601191, "elapsed_s": 1.0}, {"stage": "failure_stationary_capture", "outcome": "pass", "begin": 5645958.646741832, "elapsed_s": 25.0}]}

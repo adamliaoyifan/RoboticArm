@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import re
 
-REGISTRY = Path('docs/status/evidence/agent_contract_repair/20261117/imports.json')
+REGISTRY = Path('scripts/agent_contract/registry/agent_contract_repair_20261117/imports.json')
 IMPORT_ID = 'agent-contract-20261117'
 
 

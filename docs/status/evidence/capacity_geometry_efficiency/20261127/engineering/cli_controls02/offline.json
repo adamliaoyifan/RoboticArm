@@ -1,7 +1,0 @@
-{
-  "schema": "capacity-geometry-offline-audit-v1",
-  "passed": true,
-  "bundle_sha256": "d607238669dc422a5e7392dddca08ee6ba5c8ad543c91f3f15b5a4c4ded11857",
-  "gate_sha256": "b3f920f306721c15e99c6ebade169665dc07b6337762b097531133b6ec74a164",
-  "synthetic": true
-}

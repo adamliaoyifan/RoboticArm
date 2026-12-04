@@ -1,4 +1,0 @@
-18d0e81e13dfde03ebff3b6e2dccc22757dbfd45 2026-11-09T13:15:37+08:00 feat(batch A, user rulings 2026-11-09): perception sync + A6 commit-time ledger recheck + o-control repoint
-e314cca014371a65efe28d660f8593a23a48075e 2026-11-02T18:26:42+08:00 refactor(occ): remove the retired ROS1 cargo map node and its viz helpers
-7c1d2b2c7ffe6b51b4ae4745ed039594da3aa199 2026-10-29T08:36:58+08:00 Remove the ROS 1 luggage_bringup package.
-abdf8811f7b781e078d46b107b67a28ec5e956a9 2026-09-04T11:06:17+08:00 Initial workspace baseline

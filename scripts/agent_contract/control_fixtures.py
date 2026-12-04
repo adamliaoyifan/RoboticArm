@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 SOURCE_ROOT = Path(__file__).resolve().parents[2]
-REGISTRY_DIR = Path('docs/status/evidence/agent_contract_repair/20261117')
+REGISTRY_DIR = Path('scripts/agent_contract/registry/agent_contract_repair_20261117')
 NOTE = Path('docs/agents/eng/2026-11-01_1200_fixture.md')
 NORMAL = '''# 2026-11-01 -- Synthetic control
 

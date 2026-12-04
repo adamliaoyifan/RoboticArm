@@ -1,9 +1,0 @@
-{
-  "capture_complete": true,
-  "completed_boxes": [
-    {
-      "index": 1
-    }
-  ],
-  "stop_classification": "search_incomplete"
-}
