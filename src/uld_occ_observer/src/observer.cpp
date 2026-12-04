@@ -52,6 +52,15 @@ SnapshotIdentity ObservationStore::identity_unlocked() const {
           initialization_id_, declared_by_, initialization_stamp_ns_, verified_empty_sha256_};
 }
 
+void ObservationStore::set_evidence_cells(const std::vector<CellIndex>& cells) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (integrated_ || cells.size()>4096) throw Error("EVIDENCE_CELLS_STARTUP_ONLY_BOUNDED");
+  std::set<CellIndex> unique;
+  for (const auto& cell:cells)
+    if (!domain_->active(cell) || !unique.insert(cell).second) throw Error("INVALID_EVIDENCE_CELL");
+  evidence_cells_=std::move(unique);
+}
+
 UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation, ProfileMode profile_mode) {
   const auto start = Clock::now();
   UpdateReceipt receipt;
@@ -163,6 +172,10 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
         auto block_batch = diagnostic.fusion_span(FusionPhase::BlockBatch);
         batch.emplace(BlockLayout(domain_->shape()), blocks_, diagnostic);
         for (const auto& change : mutations) {
+          if (!receipt.evidence_incomplete && !evidence_cells_.empty() && evidence_cells_.count(change.index)) {
+            try { receipt.evidence_mutations.push_back(change); }
+            catch (...) { receipt.evidence_incomplete=true; receipt.evidence_mutations.clear(); }
+          }
           auto block_span = diagnostic.detail(ProfileStage::BlockMaintenance);
           ++receipt.changed_keys;
           if (!change.existed || change.old_occupied != change.occupied)

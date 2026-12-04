@@ -71,6 +71,7 @@ class PositionBatchSource:
         self.exhausted = False
         self.pending = {}
         self.batch_count = self.raw_count = self.admitted_count = 0
+        self.collection_diagnostics = None
 
     @property
     def done(self):
@@ -103,6 +104,8 @@ class PositionBatchSource:
                     if f.name not in ('candidate_id','scenes')))
                 if binding in self.bindings:
                     self.trace.append(('position_binding_alias',bound.candidate_id,key))
+                    if self.collection_diagnostics:
+                        self.collection_diagnostics.emit('binding_alias',candidate_id=bound.candidate_id,position_key=key)
                     continue
                 self.bindings.add(binding)
                 row_score = tuple(self.score(row))
@@ -112,6 +115,10 @@ class PositionBatchSource:
                     self.positions[key] = position
                 position.alternatives.append(row)
                 position.alternative_scores.append(row_score)
+                if self.collection_diagnostics:
+                    self.collection_diagnostics.emit('position_ready',candidate_id=bound.candidate_id,
+                        position_key=key,score=row_score,order=position.order,layer=position.layer,
+                        binding_key=binding,alternative_count=len(position.alternatives))
                 self.admitted_count += 1
                 # An exhausted position cannot acquire a new time allowance by
                 # being proposed again. New bindings remain diagnostic evidence.

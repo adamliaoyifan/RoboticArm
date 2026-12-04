@@ -1,0 +1,92 @@
+"""Opt-in bounded decision-boundary evidence; never a planning authority.
+
+The environment selects a diagnostic destination only. Exhaustion/write failure
+is reported in health and cannot change geometry, grants, ordering or adoption.
+Run owners must reject a capture with incomplete health. No path/scene copies.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import time
+
+
+class CollectionDiagnostics:
+    def __init__(self, request_id, *, root=None, limit=64*1024*1024,
+                 clock=time.monotonic_ns, cpu=time.process_time_ns):
+        root = os.environ.get('ELFIN_PLACEMENT_COLLECTION', '') if root is None else root
+        self.enabled=bool(root);self.request_id=request_id;self.limit=limit
+        self.clock,self.cpu=clock,cpu;self.sequence=self.bytes=self.emit_ns=self.cpu_ns=0
+        self.error='';self.stream=None;self.started=clock();self.closed=False
+        self.frontier_versions={}
+        if self.enabled:
+            try:
+                self.folder=Path(root)/hashlib.sha256(request_id.encode()).hexdigest()
+                self.folder.mkdir(parents=True,exist_ok=False)
+                self.stream=(self.folder/'events.jsonl').open('x',buffering=65536)
+            except Exception as error:self.error=type(error).__name__+':'+str(error)
+
+    def emit(self, event_type, **fields):
+        if not self.enabled or self.error or self.closed:return
+        began,processor=self.clock(),self.cpu()
+        try:
+            row=dict(schema='placement-collection-v1',event_seq=self.sequence+1,event_type=event_type,
+                request_id=self.request_id,pid=os.getpid(),monotonic_ns=began,sim_ns=None,**fields)
+            raw=json.dumps(row,allow_nan=False,separators=(',',':'))+'\n'
+            size=len(raw.encode())
+            if self.bytes+size>self.limit:
+                self.error='T1_BYTE_LIMIT';return
+            self.stream.write(raw);self.bytes+=size;self.sequence+=1
+        except Exception as error:self.error=type(error).__name__+':'+str(error)
+        finally:
+            self.emit_ns+=self.clock()-began;self.cpu_ns+=self.cpu()-processor
+
+    def budget(self,schedule,visit_end,requested,granted,work_id,stage,now):
+        if not self.enabled:return
+        self.emit('budget',work_id=work_id,stage=stage,requested_s=requested,granted=granted,
+            granted_s=requested if granted else 0.,global_remaining_s=max(0.,schedule.certification_deadline-now),
+            layer_remaining_s=max(0.,schedule.active_deadline-now),visit_remaining_s=max(0.,visit_end-now),
+            improvement_remaining_s=max(0.,schedule.improvement_deadline-now),
+            certification_reserve_s=max(0.,schedule.certification_deadline-schedule.deadline),
+            inflight_reserved_s=0.,used=dict(schedule.used),limits=dict(schedule.limits))
+
+    def frontier(self,source,deferred,incumbent,reason):
+        if not self.enabled:return
+        began,processor=self.clock(),self.cpu()
+        previous_emit,previous_cpu=self.emit_ns,self.cpu_ns
+        rows=[]
+        for position in source.positions.values():
+            row=dict(key=position.key,score=position.score,order=position.order,layer=position.layer,
+                pending=position.key in source.pending,deferred=position.key in deferred,
+                state='UNATTEMPTED' if not position.cursors else
+                    'UNFINISHED' if any(not c.finished for c in position.cursors) else 'TERMINAL',
+                work=[dict(candidate_id=c.candidate.candidate_id,finished=c.finished,progress=c.progress,
+                    next_stage=getattr(c.current,'stage',None),required_s=getattr(c.current,'budget_s',None),
+                    dependencies=sorted(c.dependencies)) for c in position.cursors])
+            if row!=self.frontier_versions.get(position.order):
+                self.frontier_versions[position.order]=row;rows.append(row)
+        self.emit('frontier',reason=reason,positions=rows,encoding='delta_by_order',
+            total_positions=len(source.positions),ungenerated_count=None,
+            incumbent=list(incumbent.layout_score) if incumbent else None)
+        # Include frontier materialization, not just JSON encoding/write.
+        self.emit_ns=previous_emit+self.clock()-began
+        self.cpu_ns=previous_cpu+self.cpu()-processor
+
+    def close(self):
+        if not self.enabled or self.closed:return
+        self.closed=True
+        try:
+            if self.stream:self.stream.close()
+            elapsed=self.clock()-self.started
+            health=dict(schema='placement-collection-health-v1',request_id=self.request_id,
+                complete=not self.error,error=self.error,events=self.sequence,bytes=self.bytes,
+                byte_limit=self.limit,emit_wall_ns=self.emit_ns,writer_cpu_ns=self.cpu_ns,
+                request_wall_ns=elapsed,emit_fraction=self.emit_ns/elapsed if elapsed else None,
+                writer_cpu_fraction=self.cpu_ns/elapsed if elapsed else None,
+                process_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                rss_scope='process lifetime peak, not request heap or 1Hz series')
+            (self.folder/'health.json').write_text(json.dumps(health,indent=2)+'\n')
+        except Exception:
+            # Missing health itself fails the external capture gate.
+            pass

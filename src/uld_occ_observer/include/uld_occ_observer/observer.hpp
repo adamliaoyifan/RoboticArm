@@ -25,6 +25,9 @@ struct UpdateReceipt {
   std::size_t changed_keys{}, occupancy_changed_keys{}, rebuilt_blocks{};
   UpdateProfile profile;
   double preprocessing_ms{}, preparation_ms{}, fusion_ms{}, total_ms{};
+  // Diagnostic subset only; never consumed by fusion, validity or planning.
+  std::vector<OccupancyMutation> evidence_mutations;
+  bool evidence_incomplete{};
 };
 struct Checkpoint {
   SnapshotIdentity identity;
@@ -57,6 +60,8 @@ class ObservationStore {
                    StructuralOccupancy structure = {});
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
+  // Configure once before the first observation; no dynamic observer policy.
+  void set_evidence_cells(const std::vector<CellIndex>& cells);
   std::shared_ptr<const Snapshot> snapshot(std::int64_t now_ns = 0);
   // Sample a nonblocking, non-reentrant local clock after the writer lock.
   SnapshotRead snapshot_at(const std::function<std::int64_t()>& read_clock);
@@ -106,6 +111,7 @@ class ObservationStore {
   const StructuralOccupancy structure_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
+  std::set<CellIndex> evidence_cells_;
   BlockRegistry blocks_;
   std::map<std::string, VerifiedEmptyRegion> verification_history_, active_verifications_;
   std::map<std::string, std::vector<CellIndex>> verified_cells_;

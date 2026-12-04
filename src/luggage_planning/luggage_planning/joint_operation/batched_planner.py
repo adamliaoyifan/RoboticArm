@@ -23,6 +23,7 @@ from luggage_planning.joint_operation.shared_planner import SharedOperationPlann
 from luggage_planning.joint_operation.shared_search_ports import SharedPhasePort, SharedConnectionPort, intern_candidate, shared_aperture_router
 from luggage_planning.joint_operation.work_dispatch import WorkDispatcher
 from luggage_planning.joint_operation.work_queue import QueuedWork
+from luggage_planning.joint_operation.collection_diagnostics import CollectionDiagnostics
 
 
 class BatchedSearchPlanner(SharedOperationPlanner):
@@ -78,12 +79,22 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 adjacent_regions=adjacent_depth_regions,area_tolerance_cells=layout_area_tolerance_cells,resumable=priority)
         session.retained_state['positions']=source.positions
         session.retained_state['bindings']=source.bindings
+        diagnostics=CollectionDiagnostics(identity.request_id)
+        source.collection_diagnostics=diagnostics
+        diagnostics.emit('search_begin',deadline_s=deadline,policy=self.placement_policy,
+                         source_identity=str(context.snapshot.identity),start_joints=list(start_joints))
 
         def retain(plan,cursor,spans=()):
             if not session._live():return
             score=tuple(solution_score(cursor.candidate)) if solution_score else ()
             deps=tuple(sorted(cursor.dependencies))
             candidate_score = (*score,sum(leg.knots[-1].time_from_start_ns for leg in plan.legs),plan.candidate_id)
+            diagnostics.emit('certificate_decision',candidate_id=plan.candidate_id,
+                certificate_id=plan.certificate_id,plan_digest=plan.plan_digest,
+                score=candidate_score,incumbent_score=session.incumbent.layout_score if session.incumbent else None,
+                dependencies=deps,adopted=not(priority and session.incumbent is not None
+                    and candidate_score>=session.incumbent.layout_score),
+                leg_durations_ns=[leg.knots[-1].time_from_start_ns for leg in plan.legs])
             if priority and session.incumbent is not None and candidate_score >= session.incumbent.layout_score:
                 return
             certified_positions.add(cursor.candidate.candidate_id)
@@ -99,6 +110,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                     schedule.improvement_deadline = improvement_end[0]
                     trace.append(('improvement_window',self.clock(),improvement_end[0]))
                 if not priority:trace.append(('first_certificate_return',plan.candidate_id,self.clock()))
+                diagnostics.frontier(source,deferred,session.incumbent,'adoption')
 
         atlas = request_atlas(self.atlas_provider,connections)
         if atlas is not None:atlas.resumable = priority
@@ -112,6 +124,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 cursor.finished,cursor.current=True,None
                 cursor.iterator.close()
                 session.release(cursor.candidate.candidate_id)
+                diagnostics.emit('cursor_terminal',candidate_id=cursor.candidate.candidate_id,
+                                 progress=cursor.progress,dependencies=sorted(cursor.dependencies))
             except (TypeError,ValueError,RuntimeError) as error:
                 trace.append(('candidate_work_failed',cursor.candidate.candidate_id,type(error).__name__,str(error)))
                 cursor.finished,cursor.current=True,None
@@ -213,6 +227,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                         work_end = min(deadline,end+self.reserve_s,improvement_end[0]+self.reserve_s)
                     grant=schedule.grant_work(item,operation.budget_s,certificate=certificate,
                                               operation_deadline=work_end)
+                    diagnostics.budget(schedule,end,operation.budget_s,grant is not None,
+                                       item.item_id,operation.stage,self.clock())
                     if grant is None:
                         if not certificate and dispatcher.cached(queued) and self.clock()<end:
                             grant=end
@@ -231,7 +247,12 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                             break
                     trace.append(('work_dequeued',item.item_id,item.group,item.kind.value))
                     timing.unit=cursor.candidate.candidate_id
+                    diagnostics.emit('work_dispatch',work_id=item.item_id,candidate_id=cursor.candidate.candidate_id,
+                        stage=operation.stage,witness_key=witness,attempt_key=attempt,
+                        dependencies=sorted(cursor.dependencies),allowed_deadline_s=grant)
                     result=timing.call(operation.stage,dispatcher.run,queued,grant)
+                    diagnostics.emit('work_finish',work_id=item.item_id,result_ref=result.result_ref,
+                                     valid=result.valid,actual_calls=result.actual_calls)
                     dispatched+=1
                     trace.append(('work_dispatched',item.item_id,result.result_ref,result.actual_calls,self.clock()))
                     if result.valid and result.result_ref:cursor.dependencies.add(result.result_ref)
@@ -274,6 +295,9 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 else:
                     batch=source.next_batch()
                     resume=False
+                diagnostics.emit('batch_selection',resume=resume,
+                    selected=[p.key for p in batch],deferred_count=len(deferred),pending_count=len(source.pending))
+                diagnostics.frontier(source,deferred,session.incumbent,'batch_selection')
                 if source.exhausted and not batch:
                     terminal="NO_REMAINING_LAYER_ALLOWANCE"
                     break
@@ -318,6 +342,10 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             terminal='SEARCH_EXPANSION_REFUSED'
             trace.append(('search_expansion_refused',type(error).__name__,str(error)))
         finally:
+            diagnostics.frontier(source,deferred,session.incumbent,'search_exit')
+            diagnostics.emit('search_exit',reason=terminal,cancelled=cancelled(),
+                resource_reason=session.resource_reason,used=dict(schedule.used))
+            diagnostics.close()
             for cursor in cursors:
                 if cursor.iterator is not None:cursor.iterator.close()
             source.close()

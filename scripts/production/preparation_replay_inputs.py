@@ -19,6 +19,7 @@ BOUNDARIES = {
     'observer_get_snapshot_request', 'observer_get_snapshot_response',
     'observer_read_surface_request', 'observer_read_surface_response',
     'observer_read_cells_request', 'observer_read_cells_response',
+    'read_cargo_geometry_request', 'read_cargo_geometry_response',
     'scene_request', 'scene_response', 'atlas_activation', 'search_configuration',
 }
 
