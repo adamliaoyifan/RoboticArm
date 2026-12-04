@@ -110,8 +110,7 @@ def test_box_changes_world_to_attachment_to_settled_world_without_owner_mutation
             assert not scene.robot_state.attached_collision_objects
             pose = objects['pickup_box'].primitive_poses[0]
             expected = example_plan().world_from_pick_box if phase == 'pick' else example_plan().world_from_settled_box
-            # Frozen geometry retains a numerical envelope epsilon even when
-            # all configured uncertainty terms are zero.
+            # Zero uncertainty retains the measured oriented cuboid.
             assert (pose.position.x, pose.position.y, pose.position.z) == pytest.approx(expected.translation, abs=1e-10)
         acm = scene.allowed_collision_matrix
         def allowed(a, b): return acm.entry_values[acm.entry_names.index(a)].enabled[acm.entry_names.index(b)]

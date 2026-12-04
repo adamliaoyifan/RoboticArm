@@ -23,6 +23,8 @@ int main() {
                   {std::numeric_limits<double>::quiet_NaN(),0,.6}};
   auto expected=reference.integrate(input);
   check(expected.status=="INTEGRATED","synthetic floor/raised integration");
+  const auto watched=store.domain()->index_of({.3,-.1,.021});
+  store.set_evidence_cells({*watched});
   ObservationEvidence capture(root/"normal",store.domain(),{});
   std::promise<UpdateReceipt> done;
   {
@@ -66,6 +68,22 @@ int main() {
   check(laser_rows[0]["bottom_layer_endpoints"].size()==1 && laser_rows[0]["bottom_layer_endpoints"][0]["structure_terminal"].as<bool>(),"structure labels preserved; zero lidar discarded");
   summary=YAML::LoadFile((root/"normal/summary.yaml").string());
   check(summary["complete"].as<bool>() && summary["endpoints"].as<unsigned>()==2,"closed summary complete");
+  // A separate watched-cell recorder binds committed hit/miss changes to the
+  // actual input frame, while the all-cell comparison above proves no map change.
+  ObservationStore watched_store(geometry,.02,{},"ros","config");
+  watched_store.set_evidence_cells({*watched});
+  const auto watched_receipt=watched_store.integrate(input);
+  check(watched_receipt.evidence_mutations.size()==1,"only selected changed cell retained");
+  check(watched_receipt.evidence_mutations.front().hit,"occupied update is a hit");
+  check(!watched_receipt.evidence_mutations.front().existed,"first writer explicit");
+  ObservationEvidence watched_capture(root/"watched",watched_store.domain(),{},1024*1024,{*watched});
+  watched_capture.record(input,watched_receipt);watched_capture.close();
+  auto watched_rows=YAML::LoadAllFromFile((root/"watched/observations.yaml").string());
+  check(watched_rows[0]["committed_mutations"].size()==1,"committed mutation serialized");
+  check(watched_rows[0]["watched_cell_endpoints"].size()==1,"non-floor endpoint retained");
+  bool late_refused=false;
+  try {watched_store.set_evidence_cells({*watched});}catch(const Error&){late_refused=true;}
+  check(late_refused,"ROI cannot change after fusion starts");
   if(!failures)std::filesystem::remove_all(root);
   std::cout<<"observation-evidence failures="<<failures<<'\n';return failures?1:0;
 }

@@ -591,7 +591,7 @@ def pair_boundary_continuations(new_placements, old_placements, geometry, admiss
     return tuple(placement for group in groups for placement in group)
 
 
-def compact_placements(placement, geometry, admission, ranking, *, stop_requested, rebind_support=False):
+def compact_placements(placement, geometry, admission, ranking, *, stop_requested, rebind_support=False, nominal_anchors=False):
     """EMS-edge proposals for one directed support/depth slice; never a gate.
 
     The 2D rectangle may hide a high obstacle: every yielded pose still passes
@@ -628,6 +628,18 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
         low[0], high[0] = max(low[0], region_low), min(high[0], region_high)
         if np.any(low > high):
             continue
+        if nominal_anchors:
+            half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
+                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
+            nominal_low = ranking.origin+first*ranking.resolution+half
+            nominal_high = ranking.origin+stop*ranking.resolution-half
+            for xx in (nominal_low[0],nominal_high[0]):
+                for yy in (nominal_low[1],nominal_high[1]):
+                    target = Transform((float(xx),float(yy),z),q)
+                    if support is not None:target=support.rebind(target)
+                    if target is None:continue
+                    identity=hashlib.sha256(repr((geometry.digest(),target)).encode()).hexdigest()[:20]
+                    proposals[target]=PlacementCandidate('nominal-anchor-'+identity,target)
         # Four supported edge alignments; no centering-only EMS rule.
         for x in (low[0], high[0]):
             for y in (low[1], high[1]):

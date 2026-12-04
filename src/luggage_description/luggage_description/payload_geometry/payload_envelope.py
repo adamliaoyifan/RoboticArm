@@ -48,6 +48,28 @@ class EnvelopeLimits:
 
 
 @dataclass(frozen=True)
+class PlanarPaddingPolicy:
+    """Per-face padding in measured box X/Y; resolve once before transport.
+
+    The existing wire carries equivalent dimension growth fractions bound to
+    the measured dimensions. It never asks a downstream consumer to add padding.
+    """
+    planar_padding_m: float
+
+    def __post_init__(self):
+        value = self.planar_padding_m
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise ContractViolation('PAYLOAD_ENVELOPE_CONFIG_INVALID: invalid planar padding')
+        object.__setattr__(self, 'planar_padding_m', float(value))
+
+    def resolve(self, dimensions):
+        return EnvelopeLimits(0., (2*self.planar_padding_m/dimensions[0],
+                                  2*self.planar_padding_m/dimensions[1], 0.),
+                              (0., 0.), 0.)
+
+
+@dataclass(frozen=True)
 class PayloadEnvelope:
     dimensions_wdh: tuple
     t_tcp_box_translation: tuple
@@ -118,6 +140,18 @@ def build_envelope(dimensions, translation, quaternion, limits):
     dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
     translation = finite_tuple(translation, 3, 't_tool_box.translation')
     quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    if isinstance(limits, PlanarPaddingPolicy):
+        limits = limits.resolve(dimensions)
+    # Planar-only growth preserves the measured axes, centre and height.
+    # Tool-axis reboxing would reintroduce yaw growth and height inflation.
+    if (limits.yaw_half_range_deg == 0.
+            and limits.size_growth_fraction_wdh[2] == 0.
+            and not any(limits.position_half_range_tool_xy_m)
+            and limits.away_from_contact_position_error_m == 0.):
+        padded = (dimensions[0]*(1+limits.size_growth_fraction_wdh[0]),
+                  dimensions[1]*(1+limits.size_growth_fraction_wdh[1]), dimensions[2])
+        return PayloadEnvelope(padded, translation, quaternion, limits,
+                               digest_of(dimensions, translation, quaternion))
     corners, away_tool_sign, axis = _expanded_tool_corners(dimensions, translation, quaternion, limits)
     radius = math.radians(limits.yaw_half_range_deg)
     low, high = [math.inf] * 3, [-math.inf] * 3

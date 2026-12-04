@@ -93,9 +93,15 @@ def test_tilt_without_configured_uncertainty_encloses_original_measured_cuboid()
     cfg = limits(0.)
     q = (math.sin(.01), 0., 0., math.cos(.01))
     env = build_envelope((.5, .3, .2), (.08, -.03, -.1), q, cfg)
+    # The zero-uncertainty result is an OBB, not a tool-axis AABB.
+    from luggage_description.payload_geometry.transforms import invert_transform
+    inverse = invert_transform(env.t_tcp_box_translation, env.t_tcp_box_quaternion_xyzw)
     for corner in product((-.25, .25), (-.15, .15), (-.1, .1)):
-        assert inside(env, transform_point((.08, -.03, -.1), q, corner))
-    assert env.dimensions_wdh[2] > .2
+        measured = transform_point((.08, -.03, -.1), q, corner)
+        local = transform_point(*inverse, measured)
+        assert local == pytest.approx(corner, abs=1e-12)
+        assert all(abs(v) <= d/2+1e-12 for v, d in zip(local, env.dimensions_wdh))
+    assert env.dimensions_wdh == (.5, .3, .2)
 
 
 @pytest.mark.parametrize('quaternion,translation,expected_center,unchanged_face', [

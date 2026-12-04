@@ -117,7 +117,19 @@ class ObserverNode : public rclcpp::Node {
     health_pub_ = create_publisher<std_msgs::msg::String>("health",rclcpp::QoS(10).reliable());
     ObservationWorker::EvidenceHook evidence;
     if (const char* directory = std::getenv("ELFIN_OBSERVER_FLOOR_EVIDENCE"); directory && *directory) {
-      observation_evidence_ = std::make_unique<ObservationEvidence>(directory, store_->domain(), config_.depth);
+      std::vector<CellIndex> watched;
+      if (const char* path=std::getenv("ELFIN_OBSERVER_CELL_EVIDENCE_CONFIG");path && *path) {
+        const auto selected=YAML::LoadFile(path);
+        if (selected["geometry_hash"].as<std::string>()!=config_.geometry.geometry_hash ||
+            selected["resolution_m"].as<double>()!=config_.resolution)
+          throw Error("EVIDENCE_CELL_GRID_IDENTITY_MISMATCH");
+        for (const auto& row:selected["cells"])
+          watched.push_back({row[0].as<int>(),row[1].as<int>(),row[2].as<int>()});
+        if (watched.empty()) throw Error("EMPTY_EVIDENCE_CELL_SET");
+        store_->set_evidence_cells(watched);
+      }
+      observation_evidence_ = std::make_unique<ObservationEvidence>(directory, store_->domain(), config_.depth,
+          512ULL*1024*1024,watched);
       evidence = [this](const OpticalObservation& input, const UpdateReceipt& receipt) {
         observation_evidence_->record(input, receipt);
       };

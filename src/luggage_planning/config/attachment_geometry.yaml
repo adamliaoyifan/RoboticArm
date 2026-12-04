@@ -1,8 +1,5 @@
-# Attachment-owned diagnostic bounds; no statistical coverage claim.
-# W/D growth is symmetric. Parallel axes: height grows away from suction.
-# Nonparallel box/contact axes: height and away-position bounds extend both ways.
-# Yaw rotates about the measured suction normal; no extra roll/pitch uncertainty.
-yaw_half_range_deg: 5.0
-size_growth_fraction_wdh: [0.10, 0.10, 0.10]
-position_half_range_tool_xy_m: [0.0, 0.0]
-away_from_contact_position_error_m: 0.005
+# Box-local X/Y: 1 cm per face, width/depth +2 cm total; height unchanged.
+# Preserve measured pose. No yaw sweep or position uncertainty.
+# Resolved once into frozen geometry; consumers must not add it again.
+# Collision clearance, support, unknown and release-gap checks stay separate.
+planar_padding_m: 0.01

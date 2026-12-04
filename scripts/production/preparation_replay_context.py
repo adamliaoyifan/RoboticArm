@@ -18,12 +18,12 @@ def boundary_messages(folder, case):
     from luggage_msgs.srv import PrepareJointOperationV2, RetainSuctionObservationV2
     from luggage_msgs.msg import SuctionTopDomainV2
     from moveit_msgs.srv import GetPlanningScene
-    from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells
+    from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReadCargoGeometry
     from rclpy.serialization import deserialize_message
 
     types = dict(prepare=PrepareJointOperationV2,observation_retain=RetainSuctionObservationV2,
         observer_get_snapshot=GetSnapshot,observer_read_surface=ReadSurface,
-        observer_read_cells=ReadCells,scene=GetPlanningScene)
+        observer_read_cells=ReadCells,read_cargo_geometry=ReadCargoGeometry,scene=GetPlanningScene)
     for row in case['boundaries']:
         raw = payload(folder,row['payload'])
         if digest(raw) != row['sha256']:
@@ -86,8 +86,20 @@ def frozen_map(configuration, messages, request, revision, *, cargo_geometry_jso
         raise ValueError('RECORDED_INITIAL_MAP_IDENTITY_MISMATCH')
     generation = lease.validity.generation
     columns, states, evidence = [], bytearray(), bytearray()
+    cargo_sensor_free_indices = ()
     pending = {}
     for kind,value in messages:
+        if kind == 'read_cargo_geometry_request':
+            pending['read_cargo_geometry']=value
+        elif kind == 'read_cargo_geometry_response':
+            query=pending.pop('read_cargo_geometry')
+            if query.handle != lease.handle:continue
+            admit_response(value,identity,generation)
+            recorded=tuple(value.geometry_json)
+            if cargo_geometry_json and tuple(cargo_geometry_json)!=recorded:
+                raise ValueError('RECORDED_CARGO_AUTHORITY_CONFLICT')
+            cargo_geometry_json=recorded
+            cargo_sensor_free_indices=tuple(value.sensor_free_indices_under_cargo)
         if kind in ('observer_read_surface_request','observer_read_cells_request'):
             pending[kind.removesuffix('_request')] = value
         elif kind in ('observer_read_surface_response','observer_read_cells_response'):
@@ -116,7 +128,7 @@ def frozen_map(configuration, messages, request, revision, *, cargo_geometry_jso
                 columns.extend(dict(zip(fields,row)) for row in zip(*(getattr(value,f) for f in fields)))
     return assemble_snapshot(configuration,identity,generation,columns,states,
         scene_revision=revision,request_id=request.request_id,evidence_sources=evidence,
-        cargo_geometry_json=cargo_geometry_json)
+        cargo_geometry_json=cargo_geometry_json,cargo_sensor_free_indices=cargo_sensor_free_indices)
 
 
 def require_configurations(folder, report):

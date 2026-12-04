@@ -592,6 +592,12 @@ def main():
             # the existing preflight, terminal and final allocations as well.
             skip_snapshots = (3 if args.three_box else args.box_count) if args.safe_skip else 0
             maximum_snapshots = initial_snapshots+3+skip_snapshots
+            collection_enabled=bool(os.environ.get('ELFIN_PLACEMENT_COLLECTION'))
+            if collection_enabled:
+                # One prehistory + at most five shared release/failure windows + final.
+                maximum_snapshots=7
+                if survey_input or actual_sources!='rgbd' or args.safe_skip or resolved['map_owner']['backend']!='observer':
+                    raise ValueError('COLLECTION_PROFILE_REQUIRES_RGBD_NO_SURVEY_NO_SKIP')
             manifest['sensor_snapshot_budget']=dict(
                 cache_bytes_per_buffer=SENSOR_SNAPSHOT_CACHE_BYTES,
                 native_buffer_count=2,
@@ -621,7 +627,16 @@ def main():
                         deadline=time.monotonic()+row['wall_budget_s']
                         if not start:deadline=min(deadline,startup_deadline)
                         from failure_window import FailureSnapshots
-                        failure_snapshots=FailureSnapshots(folder,lambda:flush_sensor_snapshot(probe)) if start else None
+                        event_snapshots=[0]
+                        def event_flush():
+                            if collection_enabled and event_snapshots[0]>=5:
+                                return dict(success=False,reason='COLLECTION_EVENT_SNAPSHOT_CAP')
+                            event_snapshots[0]+=1
+                            return flush_sensor_snapshot(probe)
+                        failure_snapshots=FailureSnapshots(folder,event_flush) if start else None
+                        from collection_capture import ReleaseSnapshots
+                        release_snapshots=ReleaseSnapshots(folder,event_flush) if start and collection_enabled else None
+                        last_release_poll=[0.]
                         from observation_snapshots import ObservationSnapshots
                         observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe),
                             max_snapshots=initial_snapshots)
@@ -629,8 +644,15 @@ def main():
                         def poll_capture():
                             if failure_snapshots is not None:failure_snapshots.poll()
                             if observation_snapshots is not None:observation_snapshots.poll()
+                            if release_snapshots is not None and time.monotonic()-last_release_poll[0]>=1.:
+                                last_release_poll[0]=time.monotonic();release_snapshots.poll()
                         row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline,
                             on_poll=poll_capture if start else None)
+                        if release_snapshots is not None:
+                            manifest['release_snapshots']=release_snapshots.finish()
+                            manifest['collection_event_snapshot_calls']=event_snapshots[0]
+                            if not manifest['release_snapshots']['complete']:
+                                manifest['missing'].append('release sensor windows')
                         if observation_snapshots is not None:
                             manifest['observation_snapshots']=observation_snapshots.finish()
                             if not manifest['observation_snapshots']['complete']:
@@ -643,6 +665,13 @@ def main():
                     row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
                     write();return client.returncode
                 result=run_client('readiness')
+                if result == 0 and collection_enabled:
+                    from collection_capture import capture_graph_contract
+                    manifest['collection_graph_contract']=capture_graph_contract(
+                        probe,topics,folder/'capture_contract.json',inactive_topics={
+                            '/cargo_map/physical_input_status':'grid_g-only publisher; observer driver reads /uld_occ_observer/receipts',
+                            '/luggage/cargo_map/validity':'grid_g-only map publisher; observer uses its own validity'})
+                    write()
                 if result == 0 and args.start:
                     from capture_readiness import wait_capture_history
                     history_deadline=min(startup_deadline,time.monotonic()+90.)
@@ -738,6 +767,12 @@ def main():
     except Exception as error:
         result=1
         manifest['exception']=type(error).__name__+':'+str(error);write()
+        if bag is not None and bag.poll() is None:
+            try:
+                manifest['exception_snapshot']=flush_sensor_snapshot(probe)
+            except Exception as capture_error:
+                manifest['exception_snapshot']=dict(success=False,reason=str(capture_error))
+            write()
     finally:
         stop(client);stop(bag)
         # Recorder owns its native queries: finish a current<=3s read before

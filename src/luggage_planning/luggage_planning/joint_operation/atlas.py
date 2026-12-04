@@ -107,6 +107,9 @@ class AtlasOperationHints:
         began=clock()
         refine_deadline=min(deadline,began+min(self.max_refinement_s,
             max(0.,deadline-began)*(1.-self.fallback_time_fraction)))
+        if getattr(self,'resumable',False):
+            refine_deadline=deadline
+            trace.append(('atlas_refinement_policy','resumable_full_work_grants',deadline))
         trace.append(('atlas_budget',self.max_refinement_s,self.fallback_time_fraction,refine_deadline))
         # Endpoint service accepts at most three hints. Keep original branch IDs
         # and pairing while bounding extra native work under the shared deadline.

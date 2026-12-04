@@ -130,6 +130,7 @@ class JointOperationPreparation:
                 clock=self.clock, cancelled=cancelled, trace=trace)
             placements = group_placement_positions(tuple(p for p in inputs.placements if self.search_policy.allows(p)))
             ranking_surface = None
+            priority = self.search_policy.configuration.placement_policy == 'priority'
             frontier_ranking = None
             if inputs.placement_admission is not None:
                 if inputs.placement_admission.surface is None:
@@ -138,8 +139,14 @@ class JointOperationPreparation:
                         inputs.placement_admission.confirmed)[0]
                 ranking_surface = inputs.placement_admission.surface
                 router = getattr(self.planner, 'aperture_router', None)
-                frontier_ranking = FrontierRanking(domain.box_wdh, ranking_surface,
+                ranking_type = FrontierRanking
+                if priority:
+                    from .priority_placement import PriorityRanking
+                    ranking_type = PriorityRanking
+                frontier_ranking = ranking_type(domain.box_wdh, ranking_surface,
                     aperture=router.aperture if router is not None else None)
+                if priority:
+                    frontier_ranking.allowed_orientation_ids = tuple(v.value for v in self.search_policy.configuration.allowed_orientation_ids)
                 placements = rank_placements(placements, domain.box_wdh, ranking_surface,
                     ranking=frontier_ranking)
             else:
@@ -473,6 +480,12 @@ class JointOperationPreparation:
                 return candidate
             def solution_score(candidate, *, stage="certified"):
                 pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
+                if priority:
+                    score, detail = frontier_ranking.evaluate(
+                        PlacementCandidate(candidate.candidate_id, pose), candidate.predicted_attachment,
+                        inputs.placement_admission)
+                    trace.append(('placement_policy_score', stage, candidate.candidate_id, detail))
+                    return score
                 score = frontier_ranking.solution_key(PlacementCandidate(candidate.candidate_id, pose))
                 if inputs.boundary_voxels is None:
                     return (*score[:3], 0, *score[3:])
@@ -495,14 +508,14 @@ class JointOperationPreparation:
                 deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
                 allowed=lambda row:self.search_policy.allows(row[1]),
                 layer=lambda row:"floor" if floor(row[1]) else "upper",
-                adjacent_regions=frontier_ranking is not None,
+                adjacent_regions=frontier_ranking is not None and not priority,
                 area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),
                 **self.search_policy.planner_inputs(identity, snapshot, tuple(float(v) for v in request.start_joints), deadline),
                 **self.search_policy.schedule_inputs(schedule, frontier_ranking),
-                **(dict(solution_score=solution_score, adjacent_depth_regions=True,
+                **(dict(solution_score=solution_score, adjacent_depth_regions=not priority,
                         layout_area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells)
                    if frontier_ranking is not None else {}))
             trace.extend(result.trace)
