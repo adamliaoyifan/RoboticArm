@@ -5,7 +5,7 @@ State machine:
 ``PRECHECK -> PRIME -> SPAWN -> OBSERVE -> CLASSIFY -> FLUSH -> CASE_RESET``
 with ``STACK_RESET`` and terminal ``PASS`` / ``FAIL`` / ``INCONCLUSIVE``.
 
-A live ROS backend is injected by ``scripts/pf_r7_bounded_acceptance.py``.
+A live ROS backend was injected by the retired ``pf_r7_bounded_acceptance`` driver.
 Unit tests use ``ScriptedBackend``. This module never launches a second
 Gazebo world; occupancy is checked before a live spawn.
 """

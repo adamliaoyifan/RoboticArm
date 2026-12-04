@@ -213,7 +213,7 @@ def compute_metrics(samples, contacts, model, t_spawn_s):
 
 
 def parse_box_contacts_jsonl(path):
-    """[contact-bridge fix] record_box_stream.py JSONL -> the same
+    """[contact-bridge fix] the retired recorder's JSONL -> the same
     [(t_ns, [names...])] structure parse_contacts returns, so the
     corrected metrics consume the NEW recorder's output. The banner
     line ({"recorder": "start"}) carries no contacts and is skipped."""

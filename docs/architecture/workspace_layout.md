@@ -8,6 +8,8 @@ src/                         ROS product packages and selected ROS vendors
 scripts/
   production/                build, run, install checks and offline experiments
   dependencies/              third-party provisioning
+  setup/                     dependency installation for a fresh host
+  (other tool directories)   see scripts/README.md
 third_party/
   python/pydeps-frozen/       local frozen Python dependencies (ignored)
   huayan/python_sdk/         runtime Huayan Python bindings
@@ -41,12 +43,12 @@ embed absolute paths. Rebuild into the new prefix, verify installation identity,
 and only then retire old outputs after checking users and historical contracts.
 Frozen tests continue with the runner/source revision recorded by their receipt.
 Each isolated worktree uses its own standard directories. This refactor does
-not recertify an old installation at a new location.
+not recertify an old installation at a new location. The primary workspace
+retired its own copies on 2026-12-04 after a verified rebuild.
 
-The primary workspace also contains a literal `$PWD/install-st09` directory.
-Its name contains unexpanded shell-variable text; it is not a supported output
-path. Its creator and contents have not been established as disposable. Preserve
-it locally pending provenance/consumer checks; no current build entry uses it.
+A literal `$PWD/install-st09` directory once sat in the primary workspace. It
+held only a byte-identical copy of the YOLO-World checkpoint and was removed on
+2026-12-03; no build entry ever used it.
 
 The primary workspace can still be on an old branch while a worktree contains
 current code. Do not reset that checkout or rewrite another agent's files to

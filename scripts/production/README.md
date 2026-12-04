@@ -69,11 +69,14 @@ does not replace the frozen run or authorize a scored retry.
 
 The measured diagnosis and review gate are in
 `docs/status/evidence/o_packing_diagnosis/20261117/REPORT.md` and
-`docs/plans/O_PACKING_DIAGNOSIS_20261117.md`.
+`docs/archive/plans/packing_acceptance_202611/O_PACKING_DIAGNOSIS_20261117.md`.
 
-Build from ROS Humble with `scripts/production/build.sh`. It uses only
-`build-production/`, `install-production/` and `log-production/`; old prefixes are
-not modified. An existing evidence directory refuses overwrite; later rebuilds
+Build from ROS Humble with `scripts/production/build.sh`. It writes the standard
+`build/`, `install/` and `log/` directories resolved by
+`scripts/production/workspace_layout.py`; the historical `*-production`,
+`install-mo` and `install-st09` prefixes are never selected. A prefix that still
+holds files from an older build fails the install check, so rebuild into an empty
+`install/`. An existing evidence directory refuses overwrite; later rebuilds
 use `--evidence docs/status/evidence/<task>/<new-run>`.
 
 Use `scripts/production/run.sh COMMAND [ARGS...]` for all production commands.

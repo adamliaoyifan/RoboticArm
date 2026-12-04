@@ -66,8 +66,8 @@ from luggage_gazebo.startup_probe import (  # noqa: E402
     spawn_marker_count,
 )
 
-# Same graph shape the PF-R7 campaign launches, so the rehearsal races the same
-# node count. Kept in sync with scripts/pf_r7_live_backend.py LAUNCH_PARAMS.
+# Same graph shape the PF-R7 campaign launched, so the rehearsal races the same
+# node count (that campaign's live backend was retired on 2026-12-04).
 LAUNCH_PARAMS = (
     "gui:=false use_rviz:=false use_semantic:=true use_motion:=true "
     "use_vacuum:=true use_cargo_map:=false use_packing:=false "

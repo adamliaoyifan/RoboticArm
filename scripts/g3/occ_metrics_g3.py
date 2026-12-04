@@ -8,7 +8,7 @@ refusal-capable: synthetic bad inputs (stale READY, dropped commits,
 under-sized samples, filtered failures, unknown identities) must make
 the corresponding gate FAIL or not_evaluated -- never PASS.
 
-Event kinds (see occ_concurrent_representative.py for the producer):
+Event kinds (the producer occ_concurrent_representative.py was retired):
   commit   {op_id, identity[5], epoch, accepted, replayed, t_ns, write_ms}
   ledger   {ledger_id, identity[5]|null, commit_ns, status,
             published_seq, observed_ns}   (terminal ledger entries only)

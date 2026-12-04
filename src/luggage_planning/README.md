@@ -16,8 +16,9 @@ have explicitly separate launch entries; segmented packing and its Route Graph i
 | ROS entry adapters | `scripts/` | Nodes exposing algorithms; not another algorithm implementation |
 | Independent routes | `luggage_planning/isolated_pick/`, `standalone/` | Explicit independent pickup/read-only planning |
 
-`install-mo` and `install-st09` are historical colcon outputs, **not source
-modules**. New generated outputs live under `build/`, `install/` and `log/`.
+Historical colcon prefixes such as `install-mo` and `install-st09` are
+**not source modules** and were retired from the primary workspace on
+2026-12-04. New generated outputs live under `build/`, `install/` and `log/`.
 See [workspace layout](../../docs/architecture/workspace_layout.md) for ownership,
 and [connection backends](../../docs/architecture/connection_backends.md) for
 algorithm configuration and experimental reuse details.

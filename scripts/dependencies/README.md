@@ -10,9 +10,9 @@ operation, never something to run for every box.
 
 The old `scripts/st09_i/deploy_python_deps.sh` forwards with `--legacy-layout`
 for historical callers, retaining their old `pydeps-frozen` and `install-st09`
-paths. The ST09 freeze/verify tools still use their original acceptance manifest;
-they are historical proof tools, not certification of a new deployment.
-Do not invoke them on shared mutable caches during routine startup.
+paths. The ST09 freeze/verify proof tools were retired on 2026-12-04 together
+with the `install-st09` prefix; this bootstrap's own proof is the gate for new
+deployments. Do not run it on shared mutable caches during routine startup.
 
 Existing frozen dependencies must retain their recorded identity. Supply their
 absolute path through `--semantic-deps` / `semantic_pydeps_dir` when replaying a

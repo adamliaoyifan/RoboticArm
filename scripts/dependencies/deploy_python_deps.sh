@@ -254,7 +254,7 @@ manifest["semantic_assets"]["python_deps"] = {
                      "site can never satisfy an import"),
     "verification": ("PYTHONNOUSERSITE=1 + fresh HOME + dead network + "
                      "source vendor hidden -> construction succeeds "
-                     "(scripts/st09_i/verify_semantic_offline.sh)"),
+                     "(this bootstrap; the ST09 verify tool was retired)"),
     "distributions": dists,
 }
 manifest["semantic_assets"].pop("pinned_system_dependencies", None)
