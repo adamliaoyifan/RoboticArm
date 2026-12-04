@@ -56,3 +56,24 @@ independent validator. Seed indices 0/1 map to the existing runner's OMPL seeds 
 The complete expanded order and CPU topology must be frozen before invocation.
 Timing includes failed calls; startup and independent validation are separate.
 No P95, physical execution, reliability or capacity inference follows from this matrix.
+
+## Completed native matrix and final capture wiring
+
+`native_matrix01` completed all 264 cold-process cells in 1628.0 s including
+startup and independent validation. Native validated counts (66 cells/config)
+are EIT* off/on 38/38, RRTConnect off/on 20/22. Direct checking succeeds on 8/66
+cells in each backend's enabled configuration. These are finite stratified edge
+results, not whole-operation success or a policy recommendation.
+
+A second diagnostic-only commit preserves the original RPC producer separately
+from cache consumers, expands actual graph QoS/types/rates during rehearsal, and
+shares a bounded recorder callback between release and failure events. Five event
+snapshots plus prehistory and final give a maximum of seven. A missing snapshot
+ACK is never retried; closed sensor bytes determine coverage. No motion or map
+command is introduced. Live evidence remains pending until actual capture audit.
+
+Additional installed controls: 102 passed (`controls07`), four exact-score/interval
+controls, one independent voxel-margin control, and six release/provenance tool
+controls. Earlier harness collection/input-identity failures are retained; they
+are not product attempts. Full historical preparation export still fails missing
+exact measured suction capture, and the 16 D/G cells remain explicitly unexecuted.

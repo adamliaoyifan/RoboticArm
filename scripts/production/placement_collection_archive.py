@@ -21,13 +21,17 @@ REJECTIONS = ('bounds_rejections', 'constraint_rejections',
 
 def trace_links(trace):
     queued, results, dispatched = {}, {}, {}
+    consumers = defaultdict(list)
     for row in trace:
         if row[0] == 'work_enqueued':
             queued[row[1]] = row
         elif row[0] == 'work_result':
             results[row[1]] = row
         elif row[0] == 'work_dispatched':
-            dispatched[row[2]] = row[1]
+            consumers[row[2]].append(row[1])
+            if row[3] > 0:
+                if row[2] in dispatched:raise ValueError('MULTIPLE_RESULT_PRODUCERS')
+                dispatched[row[2]] = row[1]
     by_rpc, descendants = {}, defaultdict(list)
     for result_id, row in results.items():
         if not row[8]:
@@ -36,7 +40,8 @@ def trace_links(trace):
         by_rpc[row[8]] = dict(result_id=result_id, state=row[3], reason=row[4],
             work_id=work[1] if work else None, candidate_id=work[4] if work else None,
             dependencies=work[5] if work else [],
-            witness_key=work[7] if work else None, attempt_key=work[8] if work else None)
+            witness_key=work[7] if work else None, attempt_key=work[8] if work else None,
+            consumer_work_ids=consumers[result_id])
         if row[2] == 'certification' and work:
             for dependency in work[5]:
                 if dependency in results and results[dependency][8]:
