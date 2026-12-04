@@ -1075,8 +1075,8 @@ class HuayanInterface:
         """Low-level connection sequence. Returns True on success.
 
         The cell is often already in StandBy (FSM 33): ConnectToBox /
-        Electrify then refuse with 20018. Treat those as already-done,
-        matching the Noetic executor. Do not GrpReset a standing arm.
+        Electrify then refuse with 20018. Treat those as already-done.
+        Do not GrpReset a standing arm.
         """
         log = self._node.get_logger()
 

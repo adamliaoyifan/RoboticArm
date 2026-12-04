@@ -29,7 +29,7 @@ issuance. Search exhaustion is distinct from container capacity. See the
 | Independent pickup/debug | `hardware_pick.launch.py`, `hardware_pick_driver.py`; separate from packing strategy | [Planning ownership](../src/luggage_planning/README.md) |
 | Read-only planning diagnostics | `planning_diagnostics.launch.py`; no controller/vacuum authority | [Planning ownership](../src/luggage_planning/README.md) |
 | Map evidence | one selected O/`observer` or G/`grid_g` owner; shared read-only snapshot boundary | [Map boundary and comparison semantics](../src/luggage_mapping/README.md), [cargo grid](architecture/cargo_grid.md), [observer](../src/uld_occ_observer/README.md) |
-| Device/TCP deployment | `deployment_ws`; site-specific ROS2 and Docker/Noetic executors | [Deployment guide](../deployment_ws/README.md), [hardware references](hardware/README.md) |
+| Device/TCP deployment | `deployment_ws`; site-specific ROS2 trajectory executor | [Deployment guide](../deployment_ws/README.md), [hardware references](hardware/README.md) |
 | Frozen segmented compatibility | explicit `planning_pipeline=legacy_segments`; not the default packing route | [Route selection](../src/luggage_planning/README.md#selecting-the-route) |
 | Research / evaluation | separately configured tools; their results do not authorize production motion | [Research](research/), [validation contract](architecture/validation.md) |
 

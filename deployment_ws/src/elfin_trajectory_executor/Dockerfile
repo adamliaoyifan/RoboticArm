@@ -66,7 +66,7 @@ ENV PYTHONPATH=/opt/huayan:${PYTHONPATH}
 # ---------------------------------------------------------------------------
 WORKDIR /deployment_ws
 
-# Copy only the Humble package. The Noetic executor lives in deployment_ws/noetic/.
+# Copy only the Humble package.
 COPY deployment_ws/src/elfin_trajectory_executor ./src/elfin_trajectory_executor
 
 # Build with colcon (source Humble first).

@@ -26,17 +26,12 @@ workspace next to the luggage stack (`src/`). Build it from
 | Path | ROS | Build | Role |
 |---|---|---|---|
 | `src/elfin_trajectory_executor` | Humble or Jazzy | `colcon` | `FollowJointTrajectory` via Huayan CPS |
-| `noetic/elfin_cps_executor` | Noetic | catkin in Docker | Same TCP path, plus `/execute_trajectory` |
-
-The Noetic package is not under `src/` so `colcon build` does not touch it.
-The Noetic container bind-mounts it to `/catkin_ws/src/elfin_cps_executor`.
 
 The procedure below targets a **Jazzy-only site host** (`/opt/ros/jazzy`),
 not every machine using this repository. The main luggage workspace targets
 Humble. Select the executor's supported ROS distribution for the actual host
 and keep its shell/build overlay separate; do not source Humble and Jazzy
-overlays in the same shell. The Docker/Noetic path remains a separate site
-deployment option, not a Gazebo reference-code retirement target.
+overlays in the same shell.
 
 Site worksheet: copy [`config/site_vars.yaml.example`](config/site_vars.yaml.example)
 to `config/site_vars.yaml` and fill measured IPs / geometry.
@@ -101,7 +96,7 @@ They conflict if mixed in one process or one DDS graph:
 - Do not `source /opt/ros/humble` then overlay Jazzy, or the reverse.
 - Do not run `luggage_gazebo/sim_world.launch.py` on Jazzy expecting the
   Humble Fortress launch to work.
-- Give Humble Docker / Noetic and this Jazzy executor **different
+- Give the Humble Docker stack and this Jazzy executor **different
   `ROS_DOMAIN_ID`s** if both are up on the same LAN.
 - The executor package itself is distro-light (`rclpy` + `control_msgs`)
   and is the Jazzy real-robot target. Full luggage closed-loop on Jazzy
