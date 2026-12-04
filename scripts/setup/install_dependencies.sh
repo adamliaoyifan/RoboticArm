@@ -29,6 +29,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# pip --user must land in the site ROS's own interpreter sees; a conda python3
+# installs into miniconda's user site, where /usr/bin/python3 never looks.
+if [[ "$(command -v python3 || true)" != /usr/bin/python3 ]]; then
+  echo "python3 resolves to '$(command -v python3 || true)', expected /usr/bin/python3; run with PATH=/usr/bin:/bin:\$PATH or source scripts/setup/env.sh" >&2
+  exit 2
+fi
+
 run() { if (( DRY )); then echo "+ $*"; else "$@"; fi; }
 apt_install() {
   (( DRY )) && { echo "+ sudo apt-get install -y --no-install-recommends $*"; return; }

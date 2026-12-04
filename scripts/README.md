@@ -12,7 +12,7 @@ historical regressions need their archived inputs. See
 |---|---|
 | [production](production/README.md) | Current build/run/install check, preparation and connection replay, diagnostics; resolves `build/`, `install/`, `log/` through `workspace_layout.py` |
 | [dependencies](dependencies/README.md) | Frozen Python dependency deployment into `third_party/python/pydeps-frozen` |
-| setup | `install_dependencies.sh`: ROS apt layer, rosdep keys, pip-only libraries and offline checkpoints for a fresh host |
+| setup | `install_dependencies.sh`: ROS apt layer, rosdep keys, pip-only libraries and offline checkpoints for a fresh host; `env.sh`: shell entry that puts ROS's own `/usr/bin/python3` first and sources ROS plus the overlay |
 | occ_compat | OCC compatibility judge/oracle/ledger harness (`judge.py`, `oracle.py`, `freeze.py`, `runner.py`); scoped by `.cursor/rules/regression-closure.mdc` |
 | g3 | OCC query/observer evaluation and contract regressions (`occ_query_eval*.py`, `occ_observer_eval.py`, `occ_metrics_g3.py`, ...) used by package tests; `analyze_release_window.py` is imported by `ab/metrics.py` |
 | occ_structure | Structure-candidate comparison kept for `src/luggage_perception/test/test_occ_structure_oracle.py` |

@@ -15,7 +15,9 @@ Motion planning source is in `src/luggage_planning`; `install-*` directories are
 build outputs, not modules. `scripts/setup/install_dependencies.sh` installs what
 `colcon build` cannot fetch itself on a fresh host (ROS apt layer, rosdep keys,
 pip-only libraries, the frozen semantic prefix, offline checkpoints); `--dry-run`
-lists the steps.
+lists the steps. `source scripts/setup/env.sh` is the shell entry for tools and
+tests: it puts ROS's own `/usr/bin/python3` (3.10 on Humble) first and sources
+ROS plus the overlay, so run everything with conda environments deactivated.
 
 Start with [the project guide](docs/README.md) for current entry points,
 configuration, module ownership and validation boundaries. The guide separates

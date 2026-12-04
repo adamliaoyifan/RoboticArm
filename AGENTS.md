@@ -17,6 +17,10 @@ Codex, others). Follow these files; do not invent a parallel log tree.
 7. **Debug evidence and dump granularity** —
    `.cursor/rules/debug-evidence.mdc` (applies to perception, planning, and
    end-to-end evals)
+8. **Interpreter** — ROS's own `/usr/bin/python3` (3.10 on Humble) is the only
+   interpreter for workspace tools and tests. `source scripts/setup/env.sh`
+   before running them; a tool shell whose `python3` is miniconda's sees no
+   ROS packages and no pytest, so keep conda environments deactivated.
 
 Start every independent task in a fresh CLI/chat thread so unrelated long
 context is not carried forward. Reuse a discuss file only for replies or a

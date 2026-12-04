@@ -39,6 +39,15 @@ if [[ "$LEGACY_LAYOUT" -eq 1 ]]; then
   TARGET="$WS/pydeps-frozen"
   OVERLAY="$WS/install-st09"
 fi
+
+# The closure is copied from the user site that ROS's own interpreter sees
+# (~/.local/lib/python3.10 for /usr/bin/python3); a conda interpreter resolves
+# elsewhere and copies the wrong distributions, or none.
+if [[ "$(command -v python3 || true)" != /usr/bin/python3 ]]; then
+  echo "python3 resolves to '$(command -v python3 || true)', expected /usr/bin/python3; run with PATH=/usr/bin:/bin:\$PATH or source scripts/setup/env.sh" >&2
+  exit 2
+fi
+
 SHARE="$OVERLAY/luggage_perception/share/luggage_perception"
 VENDOR_SRC="$WS/src/luggage_perception/vendor"
 
