@@ -20,7 +20,6 @@ __pycache__/
 *.pt
 *.onnx
 *.engine
-/assimp-utils_*.deb
 
 # Scan / archive artifacts (also listed under src/pointcloud/.gitignore)
 *.las
