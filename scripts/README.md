@@ -20,7 +20,7 @@ historical regressions need their archived inputs. See
 | placement_prior | Placement-prior surface extraction, replays and probes; covered by `tests/` and package tests |
 | agent_contract | Agent-contract notes, control fixtures and migration checks |
 | joint_operation | Historical request and fixed-witness regression using current planning APIs |
-| joint_plan | Call-route and top-domain audits |
+| joint_plan | Call-route and top-domain audits; `audit_baseline.py` records source/atlas identity and ST-0 results without launching ROS |
 | validation | Gate controls shared by production and the regression-closure skill |
 | st09_i | `deploy_python_deps.sh` forwards to `scripts/dependencies` with `--legacy-layout` |
 
@@ -40,5 +40,7 @@ stays under `docs/status/evidence`; the sources remain in git history
 | Diagnostics | `occ_motion_diagnostics.py`, `replay_collision_attribution.py`, `stage_perf_probe.py`, `occ_consumer_compat.py` |
 | Frame contracts and migration | `check_frame_contracts.py`, `frame_migration_st09_*.py`, `frame_migration_st09_*.sh` |
 | Atlas and deploy assets | `build_reachability_atlas_humble.py`, `certify_atlas_seeds.py`, `build_deploy_assets_campaign.sh`, `generate_deploy_asset_manifest.py` |
+| Evidence figures | `figure_geom.py` (read-only geometry helpers shared by the figure skills), `occ_view.py` (3D occupancy viewer for archived runs) |
+| Placement hindsight | `seed_chain_hindsight_table.py` (would seed-driven selection have picked the same branch for the 2026-10-12/13 failures) |
 | Perception evaluation drivers | `detection_gt_gate_run.py`, `yolo_two_class_window.py`, `gate5_bag_readiness.py`, `platform_free_height_gate4_eval.py` |
 | Retired public CLIs | `todo3_pick_driver.py`, `select_place_path_probe.py` refuse before loading ROS; guarded by `test_retired_wire_tools.py` |

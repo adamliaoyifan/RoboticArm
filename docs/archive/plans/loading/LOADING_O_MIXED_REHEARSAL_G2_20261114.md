@@ -1,0 +1,28 @@
+# Mixed O startup qualification — generation2
+
+ParentLOADING-TOLERANCE-GO-20261113; subtaskS5-O-MIXED-REHEARSALgen2;
+base/planb88ea606661d875431396a69c38ba46b7583f300; dependsS5-SENSOR-SELECTION.
+Supersedesgen1unscoredstartupgate;originalnot_evaluatedcriterionandallrawdata
+remain. No changes toproduct/source/scoredcases. No secondworld necessary.
+
+## Revised finite readiness acceptance
+
+The initialstationarycamera hasnoULDintersectingrays, provenfrom21capturedpoint
+clouds+exactTF. StartupmustnotrequireseeingULDwhengeometrydoesnotpermitit.
+On existing o_mixed_startup_01 requireSTARTUP_READY,completecapture,cleanowned
+teardown;ownerobserver/native2cm/mixedsources;modelURDF+SRDFhashmatchlaunch;
+zero source_after drift; all4sensorpipeline topics present withcorrectframes;
+minimum1positiveLivoxINTEGRATEDreceipt;minimum1D555nonemptyacceptedpointreceipt;
+all21camera cloudsexactacquisitionTF,zeroobservedhulloverlapandzeroD555nativekeys.
+Any missingTF/absentcamera/LiDAR/noactualpositiveLivoxfails;thisdistinguishes
+expectedcameraocclusionfrombrokensource/TF. This isdeterministicstartuprehearsal,
+notblindstatisticsorposthocscoredtrial. No newmotionorviewprecondition.
+
+Run offlinequalify_generation2.py underrecordedstartuproot throughproduction
+Python. VerifyeveryretainedreceiptCDRhashandinputDBhash,source/model/geometry,
+originalcaptureverdict,separateoldfailedsensor gate. Freeze freshresultG2json.
+Existinggeometry readerall21clouds transforms and intersectsraysegments with
+capturedhull;noGTorlatestTF. Retainexactscript/argv/results,<=2GiB. Minimumcounts
+explicitabove,no samplegateclosedwithnot_evaluated. Closurequalifiesreadiness
+only;fullmixed3boxmustseparatelyrequirebothmodalitiespositiveactualnativecells.
+Positivecamera inputalone cannotqualify its ULDfusion. Parent/Gclosureactive.

@@ -1,0 +1,38 @@
+# Explicit observation-source selection for production simulation
+
+Parent LOADING-TOLERANCE-GO-20261113; subtask S5-SENSOR-SELECTION gen1,
+base/plan429a49a564c9b465b17c42c93bea45cae8939ca3; depends G-DEPTH-DIAGNOSTICS.
+Independentqualification prerequisite,notclosureofS5orG3box. Existingcomposition
+supports rgbd/rgbd_lidar for eitherbackend; groupedprofileexplicitrgbd. Runner
+currentlycanchoosebackendbutnot sourceoverride,and snapshotomitsLivoxpipeline.
+
+## Scope
+
+Optional --observation-sources rgbd|rgbd_lidar forwards existingoperation_o_sources
+launchargument. Omit retainsprofile. Manifestrecordsoverride;actuallaunchsources
+remainsauthoritative. Capture topicschosen fromactualresolvedlaunch: mixedadds
+rawLivox plusunmasked/maskedLiDARandopticalpoints toexisting512MiBring. No
+fusion/threshold/driver/motionchange;nofabricatedlidaronlymode.
+
+## Acceptance and verification
+
+Freeze files scripts/production/test_observation_source_selection.py andexisting
+ test_simulation.py,test_depth_dropout_diagnostic.py plusGazebo
+ test_operation_launch.py,test_operation_mapping_backend.py(ifexists;freezeexact
+selectioninrunreceiptbeforefirsttest). Forbothbackends validNone/rgbd/rgbd_lidar
+constructactualcommandandderiveactualcapturetopics;invalidsrefusebeforelaunch;
+CLIinvalidvaluefailbeforeoutputdir/noROSnode. Existinglaunchbehaviorvalidates
+mutualexclusivityandphysicaltopicselection. Nativecapturegraphnotclaimedfrom
+unitfunctions. AfiniteANDovermatrix,eachnamedcase>=1,0fail/error/skip,nostatistical
+reliabilityorlatencyclaim. ExistingRPCfixtureusesowndomainandcleansup;noGazebo.
+
+Rootscriptisnotinstalled: production/run.sh execute frozenrootbytes; reusebuild86
+whosepackageinputsremainunchanged,recordrootrunnerSHAseparately. Source/installed
+importsrunmatrix;checkbuild86source_afterandownedrootbytes.Sourceandclosestdocs/
+testscommitonly;archiveownedandfixturecode,exactargv/environment/revision/dirty,
+JUnitfailures/CDRsunderevidence.../20261114/sensor_selection/256MiB,freshoutputs.
+Noexternalnodes/simulatorlaunchedbynewtests,existingRPCfixturetearsdown.
+
+Nextseparatetask: readinessrehearsalandmixedfullmodelOclosure,thenGwhencrossbox
+ruleagreed. ActualselectedsourceandpositiveRGBD/LiDARacceptedreceiptsrequired,
+notjustlaunchtopicspresent. NoS5passfromCLIavailability.

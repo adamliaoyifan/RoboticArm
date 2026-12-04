@@ -1,0 +1,110 @@
+{
+  "downloaded_at_utc": "2026-12-03T02:59:14.114457+00:00",
+  "scope": "Selected upstream skill, documents, reference implementations, and licenses; not an installed runtime",
+  "repositories": {
+    "aidlc-workflows": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+    "agent-plugins": "4bbf7c24588b18c02b26beb076d9ea0b670b7b7e"
+  },
+  "files": [
+    {
+      "path": "aidlc-workflows/README.md",
+      "upstream_path": "README.md",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/README.md",
+      "bytes": 11253,
+      "sha256": "887d8d17dbb71265636d3c8bbc5d5913e20e8b15b1e535f66365adf970981c43"
+    },
+    {
+      "path": "aidlc-workflows/LICENSE",
+      "upstream_path": "LICENSE",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/LICENSE",
+      "bytes": 947,
+      "sha256": "7cb750713252efd1d578837ba8785b61319109906f0c10b87adab7cf4badfc42"
+    },
+    {
+      "path": "aidlc-workflows/harness/codex/skills/aidlc/SKILL.md",
+      "upstream_path": "harness/codex/skills/aidlc/SKILL.md",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/harness/codex/skills/aidlc/SKILL.md",
+      "bytes": 51658,
+      "sha256": "2d70c4d43afc0bbb2b1f7d63201cb6565886b1654ade49332faa7911c53da2a2"
+    },
+    {
+      "path": "aidlc-workflows/docs/guide/12-cli-commands.md",
+      "upstream_path": "docs/guide/12-cli-commands.md",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/docs/guide/12-cli-commands.md",
+      "bytes": 312079,
+      "sha256": "c66daeb2af0591eb28d1638e8e05ca9b6f07688c1ddf26c1031275af3df7a175"
+    },
+    {
+      "path": "aidlc-workflows/docs/guide/harnesses/codex-cli.md",
+      "upstream_path": "docs/guide/harnesses/codex-cli.md",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/docs/guide/harnesses/codex-cli.md",
+      "bytes": 21197,
+      "sha256": "627411e2b1988eb592ee6c228be74be19f5b885fd9e610bec55b5e3bb41a462b"
+    },
+    {
+      "path": "aidlc-workflows/docs/reference/12-state-machine.md",
+      "upstream_path": "docs/reference/12-state-machine.md",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/docs/reference/12-state-machine.md",
+      "bytes": 246211,
+      "sha256": "b4517d25c1c51310dee35eae5463a093510e0e40064365d9f796ca30b3044070"
+    },
+    {
+      "path": "aidlc-workflows/core/tools/aidlc-worktree.ts",
+      "upstream_path": "core/tools/aidlc-worktree.ts",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/core/tools/aidlc-worktree.ts",
+      "bytes": 216313,
+      "sha256": "7d9734e27e8faeeab9f4fcbd21e8d332fe42ab09cc21310719bfd7b309f61b55"
+    },
+    {
+      "path": "aidlc-workflows/core/tools/aidlc-unit.ts",
+      "upstream_path": "core/tools/aidlc-unit.ts",
+      "repository": "https://github.com/awslabs/aidlc-workflows",
+      "commit": "212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99",
+      "url": "https://raw.githubusercontent.com/awslabs/aidlc-workflows/212a7fafd7e5f29860fd7a9aa88cd456dc5fdd99/core/tools/aidlc-unit.ts",
+      "bytes": 980521,
+      "sha256": "e4813b8895b510c2198c30d97b6d7d5540ee6ad13dabc7b443d22b6aff211ef5"
+    },
+    {
+      "path": "agent-plugins/AGENTS.md",
+      "upstream_path": "AGENTS.md",
+      "repository": "https://github.com/awslabs/agent-plugins",
+      "commit": "4bbf7c24588b18c02b26beb076d9ea0b670b7b7e",
+      "url": "https://raw.githubusercontent.com/awslabs/agent-plugins/4bbf7c24588b18c02b26beb076d9ea0b670b7b7e/AGENTS.md",
+      "bytes": 9359,
+      "sha256": "06faa8fe4d4dfcb5dbe97674a472f5fa0419eb3c6a7ace61f6be26f3304ac240"
+    },
+    {
+      "path": "agent-plugins/LICENSE",
+      "upstream_path": "LICENSE",
+      "repository": "https://github.com/awslabs/agent-plugins",
+      "commit": "4bbf7c24588b18c02b26beb076d9ea0b670b7b7e",
+      "url": "https://raw.githubusercontent.com/awslabs/agent-plugins/4bbf7c24588b18c02b26beb076d9ea0b670b7b7e/LICENSE",
+      "bytes": 10142,
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+    }
+  ],
+  "verification": {
+    "downloaded_files": 10,
+    "utf8_and_nonempty": "pass",
+    "required_document_sections": "pass",
+    "sha256_reread": "pass"
+  },
+  "full_archive": {
+    "status": "not_delivered",
+    "reason": "download timeout; upstream does not support byte ranges"
+  }
+}

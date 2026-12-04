@@ -64,7 +64,11 @@ pydeps-frozen/
 **/evidence/
 /third_party/python/pydeps-frozen/
 
-# Offline semantic dependencies; provision with perception setup scripts.
+# Offline semantic dependencies; provision with perception setup scripts
+# (which also regenerates the per-vendor .gitignore and the src/ symlink dir).
 /third_party/perception/vendor/clip_pkg/
 /third_party/perception/vendor/deps/
+/third_party/perception/vendor/clip_models/
+/third_party/perception/vendor/.gitignore
+/src/luggage_perception/vendor
 .gstack/
