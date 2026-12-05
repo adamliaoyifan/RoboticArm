@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-30",
+  "run": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_155558_906362",
+  "direct_cause": "Inherited perception-target any selected highest-confidence remote on floor instead of suitcase; height filter removed all selected top points.",
+  "diagnostic": {
+    "any_error": "ValueError: Too few finite plane points",
+    "fit_counts": [
+      {
+        "call": "floor_plane",
+        "points": 62432,
+        "finite_points": 62432
+      },
+      {
+        "call": "box_top_plane",
+        "points": 0,
+        "finite_points": 0
+      }
+    ],
+    "detections": [
+      {
+        "class_name": "remote",
+        "confidence": 0.3975171744823456,
+        "bbox": [
+          512.4227905273438,
+          148.93646240234375,
+          583.9935913085938,
+          224.38674926757812
+        ],
+        "mask_pixels": 2668
+      },
+      {
+        "class_name": "laptop",
+        "confidence": 0.3008747696876526,
+        "bbox": [
+          232.21942138671875,
+          95.5865478515625,
+          459.36688232421875,
+          250.94454956054688
+        ],
+        "mask_pixels": 29751
+      },
+      {
+        "class_name": "suitcase",
+        "confidence": 0.2676669955253601,
+        "bbox": [
+          230.59716796875,
+          95.75360870361328,
+          458.92230224609375,
+          251.45086669921875
+        ],
+        "mask_pixels": 29850
+      }
+    ],
+    "luggage_result": {
+      "status": "SURFACE_FITTED_COMPLETENESS_UNCONFIRMED",
+      "selected_class_name": "suitcase",
+      "detection_confidence": 0.2676669955253601,
+      "detection_bbox_xyxy": [
+        230.59716796875,
+        95.75360870361328,
+        458.92230224609375,
+        251.45086669921875
+      ],
+      "reason": null,
+      "dimensions_m": [
+        0.46874335408210754,
+        0.3404921293258667,
+        0.24175220152263277
+      ]
+    },
+    "luggage_fit_counts": [
+      {
+        "call": "floor_plane",
+        "points": 53099,
+        "finite_points": 53099
+      },
+      {
+        "call": "box_top_plane",
+        "points": 14523,
+        "finite_points": 14523
+      }
+    ],
+    "camera_valid_depth_fraction": 0.9470269097222223,
+    "motion_sent": false,
+    "io_written": false
+  },
+  "first_box_completed": true,
+  "resume_scene_state": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_155558_906362/round_1/place_execution/scene_state.json",
+  "resume": {
+    "task_mode": "stacked14",
+    "stack14_region": "right-middle",
+    "rounds": 1,
+    "perception_target": "luggage",
+    "contact_offset_z_m": 0.0
+  },
+  "offline_replay": {
+    "path": "/tmp/s20_round2_luggage_plan_20261130",
+    "success": true,
+    "preflight_s": 27.299132429994643,
+    "source_index": 1,
+    "arrival_number": 14,
+    "loaded_actual_first_box_scene": true,
+    "motion_sent": false,
+    "io_written": false
+  },
+  "production_code_modified": false
+}

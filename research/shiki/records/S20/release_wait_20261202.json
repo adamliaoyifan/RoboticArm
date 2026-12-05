@@ -1,0 +1,31 @@
+{
+  "release_settle_s": 2.0,
+  "position": "After release valve sequence and release confirmation, before empty return",
+  "simulation_checks": [
+    {
+      "mode": "digital",
+      "round": 1,
+      "wait_s": 2.0,
+      "return_after_wait": true
+    },
+    {
+      "mode": "digital",
+      "round": 2,
+      "wait_s": 2.0,
+      "return_after_wait": true
+    },
+    {
+      "mode": "operator",
+      "round": 1,
+      "wait_s": 2.0,
+      "return_after_wait": true
+    },
+    {
+      "mode": "operator",
+      "round": 2,
+      "wait_s": 2.0,
+      "return_after_wait": true
+    }
+  ],
+  "real_motion_sent": false
+}

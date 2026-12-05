@@ -1,0 +1,983 @@
+{
+  "scope": "Package current sources/assets only; preserve the workspace-relative layout.\n\nNo virtualenv, compiled libraries, histories, media or credentials are shipped.\nThe portable candidate/device interfaces run on ARM. Newton/cuRobo simulation\nsources are retained for provenance, not declared installed on the Jetson.\n",
+  "files": [
+    {
+      "path": "experiments/s20_greedy_async_20261023/analyze_straight.py",
+      "bytes": 2571
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/async_motion.py",
+      "bytes": 3787
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/batch_endpoints.py",
+      "bytes": 3480
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/benchmark_frontend.py",
+      "bytes": 2487
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/compact_prior.py",
+      "bytes": 8520
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/compare.py",
+      "bytes": 15394
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/curobo_v2_collision.py",
+      "bytes": 3789
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/diagnose_v2_first.py",
+      "bytes": 4916
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/export_gpu_scene.py",
+      "bytes": 5479
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/export_servoj.py",
+      "bytes": 1631
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/geometry_preview8.py",
+      "bytes": 13174
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/gpu_contacts.py",
+      "bytes": 5865
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/greedy_frontier.py",
+      "bytes": 4575
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/mixed_perception.py",
+      "bytes": 3002
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/newton_compare.py",
+      "bytes": 28143
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/observed_cycle.py",
+      "bytes": 18855
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/partition_preview.py",
+      "bytes": 2367
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/plot_partitions.py",
+      "bytes": 2152
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/region_search.py",
+      "bytes": 3634
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/render_layout3d.py",
+      "bytes": 3615
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/render_reference.py",
+      "bytes": 7274
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/soft_sync_observer.py",
+      "bytes": 6856
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/summarize_v2_timing.py",
+      "bytes": 3535
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_backend.py",
+      "bytes": 9047
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_online_cycle.py",
+      "bytes": 24500
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_prepare.py",
+      "bytes": 3240
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_run8.py",
+      "bytes": 10989
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_s20_model_h100/reach_bound.json",
+      "bytes": 1922
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_s20_model_h100/robot.yml",
+      "bytes": 39590
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_s20_model_h100/robot_fitted.yml",
+      "bytes": 36815
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/v2_s20_model_h100/s20_current.urdf",
+      "bytes": 16232
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/validate_recorded_cad.py",
+      "bytes": 4321
+    },
+    {
+      "path": "experiments/s20_greedy_async_20261023/view_straight.py",
+      "bytes": 1789
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/capture_robot_pose.py",
+      "bytes": 2845
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/compact_prior.py",
+      "bytes": 8585
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/compare.py",
+      "bytes": 15394
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/build_candidate_bundle.py",
+      "bytes": 9453
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/camera_original_audit.json",
+      "bytes": 10735
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/camera_profile_candidates.json",
+      "bytes": 2717
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/camera_receive.py",
+      "bytes": 8345
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/contact_v2_offline_requests.json",
+      "bytes": 676273
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/contact_v2_persistent_process_result.json",
+      "bytes": 249
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/deployment_original_audit.json",
+      "bytes": 12487
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/deployment_status.json",
+      "bytes": 1453
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/inspect_received_frame.py",
+      "bytes": 1206
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/interface_contract.json",
+      "bytes": 5232
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/jetson_interfaces.py",
+      "bytes": 8154
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/local_delivery.json",
+      "bytes": 4447
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/observe_current.py",
+      "bytes": 3138
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/package_jetson.py",
+      "bytes": 3877
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/pick_waypoints.json",
+      "bytes": 2903
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/planning_candidates.py",
+      "bytes": 4155
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/prepare_observed_pick.py",
+      "bytes": 5938
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/prepare_observed_place.py",
+      "bytes": 4211
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/received_to_observation.py",
+      "bytes": 4425
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/ros_observation_bridge.py",
+      "bytes": 8853
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/s20-device",
+      "bytes": 881
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/s20-interfaces",
+      "bytes": 766
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/scene_tf.yaml",
+      "bytes": 1732
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/servoj_reference.py",
+      "bytes": 5031
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/servoj_speed_profile.json",
+      "bytes": 2522
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/deployment/site_robot.urdf",
+      "bytes": 24819
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/four20_async_cycle.py",
+      "bytes": 22642
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/four20_cycle.py",
+      "bytes": 17419
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/four20_sparse_cycle.py",
+      "bytes": 26381
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/mixed3plus1_contact_attempt1/mixed_timing_and_provenance.json",
+      "bytes": 3282
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/mixed3plus1_contact_attempt1/result.json",
+      "bytes": 1234623
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/mixed_arrivals.py",
+      "bytes": 2130
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/observed_cycle.py",
+      "bytes": 18810
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/online_mixed8.py",
+      "bytes": 29761
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/centered_audit.py",
+      "bytes": 3314
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/cpu_audit.py",
+      "bytes": 12012
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/cpu_forward.py",
+      "bytes": 3717
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/envelope_grasp.py",
+      "bytes": 18471
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/grasp_interface.py",
+      "bytes": 4120
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/suitcase_capture.py",
+      "bytes": 10061
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/textured_capture.py",
+      "bytes": 7244
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/weights/yolo11s-seg.pt",
+      "bytes": 20669228
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/weights/yolo_config/Ultralytics/settings.json",
+      "bytes": 539
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/perception/yolo_sim_perception.py",
+      "bytes": 14369
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/pick_from_measured.py",
+      "bytes": 15236
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/pick_waypoints.json",
+      "bytes": 2903
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/pose_readback/measured_pose.py",
+      "bytes": 18233
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/push_compare/local_rearrange_v2.py",
+      "bytes": 8565
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/push_compare/render_compare.py",
+      "bytes": 12751
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/push_compare/run_compare.py",
+      "bytes": 13078
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/push_compare/run_compare_v2.py",
+      "bytes": 6137
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/push_compare/support_geometry_v2.py",
+      "bytes": 2410
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/render_decision_cycle.py",
+      "bytes": 9617
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/render_reference.py",
+      "bytes": 9705
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/s20-contact-sim",
+      "bytes": 525
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/async_execute.py",
+      "bytes": 5389
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/async_place.py",
+      "bytes": 12825
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/async_sparse_place.py",
+      "bytes": 14085
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/audit_saved.py",
+      "bytes": 3610
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/batch_pose_ik.py",
+      "bytes": 5690
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/benchmark_sparse.py",
+      "bytes": 14010
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/candidate_trace.py",
+      "bytes": 6256
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/contact_layout.py",
+      "bytes": 11167
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/continue_place.py",
+      "bytes": 12507
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/cycle_place.py",
+      "bytes": 18419
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/layout_preview.py",
+      "bytes": 9492
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/optimized_cycle_place.py",
+      "bytes": 24982
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/render_candidate_trace.py",
+      "bytes": 7959
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/render_continuation.py",
+      "bytes": 3098
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/sparse_prior.py",
+      "bytes": 11997
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/straight_place/storage_profile.py",
+      "bytes": 5018
+    },
+    {
+      "path": "experiments/s20_online_mixed8_20261024/v2_backend.py",
+      "bytes": 9047
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/config/scene_tf.loading_site.yaml",
+      "bytes": 1732
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/__init__.py",
+      "bytes": 117
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/cps_parse.py",
+      "bytes": 3872
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/cps_telemetry_node.py",
+      "bytes": 8924
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/d555_decompress_node.py",
+      "bytes": 2523
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/d555_host_stamp_node.py",
+      "bytes": 19223
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/execution_contract.py",
+      "bytes": 2102
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/fjt_client.py",
+      "bytes": 6202
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/goal_ownership.py",
+      "bytes": 3556
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/hardware_status.py",
+      "bytes": 3639
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/huayan_interface.py",
+      "bytes": 68783
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/livox_codec.py",
+      "bytes": 1946
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/livox_custom_to_cloud_node.py",
+      "bytes": 2013
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/rgbd_codec.py",
+      "bytes": 4604
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/send_joint_trajectory.py",
+      "bytes": 3694
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/servo_esj.py",
+      "bytes": 6361
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/servo_j.py",
+      "bytes": 7798
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/sim_interface.py",
+      "bytes": 8965
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/trajectory_executor_node.py",
+      "bytes": 26486
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/trajectory_score.py",
+      "bytes": 12373
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/vacuum_io.py",
+      "bytes": 2491
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor/waypoint_profile.py",
+      "bytes": 9697
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/audit_prepared_demo.py",
+      "bytes": 5671
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/container_demo.py",
+      "bytes": 8814
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_collision.py",
+      "bytes": 900
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_contract.py",
+      "bytes": 5535
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_excursion.py",
+      "bytes": 5793
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_feeder.py",
+      "bytes": 2127
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_greedy.py",
+      "bytes": 4290
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_pose_sampling.py",
+      "bytes": 576
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_recording.py",
+      "bytes": 2777
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_trajectory.py",
+      "bytes": 8716
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/demo_workspace.py",
+      "bytes": 10905
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/export_hardware_loading_profile.py",
+      "bytes": 7341
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/generate_box_inputs.py",
+      "bytes": 785
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/generate_suitcase_inputs.py",
+      "bytes": 4374
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/ground_carry_clearance.py",
+      "bytes": 2798
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/ground_feeder_bridge.py",
+      "bytes": 17756
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/joint_approach_path.py",
+      "bytes": 4202
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/manual_pick_gate.py",
+      "bytes": 1866
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/newton_ik_planner.py",
+      "bytes": 13024
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/online_packing_demo.py",
+      "bytes": 8937
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/online_packing_newton.py",
+      "bytes": 22567
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/online_packing_real.py",
+      "bytes": 37905
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/packing_policy.py",
+      "bytes": 7809
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/packing_rl.py",
+      "bytes": 28343
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/parallel_newton_smoke.py",
+      "bytes": 4305
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/prepare_greedy_demo.py",
+      "bytes": 8790
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/preview_completed_ground_box.py",
+      "bytes": 5952
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/preview_ground_feeder.py",
+      "bytes": 158
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/profile_packing.py",
+      "bytes": 2623
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/replay_manual_loading.py",
+      "bytes": 2991
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/replay_prepared_demo.py",
+      "bytes": 9342
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/roboticarm_newton.py",
+      "bytes": 19215
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/run_four_box_demo.py",
+      "bytes": 1094
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/run_greedy10_demo.py",
+      "bytes": 1609
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/run_ground_greedy10_demo.py",
+      "bytes": 3357
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/run_packing_visual.py",
+      "bytes": 5359
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/run_pick_place_pipeline.py",
+      "bytes": 21609
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/scene_frames.py",
+      "bytes": 779
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_demo_collision.py",
+      "bytes": 930
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_demo_contract.py",
+      "bytes": 4346
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_demo_excursion.py",
+      "bytes": 1354
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_demo_greedy.py",
+      "bytes": 4968
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_demo_recording.py",
+      "bytes": 2126
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_ground_carry_clearance.py",
+      "bytes": 2385
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_joint_approach_path.py",
+      "bytes": 1495
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_loading_observation.py",
+      "bytes": 3505
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_loading_profile_exit.py",
+      "bytes": 910
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/test_pipeline_evidence.py",
+      "bytes": 6538
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/README.md",
+      "bytes": 793
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_base.STL",
+      "bytes": 1266884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_end_link.STL",
+      "bytes": 5655084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link1.STL",
+      "bytes": 186384
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link2.STL",
+      "bytes": 490884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link3.STL",
+      "bytes": 532884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link4.STL",
+      "bytes": 262184
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link5.STL",
+      "bytes": 262184
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/meshes/S20/elfin_link6.STL",
+      "bytes": 5655084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/elfin_description/urdf/S20.urdf.xacro",
+      "bytes": 11390
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/camera_mount_origin.xacro",
+      "bytes": 438
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/eef_mount_adapter_origin.xacro",
+      "bytes": 368
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/mid360_origin.xacro",
+      "bytes": 2501
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/scene_tf.yaml",
+      "bytes": 4774
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/scene_tf.yaml.example",
+      "bytes": 4523
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_description/config/suction_flange_origin.xacro",
+      "bytes": 370
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/airport_container_real/meshes/container_collision.stl",
+      "bytes": 400084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/airport_container_real/meshes/container_collision_physics.stl",
+      "bytes": 100084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/airport_container_real/meshes/container_visual.stl",
+      "bytes": 5733184
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/airport_container_real/model.config",
+      "bytes": 289
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/airport_container_real/model.sdf",
+      "bytes": 1154
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/arm_realsense/arm_realsense_v1.3.stl",
+      "bytes": 89084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/Collision model I002 Gripper V1.31 20250702/Demo gripper V1.31 -asm - Demo gripper V1.31 -p01-1.STL",
+      "bytes": 12484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/Collision model I002 Gripper V1.31 20250702/Demo gripper V1.31 -asm - Demo gripper V1.31 -p02-1.STL",
+      "bytes": 10084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/Collision model I002 Gripper V1.31 20250702/Demo gripper V1.31 -asm - Demo gripper V1.31 -p03-1.STL",
+      "bytes": 1484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/Collision model I002 Gripper V1.31 20250702/Demo gripper V1.31 -asm - Demo gripper V1.31 -p04-1.STL",
+      "bytes": 10284
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/Collision model I002 Gripper V1.31 20250702/Demo gripper V1.31 -asm - Demo gripper V1.31 -p05-1.STL",
+      "bytes": 684
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/collision/p01.stl",
+      "bytes": 12484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/collision/p02.stl",
+      "bytes": 10084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/collision/p03.stl",
+      "bytes": 1484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/collision/p04.stl",
+      "bytes": 10284
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/vendor/roboticarm/elfin_humble_ws/src/luggage_gazebo/models/suction_panel/collision/p05.stl",
+      "bytes": 684
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/policy/verify_pick_place_run.py",
+      "bytes": 4826
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_base.STL",
+      "bytes": 1266884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link1.STL",
+      "bytes": 186384
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link2.STL",
+      "bytes": 490884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link3.STL",
+      "bytes": 532884
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link4.STL",
+      "bytes": 262184
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link5.STL",
+      "bytes": 262184
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/elfin_description/meshes/S20/elfin_link6.STL",
+      "bytes": 5655084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_description/config/camera_mount_origin.xacro",
+      "bytes": 586
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_description/config/eef_mount_adapter_origin.xacro",
+      "bytes": 637
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_description/config/mid360_origin.xacro",
+      "bytes": 2950
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_description/config/suction_flange_origin.xacro",
+      "bytes": 400
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/arm_realsense/arm_realsense_v1.3.stl",
+      "bytes": 89084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suction_panel/collision/p01.stl",
+      "bytes": 12484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suction_panel/collision/p02.stl",
+      "bytes": 10084
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suction_panel/collision/p03.stl",
+      "bytes": 1484
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suction_panel/collision/p04.stl",
+      "bytes": 10284
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suction_panel/collision/p05.stl",
+      "bytes": 684
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/LICENSE.txt",
+      "bytes": 317
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/mesh_meta.json",
+      "bytes": 217
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/meshes/material.mtl",
+      "bytes": 197
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/meshes/suitcase.dae",
+      "bytes": 197987
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/meshes/suitcase.obj",
+      "bytes": 140747
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/meshes/suitcase.png",
+      "bytes": 2027736
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/meshes/suitcase.stl",
+      "bytes": 110284
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/model.config",
+      "bytes": 337
+    },
+    {
+      "path": "reproductions/ludan_greedy_20261023/src/luggage_gazebo/models/suitcase_vintage/model.sdf",
+      "bytes": 571
+    },
+    {
+      "path": "tools/three_box_original/manual_pick_place.py",
+      "bytes": 100162
+    },
+    {
+      "path": "tools/three_box_original/native_servo_stage.py",
+      "bytes": 26525
+    },
+    {
+      "path": "tools/three_box_original/native_servoj_executor.py",
+      "bytes": 20016
+    }
+  ],
+  "total_source_bytes": 56199593,
+  "portable_entry": "experiments/s20_online_mixed8_20261024/deployment/s20-device",
+  "arm_runtime_dependencies": [
+    "numpy",
+    "scipy",
+    "PyYAML",
+    "opencv",
+    "installed ROS Humble and vendor CPS"
+  ],
+  "not_installed_by_archive": [
+    "Newton",
+    "Warp",
+    "cuRobo CUDA environment",
+    "x86 virtualenv"
+  ],
+  "full_hardware_cycle_ready": false,
+  "automatic_motion": false,
+  "old_deployment_overwritten": false
+}

@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-28",
+  "scope": "Recorded second-box offline replay on Jetson; one full-plan run per version, not a general timing guarantee",
+  "baseline_commit": "f6193bf",
+  "input_observation": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_2/observation",
+  "input_scene_state": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/place_execution/scene_state.json",
+  "hardware_motion": false,
+  "io_written": false,
+  "tests_passed": 7,
+  "source_changes": [
+    "deployment/observed_collision.py",
+    "../s20_newton_fullcycle20_20261021/collision.py",
+    "straight_place/optimized_cycle_place.py"
+  ],
+  "timings_s": {
+    "baseline": {
+      "place_initialization": 8.453996674041264,
+      "place_and_return_compute": 10.228353238024283,
+      "place_and_return_total": 18.683027384046,
+      "cad": 4.760512993787415,
+      "session": 36.762636324972846
+    },
+    "accelerated": {
+      "place_initialization": 8.45423525501974,
+      "place_and_return_compute": 9.01206140301656,
+      "place_and_return_total": 17.466964113991708,
+      "cad": 3.6571213728166185,
+      "session": 35.396215043962
+    }
+  },
+  "equivalence": {
+    "pick_reference_fields_equal": {
+      "joint_q": true,
+      "times_s": true,
+      "joint_qd": true,
+      "stage": true,
+      "body_q": true,
+      "body_labels": true
+    },
+    "place_and_return_joint_q_equal": true,
+    "cad_calls_before": 1390,
+    "cad_calls_after": 1390
+  },
+  "entrance_prefilter": {
+    "candidate_headings": 8,
+    "rejected_before_ik": 0,
+    "surviving_routes": 8,
+    "constraints": "swept box hull/roof/side-wall bounds, entrance aperture and occupied boxes before endpoint IK"
+  },
+  "place_collision_oracle": {
+    "held_samples": 320,
+    "empty_samples": 160,
+    "baseline_s": 1.7135771079920232,
+    "accelerated_s": 1.2931645860080607,
+    "collision_and_first_hit_equal": true,
+    "stats": {
+      "transform_updates": 7059,
+      "transform_cache_hits": 8781,
+      "pairs": 185440,
+      "aabb_rejected": 171862,
+      "narrowphase_calls": 2953
+    },
+    "hardware_motion": false
+  },
+  "limitations": [
+    "Current valid scene rejected zero headings before IK; no measured IK saving in this replay.",
+    "Caches and broadphase reduce repeated transforms and narrowphase work; collider geometry/count and model-loading work are retained.",
+    "Existing roof mesh is retained; no duplicate lid added.",
+    "Box route constraints run before endpoint IK; complete arm CAD validation remains after IK."
+  ]
+}
