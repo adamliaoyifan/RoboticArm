@@ -314,7 +314,8 @@ unknown 带的那一圈位置（全被拒）就让位给叠放层，池子里约
 5. 序列层面：large 箱被叠到 standard 上之后，后续箱子如果只能叠放就无解。
 
 **证据位置**：`20261205/analysis/box4_route_search/`——`box4_route_search_digest.txt`（`digest.py` 一键复算）、
-`box4_occupancy_and_headroom.png` + `box4_occupancy_layers.json`（逐层计数）、`probe_rows.json`（744 个种子的
+`box4_occupancy_and_headroom.png` + `box4_occupancy_layers.json`（逐层计数）+ `box4_ascii_views.txt`（同一组图的字符版，
+`ascii_views.py` 生成）、`probe_rows.json`（744 个种子的
 失败阶段与碰撞对）、`local_phase_queries.json`（169 次调用的请求要点）、`prefilter_all.json`、`states_all.npy`
 （四次 prepare 的体素状态）、`lp_probe.cpp` + `build.sh` + `run_probe.sh` + `probe_all.sh`（探针）、`decode_lp.py`、
 `prefilter_all.py`、`cells2.py`、`voxstates.py`、`figure.py`。
