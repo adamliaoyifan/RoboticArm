@@ -69,8 +69,6 @@ def client_command(run_dir, evidence, *, start=False, three_box=False,
                    entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None,
                    eval_declared_size=False):
     """One actual installed driver, with motion authorized only by start."""
-    if eval_declared_size and not start:
-        raise ValueError('DECLARED_SIZE_REQUIRES_START')
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
     if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):

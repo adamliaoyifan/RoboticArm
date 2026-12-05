@@ -28,9 +28,10 @@ def test_declared_size_fixture_reaches_only_a_started_driver_and_relabels_the_ou
     command=runner.client_command('/run','/evidence',start=True,box_count=5,eval_declared_size=True)
     assert '--start' in command and command[command.index('--box-count')+1]=='5'
     assert command.count('--eval-declared-size')==1
+    # The readiness pass of the same run neither carries nor needs the fixture.
+    readiness=runner.client_command('/run','/evidence',box_count=5,eval_declared_size=True)
+    assert '--eval-declared-size' not in readiness and '--start' not in readiness
     assert '--eval-declared-size' not in runner.client_command('/run','/evidence',box_count=5)
-    with pytest.raises(ValueError,match='DECLARED_SIZE_REQUIRES_START'):
-        runner.client_command('/run','/evidence',eval_declared_size=True)
     manifest=dict(residuals_after=[],capture_complete=True)
     measured=runner.final_result(manifest,0,start=True,three_box=False,box_count=5)
     declared=runner.final_result(manifest,0,start=True,three_box=False,box_count=5,declared_size=True)
