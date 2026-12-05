@@ -39,10 +39,17 @@ class DeploymentTests(unittest.TestCase):
                 success=not(folder.parent.name=='grasp_00' and folder.name=='place')
                 (folder/'result.json').write_text(json.dumps(dict(success=success,error=None if success else 'unreachable')))
                 return type('Result',(),{'returncode':0})()
-            args=['preflight','--observation',str(root/'obs'),'--grasp',str(g),'--snapshot',str(root/'snapshot'),
-                  '--site-urdf',str(root/'robot'),'--output',str(out)]
-            with patch.object(sys,'argv',args),patch.object(preflight.subprocess,'run',side_effect=run),patch('builtins.print'):
-                preflight.main()
+            observation = root / 'observation.json'
+            observation.write_text(json.dumps({'fitted': {}}), encoding='utf-8')
+            profile = {'task_mode': 'stacked14', 'packing': {}}
+            args = [
+                '--observation', str(observation), '--grasp', str(g),
+                '--snapshot', str(root / 'snapshot'), '--site-urdf', str(root / 'robot'),
+                '--output', str(out),
+            ]
+            with patch.object(preflight, 'load_profile', return_value=profile), \
+                 patch.object(preflight.subprocess, 'run', side_effect=run), patch('builtins.print'):
+                preflight.main(args)
             self.assertEqual(calls,[('grasp_00','pick'),('grasp_00','place'),('grasp_01','pick'),('grasp_01','place')])
             self.assertEqual((out/'pick').resolve(),out/'grasp_01/pick')
             self.assertTrue(json.loads((out/'preflight.json').read_text())['success'])
