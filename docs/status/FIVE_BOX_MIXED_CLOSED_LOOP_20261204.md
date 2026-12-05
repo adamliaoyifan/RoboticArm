@@ -99,7 +99,7 @@ carryon 0.574×0.415，standard 0.727×0.488。深向偏保守是统一比例的
 理论可放；准入变严后能否在预算内找到位需实跑验证。仅作对照的绕行办法是把 large 箱排到最前放地板中央，
 不能代替上述任一条。
 
-## P 门（2026-12-05）：用真实尺寸规划——未得出结论（1/5，被既有的感知拒观测挡住）
+## P 门（2026-12-05）：用真实尺寸规划——3/5，large 箱叠放成功，第 4 箱找不到可采纳落位
 
 用户 12-05 选择“先做 P 门”，并批准感知侧评测夹具。证据目录 `docs/status/evidence/five_box_mixed_closed_loop/20261205/`。
 
@@ -110,39 +110,71 @@ detection 的宽/深/高逐值相等（13 处调用）。改为感知侧：launc
 真值缺失/属于上一箱/与实测相差超 15%–35% 时该帧不出检测；驱动只做见证（`DECLARED_SIZE_NOT_APPLIED`）。
 `docs/architecture/privilege_boundary.md` 已把它记为例外 5。
 
-**三次启动**
+**五次启动**
 
 | 启动 | 收据 | 结果 |
 |---|---|---|
 | `n5_declared` | `build_01`（`6ddeaab3`） | 25 s `INCOMPLETE`：runner 的 readiness 命令也带了夹具标志（已修 `083aa840`） |
 | `n5_declared_02` | `build_02`（`083aa840`） | 第 1 箱 prepare 1.9 s 被拒：`PREPARATION_REFUSED: observed domain and independent detection disagree` |
-| `n5_declared_03` | `build_03`（`788a76e0`） | 11:11–11:28 共 17 分钟 `INCOMPLETE`，1/5；第 2 箱观测 30 s `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE` |
+| `n5_declared_03` | `build_03`（`788a76e0`） | 17 分钟，1/5：第 2 箱 standard 观测 30 s `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE` |
+| `n5_declared_04` | `build_04`（`abe05146`） | 4.5 分钟被拆：运行期间我往战役目录写了文件，指标监视器报 `CONCURRENT_CAMPAIGN_WRITER`。操作失误，非产品问题 |
+| `n5_declared_05` | `build_04`（`abe05146`） | 51 分钟（11:53–12:43），3/5：第 4 箱 prepare `SEARCH_INCOMPLETE` |
 
-**第 3 次逐箱**
+**第 5 次逐箱**（落位为最终物理位姿，container 系）
 
-| 箱 | 尺寸 | 输入尺寸（实测） | prepare | execute | 结果 |
-|---|---|---|---|---|---|
-| 1 | carryon / 8 kg | 0.55×0.40×0.25（0.495×0.376×0.247） | 711.3 s | 174.4 s | 放下，container 系 (0.506, −0.380, 0.654)，地板 |
-| 2 | standard / 15 kg | — | 30.0 s 拒 | — | 30 s 内没有有效观测，未发起 prepare |
+| 箱 | 输入尺寸（实测） | prepare | execute | 结果 |
+|---|---|---|---|---|
+| 1 carryon / 8 kg | 0.55×0.40×0.25（0.4955×0.3789×0.2471） | 664.2 s | 174.8 s | 放下，(0.465, −0.420, 0.654)，地板 |
+| 2 standard / 15 kg | 0.70×0.45×0.28（0.6307×0.4179×0.2768） | 664.1 s | 194.5 s | 放下，(−0.001, −0.621, 0.669)，地板 |
+| 3 large / 23 kg | 0.80×0.50×0.32（0.7189×0.4871×0.3164） | 764.4 s | 392.7 s | 放下，(0.051, −0.572, 0.969)，叠在 standard 上，倾角 0.0° |
+| 4 carryon | — | 16.2 s 拒 | — | 未搬，仍在取件台 |
 
-对照 12-04 实测尺寸运行的第 1 箱：prepare 652.1 s，落位中心 (0.551, −0.365, 0.654)。真实尺寸下落位中心沿 x 移
-4.5 cm、沿 y 向 −y 侧壁移 1.5 cm（两箱偏航都约 90°，长边沿 container y）：输入尺寸变大后规划结果确实不同，但单看
-一箱看不出“离壁更远”的规律。
+实测尺寸比值与 12-04 逐项一致（W 0.901/0.901/0.899）。**关键对照**：12-04 实测尺寸运行里 large 箱同样叠在
+standard 上，但搬运时 `rim_collision_px` 顶在集装箱 −y 侧壁；这次真实尺寸下它平放落下，长边 −y 端在
+−0.972，离壁（内半宽 0.985）1.3 cm——真实尺寸的保守包络（再加 1 cm）只剩 3 mm 余量。也就是说，只要规划器
+知道箱子的真实长度，这一个失败点就不出现（单次运行）。参考审计对三箱 PASS。
 
-**第 2 箱失败机理**（`n5_declared_03/driver/0209_failure_detection_frame.cdr`、`0213_failure_top_domain.cdr`、`launch.log`、传感器包）
+**第 4 箱为什么没放下（`SEARCH_INCOMPLETE`）**（`n5_declared_05/driver/0395_prepare_response.cdr` 的 trace）
 
-- 失败帧 `pca_reason=DETECT_COMPONENT_COVERAGE_LOW`、`support_reason=DETECT_SUPPORT_UNOBSERVABLE`；YOLO 1 个检出，
-  置信度 0.266，bbox `[192, 3, 640, 303]`（640×360 画面里 448×300，明显大于箱体）。域一直无效，驱动因此没有发起
-  detect（记录里没有 detect 请求）。
-- 不是夹具拒绝：该窗口内感知日志没有 `declared-size fixture refused`；夹具的 6 次 `MEASUREMENT_MISMATCH` 都在
-  第 1 箱搬运期间（wall 1796441069–1197），与观测无关。
-- 场景正常：standard 箱生成位姿与 12-04 逐值相同（世界系 (0.559, 0.600, 0.993)，yaw 0）；箱顶深度全部有效；
-  机械臂从 sim 955 s 起静止；静态像素与 readiness 期逐值相同（无曝光变化）。
-- 同一签名此前出现过：11-19 GEN7 seed2（`final_qualification/20261119/FINAL_REPORT.md:39`，第 1 箱完成后
-  standard 观测拒，30.002 s，同样两个原因）。属于既有、间歇的失效；12-04 实测尺寸运行的第 2 箱观测正常。
-- 离线回放：用记录的 YOLO bbox 走 bbox 路径，`isolate_depth_component` 通过（coverage 0.378，门限 0.35，余量很
-  小）。在线拒绝因此来自掩膜路径或当时入参；实例掩膜没有录进包，定因还缺这一项。
+- prepare 14.5 s 结束（预算 1200 s，搜索本身用时 5.2 s）。搜索模式 batched、放置策略 priority、层调度
+  `actual-support-layer-v1`；floor、upper、floor_continuation 三个阶段都进入过。
+- 候选池有 2280 个位姿 / 850 个位置（837 个在地板、13 个叠在第 1 箱上；container 系 x∈[−0.525, 0.515]、
+  y∈[−0.685, 0.315]），实际只尝试了 63 个位置（90 个位姿），尝试过的位置横跨整个 x 范围。
+- 已尝试的分支 164 个：110 个被几何预筛拒绝（`BOUND_PLACE_TARGET_COLLISION`：进场/释放包络与已占体素相交，
+  `place_entry` 每个候选 12–117 条、相交量 4.3–69 mm）；54 个被落位准入拒绝（38 ×
+  `release_envelope_volume_occupied`、12 × `release_envelope_volume_unknown`、4 × `volume_occupied`）。
+- 接触质量：158 个提案里 154 个通过，4 个 `CONTACT_CENTRE_SEARCH_INCOMPLETE`（响应里的 4 条 unresolved
+  contacts，各 8 个未证格）。
+- 终止原因：位置源报告耗尽（`NO_REMAINING_LAYER_ALLOWANCE`，110 轮），而槽位/原生/分支预算 32/64/32 一个
+  没用，787 个位置没轮到。这是“搜索提前收口”，不是“证明放不下”；层预算调度为什么在只试了 7% 位置时就
+  报耗尽，还没有查。实测尺寸运行从未跑到第 4 箱，这里没有对照。
 
-**结论**：P 门没有跑到关键箱（large），回答不了“真实尺寸是否足以放下大箱”。已得到的两点：(1) 真实尺寸输入有效，
-第 1 箱的落位随之改变；(2) 混合序列另有一个与尺寸无关的阻塞点——standard 箱（第二个到位）观测被拒。按约定
-未改产品代码、未重试、未合回 master，等用户定方向。
+**standard 箱观测被拒：根因**（用户选择“先查因”；离线证据在 `20261205/analysis/`）
+
+1. 语义后端是 `yolo_world`（框填充）：实例掩膜就是 YOLO 框的实心矩形（第 5 次启动的录制直接可见：实例掩膜
+   只有 1 个 id、外接框等于 YOLO 框、填充率 1.000，backend 字符串 `bbox_fill:`）。
+2. YOLO-World（`yolov8s-world.pt`）对 standard 箱的检出很弱：第 3 次启动失败帧里只有一个松框
+   `[192, 3, 640, 303]`（448×300），置信度 0.266；箱顶只占框的 38%，平台占 46%。用录下的 RGB 离线推理，
+   先按分割器的做法把底部 15% 行涂灰，得到**逐值相同**的 `(0.266, [192, 3, 640, 303])`。
+3. 检测器走掩膜路径时用整个掩膜内深度的中位数定种子深度，落在平台 970 mm 而不是箱顶 701 mm；±30 mm 带内
+   最大连通域 39,712 px，占框的 29.6% < 35% → `COMPONENT_COVERAGE_LOW`
+   （`replay_coverage.py` 对第 3 次启动的深度回放，结果 `n5_declared_03_coverage.json`）。同一帧若无实例掩膜
+   走 bbox 路径（种子取框中央 30%）则 701 mm、37.8%，勉强通过。
+4. 时好时坏的原因：对同一张图做 ±2–4 px 平移或 ±2/255 亮度扰动，YOLO 的输出在“只有松框”“松框+紧框（置信度
+   高低不定）”“无检出”之间跳变（`yolo_offline_sensitivity_probe.txt`）；同一进程与跨进程重复推理完全一致
+   （`yolo_offline_determinism.txt`）。检测器选框规则是“置信度最高，其次面积大”，松框置信度高时就被选中。
+   carryon 箱稳定得多（置信度 0.64–0.67、紧框 234×170），所以第一箱从未出问题。
+5. 拒绝是稳态的：30 s 观测预算（`operation_pickup.observe` 的默认上限）内每帧同样被拒 →
+   `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE`。`DETECT_SUPPORT_UNOBSERVABLE` 只是顶面失败后的占位字段，
+   不是独立故障。
+6. 同一签名 11-19 GEN7 seed2 已出现过（`final_qualification/20261119/FINAL_REPORT.md:39`）。第 5 次启动
+   standard 箱观测正常（实测 0.6307×0.4179×0.2768，与 12-04 逐毫米一致），那次没有被录到，无法直接看它的框。
+
+**结论**
+
+- P 门回答了它要回答的问题：12-04 的 large 箱撞壁失败由“实测尺寸只有真实尺寸的 90%”足以解释；给规划器真实
+  尺寸后，同一场景下 large 箱叠放成功。它不证明 5 箱能放下。
+- 混合序列还有两个与尺寸无关的阻塞点：(a) standard 箱（第二个到位）观测间歇被拒——YOLO-World 对它检出弱且
+  不稳，框填充掩膜 + 掩膜路径取全体中位数把松框变成拒绝；(b) 第 4 箱搜索提前收口——850 个候选位置只试了 63 个，
+  已试的全部因进场/释放包络与已占体素相交或准入拒绝而失败，随后位置源报 `NO_REMAINING_LAYER_ALLOWANCE`。
+- 按约定未改产品代码；分支 HEAD `abe05146`，master 未动。合回 master 仍待用户确认。
