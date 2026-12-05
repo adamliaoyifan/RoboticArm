@@ -23,6 +23,23 @@ def test_readiness_never_forwards_motion_or_cycle_flags():
     assert runner.client_timeout_s(start=False,three_box=True)==180.
 
 
+def test_declared_size_fixture_reaches_only_a_started_driver_and_relabels_the_outcome():
+    runner=module('simulation')
+    command=runner.client_command('/run','/evidence',start=True,box_count=5,eval_declared_size=True)
+    assert '--start' in command and command[command.index('--box-count')+1]=='5'
+    assert command.count('--eval-declared-size')==1
+    assert '--eval-declared-size' not in runner.client_command('/run','/evidence',box_count=5)
+    with pytest.raises(ValueError,match='DECLARED_SIZE_REQUIRES_START'):
+        runner.client_command('/run','/evidence',eval_declared_size=True)
+    manifest=dict(residuals_after=[],capture_complete=True)
+    measured=runner.final_result(manifest,0,start=True,three_box=False,box_count=5)
+    declared=runner.final_result(manifest,0,start=True,three_box=False,box_count=5,declared_size=True)
+    assert measured==('BOX_LIMIT_REACHED',0)
+    assert declared==('BOX_LIMIT_REACHED_DECLARED_SIZE',0)
+    assert runner.final_result(manifest,1,start=True,three_box=False,box_count=5,declared_size=True)==('INCOMPLETE',1)
+    assert runner.final_result(manifest,0,start=False,three_box=False,declared_size=True)==('STARTUP_READY',0)
+
+
 def test_entry_survey_is_frozen_forwarded_and_budgeted_once(tmp_path):
     import json
     import hashlib

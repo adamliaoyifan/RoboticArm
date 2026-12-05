@@ -419,6 +419,22 @@ Readiness-only calls still have no `--start` authorization. Use the same explici
 policy for coverage qualification and any dependent formal case; switching back
 to declared-empty after a coverage refusal does not qualify observed-only.
 
+`--eval-declared-size` (requires `--start`) enables the evaluation fixture in
+`luggage_gazebo.declared_size`: the driver latches the spawner's ground truth
+from `/luggage/perception/size_eval/spawned` after each physics spawn, and the
+observed detection handed to Prepare carries the declared width/depth/height
+instead of the measured ones. Pose, yaw and the height-source stamp are copied
+unchanged. It fails closed when no ground truth arrived in the current cycle
+(`DECLARED_SIZE_GROUND_TRUTH_MISSING`, `DECLARED_SIZE_GROUND_TRUTH_STALE`) or
+when a declared dimension is outside 0.85-1.35 of the measured one
+(`DECLARED_SIZE_MEASUREMENT_MISMATCH`). Every observation writes a
+`declared_size.json` receipt holding both sizes; the driver manifest, its cycle
+records and the outer manifest carry `size_source: eval_perfect_geometry`, and
+a successful outcome is suffixed `_DECLARED_SIZE`. Such a run measures planning
+and execution with a perfect size input. It is never a perception result, and
+the online chain still does not read the spawned size
+(`docs/architecture/privilege_boundary.md`).
+
 Before a started product driver is launched, the owned runner waits for actual
 recorded history on color/depth/info/joints/TF: at least sixteen simulation seconds
 each, no gap above one second, within a 90 wall-second allowance shared with the

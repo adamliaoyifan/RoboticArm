@@ -66,8 +66,11 @@ def stop(process,timeout=15.,*,signal_group=True):
 def client_command(run_dir, evidence, *, start=False, three_box=False,
                    failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
                    box_count=1, map_initialization='declared-empty', verified_empty_record=None,
-                   entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None):
+                   entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None,
+                   eval_declared_size=False):
     """One actual installed driver, with motion authorized only by start."""
+    if eval_declared_size and not start:
+        raise ValueError('DECLARED_SIZE_REQUIRES_START')
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
     if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):
@@ -91,6 +94,7 @@ def client_command(run_dir, evidence, *, start=False, three_box=False,
         if safe_skip_control:command.extend(['--safe-skip-control',safe_skip_control])
         if three_box:command.append('--three-box')
         elif box_count != 1:command.extend(['--box-count',str(box_count)])
+        if eval_declared_size:command.append('--eval-declared-size')
         if pickup_recovery_config:
             command.extend(['--pickup-recovery-config',str(pickup_recovery_config)])
         command.extend(['--failure-hold-s',str(failure_hold_s),
@@ -138,7 +142,8 @@ def freeze_entry_survey_config(source, folder):
                         total_budget_s=settings.total_budget_s, max_views=settings.max_views)
 
 
-def final_result(manifest, client_result, *, start, three_box, box_count=1, entry_survey_only=False, driver=None):
+def final_result(manifest, client_result, *, start, three_box, box_count=1, entry_survey_only=False, driver=None,
+                 declared_size=False):
     """Execution, evidence capture and teardown have independent failure facts."""
     result=client_result or int(bool(manifest.get('exception') or not manifest['capture_complete']))
     if manifest['residuals_after']:return 'TEARDOWN_INCOMPLETE',result or 1
@@ -162,6 +167,10 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1, entr
             result=result or 1
     if driver and driver.get('diagnostic_skip_control'):
         success='SAFE_SKIP_CONTROL_COMPLETE'
+    # A declared-size run planned with privileged ground truth: keep its label
+    # distinct so it can never be quoted as a measured-size result.
+    if declared_size and start:
+        success+='_DECLARED_SIZE'
     return (success if result==0 else 'INCOMPLETE'),result
 
 
@@ -360,12 +369,17 @@ def main():
     parser.add_argument('--occupancy-backend',default='observer',choices=('observer','grid_g'))
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
+    parser.add_argument('--eval-declared-size',action='store_true',
+        help='Evaluation fixture: the driver plans with the spawner\'s declared size instead of the '
+             'measured one; requires --start and the outcome is suffixed _DECLARED_SIZE')
     args = parser.parse_args()
     from luggage_gazebo.skip_diagnostic import require_control_options
     try:require_control_options(args.safe_skip_control,start=args.start,safe_skip=args.safe_skip,box_count=args.box_count,three_box=args.three_box)
     except ValueError as error:parser.error(str(error))
     if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
         parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
+    if args.eval_declared_size and not args.start:
+        parser.error('--eval-declared-size requires --start')
     if (args.map_initialization == 'verified-empty') != bool(args.verified_empty_record):
         parser.error('--verified-empty-record and verified-empty mode are required together')
     if args.map_initialization in ('observed-only', 'verified-empty') and args.occupancy_backend != 'observer':
@@ -401,6 +415,7 @@ def main():
         capture_complete=False,replay_possible=False,stages=[],missing=[],
         suction_input_capture=suction_capture)
     manifest['observation_sources_override'] = args.observation_sources
+    manifest['size_source'] = 'eval_perfect_geometry' if args.eval_declared_size else 'measured'
     def write():
         (folder/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     write()
@@ -615,7 +630,8 @@ def main():
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
                         box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input,
-                        entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control)
+                        entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control,
+                        eval_declared_size=args.eval_declared_size)
                     row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
@@ -810,7 +826,7 @@ def main():
         manifest['residuals_after']=residuals()
         manifest['replay_possible']=manifest['capture_complete']
         manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,
-            box_count=args.box_count,entry_survey_only=args.entry_survey_only,
+            box_count=args.box_count,entry_survey_only=args.entry_survey_only,declared_size=args.eval_declared_size,
             driver=json.loads((folder/'driver/manifest.json').read_text()) if (folder/'driver/manifest.json').is_file() else None)
         manifest['finished_at']=datetime.now().astimezone().isoformat()
         manifest['finished_monotonic_ns']=time.monotonic_ns();write()

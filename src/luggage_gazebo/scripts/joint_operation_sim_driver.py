@@ -47,6 +47,7 @@ from rcl_interfaces.srv import GetParameters
 import yaml
 from luggage_gazebo.operation_readiness import wait_active_controllers, wait_static_scene
 from luggage_planning.joint_operation.atlas_activation import require_activation, STATUS_PARAMETER
+from luggage_gazebo.declared_size import INPUT_SOURCE, TOPIC
 from luggage_gazebo.operation_pickup import ObservedPickupPreparation
 from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
@@ -82,6 +83,21 @@ def load_diagnostic_views(path, launch):
                 or any(type(value) not in (float,int) or not math.isfinite(value) for value in values)):
             raise ValueError('OBSERVATION_VIEW_JOINTS_INVALID')
     return poses
+
+
+class DeclaredSizeFixture:
+    """Latches the spawner's ground truth for the eval-only declared-size fixture."""
+    def __init__(self, node):
+        self.payload = None
+        self.count = 0
+        self.received_at = None
+        node.create_subscription(String, TOPIC, self._on_ground_truth,
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+
+    def _on_ground_truth(self, message):
+        self.payload = json.loads(message.data)
+        self.count += 1
+        self.received_at = time.monotonic()
 
 
 class OperationSimDriver(Node):
@@ -197,6 +213,10 @@ class OperationSimDriver(Node):
             scene_revision=self.launch['scene_revision'],call=self.map_rpc.call)
         self.pickup_task_id = ''
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
+        self.declared_size = None
+        if getattr(args,'eval_declared_size',False):
+            self.declared_size = DeclaredSizeFixture(self)
+            self.pickup_preparation.declared_size = self.declared_size
 
     def capture_sensor(self,topic,cls,message):
         stamp = (message.transforms[0].header.stamp if topic=='/tf' and message.transforms
@@ -312,6 +332,7 @@ class OperationSimDriver(Node):
             (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
                 stages=self.stages,completed_boxes=self.completed_boxes,
                 cycles=getattr(self,'cycles',[]),
+                size_source=INPUT_SOURCE if getattr(self,'declared_size',None) is not None else 'measured',
                 diagnostic_skip_control=getattr(self.args,'safe_skip_control',None) if hasattr(self,'args') else None,
                 arrival_ledger=self.box_ledger.report() if hasattr(self,'box_ledger') else None, **self._final_status),indent=2)+'\n')
 
@@ -610,6 +631,7 @@ class OperationSimDriver(Node):
                 current_cycle.update(placed=True, task_id=self.pickup_task_id,
                     request_id=plan.request_id, plan_digest=plan.plan_digest,
                     measured_dimensions=list(plan.predicted_attachment.measured_dimensions_wdh),
+                    size_source=INPUT_SOURCE if getattr(self,'declared_size',None) is not None else 'measured',
                     map_epoch=source.epoch, map_revision=source.map_revision)
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
@@ -707,6 +729,10 @@ def main():
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
+    parser.add_argument('--eval-declared-size',action='store_true',
+        help='Eval fixture only: plan with the spawner\'s declared size (privileged ground truth) '
+             'instead of the measured size; requires start, receipts are labelled eval_perfect_geometry '
+             'and the run is never a perception result')
     args = parser.parse_args()
     from luggage_gazebo.skip_diagnostic import require_control_options
     try:
@@ -722,6 +748,7 @@ def main():
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')
     if not 1 <= args.box_count <= 64:parser.error('box count must be 1..64')
+    if args.eval_declared_size and not args.start:parser.error('declared-size fixture requires start')
     if args.box_count>2 and args.failure_hold_s<=0:parser.error('capacity workload requires failure capture')
     if args.three_box and args.box_count!=1:parser.error('three-box sets its own placement count')
     if args.three_box and (args.failure_hold_s<=0 or args.capture_operation):
