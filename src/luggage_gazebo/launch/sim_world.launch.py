@@ -82,6 +82,7 @@ def _default_launch_values():
         "operation_lidar_structure_calibration_file": "",
         "operation_lidar_structure_sensor_mount_id": "",
         "operation_run_dir": "",
+        "eval_declared_size": "false",
         "operation_prepare_budget_s": "300.0",
         "operation_candidate_limit": "8",
         "operation_max_native_candidates": "16",
@@ -1031,6 +1032,9 @@ def _launch_setup(context):
             "use_semantic": use_semantic,
             "top_surface_mode": cfg["top_surface_mode"],
             "publish_suction_top_domain": complete_operation,
+            # Eval fixture only (privilege boundary exception 5): the detector
+            # emits the spawner's declared size; off on the online path.
+            "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
             **operation_perception_parameters(cfg),
             "use_sim_time": True,
             "depth_topic": "/luggage/preprocessed/camera/depth/image",
@@ -1304,6 +1308,7 @@ def generate_launch_description():
             profile_arg('occupancy_backend', 'Complete-operation map owner: observer or grid_g; exactly one starts.'),
             profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),
+            profile_arg('eval_declared_size', 'Eval fixture only: perception emits the spawner declared size instead of the measured one; requires the eval driver, never a perception result.'),
             profile_arg('operation_candidate_limit', 'Distinct placement-position budget (1..32); normal default 8.'),
             profile_arg('operation_path_cache_scope', 'Successful-path proposals: shared, run_local (fresh run only), disabled.'),
             profile_arg('operation_placement_policy', 'Placement preference: legacy or priority.'),

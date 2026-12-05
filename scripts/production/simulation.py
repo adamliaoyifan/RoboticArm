@@ -318,7 +318,7 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
 
 
 def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
-                              observation_sources=None):
+                              observation_sources=None, eval_declared_size=False):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     if observation_sources is not None and observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
@@ -328,6 +328,8 @@ def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend
         'semantic_pydeps_dir:='+str(semantic_deps),'occupancy_backend:='+occupancy_backend]
     if observation_sources is not None:
         command.append('operation_o_sources:='+observation_sources)
+    if eval_declared_size:
+        command.append('eval_declared_size:=true')
     return command
 
 
@@ -368,8 +370,9 @@ def main():
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
     parser.add_argument('--eval-declared-size',action='store_true',
-        help='Evaluation fixture: the driver plans with the spawner\'s declared size instead of the '
-             'measured one; requires --start and the outcome is suffixed _DECLARED_SIZE')
+        help='Evaluation fixture: perception emits the spawner\'s declared size instead of the measured '
+             'one (launch argument eval_declared_size); requires --start and the outcome is suffixed '
+             '_DECLARED_SIZE')
     args = parser.parse_args()
     from luggage_gazebo.skip_diagnostic import require_control_options
     try:require_control_options(args.safe_skip_control,start=args.start,safe_skip=args.safe_skip,box_count=args.box_count,three_box=args.three_box)
@@ -550,7 +553,8 @@ def main():
         execution_budget_s=float(profile_runtime.get('operation_execution_budget_s',600.)))
     manifest['operation_budgets']=operation_budgets
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
-                                     args.occupancy_backend,args.observation_sources)
+                                     args.occupancy_backend,args.observation_sources,
+                                     eval_declared_size=args.eval_declared_size)
     manifest['launch_command']=command;write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     box_count=3 if args.three_box else args.box_count,

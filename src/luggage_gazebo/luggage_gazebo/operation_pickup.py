@@ -16,8 +16,8 @@ from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, ReprepareAf
 from luggage_planning.joint_operation.pickup_recovery import (
     PickupPreparationAttempt, PickupPreparationRecovery, PickupRecoveryPorts, PickupRecoverySettings,
 )
-from luggage_gazebo.declared_size import apply_declared_size
 from luggage_gazebo.operation_readiness import wait_observed_detection
+from luggage_perception.declared_size import witnessed_receipt
 from luggage_gazebo.selected_suction_capture import SelectedSuctionCapture
 
 
@@ -27,7 +27,8 @@ JOINTS = tuple('elfin_joint%d'%i for i in range(1, 7))
 class ObservedPickupPreparation:
     def __init__(self, host, config_path=None):
         self.host = host
-        # Eval-only fixture (luggage_gazebo.declared_size); None on the online path.
+        # Eval-only witness of the perception declared-size fixture
+        # (luggage_perception.declared_size); None on the online path.
         self.declared_size = None
         capture_enabled = bool(os.environ.get('ELFIN_SUCTION_INPUT_CAPTURE'))
         self.selected_input_capture = SelectedSuctionCapture(host,
@@ -66,21 +67,21 @@ class ObservedPickupPreparation:
         # Freeze the passive input ring before a diagnostic RPC can wait. Its
         # finite retention must not be consumed while the exact owner is read.
         self.selected_input_capture.capture(detection, domain, deadline=limit)
-        return self._with_declared_size(detection), domain
+        return self._witness_declared_size(detection), domain
 
-    def _with_declared_size(self, detection):
-        """Swap in the spawner's declared size after the perception input is captured."""
-        fixture = self.declared_size
-        if fixture is None:
+    def _witness_declared_size(self, detection):
+        """Check the perception declared-size fixture reached this observation."""
+        witness = self.declared_size
+        if witness is None:
             return detection
-        if fixture.payload is None:
+        if witness.payload is None:
             raise RuntimeError('DECLARED_SIZE_GROUND_TRUTH_MISSING')
         # The latest message describes the box spawned in the current cycle only.
-        if not fixture.received_at >= self.host.cycles[-1]['begin']:
+        if not witness.received_at >= self.host.cycles[-1]['begin']:
             raise RuntimeError('DECLARED_SIZE_GROUND_TRUTH_STALE')
-        detection, receipt = apply_declared_size(detection, fixture.payload)
+        receipt = witnessed_receipt(detection, witness.payload)
         self.host.record('declared_size.json', json.dumps(dict(receipt,
-            ground_truth_messages=fixture.count)).encode())
+            ground_truth_messages=witness.count)).encode())
         return detection
 
     def prepare_on_map(self, detection, domain, *, task_mode=None, deadline=None):

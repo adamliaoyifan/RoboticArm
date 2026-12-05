@@ -32,6 +32,11 @@ def test_declared_size_fixture_reaches_only_a_started_driver_and_relabels_the_ou
     readiness=runner.client_command('/run','/evidence',box_count=5,eval_declared_size=True)
     assert '--eval-declared-size' not in readiness and '--start' not in readiness
     assert '--eval-declared-size' not in runner.client_command('/run','/evidence',box_count=5)
+    # The fixture itself lives in perception: only an explicit run turns it on there.
+    launch=runner.simulation_launch_command('/profile.yaml','/run','/deps','observer','rgbd',eval_declared_size=True)
+    assert launch[launch.index('eval_declared_size:=true')]=='eval_declared_size:=true'
+    assert not any(item.startswith('eval_declared_size') for item in
+                   runner.simulation_launch_command('/profile.yaml','/run','/deps','observer','rgbd'))
     manifest=dict(residuals_after=[],capture_complete=True)
     measured=runner.final_result(manifest,0,start=True,three_box=False,box_count=5)
     declared=runner.final_result(manifest,0,start=True,three_box=False,box_count=5,declared_size=True)

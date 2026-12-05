@@ -47,7 +47,7 @@ from rcl_interfaces.srv import GetParameters
 import yaml
 from luggage_gazebo.operation_readiness import wait_active_controllers, wait_static_scene
 from luggage_planning.joint_operation.atlas_activation import require_activation, STATUS_PARAMETER
-from luggage_gazebo.declared_size import INPUT_SOURCE, TOPIC
+from luggage_perception.declared_size import INPUT_SOURCE, TOPIC
 from luggage_gazebo.operation_pickup import ObservedPickupPreparation
 from luggage_gazebo.operation_motion import execute_observation_goal
 from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
@@ -85,8 +85,8 @@ def load_diagnostic_views(path, launch):
     return poses
 
 
-class DeclaredSizeFixture:
-    """Latches the spawner's ground truth for the eval-only declared-size fixture."""
+class DeclaredSizeWitness:
+    """Latches the spawner's ground truth to witness the perception declared-size fixture."""
     def __init__(self, node):
         self.payload = None
         self.count = 0
@@ -215,7 +215,7 @@ class OperationSimDriver(Node):
         self.pickup_preparation = ObservedPickupPreparation(self, getattr(args,'pickup_recovery_config',None))
         self.declared_size = None
         if getattr(args,'eval_declared_size',False):
-            self.declared_size = DeclaredSizeFixture(self)
+            self.declared_size = DeclaredSizeWitness(self)
             self.pickup_preparation.declared_size = self.declared_size
 
     def capture_sensor(self,topic,cls,message):
@@ -730,9 +730,9 @@ def main():
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     parser.add_argument('--eval-declared-size',action='store_true',
-        help='Eval fixture only: plan with the spawner\'s declared size (privileged ground truth) '
-             'instead of the measured size; requires start, receipts are labelled eval_perfect_geometry '
-             'and the run is never a perception result')
+        help='Eval fixture only: witness that detections carry the spawner\'s declared size '
+             '(the launch argument eval_declared_size must be on); requires start, receipts are labelled '
+             'eval_perfect_geometry and the run is never a perception result')
     args = parser.parse_args()
     from luggage_gazebo.skip_diagnostic import require_control_options
     try:

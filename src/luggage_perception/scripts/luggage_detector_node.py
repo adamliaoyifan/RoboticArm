@@ -77,6 +77,7 @@ from luggage_perception.detection_temporal_gate import (
     should_retry_estimate,
 )
 from luggage_perception.cargo_instance_tracker import parse_current_box_payload
+from luggage_perception.declared_size import declared_size
 from luggage_perception.detection_frame_join import (
     ExactStampJoin,
     empty_cargo_pca_fields,
@@ -574,6 +575,13 @@ class LuggageDetector(Node):
             self.declare_parameter('publish_suction_top_domain', False).value)
         self._suction_top_domain_pub = None
         self._directed_suction_service = None
+        # Eval fixture only (privilege boundary exception 5); None on the online path.
+        self._declared_size = None
+        if bool(self.declare_parameter('eval_declared_size', False).value):
+            from luggage_perception.declared_size import DeclaredSizeGroundTruth
+            self._declared_size = DeclaredSizeGroundTruth()
+        self._declared_size_logged = 0
+        self._last_declared_size_reason = ''
         if self._top_surface_mode == "dynamic":
             self.declare_parameter("suction_contact_model_config", "")
             model_path = str(
@@ -786,6 +794,13 @@ class LuggageDetector(Node):
         self._geometry_payload_attached = False
         self.create_subscription(VacuumState,'/vacuum/state',self._on_geometry_vacuum,
                                  transient,callback_group=self._group)
+        if self._declared_size is not None:
+            from luggage_perception.declared_size import TOPIC
+            self.create_subscription(String, TOPIC, self._on_declared_size,
+                                     transient, callback_group=self._group)
+            self.get_logger().warning(
+                'luggage_detector: eval_declared_size=true: detections carry the '
+                'spawner declared size (privileged ground truth; eval fixture only)')
         self.create_subscription(
             String, self.get_parameter("preprocessor_status_topic").value,
             self._on_status, transient, callback_group=self._group)
@@ -1367,6 +1382,8 @@ class LuggageDetector(Node):
             frozen = getattr(self,'_frozen_suction_service',None)
             if directed is not None:directed.replace_context(None)
             if frozen is not None:frozen.store.revoke_all()
+            if getattr(self,'_declared_size',None) is not None:
+                self._declared_size.on_identity_change()
         self._box_epoch_seen = True
         self._box_id = box_id
         if epoch_changed and self._gc_on_epoch:
@@ -1398,6 +1415,35 @@ class LuggageDetector(Node):
             self.get_logger().info(
                 "luggage_detector: waiting for suitcase RGB update (%s)"
                 % box_id)
+
+    def _on_declared_size(self, message):
+        try:
+            self._declared_size.on_ground_truth(message)
+        except (TypeError, ValueError) as error:
+            # Keep the previous truth: it is stale for the next box and refused.
+            self._warn_throttled('declared-size ground truth unreadable: %s' % error)
+
+    def _declared_detection(self, msg):
+        """Eval fixture: carry the spawner's declared size, or detect nothing."""
+        fixture = self._declared_size
+        if fixture is None or not msg.height_valid:
+            return msg
+        payload, reason = fixture.current()
+        if payload is None:
+            self._last_declared_size_reason = reason
+            self._warn_throttled('declared-size fixture refused a detection: %s' % reason)
+            return None
+        try:
+            declared, receipt = declared_size(msg, payload)
+        except ValueError as error:
+            self._last_declared_size_reason = str(error)
+            self._warn_throttled('declared-size fixture refused a detection: %s' % error)
+            return None
+        if fixture.count != self._declared_size_logged:
+            self._declared_size_logged = fixture.count
+            self.get_logger().info('declared-size fixture applied: ' + json.dumps(dict(
+                receipt, ground_truth_messages=fixture.count), sort_keys=True))
+        return declared
 
     def _current_directed_suction_context(self, domain_sha256=''):
         context = self._directed_suction_service.context_snapshot(domain_sha256)
@@ -1734,7 +1780,7 @@ class LuggageDetector(Node):
             msg.width,msg.depth,msg.height = estimate.dimensions
             msg.pose.position.x,msg.pose.position.y,msg.pose.position.z = estimate.center
             self._timing['body_geometry_window'] = estimate.diagnostic()
-        return msg
+        return self._declared_detection(msg)
 
     def _pca_from_cloud_msg(self, cloud_msg, yolo_msg=None):
         """Platform-free fit from one cargo/depth acquisition.
@@ -1871,10 +1917,12 @@ class LuggageDetector(Node):
             "n_cargo_points": n_points,
             "centroid": centroid,
         }
-        return (fields,
-                self._detected_from_result(
-                    result, cloud_msg, float(top.confidence)),
-                support_fields)
+        detected = self._detected_from_result(result, cloud_msg, float(top.confidence))
+        if detected is None:
+            return (pca_fields_from_failure(
+                self._last_declared_size_reason, n_points, source, centroid),
+                None, support_fields)
+        return fields, detected, support_fields
 
     def _support_fields_empty(self):
         count = 0
