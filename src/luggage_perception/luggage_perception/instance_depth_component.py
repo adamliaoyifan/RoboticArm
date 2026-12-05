@@ -149,6 +149,17 @@ def _central_window(x0, y0, x1, y1, fraction):
     return cx0, cy0, min(cx0 + fw, x1), min(cy0 + fh, y1)
 
 
+def _central_mask(region, fraction):
+    """Boolean window over the central ``fraction`` of the mask's bounding box."""
+    rows, cols = np.nonzero(region)
+    cx0, cy0, cx1, cy1 = _central_window(
+        int(cols.min()), int(rows.min()), int(cols.max()) + 1,
+        int(rows.max()) + 1, fraction)
+    window = np.zeros(region.shape, dtype=bool)
+    window[cy0:cy1, cx0:cx1] = True
+    return window
+
+
 def _flood_from_seeds(eligible, jump_ok_to, seeds):
     """Multi-source reachability over 8-neighbours (vectorized dilation).
 
@@ -272,14 +283,21 @@ def isolate_depth_component(depth_mm, bbox=None, mask=None, config=None):
             return _reject(COMPONENT_NO_REGION,
                            {"region_pixels": region_pixels})
         # A pixel mask bounds the instance, but loose masks can still carry
-        # background: keep the depth band around the eroded-mask median
-        # (same coherence rule as the bbox path), then the largest
-        # 8-connected valid component.
+        # background: keep the depth band around a seed depth (same coherence
+        # rule as the bbox path), then the largest 8-connected valid component.
         mask_valid = fitted & valid
         if not mask_valid.any():
             return _reject(COMPONENT_NO_SEED_DEPTH,
                            {"region_pixels": region_pixels})
-        seed_depth = float(np.median(depth[mask_valid]))
+        # A loose mask (a filled detection box) also covers the surface around
+        # the object, and the object can be the minority of its pixels: seed
+        # from the central part of the mask, as the bbox path does. Only a
+        # centre without enough valid depth falls back to the whole mask.
+        seed_valid = mask_valid & _central_mask(region, cfg.central_fraction)
+        seed_window = "central"
+        if int(seed_valid.sum()) < _min_pixels(shape, cfg):
+            seed_valid, seed_window = mask_valid, "mask"
+        seed_depth = float(np.median(depth[seed_valid]))
         band = mask_valid & (
             np.abs(depth.astype(np.float64) - seed_depth)
             <= float(cfg.median_band_mm))
@@ -304,6 +322,7 @@ def isolate_depth_component(depth_mm, bbox=None, mask=None, config=None):
                 "valid_pixels": n_component,
                 "min_pixels": min_pixels, "coverage": coverage,
                 "seed_depth_mm": seed_depth,
+                "seed_window": seed_window,
                 "path": "mask"}
         if n_component < min_pixels:
             return _reject(COMPONENT_TOO_FEW_PIXELS, diag)

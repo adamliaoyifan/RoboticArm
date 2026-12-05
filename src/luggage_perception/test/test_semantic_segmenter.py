@@ -635,6 +635,64 @@ class TestUnacceptBorderCargo(unittest.TestCase):
         self.assertFalse(huge["accepted"])
         self.assertEqual(huge["accept_reason"], "cargo_below_min_conf")
 
+    def test_scene_phrase_box_loses_to_the_suitcase_inside_it(self):
+        # 2026-12-05 standard box: the "luggage on a platform" box scored
+        # above the suitcase box and its filled mask refused the detection.
+        from luggage_perception.semantic_segmenter import (
+            unaccept_border_cargo_when_inner_exists)
+        scene = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.365,
+                 "bbox": [192, 3, 640, 302]}
+        suitcase = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.323,
+                    "bbox": [201, 69, 509, 268]}
+        dets, n = unaccept_border_cargo_when_inner_exists(
+            [scene, suitcase], (360, 640))
+        self.assertEqual(n, 1)
+        self.assertTrue(suitcase["accepted"])
+        self.assertFalse(scene["accepted"])
+        self.assertEqual(scene["accept_reason"], "outer_cargo_with_inner")
+
+    def test_three_nested_boxes_keep_the_suitcase_not_the_middle_one(self):
+        from luggage_perception.semantic_segmenter import (
+            unaccept_border_cargo_when_inner_exists)
+        scene = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.352,
+                 "bbox": [191, 2, 640, 301]}
+        middle = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.233,
+                  "bbox": [196, 1, 512, 294]}
+        suitcase = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.267,
+                    "bbox": [199, 67, 509, 267]}
+        dets, n = unaccept_border_cargo_when_inner_exists(
+            [scene, middle, suitcase], (360, 640))
+        self.assertEqual(n, 2)
+        self.assertTrue(suitcase["accepted"])
+        self.assertEqual(scene["accept_reason"], "outer_cargo_with_inner")
+        self.assertEqual(middle["accept_reason"], "border_cargo_with_inner")
+
+    def test_part_of_a_suitcase_is_not_an_inner_box(self):
+        from luggage_perception.semantic_segmenter import (
+            unaccept_border_cargo_when_inner_exists)
+        suitcase = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.30,
+                    "bbox": [192, 24, 638, 305]}
+        part = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.32,
+                "bbox": [300, 120, 360, 180]}
+        dets, n = unaccept_border_cargo_when_inner_exists(
+            [suitcase, part], (360, 640))
+        self.assertEqual(n, 1)
+        self.assertTrue(part["accepted"])
+        self.assertEqual(suitcase["accept_reason"], "border_cargo_with_inner")
+
+    def test_adjacent_boxes_keep_the_most_confident_one(self):
+        from luggage_perception.semantic_segmenter import (
+            unaccept_border_cargo_when_inner_exists)
+        left = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.6,
+                "bbox": [0, 60, 200, 260]}
+        right = {"label": LABEL_CARGO, "accepted": True, "confidence": 0.9,
+                 "bbox": [220, 70, 420, 270]}
+        dets, n = unaccept_border_cargo_when_inner_exists(
+            [left, right], (360, 640))
+        self.assertEqual(n, 1)
+        self.assertTrue(right["accepted"])
+        self.assertFalse(left["accepted"])
+
     def test_unaccepts_all_when_nothing_above_floor(self):
         from luggage_perception.semantic_segmenter import (
             unaccept_border_cargo_when_inner_exists)

@@ -297,6 +297,47 @@ class TestComponentIsolation(unittest.TestCase):
         self.assertTrue(result.ok, result.reason)
         self.assertEqual(result.diagnostics.get("path"), "mask")
 
+    def test_loose_mask_seeds_on_the_object_not_the_platform(self):
+        # A filled detection box can be mostly platform (the standard box of
+        # 2026-12-05: 38 % object). The seed must still be the object top.
+        box = (0.70, 0.45)
+        center = (-1.0, 0.0)
+        top_z = PLATFORM_Z + 0.28
+        wide_platform = [(-2.0, -1.0), (0.0, -1.0), (0.0, 1.0), (-2.0, 1.0)]
+        depth = render_nadir_depth(
+            [(PLATFORM_Z, wide_platform)] + box_surfaces(box, center, 0.0, top_z))
+        x0, y0, x1, y1 = bbox_for(box, center, 0.0, top_z, expand=0.0)
+        grow = 0.25  # the object stays the minority of the mask (45 %)
+        w, h = x1 - x0, y1 - y0
+        loose = (max(0, x0 - int(grow * w)), max(0, y0 - int(grow * h)),
+                 min(W, x1 + int(grow * w)), min(H, y1 + int(grow * h)))
+        mask = np.zeros(depth.shape, dtype=bool)
+        mask[loose[1]:loose[3], loose[0]:loose[2]] = True
+        result = isolate_depth_component(depth, bbox=loose, mask=mask)
+        self.assertTrue(result.ok, result.reason)
+        self.assertEqual(result.diagnostics.get("path"), "mask")
+        self.assertEqual(result.diagnostics.get("seed_window"), "central")
+        self.assertAlmostEqual(
+            result.diagnostics.get("seed_depth_mm"), (CAM_Z - top_z) * 1000.0)
+        self.assertAlmostEqual(
+            float(depth[result.mask].mean()), (CAM_Z - top_z) * 1000.0)
+
+    def test_mask_without_depth_in_its_centre_seeds_on_the_whole_mask(self):
+        box = (0.55, 0.40)
+        center = (-1.0, 0.0)
+        depth = render_nadir_depth(platform_plus(box, center, 0.0, PLATFORM_Z + 0.25))
+        x0, y0, x1, y1 = bbox_for(box, center, 0.0, PLATFORM_Z + 0.25)
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        mask = np.zeros(depth.shape, dtype=bool)
+        mask[y0:y1, x0:x1] = True
+        mask[cy - 40:cy + 40, cx - 40:cx + 40] = False
+        result = isolate_depth_component(depth, mask=mask)
+        self.assertTrue(result.ok, result.reason)
+        self.assertEqual(result.diagnostics.get("seed_window"), "mask")
+        self.assertAlmostEqual(
+            result.diagnostics.get("seed_depth_mm"),
+            (CAM_Z - PLATFORM_Z - 0.25) * 1000.0)
+
 
 class TestPlaneSelection(unittest.TestCase):
 

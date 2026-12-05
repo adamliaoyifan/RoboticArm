@@ -347,7 +347,9 @@ def unaccept_border_cargo_when_inner_exists(detections, image_shape,
                 det["accept_reason"] = "cargo_below_min_conf"
             n_drop += 1
         return dets, n_drop
-    primary = max(pool, key=_conf)
+    # A scene-phrase box around the suitcase must not win by confidence.
+    nested = nested_inner_box(pool)
+    primary = nested[0] if nested else max(pool, key=_conf)
     n_drop = 0
     for det in accepted:
         if det is primary:
@@ -355,10 +357,41 @@ def unaccept_border_cargo_when_inner_exists(detections, image_shape,
         det["accepted"] = False
         if _conf(det) < floor:
             det["accept_reason"] = "cargo_below_min_conf"
+        elif nested and det is nested[1]:
+            det["accept_reason"] = "outer_cargo_with_inner"
         else:
             det["accept_reason"] = "border_cargo_with_inner"
         n_drop += 1
     return dets, n_drop
+
+
+def nested_inner_box(candidates, min_area_ratio=0.25, containment=0.9):
+    """``(inner, outer)`` when accepted cargo boxes nest, else ``None``.
+
+    A scene-phrase prompt can box "luggage on a platform" while an object
+    prompt boxes the suitcase itself; the suitcase is the instance. Among
+    the nested boxes, ``inner`` is the smallest one that still holds at
+    least ``min_area_ratio`` of the largest, so a part of the suitcase
+    never wins; ``outer`` is the largest box around it.
+    """
+    boxes = [(det, [int(v) for v in det["bbox"]]) for det in candidates]
+    areas = [max(0, b[2] - b[0]) * max(0, b[3] - b[1]) for _, b in boxes]
+    nested = set()
+    for i, (_, b) in enumerate(boxes):
+        for j, (_, c) in enumerate(boxes):
+            if i == j or areas[j] <= areas[i]:
+                continue
+            overlap = (max(0, min(b[2], c[2]) - max(b[0], c[0]))
+                       * max(0, min(b[3], c[3]) - max(b[1], c[1])))
+            if (areas[i] >= min_area_ratio * areas[j]
+                    and overlap >= containment * areas[i]):
+                nested.update((i, j))
+    if not nested:
+        return None
+    outer = max(nested, key=lambda k: areas[k])
+    inner = min((k for k in nested if areas[k] >= min_area_ratio * areas[outer]),
+                key=lambda k: areas[k])
+    return boxes[inner][0], boxes[outer][0]
 
 
 def _setup_clip_vendor():
