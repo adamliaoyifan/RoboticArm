@@ -46,6 +46,17 @@ def test_declared_size_fixture_reaches_only_a_started_driver_and_relabels_the_ou
     assert runner.final_result(manifest,0,start=False,three_box=False,declared_size=True)==('STARTUP_READY',0)
 
 
+def test_detector_diagnosis_topics_are_recorded_only_on_request():
+    runner=module('simulation')
+    plain=runner.sensor_capture_topics(observation_sources='rgbd')
+    diagnosed=runner.sensor_capture_topics(observation_sources='rgbd',detector_diagnosis=True)
+    assert set(runner.DETECTOR_DIAGNOSIS_TOPICS)<=set(diagnosed)
+    assert not set(runner.DETECTOR_DIAGNOSIS_TOPICS)&set(plain)
+    with_inputs=runner.sensor_capture_topics(observation_sources='rgbd',detector_inputs=True)
+    both=runner.sensor_capture_topics(observation_sources='rgbd',detector_inputs=True,detector_diagnosis=True)
+    assert len(both)==len(set(both)) and set(both)==set(with_inputs)|set(diagnosed)
+
+
 def test_entry_survey_is_frozen_forwarded_and_budgeted_once(tmp_path):
     import json
     import hashlib

@@ -98,3 +98,51 @@ carryon 0.574×0.415，standard 0.727×0.488。深向偏保守是统一比例的
 容量粗算：5 箱混合（carryon、standard、large、carryon、standard）按 12% 放大后占地约 2.2 m²，箱底 2.93 m²，
 理论可放；准入变严后能否在预算内找到位需实跑验证。仅作对照的绕行办法是把 large 箱排到最前放地板中央，
 不能代替上述任一条。
+
+## P 门（2026-12-05）：用真实尺寸规划——未得出结论（1/5，被既有的感知拒观测挡住）
+
+用户 12-05 选择“先做 P 门”，并批准感知侧评测夹具。证据目录 `docs/status/evidence/five_box_mixed_closed_loop/20261205/`。
+
+**夹具**（提交 `6ddeaab3`、`083aa840`、`788a76e0`）：驱动侧替换 W/D/H 走不通——消费者绑定
+`luggage_perception/ros_suction_domain.py:78 require_matching_detection` 要求域记录的 `box_wdh` 与请求里
+detection 的宽/深/高逐值相等（13 处调用）。改为感知侧：launch 参数 `eval_declared_size:=true`（默认关）让
+`luggage_detector_node` 在检测消息和吸附域记录里都携带目录尺寸；夹具绑定 `/luggage/current_box` 宣布的箱身份，
+真值缺失/属于上一箱/与实测相差超 15%–35% 时该帧不出检测；驱动只做见证（`DECLARED_SIZE_NOT_APPLIED`）。
+`docs/architecture/privilege_boundary.md` 已把它记为例外 5。
+
+**三次启动**
+
+| 启动 | 收据 | 结果 |
+|---|---|---|
+| `n5_declared` | `build_01`（`6ddeaab3`） | 25 s `INCOMPLETE`：runner 的 readiness 命令也带了夹具标志（已修 `083aa840`） |
+| `n5_declared_02` | `build_02`（`083aa840`） | 第 1 箱 prepare 1.9 s 被拒：`PREPARATION_REFUSED: observed domain and independent detection disagree` |
+| `n5_declared_03` | `build_03`（`788a76e0`） | 11:11–11:28 共 17 分钟 `INCOMPLETE`，1/5；第 2 箱观测 30 s `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE` |
+
+**第 3 次逐箱**
+
+| 箱 | 尺寸 | 输入尺寸（实测） | prepare | execute | 结果 |
+|---|---|---|---|---|---|
+| 1 | carryon / 8 kg | 0.55×0.40×0.25（0.495×0.376×0.247） | 711.3 s | 174.4 s | 放下，container 系 (0.506, −0.380, 0.654)，地板 |
+| 2 | standard / 15 kg | — | 30.0 s 拒 | — | 30 s 内没有有效观测，未发起 prepare |
+
+对照 12-04 实测尺寸运行的第 1 箱：prepare 652.1 s，落位中心 (0.551, −0.365, 0.654)。真实尺寸下落位中心沿 x 移
+4.5 cm、沿 y 向 −y 侧壁移 1.5 cm（两箱偏航都约 90°，长边沿 container y）：输入尺寸变大后规划结果确实不同，但单看
+一箱看不出“离壁更远”的规律。
+
+**第 2 箱失败机理**（`n5_declared_03/driver/0209_failure_detection_frame.cdr`、`0213_failure_top_domain.cdr`、`launch.log`、传感器包）
+
+- 失败帧 `pca_reason=DETECT_COMPONENT_COVERAGE_LOW`、`support_reason=DETECT_SUPPORT_UNOBSERVABLE`；YOLO 1 个检出，
+  置信度 0.266，bbox `[192, 3, 640, 303]`（640×360 画面里 448×300，明显大于箱体）。域一直无效，驱动因此没有发起
+  detect（记录里没有 detect 请求）。
+- 不是夹具拒绝：该窗口内感知日志没有 `declared-size fixture refused`；夹具的 6 次 `MEASUREMENT_MISMATCH` 都在
+  第 1 箱搬运期间（wall 1796441069–1197），与观测无关。
+- 场景正常：standard 箱生成位姿与 12-04 逐值相同（世界系 (0.559, 0.600, 0.993)，yaw 0）；箱顶深度全部有效；
+  机械臂从 sim 955 s 起静止；静态像素与 readiness 期逐值相同（无曝光变化）。
+- 同一签名此前出现过：11-19 GEN7 seed2（`final_qualification/20261119/FINAL_REPORT.md:39`，第 1 箱完成后
+  standard 观测拒，30.002 s，同样两个原因）。属于既有、间歇的失效；12-04 实测尺寸运行的第 2 箱观测正常。
+- 离线回放：用记录的 YOLO bbox 走 bbox 路径，`isolate_depth_component` 通过（coverage 0.378，门限 0.35，余量很
+  小）。在线拒绝因此来自掩膜路径或当时入参；实例掩膜没有录进包，定因还缺这一项。
+
+**结论**：P 门没有跑到关键箱（large），回答不了“真实尺寸是否足以放下大箱”。已得到的两点：(1) 真实尺寸输入有效，
+第 1 箱的落位随之改变；(2) 混合序列另有一个与尺寸无关的阻塞点——standard 箱（第二个到位）观测被拒。按约定
+未改产品代码、未重试、未合回 master，等用户定方向。

@@ -257,7 +257,13 @@ def runtime_metrics_ready(health, expected_libraries):
                 for path,digest in loaded.items()))
 
 
-def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
+DETECTOR_DIAGNOSIS_TOPICS = ['/luggage/perception/detection_frame','/luggage/semantic/mask',
+    '/luggage/semantic/instance_mask','/luggage/semantic/yolo_detections',
+    '/semantic_segmenter/stats_json','/luggage_detector/stream_stats_json',
+    '/luggage_detector/diagnostics_json']
+
+
+def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd', detector_diagnosis=False):
     if observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('observation_sources must be rgbd, lidar or rgbd_lidar')
     topics=['/camera/color/image_raw','/camera/depth/image_raw','/camera/depth/camera_info',
@@ -277,6 +283,10 @@ def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd'):
             '/luggage/semantic/cargo_points_untracked','/luggage/semantic/cargo_points',
             '/luggage/preprocessed/camera/color/camera_info',
             '/semantic_segmenter/stats_json'])
+    if detector_diagnosis:
+        # Enough to replay a refused detection: region inputs, YOLO output and the
+        # detector's own per-frame reasons. No cargo point clouds.
+        topics.extend(topic for topic in DETECTOR_DIAGNOSIS_TOPICS if topic not in topics)
     return topics
 
 
@@ -357,6 +367,9 @@ def main():
     parser.add_argument('--capture-physics',action='store_true',help='Separate offline poses/contact ledger')
     parser.add_argument('--capture-suction-inputs',action='store_true',
         help='Optional exact selected depth/TF/top inputs for offline perception replay')
+    parser.add_argument('--capture-detector-diagnosis',action='store_true',
+        help='Record detector region inputs (label/instance masks, YOLO boxes) and detector statistics in the '
+             'sensor snapshots, to replay a refused detection offline')
     parser.add_argument('--view-poses',type=Path,help='Explicit model/scene-bound diagnostic observation goals')
     parser.add_argument('--entry-survey-config',type=Path,
         help='Once-per-empty-ULD survey policy: v1 full coverage; v2 measured partial map before Prepare')
@@ -599,7 +612,8 @@ def main():
             actual_sources=resolved['observer_inputs']['selected']
             manifest['observation_sources_resolved']=actual_sources
             topics=sensor_capture_topics(detector_inputs=manifest['depth_dropout_fixture'] is not None,
-                                         observation_sources=actual_sources)
+                                         observation_sources=actual_sources,
+                                         detector_diagnosis=args.capture_detector_diagnosis)
             bag_command=sensor_recorder_command(folder, topics)
             # rosbag2_cpp owns producer and consumer buffers; the CLI cap is
             # per buffer, not a process RSS bound. Initial observations (survey
