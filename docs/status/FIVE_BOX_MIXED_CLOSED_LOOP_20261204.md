@@ -470,7 +470,8 @@ unknown 带的那一圈位置（全被拒）就让位给叠放层，池子里约
 **未证实**
 
 1. 局部阶段通过不等于整链可认证：从入场位出发的 align、carry（孔径路由要越过箱堆到 container x≈0.1–0.25 的顶上）、
-   时间参数化、`validate_route_v2`、执行都没有做。
+   时间参数化、`validate_route_v2`、执行都没有做。（同日后续：carry 段已离线验证，75 个请求里 68 个连通；
+   全部当前问题汇总在 `FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`。）
 2. 出场抬升是**固定常量**，不随顶板或臂的相对位置自适应（12-06 读码确认）：入场 = 释放位工具中心 +0.15 m
    （`DEFAULT_PLACE_CLEARANCE_Z`），出场 = 再 +0.10 m（`EXIT_EXTRA_LIFT_M`），都在 `place/waypoint_generator.py`，
    由 `joint_operation/place_targets.py::placement_waypoints` 沿容器 +Z 抬起；唯一的调整 `corridor_clearance` 只在调用方
