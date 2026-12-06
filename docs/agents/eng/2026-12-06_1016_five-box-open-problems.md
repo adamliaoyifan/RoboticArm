@@ -20,6 +20,15 @@ the exit lift (Python fallback; adaptive stop inside the native checker) were pr
 rejected by the user, who asked for roof-adaptive behaviour and redirected to these
 investigations; no plan is approved.
 
+Follow-up on the user's recollection that the unknown band had been handled before: it had.
+Entry survey v2 plus `rgbd_lidar` ran in all 110 runs from 11-25 to 12-01 (unknown about
+10.5k, boxes placed, several passes); lidar without the survey made things worse (12-01
+prefill01, 3,754 phantom floor cells); from 12-02 every campaign, including the 12-03 5/5
+recipe and this one, passed `rgbd` only without the survey, and the reason is not written
+down where I looked. The earlier "three ways forward" in the summary document omitted this
+mechanism and has been corrected. Whether the residual ~10k unknown of that recipe sits in
+the same +y wedge is not verified.
+
 ## Pointers
 
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`
@@ -27,4 +36,5 @@ investigations; no plan is approved.
 - `docs/status/evidence/five_box_mixed_closed_loop/20261205/n5_declared_06/`
 - `docs/status/evidence/five_box_mixed_closed_loop/20261205/analysis/box4_route_search/`
 - `docs/agents/archive/eng/2026-11-12_2345_three-box-observed-g2.md`
+- `docs/status/evidence/search_budget_campaign/20261201/PROBLEMS_20261201.md` (B7)
 - commits `5d51f2be`, `b07e97e0` (docs only)
