@@ -60,6 +60,25 @@ lidar 10 Hz x 13.2 ms, queues of 2). Lidar points are already about one per 2 cm
 (97.5% distinct), so lidar downsampling has nothing to give; discretizing depth endpoints by
 voxel would leave 19.8% of the rays, which is an existing but semantically non-neutral switch.
 
+The user then set three points. (1) The lidar extrinsics are calibrated: the "structure
+calibration" discussed earlier is not an extrinsic; it measures the residual band of returns on
+the floor plane so the observer can label them as structure without a fixed tolerance. The rule
+that actually protects the map is that the descriptor's floor plane sits a few millimetres above
+the physical floor so floor returns land outside the grid; in simulation that gap is 1 mm
+(0.53 against a mesh top of 0.529007), and on hardware one startup check is enough to measure
+it. (2) De-skew: not needed in simulation (the frame is a snapshot); needed on hardware for
+integration in motion (speed times 100 ms, 26-33 mm at the speeds measured in the recording).
+Recommended method is per-point pose interpolation from the arm's joint states using the
+driver's per-point offset_time; prerequisites are per-point timestamps in the deployed message
+(the site launch uses xfer_format 0), lidar-to-controller clock alignment (PTPv2 supported, not
+set in the config example) and joint states at 100 Hz (about 98 Hz recorded). Validation has to
+use a hardware recording, since de-skew is a no-op in simulation. (3) The user decided the map
+update follows the lidar at 10 Hz. With one lidar frame plus the latest depth frame per tick the
+cost is about 70 ms per tick (utilization about 0.70); with depth endpoint discretization about
+32 ms, or with depth every other tick about 41 ms. It needs only a keep-latest, one-depth-per-
+tick admission in front of the observer. No code was changed; the decisions are recorded under
+pending decisions in the summary document.
+
 ## Pointers
 
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`
