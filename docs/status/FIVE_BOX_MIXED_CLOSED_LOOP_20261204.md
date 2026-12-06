@@ -471,8 +471,13 @@ unknown 带的那一圈位置（全被拒）就让位给叠放层，池子里约
 
 1. 局部阶段通过不等于整链可认证：从入场位出发的 align、carry（孔径路由要越过箱堆到 container x≈0.1–0.25 的顶上）、
    时间参数化、`validate_route_v2`、执行都没有做。
-2. 出场抬升 0.25 m 的设计意图没有查（`waypoint_generator.py` 的 `EXIT_EXTRA_LIFT_M`）；降到 0.15 m 对其它落位
-   （尤其挨着高箱堆的地板落位）的撤离路径有没有副作用，没有验证。
+2. 出场抬升是**固定常量**，不随顶板或臂的相对位置自适应（12-06 读码确认）：入场 = 释放位工具中心 +0.15 m
+   （`DEFAULT_PLACE_CLEARANCE_Z`），出场 = 再 +0.10 m（`EXIT_EXTRA_LIFT_M`），都在 `place/waypoint_generator.py`，
+   由 `joint_operation/place_targets.py::placement_waypoints` 沿容器 +Z 抬起；唯一的调整 `corridor_clearance` 只在调用方
+   给了走廊最高邻面时**加大**入场抬升，联合规划管线没有传这个值。顶板只在两处出现：候选生成时只检查箱子（不含工具和
+   手腕）在内腔里（`placement_prior/ranking.py`，仅影响排序）；原生检查时靠碰撞检测拒绝（`operation_local_checker.hpp`
+   的出场阶段只有一个固定终点，没有“抬不够就少抬”的回退）。降到 0.15 m 对其它落位（尤其挨着高箱堆的地板落位）的
+   撤离路径有没有副作用，没有验证。
 3. 这是改请求的离线回放，不是产品改动后的在线结果。
 
 **复现**（`/tmp/box4/`，易失）：`exit15.py <证据目录>`（从证据重建 85 个请求到 `reqs/`，写出 `reqs_exit15/`）、
