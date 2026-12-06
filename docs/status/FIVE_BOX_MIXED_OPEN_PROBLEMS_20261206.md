@@ -64,6 +64,7 @@
 - `59944132`（11-13，在 master）把生产 profile 的 `operation_o_sources` 设成 `rgbd`，之后所有闭环运行又显式传 `--observation-sources rgbd`。
 - 第 6 次启动：观察者 `integrated_sensors: [rgbd]`；腕上 Mid360 的适配节点在跑并产出掩膜后的点，没人接收。
 - 11 月 g7–g9 用 `rgbd_lidar` 验证过雷达能进图，全自由列 1,956 → 3,121。
+- 12-06 扫过全部 37 个分支引用（本地加远端）和 15 个带分支的 worktree：有 profile 的全是 `rgbd`，工作区没有未提交的雷达改动；11-13 之后没有任何提交动过雷达适配和结构标定的三个文件。
 
 ### 6. Diagnostic 52
 
