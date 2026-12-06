@@ -13,7 +13,8 @@ The user approved a plan to verify in simulation what can be verified about lida
 equivalence, floor-return margin, then the five-box closed loop). Step V0 is done: two switches
 that default to the old behaviour were added (depth update rate limit, lidar stationarity gate),
 wired through the launch and profile, covered by tests, and the production install was rebuilt
-and checked. Steps V1a, V1b, V2, V3 and V4 have not been run yet.
+and checked. V1a, V1b and V2 are done (results in the updates below). V2 missed three of its
+five criteria; V3 and V4 are paused until the user decides how to proceed.
 
 ## Result
 
@@ -41,7 +42,9 @@ and checked. Steps V1a, V1b, V2, V3 and V4 have not been run yet.
   17 packages, exit 0.
 - `scripts/production/run.sh python3 scripts/production/check_install.py --output .../build_lidar_01/install.json`:
   passed, 375 checks.
-- V1a, V1b, V2, V3, V4: not run: pending in this round.
+- V1a, V1b: done, see the update below.
+- V2: done, three of five criteria missed, see the second update below.
+- V3, V4: not run; paused until the user decides on the observer build and the depth budget.
 
 ## Update: V1a and V1b done
 
@@ -64,9 +67,55 @@ and checked. Steps V1a, V1b, V2, V3 and V4 have not been run yet.
   therefore still exists; a false cell needs a sustained lidar hit in a cell the depth does not
   clear. The 11-27 original3 recording is in cold storage (`.zst`) and was not decompressed.
 
+## Update: V2 done, three of five criteria missed, V3 and V4 paused
+
+- Run `evidence/five_box_mixed_closed_loop/20261206/obs_lidar_10hz_01` (revision `235a6ee9`):
+  `ENTRY_SURVEY_COMPLETE`, survey 46.4 s, four view attempts with one refused by IK. Profile
+  `20261206/input_profile.yaml`: the 12-05 five-box recipe with `operation_o_sources: rgbd_lidar`,
+  `operation_depth_max_rate_hz: 10.0`, `operation_lidar_require_settled: 'false'`.
+- Passed: lidar `ROBOT_NOT_SETTLED` is 0 (721 of 721 frames admitted); layer-0 occupied cells are
+  the same post-line cluster as campaign02 (one transient cell, gone after the next view).
+- Missed: `QUEUE_FULL` lidar 129 and depth 25 of 1,163 receipts; lidar end-to-end latency
+  p50 39 / p99 411 ms and depth p50 110 / p99 458 ms (criterion p99 below 200 ms); survey-end map
+  unknown 12,455 with 6,566 all-free columns (criterion at most 12,000 and at least 6,700;
+  campaign02 10,786 and 6,800).
+- Lidar in motion works: 221 of the 229 raw lidar frames taken while the arm moved were integrated
+  (campaign02: 7 of 242). After the first view the map has 37,663 unknown cells against 55,596.
+- The map shortfall is the refused view, not lidar in motion and not the drops. campaign02's fourth
+  view `entry_d2_u2_v2` takes unknown from 13,037 to 10,828; V2 executed three views only, because
+  view 2 picked `entry_d2_u1_v0` (score 556 against 555 for `baseline`) and IK found no solution.
+  No earlier survey run (10 runs, 40 views) had a refused view. Replaying every published frame of
+  V2, including the 156 dropped ones, gives 12,394 unknown; replaying the 1,009 integrated frames
+  reproduces the recorded map cell for cell.
+- Drop root cause 1: the production observer library is now a shared library and each frame costs
+  1.47 times what it did. The 12-01 campaign build linked `libuld_occ_observer_core.a`; the
+  production install has the `.so` since the 12-04 19:29 rebuild. Same 810 frames, same machine,
+  same flags: 12-01 source built statically 54.9 ms per depth frame, HEAD source built statically
+  55.6 ms, HEAD shared library 80.2 ms. The whole difference is in ray collection (44.5 to 66.0 ms
+  on no-key depth frames). Cause: `add_library` has no type, and `ament_cmake_ros` writes
+  `BUILD_SHARED_LIBS` into the cache during `find_package`, after `add_library`. A fresh build
+  directory configures static libraries once and `-fPIC -shared` from the second configure on
+  (measured in an empty directory). With `-fPIC`, default-visibility functions are not inlined
+  across functions; `-fno-semantic-interposition` or `-fvisibility=hidden` restores 44.0 to 44.7 ms.
+  This affects every run since 12-04, including the six five-box runs of 12-05 (no-key depth
+  frames collect in 68.4 ms there, 47.5 ms on 12-01).
+- Drop root cause 2: at heavy views a depth frame carries about 450,000 free keys and took 157 ms
+  even with the static library, so 10 Hz alone exceeds the single integration thread. At the
+  static-library speed the estimated thread load is 0.66 at ordinary views and about 1.0 at heavy
+  views, so pacing alone cannot bring `QUEUE_FULL` to zero.
+- Environment: another agent's GPU job ran throughout (55 percent GPU). The same fixture replayed
+  before and during that job differs by 1.01 to 1.02, so it does not explain the timings. Twelve
+  idle ROS helper nodes left over from my own offline validation of this morning (domain 93) were
+  present and have been stopped.
+- Not done, by the standing rule that a failed gate is diagnosed only: no product or build change,
+  no rerun, V3 and V4 not started. Decisions needed are listed in the status document under
+  "待决策" items 6 to 8.
+
 ## Pointers
 
-- `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md` (section 雷达接入验证轮)
+- `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md` (section 雷达接入验证轮; problems 13 and 14; 待决策 6 to 8)
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/build_lidar_01/`
+- `docs/status/evidence/five_box_mixed_closed_loop/20261206/input_profile.yaml` (lidar at 10 Hz recipe)
+- `docs/status/evidence/five_box_mixed_closed_loop/20261206/obs_lidar_10hz_01/` (V2 run)
 - `src/luggage_perception/luggage_perception/observer_depth.py`, `src/luggage_perception/luggage_perception/observer_lidar.py`
 - `src/luggage_gazebo/luggage_gazebo/operation_launch.py`, `src/luggage_gazebo/launch/sim_world.launch.py`

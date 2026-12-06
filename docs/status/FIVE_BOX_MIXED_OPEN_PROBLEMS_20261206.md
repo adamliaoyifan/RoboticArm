@@ -1,7 +1,8 @@
 # 5 箱混合尺寸闭环：当前问题汇总（2026-12-06）
 
-分支 `refactor/packing-call-route-consolidation-20261116`，HEAD `b07e97e0`，master 仍为 `f9370ad9`。
-全部结论来自实录与离线回放，**产品代码未改**。逐次运行的记录在 `FIVE_BOX_MIXED_CLOSED_LOOP_20261204.md`。
+分支 `refactor/packing-call-route-consolidation-20261116`，master 仍为 `f9370ad9`。
+结论来自实录与离线回放。**产品代码只加了两个默认不生效的开关**（`6018d6e6`，见“雷达接入验证轮”），其余未改。
+逐次运行的记录在 `FIVE_BOX_MIXED_CLOSED_LOOP_20261204.md`。
 
 ## 现状
 
@@ -27,6 +28,8 @@
 | 10 | 布局无前瞻 | 第 5 箱将没有可叠的面 | 选箱顺序与落位不联合考虑 | 推算 | 未改 |
 | 11 | 最远目标入场 IK 无解 | large 箱顶上 10 个请求全败 | 臂的可达边界 | 线上 + 离线 | 未改 |
 | 12 | standard 观测间歇被拒 | 第 3 次启动 1/5 | YOLO 检出弱且不稳 | 线上 | 已修 `626a708e`，有遗留 |
+| 13 | 观察者库变成共享库 | 每帧耗时 1.47 倍，观测线程更容易丢帧 | 12-04 重建后 `-fPIC` 共享库，收集阶段不能跨函数内联 | 线上 + 离线 | 未改，待定向 |
+| 14 | 勘察视角没有可达性预检 | 第 2 视角 IK 无解，少执行一个视角，末图 unknown 多约 1,600 | 一格之差选中不可达候选，被拒后不补 | 线上 | 未改 |
 
 ## 逐项说明
 
@@ -203,9 +206,9 @@
 | V0 | 两个默认不生效的开关、启动接线、测试、构建 | 完成 |
 | V1a | campaign02 录包离线回放，比较相机端点去重开关 | 完成：不等价，不启用 |
 | V1b | 地板回波余量按位姿统计 | 完成：中位数全在面下，个别单束回波在面以上 |
-| V2 | 仿真观测段（`--entry-survey-only`） | 待做 |
-| V3 | 仿真三箱 | 待做 |
-| V4 | 5 箱混合闭环 | 待做 |
+| V2 | 仿真观测段（`--entry-survey-only`） | 已跑：五项判据过两项；丢帧根因已定位，见下 |
+| V3 | 仿真三箱 | 暂停，等 V2 的两项决策 |
+| V4 | 5 箱混合闭环 | 暂停，同上 |
 
 V0 的内容：
 
@@ -242,6 +245,61 @@ V1b 的结果（地板回波余量按位姿）：
   只是成格需要“雷达持续命中、相机不清”同时成立。
 - 对新配方的含义：相机限到 10 Hz 后 miss 预算少三分之一，雷达在运动中入图会带来更多位姿。V2、V3 要盯首图第 0 层的占据格。
 - 脚本（易失）：`/tmp/box4/export_frames.py`、`replay_frames.cpp`、`compare_replay.py`、`floorposes.py`。
+
+V2 的结果（仿真观测段，`E/20261206/obs_lidar_10hz_01`，修订 `235a6ee9`）：
+
+- 配方：12-05 五箱 profile 换 `operation_o_sources: rgbd_lidar`，加 `operation_depth_max_rate_hz: 10.0`、
+  `operation_lidar_require_settled: 'false'`（`E/20261206/input_profile.yaml`），构建回执 `build_lidar_01`，勘察 v2，
+  `--observation-sources rgbd_lidar --map-initialization observed-only`。运行中向节点查到 `require_settled = False`。
+  结果 `ENTRY_SURVEY_COMPLETE`，勘察 46.4 s（campaign02 39.3 s）。
+- 相机限频生效：2,130 条状态里入图 466、`DEPTH_PACED_OUT` 220、`ROBOT_NOT_SETTLED` 355、无新鲜配对图 1,089。
+
+| 判据 | 结果 |
+|---|---|
+| 两个传感器 `QUEUE_FULL` 都为 0 | 未过：雷达 129、相机 25（回执共 1,163 条） |
+| 雷达 `ROBOT_NOT_SETTLED` 为 0 | 过：721 帧状态全是 `OBSERVED_LIDAR_XYZ` |
+| 入图延迟 p99 小于 200 ms | 未过：雷达端到端 p50 39 / p90 156 / p99 411 ms，相机 p50 110 / p90 344 / p99 458 ms（campaign02：雷达 61 / 196 / 305，相机 81 / 277 / 535） |
+| 勘察末图 unknown 不高于 12,000、全自由列不低于 6,700 | 未过：12,455 / 6,566（campaign02 10,786 / 6,800） |
+| 最底层占据格只在立柱线上 | 过：末图第 0 层 4 格，与 campaign02 同一簇（x 0.185–0.225、y 0.485–0.505）；第 4 次读数多一格 (−0.275, 0.49)，下一视角后消失 |
+
+运动中入图成立：
+
+- 722 个原始雷达帧里 229 个拍摄时臂在动（关节速度大于 0.02 rad/s），其中 221 个入图。campaign02 是 242 个里 7 个。
+- 第 1 个视角之后 V2 的图 unknown 37,663、全自由列 4,516，campaign02 是 55,596 / 4,091。
+  同样执行 3 个视角后 V2 12,679 / 6,532，campaign02 13,037 / 6,190。
+
+末图差在哪：
+
+- campaign02 多执行的第 4 个视角 `entry_d2_u2_v2` 把 unknown 从 13,037 降到 10,828。V2 只执行了 3 个：
+  第 2 个视角选了 `entry_d2_u1_v0`，IK 无解（`INITIAL_OBSERVATION_IK_REFUSED:-31`）。此前 10 次勘察、40 个视角没有被拒过。
+- 选它的原因：第 1 个视角后剩余 unknown 更少（地板 unknown 分母 18 对 33），打分后 `entry_d2_u1_v0` 556 对 `baseline` 555，一格之差。
+- 丢帧不是原因：把 V2 全部 1,165 个已发布帧（含被丢的 156 个）不带丢弃地离线回放，unknown 只从 12,455 降到 12,394。
+  只回放已入图的 1,009 帧，末图与实录逐格相同，回放管线成立。
+
+丢帧的根因有两条：
+
+1. **生产安装里的观察者库从静态变成了共享库，每帧耗时是原来的 1.47 倍。** 12-01 的 campaign 构建链接的是
+   `libuld_occ_observer_core.a`（构建日志 5663 行），生产 `install/` 里现在是 `.so`（12-04 19:29）。
+   - 同一批 810 帧（campaign02 夹具）：12-01 源码静态编译 54.9 ms（相机均值）/ 14.0 ms（雷达），与录包回执一致；
+     HEAD 源码静态编译 55.6 / 14.2，12-01 之后的源码改动没有代价；HEAD 的共享库 80.2 / 20.7。
+   - 慢的全部在收集阶段：相机无键帧 44.5 → 66.0 ms，预处理和融合不变。
+   - 成因：`add_library` 没写类型；`ament_cmake_ros` 在 `find_package` 阶段才把 `BUILD_SHARED_LIBS` 写进缓存，
+     而那一段排在 `add_library` 之后。全新构建目录第一次配置得到静态库，同一目录第二次配置就是 `-fPIC -shared`
+     （`/tmp` 空目录实测，两遍配置）。`build.sh` 每次都带 `--cmake-force-configure`。
+   - `-fPIC` 下对外可见的函数不能跨函数内联（语义插置）。HEAD 源码加 `-fPIC` 复现 66.0 ms；
+     `-fPIC -fno-semantic-interposition` 或 `-fPIC -fvisibility=hidden` 回到 44.0–44.7 ms。
+   - 影响 12-04 之后的全部运行，包括 12-05 的六次五箱（`n5_declared_06` 的相机无键帧收集中位数 68.4 ms，12-01 是 47.5 ms）。
+2. **重视角的相机帧本身超过单线程预算。** 看进舱内的相机帧带 45 万个自由键，12-01 的静态库下也要 157 ms，10 Hz 就是 1.57。
+   V2 重视角那 16 s 相机帧 114–146 ms、积分线程占用最高 1.02（两端 0.77、0.74 是切换视角），两个传感器都丢；
+   第一个位姿那 28 s 占用 0.88–0.97，靠队列没丢。
+   静止段的 493 个雷达帧里 121 个被丢，都发生在相机占满线程的时候。
+   按静态库的速度折算：普通视角占用约 0.66，可以不丢；重视角约 1.0，仍会丢，只是少一些。
+
+运行环境：另一代理的 GPU 作业（`channel_spatial_replication`，GPU 55%）全程在跑。同一夹具回放前后相差 ×1.01–1.02，
+对观察者的 CPU 耗时没有可测影响。另有我早上离线验证遗留的 12 个 ROS 节点（域 93，空闲）在场，事后已清。
+
+脚本（易失）：`/tmp/box4/tseries.py`（按秒负载）、`lidarinmotion.py`、`drivermaps.py`、`depthstatus.py`、
+`export_all.py`、`cmp_v2.py`、`ab_build.sh`、`ab_flags.sh`、`replay_frames_head`（HEAD 源码静态编译的回放器）。
 
 ### 7. carry 连通范围小
 
@@ -282,8 +340,14 @@ container (0.175–0.255, −0.525…−0.545) 的 10 个请求 80 个种子全�
 2. 是否把 lidar 接回 observe：实机先做地板面启动检查；仿真可以直接用 `rgbd_lidar` 加勘察 v2 重看（见问题 4、6）。
 3. 是否先修问题 2 和 3 再重跑闭环。
 4. 问题 10 是否纳入范围。
-5. 已定（12-06 晚）：地图更新按雷达节拍 10 Hz。验证轮的开关已落地（见“雷达接入验证轮”）。待定：相机帧每拍入图还是隔拍
-   （每拍约 70 ms，建议同时开相机端点去重 `discretize_endpoints`，由 V1a 的结果定）；实机去畸变先在录包上量。
+5. 已定（12-06 晚）：地图更新按雷达节拍 10 Hz。验证轮的开关已落地（见“雷达接入验证轮”）。端点去重经 V1a 判定不等价，不启用；
+   相机帧每拍入图还是隔拍，由下面第 7 项定；实机去畸变先在录包上量。
+6. 观察者库怎么建（V2 根因一）。三种做法回放都是 44–45 ms：`add_library` 写明 `STATIC`（回到 12-01 和 11 月的行为）；
+   保持共享库，加 `-fvisibility=hidden`；或加 `-fno-semantic-interposition`。定哪一种都要重建、过 `check_install`，再重跑 V2。
+7. 重视角的单线程预算（V2 根因二）。修完构建后重视角仍约 1.0。可选：相机 5 Hz（重视角约 0.63）；
+   相机射线先按舱体包围盒裁剪再投射（无键帧的 44 ms 几乎全是射向舱外的射线；改观察者 C++，要另做等价性验证）；分线程。
+   建议先做第 6 项并量一次 V2，按实测再定。
+8. 勘察候选要不要加 IK 预检，或被拒后补一个视角（问题 14）。
 
 ## 对下一次闭环的预期
 
@@ -327,6 +391,9 @@ carry 加速的三层：不改后端（去掉与朝向无关的重复边、预�
 | 10 | 三个已放箱子的最终位姿 | `E/20261205/n5_declared_06/driver/manifest.json` 与执行记录 |
 | 11 | 80 个入场 IK 无解的种子 | 同问题 1 的 `probe_rows.json` |
 | 12 | 修复前后对照、YOLO 敏感性探针 | `E/20261205/analysis/observation_fix_offline_check.txt`、`yolo_offline_*.txt` |
+| 12–14 | V2 观测段：回执状态、传感器录包、逐次地图读数、视角意图 | `E/20261206/obs_lidar_10hz_01/`（`lidar_evidence.json`、`sensor_window/`、`driver/`） |
+| 13 | 观察者库类型：12-01 链接静态库的构建日志、两份安装目录 | `docs/status/evidence/search_budget_campaign/20261201/build01/build.log`（5663、5701 行）；`build/agent-worktrees/search-budget-campaign-20261201/install-production/uld_occ_observer/lib/`；`install/uld_occ_observer/lib/` |
+| 13 | 源码级、编译选项级回放 A/B，V2 帧的全量回放；两遍配置改变库类型的实测 | 易失：`/tmp/box4/replay_ab2_*`、`replay_fl_*`、`v2_replay_*`、`ab_build.sh`、`ab_flags.sh`；`/tmp/box4/cmtype/` |
 
 以上路径里，`docs/status/evidence` 不在 git 索引内，只在本机磁盘上。
 
