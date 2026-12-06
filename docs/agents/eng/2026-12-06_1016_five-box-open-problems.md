@@ -22,12 +22,25 @@ investigations; no plan is approved.
 
 Follow-up on the user's recollection that the unknown band had been handled before: it had.
 Entry survey v2 plus `rgbd_lidar` ran in all 110 runs from 11-25 to 12-01 (unknown about
-10.5k, boxes placed, several passes); lidar without the survey made things worse (12-01
-prefill01, 3,754 phantom floor cells); from 12-02 every campaign, including the 12-03 5/5
+10.5k, boxes placed, several passes); from 12-02 every campaign, including the 12-03 5/5
 recipe and this one, passed `rgbd` only without the survey, and the reason is not written
 down where I looked. The earlier "three ways forward" in the summary document omitted this
-mechanism and has been corrected. Whether the residual ~10k unknown of that recipe sits in
-the same +y wedge is not verified.
+mechanism and has been corrected.
+
+Correction made while answering "what is still wrong with rgbd_lidar": the 12-01 problems
+list (B7) and my first write-up attributed the only lidar-without-survey run (12-01
+prefill01, box 1 failed) to a "phantom floor band" of 3,754 cells. Decoding the recorded
+ReadCells pages with the product's voxel layout shows those cells are the real +y wall
+above the chamfer (2,809), the chamfer top rows, the +x wall post and the aperture jamb;
+only 120 cells are below 0.71 m and the bottom layer holds 3 post cells. The cause of that
+failure is undetermined and there is no RGB-D-only control at the same revision, so "lidar
+alone is harmful" is withdrawn. First maps read with one decoder: RGB-D only 106,000
+unknown / 3,144 all-free columns; lidar without survey 49,108 / 4,197; lidar plus survey v2
+10,786 / 6,802 (matches the evidence tool). The residual ~10.8k sits above 0.89 m: a
+wedge-shaped strip along the -x wall on the +y side (4,704) and the last 2-3 rows against
+the +y wall (5,165); only 917 cells below 0.89 m. Open lidar problems are tabulated in the
+summary document (floor-return false support unfixed; settled-arm gating; 6% QUEUE_FULL;
+residual unknown; placed-box top erosion unattributed; real-hardware record not checked).
 
 ## Pointers
 
