@@ -81,6 +81,7 @@ def _default_launch_values():
         "operation_o_sources": "rgbd_lidar",
         "operation_lidar_structure_calibration_file": "",
         "operation_lidar_structure_sensor_mount_id": "",
+        "operation_lidar_require_settled": "true",
         "operation_run_dir": "",
         "eval_declared_size": "false",
         "operation_prepare_budget_s": "300.0",
@@ -115,6 +116,7 @@ def _default_launch_values():
         "trajectory_postprocess_backend": "off",
         "observation_postprocess_backend": "off",
         "operation_depth_pixel_stride": "4",
+        "operation_depth_max_rate_hz": "0",
         "scene_tf_config": os.path.join(
             get_package_share_directory("luggage_description"),
             "config",
@@ -1305,6 +1307,7 @@ def generate_launch_description():
             profile_arg('operation_lidar_frame', 'Expected physical LiDAR acquisition frame.'),
             profile_arg('operation_lidar_structure_calibration_file', 'Measured empty-structure calibration JSON; empty retains all hits.'),
             profile_arg('operation_lidar_structure_sensor_mount_id', 'Reviewed mount/calibration identity matching that file.'),
+            profile_arg('operation_lidar_require_settled', 'Gate lidar O input on a settled arm; false admits every fresh scan (raster scans need no settling).'),
             profile_arg('occupancy_backend', 'Complete-operation map owner: observer or grid_g; exactly one starts.'),
             profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),
@@ -1341,6 +1344,7 @@ def generate_launch_description():
             profile_arg('operation_post_place_completion_policy', 'top_fresh or legacy_sides observation completion policy.'),
             profile_arg('operation_post_place_views', 'Maximum additional measured post-place camera views (0 disables, 1..3).'),
             profile_arg('operation_depth_pixel_stride', 'Measured depth pixel sampling stride for the joint O owner.'),
+            profile_arg('operation_depth_max_rate_hz', 'Most admitted depth O updates per second on the acquisition clock; 0 keeps every settled frame.'),
             profile_arg('volume_evidence_source', 'Legacy placement volume reader; complete operation uses occupancy_backend.'),
             profile_arg('cargo_map_max_raycast_points', 'Legacy G integration ray budget.'),
             profile_arg(

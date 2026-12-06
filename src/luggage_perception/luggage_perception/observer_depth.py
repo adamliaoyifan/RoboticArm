@@ -11,15 +11,18 @@ from luggage_perception.motion_stability_filter import MotionStabilityGate
 
 
 class SettledDepthRays:
-    def __init__(self, *, stride=4, max_age_s=1.0):
+    def __init__(self, *, stride=4, max_age_s=1.0, max_rate_hz=0.0):
         if type(stride) is not int or stride < 1 or max_age_s <= 0:
             raise ValueError('positive depth stride and age required')
-        self.stride, self.max_age_s = stride, max_age_s
+        if not 0 <= max_rate_hz < float('inf'):
+            raise ValueError('finite non-negative depth rate required')
+        self.stride, self.max_age_s, self.max_rate_hz = stride, max_age_s, max_rate_hz
         self.images, self.infos = OrderedDict(), OrderedDict()
         self.gate = MotionStabilityGate(joint_names=['elfin_joint%d'%i for i in range(1,7)])
         self.last_stamp = 0
+        self.last_rate_window = -1
         self.counters = dict(converted=0, overflow=0,
-                             stale=0, motion_refused=0)
+                             stale=0, motion_refused=0, paced_out=0)
 
     def store(self, kind, message):
         if kind not in ('image', 'info'):
@@ -64,6 +67,14 @@ class SettledDepthRays:
         if not self.gate.accepts_cloud(stamp_ns(cloud)/1e9, now_s):
             self.counters['motion_refused'] += 1
             return None, 'ROBOT_NOT_SETTLED'
+        if self.max_rate_hz > 0:
+            # One admitted frame per rate window on the acquisition clock, so a faster
+            # source averages the configured rate instead of locking to its beat.
+            window = stamp_ns(cloud)//round(10**9/self.max_rate_hz)
+            if window == self.last_rate_window:
+                self.counters['paced_out'] += 1
+                return None, 'DEPTH_PACED_OUT'
+            self.last_rate_window = window
         return cloud, 'OBSERVED_OPTICAL_RAYS'
 
     def next_cloud(self, now_s):

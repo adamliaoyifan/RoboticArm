@@ -185,6 +185,9 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     depth=next(node for node in nodes if node['executable']=='observer_depth_node.py')
     depth_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(depth['parameters']))[0]
     assert depth_parameters['pixel_stride']==manifest['observer_depth']['pixel_stride']==4
+    assert depth_parameters['max_rate_hz']==0.0
+    lidar=next(node for node in nodes if node['executable']=='observer_lidar_node.py')
+    assert evaluate_parameters(LaunchContext(),normalize_parameters(lidar['parameters']))[0]['require_settled'] is True
     assert runtime['enable_joint_operation'] is True
     assert runtime['collision_margin_m'] == .02
     assert runtime['operation_source_refresh_attempts'] == 3
@@ -208,6 +211,29 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     placement=next(node for node in nodes if node['package']=='luggage_packing')
     settings=evaluate_parameters(LaunchContext(),normalize_parameters(placement['parameters']))[0]
     assert settings['atlas_runtime_config']==operation_launch.operation_atlas_config(config(tmp_path))
+
+
+def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkeypatch):
+    from pathlib import Path
+    from launch import LaunchContext
+    from launch_ros.utilities import evaluate_parameters, normalize_parameters
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_gazebo import operation_launch
+    monkeypatch.setattr(operation_launch,'Node',lambda **kwargs:kwargs)
+    settings=config(tmp_path)
+    settings.update(scene_tf_config=str(Path(get_package_share_directory('luggage_description'))/
+        'config/scene_tf_deploy_update.yaml'),cargo_map_resolution_m='',
+        operation_connection_max_edge_s='5.0',operation_max_branch_attempts='8',
+        operation_max_branch_attempts_per_candidate='2',operation_max_contact_proposals_per_direction='3',
+        operation_depth_max_rate_hz='10.0',operation_lidar_require_settled='false')
+    settings['operation_path_cache_scope']='run_local'
+    settings['operation_source_refresh_attempts']='3'
+    settings['operation_execution_budget_s']='540.0'
+    nodes,_=operation_launch.operation_composition(settings,'<robot name="test"><link name="world"/></robot>','<robot name="test"/>')
+    parameters={node['executable']:evaluate_parameters(LaunchContext(),normalize_parameters(node['parameters']))[0]
+                for node in nodes if node['package']=='luggage_perception'}
+    assert parameters['observer_depth_node.py']['max_rate_hz']==10.0
+    assert parameters['observer_lidar_node.py']['require_settled'] is False
 
 
 def test_full_gazebo_uses_reviewed_config_and_explicit_override_wins():

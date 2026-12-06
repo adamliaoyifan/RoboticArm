@@ -13,7 +13,8 @@ from luggage_perception.observer_depth import SettledDepthRays
 class ObserverDepthNode(Node):
     def __init__(self):
         super().__init__('observer_depth')
-        self.rays = SettledDepthRays(stride=self.declare_parameter('pixel_stride',4).value)
+        self.rays = SettledDepthRays(stride=self.declare_parameter('pixel_stride',4).value,
+            max_rate_hz=float(self.declare_parameter('max_rate_hz',0.0).value))
         self.publisher = self.create_publisher(PointCloud2,'/luggage/observation/optical_points',10)
         # Diagnostic measured rays are not an occupancy input. Motion admission
         # remains on publisher above, before acquisition-time self masking.

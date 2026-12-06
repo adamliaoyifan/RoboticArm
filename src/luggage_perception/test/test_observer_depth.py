@@ -84,3 +84,56 @@ def test_fifteen_hz_pairs_complete_in_either_arrival_order_without_polling(first
         assert output.convert_next(stamp/1e9)[0] is None
     assert len(set(stamps)) == 45
     assert output.counters['overflow'] <= 2*46
+
+
+def fifteen_hz_admissions(max_rate_hz, *, count=8):
+    output = SettledDepthRays(stride=1, max_rate_hz=max_rate_hz)
+    admitted, reasons = [], []
+    still = JointState(name=['elfin_joint%d'%i for i in range(1,7)],position=[0.]*6,velocity=[0.]*6)
+    for stamp in np.linspace(.1,1.,10):
+        still.header.stamp.sec=int(stamp)
+        still.header.stamp.nanosec=round((stamp-int(stamp))*1e9)
+        output.joints(still)
+    for index in range(count):
+        stamp = round((1.+index/15)*10**9)
+        image, info = pair()
+        for message in (image, info):
+            message.header.stamp.sec, message.header.stamp.nanosec = divmod(stamp, 10**9)
+        output.store('image',image);output.store('info',info)
+        still.header.stamp.sec,still.header.stamp.nanosec = divmod(stamp, 10**9)
+        output.joints(still)
+        cloud, reason = output.next_cloud(stamp/1e9)
+        reasons.append(reason)
+        if cloud is not None: admitted.append(cloud.header.stamp.sec*10**9+cloud.header.stamp.nanosec)
+    return output, admitted, reasons
+
+
+def test_rate_limit_keeps_one_frame_per_acquisition_window():
+    output, admitted, reasons = fifteen_hz_admissions(10.)
+    assert admitted == [round((1.+index/15)*10**9) for index in (0, 2, 3, 5, 6)]
+    assert reasons.count('DEPTH_PACED_OUT') == output.counters['paced_out'] == 3
+    assert output.counters['motion_refused'] == 0
+
+
+def test_without_rate_limit_every_settled_frame_is_admitted():
+    output, admitted, reasons = fifteen_hz_admissions(0.)
+    assert len(admitted) == 8 and set(reasons) == {'OBSERVED_OPTICAL_RAYS'}
+    assert output.counters['paced_out'] == 0
+
+
+def test_motion_refused_frames_do_not_claim_a_rate_window():
+    output = SettledDepthRays(stride=1, max_rate_hz=10.)
+    output.gate.accepts_cloud = lambda stamp, now: stamp >= 1.05
+    for sec in (1., 1.05):
+        image, info = pair()
+        for message in (image, info): message.header.stamp.sec = int(sec)
+        image.header.stamp.nanosec = info.header.stamp.nanosec = round((sec-int(sec))*10**9)
+        output.store('image',image);output.store('info',info)
+        cloud, reason = output.next_cloud(sec)
+        assert (cloud is None) == (sec == 1.) and reason == ('ROBOT_NOT_SETTLED' if sec == 1. else 'OBSERVED_OPTICAL_RAYS')
+    assert (output.counters['motion_refused'], output.counters['paced_out']) == (1, 0)
+
+
+def test_negative_or_undefined_rate_refuses():
+    for rate in (-1., float('nan'), float('inf')):
+        with pytest.raises(ValueError): SettledDepthRays(stride=1, max_rate_hz=rate)

@@ -19,7 +19,8 @@ class ObserverLidarNode(Node):
         super().__init__('observer_lidar')
         frame = self.declare_parameter('lidar_frame', 'livox_frame').value
         topic = self.declare_parameter('lidar_topic', '/livox/lidar').value
-        self.clouds = SettledLidarClouds(frame=frame)
+        self.clouds = SettledLidarClouds(frame=frame,
+            require_settled=bool(self.declare_parameter('require_settled', True).value))
         calibration = str(self.declare_parameter('structure_calibration_file','').value)
         geometry_hash = str(self.declare_parameter('structure_geometry_hash','').value)
         mount_id = str(self.declare_parameter('structure_sensor_mount_id','').value)

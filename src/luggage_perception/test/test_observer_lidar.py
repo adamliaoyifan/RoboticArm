@@ -23,3 +23,14 @@ def test_wrong_frame_missing_xyz_stale_and_moving_never_publish():
     assert gate.admit(cloud(),1.)[0] is None
     assert gate.admit(cloud(),2.)[1]=='ROBOT_NOT_SETTLED'
     assert gate.last_stamp_ns==0
+
+
+def test_scans_without_settled_arm_pass_when_stationarity_is_not_required():
+    gate=SettledLidarClouds(frame='lidar',require_settled=False)
+    first=cloud()
+    assert gate.admit(first,2.)==(first,'OBSERVED_LIDAR_XYZ')
+    assert gate.admit(cloud(),2.05)[0] is None
+    assert gate.admit(cloud('wrong'),2.5)[1]=='LIDAR_FRAME_MISMATCH'
+    stale=cloud(sec=3)
+    assert gate.admit(stale,4.5)[1]=='NO_FRESH_LIDAR'
+    assert gate.last_stamp_ns==2*10**9
