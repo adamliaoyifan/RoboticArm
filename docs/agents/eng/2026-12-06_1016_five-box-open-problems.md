@@ -42,6 +42,24 @@ the +y wall (5,165); only 917 cells below 0.89 m. Open lidar problems are tabula
 summary document (floor-return false support unfixed; settled-arm gating; 6% QUEUE_FULL;
 residual unknown; placed-box top erosion unattributed; real-hardware record not checked).
 
+Three follow-up questions (how a cell becomes occupied; whether lidar can integrate while the
+arm moves; why frames are dropped and whether the lidar needs downsampling) were answered from
+the observer code and the campaign02 recording, with no product change. The grid's lower plane
+is the floor surface with a 1e-9 m tolerance, and OctoMap's binary Bayes update (hit +0.847,
+miss -0.405, occupied above 0, one vote per cell per frame) makes a single hit sufficient.
+Floor returns now land about 1.0 mm below the plane (8,178 of 8,266 points in 48 frames), so
+the Diagnostic-52 cell does not form under the current renderer; that was never formally
+re-verified, and my earlier statements "still 0.34 mm above the floor after the fix" and
+"RGB-D misses would out-vote the lidar" were wrong and are corrected in the document. The
+simulated gpu_lidar frame is an undistorted snapshot: 141 frames the settled gate rejected
+(sensor speed median 0.26 m/s) show the same floor-plane sharpness as 73 admitted frames
+(z interquartile range 0.007 vs 0.006 mm after transform at the frame stamp), so in simulation
+the gate is not needed for geometry; on hardware per-point de-skew is required. Frame drops
+come from one integration thread at roughly 0.95 utilization (depth 15 Hz x 56.5 ms median,
+lidar 10 Hz x 13.2 ms, queues of 2). Lidar points are already about one per 2 cm voxel
+(97.5% distinct), so lidar downsampling has nothing to give; discretizing depth endpoints by
+voxel would leave 19.8% of the rays, which is an existing but semantically non-neutral switch.
+
 ## Pointers
 
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`
