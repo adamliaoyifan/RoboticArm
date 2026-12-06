@@ -128,13 +128,40 @@ container (0.175–0.255, −0.525…−0.545) 的 10 个请求 80 个种子全�
 
 carry 加速的三层：不改后端（去掉与朝向无关的重复边、预算从 0.5–1 s 起步）；换后端或并行（多进程节点、GPU 批量、路标图复用）；舱口穿越路线离线预计算。
 
-## 证据位置
+## 证据清单（按问题）
 
-- 运行：`docs/status/evidence/five_box_mixed_closed_loop/20261205/n5_declared_06/`
-- 第 4 箱诊断：`20261205/analysis/box4_route_search/`（`digest.py` 一键复算）
-- 雷达隔离与 Diagnostic 52：`docs/agents/archive/eng/2026-11-12_2345_three-box-observed-g2.md:1099-1120`、`src/luggage_gazebo/config/joint_operation.profile.yaml:10-13`
-- 规划后端既往实验：`docs/status/evidence/planning_fallback_audit/20261129/REPORT.md`、`docs/agents/eng/2026-11-29_2308_trajectory-backends-resume.md`
-- 离线夹具（易失）：`/tmp/box4/exit15/`、`/tmp/box4/stack/`、`/tmp/box4/floor_verify2/`
+`E` = `docs/status/evidence/five_box_mixed_closed_loop`。标“易失”的在 `/tmp` 下，重启即失，尚未归档。
+
+| # | 证据 | 位置 |
+|---|---|---|
+| 1 | 744 个失败种子的阶段与碰撞对 | `E/20261205/analysis/box4_route_search/probe_rows.json` |
+| 1 | 169 次局部阶段调用的请求要点 | 同目录 `local_phase_queries.json` |
+| 1 | 降低出场点的回放结果（原文 0/85，降到 +0.15 为 75/85） | 易失：`/tmp/box4/exit15/`（1.8 MB） |
+| 1 | 叠放入场位形的 carry 连接结果（68/75） | 易失：`/tmp/box4/stack/`（76 MB，含 85 个请求副本） |
+| 2 | 让位、收口、额度、未尝试候选的事件 | `E/20261205/n5_declared_06/driver/prepare_trace_observed-1796454374248722112.json` |
+| 2 | 第 5 次启动 5 秒收口的响应 | `E/20261205/n5_declared_05/driver/0395_prepare_response.cdr` |
+| 3 | 各阶段计时（local_place 111.4 s/96 次等） | 同问题 2 的 trace 的 timing 行 |
+| 4 | 四次 prepare 的体素状态、逐层计数图、字符视图 | `E/20261205/analysis/box4_route_search/`（`states_all.npy`、`box4_occupancy_and_headroom.png`、`box4_ascii_views.txt`） |
+| 4 | 舱门角点、启动视角与跳过自适应视角池的原因 | `install/.../scene_tf_deploy_update.yaml`；`E/20261205/n5_declared_06/driver/0014_startup_view_intent.json.cdr` |
+| 5 | 观察者只积分 RGB-D、雷达节点在产出点 | `E/20261205/n5_declared_06/runtime/launch.json`；同目录 `driver/0425_failure_lidar_status.cdr`、`0431_failure_lidar.cdr` |
+| 5 | 雷达入图与 profile 选 RGB-D 的提交 | `f03b2736`、`bb3dc441`、`59944132`（均在 master） |
+| 6 | Diagnostic 52 的端点回溯与处置 | `docs/agents/archive/eng/2026-11-12_2345_three-box-observed-g2.md:1099-1120` |
+| 7 | 地板位置 carry 抽查与重试的逐次结果 | 易失：`/tmp/box4/floor_verify2/`（27 MB）；汇总表在主报告 |
+| 8 | 连接段计时、失败边数与原因 | `E/20261205/n5_declared_06/driver/` 下三份 `prepare_trace*.json` 的 timing 与 connection_repair 行 |
+| 8 | 规划后端既往实验 | `docs/status/evidence/planning_fallback_audit/20261129/REPORT.md`、`docs/agents/eng/2026-11-29_2308_trajectory-backends-resume.md` |
+| 9 | 落位记录、物理接触、三次运行的尺寸比值 | `E/20261204/n5/`；主报告“追问核证”一节 |
+| 10 | 三个已放箱子的最终位姿 | `E/20261205/n5_declared_06/driver/manifest.json` 与执行记录 |
+| 11 | 80 个入场 IK 无解的种子 | 同问题 1 的 `probe_rows.json` |
+| 12 | 修复前后对照、YOLO 敏感性探针 | `E/20261205/analysis/observation_fix_offline_check.txt`、`yolo_offline_*.txt` |
+
+以上路径里，`docs/status/evidence` 不在 git 索引内，只在本机磁盘上。
+
+## 附：叠放 carry 离线验证明细
+
+- 测试对象：出场点降到入场位后通过局部阶段的 75 个请求，每个取第一个通过的入场位形和最多 2 个实录取箱抬起位。
+- 共 85 次尝试：68 次连通（`ORDERED_APERTURE_CONNECTION`，2.1–49.2 s，中位 9.6 s），10 次撞 60 s 限时，7 次穷尽枚举。
+- 连通的 68 个：heading-0 36 个，heading-1 32 个，目标覆盖 container x 0.015…0.255、y −0.765…−0.325。
+- 未连通的 7 个：全部 heading-0，目标在 (0.015, −0.765) 4 个、(0.035, −0.765) 3 个。
 
 ## 复现（夹具仍在时）
 
