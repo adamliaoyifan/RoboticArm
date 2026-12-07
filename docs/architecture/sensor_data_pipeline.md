@@ -605,6 +605,9 @@ Complete-operation production supports `rgbd`, `lidar`, `rgbd_lidar` for either
 map owner. The historical launch argument `operation_o_sources` and runner
 `--observation-sources` select OCC inputs only; RGB-D grasp perception remains
 available in Livox-only mode. Unselected owner subscriptions are disabled.
+With `lidar` selected the depth adapter is not started: the map reads no depth
+rays, and the self-mask executor is single-threaded, so a depth cloud ahead of a
+lidar cloud would only delay the map.
 Each modality retains its own acquisition frame/stamp/ray origin and receipt.
 
 Depth conversion is triggered by completion of an exact image/CameraInfo pair,

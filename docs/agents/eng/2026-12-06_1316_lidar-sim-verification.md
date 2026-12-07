@@ -160,6 +160,25 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   and `wait_snapshot` have no production caller.
 - No product code change, no simulation run.
 
+## Update: 2026-12-07 afternoon, lidar-only verification plan, first step
+
+- User direction: verify lidar performance according to the plan, in this order: commit the
+  review and correct the documents, change the launch wiring and rebuild, rerun pure-lidar
+  V2 for latency, then pure-lidar three-box and five-box closed loops.
+- The other session's review is committed unchanged (`3a5fb4469`); the progress document and
+  the overview carry its three corrections (`a5b3b42d8`).
+- Change: with `operation_o_sources: lidar` the operation launch no longer starts
+  `observer_depth_node.py`. A lidar-only map reads no depth rays, and the self-mask's
+  single-threaded executor queued each lidar cloud behind depth clouds (hop p50 of 5, 56 and
+  116 ms with 0, 1 and 2 optical outputs ahead, measured by the review). `rgbd` and
+  `rgbd_lidar` are unchanged. The manifest records `observer_depth.adapter_started`. The
+  simulation driver only subscribes to the depth topics for capture and diagnostics; no
+  readiness gate waits on them.
+- Tests: the parametrized composition test now asserts the adapter's presence per source.
+  118 + 24 targeted tests pass on the source tree.
+- Environment: another agent's GPU training job (4 hour budget) runs until about 16:59. Runs
+  before then carry that co-tenant; the official latency reading is taken after it ends.
+
 ## Pointers
 
 - `docs/status/PERCEPTION_CHAIN_AND_LIDAR_20261207.md` (perception chain overview, 2026-12-07)

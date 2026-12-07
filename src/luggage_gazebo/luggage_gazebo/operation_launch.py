@@ -184,13 +184,16 @@ def operation_composition(config, robot_xml, semantic_xml):
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
     owner_node, placement_map = selected_map_nodes(owner, scene=scene, revision=revision,
         sources=sources, lidar_frame=config.get('operation_lidar_frame','livox_frame'))
-    nodes = [Node(**owner_node),
+    # The self-mask executor is single-threaded: with a lidar-only map nothing reads
+    # depth rays, and each depth cloud ahead of a lidar cloud only delays the map.
+    depth_adapter = [] if sources == 'lidar' else [
         Node(package='luggage_perception', executable='observer_depth_node.py', name='observer_depth',
             output='screen', parameters=[dict(use_sim_time=True,
                 pixel_stride=int(config.get('operation_depth_pixel_stride',4)),
                 max_rate_hz=float(config.get('operation_depth_max_rate_hz',0)))],
             remappings=[('/luggage/observation/optical_points',
-                         '/luggage/observation/optical_points_unmasked')]),
+                         '/luggage/observation/optical_points_unmasked')])]
+    nodes = [Node(**owner_node), *depth_adapter,
         Node(package='luggage_perception', executable='observer_lidar_node.py', name='observer_lidar',
             output='screen', parameters=[dict(use_sim_time=True,
                 lidar_topic=config.get('operation_lidar_topic','/livox/lidar'),
@@ -258,7 +261,7 @@ def operation_composition(config, robot_xml, semantic_xml):
         static_environment=True,
         physical_lidar_present=True, lidar_filtered_topic='/luggage/observation/lidar_points')
     manifest['observer_depth'] = dict(pixel_stride=int(config.get('operation_depth_pixel_stride',4)),
-        source='direct_measured_pixels_no_interpolation')
+        source='direct_measured_pixels_no_interpolation', adapter_started=int(sources != 'lidar'))
     manifest['collision_policy'] = {key:common[key] for key in
         ('collision_margin_m','vertical_collision_margin_m')}
     (folder/'launch.json').write_text(json.dumps(manifest, indent=2)+'\n')

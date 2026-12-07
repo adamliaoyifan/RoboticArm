@@ -182,10 +182,15 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     assert inputs['lidar_cloud_topic']==('/luggage/observation/lidar_points' if sources in ('lidar','rgbd_lidar') else '')
     assert manifest['observer_inputs']['selected']==sources
     assert any(node['executable']=='observer_lidar_node.py' for node in nodes)
-    depth=next(node for node in nodes if node['executable']=='observer_depth_node.py')
-    depth_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(depth['parameters']))[0]
-    assert depth_parameters['pixel_stride']==manifest['observer_depth']['pixel_stride']==4
-    assert depth_parameters['max_rate_hz']==0.0
+    depth=[node for node in nodes if node['executable']=='observer_depth_node.py']
+    # A lidar-only map reads no depth rays; a running depth adapter would only
+    # hold lidar clouds behind depth clouds in the single-threaded self-mask.
+    assert len(depth)==manifest['observer_depth']['adapter_started']==(0 if sources=='lidar' else 1)
+    assert manifest['observer_depth']['pixel_stride']==4
+    if depth:
+        depth_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(depth[0]['parameters']))[0]
+        assert depth_parameters['pixel_stride']==4
+        assert depth_parameters['max_rate_hz']==0.0
     lidar=next(node for node in nodes if node['executable']=='observer_lidar_node.py')
     assert evaluate_parameters(LaunchContext(),normalize_parameters(lidar['parameters']))[0]['require_settled'] is True
     assert runtime['enable_joint_operation'] is True
