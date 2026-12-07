@@ -1,6 +1,7 @@
 # 2026-12-07 -- LIDAR-STAGE3 ST-3D g2: independent build_stage3_02 + G3-B (2x) + G3-C 3-box closed loop & data collection
 
-- status: open
+- status: superseded
+- superseded_by: 2026-12-07_2225_lidar-stage3-st3d-sim-acceptance-g3.md
 - to_role: test
 - to_agent: cursor
 - to_model: grok-4.7
