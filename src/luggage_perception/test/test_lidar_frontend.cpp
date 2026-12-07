@@ -15,7 +15,17 @@ namespace {
 std::string read(const std::string& path) {std::ifstream f(path);std::stringstream s;s<<f.rdbuf();return s.str();}
 moveit::core::RobotModelPtr model() {
   static auto m=[] {
-    const auto u=urdf::parseURDF(read(LIDAR_TEST_URDF));
+    auto xml=read(LIDAR_TEST_URDF);
+    // These installed description assets live in luggage_gazebo in the source tree.
+    for(const auto& paths:std::vector<std::pair<std::string,std::string>>{
+        {"/luggage_description/meshes/suction_panel/","/luggage_gazebo/models/suction_panel/collision/"},
+        {"/luggage_description/meshes/arm_realsense/","/luggage_gazebo/models/arm_realsense/"}}) {
+      size_t pos=0;
+      while((pos=xml.find(paths.first,pos))!=std::string::npos) {
+        xml.replace(pos,paths.first.size(),paths.second);pos+=paths.second.size();
+      }
+    }
+    const auto u=urdf::parseURDF(xml);
     if(!u) throw std::runtime_error("test URDF unavailable");
     auto s=std::make_shared<srdf::Model>();
     if(!s->initString(*u,read(LIDAR_TEST_SRDF))) throw std::runtime_error("test SRDF unavailable");
@@ -293,4 +303,120 @@ TEST(DeskewG2, SingleJointAndFilteredPendingInterval) {
     Payload p;p.mode=(t>10.04 && t<10.06)?1:0;return p;
   },&scan.timing),std::runtime_error);
   EXPECT_THROW(deskew.process({},10.,false,history,[](double) {Payload p;p.mode=1;return p;}),std::runtime_error);
+}
+
+namespace {
+// Deterministic radial surface samples exercise the actual padded native body.
+// No random seed or mesh-specific approximations enter either reference.
+Eigen::Vector3d body_sample(const bodies::Body& body, size_t i, bool hits_only) {
+  bodies::BoundingSphere sphere;body.computeBoundingSphere(sphere);
+  const Eigen::Vector3d direction=Eigen::Vector3d(
+      std::sin(i*1.7+.3),std::cos(i*2.3+.7),std::sin(i*.9+1.)).normalized();
+  double low=0.,high=2*sphere.radius+.1;
+  for(int k=0;k<45;++k) {
+    const double mid=(low+high)/2;
+    if(body.containsPoint(sphere.center+mid*direction))low=mid;else high=mid;
+  }
+  const double distance=(i%3==0) ? low*.5 : low+(hits_only ? -.001 : (i%3==1 ? -.005 : .005));
+  return sphere.center+distance*direction;
+}
+struct ReferenceBody {
+  const moveit::core::LinkModel* link;
+  size_t index;
+  std::unique_ptr<bodies::Body> shape;
+};
+std::vector<ReferenceBody> reference_bodies(double padding) {
+  std::vector<ReferenceBody> result;
+  for(const auto* link:model()->getLinkModelsWithCollisionGeometry())
+    for(size_t i=0;i<link->getShapes().size();++i) {
+      std::unique_ptr<bodies::Body> body(bodies::createBodyFromShape(link->getShapes()[i].get()));
+      body->setPadding(padding);body->setPose(Eigen::Isometry3d::Identity());
+      result.push_back({link,i,std::move(body)});
+    }
+  return result;
+}
+}
+TEST(Deskew, NativeBodyEquivalenceBothPaddings) {
+  for(double padding:{0.,.02}) {
+    auto bodies=reference_bodies(padding);ASSERT_EQ(bodies.size(),15u);
+    DeskewConfig config;config.padding_m=padding;FkDeskew deskew(model(),"livox_frame",config);
+    size_t mismatches=0,total=0;
+    for(bool moving:{false,true}) {
+      const auto history=trajectory(!moving);
+      moveit::core::RobotState state(model());state.setToDefaultValues();
+      std::vector<Point> points;
+      for(auto& body:bodies) {
+        body.shape->setPose(Eigen::Isometry3d::Identity());
+        for(size_t i=0;i<180;++i) {
+          const double t=moving ? 10.+(i%100+.5)*.001 : 10.;
+          set(state,t);
+          const Eigen::Vector3d local=body_sample(*body.shape,i,false);
+          points.push_back({state.getGlobalLinkTransform("livox_frame").inverse()*
+              state.getCollisionBodyTransform(body.link,body.index)*local,t,points.size()});
+        }
+      }
+      for(size_t i=0;i<1000;++i)
+        points.push_back({Eigen::Vector3d(3.+i*.001,2.,1.),moving ? 10.+(i%100+.5)*.001 : 10.,points.size()});
+      std::vector<bool> expected(points.size(),false),removed(points.size(),true);
+      for(const auto& point:points) {
+        set(state,point.stamp);
+        const Eigen::Vector3d world=state.getGlobalLinkTransform("livox_frame")*point.xyz;
+        for(auto& body:bodies) {
+          body.shape->setPose(state.getCollisionBodyTransform(body.link,body.index));
+          if(body.shape->containsPoint(world)) {expected[point.source_index]=true;break;}
+        }
+      }
+      ScanTiming timing;timing.begin=10.;timing.end=moving ? 10.1 : 10.;
+      const auto result=deskew.process(points,10.,moving,history,empty,&timing);
+      for(const auto& slice:result.slices)for(const auto& point:slice.points)removed[point.source_index]=false;
+      for(size_t i=0;i<points.size();++i) {
+        if(expected[i]!=removed[i]) {
+          ++mismatches;
+          ADD_FAILURE()<<"padding="<<padding<<" moving="<<moving<<" index="<<i
+            <<" sensor_xyz="<<points[i].xyz.transpose()<<" stamp="<<points[i].stamp
+            <<" reference_removed="<<expected[i]<<" actual_removed="<<removed[i];
+        }
+      }
+      total+=points.size();
+    }
+    std::cout<<"G3 KR2 padding_m="<<padding<<" bodies=15 static_and_moving points="<<total<<" mismatches="<<mismatches<<std::endl;
+    EXPECT_EQ(mismatches,0u);EXPECT_GE(total,5000u);
+  }
+}
+TEST(Deskew, HeavySelfMaskReleaseLatencyBothPaddings) {
+  for(double padding:{0.,.02}) {
+    auto bodies=reference_bodies(padding);
+    moveit::core::RobotState state(model());state.setToDefaultValues();set(state,10.);
+    std::vector<Point> points;
+    for(const auto& body:bodies) {
+      const auto& name=body.link->getName();
+      size_t count=0;
+      if(name=="elfin_link3")count=800;
+      else if(name=="elfin_link2" || name=="elfin_link4" || name=="elfin_link5" ||
+              name=="elfin_link6" || name=="eef_mount_adapter")count=200;
+      else if(name=="suction_panel" && body.index==0)count=400;
+      for(size_t i=0;i<count;++i) {
+        const auto local=body_sample(*body.shape,i,true);
+        ASSERT_TRUE(body.shape->containsPoint(local))<<name;
+        points.push_back({state.getGlobalLinkTransform("livox_frame").inverse()*
+            state.getCollisionBodyTransform(body.link,body.index)*local,10.,points.size()});
+      }
+    }
+    ASSERT_EQ(points.size(),2200u);
+    for(size_t i=0;i<10000;++i)points.push_back({Eigen::Vector3d(3.+i*.001,2.,1.),10.,points.size()});
+    DeskewConfig config;config.padding_m=padding;FkDeskew deskew(model(),"livox_frame",config);
+    const auto history=trajectory(true);std::vector<double> times;
+    for(int run=0;run<220;++run) {
+      const auto start=std::chrono::steady_clock::now();
+      const auto result=deskew.process(points,10.,false,history,empty);
+      const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+      ASSERT_EQ(result.robot_removed,2200u);
+      if(run>=20)times.push_back(ms);
+    }
+    double mean=0.;for(double ms:times)mean+=ms/times.size();
+    std::sort(times.begin(),times.end());
+    std::cout<<"G3 KR1 padding_m="<<padding<<" hits=2200 link3=800 background=10000 warmup=20 samples=200 mean_ms="
+      <<mean<<" p99_ms="<<times[197]<<std::endl;
+    EXPECT_LE(mean,3.);EXPECT_LE(times[197],5.);
+  }
 }

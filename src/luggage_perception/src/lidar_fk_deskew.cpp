@@ -65,7 +65,32 @@ double JointHistory::velocity(double begin, double end) const {
   return result;
 }
 struct FkDeskew::Impl {
-  struct Body { const moveit::core::LinkModel* link; size_t index; std::unique_ptr<bodies::Body> shape; bodies::BoundingSphere sphere; };
+  struct Body {
+    const moveit::core::LinkModel* link;
+    size_t index;
+    std::unique_ptr<bodies::Body> shape; // Permanently Identity; padding is baked in.
+    Eigen::Vector3d local_center, aabb_min, aabb_max, sphere_center_sensor;
+    double radius_sq;
+    Eigen::Isometry3d local_from_sensor;
+    std::vector<double> nx, ny, nz, rmin, rmax;
+    bool contains(const Eigen::Vector3d& sensor_point) const {
+      if ((sensor_point-sphere_center_sensor).squaredNorm()>radius_sq) return false;
+      const Eigen::Vector3d p=local_from_sensor*sensor_point;
+      if ((p.array()<aabb_min.array()).any() || (p.array()>aabb_max.array()).any()) return false;
+      if (nx.empty()) return shape->containsPoint(p);
+      bool uncertain=false;
+      for (size_t start=0;start<nx.size();start+=8) {
+        bool outside=false;
+        for (size_t k=start;k<std::min(start+8,nx.size());++k) {
+          const double dot=nx[k]*p.x()+ny[k]*p.y()+nz[k]*p.z();
+          outside |= dot>rmax[k];
+          uncertain |= dot>rmin[k];
+        }
+        if (outside) return false;
+      }
+      return !uncertain || shape->containsPoint(p);
+    }
+  };
   moveit::core::RobotState state;
   std::string sensor;
   DeskewConfig config;
@@ -85,8 +110,49 @@ struct FkDeskew::Impl {
       for(size_t i=0;i<link->getShapes().size();++i) {
         std::unique_ptr<bodies::Body> body(bodies::createBodyFromShape(link->getShapes()[i].get()));
         body->setPadding(cfg.padding_m);
-        bodies.push_back({link,i,std::move(body),{}});
+        body->setPose(Eigen::Isometry3d::Identity());
+        Body cached;
+        cached.link=link; cached.index=i; cached.shape=std::move(body);
+        bodies::BoundingSphere sphere;
+        cached.shape->computeBoundingSphere(sphere);
+        cached.local_center=sphere.center; cached.radius_sq=sphere.radius*sphere.radius;
+        bodies::AABB aabb;
+        cached.shape->computeBoundingBox(aabb);
+        cached.aabb_min=aabb.min().array()-1e-6;
+        cached.aabb_max=aabb.max().array()+1e-6;
+        if (const auto* mesh=dynamic_cast<const bodies::ConvexMesh*>(cached.shape.get())) {
+          const auto& triangles=mesh->getTriangles();
+          const auto& vertices=mesh->getVertices();
+          const auto& scaled=mesh->getScaledVertices();
+          for (const auto& plane:mesh->getPlanes()) {
+            const Eigen::Vector3d normal=plane.head<3>();
+            double low=-plane[3], high=low;
+            if (cfg.padding_m>0.) {
+              low=std::numeric_limits<double>::infinity(); high=-low;
+              // The library selects one coplanar triangle through a private map.
+              // Bound every possible selection; ambiguous points use its exact test.
+              for (size_t t=0;t<triangles.size();t+=3) {
+                if (std::abs(normal.dot(vertices[triangles[t]])+plane[3])<1e-6 &&
+                    std::abs(normal.dot(vertices[triangles[t+1]])+plane[3])<1e-6 &&
+                    std::abs(normal.dot(vertices[triangles[t+2]])+plane[3])<1e-6) {
+                  const double bound=normal.dot(scaled[triangles[t]]);
+                  low=std::min(low,bound); high=std::max(high,bound);
+                }
+              }
+              if (!std::isfinite(low)) { cached.nx.clear(); break; }
+            }
+            cached.nx.push_back(normal.x()); cached.ny.push_back(normal.y());
+            cached.nz.push_back(normal.z());
+            cached.rmin.push_back(low+1e-9); cached.rmax.push_back(high+1e-9);
+          }
+        }
+        bodies.push_back(std::move(cached));
       }
+    std::sort(bodies.begin(),bodies.end(),[](const Body& a,const Body& b) {
+      const auto* am=dynamic_cast<const bodies::ConvexMesh*>(a.shape.get());
+      const auto* bm=dynamic_cast<const bodies::ConvexMesh*>(b.shape.get());
+      return (am ? am->getPlanes().size() : 0)<(bm ? bm->getPlanes().size() : 0);
+    });
   }
   Eigen::Isometry3d fk(const Joints& q) {
     for (int j=0;j<6;++j) state.setVariablePosition("elfin_joint"+std::to_string(j+1),q[j]);
@@ -164,22 +230,23 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
       result.max_origin_shift_m=std::max(result.max_origin_shift_m,(sensor_pose.translation()-reference.translation()).norm());
       const auto payload=payload_at(time);
       if(payload.mode==1) throw std::runtime_error("PAYLOAD_PENDING");
-      Eigen::Isometry3d box_inverse=Eigen::Isometry3d::Identity();
+      Eigen::Isometry3d box_from_sensor=Eigen::Isometry3d::Identity();
       if(payload.mode==2) {
         if(!impl.state.getRobotModel()->hasLinkModel(payload.tool_frame)) throw std::runtime_error("UNKNOWN_PAYLOAD_FRAME");
-        box_inverse=(impl.state.getGlobalLinkTransform(payload.tool_frame)*payload.tool_box).inverse();
+        box_from_sensor=(impl.state.getGlobalLinkTransform(payload.tool_frame)*payload.tool_box).inverse()*sensor_pose;
       }
       for(auto& body:impl.bodies) {
-        body.shape->setPose(impl.state.getCollisionBodyTransform(body.link,body.index));
-        body.shape->computeBoundingSphere(body.sphere);
+        const Eigen::Isometry3d sensor_from_local=
+            sensor_pose.inverse()*impl.state.getCollisionBodyTransform(body.link,body.index);
+        body.sphere_center_sensor=sensor_from_local*body.local_center;
+        body.local_from_sensor=sensor_from_local.inverse();
       }
       const Eigen::Isometry3d to_reference=reference.inverse()*sensor_pose;
       for(const auto* point:buckets[b]) {
-        const Eigen::Vector3d world=sensor_pose*point->xyz;
         bool inside=false;
-        for(const auto& body:impl.bodies) if((world-body.sphere.center).squaredNorm()<=body.sphere.radius*body.sphere.radius && body.shape->containsPoint(world)) {inside=true;break;}
+        for(const auto& body:impl.bodies) if(body.contains(point->xyz)) {inside=true;break;}
         if(inside) {++result.robot_removed;continue;}
-        if(payload.mode==2 && ((box_inverse*world).cwiseAbs().array()<=payload.half_size.array()+impl.config.padding_m).all()) {++result.payload_removed;continue;}
+        if(payload.mode==2 && ((box_from_sensor*point->xyz).cwiseAbs().array()<=payload.half_size.array()+impl.config.padding_m).all()) {++result.payload_removed;continue;}
         auto output=*point;
         if(moving) output.xyz=to_reference*point->xyz;
         slice.points.push_back(output);
