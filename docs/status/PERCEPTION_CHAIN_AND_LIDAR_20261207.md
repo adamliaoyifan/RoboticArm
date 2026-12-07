@@ -16,7 +16,9 @@
 5. **雷达在运动中入图在仿真里成立**，但验证轮 V2 五项判据只过两项。没过的根因已经定位、还没修：
    观察者库从静态变成了共享库，每帧慢 1.47 倍；重视角的相机帧本身超过单线程预算。
    （12-07 上午更新：共享库已由 `55b09d9f` 修回静态；纯雷达勘察末图 unknown 7,703、全自由列 6,913，
-   见 `LIDAR_ONLY_MAPPING_PROGRESS_20261207.md`；尾延迟的真实位置见 `LIDAR_ONLY_PROGRESS_REVIEW_20261207.md`。）
+   见 `LIDAR_ONLY_MAPPING_PROGRESS_20261207.md`；尾延迟的真实位置见 `LIDAR_ONLY_PROGRESS_REVIEW_20261207.md`。
+   12-07 下午更新：纯雷达下停掉相机门节点后，V2 五项判据两次全过，入图延迟 p99 60–64 ms；
+   三箱闭环第 1 箱全过，第 2 箱被相机侧的箱子观测拒绝。见 9.11。）
 6. **只雷达的图差在视场，不在密度。** 多出来的 unknown 有 85% 在门口一侧顶部（x < −0.145 m、z ≥ 1.73 m），
    那里 98% 的格子落在雷达 −7°…+52° 的视场之外。
    （12-07 上午更新：勘察池加入腕部翻转视角后，门顶 unknown 降到 1,118。）
@@ -171,9 +173,11 @@ D555 ─► camera_bridge ─► depth_image_republisher ─► camera_info_alia
 ### 5.1 链路
 
 三个进程：Python 门节点 → C++ 自掩膜节点 → C++ 观察者。门节点在代码里发布 `/luggage/observation/{optical,lidar}_points`，
-启动文件把它改名成 `_unmasked`（`operation_launch.py:192-193`、`:202-203`）；自掩膜订阅 `_unmasked`，发布不带后缀的名字
+启动文件把它改名成 `_unmasked`（`operation_launch.py:194-195`、`:205-206`）；自掩膜订阅 `_unmasked`，发布不带后缀的名字
 （`src/luggage_perception/src/observer_self_mask_node.cpp:98-112`）。观察者由 `operation_map_launch.py:14-29` 按源选择话题；
 `composition.py` 是同一份逻辑，只有实机装箱启动在用。
+选 `lidar` 时相机门节点不启动（`operation_launch.py:189-195`，`c68754df1`）：地图不读深度射线，而自掩膜是单线程执行器。
+`launch.json` 的 `observer_depth.adapter_started` 记录它有没有启动。
 
 ### 5.2 各阶段
 
@@ -487,6 +491,7 @@ unknown 的格不动（`src/uld_occ_observer/src/cargo_geometry.cpp:30-67`）。
   前面排 0、1、2 条相机输出时这一跳的中位数是 5、56、116 ms；纯雷达模式下相机深度链路仍在运行，而地图不消费它的输出。
   合并节点的理由只剩去畸变需要机器人模型。先在纯雷达模式下停掉相机那一路、再重测延迟，是推断，待对照实验。
   来源 `LIDAR_ONLY_PROGRESS_REVIEW_20261207.md` §3.1。
+  （对照实验已做，结果见 9.11：停掉后这一跳的 p99 从 176.9 ms 降到 43–45 ms。）
 
 ### 9.10 实机只用雷达还差什么
 
@@ -497,14 +502,49 @@ unknown 的格不动（`src/uld_occ_observer/src/cargo_geometry.cpp:30-67`）。
 5. 接雷达前的启动检查：看一眼地板，算回波 z 的中位数与 `floor_z` 之差，不对就改描述文件。
 6. 结构标定从未跑过。Diagnostic 52 的机制还在：成格需要“雷达持续命中、相机不清”同时成立；只用雷达后没有相机来清。
 
+### 9.11 纯雷达仿真验证（12-07 下午）
+
+三次运行都是 `operation_o_sources: lidar`、入场勘察 v2、`observed-only`，revision `c68754df1`，
+profile `docs/status/evidence/five_box_mixed_closed_loop/20261207/input_profile_lidar_only.yaml`。
+
+| 运行 | 内容 | GPU 上别人的任务 | 结果 | 入图 / 原始帧 | `QUEUE_FULL` | 延迟 p50 / p90 / p99 | 最大 | 末图 unknown / 全自由列 |
+|---|---|---|---|---|---|---|---|---|
+| `lidar_only_v2_depthskip_01` | 只勘察 | 有（启动时 81%） | `ENTRY_SURVEY_COMPLETE`，2 分 24 秒 | 1,095 / 1,101 | 0 | 19 / 45 / 64 ms | 189 ms | 9,582 / 6,810 |
+| `lidar_only_v2_depthskip_02` | 只勘察 | 无 | `ENTRY_SURVEY_COMPLETE`，2 分 28 秒 | 1,082 / 1,088 | 0 | 19 / 43 / 60 ms | 410 ms | 7,623 / 6,917 |
+| `lidar_only_t3_01` | 三箱 | 有（启动时 74%） | `INCOMPLETE`，11 分 36 秒 | 1,439 / 1,533 | 0 | 54 / 74 / 101 ms | 504 ms | 勘察末图 9,759 / 6,887 |
+
+- V2 的五项判据两次都过：`QUEUE_FULL` 0，`ROBOT_NOT_SETTLED` 0，延迟 p99 低于 200 ms，末图 unknown 不高于 12,000、
+  全自由列不低于 6,700，最底层占据格只有 +x 壁脚的 3 格（73,46）（73,47）（74,47）。
+- 没入图的帧都有原因。只勘察两轮各有 6、5 帧是“吸盘状态切换未决”（载荷屏障，设计如此）；不带 GPU 任务那轮另有 1 帧
+  原始帧没有过门节点（25.3 秒）。三箱那轮自掩膜拒绝 91 帧：88 帧的采集时间在仿真头 9.2 秒内（`livox_frame` 到 `elfin_base`
+  的 TF 树还没连通，每帧等满 0.2 秒超时），3 帧是吸盘状态切换；另有启动头 7 帧原始帧发出时门节点还没起来，
+  1 帧的回执没录到（104.6 秒，一个录包窗的末尾）。
+- 超过 200 ms 的帧每轮 0–3 帧，全部紧挨录包分卷：录包进程重开文件时两路消息的接收时间被拉开，不是处理慢。
+- GPU 共用任务对这条链没有可见影响，两次只勘察的 p99 是 64 和 60 ms。
+- 停掉相机门节点前后的对照，看自掩膜这一跳：阶段 2 那轮（`obs_lidar_only_stage2_01`）p50 5 / p90 36.9 / p99 176.9 ms，
+  972 帧里 79 帧超过 50 ms；停掉后两轮 p50 4 / p90 21–23 / p99 43–45 ms。9.9 的“待对照实验”有了结果。
+- **三箱比只勘察多 35 ms，是相位。** 三箱那轮 `/tf` 的时间戳比雷达帧晚 30 ms（雷达 10 Hz、`/tf` 20 Hz，相位由启动顺序决定），
+  自掩膜要等到采集时刻之后的第一个 TF 才能取连杆位形，每帧等 32 ms（p99 37.9）；只勘察两轮两者同相，等待为 0。
+  处理本身约 6 ms。实机 `/joint_states` 约 100 Hz，这一项不超过 10 ms。
+- 观察者每帧 `preparation_ms` 均值 11.1–11.8，`total_ms` 均值 16.4–17.1，与相机是否在跑无关。
+- **三箱闭环（`lidar_only_t3_01`）。** 第 1 箱（carryon）在纯雷达下准备、执行、释放、落位全过。放后第一帧顶面覆盖率 0.448
+  （213/475，判据 0.6），按雷达锥排序选了探索视角 `interior_probe_07`，之后 0.865。
+- 36 次“当前地图源”检查里没有 `CURRENT_SOURCE_REFUSED`，也没有因新增占据格触发刷新：34 次地图与规划时相同；
+  2 次不同并直接放行，一次在搬运中（新增 7 格、移除 21 格），一次在释放后（新增 576 格、移除 5,405 格）。
+- 三箱那轮的雷达数字只覆盖两段录包：入场勘察（t ≤ 120 秒）和第 2 箱的失败窗（t = 600–653 秒）。第 1 箱的准备、搬运、
+  放置过程没有录传感器窗，回执里的地图版本从勘察结束的 589 走到运行结束的 1260。
+- 第 2 箱（standard）在取件位 30 秒内没有观测：失败帧 `yolo=[]`、`DETECT_NO_CLOUD`。同一帧离线用同一个模型复现，
+  最高置信度 0.176（阈值 0.2）。这是问题 12 记录的遗留（YOLO 完全无检出）第一次在线上出现，在相机链路，与雷达无关。
+- 五箱（V4）没有启动。
+
 ## 10. 问题清单
 
 | # | 问题 | 状态 | 入口 |
 |---|---|---|---|
-| 1 | standard 箱观测间歇被拒 | 已修 `626a708e`，有遗留 | 本文 4.2；状态文档问题 12 |
+| 1 | standard 箱观测间歇被拒 | 已修 `626a708e`；遗留（YOLO 完全无检出）12-07 在线上出现一次，未改 | 本文 4.2、9.11；状态文档问题 12 |
 | 2 | 地板回波假支撑，Diagnostic 52 | 机制还在。当前渲染器下中位数在面下约 1 mm，个别单束回波高出 0.16–0.60 mm。雷达因此被 profile 隔离 | 状态文档问题 6 |
 | 3 | 雷达被隔离在地图外 | 未改。与只用雷达的方向冲突 | 状态文档问题 5 |
-| 4 | 观察者库共享化回退 | 已定位，修法待定向 | 本文 9.5；状态文档问题 13 |
+| 4 | 观察者库共享化回退 | 已由 `55b09d9f` 修回静态 | 本文 9.5；状态文档问题 13 |
 | 5 | 重视角相机帧超单线程 | 已定位。只用雷达后消失 | 本文 9.5 |
 | 6 | 相机端点去重 | 已验证不等价，不启用 | 状态文档 V1a |
 | 7 | 勘察视角没有可达性预检 | 未改 | 状态文档问题 14 |
@@ -514,15 +554,16 @@ unknown 的格不动（`src/uld_occ_observer/src/cargo_geometry.cpp:30-67`）。
 | 11 | 远侧 unknown，单视角配方下 106,000 格 | 换回 `rgbd_lidar` 加勘察 v2 可降到约 1.08 万，待定 | 状态文档问题 4 |
 | 12 | 已放箱顶面被侵蚀，38 个顶格加 21 个侧格翻到 −2.0 | 机制不明 | 状态文档 `rgbd_lidar` 问题 e |
 | 13 | 尺寸低估，只量顶面，长边是真实尺寸的 90% | 产品模式未改 | 状态文档问题 9 |
+| 14 | 等 TF：`/tf` 比雷达帧晚到时，自掩膜每帧先等采集时刻之后的第一个 TF（三箱那轮 32 ms） | 机制固有；实机取决于 `/joint_states` 频率，约 100 Hz 时不超过 10 ms | 本文 9.11 |
 
 ## 11. 待决策
 
-1. 观察者库的构建修法：`STATIC`、`-fvisibility=hidden` 或 `-fno-semantic-interposition`。定了之后重建、过 `check_install`、重跑 V2。
-2. 是否现在按只用雷达跑 V2（`operation_o_sources: lidar`）。
+1. 观察者库的构建修法：已由 `55b09d9f` 修回静态库，这一项关闭。
+2. 只用雷达的 V2：已跑两次，五项判据都过（9.11），这一项关闭。
 3. 是否撤掉 Python 雷达门节点，并入自掩膜节点。
 4. 勘察：是否加可达性预检；只用雷达时基准距离和候选池要不要为雷达重设。
 5. 实机去畸变：先要一份臂在动的真机录包，包在哪里。
-6. V3、V4 和出场抬升不属于感知，见状态文档的待决策。
+6. 纯雷达三箱已跑：第 1 箱全过，第 2 箱被相机侧的箱子观测拒绝（9.11）。重跑、先修检出、还是直接跑五箱，见状态文档待决策第 9 项。
 
 ## 12. 证据与复现
 
@@ -533,6 +574,11 @@ unknown 的格不动（`src/uld_occ_observer/src/cargo_geometry.cpp:30-67`）。
 - V2 的入口：`scripts/production/simulation.py --start --entry-survey-only --entry-survey-config scripts/production/config/entry_survey_v2.json
   --map-initialization observed-only --observation-sources rgbd_lidar --profile-config <input_profile.yaml> --evidence <新目录>`。
   启动文件收到的是 `operation_o_sources:=rgbd_lidar`（`manifest.json` 的 `launch_command`）。
+- 纯雷达（9.11）：`docs/status/evidence/five_box_mixed_closed_loop/20261207/` 下的 `lidar_only_v2_depthskip_01`、`lidar_only_v2_depthskip_02`、
+  `lidar_only_t3_01`，profile `input_profile_lidar_only.yaml`，构建 `build_lidar_only_depthskip_01`。
+  入口同上，把 `--observation-sources` 换成 `lidar`；三箱把 `--entry-survey-only` 换成 `--three-box`，
+  加 `--case-disk-limit-gib 128 --campaign-disk-limit-gib 384 --boundary-resource-stop`。
+  三箱那轮的传感器窗只录了入场勘察和失败窗，第 1 箱的过程在 `runtime/execution/*/` 里（`NNNNN_current_source_verdict.json.gz` 等）。
 - 跑之前确认没有别的仿真在跑；仿真跑着时不要在它的 `--evidence` 父目录下新建条目。
 - 离线工具在 `/tmp/box4/`，易失：`replay_frames.cpp` 与各变体（按传感器回放、计时）、`sensor_cmp.py`、`deskew_bench.py`。
 

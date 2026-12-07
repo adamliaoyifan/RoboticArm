@@ -13,8 +13,10 @@ The user approved a plan to verify in simulation what can be verified about lida
 equivalence, floor-return margin, then the five-box closed loop). Step V0 is done: two switches
 that default to the old behaviour were added (depth update rate limit, lidar stationarity gate),
 wired through the launch and profile, covered by tests, and the production install was rebuilt
-and checked. V1a, V1b and V2 are done (results in the updates below). V2 missed three of its
-five criteria; V3 and V4 are paused until the user decides how to proceed.
+and checked. V1a, V1b and V2 are done (results in the updates below). The `rgbd_lidar` V2 missed
+three of its five criteria. After the user set the direction to lidar-only mapping, the lidar-only V2
+passed all five criteria twice, and the lidar-only three-box run completed box 1 and stopped at box 2
+on a camera-side detection failure; V4 is paused until the user decides how to proceed.
 
 ## Result
 
@@ -44,7 +46,9 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   passed, 375 checks.
 - V1a, V1b: done, see the update below.
 - V2: done, three of five criteria missed, see the second update below.
-- V3, V4: not run; paused until the user decides on the observer build and the depth budget.
+- Lidar-only V2: done, five of five criteria passed twice; lidar-only V3: done, `INCOMPLETE` at box 2
+  (camera-side detection). See the 2026-12-07 afternoon update below.
+- V4: not run; paused until the user decides.
 
 ## Update: V1a and V1b done
 
@@ -178,6 +182,61 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   118 + 24 targeted tests pass on the source tree.
 - Environment: another agent's GPU training job (4 hour budget) runs until about 16:59. Runs
   before then carry that co-tenant; the official latency reading is taken after it ends.
+
+## Update: 2026-12-07 afternoon, lidar-only V2 and V3 results
+
+- Evidence root: `docs/status/evidence/five_box_mixed_closed_loop/20261207/`, revision `c68754df1`,
+  profile `input_profile_lidar_only.yaml`, build `build_lidar_only_depthskip_01` (check_install 378 pass).
+- The other agent's GPU job ended before 13:53, so the clean reading was taken then.
+
+| Run | Content | GPU co-tenant | Outcome | Integrated / raw | `QUEUE_FULL` | Latency p50 / p90 / p99 | Max | Final map unknown / all-free columns |
+|---|---|---|---|---|---|---|---|---|
+| `lidar_only_v2_depthskip_01` | survey only | yes (81 percent at start) | `ENTRY_SURVEY_COMPLETE`, 2 min 24 s | 1,095 / 1,101 | 0 | 19 / 45 / 64 ms | 189 ms | 9,582 / 6,810 |
+| `lidar_only_v2_depthskip_02` | survey only | no | `ENTRY_SURVEY_COMPLETE`, 2 min 28 s | 1,082 / 1,088 | 0 | 19 / 43 / 60 ms | 410 ms | 7,623 / 6,917 |
+| `lidar_only_t3_01` | three boxes | yes (74 percent at start) | `INCOMPLETE`, 11 min 36 s | 1,439 / 1,533 | 0 | 54 / 74 / 101 ms | 504 ms | survey-end 9,759 / 6,887 |
+
+- V2 passes all five criteria in both runs. `ROBOT_NOT_SETTLED` is 0. Layer-0 occupied cells are the
+  same three at the +x wall base. Every frame that was not integrated has a reason: 6 and 5 payload
+  transitions in the survey runs, plus one raw frame in the clean run that the gate did not pass
+  (25.3 s); in the three-box run the self-mask refused 91 frames, 88 with acquisition stamps
+  within the first 9.2 s of sim time (each waits out its 0.2 s timeout), before
+  the TF tree connects `livox_frame` to `elfin_base`, and 3 are payload transitions.
+- Frames above 200 ms (0, 1 and 3 per run) are the first frame of a new recorder file. The self-mask's
+  own TF wait and the observer's timing on those frames are normal; the recorder restart separates the
+  receive times of the two hops. Not processing time.
+- Controlled comparison for the wiring change, self-mask hop: Stage 2 run (depth adapter running)
+  p50 5 / p90 36.9 / p99 176.9 ms with 79 of 972 frames above 50 ms; adapter stopped, p50 4 /
+  p90 21-23 / p99 43-45 ms in both runs.
+- The GPU co-tenant has no visible effect on this chain (p99 64 against 60 ms).
+- The three-box run is 35 ms slower per frame than survey-only, and the cause is phase, not load: in
+  that run `/tf` stamps are 30 ms later than lidar stamps (lidar 10 Hz, `/tf` 20 Hz, phase set by the
+  start order), so the self-mask waits for the first TF after the acquisition stamp on every frame
+  (tf_wait p50 32.3, p99 37.9 ms). In both survey runs the two are in phase and the wait is 0.
+  Processing itself is about 6 ms. On the robot `/joint_states` runs near 100 Hz, so this is at most 10 ms.
+- Three-box, box 1 (carryon): prepare, execute, release and settled admission all pass with a lidar-only
+  map. Post-place top coverage 0.448 (213/475, threshold 0.6); the explorer chose `interior_probe_07`
+  (lidar-cone ranking) and coverage became 0.865.
+- 36 current-source checks during box 1: no `CURRENT_SOURCE_REFUSED`, no refresh triggered by new
+  occupied cells. 34 found the map equal to the planned one; 2 found it changed and admitted the
+  source (in carry: 7 added, 21 removed; after release: 576 added, 5,405 removed).
+- The lidar numbers of the three-box run cover two recorded windows only: the entry survey (t <= 120 s)
+  and the failure window of box 2 (t = 600-653 s). The map revision in the receipts goes from 589 at the
+  end of the survey to 1260 at the end of the run.
+- Three-box, box 2 (standard): `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE` after 30 s at the named
+  observe pose. The failure frame has `yolo=[]`, `DETECT_NO_CLOUD`. Offline, the same model
+  (`yolov8s-world.pt`, same 8 prompts) on the same frame gives at most 0.176 for the suitcase
+  (threshold 0.2), as a loose box that includes the suction panel. Box 1 was detected from the same
+  pose. This is the residual recorded under problem 12 (YOLO returns nothing), seen online for the
+  first time. It is in the camera chain and unrelated to lidar mapping.
+- Not done, by the standing rule that a failed gate is diagnosed only: no product change, no rerun,
+  V4 not started. The choice between rerunning V3, fixing the standard-box detection first, or going
+  to V4 is recorded as decision 9 in the status document.
+- Documents: results in `PERCEPTION_CHAIN_AND_LIDAR_20261207.md` 9.11 (problem table, decisions and
+  evidence list updated to match) and in the status document's "纯雷达仿真验证" block, problem 12 and
+  decision 9.
+- Scripts (volatile): `/tmp/box4/survey_metrics.py` (per-hop and end-to-end latency from a run's bags),
+  `/tmp/box4/maprev_trace.py` (map revision per 30 s bucket), `/tmp/box4/outlier_probe.py`,
+  `/tmp/box4/yolo_check.py`, figure `/tmp/box4/runs/t3_box2_failure_rgb.png`.
 
 ## Pointers
 
