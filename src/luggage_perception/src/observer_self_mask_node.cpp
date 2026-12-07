@@ -69,6 +69,8 @@ public:
     direct_lidar_ = declare_parameter<bool>("direct_lidar_admission", false);
     lidar_topic_ = declare_parameter<std::string>("lidar_input_topic", "/luggage/observation/lidar_points_unmasked");
     luggage_lidar::AdmissionConfig admission_config;
+    admission_config.point_timestamp_unit=declare_parameter<std::string>("point_timestamp_unit","ns");
+    admission_config.max_future_skew_s=declare_parameter<double>("max_future_skew_s",.005);
     admission_config.frame=declare_parameter<std::string>("lidar_frame", "livox_frame");
     admission_config.require_settled=declare_parameter<bool>("require_settled", true);
     admission_config.max_age_s=declare_parameter<double>("max_age_s",1.);
@@ -141,16 +143,14 @@ public:
     for (const auto& name : {"optical", "lidar"}) {
       const auto output = std::string("/luggage/observation/") + name + "_points";
       auto publisher = create_publisher<Cloud>(output, 10);
-      if(std::string(name)=="lidar" && direct_lidar_) {
-        subscriptions_.push_back(create_subscription<Cloud>(lidar_topic_,rclcpp::SensorDataQoS(),
-          [this,publisher](Cloud::ConstSharedPtr input) { update_lidar(*input,publisher); }));
-        continue;
-      }
       auto queue = std::make_shared<ObserverAcquisitionQueue>(
           tf_wait_s, size_t(tf_queue_size), size_t(tf_queue_bytes),
-          [this](const Cloud& input) { return acquisition_wait_reason(input); },
+          [this, name](const Cloud& input) {
+            return std::string(name)=="lidar" && direct_lidar_ ? lidar_wait_reason(input) : acquisition_wait_reason(input);
+          },
           [this, publisher, name](const Cloud& input, double wait_ms) {
-            update(input, publisher, name, wait_ms);
+            if(std::string(name)=="lidar" && direct_lidar_) update_lidar(input,publisher,wait_ms);
+            else update(input, publisher, name, wait_ms);
           },
           [this, name](const Cloud& input, const std::string& reason, double wait_ms) {
             publish_status(input, name, "REFUSED: " + reason, 0, 0, 0, wait_ms);
@@ -164,20 +164,46 @@ public:
     });
   }
 private:
-  void update_lidar(const Cloud& input,const rclcpp::Publisher<Cloud>::SharedPtr& publisher) {
+  static luggage_lidar::CloudView cloud_view(const Cloud& input) {
+    luggage_lidar::CloudView view{input.header.frame_id,rclcpp::Time(input.header.stamp).seconds(),input.is_bigendian,
+      input.width,input.height,input.point_step,input.row_step,input.data.size(),input.data.data(),{}};
+    for(const auto& f:input.fields) view.fields.push_back({f.name,f.offset,f.datatype,f.count});
+    return view;
+  }
+  std::string lidar_wait_reason(const Cloud& input) {
+    luggage_lidar::Admitted scan;
+    luggage_lidar::CloudView view;
+    try { view=cloud_view(input); scan=admission_->decode(view); }
+    catch(const std::exception&) { return ""; } // Terminal validation is reported by consume.
+    if(get_clock()->now().seconds()+admission_->max_future_skew_s()<scan.timing.end)
+      return "SCAN_IN_FUTURE";
+    luggage_lidar::JointHistory history;
+    { std::lock_guard<std::mutex> lock(joints_mutex_); history=joints_; }
+    try { history.velocity(admission_->required_begin(view.stamp,scan),scan.timing.end); }
+    catch(const std::exception&) { return "JOINT_GAP"; }
+    if(structure_) {
+      // Bracketing stamped transforms also covers interpolated slice centers.
+      for(double t:{scan.timing.begin,scan.timing.end,view.stamp}) {
+        std::string error;
+        if(!buffer_.canTransform(structure_frame_,input.header.frame_id,
+            rclcpp::Time(int64_t(std::llround(t*1e9))),rclcpp::Duration::from_seconds(0.),&error))
+          return "STRUCTURE_TF: "+error;
+      }
+    }
+    return "";
+  }
+  void update_lidar(const Cloud& input,const rclcpp::Publisher<Cloud>::SharedPtr& publisher,double wait_ms) {
     try {
       luggage_lidar::JointHistory history;
       { std::lock_guard<std::mutex> lock(joints_mutex_); history=joints_; }
       const double stamp=rclcpp::Time(input.header.stamp).seconds();
-      luggage_lidar::CloudView view{input.header.frame_id,stamp,input.is_bigendian,
-        input.width,input.height,input.point_step,input.row_step,input.data.size(),input.data.data(),{}};
-      for(const auto& f:input.fields) view.fields.push_back({f.name,f.offset,f.datatype,f.count});
+      const auto view=cloud_view(input);
       const auto admitted=admission_->process(view,get_clock()->now().seconds(),history);
       const auto result=deskew_->process(admitted.points,stamp,admitted.has_timestamps,history,
         [this](double time) {
           const auto& state=payload_->at(int64_t(std::llround(time*1e9)));
           return luggage_lidar::Payload{state.mode,state.tool_frame,state.tool_box,state.half_size};
-        });
+        }, &admitted.timing);
       // Prepare all slices before publishing: any missing calibration TF refuses the whole scan.
       std::vector<Cloud> outputs;
       for(const auto& slice:result.slices) {
@@ -196,6 +222,11 @@ private:
           const size_t dest=output.data.size();
           output.data.insert(output.data.end(),input.data.begin()+source,input.data.begin()+source+input.point_step);
           if(slice.deskewed) for(const auto& f:input.fields) {
+            if(f.name=="timestamp" && f.datatype==8) {
+              const double value=slice.stamp/admission_->timestamp_scale();
+              std::memcpy(output.data.data()+dest+f.offset,&value,sizeof(value));
+              continue;
+            }
             auto axis=std::string("xyz").find(f.name);
             if(f.name.size()!=1 || axis==std::string::npos) continue;
             if(f.datatype==7) {const float value=point.xyz[axis];std::memcpy(output.data.data()+dest+f.offset,&value,4);}
@@ -205,11 +236,12 @@ private:
         }
         outputs.push_back(std::move(output));
       }
+      admission_->commit(stamp);
       for(const auto& output:outputs) publisher->publish(output);
       std::ostringstream reason;reason<<"FILTERED slices="<<outputs.size()<<" deskewed="<<result.slices.front().deskewed
         <<" fk_buckets="<<result.fk_buckets<<" origin_shift_m="<<result.max_origin_shift_m;
-      publish_status(input,"lidar",reason.str(),result.robot_removed,admitted.filtered,result.payload_removed,0.);
-    } catch(const std::exception& error) {publish_status(input,"lidar",std::string("REFUSED: ")+error.what(),0,0,0,0.);}
+      publish_status(input,"lidar",reason.str(),result.robot_removed,admitted.filtered,result.payload_removed,wait_ms);
+    } catch(const std::exception& error) {publish_status(input,"lidar",std::string("REFUSED: ")+error.what(),0,0,0,wait_ms);}
   }
   std::string acquisition_wait_reason(const Cloud& input) {
     // Preserve the original immediate validation/payload refusal reasons.

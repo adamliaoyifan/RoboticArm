@@ -48,3 +48,21 @@ SRDF. The benchmark includes decoding/tag filtering, slice selection, FK and
 robot and confirmed payload masking; fixture generation and ROS serialization are outside the timer.
 It runs 20 warmups and 200 samples; all deterministic gates must pass and
 latency is evaluated by the mean and nearest-rank p99 over those 200 samples.
+
+Generation 2 acquisition contract: `point_timestamp_unit` is explicitly `ns`
+(default Livox PointXYZRTLT float64 absolute nanoseconds) or `s`; unknown units
+are rejected. Decode converts to seconds before every clock, joint, slicing and
+payload query. Raster clouds without timestamps use header seconds unchanged.
+`max_future_skew_s` defaults to 0.005 and must be finite and nonnegative.
+The direct lane uses the bounded acquisition queue too: it waits for scan-end
+clock readiness, the full joint window (including the 0.5 s settled lookback),
+and configured structure TF. Diagnostics report elapsed queue wait. Validation
+never consumes monotonic stamp state; commit occurs only after deskew and all
+structure-annotated outputs have been prepared. Deskewed point timestamps are
+rewritten to the slice center in the configured unit.
+
+Raw scan bounds and timestamps survive filtering. Payload checks include both
+bounds, every raw timestamp and the intervening 1 ms grid, even with no retained
+points. Velocity needs at least two samples and one measured interval. Epoch
+seconds receive only a floating-point representation tolerance (four ULP-scale
+units) when comparing joint gaps and slice durations, not a physical tolerance.

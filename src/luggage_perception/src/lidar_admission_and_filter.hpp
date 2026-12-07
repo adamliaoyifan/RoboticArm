@@ -13,6 +13,8 @@ struct CloudView {
 };
 struct AdmissionConfig {
   std::string frame="livox_frame";
+  std::string point_timestamp_unit="ns";
+  double max_future_skew_s=.005;
   bool require_settled=true, filter_livox_tag=true;
   uint8_t tag_reject_mask=0x0f;
   double max_age_s=1., min_range_m=.1, max_joint_velocity_rad_s=1.5;
@@ -21,14 +23,25 @@ struct Admitted {
   std::vector<Point> points;
   bool has_timestamps=false;
   size_t filtered=0;
+  ScanTiming timing;
 };
 class Admission {
  public:
   explicit Admission(AdmissionConfig config = {});
+  // Decode preserves the acquisition interval even if every point is filtered.
+  Admitted decode(const CloudView& cloud) const;
+  // Validation is side-effect free. Commit only after the full output is prepared.
+  void commit(double stamp);
+  double timestamp_scale() const { return timestamp_scale_; }
+  double required_begin(double header, const Admitted& scan) const {
+    return config_.require_settled ? header-.5 : scan.timing.begin;
+  }
+  double max_future_skew_s() const { return config_.max_future_skew_s; }
   Admitted process(const CloudView& cloud, double now, const JointHistory& joints);
  private:
   AdmissionConfig config_;
   double last_stamp_=0.;
+  double timestamp_scale_=1e-9;
 };
 // Explicitly reviewed, frame-bound multi-plane calibration. No object or gate is
 // created when configuration is empty. Bounds and residuals are measured values.

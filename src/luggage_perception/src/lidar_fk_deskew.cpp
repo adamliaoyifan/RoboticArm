@@ -3,9 +3,17 @@
 #include <geometric_shapes/body_operations.h>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 namespace luggage_lidar {
+namespace {
+// Absolute epoch seconds have a finite ULP; allow only representation error.
+double time_roundoff(double stamp) {
+  return 4*std::numeric_limits<double>::epsilon()*std::max(1.,std::abs(stamp));
+}
+}
+
 void JointHistory::push(JointSample sample) {
   if (!std::isfinite(sample.stamp) || sample.stamp <= 0 ||
       (!samples_.empty() && sample.stamp <= samples_.back().stamp))
@@ -25,7 +33,7 @@ Joints JointHistory::at(double stamp) const {
   if (hi->stamp == stamp) return hi->positions;
   const auto& lo = *std::prev(hi);
   // A missing 100 Hz/50 Hz segment is not permission to interpolate arbitrary gaps.
-  if (hi->stamp - lo.stamp > .05 + 1e-9) throw std::runtime_error("JOINT_GAP");
+  if (hi->stamp - lo.stamp > .05 + time_roundoff(stamp)) throw std::runtime_error("JOINT_GAP");
   Joints q;
   const double alpha = (stamp - lo.stamp) / (hi->stamp - lo.stamp);
   for (size_t j=0; j<6; ++j) q[j] = lo.positions[j] + alpha*(hi->positions[j]-lo.positions[j]);
@@ -43,14 +51,17 @@ double JointHistory::delta(double begin, double end) const {
   return result;
 }
 double JointHistory::velocity(double begin, double end) const {
-  if (!brackets(begin,end)) throw std::runtime_error("JOINT_GAP");
+  if (samples_.size()<2 || !brackets(begin,end)) throw std::runtime_error("JOINT_GAP");
   double result=0.;
+  size_t intervals=0;
   for (size_t i=1;i<samples_.size();++i) {
     const auto& a=samples_[i-1]; const auto& b=samples_[i];
     if (b.stamp<begin || a.stamp>end) continue;
-    if (b.stamp-a.stamp>.05+1e-9) throw std::runtime_error("JOINT_GAP");
+    ++intervals;
+    if (b.stamp-a.stamp>.05+time_roundoff(b.stamp)) throw std::runtime_error("JOINT_GAP");
     for(size_t j=0;j<6;++j) result=std::max(result,std::abs(b.positions[j]-a.positions[j])/(b.stamp-a.stamp));
   }
+  if(intervals==0) throw std::runtime_error("JOINT_GAP");
   return result;
 }
 struct FkDeskew::Impl {
@@ -87,7 +98,8 @@ FkDeskew::FkDeskew(moveit::core::RobotModelPtr model, std::string sensor, Deskew
     : impl_(std::make_unique<Impl>(std::move(model),std::move(sensor),config)) {}
 FkDeskew::~FkDeskew() = default;
 DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, bool timed,
-    const JointHistory& joints, const std::function<Payload(double)>& payload_at) {
+    const JointHistory& joints, const std::function<Payload(double)>& payload_at,
+    const ScanTiming* timing) {
   auto& impl=*impl_;
   double begin=stamp,end=stamp;
   if(timed && !points.empty()) {
@@ -97,8 +109,20 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
       begin=std::min(begin,p.stamp); end=std::max(end,p.stamp);
     }
   }
+  if(timing) {
+    begin=std::min(begin,timing->begin); end=std::max(end,timing->end);
+  }
+  if(!std::isfinite(begin) || !std::isfinite(end) || begin>end)
+    throw std::runtime_error("INVALID_POINT_STAMP");
   if (!joints.brackets(begin,end)) throw std::runtime_error("JOINT_GAP");
   joints.velocity(begin,end); // Validate every adjacent segment, including empty buckets.
+  // Barrier checks cover the raw interval, including filtered and empty scans.
+  auto check_payload=[&](double t) {
+    if(payload_at(t).mode==1) throw std::runtime_error("PAYLOAD_PENDING");
+  };
+  check_payload(begin); check_payload(end);
+  for(double offset=.001; offset<end-begin; offset+=.001) check_payload(begin+offset);
+  if(timing) for(double t:timing->acquisition_stamps) check_payload(t);
   // Check every acquisition state before any output is returned.
   for(const auto& p:points) if(payload_at(timed?p.stamp:stamp).mode==1)
     throw std::runtime_error("PAYLOAD_PENDING");
@@ -113,7 +137,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
       const int steps=std::max(1,int(std::ceil((range.end-range.begin)/.001)));
       for(int k=0;k<=steps;++k) shift=std::max(shift,
           (impl.fk(joints.at(range.begin+(range.end-range.begin)*k/steps)).translation()-origin).norm());
-      if ((range.end-range.begin)*1000>impl.config.max_slice_duration_ms+1e-7 ||
+      if ((range.end-range.begin)*1000>impl.config.max_slice_duration_ms+1000*time_roundoff(range.end) ||
           shift>impl.config.max_slice_origin_travel_m) {
         if(intervals.size()==4) throw std::runtime_error("SLICE_LIMIT_EXCEEDED duration_ms="+std::to_string((range.end-range.begin)*1000)+" origin_shift_m="+std::to_string(shift));
         const double mid=(range.begin+range.end)/2;
@@ -126,7 +150,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
     const auto range=intervals[s]; const double mid=(range.begin+range.end)/2;
     const auto reference=impl.fk(joints.at(mid));
     Slice slice{mid,moving,{}};
-    const size_t count=moving?std::max(1,int(std::ceil((range.end-range.begin)/.001-1e-8))):1;
+    const size_t count=moving?std::max(1,int(std::ceil((range.end-range.begin-time_roundoff(range.end))/.001))):1;
     std::vector<std::vector<const Point*>> buckets(count);
     for(const auto& p:points) {
       if(moving && (p.stamp<range.begin || (s+1<intervals.size()?p.stamp>=range.end:p.stamp>range.end))) continue;

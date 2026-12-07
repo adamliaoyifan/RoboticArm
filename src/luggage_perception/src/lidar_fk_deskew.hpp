@@ -22,6 +22,10 @@ class JointHistory {
   std::deque<JointSample> samples_;
 };
 struct Point { Eigen::Vector3d xyz; double stamp; size_t source_index; uint8_t tag = 0; };
+struct ScanTiming {
+  double begin=0., end=0.;
+  std::vector<double> acquisition_stamps;
+};
 struct Payload {
   int mode = 0;
   std::string tool_frame;
@@ -47,7 +51,8 @@ class FkDeskew {
   ~FkDeskew();
   DeskewResult process(const std::vector<Point>& points, double header_stamp,
       bool has_timestamps, const JointHistory& joints,
-      const std::function<Payload(double)>& payload_at);
+      const std::function<Payload(double)>& payload_at,
+      const ScanTiming* timing = nullptr);
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

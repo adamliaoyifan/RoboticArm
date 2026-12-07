@@ -56,7 +56,7 @@ struct Packed {
     }
   }
 };
-AdmissionConfig moving_config() {AdmissionConfig c;c.require_settled=false;return c;}
+AdmissionConfig moving_config() {AdmissionConfig c;c.require_settled=false;c.point_timestamp_unit="s";return c;}
 Payload empty(double) {return {};}
 Payload carried(double) {
   Payload p;p.mode=2;p.tool_frame="elfin_end_link";
@@ -92,13 +92,15 @@ TEST(Admission, GatesLayoutsAndFilters) {
   auto out=a.process(cloud.view,10.2,h);
   EXPECT_EQ(out.points.size(),1u);
   EXPECT_EQ(out.filtered,4u);
+  EXPECT_NO_THROW(a.process(cloud.view,10.2,h));
+  a.commit(cloud.view.stamp);
   EXPECT_THROW(a.process(cloud.view,10.2,h),std::runtime_error);
   auto rejects=[&](const std::string& expected,const JointHistory& joints,AdmissionConfig cfg) {
     try {Admission(cfg).process(cloud.view,10.2,joints);FAIL()<<"accepted";}catch(const std::runtime_error& e){EXPECT_EQ(e.what(),expected);}
   };
-  rejects("ROBOT_NOT_SETTLED",h,AdmissionConfig{});
+  rejects("ROBOT_NOT_SETTLED",h,[] { AdmissionConfig c;c.point_timestamp_unit="s";return c; }());
   rejects("ROBOT_VELOCITY_EXCEEDED",trajectory(false,10.),moving_config());
-  EXPECT_NO_THROW(Admission().process(cloud.view,10.2,trajectory(true)));
+  EXPECT_NO_THROW(Admission([] { AdmissionConfig c;c.point_timestamp_unit="s";return c; }()).process(cloud.view,10.2,trajectory(true)));
   auto changed=cloud.view;changed.frame="wrong";
   EXPECT_THROW(Admission(moving_config()).process(changed,10.2,h),std::runtime_error);
   EXPECT_THROW(Admission(moving_config()).process(cloud.view,12.,h),std::runtime_error);
@@ -220,4 +222,75 @@ TEST(Structure, ReviewedBoundMultiPlaneCalibration) {
   EXPECT_FALSE(labels.classify({1,0,0},{10,0,0}));
   EXPECT_THROW(StructureTerminal(path,"world","g","m"),std::runtime_error);
   std::remove(path.c_str());
+}
+TEST(AdmissionG2, RealLivoxNanosecondsAndPlane) {
+  const double epoch=1790000000., offset=epoch-10.;
+  auto points=plane();
+  std::vector<uint8_t> bytes(points.size()*26);
+  for(size_t i=0;i<points.size();++i) {
+    for(int axis=0;axis<3;++axis) {
+      const float value=points[i].xyz[axis];std::memcpy(bytes.data()+i*26+axis*4,&value,4);
+    }
+    const double ns=(points[i].stamp+offset)*1e9;
+    std::memcpy(bytes.data()+i*26+18,&ns,8);
+    bytes[i*26+16]=(i%100==0)?1:0;
+  }
+  CloudView view{"livox_frame",epoch,false,points.size(),1,26,bytes.size(),bytes.size(),bytes.data(),
+    {{"x",0,7,1},{"y",4,7,1},{"z",8,7,1},{"intensity",12,7,1},{"tag",16,2,1},{"line",17,2,1},{"timestamp",18,8,1}}};
+  JointHistory joints;
+  for(int i=0;i<=100;++i) joints.push({epoch-.8+i*.01,q(9.2+i*.01)});
+  AdmissionConfig config;config.require_settled=false;
+  Admission admission(config);
+  const auto scan=admission.process(view,epoch+.2,joints);
+  EXPECT_EQ(scan.filtered,200u);
+  ASSERT_EQ(scan.points.size(),19800u);
+  EXPECT_NEAR(scan.timing.end,epoch+.1,1e-6);
+  FkDeskew deskew(model(),"livox_frame");
+  const auto result=deskew.process(scan.points,epoch,true,joints,empty,&scan.timing);
+  ASSERT_EQ(result.slices.size(),4u);
+  moveit::core::RobotState state(model());state.setToDefaultValues();set(state,10.);
+  const Eigen::Isometry3d original=state.getGlobalLinkTransform("livox_frame");
+  double max_residual=0., previous=0.;size_t retained=0;
+  for(const auto& slice:result.slices) {
+    EXPECT_TRUE(slice.deskewed);EXPECT_GT(slice.stamp,previous);previous=slice.stamp;
+    set(state,slice.stamp-offset);
+    for(const auto& p:slice.points) {
+      const Eigen::Vector3d recovered=original.inverse()*state.getGlobalLinkTransform("livox_frame")*p.xyz;
+      max_residual=std::max(max_residual,std::abs(recovered.x()-.8));++retained;
+    }
+  }
+  EXPECT_EQ(retained,19800u);EXPECT_LE(max_residual,.003);
+  std::cout<<"G2 PointXYZRTLT bytes=26 unit=ns epoch_ns=1.79e18 filtered=200 slices=4 max_plane_residual_mm="<<max_residual*1000<<std::endl;
+}
+TEST(AdmissionG2, UnitsFutureToleranceAndDeferredCommit) {
+  auto h=trajectory();Packed cloud({{{.5,0,0},10.001,0,0}});
+  auto config=moving_config();Admission a(config);
+  EXPECT_NO_THROW(a.process(cloud.view,10.,h));
+  EXPECT_NO_THROW(a.process(cloud.view,10.,h)); // A failed downstream stage has not committed.
+  a.commit(10.);
+  EXPECT_THROW(a.process(cloud.view,10.,h),std::runtime_error);
+  config.point_timestamp_unit="guess";
+  EXPECT_THROW({Admission invalid(config);},std::invalid_argument);
+  config=moving_config();config.max_future_skew_s=-1.;
+  EXPECT_THROW({Admission invalid(config);},std::invalid_argument);
+  config.max_future_skew_s=NAN;
+  EXPECT_THROW({Admission invalid(config);},std::invalid_argument);
+  config=moving_config();config.max_future_skew_s=0.;
+  EXPECT_THROW(Admission(config).process(cloud.view,10.,h),std::runtime_error);
+  Packed future({{{.5,0,0},10.006,0,0}});
+  EXPECT_THROW(Admission(moving_config()).process(future.view,10.,h),std::runtime_error);
+  cloud.view.stamp=10.006;
+  EXPECT_THROW(Admission(moving_config()).process(cloud.view,10.,h),std::runtime_error);
+}
+TEST(DeskewG2, SingleJointAndFilteredPendingInterval) {
+  JointHistory one;one.push({10.,q(10.)});
+  EXPECT_THROW(one.velocity(10.,10.),std::runtime_error);
+  Packed cloud({{{.01,0,0},10.,0,0},{{.5,0,0},10.1,1,1}});
+  auto history=trajectory();const auto scan=Admission(moving_config()).process(cloud.view,10.2,history);
+  ASSERT_TRUE(scan.points.empty());
+  FkDeskew deskew(model(),"livox_frame");
+  EXPECT_THROW(deskew.process(scan.points,10.,true,history,[](double t) {
+    Payload p;p.mode=(t>10.04 && t<10.06)?1:0;return p;
+  },&scan.timing),std::runtime_error);
+  EXPECT_THROW(deskew.process({},10.,false,history,[](double) {Payload p;p.mode=1;return p;}),std::runtime_error);
 }
