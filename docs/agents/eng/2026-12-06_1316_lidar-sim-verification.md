@@ -134,6 +134,11 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   needed. Neither the driver nor SDK2 de-skews. The official `livox_cloud_undistortion` is a ROS1
   reference that interpolates between the frame-head and frame-tail poses; without a given motion it
   uses the gyro and corrects rotation only.
+- Cost, measured on the dev machine with a synthetic 20,000-point frame (script in `/tmp`, volatile):
+  one tf2 lookup per point takes 213 ms per frame, a per-point Python loop 23.9 ms (27.8 ms with
+  8 threads, because of the GIL), and a vectorized path with one pose per 1 ms bucket 1.63 ms.
+  The pose is a function of time, so it is computed per bucket, not per point; no threads needed.
+  Not measured on the Orin.
 - No product code change, no simulation run.
 
 ## Pointers
