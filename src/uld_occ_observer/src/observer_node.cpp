@@ -91,7 +91,17 @@ void log_snapshot_time_refusal(const rclcpp::Logger& logger, const std::exceptio
 // read that started keeps its immutable view until the reader lets go.
 class ObserverNode : public rclcpp::Node {
  public:
-  ObserverNode() : Node("uld_occ_observer", "/uld_occ_observer") {
+  std::size_t queue_capacity_parameter(const char* name) {
+    rcl_interfaces::msg::ParameterDescriptor descriptor;
+    descriptor.read_only = true;
+    const auto value = declare_parameter<std::int64_t>(name, 2, descriptor);
+    if (value < 1 || value > 64) throw std::invalid_argument(
+        std::string(name) + " must be in [1, 64]");
+    return static_cast<std::size_t>(value);
+  }
+  ObserverNode() : Node("uld_occ_observer", "/uld_occ_observer"),
+      ingress_(queue_capacity_parameter("ingress_queue_capacity")) {
+    const auto worker_capacity = queue_capacity_parameter("worker_queue_capacity");
     const auto geometry_file = declare_parameter<std::string>("geometry_file", "");
     const auto config_file = declare_parameter<std::string>("config_file", "");
     config_ = load_configuration(geometry_file, config_file);
@@ -134,7 +144,7 @@ class ObserverNode : public rclcpp::Node {
         observation_evidence_->record(input, receipt);
       };
     }
-    worker_ = std::make_unique<ObservationWorker>(*store_, std::move(evidence));
+    worker_ = std::make_unique<ObservationWorker>(*store_, std::move(evidence), worker_capacity);
     behavior_hooks_ = declare_parameter<bool>("behavior_test_hooks", false);
     if (behavior_hooks_) install_behavior_hooks();
     // Validity readiness: BUILDING->VALID requires the newest publish to be

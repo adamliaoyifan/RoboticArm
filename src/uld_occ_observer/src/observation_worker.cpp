@@ -1,7 +1,11 @@
 #include "uld_occ_observer/observation_worker.hpp"
+#include <stdexcept>
 namespace uld_occ_observer {
-ObservationWorker::ObservationWorker(ObservationStore& store, EvidenceHook evidence)
-    : store_(store), evidence_(std::move(evidence)) {
+ObservationWorker::ObservationWorker(ObservationStore& store, EvidenceHook evidence,
+                                     std::size_t queue_capacity)
+    : store_(store), evidence_(std::move(evidence)), queue_capacity_(queue_capacity) {
+  if (queue_capacity < 1 || queue_capacity > 64)
+    throw std::invalid_argument("worker queue capacity must be in [1, 64]");
   diagnostics_.store = store_.diagnostics();
   thread_ = std::thread([this] { run(); });
 }
@@ -12,7 +16,7 @@ ObservationWorker::~ObservationWorker() {
 bool ObservationWorker::enqueue(OpticalObservation observation, Completion completion) {
   std::lock_guard<std::mutex> lock(mutex_);
   ++diagnostics_.submitted;
-  if (closing_ || queue_.size() >= 2) { ++diagnostics_.queue_rejected; return false; }
+  if (closing_ || queue_.size() >= queue_capacity_) { ++diagnostics_.queue_rejected; return false; }
   queue_.push_back({std::move(observation),std::move(completion),Clock::now()});
   diagnostics_.waiting = queue_.size(); ready_.notify_one(); return true;
 }

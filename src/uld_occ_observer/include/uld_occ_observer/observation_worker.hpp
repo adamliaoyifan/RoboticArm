@@ -18,7 +18,8 @@ class ObservationWorker {
   // Optional diagnostic hook runs after integration, outside store/queue locks.
   // It must not throw or change the store.
   using EvidenceHook = std::function<void(const OpticalObservation&, const UpdateReceipt&)>;
-  explicit ObservationWorker(ObservationStore& store, EvidenceHook evidence = {});
+  explicit ObservationWorker(ObservationStore& store, EvidenceHook evidence = {},
+                             std::size_t queue_capacity = 2);
   ~ObservationWorker();
   ObservationWorker(const ObservationWorker&) = delete;
   ObservationWorker& operator=(const ObservationWorker&) = delete;
@@ -31,6 +32,7 @@ class ObservationWorker {
   void run();
   ObservationStore& store_;
   EvidenceHook evidence_;
+  const std::size_t queue_capacity_;
   mutable std::mutex mutex_;
   std::condition_variable ready_;
   std::deque<Job> queue_;

@@ -1,12 +1,18 @@
 #include "uld_occ_observer/observation_ingress.hpp"
 #include "uld_occ_observer/resource_usage.hpp"
 
+#include <stdexcept>
+
 namespace uld_occ_observer {
+ObservationIngress::ObservationIngress(std::size_t capacity) : capacity_(capacity) {
+  if (capacity < 1 || capacity > 64)
+    throw std::invalid_argument("ingress queue capacity must be in [1, 64]");
+}
 ObservationIngress::Result ObservationIngress::try_admit(Item item) {
   std::lock_guard<std::mutex> lock(mutex_);
   Result result;
   result.observation_id = item.observation_id;
-  if (queue_.size() >= kCapacity) {
+  if (queue_.size() >= capacity_) {
     result.status = "QUEUE_FULL";
     return result;
   }

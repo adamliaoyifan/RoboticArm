@@ -8,10 +8,11 @@
 
 namespace uld_occ_observer {
 // Bounded raw-message queue. The subscription callback only admits; it does not
-// wait for TF or the store lock. Capacity 2. A refusal keeps the caller's id.
+// wait for TF or the store lock. Default capacity 2; configurable in [1, 64]. A refusal keeps the caller's id.
 class ObservationIngress {
  public:
   static constexpr std::size_t kCapacity = 2;
+  explicit ObservationIngress(std::size_t capacity = kCapacity);
   struct Item {
     std::string sensor_id;
     std::string observation_id;
@@ -38,6 +39,7 @@ class ObservationIngress {
   std::uint64_t allocated_bytes() const;
  private:
   void report_levels_locked();
+  const std::size_t capacity_;
   mutable std::mutex mutex_;
   std::deque<Item> queue_;
   std::size_t peak_{};

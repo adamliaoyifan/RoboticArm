@@ -396,3 +396,7 @@ this file. The 512 MiB byte cap reports incompleteness; normal teardown writes
 files or endpoint pass. Diagnostic IO contributes to worker/caller latency;
 these runs are not clean performance samples. This does not authorize clearing
 occupied cells or changing floor/support geometry.
+
+Queue admission uses startup-only `ingress_queue_capacity` and
+`worker_queue_capacity` parameters (default 2, valid range 1..64). Full queues
+refuse new work with `QUEUE_FULL`; they never evict admitted observations.
