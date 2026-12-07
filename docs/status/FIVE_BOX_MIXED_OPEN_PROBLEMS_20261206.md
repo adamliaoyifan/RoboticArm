@@ -188,7 +188,7 @@
   看一眼地板，算回波 z 的中位数与 `floor_z` 之差；不对就改描述文件，结构标定留作后备。
 - 去畸变：仿真不需要（整帧同一时刻）。实机在运动中入图需要，拖影 = 速度 × 100 ms，按仿真实测的 0.26–0.33 m/s 是 26–33 mm，
   约 1.3–1.7 格。推荐用臂的运动学做逐点补偿：`livox_ros_driver2` 的 CustomMsg 带逐点 `offset_time`，关节插值出每个点时刻的位姿后变换，
-  不需要 IMU 和里程估计。前提三条：逐点时间（现场启动用 `xfer_format: 0`，要确认 PointCloud2 里带不带时间字段）、
+  不需要 IMU 和里程估计。前提三条：逐点时间（有。现场用的 `xfer_format: 0` 每个点带 `timestamp`，12-07 已核对，见下文“只雷达图差在哪”）、
   雷达与机械臂时钟对齐（Mid-360 支持 PTPv2，配置样例里没设）、关节状态 ≥100 Hz（现约 98 Hz）。
   仿真里去畸变是无操作，验证要用实机录包，同样的“地板面锐度”测试可以在录包上跑。
 - 更新节拍 10 Hz（按雷达）：每拍一帧雷达加最新一帧相机。雷达 13.2 ms 加相机 56.5 ms 约 70 ms 一拍，利用率约 0.70，
@@ -336,8 +336,56 @@ V2 的结果（仿真观测段，`E/20261206/obs_lidar_10hz_01`，修订 `235a6e
   去掉运动中拍的 229 帧、只留静止时的 482 帧，unknown 210,442。
 - 实机误差预算：V2 勘察运动时最大关节速度约 0.31 rad/s，实机一帧 100 ms 内位移约 2.5 cm（0.8 m 力臂）、
   转动 0.031 rad（1.5 m 处 4.7 cm），都超过一格；规则是一次命中即占据，不去畸变会把墙抹厚 1–2 格。
-  逐点校正需要帧首尾 /joint_states（约 98 Hz）之间按点时间插值关节再正解；现场 launch 的 `xfer_format` 是 `"0"`，
-  没有逐点时间，只能近似“点按时间均匀分布”或改用 CustomMsg。
+  逐点校正需要帧首尾 /joint_states（约 98 Hz）之间按点时间插值关节再正解。现场 launch 的 `xfer_format` 是 `"0"`，
+  每个点带绝对时间（见下一条），不必改用 CustomMsg。
+
+Livox 消息格式与去畸变所需数据（12-07，核对的是官方驱动的发布源码和消息定义，链接在本节末）：
+
+- 现场发的是哪一种：`perception_site.launch.py:138` 和 `orin_perception.launch.py:219` 都写 `"xfer_format": "0"`，
+  `mid360.launch.py` 里 `publish_freq` 是 10.0。所以 `/livox/lidar` 是 `sensor_msgs/PointCloud2`（Livox 叫它 PointXYZRTLT），不是 CustomMsg。
+- PointCloud2 里驱动写的 7 个字段：x、y、z、intensity（float32，字节偏移 0、4、8、12），tag（uint8，16），line（uint8，17），
+  timestamp（float64，18），`point_step` 26。`header.stamp` 取帧里第一个点的时间；每个点的 `timestamp` 是这个点的绝对时间（纳秒）。
+  九月真机包的解码记录与此一致（每帧约 2 万点、跨度中位数 100 ms、`point_step` 26）。
+- CustomMsg（`xfer_format: 1`）：`timebase` 是第一个点的时间，`header.stamp` 等于它，`points[i].offset_time` 是相对 `timebase` 的纳秒。
+  两种格式带的时间信息等价，绝对时间等于帧首时间加帧内偏移。
+- 更正：本文上一版写“`xfer_format: 0` 没有逐点时间，只能近似点按时间均匀分布”，错了。
+  当时真机包读到的 26 字节步长和 f8 时间字段就是这种格式。
+  （仓库 `bag_mcap_source.py:464` 的注释把 float64 在 1.8e18 处的间隔写成 0.25 ns，实际是 256 ns，对去畸变没有影响。）
+- 规格（Mid-360S 官方页）：视场 360° × −7°…52°，点率 200,000 点/秒，帧率 10 Hz，对时方式 IEEE 1588-2008（PTPv2）或 GPS，内置 IMU。
+  视场与本文一直按 Mid-360 取的值相同，门顶盲区的结论不变。
+- 去畸变还需要的数据，按重要程度：
+  1. 每个点时刻的雷达位姿。`/joint_states` 要带准确时间戳、不少于 100 Hz，加上基座到 `livox_frame` 的运动链（外参）。
+     09-08 那包 `/joint_states` 全是 0，0915 那包只有约 16 Hz 的连杆 TF，都不能用来插值；要另录一段臂在动时的 `/joint_states`。
+  2. 雷达时钟到主机时钟的偏移。PTPv2 下主机是主时钟、雷达是从时钟，点时间就是主机时间；不做 PTP 就要实测偏移，
+     而且会随晶振温漂累积（50 ppm 一分钟 3 ms，按 0.31 rad/s 是 0.93 mrad，1.5 m 处 1.4 mm），长任务要定期重估。
+     配置备份 `MID360s_config.json` 里没有对时项，仓库里也没有 PTP 记录，上机先看驱动报的同步类型。
+  3. 点按时间排序。驱动按数据包到达顺序装帧，时间是否严格递增没有核实；补偿前按 `timestamp` 排一次（FAST-LIO 也先排）。
+  4. 参考时刻。把所有点变换到帧尾时刻的雷达系，再把帧尾时刻的 TF 交给观察者。观察者现在每帧只取一个 TF，这样不必改它的接口。
+- 扫描机制不需要。按逐点时间加位姿插值，与点在空间里怎么分布无关。只有缺逐点时间、要按方位角反推时间时才需要
+  （FAST-LIO 对 velodyne 一类就是按每层转速反推）。配置备份里 `pattern_mode: 0`，SDK2 枚举里 0 是非重复扫描（按数值对应，没有另行核实）。
+- 官方有没有现成接口：驱动和 SDK2 本身不做去畸变（两份 README 里搜不到 undistort、deskew、distortion）。
+  官网 SDK 页 Lidar Tools 里的 Point Cloud Undistortion 指向 `Livox-SDK/livox_cloud_undistortion`，是 ROS1 的参考实现：
+  输入旧一代驱动的 CustomMsg 和 `/livox/imu`，`ImuProcess::UndistortPcl(点云, dt_be, Tbe)` 把每个点按相对时间在帧头、帧尾两个位姿之间
+  线性插值后变换到帧尾；不给 Tbe 时用陀螺积分，只补旋转。2021-12 建立，2023-05 最后一次推送，仓库里没有许可证文件。
+  做法可以照搬：Tbe 和帧内插值换成关节正解得到的位姿。代码依赖 ROS1 和旧驱动，不能直接放到 Humble 上用。
+- 真机录包这台机器上没有：`~/work` 下没有 rosbag；整个 `/home/adamliao` 里大于 1 MB 的 `.mcap`、`.db3`、`.bag` 只有仿真证据；
+  `~/work/robotarm_bags` 只剩 orin 感知包的笔记，九月的示教器包和它的解码归档（`pendant_replay_out`）都不在了，缓存里只有索引。
+  要用真机包验证去畸变，需要用户给出包的位置。
+
+来源：
+
+- 驱动发布源码 `livox_ros_driver2/src/lddc.cpp`（`InitPointcloud2MsgHeader` 262–296 行，`InitPointcloud2Msg` 298–333 行，
+  `InitCustomMsg` 354–382 行，`FillPointsToCustomMsg` 384–399 行）：<https://github.com/Livox-SDK/livox_ros_driver2/blob/master/src/lddc.cpp>
+- 消息定义：<https://github.com/Livox-SDK/livox_ros_driver2/blob/master/msg/CustomMsg.msg>、
+  <https://github.com/Livox-SDK/livox_ros_driver2/blob/master/msg/CustomPoint.msg>
+- 驱动 README（`xfer_format` 三种取值、点格式）：<https://github.com/Livox-SDK/livox_ros_driver2>
+- Mid-360S 规格：<https://www.livoxtech.com/mid-360s/specs>
+- Mid-360 对时方式（PTPv2、gPTP、GPS；不支持 1588v2.1）：<https://livox-wiki-en.readthedocs.io/en/latest/tutorials/new_product/mid360/mid360.html>
+- 对时操作（主机用 linuxptp 当主时钟）：<https://livox-wiki-en.readthedocs.io/en/latest/tutorials/new_product/common/time_sync.html>
+- SDK2 扫描模式枚举（`include/livox_lidar_def.h` 261–265 行）：<https://github.com/Livox-SDK/Livox-SDK2/blob/master/include/livox_lidar_def.h>
+- 官方去畸变参考实现：<https://github.com/Livox-SDK/livox_cloud_undistortion>
+- FAST-LIO 逐点补偿（`src/IMU_Processing.hpp` 的 `UndistortPcl`，216 行起；`src/preprocess.cpp` 122 行取 `offset_time`，
+  344–372 行是没有逐点时间时按方位角反推）：<https://github.com/hku-mars/FAST_LIO>
 
 ### 7. carry 连通范围小
 

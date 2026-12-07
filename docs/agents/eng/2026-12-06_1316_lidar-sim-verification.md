@@ -111,6 +111,31 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   no rerun, V3 and V4 not started. Decisions needed are listed in the status document under
   "待决策" items 6 to 8.
 
+## Update: 2026-12-07, Livox message format and de-skew inputs (research only)
+
+- The user asked what the Livox driver publishes, whether a real recording with lidar and joint
+  angles exists under `work`, what de-skew needs, whether the scan pattern is required, and whether
+  Livox provides a de-skew interface.
+- No real recording on this machine. `~/work` holds no rosbag; the only recordings above 1 MB under
+  `/home/adamliao` are simulation evidence; `~/work/robotarm_bags` holds the Orin perception notes
+  only. The September teach-pendant bags and their decoded archive are gone. The user was asked for
+  the location.
+- Format, read from the official driver source (`livox_ros_driver2/src/lddc.cpp`): with
+  `xfer_format: 0`, which the site launch files use, `/livox/lidar` is a PointCloud2 with x, y, z,
+  intensity (float32), tag, line (uint8) and timestamp (float64), point_step 26. The header stamp is
+  the first point's time; each point's `timestamp` is its absolute time in ns. With
+  `xfer_format: 1` the CustomMsg carries `timebase` (first point) and a per-point `offset_time`
+  relative to it.
+- Correction written into the status document: an earlier line there said `xfer_format: 0` carries
+  no per-point time. That was wrong.
+- De-skew inputs: per-point time (available); the lidar pose at each point time from
+  `/joint_states` at 100 Hz or more plus the kinematic chain; the lidar-to-host clock offset (PTPv2
+  or measured); points sorted by time; one reference time per frame. The scan pattern is not
+  needed. Neither the driver nor SDK2 de-skews. The official `livox_cloud_undistortion` is a ROS1
+  reference that interpolates between the frame-head and frame-tail poses; without a given motion it
+  uses the gyro and corrects rotation only.
+- No product code change, no simulation run.
+
 ## Pointers
 
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md` (section 雷达接入验证轮; problems 13 and 14; 待决策 6 to 8)
