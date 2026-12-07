@@ -1,6 +1,7 @@
 # 2026-12-07 -- LIDAR-STAGE3 ST-3D: exclusive Gazebo G3-B pure-LiDAR V2 (2x) and G3-C 3-box closed loop
 
-- status: open
+- status: superseded
+- superseded_by: 2026-12-07_2112_lidar-stage3-st3d-sim-acceptance-g2.md
 - to_role: test
 - to_agent: cursor
 - to_model: grok-4.7
