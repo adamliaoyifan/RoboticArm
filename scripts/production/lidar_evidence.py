@@ -516,8 +516,6 @@ def join_acquisitions(clouds, receipts, maps, missing, *, direct=False):
             raw=raw, **({} if direct else dict(settled=clouds['settled'][stamp])),
             masked=clouds['masked'][stamp],
             matching_map_indexes=matched))
-    if direct and reasons:
-        missing.extend(reasons)
     if not witnesses:
         missing.extend(reasons or ['NO_SENSOR_JOINED_INTEGRATED_LIDAR_RECEIPT'])
     return dict(samples=len(witnesses), witnesses=witnesses[:MAX_WITNESSES],
@@ -535,7 +533,8 @@ def analyze(run, start=None, end=None, *, consumer='prepare', allow_priors=False
             total_input_bytes=MAX_TOTAL_INPUT, message_bytes=MAX_MESSAGE, bag_rows=MAX_ROWS, boundary_rows=MAX_BOUNDARIES,
             maps=MAX_MAPS, native_requests=MAX_NATIVE, witness_examples=MAX_WITNESSES))
     try:
-        launch = json.loads(inputs.read(inputs.run/'runtime/launch.json'))
+        launch_path = inputs.run/'runtime/launch.json'
+        launch = json.loads(inputs.read(launch_path)) if launch_path.exists() else {}
         direct = launch.get('observer_inputs', {}).get('lidar_frontend') == 'cpp_direct'
         result['frontend_mode'] = 'cpp_direct' if direct else 'legacy_three_cloud'
         clouds, receipts, counts, scopes = scan_bags(inputs, start, end, result['reasons'], direct=direct)

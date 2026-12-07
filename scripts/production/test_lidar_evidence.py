@@ -419,3 +419,58 @@ def test_direct_two_cloud(tmp_path, damage, verdict):
     assert report['verdict'] == verdict, report['reasons']
     if verdict == 'PASS':
         assert 'settled' not in report['lidar_join']['witnesses'][0]
+
+
+def test_direct_valid_witness_with_benign_unmatched_receipts(tmp_path):
+    from lidar_evidence import analyze, TOPICS
+    from rclpy.serialization import deserialize_message, serialize_message
+    from sensor_msgs.msg import PointCloud2
+    from uld_occ_observer.msg import UpdateReceipt
+
+    run = tmp_path/'run'
+    fixture(run)
+    path = run/'runtime/launch.json'
+    manifest = json.loads(path.read_text())
+    manifest['observer_inputs'] = dict(lidar_frontend='cpp_direct')
+    path.write_text(json.dumps(manifest))
+    with sqlite3.connect(run/'sensor_window/window.db3') as db:
+        topic_ids = dict(db.execute('SELECT name,id FROM topics'))
+        db.execute('DELETE FROM messages WHERE topic_id=?', (topic_ids[TOPICS['settled']],))
+        cloud = deserialize_message(db.execute('SELECT data FROM messages WHERE topic_id=?',
+            (topic_ids[TOPICS['raw']],)).fetchone()[0], PointCloud2)
+        receipt = deserialize_message(db.execute('SELECT data FROM messages WHERE topic_id=?',
+            (topic_ids[TOPICS['receipts']],)).fetchone()[0], UpdateReceipt)
+        for offset, reason in enumerate(('outside_uld', 'after_snapshot'), 1):
+            extra_cloud, extra_receipt = copy.deepcopy(cloud), copy.deepcopy(receipt)
+            stamp = receipt.input_stamp_ns + offset
+            extra_cloud.header.stamp.nanosec += offset
+            extra_receipt.input_stamp_ns = stamp
+            extra_receipt.observation_id = str(stamp)
+            extra_receipt.identity.last_integrated_stamp_ns = stamp
+            if reason == 'outside_uld':
+                extra_receipt.free_keys = extra_receipt.hit_keys = 0
+            else:
+                extra_receipt.identity.observed_revision += 1
+                extra_receipt.identity.map_revision += 1
+            for stage, message in (('raw', extra_cloud), ('masked', extra_cloud),
+                                   ('receipts', extra_receipt)):
+                db.execute('INSERT INTO messages(topic_id,timestamp,data) VALUES(?,?,?)',
+                    (topic_ids[TOPICS[stage]], stamp + 100, serialize_message(message)))
+    report = analyze(run)
+    assert report['verdict'] == 'PASS', report['reasons']
+    assert report['frontend_mode'] == 'cpp_direct'
+    assert report['lidar_join']['samples'] == 1
+    assert report['lidar_join']['unmatched_reasons'] == {
+        'NO_ADMITTED_IN_DOMAIN_LIDAR_EVIDENCE': 1,
+        'NO_USABLE_MAP_MATCHING_LIDAR_RECEIPT': 1}
+
+
+def test_missing_launch_manifest_is_not_evaluated(tmp_path):
+    from lidar_evidence import analyze
+    run = tmp_path/'run'
+    fixture(run)
+    (run/'runtime/launch.json').unlink()
+    report = analyze(run)
+    assert report['verdict'] == 'not_evaluated', report['reasons']
+    assert 'NO_ARCHIVED_MAP_CONFIGURATION' in report['reasons']
+    assert not any('INPUT_MISSING' in reason for reason in report['reasons'])

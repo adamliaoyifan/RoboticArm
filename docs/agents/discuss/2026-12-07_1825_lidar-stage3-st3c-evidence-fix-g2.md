@@ -25,3 +25,10 @@ Fix Reviewer catch in scripts/production/lidar_evidence.py: remove blanket 'if d
 
 - Fix Reviewer catch in scripts/production/lidar_evidence.py: remove blanket 'if direct and reasons: missing.extend(reasons)' (benign startup out-of-ULD and post-final-snapshot receipts always appear in live Gazebo runs and would falsely mark every run not_evaluated), guard missing runtime/launch.json before reading, and add a direct-mode test proving 1 valid witness + benign out-of-ULD / post-snapshot receipts still yields PASS.
 
+## Claim -- eng/codex -- 2026-12-07 18:26 -- codex/gpt-6-astra
+
+- started_at: 2026-12-07T18:26:03+08:00
+- claimed_generation: 2
+- claimed_plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
+- claimed_dependencies: ST-3B=2
+
