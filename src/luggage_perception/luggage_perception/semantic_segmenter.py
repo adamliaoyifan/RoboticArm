@@ -348,7 +348,7 @@ def unaccept_border_cargo_when_inner_exists(detections, image_shape,
             n_drop += 1
         return dets, n_drop
     # A scene-phrase box around the suitcase must not win by confidence.
-    nested = nested_inner_box(pool)
+    nested = nested_inner_box(pool, image_shape=image_shape)
     primary = nested[0] if nested else max(pool, key=_conf)
     n_drop = 0
     for det in accepted:
@@ -365,7 +365,22 @@ def unaccept_border_cargo_when_inner_exists(detections, image_shape,
     return dets, n_drop
 
 
-def nested_inner_box(candidates, min_area_ratio=0.25, containment=0.9):
+def normalize_rgb_image(image, encoding):
+    """Normalize camera bytes to RGB; rgb8 retains the exact borrowed view."""
+    if encoding == "bgr8":
+        return np.ascontiguousarray(image[..., ::-1])
+    return image
+
+
+def _rgb_to_ultralytics_bgr(rgb_image):
+    """Ultralytics numpy inputs are BGR; segmenter and SAM2 inputs are RGB."""
+    if rgb_image.ndim == 3 and rgb_image.shape[2] == 3:
+        return np.ascontiguousarray(rgb_image[..., ::-1])
+    return rgb_image
+
+
+def nested_inner_box(candidates, min_area_ratio=0.25, containment=0.9,
+                     image_shape=None, border_margin=2):
     """``(inner, outer)`` when accepted cargo boxes nest, else ``None``.
 
     A scene-phrase prompt can box "luggage on a platform" while an object
@@ -389,8 +404,31 @@ def nested_inner_box(candidates, min_area_ratio=0.25, containment=0.9):
     if not nested:
         return None
     outer = max(nested, key=lambda k: areas[k])
-    inner = min((k for k in nested if areas[k] >= min_area_ratio * areas[outer]),
-                key=lambda k: areas[k])
+    c = boxes[outer][1]
+    eligible = []
+    for k in nested:
+        b = boxes[k][1]
+        overlap = (max(0, min(b[2], c[2]) - max(b[0], c[0]))
+                   * max(0, min(b[3], c[3]) - max(b[1], c[1])))
+        if (k != outer and areas[k] >= min_area_ratio * areas[outer]
+                and overlap >= containment * areas[k]):
+            eligible.append(k)
+    if not eligible:
+        return None
+    if image_shape is not None:
+        h, w = image_shape[:2]
+        interior = [k for k in eligible
+                    if boxes[k][1][0] > border_margin
+                    and boxes[k][1][1] > border_margin
+                    and boxes[k][1][2] < w - border_margin
+                    and boxes[k][1][3] < h - border_margin]
+        eligible = interior or eligible
+    inner = min(eligible, key=lambda k: areas[k])
+    # Near-coincident prompt boxes represent the same instance. Resolve those
+    # by confidence, while a genuinely tighter suitcase still beats a scene.
+    equivalent = [k for k in eligible if areas[inner] >= containment * areas[k]]
+    inner = max(equivalent, key=lambda k: float(boxes[k][0].get("confidence") or 0))
+
     return boxes[inner][0], boxes[outer][0]
 
 
@@ -1158,7 +1196,8 @@ class BboxFillSegmenter(SemanticSegmenter):
 
         t0 = self._time.perf_counter()
         results = self._model.predict(
-            rgb_image, conf=self.confidence_threshold, device=self._device,
+            _rgb_to_ultralytics_bgr(rgb_image),
+            conf=self.confidence_threshold, device=self._device,
             verbose=False,
         )
         t_predict = self._time.perf_counter()
@@ -1286,7 +1325,8 @@ class YoloWorldSam2Segmenter(SemanticSegmenter):
 
         t0 = self._time.time()
         results = self._yolo.predict(
-            rgb_image, conf=self.confidence_threshold, device=self._device,
+            _rgb_to_ultralytics_bgr(rgb_image),
+            conf=self.confidence_threshold, device=self._device,
             verbose=False,
         )
         yolo_ms = (self._time.time() - t0) * 1000.0

@@ -1132,3 +1132,64 @@ class TestTemporalHoldInstance(unittest.TestCase):
         band = row_band_mask((360, 640), 0.85)
         self.assertFalse(band[73:231, 602:640].any())
         self.assertTrue(band[320:, :].any())
+
+
+def test_rgb_encoding_contract():
+    from luggage_perception.semantic_segmenter import normalize_rgb_image, _rgb_to_ultralytics_bgr
+    rgb = np.full((3, 4, 3), [255, 0, 0], dtype=np.uint8)
+    assert normalize_rgb_image(rgb, 'rgb8') is rgb
+    bgr = _rgb_to_ultralytics_bgr(rgb)
+    assert bgr.flags.c_contiguous
+    assert np.array_equal(bgr[0, 0], [0, 0, 255])
+    assert np.array_equal(normalize_rgb_image(bgr, 'bgr8'), rgb)
+    mono = rgb[..., 0]
+    assert _rgb_to_ultralytics_bgr(mono) is mono
+
+
+def test_predictor_channel_boundaries():
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from luggage_perception.semantic_segmenter import BboxFillSegmenter, YoloWorldSam2Segmenter
+    rgb = np.full((3, 4, 3), [255, 0, 0], dtype=np.uint8)
+    def tensor(values):
+        value = Mock()
+        value.cpu.return_value.numpy.return_value = np.asarray(values)
+        value.__len__ = Mock(return_value=len(values))
+        return value
+    for cls in (BboxFillSegmenter, YoloWorldSam2Segmenter):
+        seg = cls.__new__(cls)
+        seg._time = time
+        seg._device = 'cpu'
+        seg.confidence_threshold = 0.2
+        seg.robot_arm_confidence_threshold = 0.5
+        seg._last_stats = {'backend': 'test'}
+        seg.prompts = ['suitcase']
+        seg.class_mapping = {'suitcase': LABEL_CARGO}
+        predictor = Mock()
+        seg._model = seg._yolo = predictor
+        predictor.predict.return_value = []
+        if cls is YoloWorldSam2Segmenter:
+            predictor.predict.return_value = [SimpleNamespace(boxes=SimpleNamespace(
+                xyxy=tensor([[0, 0, 4, 3]]), cls=tensor([0]), conf=tensor([0.8])))]
+            seg._sam2_predictor = Mock()
+            seg._sam2_predictor.predict.return_value = (np.ones((1, 3, 4), dtype=bool), None, None)
+        seg.segment(rgb)
+        actual = predictor.predict.call_args.args[0]
+        assert actual.flags.c_contiguous
+        assert np.array_equal(actual[0, 0], [0, 0, 255])
+        if cls is YoloWorldSam2Segmenter:
+            assert seg._sam2_predictor.set_image.call_args.args[0] is rgb
+
+
+def test_nested_border_and_coincident_prompt_selection():
+    from luggage_perception.semantic_segmenter import unaccept_border_cargo_when_inner_exists
+    def det(bbox, confidence):
+        return dict(bbox=bbox, confidence=confidence, label=LABEL_CARGO, accepted=True)
+    scene = det([190, 2, 640, 302], .8)
+    pedestal = det([494, 62, 640, 310], .6)
+    suitcase = det([198, 72, 504, 276], .719)
+    coincident = det([199, 73, 503, 275], .347)
+    unaccept_border_cargo_when_inner_exists([scene, pedestal, suitcase, coincident], (360, 640))
+    assert suitcase['accepted']
+    assert not any(d['accepted'] for d in [scene, pedestal, coincident])

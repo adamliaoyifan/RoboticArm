@@ -56,6 +56,7 @@ from luggage_perception.detect_overlay import (
 )
 from luggage_perception.semantic_segmenter import (
     LIVE_CONFIDENCE_PARAMS,
+    normalize_rgb_image,
     WorkspaceAcceptanceContext,
     backend_matches_require,
     build_segmenter,
@@ -501,8 +502,9 @@ class SemanticSegmenterNode(Node):
         t_ws = time.perf_counter()
         obs = self._ingest.assemble(frame)
         t_asm = time.perf_counter()
+        rgb_image = normalize_rgb_image(frame.image, frame.encoding)
         self._segmenter.update(
-            frame.image, frame.stamp, frame.frame_id,
+            rgb_image, frame.stamp, frame.frame_id,
             generation=obs.generation, instance_id=obs.instance_id)
         t_upd = time.perf_counter()
         out = self._segmenter.copy_output()
@@ -527,7 +529,7 @@ class SemanticSegmenterNode(Node):
         self._publish_yolo(out, stamp)
         t_yolo = time.perf_counter()
         self._node_stage_ms["yolo_publish"] = round((t_yolo - t_mask) * 1000.0, 2)
-        self._publish_overlay(frame.image, out, stamp, pub_ms=pub_ms)
+        self._publish_overlay(rgb_image, out, stamp, pub_ms=pub_ms)
         self._publish_stats(out, recv_wall=recv_wall)
 
     def _on_stats_timer(self):
