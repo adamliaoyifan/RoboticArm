@@ -1,6 +1,6 @@
 # 2026-12-07 -- LIDAR-STAGE3 ST-3C (gen 2): prevent benign unmatched receipts from failing direct lidar_evidence
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6-astra
@@ -31,4 +31,13 @@ Fix Reviewer catch in scripts/production/lidar_evidence.py: remove blanket 'if d
 - claimed_generation: 2
 - claimed_plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
 - claimed_dependencies: ST-3B=2
+
+## Result -- eng/codex -- 2026-12-07 18:27 -- codex/gpt-6-astra
+
+- outcome: pass
+- completed_at: 2026-12-07T18:27:36+08:00
+- revision: 78218ccec0a19ee98c2a78d6ebc97fe702e229a1
+- tests: Both new controls reproduced before fix; all 57 lidar_evidence tests PASS after fix; diff and scoped note checks PASS. Global contract retains 10 documented pre-existing issues.
+- summary: Gen 2 reviewer fixes complete: legacy witness aggregation restored in direct mode; missing manifest degrades to not_evaluated; hard checks unchanged.
+- evidence: docs/status/evidence/lidar_stage3/st3c_g2_sanity/
 
