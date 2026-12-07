@@ -1,6 +1,6 @@
 # 2026-12-07 -- LIDAR-STAGE3 ST-3C: unified map_observer/pick_observe launches, drop Python lidar hop, dual-mode lidar_evidence
 
-- status: open
+- status: done
 - to_role: eng
 - to_agent: codex
 - to_model: gpt-6-astra
@@ -32,4 +32,13 @@ After Reviewer approves ST-3A/ST-3B: extract map_observer.launch.py and pick_obs
 - claimed_generation: 1
 - claimed_plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
 - claimed_dependencies: ST-3B=2
+
+## Result -- eng/codex -- 2026-12-07 18:24 -- codex/gpt-6-astra
+
+- outcome: pass
+- completed_at: 2026-12-07T18:24:22+08:00
+- revision: 9b3fffa0ad87ef1f6ad4ea6569b32e08d661a9f3
+- tests: 159 targeted pytest PASS; historical entry-survey replay PASS; diff check PASS; scoped role note PASS; global contract has 10 pre-existing issues documented in eng note.
+- summary: ST-3C implementation complete; full build/install verification remains TEST-3C per user instruction. No Gazebo or ST-3D.
+- evidence: docs/status/evidence/lidar_stage3/st3c_sanity/
 
