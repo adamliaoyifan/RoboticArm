@@ -8,7 +8,10 @@ find_package(octomap 1.9.8 EXACT REQUIRED CONFIG
 find_package(OpenSSL REQUIRED)
 find_package(Threads REQUIRED)
 find_package(yaml-cpp REQUIRED)
-add_library(uld_occ_observer_core src/validity.cpp
+# Explicit STATIC: ament_cmake_ros sets BUILD_SHARED_LIBS=ON later in this file,
+# so omitting STATIC flips re-configures to -fPIC shared libraries and regresses
+# ray collection by ~1.47x due to cross-function semantic interposition.
+add_library(uld_occ_observer_core STATIC src/validity.cpp
   src/preprocessing.cpp src/observation_fingerprint.cpp src/geometry.cpp src/block_storage.cpp src/snapshot.cpp
   src/occupancy_grid.cpp src/observer.cpp src/initial_empty.cpp src/structural_occupancy.cpp
   src/verified_empty.cpp src/verified_empty_store.cpp src/cargo_geometry.cpp src/cargo_geometry_store.cpp src/cargo_shrink.cpp
@@ -23,7 +26,7 @@ target_link_libraries(uld_occ_observer_core PUBLIC ${OCTOMAP_LIBRARIES} OpenSSL:
 target_compile_options(uld_occ_observer_core PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(uld_occ_observer_core PROPERTIES
   BUILD_RPATH "${OCTOMAP_LIBRARY_DIRS}" INSTALL_RPATH "${OCTOMAP_LIBRARY_DIRS}")
-add_library(uld_occ_observer_io src/observation_evidence.cpp src/configuration.cpp src/structure_configuration.cpp
+add_library(uld_occ_observer_io STATIC src/observation_evidence.cpp src/configuration.cpp src/structure_configuration.cpp
   src/verified_empty_io.cpp src/cargo_geometry_io.cpp src/cargo_state_io.cpp src/verification_history_file.cpp src/checkpoint_io.cpp src/serialization.cpp)
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)

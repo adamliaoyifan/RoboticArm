@@ -5,6 +5,7 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 from workspace_layout import production_path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -291,6 +292,21 @@ def main():
         staged=production_path(ROOT, 'build')/'ignition_rendering_vendor/stage'/str(installed).lstrip('/')
         checks.append(dict(name='ignition_rendering_vendor/'+relative,kind='native_library',
             passed=installed.is_file() and staged.is_file() and digest(installed)==digest(staged)))
+    for lib_name in ('libuld_occ_observer_core', 'libuld_occ_observer_io'):
+        installed_a = prefix/'uld_occ_observer/lib'/(lib_name+'.a')
+        source_a = production_path(ROOT, 'build')/'uld_occ_observer'/(lib_name+'.a')
+        stale_so = prefix/'uld_occ_observer/lib'/(lib_name+'.so')
+        checks.append(dict(name='uld_occ_observer/lib/'+lib_name+'.a', kind='native_library',
+            passed=installed_a.is_file() and source_a.is_file() and digest(installed_a)==digest(source_a) and not stale_so.exists(),
+            stale_shared_present=stale_so.exists()))
+    observer_bin = prefix/'uld_occ_observer/lib/uld_occ_observer/observer_node'
+    dynamic_needed = ''
+    if observer_bin.is_file():
+        dynamic_needed = subprocess.check_output(['readelf', '-d', str(observer_bin)], text=True)
+    checks.append(dict(name='uld_occ_observer/observer_node_static_core', kind='native_linkage',
+        passed=observer_bin.is_file()
+            and 'libuld_occ_observer_core.so' not in dynamic_needed
+            and 'libuld_occ_observer_io.so' not in dynamic_needed))
     for module_name,source_name in (
         ('elfin_trajectory_executor.huayan_interface','huayan_interface.py'),
         ('elfin_trajectory_executor.trajectory_executor_node','trajectory_executor_node.py'),
