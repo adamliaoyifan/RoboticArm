@@ -12,8 +12,8 @@ from luggage_gazebo.startup_view_inputs import UnsupportedPrediction
 
 
 @pytest.mark.parametrize('sensors,policy,context,reason', [
-    (['rgbd'], 'observed-only', InitializationContext(1, object()), 'not_explicit_rgbd_lidar'),
-    (['lidar'], 'observed-only', InitializationContext(1, object()), 'not_explicit_rgbd_lidar'),
+    (['rgbd'], 'observed-only', InitializationContext(1, object()), 'not_explicit_lidar_or_rgbd_lidar'),
+    (['lidar'], 'observed-only', InitializationContext(1, object()), None),
     (['rgbd','lidar'], 'declared-empty', InitializationContext(None), 'not_observed_only'),
     (['rgbd','lidar'], 'observed-only', InitializationContext(1), 'no_complete_pre_view_snapshot'),
     (['lidar','rgbd'], 'observed-only', InitializationContext(1, object()), None),
@@ -29,7 +29,7 @@ def policy_fixture(monkeypatch, *, masks, failed=()):
         axes = np.eye(3)
         floor = np.array([True,True,True,False,False,False])
         record = {'keys':list(range(6)), 'prediction_only':True}
-        def __init__(self, *args):
+        def __init__(self, *args, **kwargs):
             pass
         def visibility(self, q):
             return np.array(masks[int(q[0])], dtype=bool)
@@ -82,12 +82,12 @@ def test_nonconvergence_is_not_a_reachability_gate(monkeypatch, failed):
 
 def test_unsupported_optional_model_keeps_baseline_but_bad_identity_refuses(monkeypatch):
     args, calls = policy_fixture(monkeypatch, masks=[[1,0,0,1,1,0]]*4)
-    def unsupported(*args):
+    def unsupported(*args, **kwargs):
         raise UnsupportedPrediction('no_lidar_frame')
     monkeypatch.setattr(intent, 'StartupViewInputs', unsupported)
     _, _, _, detail = intent.select_startup_intent(**args)
     assert detail['baseline_reason'] == 'no_lidar_frame' and len(calls) == 1
-    def corrupt(*args):
+    def corrupt(*args, **kwargs):
         raise ValueError('STARTUP_VIEW_SNAPSHOT_IDENTITY_MISMATCH')
     monkeypatch.setattr(intent, 'StartupViewInputs', corrupt)
     with pytest.raises(ValueError, match='IDENTITY_MISMATCH'):

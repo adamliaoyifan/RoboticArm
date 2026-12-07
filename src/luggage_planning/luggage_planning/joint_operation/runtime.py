@@ -139,7 +139,9 @@ class JointOperationRuntime:
                 refresh_attempts=self.refresh_attempts,settled=self.settled,
                 checkpoint=self.checkpoint,record=self.record,
                 completion_policy=str(param('operation_post_place_completion_policy','top_fresh')),
-                postprocess_backend=str(param('observation_postprocess_backend','off')))
+                postprocess_backend=str(param('observation_postprocess_backend','off')),
+                map_sources=str(param('operation_o_sources','rgbd')),
+                lidar_frame=str(param('operation_lidar_frame','livox_frame')))
         self.machine=JointOperationExecution(start_tolerance_rad=self.ports.start_tolerance)
         self.session=self.handle=None
         self._active=threading.Lock()

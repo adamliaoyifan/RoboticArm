@@ -50,25 +50,55 @@ def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=
                       for state in np.unique(states[footprint])})
 
 
+def _transform_matrix(transform):
+    result = np.eye(4)
+    result[:3, :3] = Rotation.from_quat(transform.quaternion_xyzw).as_matrix()
+    result[:3, 3] = transform.translation
+    return result
+
+
+def projected_missing_mask_camera(points_container, world_from_container, world_from_camera, intrinsics):
+    points = np.asarray(points_container, dtype=float).reshape(-1, 3)
+    if not len(points):
+        return np.zeros(0, dtype=bool)
+    camera_from_container = np.linalg.inv(_transform_matrix(world_from_camera))@_transform_matrix(world_from_container)
+    camera = points@camera_from_container[:3, :3].T + camera_from_container[:3, 3]
+    z = camera[:, 2]
+    u = np.divide(intrinsics.fx*camera[:, 0], z, out=np.full(len(z), -1.), where=z > 0) + intrinsics.cx
+    v = np.divide(intrinsics.fy*camera[:, 1], z, out=np.full(len(z), -1.), where=z > 0) + intrinsics.cy
+    return (z > 0) & (u >= 0) & (u < intrinsics.width) & (v >= 0) & (v < intrinsics.height)
+
+
+def projected_missing_mask_lidar(points_container, world_from_container, world_from_lidar,
+                                 *, elevation_deg=(-7., 52.), range_m=(0.1, 40.)):
+    """Pointwise Mid-360S elevation-cone and range mask; ranking proxy only."""
+    points = np.asarray(points_container, dtype=float).reshape(-1, 3)
+    if not len(points):
+        return np.zeros(0, dtype=bool)
+    lidar_from_container = np.linalg.inv(_transform_matrix(world_from_lidar))@_transform_matrix(world_from_container)
+    local = points@lidar_from_container[:3, :3].T + lidar_from_container[:3, 3]
+    distance = np.linalg.norm(local, axis=1)
+    elevation = np.rad2deg(np.arctan2(local[:, 2], np.linalg.norm(local[:, :2], axis=1)))
+    return ((elevation >= elevation_deg[0]) & (elevation <= elevation_deg[1])
+            & (distance >= range_m[0]) & (distance <= range_m[1]))
+
+
 def projected_missing_columns(points_container,world_from_container,world_from_camera,intrinsics):
     """Count source-cell centres projected inside the calibrated camera image.
 
     This does not assume unobserved space is empty or authorize a motion.
     Occlusion and actual sensor success are resolved after a checked view move.
     """
-    points=np.asarray(points_container,dtype=float).reshape(-1,3)
-    if not len(points):return 0
-    def matrix(transform):
-        result=np.eye(4);result[:3,:3]=Rotation.from_quat(transform.quaternion_xyzw).as_matrix()
-        result[:3,3]=transform.translation;return result
-    camera_from_container=np.linalg.inv(matrix(world_from_camera))@matrix(world_from_container)
-    camera=points@camera_from_container[:3,:3].T+camera_from_container[:3,3]
-    forward=camera[:,2]>0
-    camera=camera[forward]
-    if not len(camera):return 0
-    u=intrinsics.fx*camera[:,0]/camera[:,2]+intrinsics.cx
-    v=intrinsics.fy*camera[:,1]/camera[:,2]+intrinsics.cy
-    return int(np.count_nonzero((u>=0)&(u<intrinsics.width)&(v>=0)&(v<intrinsics.height)))
+    return int(np.count_nonzero(projected_missing_mask_camera(
+        points_container, world_from_container, world_from_camera, intrinsics)))
+
+
+def projected_missing_columns_lidar(points_container, world_from_container, world_from_lidar,
+                                    *, elevation_deg=(-7., 52.), range_m=(0.1, 40.)):
+    """Count source-cell centres inside the Mid-360S elevation cone and range."""
+    return int(np.count_nonzero(projected_missing_mask_lidar(
+        points_container, world_from_container, world_from_lidar,
+        elevation_deg=elevation_deg, range_m=range_m)))
 
 
 def camera_aimed_at_missing(world_camera_position,points_container,world_from_container):

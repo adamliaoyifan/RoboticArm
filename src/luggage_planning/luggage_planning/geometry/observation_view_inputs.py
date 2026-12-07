@@ -175,7 +175,7 @@ class ObservationViewInputs:
         self.sensor_paths = dict(rgbd=model.camera_path, lidar=model.robot.path_to('livox_frame'))
         if not self.sensor_paths['lidar']:
             raise UnsupportedPrediction('no_lidar_frame')
-        self.omissions, self.boxes, self.meshes = [], [], []
+        self.omissions, self.boxes, self.box_records, self.meshes, self.collision_samples = [], [], [], [], []
         identities = {}
         for obj in scene.world.collision_objects:
             check_budget()
@@ -190,16 +190,31 @@ class ObservationViewInputs:
                 half = np.asarray(primitive.dimensions, dtype=float)/2
                 if half.shape != (3,) or not np.all(np.isfinite(half)) or np.any(half <= 0):
                     raise ValueError('STARTUP_VIEW_INVALID_SCENE_BOX')
-                self.boxes.append((pose_transform(obj.pose)@pose_transform(pose), half))
+                box_tf = pose_transform(obj.pose)@pose_transform(pose)
+                self.boxes.append((box_tf, half))
+                self.box_records.append((obj.id, box_tf, half))
             if obj.meshes or obj.planes:
                 self.omissions.append(dict(object_id=obj.id, kind='public_mesh_or_plane',
                     handling='calibrated_portal_only_for_container; not_physics_mesh'))
+        static_base_links = {'world', 'world_base', 'elfin_base_link', 'elfin_base', 'elfin_link1'}
         for link in model.robot.root.findall('link'):
+            link_name = link.get('name')
+            link_path = model.robot.path_to(link_name)
             for index, collision in enumerate(link.findall('collision')):
                 check_budget()
+                local_tf = collision_origin(collision)
                 mesh = collision.find('geometry/mesh')
                 if mesh is None:
-                    self.omissions.append(dict(link=link.get('name'), collision=index,
+                    box = collision.find('geometry/box')
+                    if box is not None and link_name not in static_base_links:
+                        size = np.array([float(v) for v in box.get('size', '').split()])
+                        if size.shape == (3,) and np.all(np.isfinite(size)) and np.all(size > 0):
+                            half = size / 2.
+                            corners = np.array([[x, y, z] for x in (-half[0], half[0])
+                                                for y in (-half[1], half[1])
+                                                for z in (-half[2], half[2])], dtype=float)
+                            self.collision_samples.append((link_name, link_path, local_tf, corners))
+                    self.omissions.append(dict(link=link_name, collision=index,
                         kind='own_primitive_including_sensor_housings', native_checked=True))
                     continue
                 path = package_mesh_path(mesh.get('filename', ''))
@@ -209,10 +224,14 @@ class ObservationViewInputs:
                 scale = np.array([float(v) for v in mesh.get('scale', '1 1 1').split()])
                 if scale.shape != (3,) or not np.all(np.isfinite(scale)) or np.any(scale <= 0):
                     raise ValueError('STARTUP_VIEW_INVALID_MESH_SCALE')
-                triangles = (vertices*scale)[faces]
+                scaled = vertices*scale
+                triangles = scaled[faces]
                 if not len(triangles) or not np.all(np.isfinite(triangles)):
                     raise ValueError('STARTUP_VIEW_INVALID_OWN_MESH')
-                self.meshes.append((model.robot.path_to(link.get('name')), collision_origin(collision), triangles))
+                self.meshes.append((link_path, local_tf, triangles))
+                if link_name not in static_base_links and len(scaled):
+                    stride_v = max(1, len(scaled)//64)
+                    self.collision_samples.append((link_name, link_path, local_tf, scaled[::stride_v]))
         self.record = dict(source=asdict(source), target_roi=target_keys is not None, stride=stride, maximum_targets=MAX_VIEW_PREDICTION_TARGETS,
             sampling='remaining_unknown' if sample_remaining_unknown and target_keys is None else 'domain_or_roi',
             enabled_sensors=list(self.enabled_sensors),
@@ -268,3 +287,22 @@ class ObservationViewInputs:
                                                    check_budget=self.check_budget)
             masks.append(eligible)
         return np.logical_or.reduce(masks)
+
+    def scene_box_collision(self, joints, *, margin_m=0.002):
+        """Heuristic pre-screen against public scene boxes; never motion authority.
+
+        Catches obvious pedestal/platform collisions on refined IK hints so entry
+        ranking does not waste a bounded view attempt on an immediate native IK
+        refusal. Native MoveIt IK and guarded MoveGroup retain sole safety ownership.
+        """
+        if not self.box_records or not self.collision_samples:
+            return None
+        for link_name, path, local_tf, points in self.collision_samples:
+            self.check_budget()
+            transform = self.model.robot.tcp(joints, path)@local_tf
+            world_points = points@transform[:3, :3].T + transform[:3, 3]
+            for box_id, box_tf, half in self.box_records:
+                local = (world_points - box_tf[:3, 3])@box_tf[:3, :3]
+                if np.any(np.all(np.abs(local) <= half + margin_m, axis=1)):
+                    return f'{link_name}->{box_id}'
+        return None

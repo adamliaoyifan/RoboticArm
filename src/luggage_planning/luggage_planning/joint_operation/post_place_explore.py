@@ -18,7 +18,9 @@ from luggage_planning.joint_operation.connection import NativeSnapshotConnection
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS,JointKnot,OperationLeg
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.polyline_timing import time_parameterize_joint_polyline
-from luggage_planning.joint_operation.release_coverage import projected_missing_columns,camera_aimed_at_missing
+from luggage_planning.joint_operation.release_coverage import (
+    projected_missing_columns, projected_missing_mask_camera,
+    projected_missing_mask_lidar, camera_aimed_at_missing)
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.joint_operation.release_side_views import missing_side_samples, visible_side_samples
@@ -26,10 +28,15 @@ from luggage_planning.joint_operation.release_side_views import missing_side_sam
 
 class PostPlaceExplorer:
     def __init__(self,node,ports,motion,*,max_views,refresh_attempts,settled,checkpoint,record,
-                 completion_policy="top_fresh", postprocess_backend="off"):
+                 completion_policy="top_fresh", postprocess_backend="off",
+                 map_sources="rgbd", lidar_frame="livox_frame"):
         if completion_policy not in ("top_fresh", "legacy_sides"):
             raise ValueError("INVALID_POST_PLACE_COMPLETION_POLICY")
+        if map_sources not in ("rgbd", "lidar", "rgbd_lidar"):
+            raise ValueError("INVALID_POST_PLACE_MAP_SOURCES")
         self.completion_policy = completion_policy
+        self.map_sources = map_sources
+        self.lidar_frame = lidar_frame
         from sensor_msgs.msg import CameraInfo
         from rclpy.qos import qos_profile_sensor_data
         if not 1<=max_views<=3:raise ValueError('POST_PLACE_VIEW_BOUND_REQUIRED')
@@ -72,6 +79,19 @@ class PostPlaceExplorer:
         world_from_base=Transform.from_matrix(urdf.tcp(q,urdf.path_to('elfin_base_link')))
         self.record('explore_camera_info',info)
         return intrinsics,tool_from_camera,world_from_base
+
+    def lidar_geometry(self):
+        model=self.ports.model;urdf=model.urdf;q=(0.,)*6
+        lidar_frame=getattr(self,'lidar_frame','livox_frame')
+        lidar_path=urdf.path_to(lidar_frame)
+        moving=tuple(name for name in lidar_path if urdf.joints[name]['type']!='fixed')
+        if moving!=OPERATION_JOINTS:raise ValueError('RIGID_TOOL_LIDAR_REQUIRED')
+        camera_path=urdf.path_to('camera_depth_optical_frame')
+        tool_inv=np.linalg.inv(urdf.tcp(q,model.path))
+        tool_from_lidar=Transform.from_matrix(tool_inv@urdf.tcp(q,lidar_path))
+        tool_from_camera=Transform.from_matrix(tool_inv@urdf.tcp(q,camera_path))
+        world_from_base=Transform.from_matrix(urdf.tcp(q,urdf.path_to('elfin_base_link')))
+        return tool_from_camera,tool_from_lidar,world_from_base
 
     def certify(self,leg,deadline=None):
         from moveit_msgs.msg import PlanningScene
@@ -201,8 +221,17 @@ class PostPlaceExplorer:
                     return captured
             else:
                 side_points, side_normals = np.empty((0,3)), np.empty((0,3))
+            map_sources = getattr(self, 'map_sources', 'rgbd')
             if not camera_ready:
-                intrinsics,tool_from_camera,world_from_base=self.camera_geometry()
+                if map_sources == 'lidar':
+                    intrinsics = None
+                    tool_from_camera,tool_from_lidar,world_from_base=self.lidar_geometry()
+                elif map_sources == 'rgbd_lidar':
+                    intrinsics,tool_from_camera,world_from_base=self.camera_geometry()
+                    _,tool_from_lidar,_=self.lidar_geometry()
+                else:
+                    intrinsics,tool_from_camera,world_from_base=self.camera_geometry()
+                    tool_from_lidar=None
                 views=[view for view in generate_interior_downward_views(self.config) if view['valid_geometry']]
                 camera_ready = True
             current_tool=Transform.from_matrix(ports.model.urdf.tcp(ports.joints().positions,ports.model.path))
@@ -216,7 +245,16 @@ class PostPlaceExplorer:
                 targets=(coverage['missing_points_container'] if not accepted else visible)
                 if not len(targets):continue
                 camera=camera_aimed_at_missing(camera.translation,targets,ports.container)
-                count=projected_missing_columns(targets,ports.container,camera,intrinsics)
+                if map_sources == 'lidar':
+                    world_from_lidar=camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
+                    count=int(np.count_nonzero(projected_missing_mask_lidar(targets,ports.container,world_from_lidar)))
+                elif map_sources == 'rgbd_lidar':
+                    world_from_lidar=camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
+                    mask=(projected_missing_mask_camera(targets,ports.container,camera,intrinsics)
+                          | projected_missing_mask_lidar(targets,ports.container,world_from_lidar))
+                    count=int(np.count_nonzero(mask))
+                else:
+                    count=projected_missing_columns(targets,ports.container,camera,intrinsics)
                 distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                 ranked.append((-count,distance,view['name'],camera))
             self.record('explore_view_ranking.json',json.dumps([dict(name=row[2],

@@ -16,8 +16,9 @@ from luggage_gazebo.startup_view_inputs import StartupViewInputs, UnsupportedPre
 def adaptive_reason(launch, policy, context):
     if policy not in ('observed-only', 'verified-empty'):
         return 'not_observed_only'
-    if set(launch.get('observer_inputs', {}).get('integrated_sensors', [])) != {'rgbd', 'lidar'}:
-        return 'not_explicit_rgbd_lidar'
+    sensors = set(launch.get('observer_inputs', {}).get('integrated_sensors', []))
+    if sensors not in ({'lidar'}, {'rgbd', 'lidar'}):
+        return 'not_explicit_lidar_or_rgbd_lidar'
     if context is None or context.snapshot is None:
         return 'no_complete_pre_view_snapshot'
     return None
@@ -73,7 +74,9 @@ def select_startup_intent(*, launch, policy, context, scene, model, intrinsics,
     if reason is None:
         check_budget()
         try:
-            inputs = StartupViewInputs(launch, context, scene, model, intrinsics, check_budget)
+            enabled = tuple(launch.get('observer_inputs', {}).get('integrated_sensors', ('rgbd', 'lidar')))
+            inputs = StartupViewInputs(launch, context, scene, model, intrinsics, check_budget,
+                                       enabled_sensors=enabled)
         except UnsupportedPrediction as exc:
             reason = str(exc)
         else:

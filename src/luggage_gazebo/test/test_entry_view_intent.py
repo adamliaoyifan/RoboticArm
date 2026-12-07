@@ -67,3 +67,49 @@ def test_visibility_bounds_prune_work_without_accepting_an_occluded_leader(
     assert calls == fully_scored
     assert records[0]['stage'] == 'coarse_ranked'
     assert all(r['prediction_only'] for r in records)
+
+
+def test_lidar_entry_pool_adds_inverted_roll_and_demotes_box_collisions(monkeypatch):
+    from geometry_msgs.msg import PoseStamped
+    from scipy.spatial.transform import Rotation
+    from luggage_planning.geometry.observation_intents import entry_intent_pool
+
+    corners = np.array([[0., -0.5, 0.5], [0., 0.5, 0.5], [0., 0.5, 1.5], [0., -0.5, 1.5]])
+    axes = np.array([[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
+    baseline = PoseStamped()
+    baseline.header.frame_id = 'world'
+    baseline.pose.position.x, baseline.pose.position.y, baseline.pose.position.z = 1.0, 0.0, 1.0
+    baseline.pose.orientation.w = 1.0
+
+    std_pool = entry_intent_pool(baseline, corners, axes)
+    lidar_pool = entry_intent_pool(baseline, corners, axes, include_inverted_roll=True)
+    assert len(std_pool) == 27
+    assert len(lidar_pool) == 45
+    flip_names = [name for name, _ in lidar_pool[27:]]
+    assert len(flip_names) == 18 and all(name.startswith('entry_flip_') for name in flip_names)
+    # Inverted roll puts optical +Y along -up (camera upright -> livox +Z upward).
+    flip_pose = dict(lidar_pool)['entry_flip_d0_u1_v1'].pose.orientation
+    rot = Rotation.from_quat([flip_pose.x, flip_pose.y, flip_pose.z, flip_pose.w]).as_matrix()
+    assert rot[2, 1] < -0.99
+
+    # Scene-box collision pre-screen demotes colliding candidates below clear ones.
+    inputs = NS(
+        corners=corners, axes=axes, record={},
+        visibility=lambda hint, **kw: np.ones(10 if hint[0] == 0 else 6),
+        scene_box_collision=lambda hint: 'mid360_mount_frame->pickup_platform' if hint[0] == 0 else None,
+    )
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a, **kw: (
+        [('colliding_high', 0), ('clear_flip', 1)] if kw.get('include_inverted_roll') else []))
+    monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: ([p], {'status': 'fixture'}))
+    context = EntryViewContext(1, object(), frozenset())
+    records = []
+    selector.select_entry_intent(
+        launch={'observer_inputs': {'integrated_sensors': ['lidar']}},
+        context=context, scene=None, model=None, intrinsics=None,
+        joint_names=['j'], measured=NS(name=['j'], position=[0.]),
+        baseline=baseline, deadline=10, clock=lambda: 0, record=records.append)
+    assert context.selected == 'clear_flip'
+    by_name = {c['name']: c for c in records[-1]['candidates']}
+    assert by_name['colliding_high']['scene_box_collision'] == 'mid360_mount_frame->pickup_platform'
+    assert by_name['clear_flip']['scene_box_collision'] is None

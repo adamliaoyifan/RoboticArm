@@ -45,3 +45,53 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh,side
         with pytest.raises(ValueError,match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):explorer.observe(initial,2)
     assert len(motion)==1 and motion[0].name=='post_place_explore'
     assert records.count('explore_view_observation.json')==(1 if fresh else 0)
+
+
+def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
+    from scipy.spatial.transform import Rotation
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    initial = NS(source=NS(last_integrated_stamp_ns=5), accepted=False)
+    latest = NS(source=NS(last_integrated_stamp_ns=11), accepted=True)
+    captures = iter([initial, latest])
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    # Rotate livox +Z horizontally toward +X so downward points (along -Z_world)
+    # sit near 0 deg elevation (inside Mid-360S [-7, +52] deg cone).
+    q_cam_to_lidar = tuple(Rotation.from_euler('xyz', [0., np.pi/2, 0.]).as_quat())
+    tool_from_lidar = Transform((0., 0., 0.), q_cam_to_lidar)
+    records, motion = [], []
+    ports = NS(
+        released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
+        cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
+        joints=lambda: NS(positions=(0.,)*6, stamp_ns=1), capture=lambda: next(captures),
+        model=NS(urdf=NS(tcp=lambda *a: np.eye(4)), path=()),
+        plan=NS(identity=NS(request_id='op'), legs=[NS(knots=[NS(positions=(0.,)*6)])]*4),
+    )
+    def target(captured):
+        ports.last_release_coverage = dict(
+            accepted=captured.accepted, expected_columns=1,
+            matched_columns=int(captured.accepted),
+            missing_points_container=[] if captured.accepted else [(0., 0., 1.)],
+        )
+        return captured.accepted, 1
+    ports.observed_target = target
+    explorer = object.__new__(PostPlaceExplorer)
+    explorer.ports, explorer.config = ports, {}
+    explorer.completion_policy = 'top_fresh'
+    explorer.map_sources = 'lidar'
+    explorer.lidar_frame = 'livox_frame'
+    explorer.max_views, explorer.velocity_scale, explorer.acceleration_scale = 1, .2, .1
+    explorer.camera_geometry = lambda: (_ for _ in ()).throw(AssertionError('lidar mode must not require CameraInfo'))
+    explorer.lidar_geometry = lambda: (identity, tool_from_lidar, identity)
+    explorer.side_samples = lambda captured: (np.empty((0, 3)), np.empty((0, 3)))
+    explorer.ik = NS(refine=lambda *a, **k: NS(success=True, joints=(.01, 0., 0., 0., 0., 0.)))
+    explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(), positions=((0.,)*6, (.01, 0., 0., 0., 0., 0.))))
+    explorer.checkpoint = lambda stage: None
+    explorer.settled = lambda: 10
+    explorer.record = lambda name, data: records.append(name)
+    explorer.move = lambda leg, spans: motion.append(leg) or True
+    monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
+    monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [dict(
+        name='lidar_view', valid_geometry=True, camera_xyz=(0., 0., 2.), orientation_quat=(1., 0., 0., 0.))])
+    assert explorer.observe(initial, 2) is latest
+    assert len(motion) == 1 and motion[0].name == 'post_place_explore'
