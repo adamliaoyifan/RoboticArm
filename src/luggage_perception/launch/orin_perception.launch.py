@@ -25,7 +25,6 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 
 
 DDS_LIB = "/home/hku_reconova/librealsense_dds/lib"
@@ -153,8 +152,6 @@ def generate_launch_description():
         desc_share, "config", "scene_tf_deploy_update.yaml")
     orin_pp = os.path.join(perc_share, "config", "preprocessor_d555_orin.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
-    base_pp = os.path.join(perc_share, "config", "sensor_preprocessor.yaml")
-    semantic = os.path.join(perc_share, "config", "semantic_segmenter.yaml")
     d555_yaml = os.path.join(repo, "deployment_ws", "config", "d555_orin.yaml")
     mid360_json = os.path.join(
         repo, "deployment_ws", "config", "MID360s_config.json")
@@ -220,67 +217,13 @@ def generate_launch_description():
                 }.items(),
                 condition=IfCondition(LaunchConfiguration("start_livox")),
             ),
-            Node(
-                package="luggage_perception",
-                executable="sensor_preprocessor_node.py",
-                name="sensor_preprocessor",
-                output="screen",
-                parameters=[
-                    base_pp,
-                    LaunchConfiguration("preprocessor_config"),
-                    {"use_sim_time": False},
-                ],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="semantic_segmenter_node.py",
-                name="semantic_segmenter",
-                output="screen",
-                parameters=[
-                    semantic,
-                    {
-                        "use_sim_time": False,
-                        "device": LaunchConfiguration("semantic_device"),
-                        "self_body_camera_frame": "d555_color_optical_frame",
-                        "require_backend": "yolo_world",
-                        "workspace_accept_enabled": False,
-                        "publish_overlay": ParameterValue(
-                            LaunchConfiguration("publish_overlay"),
-                            value_type=bool,
-                        ),
-                        "max_rate_hz": 0.0,
-                    },
-                ],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="semantic_point_filter_node.py",
-                name="semantic_point_filter",
-                output="screen",
-                parameters=[semantic, {"use_sim_time": False}],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="luggage_detector_node.py",
-                name="luggage_detector",
-                output="screen",
-                parameters=[{
-                    "scene_tf_config": LaunchConfiguration("scene_tf_config"),
-                    "use_semantic": True,
-                    "use_sim_time": False,
-                    "depth_topic": "/luggage/preprocessed/camera/depth/image",
-                    "cloud_max_age_sec": 8.0,
-                    "estimate_retry_count": 4,
-                    "estimate_retry_period_sec": 0.25,
-                    "support_mode": "auto",
-                    "platform_z": "",
-                    "suitcase_update_timeout_sec": 0.0,
-                    "crop_to_workspace": False,
-                    "top_surface_mode": "dynamic",
-                }],
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(perc_share, "launch", "pick_observe.launch.py")),
+                launch_arguments={
+                    "use_sim_time": "false",
+                    **{name: LaunchConfiguration(name) for name in (
+                        "scene_tf_config", "preprocessor_config", "semantic_device", "publish_overlay")},
+                }.items(),
                 condition=start_perception,
             ),
         ]

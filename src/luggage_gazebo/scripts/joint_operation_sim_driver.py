@@ -153,7 +153,6 @@ class OperationSimDriver(Node):
                     ('/luggage/observation/optical_points',PointCloud2),
                     ('/luggage/observation/lidar_points',PointCloud2),
                     ('/luggage/observation/optical_points_unmasked',PointCloud2),
-                    ('/luggage/observation/lidar_points_unmasked',PointCloud2),
                     ('/luggage/observation/self_mask_status',String),
                     ('/camera/color/image_raw',Image),('/camera/depth/image_raw',Image),
                     ('/camera/depth/camera_info',CameraInfo)]:

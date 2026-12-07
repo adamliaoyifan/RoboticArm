@@ -67,6 +67,9 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
     from pathlib import Path
     from launch import LaunchContext
     from launch.actions import DeclareLaunchArgument
+    from pathlib import Path
+    from launch import LaunchContext
+    from launch_ros.utilities import evaluate_parameters, normalize_parameters
     import os
     from ament_index_python.packages import get_package_share_directory
     path=(Path(get_package_share_directory('luggage_gazebo'))/'launch/sim_world.launch.py'
@@ -181,7 +184,9 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     assert bool(inputs['cloud_topic']) == (sources != 'lidar')
     assert inputs['lidar_cloud_topic']==('/luggage/observation/lidar_points' if sources in ('lidar','rgbd_lidar') else '')
     assert manifest['observer_inputs']['selected']==sources
-    assert any(node['executable']=='observer_lidar_node.py' for node in nodes)
+    assert not any(node['executable']=='observer_lidar_node.py' for node in nodes)
+    assert inputs['ingress_queue_capacity'] == inputs['worker_queue_capacity'] == 8
+    assert manifest['observer_inputs']['lidar_frontend'] == 'cpp_direct'
     depth=[node for node in nodes if node['executable']=='observer_depth_node.py']
     # A lidar-only map reads no depth rays; a running depth adapter would only
     # hold lidar clouds behind depth clouds in the single-threaded self-mask.
@@ -191,7 +196,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         depth_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(depth[0]['parameters']))[0]
         assert depth_parameters['pixel_stride']==4
         assert depth_parameters['max_rate_hz']==0.0
-    lidar=next(node for node in nodes if node['executable']=='observer_lidar_node.py')
+    lidar=next(node for node in nodes if node['executable']=='observer_self_mask_node')
     assert evaluate_parameters(LaunchContext(),normalize_parameters(lidar['parameters']))[0]['require_settled'] is True
     assert runtime['enable_joint_operation'] is True
     assert runtime['collision_margin_m'] == .02
@@ -238,7 +243,7 @@ def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkey
     parameters={node['executable']:evaluate_parameters(LaunchContext(),normalize_parameters(node['parameters']))[0]
                 for node in nodes if node['package']=='luggage_perception'}
     assert parameters['observer_depth_node.py']['max_rate_hz']==10.0
-    assert parameters['observer_lidar_node.py']['require_settled'] is False
+    assert parameters['observer_self_mask_node']['require_settled'] is False
 
 
 def test_full_gazebo_uses_reviewed_config_and_explicit_override_wins():
@@ -303,3 +308,48 @@ def test_capacity_runs_have_separate_proposal_caches_and_legacy_default(tmp_path
     assert operation_path_cache_directory({'operation_path_cache_scope':'disabled'})==''
     with pytest.raises(ValueError):operation_path_cache_directory({'operation_path_cache_scope':'unknown'})
     with pytest.raises(ValueError):operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir='relative'))
+
+
+@pytest.mark.parametrize('sources', ['rgbd', 'lidar', 'rgbd_lidar'])
+def test_standalone_map_launch_resolves_shared_frontend(monkeypatch, sources):
+    import importlib.util
+    from pathlib import Path
+    from launch import LaunchContext
+    path=Path(__file__).resolve().parents[2]/'luggage_mapping/launch/map_observer.launch.py'
+    spec=importlib.util.spec_from_file_location('standalone_map', path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    monkeypatch.setattr(module, 'Node', lambda **kwargs: kwargs)
+    context=LaunchContext()
+    context.launch_configurations.update(module.DEFAULTS, sources=sources,
+        observer_geometry_file='/geometry.yaml', observer_config_file='/observer.yaml',
+        robot_description='<robot/>', robot_description_semantic='<robot/>')
+    nodes=module._nodes(context)
+    assert len(nodes)==(2 if sources=='lidar' else 3)
+    owner=nodes[0]['parameters'][0]
+    assert owner['ingress_queue_capacity']==owner['worker_queue_capacity']==8
+    frontend=nodes[1]['parameters'][0]
+    assert frontend['direct_lidar_admission'] and frontend['deskew_enabled']
+    assert frontend['point_timestamp_unit']=='ns'
+
+
+def test_pick_observe_resolves_four_nodes(monkeypatch):
+    import importlib.util
+    from launch.actions import DeclareLaunchArgument
+    from pathlib import Path
+    from launch import LaunchContext
+    from launch_ros.utilities import evaluate_parameters, normalize_parameters
+    path=Path(__file__).resolve().parents[2]/'luggage_perception/launch/pick_observe.launch.py'
+    spec=importlib.util.spec_from_file_location('shared_pick_observe', path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    monkeypatch.setattr(module, 'Node', lambda **kwargs: kwargs)
+    description=module.generate_launch_description()
+    context=LaunchContext()
+    for entity in description.entities:
+        if isinstance(entity, DeclareLaunchArgument):
+            entity.execute(context)
+    nodes=[item for item in description.entities if isinstance(item,dict)]
+    assert [n['name'] for n in nodes]==[
+        'sensor_preprocessor','semantic_segmenter','semantic_point_filter','luggage_detector']
+    params=evaluate_parameters(context, normalize_parameters(nodes[-1]['parameters']))[0]
+    assert params['cloud_max_age_sec']==8. and params['estimate_retry_count']==4
+    assert params['use_sim_time'] is False and params['top_surface_mode']=='dynamic'

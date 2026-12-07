@@ -66,3 +66,23 @@ def test_diagnostics_launch_has_no_vacuum_map_or_execution_owner(monkeypatch):
     assert not {'vacuum_controller','uld_occ_observer','cargo_volume_mapper'} & {n['name'] for n in nodes}
     params=next(n for n in nodes if n['name']=='planning_diagnostics')['parameters'][-1]
     assert params['diagnostics_only'] is True and params['enable_joint_operation'] is False
+
+
+@pytest.mark.parametrize('sources', ['rgbd', 'lidar', 'rgbd_lidar'])
+def test_hardware_map_sources(tmp_path, monkeypatch, sources):
+    from luggage_planning.deploy import hardware_packing_launch as hardware
+    from types import SimpleNamespace
+    from luggage_planning.joint_operation import certification
+    monkeypatch.setattr(certification, 'EndpointModel', lambda *a, **kw: SimpleNamespace(model_sha256='test'))
+    monkeypatch.setattr(hardware, 'Node', lambda **kwargs: kwargs)
+    nodes = hardware.packing_nodes(scene=context(tmp_path).launch_configurations['scene_tf_config'],
+        robot_xml='<robot/>', semantic_xml='<robot/>', kinematics={}, run_dir=str(tmp_path/'direct'),
+        observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
+        vacuum_backend='stub', collision_margin_m=.02, vertical_collision_margin_m=.02,
+        map_sources=sources)
+    frontend=next(n for n in nodes if n['executable']=='observer_self_mask_node')['parameters'][0]
+    assert frontend['direct_lidar_admission'] is True
+    assert frontend['deskew_enabled'] is True and frontend['require_settled'] is False
+    assert frontend['self_mask_padding_m']==(.02 if sources!='rgbd' else 0.)
+    assert sum(n['executable']=='observer_depth_node.py' for n in nodes)==(sources!='lidar')
+    assert not any(n['executable']=='observer_lidar_node.py' for n in nodes)

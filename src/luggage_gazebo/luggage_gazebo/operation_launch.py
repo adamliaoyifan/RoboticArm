@@ -184,8 +184,9 @@ def operation_composition(config, robot_xml, semantic_xml):
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
     owner_node, placement_map = selected_map_nodes(owner, scene=scene, revision=revision,
         sources=sources, lidar_frame=config.get('operation_lidar_frame','livox_frame'))
-    # The self-mask executor is single-threaded: with a lidar-only map nothing reads
-    # depth rays, and each depth cloud ahead of a lidar cloud only delays the map.
+    # Cloud callbacks are serialized: a lidar-only map has no depth consumer,
+    # so do not enqueue unused depth work ahead of LiDAR acquisitions.
+    from luggage_mapping.composition import self_mask_node_kwargs
     depth_adapter = [] if sources == 'lidar' else [
         Node(package='luggage_perception', executable='observer_depth_node.py', name='observer_depth',
             output='screen', parameters=[dict(use_sim_time=True,
@@ -194,22 +195,17 @@ def operation_composition(config, robot_xml, semantic_xml):
             remappings=[('/luggage/observation/optical_points',
                          '/luggage/observation/optical_points_unmasked')])]
     nodes = [Node(**owner_node), *depth_adapter,
-        Node(package='luggage_perception', executable='observer_lidar_node.py', name='observer_lidar',
-            output='screen', parameters=[dict(use_sim_time=True,
-                lidar_topic=config.get('operation_lidar_topic','/livox/lidar'),
-                lidar_frame=config.get('operation_lidar_frame','livox_frame'),
-                require_settled=str(config.get('operation_lidar_require_settled','true')).lower()=='true',
-                structure_calibration_file=config.get('operation_lidar_structure_calibration_file',''),
-                structure_geometry_hash=descriptor_from_scene_config(source).geometry_hash,
-                structure_sensor_mount_id=config.get('operation_lidar_structure_sensor_mount_id',''))],
-            remappings=[('/luggage/observation/lidar_points',
-                         '/luggage/observation/lidar_points_unmasked')]),
-        Node(package='luggage_perception', executable='observer_self_mask_node', name='observer_self_mask',
-            output='screen', parameters=[dict(use_sim_time=True,
-                self_mask_padding_m=self_mask_error,
-                require_payload_mask_barrier=True,
-                robot_description=common['robot_description'],
-                robot_description_semantic=common['robot_description_semantic'])]),
+        Node(**self_mask_node_kwargs(use_sim_time=True,
+            lidar_input_topic=config.get('operation_lidar_topic','/livox/lidar'),
+            lidar_frame=config.get('operation_lidar_frame','livox_frame'),
+            require_settled=str(config.get('operation_lidar_require_settled','true')).lower()=='true',
+            max_joint_velocity_rad_s=float(config.get('operation_lidar_max_joint_velocity_rad_s',1.5)),
+            deskew_enabled=False, self_mask_padding_m=self_mask_error,
+            structure_calibration_file=config.get('operation_lidar_structure_calibration_file',''),
+            structure_geometry_hash=descriptor_from_scene_config(source).geometry_hash,
+            structure_sensor_mount_id=config.get('operation_lidar_structure_sensor_mount_id',''),
+            robot_description=common['robot_description'],
+            robot_description_semantic=common['robot_description_semantic'])),
         Node(package='luggage_packing', executable='placement_planner_node.py', name='placement_planner',
             output='screen', parameters=[dict(use_sim_time=True, scene_tf_config=scene,
                 atlas_runtime_config=operation_atlas_config(config),
@@ -256,7 +252,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         missing_transform='bounded_exact_acquisition_wait_then_refuse_whole_cloud',
         transform_wait_parameters='observer_self_mask ROS parameters',
         removed_endpoint='discard_whole_ray')
-    manifest['observer_inputs'] = dict(selected=sources,
+    manifest['observer_inputs'] = dict(selected=sources, lidar_frontend='cpp_direct',
+        lidar_direct_topic=config.get('operation_lidar_topic','/livox/lidar'),
         integrated_sensors=([sources] if sources!='rgbd_lidar' else ['rgbd','lidar']),
         static_environment=True,
         physical_lidar_present=True, lidar_filtered_topic='/luggage/observation/lidar_points')

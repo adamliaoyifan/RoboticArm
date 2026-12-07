@@ -358,6 +358,8 @@ def main():
             checks.append({'name': package, 'path': str(found),
                            'passed': found == prefix/package, 'kind': 'ament_package'})
         for package, relative in (
+            ('luggage_mapping', 'launch/map_observer.launch.py'),
+            ('luggage_perception', 'launch/pick_observe.launch.py'),
             ('luggage_planning', 'launch/hardware_pick.launch.py'),
             ('luggage_planning', 'launch/joint_operation_prepare.launch.py'),
             ('luggage_planning', 'config/planning_contract/resolved_planning_contract.json'),

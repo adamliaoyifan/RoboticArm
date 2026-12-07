@@ -16,13 +16,8 @@ def selected_map_nodes(owner, *, scene, revision, sources, lidar_frame):
     if sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_OPERATION_O_SOURCES')
     if owner.backend == 'observer':
-        node = dict(package='uld_occ_observer', executable='observer_node', name='uld_occ_observer',
-            output='screen', parameters=[dict(use_sim_time=True, geometry_file=owner.geometry_file,
-                config_file=owner.observer_config_file, input_mode='subscription',
-                cloud_topic='/luggage/observation/optical_points' if sources != 'lidar' else '',
-                optical_frame='camera_depth_optical_frame' if sources != 'lidar' else '',
-                lidar_cloud_topic='/luggage/observation/lidar_points' if sources in ('lidar', 'rgbd_lidar') else '',
-                lidar_frame=lidar_frame)])
+        from luggage_mapping.composition import observer_node_kwargs
+        node = observer_node_kwargs(owner, use_sim_time=True, sources=sources, lidar_frame=lidar_frame)
         placement = dict(volume_evidence_source='observer', validity_backend='observer_o',
             validity_topic='/uld_occ_observer/validity', validity_status_service='/uld_occ_observer/get_validity',
             volume_observer_geometry_file=owner.geometry_file,

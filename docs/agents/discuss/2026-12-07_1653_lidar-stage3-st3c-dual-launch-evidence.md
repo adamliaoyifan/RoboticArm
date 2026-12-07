@@ -26,3 +26,10 @@ After Reviewer approves ST-3A/ST-3B: extract map_observer.launch.py and pick_obs
 
 - After Reviewer approves ST-3A/ST-3B: extract map_observer.launch.py and pick_observe.launch.py, wire operation_launch.py and hardware_packing_launch.py without observer_lidar_node.py, update lidar_evidence.py (2-cloud + legacy 3-cloud) and check_install.py, rebuild production install and pass G3-A.
 
+## Claim -- eng/codex -- 2026-12-07 18:16 -- codex/gpt-6-astra
+
+- started_at: 2026-12-07T18:16:45+08:00
+- claimed_generation: 1
+- claimed_plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
+- claimed_dependencies: ST-3B=2
+

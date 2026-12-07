@@ -14,6 +14,7 @@ import math
 import re
 from pathlib import Path
 import sqlite3
+import struct
 
 
 TOPICS = dict(raw='/livox/lidar', settled='/luggage/observation/lidar_points_unmasked',
@@ -98,12 +99,13 @@ def observed(identity):
             and identity['initialization_stamp_ns'] == 0)
 
 
-def scan_bags(inputs, start, end, missing):
+def scan_bags(inputs, start, end, missing, *, direct=False):
+    topics_selected = {k: v for k, v in TOPICS.items() if not direct or k != 'settled'}
     from sensor_msgs.msg import PointCloud2
     from uld_occ_observer.msg import UpdateReceipt
-    clouds = {name: {} for name in ('raw', 'settled', 'masked')}
+    clouds = {name: {} for name in topics_selected if name != 'receipts'}
     receipts, seen, counts = [], set(), Counter()
-    timing = {name: [] for name in TOPICS}
+    timing = {name: [] for name in topics_selected}
     paths = sorted(inputs.run.glob('sensor_window/**/*.db3'))
     require(len(paths) <= 64, 'BAG_COUNT_LIMIT')
     if not paths:
@@ -116,7 +118,7 @@ def scan_bags(inputs, start, end, missing):
         with sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1', uri=True) as db:
             topics = {name: (topic_id, kind) for topic_id, name, kind in
                       db.execute('SELECT id,name,type FROM topics')}
-            for stage, topic in TOPICS.items():
+            for stage, topic in topics_selected.items():
                 if topic not in topics:
                     continue
                 topic_id, kind = topics[topic]
@@ -158,7 +160,20 @@ def scan_bags(inputs, start, end, missing):
                     require(old is None or old['sha256'] == digest, 'AMBIGUOUS_CLOUD_IDENTITY: '+stage)
                     clouds[stage][stamp] = dict(sha256=digest, points=msg.width*msg.height,
                         frame=msg.header.frame_id, acquisition_stamp_ns=stamp)
-    for stage in TOPICS:
+                    if direct and stage == 'raw':
+                        fields = [field for field in msg.fields if field.name == 'timestamp']
+                        if fields:
+                            require(len(fields) == 1 and fields[0].datatype == 8 and
+                                    fields[0].count == 1 and fields[0].offset + 8 <= msg.point_step,
+                                    'RAW_TIMESTAMP_LAYOUT_INVALID')
+                            times = [struct.unpack_from('<d', msg.data,
+                                row * msg.row_step + col * msg.point_step + fields[0].offset)[0]
+                                for row in range(msg.height) for col in range(msg.width)]
+                            require(all(math.isfinite(t) and t > 0 for t in times),
+                                    'RAW_TIMESTAMP_INVALID')
+                            clouds[stage][stamp]['scan_window_ns'] = [int(min(times)), int(max(times))]
+
+    for stage in topics_selected:
         if not counts[stage]:
             missing.append('NO_'+stage.upper()+'_SAMPLES')
     scopes = {}
@@ -446,9 +461,10 @@ def native_requests(inputs, rows, missing):
     return events
 
 
-def join_acquisitions(clouds, receipts, maps, missing):
+def join_acquisitions(clouds, receipts, maps, missing, *, direct=False):
     from luggage_mapping.observer import identity_record
     witnesses, reasons, seen = [], Counter(), set()
+    last_direct_stamp = 0
     for receipt in receipts:
         if receipt.sensor_id != 'livox' or receipt.status != 'INTEGRATED':
             continue
@@ -460,12 +476,26 @@ def join_acquisitions(clouds, receipts, maps, missing):
         if receipt.observation_id != str(stamp):
             reasons['RECEIPT_OBSERVATION_ID_MISMATCH'] += 1
             continue
-        absent = [stage for stage, samples in clouds.items() if stamp not in samples]
+        raw = clouds['raw'].get(stamp)
+        if direct and raw is None:
+            candidates = [sample for sample in clouds['raw'].values()
+                if sample.get('scan_window_ns', [1, 0])[0] <= stamp <=
+                   sample.get('scan_window_ns', [1, 0])[1]]
+            require(len(candidates) <= 1, 'AMBIGUOUS_RAW_SCAN_WINDOW')
+            raw = candidates[0] if candidates else None
+        absent = [stage for stage, samples in clouds.items()
+                  if (raw is None if stage == 'raw' else stamp not in samples)]
         if absent:
             reasons['ACQUISITION_CHAIN_MISSING_'+ '_'.join(absent).upper()] += 1
             continue
-        require(clouds['masked'][stamp]['points'] <= clouds['settled'][stamp]['points']
-                <= clouds['raw'][stamp]['points'], 'CLOUD_CHAIN_POINT_COUNT_INCREASE')
+        if direct:
+            require(stamp > last_direct_stamp, 'DIRECT_STAMPS_NOT_MONOTONIC')
+            last_direct_stamp = stamp
+            require(clouds['masked'][stamp]['points'] <= raw['points'],
+                    'CLOUD_CHAIN_POINT_COUNT_INCREASE')
+        else:
+            require(clouds['masked'][stamp]['points'] <= clouds['settled'][stamp]['points']
+                    <= raw['points'], 'CLOUD_CHAIN_POINT_COUNT_INCREASE')
         if not (receipt.raw_points == clouds['masked'][stamp]['points'] and
                 0 < receipt.accepted_points <= receipt.raw_points and receipt.free_keys + receipt.hit_keys > 0):
             reasons['NO_ADMITTED_IN_DOMAIN_LIDAR_EVIDENCE'] += 1
@@ -483,8 +513,11 @@ def join_acquisitions(clouds, receipts, maps, missing):
             observation_id=receipt.observation_id, receipt_identity=identity,
             raw_points=receipt.raw_points, accepted_points=receipt.accepted_points,
             free_keys=receipt.free_keys, hit_keys=receipt.hit_keys,
-            raw=clouds['raw'][stamp], settled=clouds['settled'][stamp], masked=clouds['masked'][stamp],
+            raw=raw, **({} if direct else dict(settled=clouds['settled'][stamp])),
+            masked=clouds['masked'][stamp],
             matching_map_indexes=matched))
+    if direct and reasons:
+        missing.extend(reasons)
     if not witnesses:
         missing.extend(reasons or ['NO_SENSOR_JOINED_INTEGRATED_LIDAR_RECEIPT'])
     return dict(samples=len(witnesses), witnesses=witnesses[:MAX_WITNESSES],
@@ -502,7 +535,10 @@ def analyze(run, start=None, end=None, *, consumer='prepare', allow_priors=False
             total_input_bytes=MAX_TOTAL_INPUT, message_bytes=MAX_MESSAGE, bag_rows=MAX_ROWS, boundary_rows=MAX_BOUNDARIES,
             maps=MAX_MAPS, native_requests=MAX_NATIVE, witness_examples=MAX_WITNESSES))
     try:
-        clouds, receipts, counts, scopes = scan_bags(inputs, start, end, result['reasons'])
+        launch = json.loads(inputs.read(inputs.run/'runtime/launch.json'))
+        direct = launch.get('observer_inputs', {}).get('lidar_frontend') == 'cpp_direct'
+        result['frontend_mode'] = 'cpp_direct' if direct else 'legacy_three_cloud'
+        clouds, receipts, counts, scopes = scan_bags(inputs, start, end, result['reasons'], direct=direct)
         result.update(bag_counts=counts, retained_scope=scopes, receipt_status_counts=dict(Counter(
             receipt.sensor_id+':'+receipt.status for receipt in receipts)))
         rows = (entry_survey_records if consumer == 'entry-survey' else boundary_records)(inputs, result['reasons'])
@@ -511,7 +547,7 @@ def analyze(run, start=None, end=None, *, consumer='prepare', allow_priors=False
                                      allow_priors=allow_priors or consumer == 'entry-survey')
         result['native_requests'] = (native_requests(inputs, rows, result['reasons'])
                                      if consumer == 'prepare' else [])
-        result['lidar_join'] = join_acquisitions(clouds, receipts, result['maps'], result['reasons'])
+        result['lidar_join'] = join_acquisitions(clouds, receipts, result['maps'], result['reasons'], direct=direct)
         result['verdict'] = 'not_evaluated' if result['reasons'] else 'PASS'
         calls = result['native_requests']
         responses = sum(call['response_received'] for call in calls)

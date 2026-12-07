@@ -39,7 +39,7 @@ def test_capture_keeps_common_topics_and_actual_mixed_pipeline(selection,detecto
     common=set(module.sensor_capture_topics())
     topics=module.sensor_capture_topics(detector_inputs=detector,observation_sources=selection)
     assert common<=set(topics) and len(topics)==len(set(topics))
-    lidar={'/livox/lidar','/luggage/observation/lidar_points_unmasked',
+    lidar={'/livox/lidar',
            '/luggage/observation/lidar_points','/luggage/observation/optical_points'}
     assert (lidar<=set(topics))==(selection in ('lidar','rgbd_lidar'))
     assert ('/luggage/semantic/instance_mask' in topics)==detector

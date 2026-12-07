@@ -14,12 +14,18 @@ from scipy.spatial.transform import Rotation
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_mapping.configuration import owner_configuration
-from luggage_mapping.composition import observer_node_kwargs
+from luggage_mapping.composition import map_observer_nodes
 
 
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
-                  search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file=''):
+                  search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
+                  map_sources='rgbd', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
+                  require_settled=False, deskew_enabled=True, self_mask_padding_m=None):
+    if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
+        raise ValueError('UNSUPPORTED_MAP_SOURCES')
+    if self_mask_padding_m is None:
+        self_mask_padding_m = 0.02 if map_sources != 'rgbd' else 0.0
     from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
     PipelineConfiguration(pipeline_mode)
     from luggage_planning.joint_operation.search_configuration import SearchConfiguration
@@ -52,19 +58,18 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
         map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
             geometry_file=owner.geometry_file,config_file=owner.observer_config_file),
-        input_sources=['rgbd'],motion_owners=['motion_planner'],
+        input_sources=map_sources.split('_'),
+        observer_inputs=dict(selected=map_sources, lidar_frontend='cpp_direct', lidar_direct_topic=lidar_topic),motion_owners=['motion_planner'],
         production_services=['/joint_operation/prepare','/joint_operation/execute'],
         startup_authorizes_motion=False,initialization='external_explicit_event',
         collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
         independent_pick_services=False,legacy_interfaces=False)
     (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
-    nodes = [Node(**observer_node_kwargs(owner,use_sim_time=False,sources='rgbd')),
-        Node(package='luggage_perception',executable='observer_depth_node.py',name='observer_depth',
-            output='screen',parameters=[dict(use_sim_time=False)],
-            remappings=[('/luggage/observation/optical_points','/luggage/observation/optical_points_unmasked')]),
-        Node(package='luggage_perception',executable='observer_self_mask_node',name='observer_self_mask',
-            output='screen',parameters=[dict(use_sim_time=False,robot_description=robot_xml,
-                robot_description_semantic=semantic_xml,require_payload_mask_barrier=True)]),
+    nodes = [*[Node(**kwargs) for kwargs in map_observer_nodes(owner,
+        use_sim_time=False, sources=map_sources, robot_description=robot_xml,
+        robot_description_semantic=semantic_xml, lidar_input_topic=lidar_topic,
+        lidar_frame=lidar_frame, require_settled=require_settled,
+        deskew_enabled=deskew_enabled, self_mask_padding_m=self_mask_padding_m)],
         Node(package='luggage_planning',executable='scene_manager_node.py',name='scene_manager',
             output='screen',parameters=[common,dict(world_frame='world',pickup_object_id='pickup_box',auto_sync=True)]),
         Node(package='luggage_planning',executable='vacuum_controller_node.py',name='vacuum_controller',

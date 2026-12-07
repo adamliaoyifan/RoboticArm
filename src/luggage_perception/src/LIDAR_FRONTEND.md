@@ -66,3 +66,19 @@ bounds, every raw timestamp and the intervening 1 ms grid, even with no retained
 points. Velocity needs at least two samples and one measured interval. Epoch
 seconds receive only a floating-point representation tolerance (four ULP-scale
 units) when comparing joint gaps and slice durations, not a physical tolerance.
+
+
+ST-3C launch composition: `luggage_mapping.composition` supplies queue capacities
+8/8 and the direct C++ frontend to simulation, hardware packing and the standalone
+`map_observer.launch.py`. Simulation disables deskew for raster scans; hardware
+uses deskew and a 0.02 m mask padding when LiDAR is selected (RGB-D-only callers
+retain zero padding unless explicitly overridden). Pure LiDAR starts no depth
+adapter. `pick_observe.launch.py` owns the four camera pickup nodes and is included
+by Orin bringup; driver topics and driver ownership remain with Orin.
+
+Evidence manifests mark `observer_inputs.lidar_frontend=cpp_direct`. The judge
+then requires raw, masked and receipt topics; older manifests retain the settled
+cloud requirement. A deskew slice must match an exact raw stamp or lie inside a
+unique raw scan's float64 absolute-nanosecond point timestamp bounds. Integrated
+slice stamps must increase strictly. No interpolation across missing raw scans
+is allowed.

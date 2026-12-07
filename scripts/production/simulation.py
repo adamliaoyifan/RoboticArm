@@ -273,7 +273,7 @@ def sensor_capture_topics(*, detector_inputs=False, observation_sources='rgbd', 
         '/cargo_map/physical_input_status','/luggage/cargo_map/validity',
         '/luggage/observation/status','/luggage/observation/self_mask_status','/clock']
     if observation_sources in ('lidar', 'rgbd_lidar'):
-        topics.extend(['/livox/lidar', '/luggage/observation/lidar_points_unmasked',
+        topics.extend(['/livox/lidar',
             '/luggage/observation/lidar_points', '/luggage/observation/optical_points',
             '/luggage/observation/optical_points_unmasked',
             '/luggage/observation/lidar_status'])

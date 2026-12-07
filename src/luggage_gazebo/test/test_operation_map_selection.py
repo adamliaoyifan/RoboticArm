@@ -38,9 +38,15 @@ def test_one_selected_owner_and_consumer_resolution(tmp_path,monkeypatch,backend
     params=lambda node:{k:v for d in evaluate_parameters(LaunchContext(),normalize_parameters(node['parameters'])) for k,v in d.items()}
     owners=[n for n in nodes if n['executable'] in ('observer_node','cargo_volume_mapper_node.py')]
     assert len(owners)==1
+    frontend=params(next(n for n in nodes if n['executable']=='observer_self_mask_node'))
+    assert frontend['direct_lidar_admission'] is True
+    assert frontend['deskew_enabled'] is False
+    assert frontend['lidar_input_topic']=='/livox/lidar'
+    assert not any(n['executable']=='observer_lidar_node.py' for n in nodes)
     owner=owners[0];p=params(owner)
     if backend=='observer':
         assert owner['executable']=='observer_node'
+        assert p['ingress_queue_capacity']==p['worker_queue_capacity']==8
         import yaml
         assert yaml.safe_load(Path(p['config_file']).read_text())['resolution_m']==resolution
         assert bool(p['cloud_topic']) == (sources != 'lidar')

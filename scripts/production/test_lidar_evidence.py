@@ -372,3 +372,50 @@ if __name__ == '__main__':
     parser.add_argument('--write-controls', type=Path, required=True)
     args = parser.parse_args()
     print(write_controls(args.write_controls))
+
+
+@pytest.mark.parametrize('damage,verdict', [
+    ('healthy', 'PASS'), ('missing_raw', 'not_evaluated'),
+    ('missing_masked', 'not_evaluated'), ('increase', 'FAIL'),
+    ('slice', 'PASS'), ('orphan', 'not_evaluated'), ('receipt_count', 'not_evaluated')])
+def test_direct_two_cloud(tmp_path, damage, verdict):
+    from lidar_evidence import analyze, TOPICS
+    from rclpy.serialization import deserialize_message, serialize_message
+    from sensor_msgs.msg import PointCloud2, PointField
+    run = tmp_path/'run'
+    fixture(run)
+    path = run/'runtime/launch.json'
+    manifest = json.loads(path.read_text())
+    manifest['observer_inputs'] = dict(lidar_frontend='cpp_direct')
+    path.write_text(json.dumps(manifest))
+    with sqlite3.connect(run/'sensor_window/window.db3') as db:
+        topic_ids = dict(db.execute('SELECT name,id FROM topics'))
+        db.execute('DELETE FROM messages WHERE topic_id=?', (topic_ids[TOPICS['settled']],))
+        if damage.startswith('missing_'):
+            db.execute('DELETE FROM messages WHERE topic_id=?', (topic_ids[TOPICS[damage[8:]]],))
+        if damage in ('slice', 'orphan', 'increase', 'receipt_count'):
+            stage = 'raw' if damage in ('slice', 'orphan') else 'masked'
+            topic = topic_ids[TOPICS[stage]]
+            cloud = deserialize_message(db.execute('SELECT data FROM messages WHERE topic_id=?',
+                (topic,)).fetchone()[0], PointCloud2)
+            if stage == 'raw':
+                cloud.header.stamp.nanosec = 100
+                cloud.fields.append(PointField(name='timestamp', offset=12, datatype=8, count=1))
+                cloud.width = 2
+                cloud.point_step = 20
+                cloud.row_step = 40
+                low = 1_999_999_000 if damage == 'slice' else 2_000_000_100
+                cloud.data = struct.pack('<fffdfffd', .1, .2, .3, low, .1, .2, .3, 2_000_001_000.)
+            else:
+                cloud.width = 2
+                cloud.row_step = 24
+                cloud.data = bytes(cloud.data)*2
+                if damage == 'receipt_count':
+                    db.execute('UPDATE messages SET data=? WHERE topic_id=?',
+                        (serialize_message(cloud), topic_ids[TOPICS['raw']]))
+            db.execute('UPDATE messages SET data=? WHERE topic_id=?', (serialize_message(cloud), topic))
+    report = analyze(run)
+    assert report['frontend_mode'] == 'cpp_direct'
+    assert report['verdict'] == verdict, report['reasons']
+    if verdict == 'PASS':
+        assert 'settled' not in report['lidar_join']['witnesses'][0]
