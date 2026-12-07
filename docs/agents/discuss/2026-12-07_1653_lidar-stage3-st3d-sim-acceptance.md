@@ -1,14 +1,14 @@
 # 2026-12-07 -- LIDAR-STAGE3 ST-3D: exclusive Gazebo G3-B pure-LiDAR V2 (2x) and G3-C 3-box closed loop
 
 - status: open
-- to_role: eng
-- to_agent: codex
-- to_model: gpt-6-astra
+- to_role: test
+- to_agent: cursor
+- to_model: grok-4.7
 - kind: integration
 - parent: LIDAR-STAGE3-20261207
 - subtask: ST-3D
-- depends_on: ST-3C
-- revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
+- depends_on: TEST-3C
+- revision: 444aea5cec6e87594a723e5acf08e4c2880a1be7
 - generation: 1
 - plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
 - dispatch_ready: no
