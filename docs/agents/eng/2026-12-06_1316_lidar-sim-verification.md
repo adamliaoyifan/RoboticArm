@@ -141,8 +141,28 @@ five criteria; V3 and V4 are paused until the user decides how to proceed.
   Not measured on the Orin.
 - No product code change, no simulation run.
 
+## Update: 2026-12-07, perception chain overview document
+
+- The user asked for one document covering the whole perception chain and the lidar questions
+  discussed since 12-06. It is `docs/status/PERCEPTION_CHAIN_AND_LIDAR_20261207.md`, listed in
+  `docs/status/README.md` and in the snapshot table under `docs/status/architecture/`.
+- Method: three read-only subagents mapped the camera observation chain, the occupancy mapping
+  chain, and survey, refresh and map consumption, each with file:line citations. I then checked
+  every citation the document carries (file exists, line in range, first and last line of each
+  range read) and the numbers against the status document and the run evidence.
+- One correction came out of it. Survey view scoring has a visibility model for each enabled
+  source, a pinhole projection for the camera and an elevation cone of minus 7 to plus 52 degrees
+  for the lidar, OR-ed together and chosen by `integrated_sensors`. My earlier line saying the
+  survey uses a camera model only was wrong; it is corrected in the status document and in memory.
+- Facts not written down before: the installed profile keeps lidar out of the map
+  (`operation_o_sources: rgbd`); lidar reaches the map through three processes and two hops; the
+  operation runtime does not check evidence age (static environment premise); `query_freespace`
+  and `wait_snapshot` have no production caller.
+- No product code change, no simulation run.
+
 ## Pointers
 
+- `docs/status/PERCEPTION_CHAIN_AND_LIDAR_20261207.md` (perception chain overview, 2026-12-07)
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md` (section 雷达接入验证轮; problems 13 and 14; 待决策 6 to 8)
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/build_lidar_01/`
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/input_profile.yaml` (lidar at 10 Hz recipe)
