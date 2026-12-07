@@ -1,0 +1,168 @@
+#include "lidar_fk_deskew.hpp"
+#include <moveit/robot_state/robot_state.h>
+#include <geometric_shapes/body_operations.h>
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace luggage_lidar {
+void JointHistory::push(JointSample sample) {
+  if (!std::isfinite(sample.stamp) || sample.stamp <= 0 ||
+      (!samples_.empty() && sample.stamp <= samples_.back().stamp))
+    throw std::runtime_error("JOINT_STAMP_NOT_MONOTONIC");
+  for (double q : sample.positions) if (!std::isfinite(q)) throw std::runtime_error("INVALID_JOINT_POSITION");
+  samples_.push_back(sample);
+  while (!samples_.empty() && samples_.front().stamp < sample.stamp - 1.) samples_.pop_front();
+}
+bool JointHistory::brackets(double begin, double end) const {
+  return std::isfinite(begin) && std::isfinite(end) && begin <= end &&
+      !samples_.empty() && samples_.front().stamp <= begin && samples_.back().stamp >= end;
+}
+Joints JointHistory::at(double stamp) const {
+  if (!brackets(stamp, stamp)) throw std::runtime_error("JOINT_GAP");
+  auto hi = std::lower_bound(samples_.begin(), samples_.end(), stamp,
+      [](const auto& s, double t) { return s.stamp < t; });
+  if (hi->stamp == stamp) return hi->positions;
+  const auto& lo = *std::prev(hi);
+  // A missing 100 Hz/50 Hz segment is not permission to interpolate arbitrary gaps.
+  if (hi->stamp - lo.stamp > .05 + 1e-9) throw std::runtime_error("JOINT_GAP");
+  Joints q;
+  const double alpha = (stamp - lo.stamp) / (hi->stamp - lo.stamp);
+  for (size_t j=0; j<6; ++j) q[j] = lo.positions[j] + alpha*(hi->positions[j]-lo.positions[j]);
+  return q;
+}
+double JointHistory::delta(double begin, double end) const {
+  auto low = at(begin), high = low;
+  auto include = [&](const Joints& q) {
+    for (size_t j=0;j<6;++j) { low[j]=std::min(low[j],q[j]); high[j]=std::max(high[j],q[j]); }
+  };
+  include(at(end));
+  for (const auto& s:samples_) if (s.stamp>begin && s.stamp<end) include(s.positions);
+  double result=0.;
+  for (size_t j=0;j<6;++j) result=std::max(result,high[j]-low[j]);
+  return result;
+}
+double JointHistory::velocity(double begin, double end) const {
+  if (!brackets(begin,end)) throw std::runtime_error("JOINT_GAP");
+  double result=0.;
+  for (size_t i=1;i<samples_.size();++i) {
+    const auto& a=samples_[i-1]; const auto& b=samples_[i];
+    if (b.stamp<begin || a.stamp>end) continue;
+    if (b.stamp-a.stamp>.05+1e-9) throw std::runtime_error("JOINT_GAP");
+    for(size_t j=0;j<6;++j) result=std::max(result,std::abs(b.positions[j]-a.positions[j])/(b.stamp-a.stamp));
+  }
+  return result;
+}
+struct FkDeskew::Impl {
+  struct Body { const moveit::core::LinkModel* link; size_t index; std::unique_ptr<bodies::Body> shape; bodies::BoundingSphere sphere; };
+  moveit::core::RobotState state;
+  std::string sensor;
+  DeskewConfig config;
+  std::vector<Body> bodies;
+  Impl(moveit::core::RobotModelPtr model, std::string frame, DeskewConfig cfg)
+      : state(model), sensor(std::move(frame)), config(cfg) {
+    if (!model->hasLinkModel(sensor)) throw std::runtime_error("UNKNOWN_LIDAR_FRAME");
+    for (int i=1;i<=6;++i) if (!model->hasJointModel("elfin_joint"+std::to_string(i)))
+      throw std::runtime_error("SIX_ELFIN_JOINTS_REQUIRED");
+    if (!std::isfinite(cfg.static_joint_delta_rad) || !std::isfinite(cfg.max_slice_duration_ms) ||
+        !std::isfinite(cfg.max_slice_origin_travel_m) || !std::isfinite(cfg.padding_m) ||
+        !(cfg.static_joint_delta_rad>=0.) || !(cfg.max_slice_duration_ms>0.) ||
+        !(cfg.max_slice_origin_travel_m>0.) || !(cfg.padding_m>=0.))
+      throw std::invalid_argument("INVALID_DESKEW_CONFIG");
+    state.setToDefaultValues();
+    for (const auto* link:model->getLinkModelsWithCollisionGeometry())
+      for(size_t i=0;i<link->getShapes().size();++i) {
+        std::unique_ptr<bodies::Body> body(bodies::createBodyFromShape(link->getShapes()[i].get()));
+        body->setPadding(cfg.padding_m);
+        bodies.push_back({link,i,std::move(body),{}});
+      }
+  }
+  Eigen::Isometry3d fk(const Joints& q) {
+    for (int j=0;j<6;++j) state.setVariablePosition("elfin_joint"+std::to_string(j+1),q[j]);
+    state.update();
+    return state.getGlobalLinkTransform(sensor);
+  }
+};
+FkDeskew::FkDeskew(moveit::core::RobotModelPtr model, std::string sensor, DeskewConfig config)
+    : impl_(std::make_unique<Impl>(std::move(model),std::move(sensor),config)) {}
+FkDeskew::~FkDeskew() = default;
+DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, bool timed,
+    const JointHistory& joints, const std::function<Payload(double)>& payload_at) {
+  auto& impl=*impl_;
+  double begin=stamp,end=stamp;
+  if(timed && !points.empty()) {
+    begin=end=points.front().stamp;
+    for(const auto& p:points) {
+      if(!std::isfinite(p.stamp)) throw std::runtime_error("INVALID_POINT_STAMP");
+      begin=std::min(begin,p.stamp); end=std::max(end,p.stamp);
+    }
+  }
+  if (!joints.brackets(begin,end)) throw std::runtime_error("JOINT_GAP");
+  joints.velocity(begin,end); // Validate every adjacent segment, including empty buckets.
+  // Check every acquisition state before any output is returned.
+  for(const auto& p:points) if(payload_at(timed?p.stamp:stamp).mode==1)
+    throw std::runtime_error("PAYLOAD_PENDING");
+  const bool moving=timed && impl.config.enabled && joints.delta(begin,end)>=impl.config.static_joint_delta_rad;
+  struct Interval { double begin,end; };
+  std::vector<Interval> intervals{{moving?begin:stamp,moving?end:stamp}};
+  if(moving) {
+    for(size_t i=0;i<intervals.size();) {
+      const auto range=intervals[i];
+      const auto origin=impl.fk(joints.at((range.begin+range.end)/2)).translation().eval();
+      double shift=0.;
+      const int steps=std::max(1,int(std::ceil((range.end-range.begin)/.001)));
+      for(int k=0;k<=steps;++k) shift=std::max(shift,
+          (impl.fk(joints.at(range.begin+(range.end-range.begin)*k/steps)).translation()-origin).norm());
+      if ((range.end-range.begin)*1000>impl.config.max_slice_duration_ms+1e-7 ||
+          shift>impl.config.max_slice_origin_travel_m) {
+        if(intervals.size()==4) throw std::runtime_error("SLICE_LIMIT_EXCEEDED duration_ms="+std::to_string((range.end-range.begin)*1000)+" origin_shift_m="+std::to_string(shift));
+        const double mid=(range.begin+range.end)/2;
+        intervals[i]={range.begin,mid}; intervals.insert(intervals.begin()+i+1,{mid,range.end});
+      } else ++i;
+    }
+  }
+  DeskewResult result;
+  for(size_t s=0;s<intervals.size();++s) {
+    const auto range=intervals[s]; const double mid=(range.begin+range.end)/2;
+    const auto reference=impl.fk(joints.at(mid));
+    Slice slice{mid,moving,{}};
+    const size_t count=moving?std::max(1,int(std::ceil((range.end-range.begin)/.001-1e-8))):1;
+    std::vector<std::vector<const Point*>> buckets(count);
+    for(const auto& p:points) {
+      if(moving && (p.stamp<range.begin || (s+1<intervals.size()?p.stamp>=range.end:p.stamp>range.end))) continue;
+      const size_t b=moving?std::min(count-1,size_t(std::max(0.,(p.stamp-range.begin)/.001))):0;
+      buckets[b].push_back(&p);
+    }
+    for(size_t b=0;b<count;++b) {
+      if(buckets[b].empty()) continue;
+      const double time=moving?std::min(range.end,range.begin+(b+.5)*.001):stamp;
+      const auto sensor_pose=impl.fk(joints.at(time)); ++result.fk_buckets;
+      result.max_origin_shift_m=std::max(result.max_origin_shift_m,(sensor_pose.translation()-reference.translation()).norm());
+      const auto payload=payload_at(time);
+      if(payload.mode==1) throw std::runtime_error("PAYLOAD_PENDING");
+      Eigen::Isometry3d box_inverse=Eigen::Isometry3d::Identity();
+      if(payload.mode==2) {
+        if(!impl.state.getRobotModel()->hasLinkModel(payload.tool_frame)) throw std::runtime_error("UNKNOWN_PAYLOAD_FRAME");
+        box_inverse=(impl.state.getGlobalLinkTransform(payload.tool_frame)*payload.tool_box).inverse();
+      }
+      for(auto& body:impl.bodies) {
+        body.shape->setPose(impl.state.getCollisionBodyTransform(body.link,body.index));
+        body.shape->computeBoundingSphere(body.sphere);
+      }
+      const Eigen::Isometry3d to_reference=reference.inverse()*sensor_pose;
+      for(const auto* point:buckets[b]) {
+        const Eigen::Vector3d world=sensor_pose*point->xyz;
+        bool inside=false;
+        for(const auto& body:impl.bodies) if((world-body.sphere.center).squaredNorm()<=body.sphere.radius*body.sphere.radius && body.shape->containsPoint(world)) {inside=true;break;}
+        if(inside) {++result.robot_removed;continue;}
+        if(payload.mode==2 && ((box_inverse*world).cwiseAbs().array()<=payload.half_size.array()+impl.config.padding_m).all()) {++result.payload_removed;continue;}
+        auto output=*point;
+        if(moving) output.xyz=to_reference*point->xyz;
+        slice.points.push_back(output);
+      }
+    }
+    result.slices.push_back(std::move(slice));
+  }
+  return result;
+}
+} // namespace luggage_lidar

@@ -68,7 +68,7 @@ def test_exact_shape_origin_preserves_external_points_and_refuses_missing_tf(tmp
         result=outputs[-1]
         assert result.header==cloud.header and result.fields==cloud.fields
         assert [int(p['intensity']) for p in read_points(result)]==[13,14]
-        assert any('robot_removed=2' in s and 'clipped=0' in s for s in statuses)
+        until(lambda:any('robot_removed=2' in s and 'clipped=0' in s for s in statuses))
         assert result.width==2 and result.height==1 and len(result.data)==32
         from luggage_msgs.srv import SetObserverPayloadMask
         service=node.create_client(SetObserverPayloadMask,'/luggage/observation/set_payload_mask')
@@ -92,7 +92,8 @@ def test_exact_shape_origin_preserves_external_points_and_refuses_missing_tf(tmp
         cloud.header.stamp=node.get_clock().now().to_msg();attached_stamp=cloud.header.stamp
         pub.publish(cloud);until(lambda:len(outputs)>before)
         assert [int(p['intensity']) for p in read_points(outputs[-1])]==[14]
-        assert any('payload_removed=1' in s for s in statuses)
+        # Cloud and status use separate DDS topics; delivery order is not a contract.
+        until(lambda:any('payload_removed=1' in s for s in statuses))
         assert transition(1,operation='release-box1').accepted
         assert transition(0,operation='release-box1').accepted
         before=len(outputs);cloud.header.stamp=node.get_clock().now().to_msg();pub.publish(cloud)
@@ -103,6 +104,7 @@ def test_exact_shape_origin_preserves_external_points_and_refuses_missing_tf(tmp
         until(lambda:len(outputs)>before)
         assert [int(p['intensity']) for p in read_points(outputs[-1])]==[14]
     finally:
+        (tmp_path/'status.txt').write_text('\n'.join(statuses))
         executor.shutdown();node.destroy_node();context.shutdown();process.terminate()
         try:process.wait(timeout=8.)
         except subprocess.TimeoutExpired:process.kill();process.wait()

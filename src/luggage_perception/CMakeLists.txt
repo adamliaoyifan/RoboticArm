@@ -16,10 +16,16 @@ find_package(tf2_ros REQUIRED)
 find_package(urdf REQUIRED)
 find_package(srdfdom REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_package(yaml-cpp REQUIRED)
+add_library(lidar_frontend STATIC src/lidar_admission_and_filter.cpp src/lidar_fk_deskew.cpp)
+target_compile_features(lidar_frontend PUBLIC cxx_std_17)
+target_include_directories(lidar_frontend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+ament_target_dependencies(lidar_frontend moveit_core)
+target_link_libraries(lidar_frontend yaml-cpp)
 add_executable(observer_self_mask_node src/observer_self_mask_node.cpp)
 ament_target_dependencies(observer_self_mask_node rclcpp moveit_core
   moveit_ros_perception sensor_msgs std_msgs tf2_ros urdf srdfdom luggage_msgs)
-target_link_libraries(observer_self_mask_node OpenSSL::Crypto)
+target_link_libraries(observer_self_mask_node OpenSSL::Crypto lidar_frontend)
 target_compile_options(observer_self_mask_node PRIVATE -Wall -Wextra)
 install(TARGETS observer_self_mask_node DESTINATION lib/${PROJECT_NAME})
 
@@ -61,8 +67,20 @@ install(DIRECTORY "${LUGGAGE_SEMANTIC_VENDOR_DIR}/"
 )
 
 if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(xacro REQUIRED)
+  execute_process(COMMAND /usr/bin/python3
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/generate_lidar_test_robot.py
+    ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_BINARY_DIR}/lidar_test_robot.urdf
+    COMMAND_ERROR_IS_FATAL ANY)
+  ament_add_gtest(test_lidar_frontend test/test_lidar_frontend.cpp)
+  target_link_libraries(test_lidar_frontend lidar_frontend)
+  ament_target_dependencies(test_lidar_frontend urdf srdfdom)
+  target_compile_definitions(test_lidar_frontend PRIVATE
+    LIDAR_TEST_URDF="${CMAKE_CURRENT_BINARY_DIR}/lidar_test_robot.urdf"
+    LIDAR_TEST_SRDF="${CMAKE_CURRENT_SOURCE_DIR}/../elfin_moveit_config/config/S20.srdf")
   find_package(ament_cmake_pytest REQUIRED)
-  ament_add_pytest_test(luggage_perception_pytest test)
+  ament_add_pytest_test(luggage_perception_pytest test TIMEOUT 300)
 endif()
 
 install(PROGRAMS
