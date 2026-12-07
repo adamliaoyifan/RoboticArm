@@ -286,6 +286,35 @@ wall's surface layer and to crossed frames undoing hits (research only, see the 
 - Documents: `PERCEPTION_CHAIN_AND_LIDAR_20261207.md` 9.12 (also one-page item 9, problem 15, decision 7,
   evidence list) and the status document's new block after "纯雷达仿真验证".
 
+## Update: 2026-12-07 night, V3 and V4 against the parallel Stage 3 line, box 2 on both builds
+
+- Request: what V3 and V4 are, and whether other agents are advancing them. Read-only; no product
+  change, no simulation run.
+- V3 is this round's lidar-only three-box closed loop and V4 its lidar-only five-box mixed closed loop
+  (V0 build and tests, V1 offline equivalence and V2 survey only come first). V3 ran once
+  (`lidar_only_t3_01`, stopped at box 2). V4 has not been started.
+- A parallel campaign, LIDAR-STAGE3-20261207, is run from another session (cursor/gemini-4-neon) with
+  Codex on ST-3B (self-mask performance, `6d3c22f2b`) and Grok-4.7 on the exclusive Gazebo acceptance
+  ST-3D. Its gate G3-B is this round's V2 and its gate G3-C is this round's V3. Its plan has no
+  five-box item, and `docs/agents/discuss/OPEN.md` has no row for V4.
+- ST-3D g3 (22:28 to 23:00, `build_stage3_02`, `frontend_mode=cpp_direct`): G3-B 2/2 pass. G3-C
+  `three_box_lidar_cpp_01` placed box 1 and stopped at box 2 with
+  `COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE`, failure frame `yolo` length 0, `DETECT_NO_CLOUD`: the
+  same stop as `lidar_only_t3_01`. It is recorded as pass against the gate's lidar-side bars; the run
+  itself is `INCOMPLETE`. Evidence: `docs/status/evidence/lidar_stage3_20261207/st3d_g3/summary.md`.
+- Offline recheck of both failure frames with the same model and prompts, boxes drawn back on the
+  frames: both are the same top-down view with the standard box whole and centred in the image. The box
+  that fits the suitcase scores 0.062 (Stage 3 run) and 0.094 (`lidar_only_t3_01`). The higher boxes
+  (0.103 to 0.136 and 0.127 to 0.176) sit on the whole platform or on the grey block at the right, not
+  on the suitcase. All are below 0.2. So the 0.176 recorded earlier is not the suitcase being just
+  under the threshold: at this pose the detector barely responds to the suitcase, and a threshold of
+  0.1 would admit the platform and block boxes first. Comparison figure `/tmp/box2_fail_boxes.png`
+  (volatile).
+- Three stale `b3_o_rerun.sh` polling loops from 2026-11-05 are still alive under `/tmp/occ-compare-g3/`;
+  not mine, left alone.
+- Documents: status document problem 12 (evening addendum), its table row, decision 9 and the V3
+  bullet; `PERCEPTION_CHAIN_AND_LIDAR_20261207.md` 9.11.
+
 ## Pointers
 
 - `docs/status/PERCEPTION_CHAIN_AND_LIDAR_20261207.md` (perception chain overview, 2026-12-07)
