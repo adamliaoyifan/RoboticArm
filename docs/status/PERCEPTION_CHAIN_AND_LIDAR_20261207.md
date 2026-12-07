@@ -2,7 +2,7 @@
 
 - 分支 `refactor/packing-call-route-consolidation-20261116`，写作时修订 `fc480371`；master `f9370ad9` 没有动。
 - 本文写这个修订下**实际接线**的行为。事实后面带 `路径:行号`；数字注明来自哪次运行；标“推断”的是没有直接验证的解释。
-- 规范在 `docs/architecture/`，与实现的差距集中列在第 8 节。逐箱问题见 `FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`。
+- 规范在 `docs/architecture/`，与实现的差距集中列在第 8 节。逐箱问题见 `FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md`；**2026-12-07 后续对齐与阶段 1/2 落地进展（静态库修复、门顶盲区消除、纯雷达 V2 实测）见 [`LIDAR_ONLY_MAPPING_PROGRESS_20261207.md`](LIDAR_ONLY_MAPPING_PROGRESS_20261207.md)**。
 
 ## 0. 一页结论
 
