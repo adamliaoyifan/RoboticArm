@@ -1,0 +1,151 @@
+{
+ "layer": {
+  "y_lo": 0.955,
+  "y_hi": 0.975,
+  "surface_y": 0.9697,
+  "air_in_front_of_the_surface_inside_the_voxel_m": 0.0147,
+  "wall_material_inside_the_voxel_m": 0.0053
+ },
+ "update_rule": {
+  "log_odds_hit": 0.8473,
+  "log_odds_crossed": -0.4055,
+  "clamp": [
+   -2.0,
+   3.511
+  ],
+  "clamp_applied": "after every frame, as the store does"
+ },
+ "region": {
+  "z_idx": [
+   3,
+   70
+  ],
+  "x_idx": [
+   4,
+   72
+  ],
+  "cells": 3657,
+  "wall_x_extent": [
+   -0.665,
+   0.755
+  ]
+ },
+ "fused_map": {
+  "occupied": 3253,
+  "free": 33,
+  "unknown": 371,
+  "holes": 33,
+  "structure_occupied": 3253
+ },
+ "lidar_map": {
+  "occupied": 3297,
+  "free": 252,
+  "unknown": 108,
+  "holes": 232,
+  "structure_occupied": 3180
+ },
+ "frames": {
+  "lidar": 1082,
+  "camera": 152
+ },
+ "lidar_hole_voxels": {
+  "cells": 232,
+  "hit_frames_p10_p50_p90": [
+   14.100000000000001,
+   23.0,
+   59.0
+  ],
+  "touched_frames_p10_p50_p90": [
+   45.2,
+   72.5,
+   107.80000000000001
+  ],
+  "hit_share_p10_p50_p90": [
+   0.2106501547987616,
+   0.3555750658472344,
+   0.6285347985347985
+  ],
+  "never_hit": 0
+ },
+ "lidar_occupied_voxels": {
+  "cells": 3297,
+  "hit_frames_p10_p50_p90": [
+   12.0,
+   28.0,
+   65.40000000000009
+  ],
+  "touched_frames_p10_p50_p90": [
+   20.600000000000023,
+   50.0,
+   95.0
+  ],
+  "hit_share_p10_p50_p90": [
+   0.3964956992672826,
+   0.6666666666666666,
+   0.8666666666666667
+  ],
+  "never_hit": 0
+ },
+ "lidar_longest_run_of_touched_frames_without_a_hit": {
+  "holes_p10_p50_p90": [
+   4.0,
+   20.0,
+   36.0
+  ],
+  "occupied_p10_p50_p90": [
+   1.0,
+   3.0,
+   33.0
+  ]
+ },
+ "camera_wall_voxels_marked_occupied": {
+  "cells": 3253,
+  "hit_frames_median": 50.0,
+  "touched_frames_median": 50.0,
+  "never_hit": 10
+ },
+ "camera_hole_voxels": {
+  "cells": 33,
+  "hit_frames_median": 0.0,
+  "never_hit": 27
+ },
+ "frame_by_frame_model": {
+  "cells_matching_the_map": 3657,
+  "cells": 3657,
+  "note": "per-frame hit/crossing update with clamping, rays re-traversed as octomap::computeRayKeys does"
+ },
+ "example_cells": {
+  "hole_xz_idx": [
+   30,
+   21
+  ],
+  "occupied_xz_idx": [
+   30,
+   20
+  ]
+ },
+ "pixel_probes_rgb_0_255": {
+  "hole_B": [
+   208,
+   59,
+   59
+  ],
+  "occupied_B": [
+   11,
+   11,
+   11
+  ],
+  "occupied_A": [
+   11,
+   11,
+   11
+  ],
+  "low_share_C": [
+   244,
+   199,
+   195
+  ]
+ },
+ "audit_issues": 0,
+ "figure": "wall_holes_face.png"
+}

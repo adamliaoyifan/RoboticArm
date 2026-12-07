@@ -16,7 +16,9 @@ wired through the launch and profile, covered by tests, and the production insta
 and checked. V1a, V1b and V2 are done (results in the updates below). The `rgbd_lidar` V2 missed
 three of its five criteria. After the user set the direction to lidar-only mapping, the lidar-only V2
 passed all five criteria twice, and the lidar-only three-box run completed box 1 and stopped at box 2
-on a camera-side detection failure; V4 is paused until the user decides how to proceed.
+on a camera-side detection failure; V4 is paused until the user decides how to proceed. In the evening the
+lidar-only map was compared with the earlier maps in figures, and the wall holes were traced to the +y side
+wall's surface layer and to crossed frames undoing hits (research only, see the last update).
 
 ## Result
 
@@ -238,10 +240,57 @@ on a camera-side detection failure; V4 is paused until the user decides how to p
   `/tmp/box4/maprev_trace.py` (map revision per 30 s bucket), `/tmp/box4/outlier_probe.py`,
   `/tmp/box4/yolo_check.py`, figure `/tmp/box4/runs/t3_box2_failure_rgb.png`.
 
+## Update: 2026-12-07 evening, map comparison figures and the cause of the wall holes
+
+- Request: intuitive figures comparing the lidar-only occupancy map with the earlier maps, and a definite
+  account of what the wall holes are. Research and figures only; no product change, no simulation run.
+- Figures in `docs/status/evidence/lidar_progress_review/20261207/claude_viz/`, each with a JSON of its
+  numbers and a clean text audit: `map_compare_sections.png` (top view of the unknown cells below 0.89 m
+  and a y-z section at x = -0.435 m, four recipes), `map_compare_3d.png` (unknown and occupied cells in
+  3D, three recipes, four angles, true scale), `wall_holes_face.png` (the +y wall surface layer, fused
+  against lidar-only), `wall_holes_mechanism.png` (one frame's beam lattice, beams crossing the surface
+  layer, the log-odds trace of a hole cell, the far end's endpoint positions). `render_*.py` render from
+  the three npz files next to them; `extract/` holds the scripts that built those files.
+- Same-metric comparison of survey-end maps (structure cells = occupied in at least 3 of 6 maps, 4,875):
+
+  | Map | Unknown | All-free columns of 7,425 | Door-top unknown | Unknown below 0.89 m | Structure marked free |
+  |---|---|---|---|---|---|
+  | camera only, one fixed view (12-05 production) | 106,000 | 3,144 | 8,764 | 48,880 | 531 |
+  | camera + lidar, survey v2 (12-06) | 12,455 | 6,566 | 1,874 | 2,409 | 122 |
+  | lidar only, no flipped views (12-07 stage 1) | 32,608 | 5,015 | 14,828 | 3,229 | 755 |
+  | lidar only, flipped views (12-07) | 7,623 | 6,917 | 1,111 | 454 | 486 |
+
+  Not a controlled comparison: the fused map predates the flipped survey views.
+- The camera-only map's unknown volume is 91 percent in the +y half (90,992 of 97,236 cells outside the
+  door-top zone), at every x. The survey-v2 maps keep a pocket on the +y side near the door (x < -0.3 m,
+  z 0.9-1.7 m).
+- **Correction of my earlier answer.** I had said the holes are on the far wall (x > 0.6 m). They are in the
+  +y side wall's surface voxel layer (y 0.955-0.975 m, surface at 0.9697 m): 232 of 3,657 wall cells read
+  free in the lidar-only map against 33 with camera + lidar. The far end's panel is at x = 0.7657 m, outside
+  the map's x limit (0.755), so 88 percent of lidar and 91 percent of camera returns with x >= 0.715 m are
+  not integrated and both maps show free voxels up to the edge.
+- Cause, verified by replaying every one of the 1,082 lidar frames with the store's own rule (hit +0.847,
+  crossed -0.405, clamp to [-2.0, +3.511] after every frame, octomap's exact ray traversal): the model
+  reproduces all 3,657 cell states.
+  - One frame's endpoints on the wall form a lattice with median gaps of 40 mm along x and 80 mm along z;
+    the densest frame hits 242 of the 2,070 voxels in the z 0.95-1.55 m window.
+  - Beams that end in a neighbouring voxel cross the 14.7 mm of air inside the surface voxel (one frame:
+    130 beams hit 130 voxels, 12 more voxels are crossed without an endpoint; incidence median 62 degrees).
+  - The clamp at +3.511 is worth 9 crossed frames, so a long run of crossed frames undoes any number of
+    earlier hits. Hole voxels get an endpoint in a median 0.36 of the frames that touch them (occupied
+    voxels 0.67; with the camera every touched wall voxel gets an endpoint), and their longest run of
+    touched frames without an endpoint has a median of 20 frames (occupied voxels 3).
+  - Every hole voxel was hit at some point; 27 of the 33 fused-map holes were never hit by the camera.
+- Not verified: whether a real Mid-360 (non-repetitive scan) leaves such holes, and whether the holes
+  matter to planning. Possible fixes (all in the observer's C++) are listed and not made.
+- Documents: `PERCEPTION_CHAIN_AND_LIDAR_20261207.md` 9.12 (also one-page item 9, problem 15, decision 7,
+  evidence list) and the status document's new block after "纯雷达仿真验证".
+
 ## Pointers
 
 - `docs/status/PERCEPTION_CHAIN_AND_LIDAR_20261207.md` (perception chain overview, 2026-12-07)
 - `docs/status/FIVE_BOX_MIXED_OPEN_PROBLEMS_20261206.md` (section 雷达接入验证轮; problems 13 and 14; 待决策 6 to 8)
+- `docs/status/evidence/lidar_progress_review/20261207/claude_viz/` (map comparison figures, wall-hole accounting, extraction scripts)
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/build_lidar_01/`
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/input_profile.yaml` (lidar at 10 Hz recipe)
 - `docs/status/evidence/five_box_mixed_closed_loop/20261206/obs_lidar_10hz_01/` (V2 run)
