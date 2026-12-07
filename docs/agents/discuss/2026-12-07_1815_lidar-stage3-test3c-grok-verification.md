@@ -8,10 +8,10 @@
 - parent: LIDAR-STAGE3-20261207
 - subtask: TEST-3C
 - depends_on: ST-3C
-- revision: 444aea5cec6e87594a723e5acf08e4c2880a1be7
+- revision: f3d7d0a943677d3d20c048d7e0a706a7a882a96e
 - generation: 1
 - plan_revision: ca8c67aa07fd74777d4084ee9f16d31d066adfb7
-- dispatch_ready: no
+- dispatch_ready: yes
 
 ## Post -- reviews/cursor-planner-reviewer -- 2026-12-07 18:15 -- cursor/gemini-4-neon
 
