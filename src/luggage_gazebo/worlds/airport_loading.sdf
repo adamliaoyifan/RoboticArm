@@ -85,8 +85,10 @@
       <shadows>false</shadows>
     </scene>
 
-    <physics name="1ms" type="ignored">
-      <max_step_size>0.001</max_step_size>
+    <!-- Default approved 2026-12-08; wall-clock target remains real time.
+         Explicit world_sdf fixtures retain their own frozen physics settings. -->
+    <physics name="10ms" type="ignored">
+      <max_step_size>0.01</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
 

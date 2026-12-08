@@ -195,3 +195,13 @@ Explicit profile/launch overrides and legacy library fallbacks remain available.
 User authorization promotes this configuration, not its acceptance verdict:
 latest top-tilt repair has offline controls but no new complete single/three-box
 run. No capacity, reliability or whole-cycle speed improvement is claimed.
+
+## Default physics step
+
+As approved on 2026-12-08, `worlds/airport_loading.sdf` uses a 0.01 s (10 ms)
+physics step and a real-time factor target of 1.0. The default simulation and
+calibration launches resolve this installed world. An explicit `world_sdf`
+override retains its own physics settings, including historical experiment fixtures.
+This setting does not change controller tolerances or planning budgets.
+Historical 1/5/10 ms single cycles passed; current multi-box qualification remains
+separate. Changing the default does not retrospectively change frozen evidence.
