@@ -294,7 +294,8 @@ def volume_metrics(states, sources, dimensions, *, allow_priors=False,
         legal = (((values == 0) | (values == 3)) & (evidence == 0)
                  | ((values == 1) | (values == 2)) & (evidence == 1)
                  | (values == 1) & (evidence == 4) & bool(verified_empty_sha256)
-                 | (values == 2) & (evidence == 3) & bool(structure_model_sha256))
+                 | (values == 2) & (evidence == 3) & bool(structure_model_sha256)
+                 | (values == 2) & (evidence == 5))
         require(bool(np.all(legal)), 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH')
     else:
         require(bool(np.all(evidence <= 1)), 'OBSERVED_ONLY_PROVENANCE_MISMATCH')

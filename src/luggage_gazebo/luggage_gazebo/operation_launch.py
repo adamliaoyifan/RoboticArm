@@ -201,6 +201,7 @@ def operation_composition(config, robot_xml, semantic_xml):
             require_settled=str(config.get('operation_lidar_require_settled','true')).lower()=='true',
             max_joint_velocity_rad_s=float(config.get('operation_lidar_max_joint_velocity_rad_s',1.5)),
             deskew_enabled=False, self_mask_padding_m=self_mask_error,
+            payload_mask_padding_m=float(config.get('operation_payload_mask_padding_m', 0.035)),
             structure_calibration_file=config.get('operation_lidar_structure_calibration_file',''),
             structure_geometry_hash=descriptor_from_scene_config(source).geometry_hash,
             structure_sensor_mount_id=config.get('operation_lidar_structure_sensor_mount_id',''),

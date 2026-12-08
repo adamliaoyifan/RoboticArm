@@ -38,6 +38,7 @@ struct DeskewConfig {
   double max_slice_duration_ms = 25.;
   double max_slice_origin_travel_m = .005;
   double padding_m = 0.;
+  double payload_padding_m = 0.;
 };
 struct Slice { double stamp; bool deskewed; std::vector<Point> points; };
 struct DeskewResult {

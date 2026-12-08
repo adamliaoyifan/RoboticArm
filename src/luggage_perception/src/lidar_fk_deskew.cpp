@@ -101,9 +101,9 @@ struct FkDeskew::Impl {
     for (int i=1;i<=6;++i) if (!model->hasJointModel("elfin_joint"+std::to_string(i)))
       throw std::runtime_error("SIX_ELFIN_JOINTS_REQUIRED");
     if (!std::isfinite(cfg.static_joint_delta_rad) || !std::isfinite(cfg.max_slice_duration_ms) ||
-        !std::isfinite(cfg.max_slice_origin_travel_m) || !std::isfinite(cfg.padding_m) ||
+        !std::isfinite(cfg.max_slice_origin_travel_m) || !std::isfinite(cfg.padding_m) || !std::isfinite(cfg.payload_padding_m) ||
         !(cfg.static_joint_delta_rad>=0.) || !(cfg.max_slice_duration_ms>0.) ||
-        !(cfg.max_slice_origin_travel_m>0.) || !(cfg.padding_m>=0.))
+        !(cfg.max_slice_origin_travel_m>0.) || !(cfg.padding_m>=0.) || !(cfg.payload_padding_m>=0.))
       throw std::invalid_argument("INVALID_DESKEW_CONFIG");
     state.setToDefaultValues();
     for (const auto* link:model->getLinkModelsWithCollisionGeometry())
@@ -246,7 +246,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
         bool inside=false;
         for(const auto& body:impl.bodies) if(body.contains(point->xyz)) {inside=true;break;}
         if(inside) {++result.robot_removed;continue;}
-        if(payload.mode==2 && ((box_from_sensor*point->xyz).cwiseAbs().array()<=payload.half_size.array()+impl.config.padding_m).all()) {++result.payload_removed;continue;}
+        if(payload.mode==2 && ((box_from_sensor*point->xyz).cwiseAbs().array()<=payload.half_size.array()+(impl.config.padding_m+impl.config.payload_padding_m)).all()) {++result.payload_removed;continue;}
         auto output=*point;
         if(moving) output.xyz=to_reference*point->xyz;
         slice.points.push_back(output);

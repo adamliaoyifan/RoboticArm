@@ -420,3 +420,21 @@ TEST(Deskew, HeavySelfMaskReleaseLatencyBothPaddings) {
     EXPECT_LE(mean,3.);EXPECT_LE(times[197],5.);
   }
 }
+
+TEST(Deskew, PayloadPaddingIsIndependentOfRobotPadding) {
+  auto robot=model(); moveit::core::RobotState state(robot);state.setToDefaultValues();set(state,10.);
+  const auto sensor_from_tool=state.getGlobalLinkTransform("livox_frame").inverse()*state.getGlobalLinkTransform("elfin_end_link");
+  auto payload=[](double) {Payload p;p.mode=2;p.tool_frame="elfin_end_link";p.tool_box.translation()=Eigen::Vector3d(0,0,.6);p.half_size=Eigen::Vector3d(.05,.05,.05);return p;};
+  std::vector<Point> points;
+  for(double y:{.065,.095}) points.push_back({sensor_from_tool*Eigen::Vector3d(0,y,.6),10.,points.size()});
+  DeskewConfig config;config.enabled=false;config.padding_m=.005;
+  FkDeskew baseline(robot,"livox_frame",config);
+  auto before=baseline.process(points,10.,false,trajectory(),payload);
+  EXPECT_EQ(before.payload_removed,0u);
+  config.payload_padding_m=.035;
+  FkDeskew padded(robot,"livox_frame",config);
+  auto after=padded.process(points,10.,false,trajectory(),payload);
+  EXPECT_EQ(after.payload_removed,1u);
+  EXPECT_EQ(after.robot_removed,before.robot_removed);
+  EXPECT_EQ(padded.process(points,10.,false,trajectory(),empty).payload_removed,0u);
+}

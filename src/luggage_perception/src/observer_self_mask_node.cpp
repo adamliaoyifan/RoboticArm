@@ -121,6 +121,10 @@ public:
     padding_ = declare_parameter<double>("self_mask_padding_m", 0.);
     if (!std::isfinite(padding_) || padding_ < 0.)
       throw std::runtime_error("finite nonnegative self-mask error bound required");
+    payload_padding_ = declare_parameter<double>("payload_mask_padding_m", 0.);
+    if (!std::isfinite(payload_padding_) || payload_padding_ < 0.)
+      throw std::runtime_error("finite nonnegative payload-mask error bound required");
+    deskew_config.payload_padding_m=payload_padding_;
     deskew_config.padding_m=padding_;
     if(direct_lidar_) deskew_=std::make_unique<luggage_lidar::FkDeskew>(model_,admission_config.frame,deskew_config);
     for (const auto* link : model_->getLinkModelsWithCollisionGeometry()) {
@@ -325,7 +329,7 @@ private:
             point[axis]=value;
           }
           if (point.allFinite() && ((box_input*point).cwiseAbs().array() <=
-              (payload.half_size.array()+padding_)).all()) { ++payload_removed; continue; }
+              (payload.half_size.array()+(padding_+payload_padding_))).all()) { ++payload_removed; continue; }
         }
         output.data.insert(output.data.end(), input.data.begin() + offset,
                            input.data.begin() + offset + input.point_step);
@@ -372,6 +376,7 @@ private:
   std::unique_ptr<ObserverPayloadMask> payload_;
   rclcpp::Service<ObserverPayloadMask::Service>::SharedPtr payload_service_;
   double padding_ = 0.;
+  double payload_padding_ = 0.;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_;
   std::vector<rclcpp::Subscription<Cloud>::SharedPtr> subscriptions_;
   std::vector<std::shared_ptr<ObserverAcquisitionQueue>> acquisition_queues_;

@@ -474,3 +474,18 @@ def test_missing_launch_manifest_is_not_evaluated(tmp_path):
     assert report['verdict'] == 'not_evaluated', report['reasons']
     assert 'NO_ARCHIVED_MAP_CONFIGURATION' in report['reasons']
     assert not any('INPUT_MISSING' in reason for reason in report['reasons'])
+
+
+@pytest.mark.parametrize('state,allow_priors,reason', [
+    (2, True, None),
+    (2, False, 'OBSERVED_ONLY_PROVENANCE_MISMATCH'),
+    (1, True, 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+    (0, True, 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
+])
+def test_placed_cargo_authority(state, allow_priors, reason):
+    from lidar_evidence import volume_metrics, EvidenceError
+    if reason:
+        with pytest.raises(EvidenceError, match=reason):
+            volume_metrics(bytes([state]), bytes([5]), (1, 1, 1), allow_priors=allow_priors)
+    else:
+        volume_metrics(bytes([state]), bytes([5]), (1, 1, 1), allow_priors=allow_priors)
