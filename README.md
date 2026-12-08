@@ -2,6 +2,8 @@
 
 ROS 2 Humble workspace for measured luggage perception, ULD occupancy,
 placement planning and certified pick/carry/place execution.
+The default joint-operation profile feeds occupancy from LiDAR. RGB-D remains
+the pickup sensor. `rgbd` and `rgbd_lidar` stay explicit overrides.
 Certified placement selection keeps the floor/support and adjacent-depth window,
 prefers less release-envelope overlap with fixed-hull boundary voxels, then ranks
 opening-connected remaining space and measured adjacency. Remaining-space

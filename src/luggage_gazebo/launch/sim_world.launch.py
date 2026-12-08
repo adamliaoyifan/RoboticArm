@@ -83,6 +83,7 @@ def _default_launch_values():
         "operation_lidar_structure_sensor_mount_id": "",
         "operation_lidar_require_settled": "true",
         "operation_lidar_max_joint_velocity_rad_s": "1.5",
+        "operation_payload_mask_padding_m": "0.040",
         "operation_run_dir": "",
         "eval_declared_size": "false",
         "operation_prepare_budget_s": "300.0",
@@ -828,7 +829,7 @@ def _placement_prior_actions(cfg, frame_scene_revision):
                  "container_translation": [float(v) for v in translation],
                  "container_quaternion_xyzw": [
                      float(v) for v in _rpy_q(rpy)],
-                 "collision_margin_m": 0.05,
+                 "collision_margin_m": 0.0,
              }]),
     ]
 
@@ -1310,6 +1311,7 @@ def generate_launch_description():
             profile_arg('operation_lidar_structure_sensor_mount_id', 'Reviewed mount/calibration identity matching that file.'),
             profile_arg('operation_lidar_max_joint_velocity_rad_s', 'Maximum admitted measured joint speed in rad/s.'),
             profile_arg('operation_lidar_require_settled', 'Gate lidar O input on a settled arm; false admits every fresh scan (raster scans need no settling).'),
+            profile_arg('operation_payload_mask_padding_m', 'Metres past the carried safety envelope deleted from lidar before OCC. Robot self-mask padding is separate.'),
             profile_arg('occupancy_backend', 'Complete-operation map owner: observer or grid_g; exactly one starts.'),
             profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),

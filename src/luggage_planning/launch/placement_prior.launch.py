@@ -58,7 +58,7 @@ def generate_launch_description():
         DeclareLaunchArgument('scene_tf_config', default_value=os.path.join(share, 'config', 'scene_tf_deploy_update.yaml')),
         DeclareLaunchArgument('frame_scene_revision', default_value=''),
         DeclareLaunchArgument('evidence_dir', default_value=''),
-        DeclareLaunchArgument('collision_margin_m', default_value='0.05'),
+        DeclareLaunchArgument('collision_margin_m', default_value='0.0'),
         DeclareLaunchArgument('map_parameter_service', default_value='/cargo_volume_mapper/get_parameters'),
         DeclareLaunchArgument('prefetch_enabled', default_value='false'),
         DeclareLaunchArgument('prefetch_quiet_s', default_value='2.0'),

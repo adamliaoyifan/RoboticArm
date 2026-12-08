@@ -959,4 +959,19 @@ resolves once to dimension-bound fractions in the existing geometry wire and
 digest, so phase reconstruction and transport never reapply padding. Original
 measured dimensions remain unchanged for support and target synthesis. Explicit
 legacy four-field uncertainty configs remain supported; mixed configs refuse.
-The independent collision clearance and release-gap checks remain unchanged.
+The release gap stays a separate check.
+
+### Measured OCC, safety-envelope body (2026-12-08)
+
+Occupied cells and coalesced voxel runs enter collision at their measured
+size. The carried and released body is the safety envelope from
+`planar_padding_m`. Production `collision_margin_m` and
+`vertical_collision_margin_m` are 0. This supersedes the per-face OCC
+expansion that earlier notes left in place. A nonzero margin would grow
+the OCC obstacle a second time and is not the operating policy. The 5 cm
+release gap is unchanged.
+
+Simulation physics does not collide that cuboid. A spawned suitcase uses
+`meshes/suitcase_shell.stl`: the visual mesh after a soft-strap component of
+at most 80 triangles and under 0.04 m thickness is removed. The visual mesh
+still contains those straps. Carry and release share the same shell file.

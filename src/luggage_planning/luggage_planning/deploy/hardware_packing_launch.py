@@ -1,4 +1,4 @@
-"""Explicit O/Depth real-cell packing composition; no startup motion.
+"""Explicit O real-cell packing composition; default occupancy input is LiDAR.
 
 The physical executor, MoveIt, TF and measured perception are supplied by the
 existing hardware bringup. This module replaces its independent pick planners
@@ -20,7 +20,7 @@ from luggage_mapping.composition import map_observer_nodes
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
-                  map_sources='rgbd', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
+                  map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None):
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')

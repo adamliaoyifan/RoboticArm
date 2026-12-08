@@ -123,9 +123,9 @@ For installed-route startup rehearsal with a wall-clock budget, use
 same one-shot runner without motion and retains every failed startup.
 
 `simulation.py --occupancy-backend observer|grid_g` selects the map owner.
-Optional `--observation-sources rgbd|rgbd_lidar` forwards the existing
+Optional `--observation-sources rgbd|lidar|rgbd_lidar` forwards the existing
 `operation_o_sources` launch setting for either owner. Omission preserves the
-installed profile's choice. The run manifest records the requested override and
+installed profile, which selects LiDAR occupancy. The run manifest records the requested override and
 the actual resolved source selection. In mixed mode its existing bounded sensor
 snapshot also includes raw Livox, unmasked/masked LiDAR and optical-point topics.
 Topic selection alone does not qualify sensor integration: a mixed-sensor run

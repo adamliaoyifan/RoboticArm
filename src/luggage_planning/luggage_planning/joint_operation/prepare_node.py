@@ -96,7 +96,7 @@ class JointOperationPrepareNode(Node):
             contact_path = str(Path(get_package_share_directory('luggage_description'))/'config/suction_contact_model.yaml')
         contact_model = load_suction_contact_model(contact_path)
         self.limits = load_attachment_geometry_policy(param('attachment_geometry_config',''))
-        self.margin = float(param('collision_margin_m',.05))
+        self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
         self.start_tolerance = float(param('start_tolerance_rad',.01))
         self.slot_limit = int(param('geometric_slot_limit',256))

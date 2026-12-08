@@ -72,7 +72,7 @@ def _pipeline_gate(context, *args, **kwargs):
     if not folder.is_absolute() or folder.exists():
         raise ValueError('operation_run_dir must be absolute and fresh')
     for name in ('collision_margin_m','vertical_collision_margin_m'):
-        value = float(LaunchConfiguration(name,default='.05').perform(context))
+        value = float(LaunchConfiguration(name,default='0').perform(context))
         if not math.isfinite(value) or value<0:
             raise ValueError('finite nonnegative '+name+' required')
     return []
@@ -612,8 +612,8 @@ def _launch_description():
             DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
             DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
-            DeclareLaunchArgument('collision_margin_m',default_value='.05'),
-            DeclareLaunchArgument('vertical_collision_margin_m',default_value='.05'),
+            DeclareLaunchArgument('collision_margin_m',default_value='0'),
+            DeclareLaunchArgument('vertical_collision_margin_m',default_value='0'),
             DeclareLaunchArgument("use_rviz", default_value="false"),
             DeclareLaunchArgument("use_moveit", default_value="true"),
             DeclareLaunchArgument(

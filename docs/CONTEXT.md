@@ -1,6 +1,6 @@
 # Elfin Humble Workspace Context
 
-Last updated: 2026-12-03 (route, search mode and install layout aligned to master).
+Last updated: 2026-12-08 (LiDAR occupancy default, measured OCC, shell collision).
 
 This repository is a ROS 2 Humble colcon workspace for an Elfin S20 luggage
 loading cell. The active production route is complete-operation planning and
@@ -30,7 +30,11 @@ reuse disabled. CLI overrides the profile. An empty profile does not restore
 segmented packing. Hardware packing still defaults its search-mode argument to
 `legacy`; compare it with simulation only when that argument is set explicitly.
 Exactly one map owner supplies measured evidence, and launch alone authorizes
-no cycle. Production builds use `build/`, `install/` and `log/`; see
+no cycle. Occupied cells enter collision at their measured size
+(`collision_margin_m` and `vertical_collision_margin_m` are 0). The planning
+body is the safety envelope (`planar_padding_m` 0.01 on each local X/Y face).
+Simulation suitcase collision is the visual shell with soft straps removed.
+Production builds use `build/`, `install/` and `log/`; see
 [workspace layout](architecture/workspace_layout.md).
 
 Authoritative contracts:

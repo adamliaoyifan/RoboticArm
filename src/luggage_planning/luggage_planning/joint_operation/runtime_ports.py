@@ -57,7 +57,7 @@ class OperationRuntimePorts:
         self.release_observation_min_ratio=float(param('release_observation_min_ratio',1.))
         if not math.isfinite(self.release_observation_min_ratio) or not 0<self.release_observation_min_ratio<=1:
             raise ValueError('RELEASE_OBSERVATION_RATIO_REQUIRED')
-        self.margin = float(param('collision_margin_m',.05))
+        self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
         from luggage_planning.joint_operation.preparation_profile import (
             DEFAULT_MAX_PREPARATION_BUDGET_S, execution_observation_age_limit_ns)

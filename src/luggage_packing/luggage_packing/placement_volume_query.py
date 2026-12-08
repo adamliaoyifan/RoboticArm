@@ -110,8 +110,9 @@ class KnownFreeVolume:
     def _oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.), unknown_sink=None):
         """Check exactly overlapping source voxels, preserving unknown space.
 
-        The supplied obstacle margin is the same O representation margin used
-        by the scene builder. The attachment dimensions are already grown.
+        Production passes the safety envelope and a zero obstacle margin, so
+        occupied cells keep half-extent resolution/2. A positive margin grows
+        occupied cells only, on top of the supplied body.
         """
         from luggage_packing.placement_geometry import boxes_overlap
         if self.error: return self.error
@@ -132,7 +133,7 @@ class KnownFreeVolume:
         active = self.active[z0:z1,y0:y1,x0:x1]
         zz,yy,xx = np.nonzero(~active | (states!=1))
         if not len(xx):return None
-        # Unknown space is not padded; only occupied obstacles use O margins.
+        # Unknown cells stay at measured size. A positive margin grows occupied cells only.
         occupied = active[zz,yy,xx] & (states[zz,yy,xx]==2)
         centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
         for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),

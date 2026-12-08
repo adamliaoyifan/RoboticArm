@@ -10,6 +10,10 @@ runtime:
   # Default OCC input is LiDAR only. RGB-D remains enabled for pickup sensing.
   # Source-specific calibration and motion filtering retain their own settings.
   operation_o_sources: lidar
+  # Metres beyond the carried safety envelope, every face. Held-box lidar
+  # returns inside this shell are deleted before OCC. 0.040 keeps the
+  # current mask. Robot self-mask padding is not added again.
+  operation_payload_mask_padding_m: "0.040"
   use_rviz: false
   use_moveit: true
   frame_runtime: false

@@ -330,7 +330,7 @@ class PlacementPlannerNode(Node):
         self.declare_parameter("volume_observer_resolution", 0.0)
         self.declare_parameter("volume_observer_geometry_file", "")
         self.declare_parameter("volume_observer_config_file", "")
-        self.declare_parameter('collision_margin_m', .05)
+        self.declare_parameter('collision_margin_m', 0.)
         self.declare_parameter('vertical_collision_margin_m', float(self.get_parameter('collision_margin_m').value))
         self._collision_margin_xyz = (float(self.get_parameter('collision_margin_m').value),
             float(self.get_parameter('collision_margin_m').value),

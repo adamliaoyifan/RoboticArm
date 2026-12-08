@@ -61,6 +61,19 @@ is standardized, while only physical-geometry intersection checks share the
 penetration threshold. Historical offline-only tools retain their frozen
 semantics unless explicitly migrated; archives are never rewritten.
 
+## Bodies this tolerance does not resize
+
+The 1 mm tolerance is a contact predicate. It does not choose which body is
+tested.
+
+- Planning carry and release use the safety envelope: measured size plus
+  `planar_padding_m` 0.01 m on each local X/Y face. Height is not padded.
+- Occupied map cells keep their measured voxel size. Production
+  `collision_margin_m` and `vertical_collision_margin_m` are 0.
+- Simulation suitcase collision is `meshes/suitcase_shell.stl`, the visual
+  mesh with soft straps removed. Planning does not substitute that mesh for
+  the safety envelope.
+
 ## Contact-aware motion is separate
 
 Lower normal velocity reduces incident kinetic energy, approximately

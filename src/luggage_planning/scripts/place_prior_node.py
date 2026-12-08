@@ -43,7 +43,7 @@ class PlacePriorNode(Node):
         translation=self.declare_parameter('container_translation',[float('nan')]*3).value
         rotation=self.declare_parameter('container_quaternion_xyzw',[float('nan')]*4).value
         self._container=Transform(translation,rotation)
-        self._margin=float(self.declare_parameter('collision_margin_m',.05).value)
+        self._margin=float(self.declare_parameter('collision_margin_m',0.).value)
         self._fallback_yaw=float(self.declare_parameter('pick_fallback_yaw',0.).value)
         self._store=ConfirmedSurfaceStore()
         evidence_dir=self.declare_parameter('evidence_dir','').value

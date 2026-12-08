@@ -4,8 +4,9 @@
 
 `sim_world.launch.py` defaults `profile_config` to
 [joint_operation.profile.yaml](config/joint_operation.profile.yaml), selecting
-complete-operation packing with O/`observer` and RGB-D observations. Explicit
-CLI arguments override that profile; the profile overrides built-in fallbacks.
+complete-operation packing with O/`observer` and LiDAR occupancy. RGB-D
+remains enabled for pickup sensing. Explicit CLI arguments override that
+profile; the profile overrides built-in fallbacks.
 An empty profile path exposes the built-in `legacy_segments` fallback.
 `frame_runtime` is a separate compatibility option. See
 [planning route ownership](../luggage_planning/README.md#selecting-the-route)
@@ -177,12 +178,19 @@ staleness and contains no planning snapshot. Planning freshness and unknown-spac
 rules remain enforced by the normal capture API; a diagnostic read cannot renew
 or authorize a plan.
 
-### Promoted joint-operation defaults (2026-12-02)
+### Promoted joint-operation defaults (2026-12-08)
 
-The installed default profile now selects canonical cargo/OCC ownership with
-Observer RGB-D, builtin_1cm engineering qualification, and top_fresh termination.
-Simulation and driver default to observed-only initialization. This does not fill
-unseen cells or manufacture measured support. LiDAR fusion remains quarantined.
+The installed default profile selects canonical cargo/OCC ownership, LiDAR
+occupancy (`operation_o_sources: lidar`), builtin_1cm engineering qualification,
+and top_fresh termination. RGB-D remains the pickup sensor. `rgbd` and
+`rgbd_lidar` are explicit overrides. Occupied cells are not inflated:
+`collision_margin_m` and `vertical_collision_margin_m` are 0. A carried box is
+masked by the safety envelope plus `operation_payload_mask_padding_m` 0.040 m
+on every face; robot self-mask padding is not added to that shell. Spawned
+suitcase collision is `meshes/suitcase_shell.stl`, the visual mesh after soft
+straps are removed. Planning still uses the safety-envelope cuboid, not that
+mesh. Simulation and the driver default to observed-only initialization. This
+does not fill unseen cells or manufacture measured support.
 
 Trajectory selection is EIT* v2, seed 1, ordered aperture routing, direct check
 off and graph reuse off. Carry and existing observation motions use bounded

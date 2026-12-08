@@ -321,11 +321,10 @@ The simulation profile `joint_operation.profile.yaml` selects `canonical`,
 `builtin_1cm`, `top_fresh`, and EIT* on the V2 connection service with graph
 reuse off. `batched` and `canonical` stay opt-in until their named gates pass.
 
-The default profile currently integrates RGB-D only (`operation_o_sources=rgbd`)
-after measured simulated LiDAR floor returns generated a false support cell.
-The full LiDAR model and point outputs remain available; `rgbd_lidar` explicitly
-restores both measured inputs after source qualification. No O cells are erased
-and all native collision/unknown-space gates remain unchanged.
+The default profile integrates LiDAR occupancy only
+(`operation_o_sources=lidar`). RGB-D remains the pickup sensor. `rgbd` and
+`rgbd_lidar` are explicit overrides. No O cells are erased and all native
+collision/unknown-space gates remain unchanged.
 `occupancy_backend=observer|grid_g` selects exactly one map owner; the default is
 O/`observer`. Prepare and execution receive matching `map_backend` parameters.
 This implementation choice does not establish G or mixed-sensor qualification.

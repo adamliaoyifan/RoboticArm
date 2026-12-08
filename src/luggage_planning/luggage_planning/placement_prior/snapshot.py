@@ -4,7 +4,9 @@ The world read from GetPlanningScene contributes container/static obstacles.
 OCC is authoritative for generated grid columns. Existing unrelated world
 objects are retained (conservative); this module never removes them to obtain
 clearance. Unknown active voxels stay blocked. The volume producer coalesces
-only exact blocked-cell unions; unchanged per-axis margins apply once here.
+exact blocked-cell unions. Production passes a zero margin, so those
+unions keep their measured size. A caller-supplied margin still grows
+each face once; the safety envelope is a separate body.
 """
 import copy
 import math

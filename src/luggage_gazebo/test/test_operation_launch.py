@@ -197,9 +197,16 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         assert depth_parameters['pixel_stride']==4
         assert depth_parameters['max_rate_hz']==0.0
     lidar=next(node for node in nodes if node['executable']=='observer_self_mask_node')
-    assert evaluate_parameters(LaunchContext(),normalize_parameters(lidar['parameters']))[0]['require_settled'] is True
+    lidar_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(lidar['parameters']))[0]
+    assert lidar_parameters['require_settled'] is True
+    assert lidar_parameters['payload_mask_padding_m'] == .04
     assert runtime['enable_joint_operation'] is True
-    assert runtime['collision_margin_m'] == .02
+    assert runtime['collision_margin_m'] == 0.
+    assert runtime['vertical_collision_margin_m'] == 0.
+    planner=next(node for node in nodes if node['executable']=='placement_planner_node.py')
+    planner_parameters=evaluate_parameters(LaunchContext(),normalize_parameters(planner['parameters']))[0]
+    assert planner_parameters['collision_margin_m'] == 0.
+    assert planner_parameters['vertical_collision_margin_m'] == 0.
     assert runtime['operation_source_refresh_attempts'] == 3
     assert runtime['operation_max_budget_s'] == 540.
     prepare=next(node for node in consumers if node['executable']=='joint_operation_prepare_node.py')

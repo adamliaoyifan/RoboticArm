@@ -24,7 +24,12 @@
         </material>
       </visual>
       <collision name="body_collision">
-        <geometry><box><size>0.550000 0.400000 0.250000</size></box></geometry>
+        <geometry>
+          <mesh>
+            <uri>model://suitcase_loafbrr/meshes/suitcase_shell.stl</uri>
+            <scale>0.550000 0.400000 0.250000</scale>
+          </mesh>
+        </geometry>
         <surface>
           <friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction>
         </surface>

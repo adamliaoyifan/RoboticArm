@@ -174,9 +174,10 @@ mode. A diagnostic client requires explicit `--start` before map reset, observat
 motion, detection or cycle execution. Gazebo spawn output is physics-only; only
 measured detector and selected map outputs populate online planning requests.
 Legacy mapper and segmented selector owners must not coexist with this composition.
-The grouped profile defaults to O; G selection uses the same physical/self-masked
-RGB-D/LiDAR inputs, native resolution and whole-operation consumer ports. The
-existing `operation_o_sources` launch knob selects inputs for either backend.
+The grouped profile defaults to O and to LiDAR occupancy. RGB-D remains the
+pickup sensor. G selection uses the same physical/self-masked inputs, native
+resolution and whole-operation consumer ports. The existing `operation_o_sources`
+launch knob selects `rgbd`, `lidar` or `rgbd_lidar` for either backend.
 G explicitly waits for the operator-start empty declaration before observation
 writes, preventing an initialization/first-cloud race. Reset revokes declaration
 and permits measured rebuilding. Backend selection alone is not G physical

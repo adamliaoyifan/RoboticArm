@@ -39,9 +39,8 @@ class ReadOnlyPlanningContext:
             param=param, call=self.rpc.call, recorder=record)
         self.scene_client = node.create_client(GetPlanningScene, '/get_planning_scene')
         self.validity = node.create_client(GetValidity, param('observer_prefix', '/uld_occ_observer')+'/get_validity')
-        # Deployment policy, applied once to O obstacles. Attachment uncertainty
-        # remains in the geometry owner's enclosure and is never rebuilt here.
-        self.margin = float(param('collision_margin_m', .05))
+        # Zero keeps OCC at measured size. The safety envelope owns the body.
+        self.margin = float(param('collision_margin_m', 0.))
         self.vertical_margin = float(param('vertical_collision_margin_m', self.margin))
         if any(not math.isfinite(v) or v < 0 for v in (self.margin, self.vertical_margin)):
             raise ValueError('FINITE_NONNEGATIVE_COLLISION_POLICY_REQUIRED')

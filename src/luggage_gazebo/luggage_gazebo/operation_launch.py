@@ -83,12 +83,20 @@ def operation_perception_parameters(config):
     return {'frozen_suction_lifetime_s':operation_evidence_lifetime_s(config)}
 
 
+def _payload_mask_padding_m(config):
+    """Shell outside the carried safety envelope. This value is the whole shell."""
+    padding = float(config.get('operation_payload_mask_padding_m', 0.040))
+    if not math.isfinite(padding) or padding < 0.:
+        raise ValueError('PAYLOAD_MASK_PADDING_REQUIRED')
+    return padding
+
+
 def simulated_self_mask_error_bound(robot_xml):
     """Half a configured simulator range bin, never a real-sensor calibration.
 
     The current GPU LiDAR declares a 1cm bin. Captured own-surface residuals
-    below 1mm still evade exact containment. This bounded simulation source
-    uncertainty is separate from the planner's 2cm O collision margin.
+    below 1mm still evade exact containment. This bound only grows the
+    lidar self-mask. It is not a collision margin.
     """
     bins = [float(item.text) for item in ET.fromstring(robot_xml).findall(
         './/sensor/lidar/range/resolution')]
@@ -174,11 +182,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         container_quaternion_xyzw=Rotation.from_euler('xyz', rpy).as_quat().tolist(),
         observer_geometry_file=owner.geometry_file, observer_config_file=owner.observer_config_file,
         map_backend=backend, map_static_environment=True, cargo_map_resolution_m=str(owner.resolution_m),
-        # User's three-box qualification policy: 2cm per-side O expansion.
-        # This does not change static mesh, payload or release geometry.
-        scene_tf_config=scene, collision_margin_m=0.02,
-        # O already encloses the full measured voxel height; payload height
-        # uncertainty is owned by the attachment envelope. See g2 replay.
+        # Occupied cells stay at their measured size. The safety envelope is
+        # the collision body; do not grow OCC by a second hardcoded margin.
+        scene_tf_config=scene, collision_margin_m=0.0,
         vertical_collision_margin_m=0.0)
     kinematics_path = Path(get_package_share_directory('elfin_moveit_config'))/'config/kinematics.yaml'
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
@@ -201,7 +207,7 @@ def operation_composition(config, robot_xml, semantic_xml):
             require_settled=str(config.get('operation_lidar_require_settled','true')).lower()=='true',
             max_joint_velocity_rad_s=float(config.get('operation_lidar_max_joint_velocity_rad_s',1.5)),
             deskew_enabled=False, self_mask_padding_m=self_mask_error,
-            payload_mask_padding_m=float(config.get('operation_payload_mask_padding_m', 0.035)),
+            payload_mask_padding_m=_payload_mask_padding_m(config),
             structure_calibration_file=config.get('operation_lidar_structure_calibration_file',''),
             structure_geometry_hash=descriptor_from_scene_config(source).geometry_hash,
             structure_sensor_mount_id=config.get('operation_lidar_structure_sensor_mount_id',''),
@@ -210,7 +216,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         Node(package='luggage_packing', executable='placement_planner_node.py', name='placement_planner',
             output='screen', parameters=[dict(use_sim_time=True, scene_tf_config=scene,
                 atlas_runtime_config=operation_atlas_config(config),
-                **placement_map)])]
+                **placement_map,
+                collision_margin_m=common['collision_margin_m'],
+                vertical_collision_margin_m=common['vertical_collision_margin_m'])])]
     for executable, name in (('grasp_local_check_node','grasp_local_check'),
                               ('snapshot_joint_path_node','snapshot_joint_path')):
         search_parameters = connection_config.native_parameters if name == 'snapshot_joint_path' else {}

@@ -10,7 +10,7 @@ from luggage_mapping.composition import map_observer_nodes
 DEFAULTS = dict(use_sim_time='false', sources='rgbd', observer_geometry_file='',
     observer_config_file='', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
     require_settled='false', max_joint_velocity_rad_s='1.5', deskew_enabled='true',
-    self_mask_padding_m='0.02', payload_mask_padding_m='0.035', ingress_queue_capacity='8', worker_queue_capacity='8',
+    self_mask_padding_m='0.02', payload_mask_padding_m='0.040', ingress_queue_capacity='8', worker_queue_capacity='8',
     robot_description='', robot_description_semantic='')
 
 

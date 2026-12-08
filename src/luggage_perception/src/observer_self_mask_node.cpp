@@ -329,7 +329,7 @@ private:
             point[axis]=value;
           }
           if (point.allFinite() && ((box_input*point).cwiseAbs().array() <=
-              (payload.half_size.array()+(padding_+payload_padding_))).all()) { ++payload_removed; continue; }
+              (payload.half_size.array()+payload_padding_)).all()) { ++payload_removed; continue; }
         }
         output.data.insert(output.data.end(), input.data.begin() + offset,
                            input.data.begin() + offset + input.point_step);

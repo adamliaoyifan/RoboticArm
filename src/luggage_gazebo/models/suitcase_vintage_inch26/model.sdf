@@ -22,7 +22,7 @@
       <collision name="body_collision">
         <geometry>
           <mesh>
-            <uri>model://suitcase_vintage_inch26/meshes/suitcase.stl</uri>
+            <uri>model://suitcase_vintage_inch26/meshes/suitcase_shell.stl</uri>
             <scale>1.000000 1.000000 1.000000</scale>
           </mesh>
         </geometry>

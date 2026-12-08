@@ -565,9 +565,10 @@ The self-mask retains 64 acquisition-time state boundaries. Each cloud uses its
 own timestamp, the associated attachment interval and exact-stamp tool TF. Late
 clouds preceding release therefore still use their attached shape. Clouds older
 than retained history, missing TF, or unresolved transitions are refused.
-Robot URDF shape filtering and its source-derived range-error padding remain.
-Only endpoints inside the current conservative attached shape are removed; each
-removal discards the whole ray. Existing O evidence is never erased by this
+Robot URDF shape filtering and its source-derived range-error padding remain
+on the robot only. A carried box removes returns inside its safety envelope
+expanded on every face by `operation_payload_mask_padding_m` (currently
+0.040 m). Each removal discards the whole ray. Existing O evidence is never erased by this
 filter, and released cargo is no longer excluded. This is sensor self-return
 rejection, not obstacle identity association or permission to move through an
 obstacle. A return within the physical load's uncertainty envelope is inherently
@@ -602,7 +603,7 @@ history access run in the serialized node executor.
 ## OCC source modes and depth cadence
 
 Complete-operation production supports `rgbd`, `lidar`, `rgbd_lidar` for either
-map owner. The historical launch argument `operation_o_sources` and runner
+map owner. The default joint-operation profile selects `lidar`. The historical launch argument `operation_o_sources` and runner
 `--observation-sources` select OCC inputs only; RGB-D grasp perception remains
 available in Livox-only mode. Unselected owner subscriptions are disabled.
 With `lidar` selected the depth adapter is not started: the map reads no depth

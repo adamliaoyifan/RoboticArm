@@ -18,7 +18,7 @@ def observer_node_kwargs(owner, *, use_sim_time, sources='rgbd', lidar_frame='li
 def self_mask_node_kwargs(*, use_sim_time, robot_description, robot_description_semantic,
                           lidar_input_topic='/livox/lidar', lidar_frame='livox_frame',
                           require_settled=False, max_joint_velocity_rad_s=1.5,
-                          deskew_enabled=True, self_mask_padding_m=0.02, payload_mask_padding_m=0.035,
+                          deskew_enabled=True, self_mask_padding_m=0.02, payload_mask_padding_m=0.040,
                           structure_calibration_file='', structure_geometry_hash='',
                           structure_sensor_mount_id='', structure_frame='container_link'):
     """Direct C++ acquisition frontend; optical input remains the depth adapter output."""

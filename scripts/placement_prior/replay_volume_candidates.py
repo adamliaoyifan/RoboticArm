@@ -51,7 +51,7 @@ def main():
     baseline=deserialize_message((boundary/baseline_row['file']).read_bytes(),PlanningScene)
     xyz,rpy=world_transform(load_scene_tf_config(str(args.scene)),'container_link')
     snapshot=build_private_snapshot(confirmed,baseline,response.model_sha256,
-        Transform(xyz,Rotation.from_euler('xyz',rpy).as_quat()),collision_margin_m=.05,volume=volume)
+        Transform(xyz,Rotation.from_euler('xyz',rpy).as_quat()),collision_margin_m=0.,volume=volume)
     scene_file=args.output/'volume_scene.cdr';scene_file.write_bytes(snapshot.scene_cdr)
     requests=[str(boundary/row['file']) for row in rows if row['boundary']=='collision_request']
     with (args.output/'native.log').open('w') as log:

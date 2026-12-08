@@ -69,6 +69,10 @@ from luggage_description.suitcase_visual import (
     pickup_visual_sdf,
     resolve_observable_reference,
     size_tier_name,
+    sized_shell_mesh_uri,
+    sized_stl_path,
+    write_shell_collision_mesh,
+    size_tier_name,
     sized_model_name,
     visual_id_for_entry,
 )
@@ -593,6 +597,15 @@ class PickupBoxSpawner(Node):
         mass = sample_box_mass(size, self._mass_model, self._rng)
         return entry, size, mass, True, "gen"
 
+    def _shell_collision_uri(self, size, visual_id):
+        tier = size_tier_name(size)
+        src = sized_stl_path(visual_id, tier, self._models_root_dir)
+        dest = os.path.join(
+            self._models_root_dir, sized_shell_mesh_uri(visual_id, tier).split("model://", 1)[1])
+        if not os.path.isfile(dest):
+            write_shell_collision_mesh(src, dest)
+        return sized_shell_mesh_uri(visual_id, tier)
+
     def _box_sdf(self, model_name, size, mass_kg, visual_id,
                  collide_bitmask=BOX_FULL_MASK):
         """Inline SDF. Mesh references a pre-scaled model:// URI.
@@ -604,21 +617,17 @@ class PickupBoxSpawner(Node):
         still hits p04; ``BOX_CARRY_MASK`` does not.
         """
         topic = os.environ.get("ELFIN_BOX_CONTACT_TOPIC", "").strip() or None
-        # [contact-recess 2026-10-19] The carry/spawn body uses the SAME
-        # collision approximation as the released body (manifest tier
-        # constants; resolved from the SAME observable reference the GT
-        # reporter uses, cached) so the static->dynamic swap adds no
-        # volume. Fail-closed: an unresolvable reference refuses the
-        # spawn rather than falling back to a mismatched shape.
-        recess_lid_offset = self._observable_reference(
-            size, visual_id)["lid_offset"]
+        # Collision is the visual mesh with soft straps removed. Carry and
+        # release use that same file, so the swap does not change shape.
+        shell_uri = self._shell_collision_uri(size, visual_id)
         sdf = pickup_visual_sdf(
             model_name, size, mass_kg, visual_id,
             visual_kind=self._visual_kind,
+            models_root=self._models_root_dir,
             contact_topic=topic,
             collide_bitmask=collide_bitmask,
-            collision_kind="box_recess",
-            lid_offset=recess_lid_offset,
+            collision_kind="mesh",
+            collision_mesh_uri=shell_uri,
         )
         from luggage_gazebo.render_assets import isolate_visual_assets
         sdf=isolate_visual_assets(sdf,asset_root=getattr(self,'_render_asset_root',''),
@@ -640,8 +649,8 @@ class PickupBoxSpawner(Node):
         tapered sides). The GT therefore reports the deterministic
         STL-derived observable reference (see
         ``mesh_observable_reference``): lid-plane width/depth and the
-        observable height from the lid plane down. Physics keeps the
-        catalog-sized collision; only the reported GT changes.
+        observable height from the lid plane down. Physics collides with
+        the same mesh after soft straps are removed.
 
         PF-R5A: fail closed - an unresolvable reference raises
         MeshReferenceError and the spawn fails explicitly. Catalog

@@ -6,9 +6,10 @@ two: Fortress ogre2 caches GPU meshes by URI, so sharing one STL with SDF
 ``<scale>`` makes later boxes render at the first scale.
 
 Pickup mesh assets have unique pre-scaled models for each visual and size tier.
-Collision is the scaled STL. Visual is a copy of the family DAE with the
-same vertex scale, ``Z_UP``, and a diffuse texture pointing at the copied
-``suitcase.png``. Spawn references those per-model URIs at scale 1 1 1.
+Collision is ``meshes/suitcase_shell.stl``: the scaled visual STL after soft
+straps are removed. Visual is a copy of the family DAE with the same vertex
+scale, ``Z_UP``, and a diffuse texture pointing at the copied ``suitcase.png``.
+Spawn references those per-model URIs at scale 1 1 1.
 """
 
 from __future__ import division
@@ -41,6 +42,7 @@ DEFAULT_MODEL_VISUAL = {
 # the STL. Visual is the COLLADA mesh; the sized copy embeds the PNG so
 # SDF material does not have to repaint it.
 MESH_FILE = "meshes/suitcase.stl"
+SHELL_MESH_FILE = "meshes/suitcase_shell.stl"
 VISUAL_MESH_FILE = "meshes/suitcase.dae"
 TEXTURE_ASSET_FILES = (
     "suitcase.dae",
@@ -117,8 +119,13 @@ def sized_model_name(visual_id, tier):
 
 
 def sized_mesh_uri(visual_id, tier):
-    """Collision mesh. Physics and the observable-reference STL stay here."""
+    """Full sized STL. The observable-reference measurement reads this file."""
     return "model://%s/%s" % (sized_model_name(visual_id, tier), MESH_FILE)
+
+
+def sized_shell_mesh_uri(visual_id, tier):
+    """Collision mesh: the sized visual STL with soft straps removed."""
+    return "model://%s/%s" % (sized_model_name(visual_id, tier), SHELL_MESH_FILE)
 
 
 def sized_visual_mesh_uri(visual_id, tier):
@@ -183,6 +190,131 @@ def iter_stl_vertices(path):
             yield nums[3:6]
             yield nums[6:9]
             yield nums[9:12]
+
+
+# A soft strap is a separate mesh component that owns one side face and is
+# only a few centimetres thick. The hard shell faces are much taller.
+SOFT_STRAP_MAX_TRIANGLES = 80
+SOFT_STRAP_MAX_THICKNESS_M = 0.04
+
+
+def _read_stl_triangles(path):
+    triangles = []
+    with open(path, "rb") as handle:
+        header = handle.read(80)
+        if len(header) < 80:
+            raise IOError("truncated STL header: %s" % path)
+        count_raw = handle.read(4)
+        if len(count_raw) < 4:
+            raise IOError("truncated STL triangle count: %s" % path)
+        count = struct.unpack("<I", count_raw)[0]
+        for _ in range(count):
+            record = handle.read(50)
+            if len(record) < 50:
+                raise IOError("truncated STL triangles: %s" % path)
+            nums = struct.unpack("<12fH", record)
+            triangles.append((nums[3:6], nums[6:9], nums[9:12]))
+    if not triangles:
+        raise ValueError("empty STL: %s" % path)
+    return triangles
+
+
+def _vertex_key(vertex):
+    return (round(vertex[0], 3), round(vertex[1], 3), round(vertex[2], 3))
+
+
+def _component_touching_face(triangles, axis, sign):
+    """Triangles connected to the vertices that lie on one AABB face."""
+    buckets = {}
+    for index, tri in enumerate(triangles):
+        for vertex in tri:
+            buckets.setdefault(_vertex_key(vertex), []).append(index)
+    neighbors = [set() for _ in triangles]
+    for indices in buckets.values():
+        for index in indices:
+            neighbors[index].update(indices)
+    face = max(vertex[axis] for tri in triangles for vertex in tri)
+    if sign < 0:
+        face = min(vertex[axis] for tri in triangles for vertex in tri)
+    stack = [
+        index for index, tri in enumerate(triangles)
+        if any(abs(vertex[axis] - face) <= 0.002 for vertex in tri)
+    ]
+    seen = set()
+    while stack:
+        index = stack.pop()
+        if index in seen:
+            continue
+        seen.add(index)
+        stack.extend(neighbors[index] - seen)
+    return seen
+
+
+def _is_soft_strap(triangles, indices):
+    if not indices or len(indices) > SOFT_STRAP_MAX_TRIANGLES:
+        return False
+    heights = [vertex[2] for index in indices for vertex in triangles[index]]
+    return max(heights) - min(heights) < SOFT_STRAP_MAX_THICKNESS_M
+
+
+def _shell_triangles(path):
+    """Visual-mesh triangles with thin side straps removed."""
+    triangles = _read_stl_triangles(path)
+    dropped = set()
+    for axis in (0, 1):
+        for sign in (1, -1):
+            owned = _component_touching_face(triangles, axis, sign)
+            if _is_soft_strap(triangles, owned):
+                dropped.update(owned)
+    kept = [triangles[index] for index in range(len(triangles)) if index not in dropped]
+    if not kept:
+        raise ValueError("soft-strap removal left no shell: %s" % path)
+    return triangles, kept
+
+
+def write_shell_collision_mesh(src_path, dest_path):
+    """Write the visual mesh without soft straps. This is the collision asset."""
+    _triangles, kept = _shell_triangles(src_path)
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+    with open(dest_path, "wb") as handle:
+        handle.write(b"shell collision without soft straps".ljust(80, b"\0")[:80])
+        handle.write(struct.pack("<I", len(kept)))
+        for tri in kept:
+            (ax, ay, az), (bx, by, bz), (cx, cy, cz) = tri
+            ux, uy, uz = bx - ax, by - ay, bz - az
+            vx, vy, vz = cx - ax, cy - ay, cz - az
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            norm = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+            handle.write(struct.pack(
+                "<12fH", nx / norm, ny / norm, nz / norm,
+                ax, ay, az, bx, by, bz, cx, cy, cz, 0))
+    return dest_path
+
+
+def collision_bounds_without_soft_straps(path):
+    """Shell box after dropping thin side straps, plus its center shift.
+
+    The link origin stays the full-mesh AABB center, so the returned offset
+    is where the smaller collision box sits in that frame. Size is the
+    remaining shell. A mesh with no thin face-owning component returns the
+    full AABB and a zero offset.
+    """
+    triangles, kept = _shell_triangles(path)
+
+    def bounds(selection):
+        points = [vertex for tri in selection for vertex in tri]
+        mins = [min(point[axis] for point in points) for axis in range(3)]
+        maxs = [max(point[axis] for point in points) for axis in range(3)]
+        return mins, maxs
+
+    shell_min, shell_max = bounds(kept)
+    full_min, full_max = bounds(triangles)
+    size = tuple(shell_max[axis] - shell_min[axis] for axis in range(3))
+    offset = tuple(
+        (shell_min[axis] + shell_max[axis]) / 2.0
+        - (full_min[axis] + full_max[axis]) / 2.0
+        for axis in range(3))
+    return size, offset
 
 
 def mesh_top_footprint(path, z_band_frac=0.01, z_band_min=0.005):
@@ -447,7 +579,7 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
                       models_root=None, scaled_dir=SCALED_MESH_DIR,
                       static=True, contact_topic=None,
                       collide_bitmask=None, collision_kind="mesh",
-                      lid_offset=None):
+                      lid_offset=None, collision_mesh_uri=None):
     """SDF for a pickup spawn: thirdparty suitcase mesh only.
 
     References a pre-scaled ``model://`` URI; it does not write a new STL.
@@ -467,14 +599,12 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
     pathological (RTF ~0.03); a primitive collision carries the same
     outer extents and physical truth at a fraction of the cost.
 
-    ``collision_kind="box_recess"`` (2026-10-19) is the contact-recess
-    approximation used for BOTH the carry and the released body so the
-    static->dynamic swap adds no volume: full AABB minus the crown band
-    above the lid plateau inside the measured cup footprint
-    (CONTACT_RECESS_FOOTPRINT_M). *lid_offset* is the tier constant —
-    callers must NOT measure geometry online for this.
+    Spawned carry and release use ``collision_kind="mesh"`` with
+    *collision_mesh_uri* pointing at the visual STL after soft straps are
+    removed, so the physics surface is that hard shell. ``box_recess``
+    remains available for the older catalog-AABB approximation.
     """
-    del models_root, scaled_dir
+    del scaled_dir
     kind = str(visual_kind or "mesh").strip().lower()
     if kind != "mesh":
         raise ValueError(
@@ -496,12 +626,17 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
             "(small/medium/large or inch20..inch32), got %s" % (list(size),))
     # Inch campaign models share the pre-scaled STL for visual and
     # collision (no per-tier DAE). small/medium/large keep the textured DAE.
+    collision_size = None
+    collision_offset = (0.0, 0.0, 0.0)
+    if collision == "box_recess" and models_root and tier not in INCH_TIER_NAMES:
+        collision_size, collision_offset = collision_bounds_without_soft_straps(
+            sized_stl_path(visual_id, tier, models_root))
     if tier in INCH_TIER_NAMES:
         stl_uri = sized_mesh_uri(visual_id, tier)
         return suitcase_sdf(
             model_name, size, mass_kg, visual_id,
             mesh_uri_override=stl_uri,
-            collision_uri_override=stl_uri,
+            collision_uri_override=collision_mesh_uri or stl_uri,
             mesh_already_scaled=True,
             visual_kind="mesh",
             static=bool(static),
@@ -512,7 +647,7 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
     return suitcase_sdf(
         model_name, size, mass_kg, visual_id,
         mesh_uri_override=sized_visual_mesh_uri(visual_id, tier),
-        collision_uri_override=sized_mesh_uri(visual_id, tier),
+        collision_uri_override=collision_mesh_uri or sized_mesh_uri(visual_id, tier),
         mesh_already_scaled=True,
         visual_kind="mesh",
         static=bool(static),
@@ -521,12 +656,16 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
         collide_bitmask=collide_bitmask,
         collision_kind=collision,
         lid_offset=lid_offset,
+        collision_size=collision_size,
+        collision_offset=collision_offset,
     )
 
 
 #: [contact-recess approximation 2026-10-19, user-frozen scope] The
-#: AABB collision of a placed/carry box keeps its bottom, sides, origin,
-#: mass and inertia, but the crown region above the lid plateau is kept
+#: collision box of a placed/carry box keeps the shell bottom and the
+#: faces the shell actually reaches. Thin side straps are outside that
+#: box, so its center shifts off the full-mesh origin. Mass and inertia
+#: stay on the catalog cuboid. The crown above the lid plateau is kept
 #: ONLY outside the cup's actual contact footprint: the p04 suction
 #: plate measures 0.180 x 0.180 (panel-local x/z +-0.090, from the
 #: panel collision STLs), so the recess footprint adds 15 mm/side for
@@ -539,7 +678,8 @@ CONTACT_RECESS_SIDE_MARGIN_M = 0.015
 
 
 def contact_recess_boxes(size, lid_offset,
-                         footprint=CONTACT_RECESS_FOOTPRINT_M):
+                         footprint=CONTACT_RECESS_FOOTPRINT_M,
+                         center_offset=(0.0, 0.0, 0.0)):
     """Box list [(name, size_xyz, pose_xyz)] for the recess composition.
 
     body_collision keeps the sensor-bearing name and the FULL bottom
@@ -563,16 +703,17 @@ def contact_recess_boxes(size, lid_offset,
     z_band = height / 2.0 - band_h / 2.0
     rim_x = (length - fp) / 2.0
     rim_y = (width - fp) / 2.0
+    ox, oy, oz = (float(v) for v in center_offset)
     return [
-        ("body_collision", (length, width, slab_h), (0.0, 0.0, z_slab)),
+        ("body_collision", (length, width, slab_h), (ox, oy, z_slab + oz)),
         ("rim_collision_px", (rim_x, width, band_h),
-         (+(length - rim_x) / 2.0, 0.0, z_band)),
+         (ox + (length - rim_x) / 2.0, oy, z_band + oz)),
         ("rim_collision_nx", (rim_x, width, band_h),
-         (-(length - rim_x) / 2.0, 0.0, z_band)),
+         (ox - (length - rim_x) / 2.0, oy, z_band + oz)),
         ("rim_collision_py", (fp, rim_y, band_h),
-         (0.0, +(width - rim_y) / 2.0, z_band)),
+         (ox, oy + (width - rim_y) / 2.0, z_band + oz)),
         ("rim_collision_ny", (fp, rim_y, band_h),
-         (0.0, -(width - rim_y) / 2.0, z_band)),
+         (ox, oy - (width - rim_y) / 2.0, z_band + oz)),
     ]
 
 
@@ -581,7 +722,8 @@ def suitcase_sdf(model_name, size, mass_kg, visual_id, mesh_uri_override=None,
                  static=False, collision_uri_override=None,
                  use_mesh_material=False, contact_topic=None,
                  collide_bitmask=None, collision_kind="mesh",
-                 lid_offset=None):
+                 lid_offset=None, collision_size=None,
+                 collision_offset=(0.0, 0.0, 0.0)):
     """SDF at the link origin.
 
     Default mesh mode shares one STL URI for visual and collision.
@@ -667,10 +809,12 @@ def suitcase_sdf(model_name, size, mass_kg, visual_id, mesh_uri_override=None,
                 BOX_FULL_MASK if collide_bitmask is None
                 else int(collide_bitmask)))
     elif collision == "box_recess":
+        coll_size = (length, width, height) if collision_size is None else tuple(
+            float(v) for v in collision_size)
         collision_blocks = "".join(
             _collision_xml(name, box_size, pose)
             for name, box_size, pose in contact_recess_boxes(
-                (length, width, height), lid_offset))
+                coll_size, lid_offset, center_offset=collision_offset))
     else:
         collision_geom = _mesh_geometry_xml(collision_uri, mesh_scale)
         collision_blocks = (
@@ -909,10 +1053,12 @@ def write_inch_suitcase_models(models_root, tiers=None):
         model_dir = os.path.join(models_root, name)
         os.makedirs(os.path.join(model_dir, "meshes"), exist_ok=True)
         measure = mesh_top_footprint(dest_stl)
+        write_shell_collision_mesh(dest_stl, os.path.join(
+            model_dir, SHELL_MESH_FILE))
         sdf = suitcase_sdf(
             name, size, mass_kg, visual_id,
             mesh_uri_override=sized_mesh_uri(visual_id, tier),
-            collision_uri_override=sized_mesh_uri(visual_id, tier),
+            collision_uri_override=sized_shell_mesh_uri(visual_id, tier),
             mesh_already_scaled=True,
             visual_kind="mesh",
             use_mesh_material=False,
@@ -922,8 +1068,9 @@ def write_inch_suitcase_models(models_root, tiers=None):
         with open(os.path.join(model_dir, "model.config"), "w") as handle:
             handle.write(_model_config_xml(
                 name,
-                "Pre-scaled %s %s suitcase. Visual and collision share "
-                "this STL (scale 1 1 1)." % (visual_id, tier),
+                "Pre-scaled %s %s suitcase. Visual is the full STL. "
+                "Collision is suitcase_shell.stl, the same mesh without "
+                "soft straps." % (visual_id, tier),
             ))
         records[name] = {
             "visual_id": visual_id,
@@ -934,7 +1081,7 @@ def write_inch_suitcase_models(models_root, tiers=None):
             "mass_kg": float(mass_kg),
             "uri": sized_mesh_uri(visual_id, tier),
             "visual_uri": sized_mesh_uri(visual_id, tier),
-            "collision_uri": sized_mesh_uri(visual_id, tier),
+            "collision_uri": sized_shell_mesh_uri(visual_id, tier),
         }
     return records
 
@@ -997,7 +1144,7 @@ def sized_asset_records(models_root):
             _ow, _od, lid_off, _fh = mesh_observable_reference(stl)
             records[name] = {
                 "catalog_id": catalog_id,
-                "collision_uri": "model://%s/%s" % (name, MESH_FILE),
+                "collision_uri": "model://%s/%s" % (name, SHELL_MESH_FILE),
                 "contact_recess_footprint": CONTACT_RECESS_FOOTPRINT_M,
                 "lid_offset": round(float(lid_off), 6),
                 "mass_kg": mass_kg,
@@ -1015,6 +1162,61 @@ def sized_asset_records(models_root):
                     if os.path.isfile(dae) else None),
             }
     return records
+
+
+def _retarget_collision_uri(sdf_path, uri, scale=None):
+    """Point one model's collision geometry at the shell mesh."""
+    with open(sdf_path, encoding="utf-8") as handle:
+        text = handle.read()
+
+    def replace(match):
+        block = match.group(0)
+        if "<box>" in block:
+            scale_text = scale or "1.000000 1.000000 1.000000"
+            geometry = (
+                "<geometry>\n"
+                "          <mesh>\n"
+                "            <uri>%s</uri>\n"
+                "            <scale>%s</scale>\n"
+                "          </mesh>\n"
+                "        </geometry>" % (uri, scale_text))
+            return re.sub(
+                r"<geometry>.*?</geometry>", geometry, block, count=1, flags=re.S)
+        return re.sub(r"(<uri>)[^<]+(</uri>)", r"\g<1>%s\2" % uri, block, count=1)
+
+    updated = re.sub(r"<collision\b.*?</collision>", replace, text, count=1, flags=re.S)
+    if updated == text and uri not in text:
+        raise ValueError("collision uri not updated: %s" % sdf_path)
+    with open(sdf_path, "w", encoding="utf-8") as handle:
+        handle.write(updated)
+
+
+def refresh_shell_collision_assets(models_root):
+    """Write every generated model's shell mesh and aim its collision at it."""
+    for visual_id in VISUAL_IDS:
+        src = source_stl_path(visual_id, models_root)
+        if os.path.isfile(src):
+            write_shell_collision_mesh(
+                src, os.path.join(os.path.dirname(src), "suitcase_shell.stl"))
+    for _tier, _size, _mass, _catalog in iter_size_tiers():
+        for visual_id in VISUAL_IDS:
+            stl = sized_stl_path(visual_id, _tier, models_root)
+            if not os.path.isfile(stl):
+                continue
+            write_shell_collision_mesh(
+                stl, os.path.join(os.path.dirname(stl), "suitcase_shell.stl"))
+            sdf_path = os.path.join(
+                models_root, sized_model_name(visual_id, _tier), "model.sdf")
+            _retarget_collision_uri(
+                sdf_path, sized_shell_mesh_uri(visual_id, _tier))
+    for model, package, scale in (
+            ("suitcase_carryon", "suitcase_loafbrr", "0.550000 0.400000 0.250000"),
+            ("suitcase_large", "suitcase_loafbrr", "0.800000 0.500000 0.320000"),
+            ("suitcase_standard", "suitcase_vintage", "0.700000 0.450000 0.280000")):
+        sdf_path = os.path.join(models_root, model, "model.sdf")
+        if os.path.isfile(sdf_path):
+            _retarget_collision_uri(
+                sdf_path, "model://%s/meshes/suitcase_shell.stl" % package, scale)
 
 
 def check_sized_assets(models_root, atol=1e-3):
@@ -1040,6 +1242,24 @@ def check_sized_assets(models_root, atol=1e-3):
                 failures.append("%s: STL extents %s != registered %s" % (
                     name, [round(v, 4) for v in extents], list(size)))
             dae = os.path.join(os.path.dirname(stl), VISUAL_MESH_FILE)
+            shell = os.path.join(os.path.dirname(stl), "suitcase_shell.stl")
+            if not os.path.isfile(shell):
+                failures.append("%s: missing collision shell" % name)
+            else:
+                shell_ext = _stl_vertex_extents(shell)
+                expect, _offset = collision_bounds_without_soft_straps(stl)
+                if any(abs(shell_ext[k] - expect[k]) > atol for k in range(3)):
+                    failures.append("%s: shell extents %s != %s" % (
+                        name, [round(v, 4) for v in shell_ext],
+                        [round(v, 4) for v in expect]))
+            sdf_path = os.path.join(models_root, name, "model.sdf")
+            if os.path.isfile(sdf_path):
+                import xml.etree.ElementTree as ET
+                col = ET.parse(sdf_path).find(".//collision/geometry/mesh/uri")
+                wanted = "model://%s/%s" % (name, SHELL_MESH_FILE)
+                if col is None or col.text != wanted:
+                    failures.append("%s: collision uri %s != %s" % (
+                        name, None if col is None else col.text, wanted))
             if os.path.isfile(dae):
                 dae_ext = _dae_vertex_extents(dae)
                 if dae_ext is None:
@@ -1079,10 +1299,12 @@ def write_sized_suitcase_models(models_root):
             model_dir = os.path.join(models_root, name)
             _copy_texture_assets(visual_id, model_dir, models_root, size)
             measure = mesh_top_footprint(dest_stl)
+            write_shell_collision_mesh(dest_stl, os.path.join(
+                model_dir, SHELL_MESH_FILE))
             sdf = suitcase_sdf(
                 name, size, mass_kg, visual_id,
                 mesh_uri_override=sized_visual_mesh_uri(visual_id, tier),
-                collision_uri_override=sized_mesh_uri(visual_id, tier),
+                collision_uri_override=sized_shell_mesh_uri(visual_id, tier),
                 mesh_already_scaled=True,
                 visual_kind="mesh",
                 use_mesh_material=True,
@@ -1094,8 +1316,8 @@ def write_sized_suitcase_models(models_root):
                 handle.write(_model_config_xml(
                     name,
                     "Pre-scaled %s %s suitcase. Visual is textured "
-                    "suitcase.dae; collision is suitcase.stl "
-                    "(scale 1 1 1)." % (visual_id, tier),
+                    "suitcase.dae. Collision is suitcase_shell.stl, the "
+                    "same mesh without soft straps." % (visual_id, tier),
                 ))
             records[name] = {
                 "visual_id": visual_id,
@@ -1106,7 +1328,7 @@ def write_sized_suitcase_models(models_root):
                 "mass_kg": float(mass_kg),
                 "uri": sized_mesh_uri(visual_id, tier),
                 "visual_uri": sized_visual_mesh_uri(visual_id, tier),
-                "collision_uri": sized_mesh_uri(visual_id, tier),
+                "collision_uri": sized_shell_mesh_uri(visual_id, tier),
             }
     manifest_path = sized_suitcases_manifest_path(models_root)
     with open(manifest_path, "w") as handle:

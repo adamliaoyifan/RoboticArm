@@ -52,7 +52,7 @@ def test_hardware_packing_composes_one_owner_full_model_and_no_independent_packi
     assert vacuum['parameters'][-1]['backend']=='stub'
     receipt=json.loads((tmp_path/'operation/launch.json').read_text())
     assert receipt['startup_authorizes_motion'] is False
-    assert receipt['input_sources']==['rgbd'] and receipt['initialization']=='external_explicit_event'
+    assert receipt['input_sources']==['lidar'] and receipt['initialization']=='external_explicit_event'
     assert receipt['motion_owners']==['motion_planner']
 
 

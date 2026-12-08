@@ -246,7 +246,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
         bool inside=false;
         for(const auto& body:impl.bodies) if(body.contains(point->xyz)) {inside=true;break;}
         if(inside) {++result.robot_removed;continue;}
-        if(payload.mode==2 && ((box_from_sensor*point->xyz).cwiseAbs().array()<=payload.half_size.array()+(impl.config.padding_m+impl.config.payload_padding_m)).all()) {++result.payload_removed;continue;}
+        if(payload.mode==2 && ((box_from_sensor*point->xyz).cwiseAbs().array()<=payload.half_size.array()+impl.config.payload_padding_m).all()) {++result.payload_removed;continue;}
         auto output=*point;
         if(moving) output.xyz=to_reference*point->xyz;
         slice.points.push_back(output);

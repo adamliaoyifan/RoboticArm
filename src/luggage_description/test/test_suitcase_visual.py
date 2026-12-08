@@ -19,6 +19,8 @@ from luggage_description.suitcase_visual import (
     INCH_SIZE_TIERS,
     VISUAL_LOAFBRR,
     VISUAL_VINTAGE,
+    collision_bounds_without_soft_straps,
+    write_shell_collision_mesh,
     cuboid_inertia,
     file_uri,
     load_sized_suitcases_manifest,
@@ -30,6 +32,7 @@ from luggage_description.suitcase_visual import (
     scaled_stl_path,
     size_tier_name,
     sized_mesh_uri,
+    sized_shell_mesh_uri,
     sized_model_name,
     sized_stl_path,
     sized_visual_mesh_uri,
@@ -294,7 +297,7 @@ class TestSizedPickupAssets(unittest.TestCase):
                 vis_uri = root.find(".//visual/geometry/mesh/uri").text
                 col_uri = root.find(".//collision/geometry/mesh/uri").text
                 self.assertEqual(vis_uri, sized_visual_mesh_uri(visual, tier))
-                self.assertEqual(col_uri, sized_mesh_uri(visual, tier))
+                self.assertEqual(col_uri, sized_shell_mesh_uri(visual, tier))
                 vis_scale = [float(v) for v in root.find(
                     ".//visual/geometry/mesh/scale").text.split()]
                 col_scale = [float(v) for v in root.find(
@@ -388,7 +391,7 @@ class TestSizedPickupAssets(unittest.TestCase):
             vis_uri = root.find(".//visual/geometry/mesh/uri").text
             col_uri = root.find(".//collision/geometry/mesh/uri").text
             self.assertEqual(vis_uri, sized_mesh_uri(VISUAL_LOAFBRR, tier))
-            self.assertEqual(col_uri, vis_uri)
+            self.assertEqual(col_uri, sized_shell_mesh_uri(VISUAL_LOAFBRR, tier))
 
     def test_inch_pickup_sdf_shares_stl(self):
         xml = pickup_visual_sdf(
@@ -486,3 +489,74 @@ class TestPlacedBoxPrimitiveCollision(unittest.TestCase):
     def test_unknown_collision_kind_is_rejected(self):
         with self.assertRaises(ValueError):
             self._sdf(collision_kind="sphere")
+
+
+class TestSoftStrapCollision(unittest.TestCase):
+    """Carryon, standard, and large each have the same two thin side straps.
+
+    The hard collision box stops at the shell. The visual mesh still
+    contains the straps.
+    """
+
+    def test_three_loafbrr_assets_each_have_both_straps(self):
+        # Cuts are the millimetres the strap extends past the shell.
+        expected_cut_mm = {
+            "small": (19.4, 3.8),
+            "medium": (24.7, 4.3),
+            "large": (28.3, 4.8),
+        }
+        for tier, size, _mass, _catalog in SIZE_TIERS:
+            path = sized_stl_path(VISUAL_LOAFBRR, tier, GAZEBO_MODELS)
+            bounds, offset = collision_bounds_without_soft_straps(path)
+            cut_x = (size[0] - bounds[0]) * 1000.0
+            cut_y = (size[1] - bounds[1]) * 1000.0
+            self.assertAlmostEqual(cut_x, expected_cut_mm[tier][0], delta=0.6)
+            self.assertAlmostEqual(cut_y, expected_cut_mm[tier][1], delta=0.6)
+            self.assertAlmostEqual(bounds[2], size[2], places=6)
+            self.assertAlmostEqual(offset[0], -cut_x / 2000.0, places=4)
+            self.assertAlmostEqual(offset[1], -cut_y / 2000.0, places=4)
+            self.assertAlmostEqual(offset[2], 0.0, places=6)
+
+    def test_vintage_large_has_no_thin_strap(self):
+        path = sized_stl_path(VISUAL_VINTAGE, "large", GAZEBO_MODELS)
+        bounds, offset = collision_bounds_without_soft_straps(path)
+        self.assertAlmostEqual(bounds[0], 0.8, places=4)
+        self.assertAlmostEqual(bounds[1], 0.5, places=4)
+        self.assertAlmostEqual(bounds[2], 0.32, places=4)
+        self.assertEqual(offset, (0.0, 0.0, 0.0))
+
+    def test_spawn_collision_mesh_matches_the_shell(self):
+        size = (0.80, 0.50, 0.32)
+        src = sized_stl_path(VISUAL_LOAFBRR, "large", GAZEBO_MODELS)
+        bounds, _offset = collision_bounds_without_soft_straps(src)
+        with tempfile.TemporaryDirectory() as folder:
+            dest = os.path.join(folder, "shell.stl")
+            write_shell_collision_mesh(src, dest)
+            with open(dest, "rb") as handle:
+                handle.read(80)
+                count = struct.unpack("<I", handle.read(4))[0]
+            self.assertEqual(count, 1221)
+            xs, ys, zs = [], [], []
+            with open(dest, "rb") as handle:
+                handle.read(84)
+                for _ in range(count):
+                    nums = struct.unpack("<12fH", handle.read(50))
+                    for base in (3, 6, 9):
+                        xs.append(nums[base])
+                        ys.append(nums[base + 1])
+                        zs.append(nums[base + 2])
+            self.assertAlmostEqual(max(xs) - min(xs), bounds[0], places=4)
+            self.assertAlmostEqual(max(ys) - min(ys), bounds[1], places=4)
+            self.assertAlmostEqual(max(zs) - min(zs), bounds[2], places=4)
+            uri = "file://%s" % dest
+            sdf = pickup_visual_sdf(
+                "pickup_box_large", size, 23.0, VISUAL_LOAFBRR,
+                models_root=GAZEBO_MODELS, collision_kind="mesh",
+                collision_mesh_uri=uri)
+        root = ET.fromstring(sdf)
+        body = root.find("model/link/collision[@name='body_collision']")
+        self.assertIsNone(body.find("geometry/box"))
+        self.assertEqual(body.find("geometry/mesh/uri").text, uri)
+        visual = root.find("model/link/visual/geometry/mesh/uri").text
+        self.assertIn("suitcase_loafbrr_large", visual)
+        self.assertTrue(visual.endswith(".dae"))
