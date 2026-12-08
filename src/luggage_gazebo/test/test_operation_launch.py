@@ -93,7 +93,7 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         from luggage_gazebo.operation_connection_launch import connection_selection
         assert operation_search_parameters(resolved)['search_mode'] == 'canonical'
         assert resolved['operation_settled_geometry_policy_file'] == 'builtin_1cm'
-        assert resolved['operation_o_sources'] == 'rgbd'
+        assert resolved['operation_o_sources'] == 'lidar'
         assert resolved['operation_post_place_completion_policy'] == 'top_fresh'
         selection = connection_selection(resolved)
         assert selection.backend == 'eit_star' and selection.interface == 'v2'

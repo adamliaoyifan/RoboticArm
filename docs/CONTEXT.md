@@ -21,8 +21,8 @@ operator START
 
 `sim_world.launch.py` loads `joint_operation.profile.yaml` by default.
 `planning_pipeline` must be `joint_operation`; `legacy_segments` is refused
-before composition. The profile selects O/`observer`, RGB-D
-(`operation_o_sources=rgbd`), `operation_search_mode=canonical`,
+before composition. The profile selects O/`observer`, LiDAR-only OCC
+(`operation_o_sources=lidar`; RGB-D remains available for pickup sensing), `operation_search_mode=canonical`,
 `operation_settled_geometry_policy_file=builtin_1cm`,
 `operation_post_place_completion_policy=top_fresh`, and
 `operation_connection_backend=eit_star` on the V2 connection service with graph
