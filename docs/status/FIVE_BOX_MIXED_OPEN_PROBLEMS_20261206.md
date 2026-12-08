@@ -24,10 +24,10 @@
 | 6 | Diagnostic 52 | 地板支撑面偶发读高 2 cm | 回波略高于 0.53 落入最底层体素 | 线上（11-13） | 未改 |
 | 7 | carry 连通范围小 | 地板位置抽查 87 行只连通 21 行 | 根因未完全定位 | 离线 | 未改 |
 | 8 | 规划全串行、失败最贵 | prepare 每箱数分钟 | 单线程、预算一次给满、失败不泛化 | 线上 | 未改 |
-| 9 | 尺寸低估 | 12-04 large 箱撞侧壁 | 感知只量顶面，长边是真实尺寸的 90% | 线上 + 离线 | 产品模式未改 |
+| 9 | 尺寸低估 | 12-04 large 箱撞侧壁；12-08 纯雷达三箱第 3 箱撞第 1 箱 | 感知只量顶面，长边是真实尺寸的 90% | 线上 + 离线 | 产品模式未改（当前 3/3 纯雷达三箱的唯一剩余阻塞） |
 | 10 | 布局无前瞻 | 第 5 箱将没有可叠的面 | 选箱顺序与落位不联合考虑 | 推算 | 未改 |
 | 11 | 最远目标入场 IK 无解 | large 箱顶上 10 个请求全败 | 臂的可达边界 | 线上 + 离线 | 未改 |
-| 12 | standard 观测间歇被拒 | 第 3 次启动 1/5；12-07 纯雷达三箱第 2 箱（Python 链、C++ 前端构建各一次） | YOLO 检出弱且不稳 | 线上 | 已修 `626a708e`；遗留（完全无检出）已在线上出现两次，贴着箱子的框只有 0.06–0.09（阈值 0.2），未改 |
+| 12 | standard 观测间歇被拒 | 第 3 次启动 1/5；12-07 纯雷达三箱第 2 箱（Python 链、C++ 前端构建各一次） | `semantic_segmenter` 未将 `rgb8` 转 BGR 再入 Ultralytics `predict()`，且无门控下 `nested_inner_box` 允许贴边截断框抢主检出 | 线上 + 离线 | **已解决**（`e17ae379a`，12-08 `three_box_lidar_cpp_02/03` 均过实测检出，3/3 箱 `MEASURED_SUPPORT`、0 误检） |
 | 13 | 观察者库变成共享库 | 每帧耗时 1.47 倍，观测线程更容易丢帧 | 12-04 重建后 `-fPIC` 共享库，收集阶段不能跨函数内联 | 线上 + 离线 | 未改，待定向 |
 | 14 | 勘察视角没有可达性预检 | 第 2 视角 IK 无解，少执行一个视角，末图 unknown 多约 1,600 | 一格之差选中不可达候选，被拒后不补 | 线上 | 未改 |
 
@@ -491,7 +491,12 @@ container (0.175–0.255, −0.525…−0.545) 的 10 个请求 80 个种子全�
 贴着箱子本体的框只有 0.062（Stage 3 那次）和 0.094（`lidar_only_t3_01`）；比它高的框（0.103–0.136 和 0.127–0.176）
 落在整块台面或右侧灰块上，不在箱子上；全部低于 0.2。所以上面写的 0.176 不是“箱子差一点过线”，
 而是这个视角下检测器对箱子本身几乎没有响应；把阈值降到 0.1 也只会先放进台面和灰块的框。
-对照图 `/tmp/box2_fail_boxes.png`（易失）；两帧原图在各自运行的 `driver/0474_failure_rgb.cdr`、`driver/0475_failure_rgb.cdr`。
+**12-08 根治与线上闭环验证（`e17ae379a` + `4d51fcb08`）。** 离线四路对照诊断（`claude/glm-5.4[1m]`）定位到真实根因：`semantic_segmenter_node.py` 将 `rgb8` 数组原样送入 `BboxFillSegmenter.segment()` / `YoloWorldSam2Segmenter.segment()`，而 Ultralytics `.predict()` 对 numpy 数组按 OpenCV BGR 做 `[..., ::-1]` 翻转，导致 YOLO-World 一直在 R/B 互换的错误色彩上推理；同时无工作区门控下 `nested_inner_box()` 允许贴边截断底座框挤掉完整箱子框。
+
+- `e17ae379a`（`codex/gpt-6-astra`）仅在 Ultralytics `predict()` 边界做 RGB→BGR 转换（保持 SAM2/overlay 为 RGB，入口将 `bgr8` 规范为 RGB），并修复 `nested_inner_box()` 贴边截断选框，**未改提示词、未降 `0.2` 阈值**。离线复测：两帧 Box 2 失败帧接受分 `0 → 0.576 / 0.530`，Box 1 `0.613 → 0.719`，空台面 0 误报，四格扰动 `120/120`，`test_vintage_pose_regression.py` 3/3 全过（`yaw67` `0.171 → 0.397`）。
+- 线上首轮 `three_box_lidar_cpp_02`（`build_stage3_03`）第 2 箱顺利检出并过 `prepare`，首次进入第 2 箱执行期后暴露两处阶段 3 阻塞：(a) `lidar_evidence.py` 的 `--allow-priors` 漏认已放箱体权威源 `evidence=5`（`PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH`）；(b) 持箱搬运期腕部雷达打中第 2 箱超出 `payload_mask`（仅用连杆 5 mm 余量）`+7.5 mm` 的侧壁，3 帧 24 点写入 `(47, 35..38, 16)` 触发 `SETTLED_BOX_ADMISSION_REFUSED`。
+- `4d51fcb08`（`codex/gpt-6-astra`）修复 `lidar_evidence.py`（接纳 `values==2 & evidence==5` 及正反控制单测）并在 `observer_self_mask_node` / 共享 launch 新增独立 `payload_mask_padding_m=0.035 m`（离线重放 `sensor_window_6.db3` 漏点 `24 → 0`）。
+- 线上复测 `three_box_lidar_cpp_03`（`build_stage3_04`，`cursor/grok-4.7`，`docs/status/evidence/lidar_stage3_20261208/g3c_full_g2/summary.md`）：**3/3 箱全部通过实测取箱检测**（`HEIGHT_SOURCE_MEASURED_SUPPORT`，0 误检），**第 1 箱 `carryon` 与第 2 箱 `standard` 双双放稳且箱顶零侵蚀**，`lidar_evidence == PASS`（`cpp_direct`、`capture_complete=true`、`QUEUE_FULL=0`、`SETTLED_BOX_ADMISSION_REFUSED=0`、同分卷 e2e `p99=66 ms`）；第 3 箱 `large`（实测 `0.7127×0.4856×0.3164 m` vs 物理 `0.800×0.500×0.320 m`）过 `prepare` 后在 `EXECUTING:3` 与已放第 1 箱（`pickup_box_0001_carryon::rim_collision_px` × `pickup_box_0003_large::body_collision`，16,435 次物理接触）顶撞报 `ENDPOINT_CHECK_FAILED:MEASURED_JOINTS_MISMATCH`——确认归因于既有 **问题 9（尺寸低估）**。问题 12 至此关闭。
 
 ## 已完成并验证的部分
 
@@ -517,7 +522,7 @@ container (0.175–0.255, −0.525…−0.545) 的 10 个请求 80 个种子全�
    或直接跑五箱（V4）。失败后只诊断，没有重跑，五箱也没有启动。
    （第 6 项已由 `55b09d9f` 做掉，库已是静态；第 7 项在只用雷达的配方下不再出现。）
    12-07 晚：Stage 3 的 G3-C 在 C++ 前端构建上原样复现（问题 12 的补充）；五箱没有任何代理在推进。
-   两套构建都停在第 2 箱，现在直接跑五箱预期停在同一处。
+   12-08 更新：问题 12（`e17ae379a`）与首次进入第 2 箱执行期暴露的 `lidar_evidence` `evidence=5` / 载荷自掩膜余量问题（`4d51fcb08`）均已解决并在 `three_box_lidar_cpp_03` 验证（2/3 箱放稳、3/3 箱实测检出、雷达证据 PASS、e2e p99 66 ms）。纯雷达三箱剩余唯一阻塞已收敛为既有 **问题 9（尺寸低估，导致第 3 箱 `large` 撞第 1 箱）**；后续可针对问题 9 单立专项修复后再重跑 2/2 三箱闭环。
 
 ## 对下一次闭环的预期
 
