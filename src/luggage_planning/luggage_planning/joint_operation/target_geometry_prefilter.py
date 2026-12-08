@@ -18,7 +18,8 @@ LOCAL_PAYLOAD_ID = 'prior-local-box'
 # it does not change the submitted payload, scene, safety margin or IK target.
 NATIVE_POSITION_TOLERANCE_M = 1e-4
 NATIVE_ORIENTATION_TOLERANCE_RAD = 1e-3
-STRICT_OVERLAP_EPSILON_M = 1e-8
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
+STRICT_OVERLAP_EPSILON_M = PENETRATION_TOLERANCE_M
 
 
 @dataclass(frozen=True)

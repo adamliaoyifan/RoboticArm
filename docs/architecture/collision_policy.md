@@ -1,0 +1,82 @@
+# Geometric collision and contact policy
+
+The user-selected penetration tolerance is **0.001 m inclusive**. Its single
+source is `luggage_description/config/collision_penetration_tolerance_m.txt`.
+Python loads the installed resource; CMake generates the native constant from
+that same installed resource. A change requires rebuilding description and
+planning and restarting consumers; mixed old/new installations are unsupported.
+This is an engineering geometry tolerance, not a claim of millimetre sensor
+accuracy or authorization to push into physical objects.
+
+A finite penetration depth in [0, tolerance] is numerical contact. Greater
+depth, nonfinite depth or incomplete collision evidence cannot establish
+clearance. Explicit ACM/support exceptions retain their own scoped contracts.
+Joint limits, FK residual, tool attitude, sampling resolution, unknown-space
+policy, safety envelope and control-force limits are different quantities and
+must not be changed by replacing arbitrary epsilon literals.
+
+## Check inventory
+
+| Gate | Rule and owner |
+|---|---|
+| Known cargo/occupied OBB overlap | normalized SAT with shared tolerance; no geometry resize |
+| Nominal placed AABB / footprint overlap | shared tolerance; existing requested spacing remains |
+| Legacy observed occupancy overlap default | shared tolerance instead of one map cell |
+| Necessary target prefilter | inset proof remains; reject only overlap above shared tolerance |
+| Rigid tool prefilter | shared native contact predicate |
+| Local PICK/PLACE paths and snapshot IK | shared native contact predicate; support ownership checks retained |
+| V2/V3 EIT*/RRTConnect/etc connection | shared native contact predicate for endpoints, search and output |
+| Legacy MoveIt connection pipeline | same predicates installed on its private ACM |
+| shortcut/TOTG native worker | shared native contact predicate |
+| Full six-leg / single-path validator | same predicate; signed clearance measured separately |
+| Python certificate consumer | accepts signed clearance >= -tolerance; still requires native all-valid, identity, complete samples and scoped support |
+| Drake proposal | collision lower bound = requested extra clearance - tolerance |
+| TrajOpt proposal | hard collision margin = -tolerance; positive soft avoidance cost unchanged |
+
+The native helper does not accept a truncated shallow contact list as proof:
+it installs conditional predicates for the shallow pairs and reruns, allowing
+the collision backend to discover other contacts (including deeper contacts
+on the same pair). Empty evidence or a nonprogressing collision fails closed.
+It copies the private ACM only upon a shallow-contact retry. Common collision-
+free checks do not acquire a new whole-ACM copy.
+
+## Deliberately distinct rules
+
+- Unknown/inactive cells and outside-observation coverage are not sensor-free;
+  their conservative admission and evidence provenance are unchanged.
+- Cargo projection attribution and negative-space enclosure proofs retain strict
+  intersection. Applying collision tolerance there could falsely authorize
+  clearing geometry or leave projected cells unexplained.
+- Closed-hull containment and opening passage constraints remain explicit
+  geometric-domain constraints, not permission to leave the declared container.
+  They may be stricter than the collision checker at its boundary.
+- Support ratio/height, designated pickup departure support, allowed normals,
+  and release ownership remain independent. No new support contact is invented.
+- Layout gaps, voxel quantization and map resolution are not contact tolerance.
+- Optimizer proposal models are not full execution authority: original native
+  whole-chain certification and live execution barriers remain required.
+
+No claim is made that every gate has the same scalar threshold: their meaning
+is standardized, while only physical-geometry intersection checks share the
+penetration threshold. Historical offline-only tools retain their frozen
+semantics unless explicitly migrated; archives are never rewritten.
+
+## Contact-aware motion is separate
+
+Lower normal velocity reduces incident kinetic energy, approximately
+E=0.5*m_effective*v_normal^2, but position error against stiffness can sustain
+force even at zero velocity. A simple compliant model has force approximately
+k*penetration + c*penetration_rate; peak force also depends on damping,
+controller reaction, posture-dependent effective mass, friction and grasp.
+An actual allowed-contact mode needs scoped object/face/phase rules, velocity
+and force bounds, contact feedback, compliant control and bounded stop/recovery.
+The current 1mm change does not add that mode.
+
+References:
+- [MoveIt Humble conditional ACM](https://moveit.picknik.ai/humble/api/html/namespacecollision__detection_1_1AllowedCollision.html): pair/contact predicates; callbacks must be reconstructed locally, not assumed serialized in PlanningScene.
+- [Drake compliant contact](https://drake.mit.edu/doxygen_cxx/group__compliant__contact.html): stiffness/dissipation and penetration model, not collision-free planning permission.
+- [FZI Cartesian compliance controller](https://github.com/fzi-forschungszentrum-informatik/cartesian_controllers/blob/ros2/cartesian_compliance_controller/README.md): combined motion/force tracking; requires compatible robot interfaces and feedback.
+- [UR force-mode controller](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver/blob/main/ur_robot_driver/doc/usage/force_torque_control.rst): manufacturer force mode, not automatically transferable to Elfin ServoJ.
+
+These are established patterns, not evidence that all projects use a universal
+1mm tolerance or that this robot is already qualified for force-limited contact.

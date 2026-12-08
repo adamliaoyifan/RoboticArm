@@ -27,7 +27,7 @@
   <exec_depend>elfin_moveit_config</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>luggage_description</exec_depend>
+  <depend>luggage_description</depend>
   <exec_depend>luggage_mapping</exec_depend>
   <exec_depend>luggage_msgs</exec_depend>
   <exec_depend>luggage_perception</exec_depend>

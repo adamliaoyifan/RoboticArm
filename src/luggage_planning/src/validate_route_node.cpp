@@ -1,3 +1,4 @@
+#include <luggage_planning/collision_policy.hpp>
 // ST09-I: the batched route validation service (ValidateRouteV2).
 //
 // Certifies the GIVEN joint states of a whole route against a FROZEN
@@ -355,6 +356,21 @@ private:
                             true);
     }
 
+    // Check all non-support pairs independently, then collect only the
+    // designated support pair for its separate legality contract.
+    collision_detection::AllowedCollisionMatrix support_acm;
+    if (has_support) {
+      auto names = scene->getRobotModel()->getLinkModelNamesWithCollisionGeometry();
+      const auto ids = scene->getWorld()->getObjectIds();
+      names.insert(names.end(), ids.begin(), ids.end());
+      std::vector<const moveit::core::AttachedBody*> bodies;
+      scene->getCurrentState().getAttachedBodies(bodies);
+      for (const auto* body : bodies) names.push_back(body->getName());
+      support_acm = collision_detection::AllowedCollisionMatrix(names, true);
+      support_acm.setEntry(leg.support_payload_id, leg.support_object_id, false);
+      if (!departure) collision_acm.setEntry(leg.support_payload_id, leg.support_object_id, true);
+    }
+
     // ---- sampling discipline: monotone times, spacing bounds ----
     for (size_t i = 0; i + 1 < n_samples; ++i) {
       if (leg.sample_times_ns[i + 1] <= leg.sample_times_ns[i]) {
@@ -621,19 +637,13 @@ private:
       const auto collision_started = std::chrono::steady_clock::now();
       if (departure)
         collision_acm.setEntry(leg.support_payload_id,leg.support_object_id,departure_overlap);
-      scene->checkCollision(collision_request, collision_result, state, collision_acm);
+      luggage_planning::checkCollisionWithTolerance(*scene, collision_request, collision_result, state, collision_acm);
       collision_ns += elapsed_ns(collision_started);
       if (collision_result.collision) {
-        collision_detection::CollisionRequest contact_request;
-        contact_request.contacts = true;
-        contact_request.max_contacts = 32;
-        contact_request.max_contacts_per_pair = 8;
-        contact_request.verbose = false;
-        collision_detection::CollisionResult contact_result;
-        const auto contact_started = std::chrono::steady_clock::now();
-        scene->checkCollision(contact_request, contact_result, state);
-        collision_ns += elapsed_ns(contact_started);
-        bool forbidden = false;
+        // Use the already filtered result: a raw bounded second query could
+        // hide a deep contact behind many tolerated shallow contacts.
+        const auto& contact_result = collision_result;
+        bool forbidden = contact_result.contacts.empty();
         for (const auto &item : contact_result.contacts) {
           for (const auto &contact : item.second) {
             if (has_support && !departure &&
@@ -641,7 +651,7 @@ private:
                                 leg.support_object_id)) {
               result.support_contacts.push_back(
                   contact_from(contact, static_cast<uint32_t>(i)));
-            } else {
+            } else if (!luggage_planning::numericalContactAllowed(contact)) {
               forbidden = true;
               if (result.contacts.size() < 32) {
                 result.contacts.push_back(
@@ -663,7 +673,7 @@ private:
         }
       }
 
-      if (departure && departure_overlap) {
+      if (has_support && (!departure || departure_overlap)) {
         // Collect only the approved initial pair as evidence. The separate
         // collision pass above already checked all other pairs, so a bounded
         // contact list cannot hide another obstacle behind support contacts.
@@ -672,7 +682,7 @@ private:
         support_request.max_contacts_per_pair=8;
         collision_detection::CollisionResult support_result;
         const auto support_started=std::chrono::steady_clock::now();
-        scene->checkCollision(support_request,support_result,state);
+        scene->checkCollision(support_request,support_result,state,support_acm);
         collision_ns+=elapsed_ns(support_started);
         for (const auto& item:support_result.contacts) for (const auto& contact:item.second)
           if (is_support_pair(contact,leg.support_payload_id,leg.support_object_id))
@@ -688,6 +698,7 @@ private:
       if (measure_distance_ && i % stride == 0) {
         collision_detection::DistanceRequest distance_request;
         distance_request.enable_nearest_points = false;
+        distance_request.enable_signed_distance = true;
         distance_request.type =
             collision_detection::DistanceRequestTypes::GLOBAL;
         distance_request.acm = &distance_acm;

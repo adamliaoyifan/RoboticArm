@@ -1,3 +1,4 @@
+#include <luggage_planning/collision_policy.hpp>
 // Exact-target IK on one caller-owned full scene. No live-scene mutation.
 #pragma once
 #include "luggage_msgs/srv/refine_snapshot_tool_target_v2.hpp"
@@ -130,7 +131,7 @@ class SnapshotToolIK {
           if (departure->overlap(tool))
             acm.setEntry(req.support_payload_id,departure->support_id(),true);
         }
-        collision_detection::CollisionResult result;scene.checkCollision(query,result,sample,acm);
+        collision_detection::CollisionResult result;checkCollisionWithTolerance(scene,query,result,sample,acm);
         if (!result.contacts.empty()) contact=result.contacts.begin()->first.first+" / "+result.contacts.begin()->first.second;
         return !result.collision;
       };

@@ -1,3 +1,4 @@
+#include <luggage_planning/collision_policy.hpp>
 #pragma once
 // Bounded multi-seed local reachability. Owns private scenes, never publishes
 // or applies them. Output is untimed geometric evidence, not execution
@@ -214,7 +215,7 @@ private:
     q.max_contacts = 1;
     collision_detection::CollisionResult r;
     const auto collision_began = Clock::now();
-    scene_.checkCollision(q, r, state, acm);
+    checkCollisionWithTolerance(scene_, q, r, state, acm);
     collision_s_ += secondsSince(collision_began);
     if (r.collision) {
       ++collisions_;

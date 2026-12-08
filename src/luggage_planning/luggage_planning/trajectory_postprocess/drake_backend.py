@@ -5,6 +5,7 @@ than asking Drake to convexify them. Its gradients are finite differences.
 The outer subprocess enforces the generation deadline; native final checking
 remains authoritative for the actual controller interpolant.
 """
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import math
 import time
 import numpy as np
@@ -64,7 +65,7 @@ def optimize_spline(environment, joint_names, rows, anchor_indices, constraints,
     for span,(first,last,constraint) in enumerate(zip(anchors, anchors[1:], constraints)):
         margin_count = len(oracle.margins(rows[first], constraint))
         lower = np.zeros(margin_count)
-        lower[0] = settings.drake_collision_clearance
+        lower[0] = settings.drake_collision_clearance - PENETRATION_TOLERANCE_M
         evaluator = PyFunctionConstraint(6, oracle.differentiable(constraint),
             lower, np.full(margin_count, np.inf), 'FrozenSceneAndPathConstraints')
         evaluators.append(evaluator)
@@ -106,7 +107,7 @@ def optimize_spline(environment, joint_names, rows, anchor_indices, constraints,
             for parameter in samples:
                 q=trajectory.value(float(parameter)*trajectory.end_time()).reshape(6)
                 margins=oracle.margins(q,constraint)
-                margins[0]-=settings.drake_collision_clearance
+                margins[0]-=settings.drake_collision_clearance - PENETRATION_TOLERANCE_M
                 worst=float(np.min(margins))
                 if worst < -1e-6:
                     bad.append((worst,span,float(parameter)))

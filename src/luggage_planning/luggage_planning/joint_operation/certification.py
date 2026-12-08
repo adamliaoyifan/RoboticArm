@@ -5,6 +5,7 @@ or authorize execution. The execution barriers still need their own live checks.
 The native checker sees controller-interpolated samples and original knots in
 three complete private scenes; this port independently checks endpoint FK.
 """
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import hashlib
 import json
 import math
@@ -113,13 +114,13 @@ def _valid_response(response, request, model_sha256):
                 or len(result.min_distance_m) != leg.n_samples
                 or result.contacts or not scoped_support_response(result, leg)):
             return 'INVALID_LEG_CERTIFICATION:'+leg.edge_id
-        # This preserves the existing contact-free policy: measured zero or
-        # negative clearance rejects. Native collision checks run every sample;
+        # Same signed geometric tolerance as the native all-contact check.
+        # Native collision checks run every sample;
         # NaN means distance was not measured at that sample.
         if not result.min_distance_m or math.isnan(result.min_distance_m[0]):
             return 'MISSING_CLEARANCE_MEASUREMENT:'+leg.edge_id
-        if any(not math.isnan(v) and v <= 0 for v in result.min_distance_m):
-            return 'NONPOSITIVE_CLEARANCE:'+leg.edge_id
+        if any(not math.isnan(v) and (not math.isfinite(v) or v < -PENETRATION_TOLERANCE_M) for v in result.min_distance_m):
+            return 'CLEARANCE_BELOW_COLLISION_TOLERANCE:'+leg.edge_id
     return ''
 
 

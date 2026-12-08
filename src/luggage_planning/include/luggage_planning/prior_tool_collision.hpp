@@ -1,4 +1,5 @@
 #pragma once
+#include <luggage_planning/collision_policy.hpp>
 // Rigid end-effector/world screening only. This is NOT an arm route validator.
 // A private PlanningScene owns the snapshot. No live scene/ACM is accessible.
 #include <cmath>
@@ -70,7 +71,10 @@ public:
     request.contacts = true; request.max_contacts = 100;
     request.max_contacts_per_pair = 4;
     collision_detection::CollisionResult result;
-    scene_.getCollisionEnv()->checkRobotCollision(request, result, state, acm);
+    checkWithContactTolerance([&](const collision_detection::CollisionRequest& q,
+        collision_detection::CollisionResult& r, const collision_detection::AllowedCollisionMatrix& a) {
+      scene_.getCollisionEnv()->checkRobotCollision(q, r, state, a);
+    }, request, result, acm);
     return result;
   }
   const std::set<std::string>& rigidLinks() const { return rigid_links_; }

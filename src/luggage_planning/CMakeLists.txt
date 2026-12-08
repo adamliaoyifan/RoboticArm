@@ -3,6 +3,15 @@ project(luggage_planning)
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
+find_package(luggage_description REQUIRED)
+file(READ "${luggage_description_DIR}/../config/collision_penetration_tolerance_m.txt" COLLISION_PENETRATION_TOLERANCE_M)
+string(STRIP "${COLLISION_PENETRATION_TOLERANCE_M}" COLLISION_PENETRATION_TOLERANCE_M)
+if(NOT COLLISION_PENETRATION_TOLERANCE_M MATCHES "^[0-9]+[.][0-9]+$")
+  message(FATAL_ERROR "Invalid shared collision tolerance")
+endif()
+configure_file(include/luggage_planning/collision_policy_value.hpp.in
+  generated/luggage_planning/collision_policy_value.hpp @ONLY)
+include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 # ST09-I: the batched route validation service (ValidateRouteV2) —
 # MoveIt-native state/collision/distance checks against a frozen private
@@ -64,6 +73,8 @@ ament_python_install_package(${PROJECT_NAME})
 
 # Preserve the exact shared geometric policy as an inspectable native artifact.
 install(FILES include/luggage_planning/pickup_departure.hpp
+  include/luggage_planning/collision_policy.hpp
+  "${CMAKE_CURRENT_BINARY_DIR}/generated/luggage_planning/collision_policy_value.hpp"
   DESTINATION include/luggage_planning)
 
 install(DIRECTORY data
@@ -94,6 +105,10 @@ install(PROGRAMS
 )
 
 if(BUILD_TESTING)
+  add_executable(test_collision_policy test/test_collision_policy.cpp)
+  target_include_directories(test_collision_policy PRIVATE include)
+  ament_target_dependencies(test_collision_policy moveit_core moveit_msgs urdf srdfdom)
+  add_test(NAME collision_policy COMMAND test_collision_policy)
   add_executable(test_connection_experience test/test_connection_experience.cpp src/connection_experience.cpp)
   target_include_directories(test_connection_experience PRIVATE include)
   target_compile_options(test_connection_experience PRIVATE -Wall -Wextra -UNDEBUG)

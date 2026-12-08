@@ -4,6 +4,7 @@ Model projection covers only former known-free cells. Removing that projection
 is legal only inside this composite consumer, which always checks exact object
 geometry as well. Unknown and sensor hits are never converted or eroded.
 """
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import json
 import numpy as np
 from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
@@ -30,7 +31,7 @@ class CargoConstraints:
         # becomes an axis-aligned box; the shared 15-axis SAT remains exact.
         for position, size, basis in self.boxes:
             if boxes_overlap([np.zeros(3)], size/2, basis.T@(np.asarray(center)-position),
-                             dimensions, basis.T@axes)[0]:
+                             dimensions, basis.T@axes, penetration_tolerance_m=PENETRATION_TOLERANCE_M)[0]:
                 return True
         return False
 

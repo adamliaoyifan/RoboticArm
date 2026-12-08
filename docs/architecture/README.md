@@ -17,6 +17,7 @@ and are not a current contract. Historical dual-machine hardware notes live in
   third-party dependencies and historical installation boundaries.
 - [Local artifacts](local_artifacts.md): what stays in git, and which install
   prefixes are historical.
+- [Collision policy](collision_policy.md): shared geometric contact tolerance and separate support/unknown/control rules.
 - [Connection backends](connection_backends.md): V2/V3 connection services,
   EIT* production selection, and experimental graph reuse.
 - [Regression closure and acceptance tools](validation.md): recurring repair

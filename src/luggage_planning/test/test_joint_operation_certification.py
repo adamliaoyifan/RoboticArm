@@ -36,7 +36,7 @@ def test_foreign_or_incomplete_native_response_refuses(field,value):
 
 @pytest.mark.parametrize('field,value', [('edge_id','other'),('valid',False),('reason','COLLISION'),
     ('n_samples',2),('first_invalid_sample',2),('min_distance_m',[.1]),
-    ('min_distance_m',[float('nan')]*3),('min_distance_m',[.1,0.,float('nan')]),
+    ('min_distance_m',[float('nan')]*3),('min_distance_m',[.1,-.001001,float('nan')]),
     ('min_distance_m',[.1,-.01,float('nan')]),('contacts',[object()]),('support_contacts',[object()])])
 def test_per_leg_missing_samples_contacts_and_bad_clearance_refuse(field,value):
     request,response=fixture()
@@ -136,3 +136,9 @@ def test_resource_estimate_counts_actual_native_samples_not_shared_endpoints(int
     if count == 17000 and interval_ns > 10_000_000:
         assert 3*(count-1) > 50000  # old preflight rejected this valid bounded grid
         assert wire.n_samples < 50000
+
+@pytest.mark.parametrize('distance', [0., -.0005, -.001])
+def test_shared_contact_tolerance_accepts_native_valid_shallow_contact(distance):
+    request,response=fixture()
+    response.leg_results[0].min_distance_m=[distance,float('nan'),float('nan')]
+    assert _valid_response(response,request,'model') == ''

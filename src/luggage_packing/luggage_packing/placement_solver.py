@@ -18,6 +18,7 @@ First-version rules (matching the MVP plan):
 
 from __future__ import division
 
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import math
 
 import numpy as np
@@ -114,15 +115,9 @@ _REASON_TO_VERDICT = {
 #: real volume.
 PENETRATION_EPS_M = 1e-9
 OVERLAP_MIN_M = 1e-4
-#: OCC occupied-overlap tolerance (user ruling 2026-11-08 night): the
-#: placement box may clip up to ONE MAP CELL into OCC occupied cells —
-#: cell-granularity conservatism (a cell marked occupied may be only
-#: partially occupied in reality; boxes may touch/settle). Default
-#: None = AUTO = the map's resolution; an explicit float overrides.
-#: The EXACT hull geometry (chamfer faces, walls) keeps ZERO tolerance
-#: (the hull gate), and UNKNOWN space is not loosened at all — this
-#: tolerance governs collisions with OBSERVED occupancy only.
-OCC_OVERLAP_TOL_M = None
+#: Observed occupancy uses the shared 1mm geometric contact tolerance.
+#: Unknown cells, support evidence and map provenance remain strict.
+OCC_OVERLAP_TOL_M = PENETRATION_TOLERANCE_M
 
 # Stable placement failure taxonomy (docs/architecture/container_geometry.md).
 # The solver emits the first four. The node adds cargo-map identity,
@@ -180,7 +175,7 @@ def candidate_aabb(candidate, inner_h, floor_z=0.0):
     )
 
 
-def aabb_overlap(a, b, tolerance=1e-9):
+def aabb_overlap(a, b, tolerance=PENETRATION_TOLERANCE_M):
     """True for positive-volume overlap; touching support faces are allowed."""
     return (
         a[0] < b[3] - tolerance and a[3] > b[0] + tolerance
@@ -224,7 +219,7 @@ def _rect_corners(cx, cy, yaw, length, width):
     return corners
 
 
-def _polygon_overlaps(left, right, tolerance=1e-9):
+def _polygon_overlaps(left, right, tolerance=PENETRATION_TOLERANCE_M):
     """True when two convex polygons have positive area in common."""
     def axes(corners):
         out = []
@@ -482,10 +477,10 @@ def _default_params():
         # anchoring-offset miss, K01 run04/07). Default changed 2026-11-08
         # (user directive margin=resolution); 0.0 restores exact-face.
         "hull_margin": None,
-        # OCC occupied-overlap tolerance; None = AUTO = one map cell
+        # OCC occupied-overlap tolerance; None resolves to shared 1mm
         # (see OCC_OVERLAP_TOL_M). An explicit float overrides (0.0
         # restores the strict positive-volume rule).
-        "occ_overlap_tolerance": None,
+        "occ_overlap_tolerance": PENETRATION_TOLERANCE_M,
         # Gentle support ramps: a contact plane that ramps across the
         # footprint keeps every cell within support_tol of the peak, so
         # support_ratio alone reads it as full contact — yet the box would
@@ -646,7 +641,7 @@ def _hypothetical_floor_windows(surface_map, box_size, allowed_yaws, cfg, hull,
     resolution = float(surface_map["resolution"])
     cfg["hull_margin"] = _resolved_hull_margin(cfg, resolution)
     if cfg.get("occ_overlap_tolerance") is None:
-        cfg["occ_overlap_tolerance"] = resolution
+        cfg["occ_overlap_tolerance"] = PENETRATION_TOLERANCE_M
     nx = int(surface_map["nx"])
     ny = int(surface_map["ny"])
     inner_l, inner_w, inner_h = [float(v) for v in surface_map["inner_size"]]
@@ -1294,7 +1289,7 @@ def generate_candidates(surface_map, box_size, allowed_yaws=None, params=None,
     resolution = float(surface_map["resolution"])
     cfg["hull_margin"] = _resolved_hull_margin(cfg, resolution)
     if cfg.get("occ_overlap_tolerance") is None:
-        cfg["occ_overlap_tolerance"] = resolution
+        cfg["occ_overlap_tolerance"] = PENETRATION_TOLERANCE_M
     nx = int(surface_map["nx"])
     ny = int(surface_map["ny"])
     inner_l, inner_w, inner_h = [float(v) for v in surface_map["inner_size"]]

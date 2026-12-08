@@ -57,12 +57,16 @@ class PlacementGeometry:
         return center, axes@np.asarray(self.box_from_conservative_rotation)
 
 
-def boxes_overlap(centers, half_extents, center, dimensions, axes):
+def boxes_overlap(centers, half_extents, center, dimensions, axes, *, penetration_tolerance_m=1e-12):
     """Strict positive-volume OBB/AABB overlap via all 15 separating axes.
 
-    A face contact is not penetration. The 1e-12 allowance handles arithmetic
-    roundoff only; it is not a physical uncertainty or occupied-cell erosion.
+    Collision consumers pass the shared 1mm tolerance explicitly. The strict
+    default remains for provenance, unknown coverage and free-space proofs;
+    these are not collision permissions. Axes are normalized so the argument
+    has units of metres, independent of orientation.
     """
+    if not np.isfinite(penetration_tolerance_m) or penetration_tolerance_m < 0:
+        raise ValueError("INVALID_PENETRATION_TOLERANCE")
     centers = np.asarray(centers,dtype=float).reshape(-1,3)
     half_extents = np.asarray(half_extents,dtype=float)
     axes = np.asarray(axes,dtype=float)
@@ -76,5 +80,5 @@ def boxes_overlap(centers, half_extents, center, dimensions, axes):
         if norm<1e-12: continue
         axis = axis/norm
         radius = np.abs(axis)@half_extents+np.abs(axes.T@axis)@half
-        overlap &= np.abs(delta@axis)<radius-1e-12
+        overlap &= np.abs(delta@axis)<radius-penetration_tolerance_m
     return overlap

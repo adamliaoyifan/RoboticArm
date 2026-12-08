@@ -1,0 +1,4 @@
+#pragma once
+namespace luggage_planning {
+constexpr double kCollisionPenetrationToleranceM = @COLLISION_PENETRATION_TOLERANCE_M@;
+}

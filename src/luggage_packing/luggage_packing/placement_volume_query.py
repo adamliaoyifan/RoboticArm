@@ -4,6 +4,7 @@ This module consumes admitted grids; it does not establish snapshot identity or
 resample cells. All positive-volume intersections must be observed free. Face
 contact is allowed, occupied-cell erosion is deliberately absent.
 """
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import math
 
 import numpy as np
@@ -137,7 +138,8 @@ class KnownFreeVolume:
         for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
                 (occupied,margin,REASON_VOLUME_OCCUPIED)):
             overlaps = boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
-                                     center,dimensions,axes)
+                                     center,dimensions,axes, penetration_tolerance_m=(
+                                         PENETRATION_TOLERANCE_M if reason == REASON_VOLUME_OCCUPIED else 1e-12))
             if overlaps.any():
                 if unknown_sink is None or reason != REASON_VOLUME_UNKNOWN:
                     return reason

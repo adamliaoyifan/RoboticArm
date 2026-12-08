@@ -1,3 +1,4 @@
+#include <luggage_planning/collision_policy.hpp>
 // Standalone computation only. Full input scenes, no ROS nodes or world writes.
 // Output is an uncertified candidate; the caller must check the controller curve.
 #include "luggage_planning/trajectory_derivative_bounds.hpp"
@@ -95,7 +96,7 @@ int main(int argc,char** argv) {
       if(!state.satisfiesBounds(group)){last_refusal="JOINT_LIMIT";return false;}
       if(!constraints.decide(state).satisfied){last_refusal="PATH_CONSTRAINT";return false;}
       collision_detection::CollisionRequest req;collision_detection::CollisionResult res;
-      req.group_name="elfin_arm";scene.checkCollision(req,res,state);
+      req.group_name="elfin_arm";luggage_planning::checkCollisionWithTolerance(scene,req,res,state);
       if(res.collision){last_refusal="COLLISION";return false;}
       return true;};
     si->setStateValidityChecker([&](const ob::State* s){auto q=s->as<ob::RealVectorStateSpace::StateType>()->values;

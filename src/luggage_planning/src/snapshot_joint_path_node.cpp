@@ -1,3 +1,4 @@
+#include <luggage_planning/collision_policy.hpp>
 // Joint connections for provisional whole-operation planning. Every request owns
 // a private full scene. No ApplyPlanningScene, controller or vacuum interfaces.
 #include "luggage_msgs/srv/plan_snapshot_joint_path_v2.hpp"
@@ -320,7 +321,7 @@ public:
         query.contacts = true;
         query.max_contacts = 1;
         collision_detection::CollisionResult result;
-        scene->checkCollision(query, result, state);
+        luggage_planning::checkCollisionWithTolerance(*scene, query, result, state);
         if (result.collision) {
           if (!result.contacts.empty())
             last_contact = result.contacts.begin()->first.first + " / " +
@@ -381,6 +382,7 @@ public:
         res.geometric_path = trajectory_msgs::msg::JointTrajectory();
         std::vector<std::vector<double>> vertices;
         if (backend_ == "legacy") {
+          luggage_planning::installContactTolerance(*scene);
           State start_state(scene->getCurrentState()), goal_state(start_state);
           start_state.setJointGroupPositions(group_, start);
           goal_state.setJointGroupPositions(group_, goal);

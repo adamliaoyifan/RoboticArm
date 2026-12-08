@@ -3,6 +3,7 @@
 Returns joint positions only. Native retiming and independent certification are
 mandatory; this optimizer's collision verdict never authorizes execution.
 """
+from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import numpy as np
 
 
@@ -55,7 +56,7 @@ def optimize_rows(environment, joint_names, rows, anchors, *, remaining_s, setti
     composite.acceleration_coeff = np.ones(6)
     composite.collision_constraint_config.enabled = True
     # Frozen obstacle envelopes already contain the production margins.
-    composite.collision_constraint_config.safety_margin = 0.
+    composite.collision_constraint_config.safety_margin = -PENETRATION_TOLERANCE_M
     collision_type = {
         "discrete": trajopt.CollisionEvaluatorType_SINGLE_TIMESTEP,
         "cast_continuous": trajopt.CollisionEvaluatorType_CAST_CONTINUOUS,
