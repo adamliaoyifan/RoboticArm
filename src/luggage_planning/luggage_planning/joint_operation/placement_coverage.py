@@ -2,6 +2,20 @@
 from collections import deque
 
 
+def group_placements_by_region(placements, region):
+    """Index one frozen layer once, preserving input order and object identity.
+
+    Call separately for floor and upper layers. Coverage, frontier and regional
+    scheduling share these tuples; generated frontier poses do not mutate this
+    measured-input index. Region classification may be expensive: do it once
+    per member, not again for each contact/frontier visit.
+    """
+    groups = {}
+    for placement in placements:
+        groups.setdefault(region(placement), []).append(placement)
+    return {key: tuple(members) for key, members in groups.items()}
+
+
 def progressive_placements(placements):
     """Breadth-first spatial subdivision, with original order as stable tie.
 

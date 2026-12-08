@@ -196,9 +196,10 @@ def test_candidate_stage_profile_runs_actual_proposal_quality_and_binding():
     assert response.reason == 'SEARCH_INCOMPLETE' and consumed and not response.plan.plan_digest
     times = [r for r in json.loads(response.trace_json) if r[0] == 'timing']
     assert {'contact_proposal', 'contact_quality', 'candidate_geometry', 'candidate_scenes'} <= {r[2] for r in times}
-    assert all(r[4:] == ['completed', 'profile' if r[2]=='pickup_association'
+    assert all(r[4:] == ['completed', 'profile' if r[2] in ('pickup_association', 'placement_region_index')
                          else 'profile-slot'] for r in times)
     assert sum(r[2]=='pickup_association' for r in times)==1
+    assert sum(r[2]=='placement_region_index' for r in times)==2
 
 
 @pytest.mark.parametrize('contacts_per_direction',[1,2])

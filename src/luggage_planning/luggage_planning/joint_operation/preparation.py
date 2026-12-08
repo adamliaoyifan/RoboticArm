@@ -14,6 +14,7 @@ from luggage_planning.joint_operation.candidates import (
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.contact_search import ContactSearchCache
+from luggage_planning.joint_operation.placement_coverage import group_placements_by_region
 from luggage_planning.joint_operation.orientations import horizontal_orientation
 from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
 from luggage_planning.joint_operation.search_accounting import SearchAccounting
@@ -171,9 +172,16 @@ class JointOperationPreparation:
             def region(placement):
                 return (frontier_ranking.key(placement, 0)[:3] if frontier_ranking is not None
                         else (False, 0, 0))
+            # Membership is fixed by the frozen preparation inputs. Reuse the
+            # same stable groups for coverage, frontier and regional streams.
+            floor_regions = timing.call('placement_region_index',
+                group_placements_by_region, floor_slots, region)
+            upper_regions = timing.call('placement_region_index',
+                group_placements_by_region, upper_slots, region)
+            schedule.regions.update(floor_regions)
+            schedule.regions.update(upper_regions)
             for placement in placements:
                 register(placement)
-                schedule.regions.add(region(placement))
             def check_stop():
                 return (stopped() or schedule.stopped()
                         or self.clock() >= schedule.production_deadline)
@@ -186,8 +194,7 @@ class JointOperationPreparation:
                 is_floor = floor(placement)
                 region_key = region(placement)
                 key = (geometry.digest(), region_key)
-                layer_slots = tuple(p for p in (floor_slots if is_floor else upper_slots)
-                                    if region(p) == region_key)
+                layer_slots = (floor_regions if is_floor else upper_regions).get(region_key, ())
                 if key not in frontier_cache:
                     frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
                         inputs.placement_admission, ranking=frontier_ranking, region=region_key[2]), groups=[],
@@ -239,8 +246,7 @@ class JointOperationPreparation:
                 yield (placement,)
                 key = region(placement)
                 if key not in coverage_cache:
-                    rows = (p for p in (floor_slots if floor(placement) else upper_slots)
-                            if region(p) == key)
+                    rows = (floor_regions if floor(placement) else upper_regions).get(key, ())
                     coverage_cache[key] = timing.call('placement_coverage',
                         lambda:tuple(progressive_placements(rows)))
                 def retained():
@@ -369,12 +375,9 @@ class JointOperationPreparation:
                     from luggage_planning.joint_operation.search_schedule import interleave_work
                     yield from interleave_work(contact_work(contact, rank)
                         for rank, contact in enumerate(evidence.contacts))
-            def streams(rows):
-                # At most two active placement producers per region. Membership
-                # is immutable; constructing a stream does not scan contacts.
-                buckets = {}
-                for placement in rows:
-                    buckets.setdefault(region(placement), []).append(placement)
+            def streams(buckets):
+                # At most two active placement producers per region. Reuse the
+                # frozen membership index without classifying the layer again.
                 def regional_work(members):
                     def category(placement):
                         pose = placement.container_from_box
@@ -409,7 +412,7 @@ class JointOperationPreparation:
                         (candidates_for_placement(p, i+1) for i, p in enumerate(placement_stream(
                             placements, min(request.candidate_limit, self.placement_batch_size), trace))),
                         len(DIRECTED_CONTACT_REVERSALS), trace)
-                return schedule.candidates(streams(floor_slots), streams(upper_slots))
+                return schedule.candidates(streams(floor_regions), streams(upper_regions))
 
             def screen_position(row):
                 bound, target = row
