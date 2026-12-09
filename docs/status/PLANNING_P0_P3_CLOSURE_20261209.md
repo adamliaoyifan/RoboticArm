@@ -1,0 +1,86 @@
+# Planning closure: run03 evidence and isolated optimization gates
+
+Status: in progress; no production default promotion or new simulation. Frozen plan
+`f78604fc`, baseline `4c0af191`. Local evidence root:
+`docs/status/evidence/planning_optimization_closure/20261209/`.
+
+## P0: measured preparation cost
+
+Run03 driver preparation is 631.917801 s. First incumbent is at22.593333 s,
+last incumbent at154.179968 s. Post-first is609.324468 s; post-last is477.737834 s.
+These are different windows. Eight incumbent events do not imply eight physically
+meaningful layout improvements. Complete score vectors are retained in the JSON.
+Layout-score changes occur at55.156s (gap/remaining-area terms),126.455s
+(depth field12→11),154.180s (depth11→10, corner field true→false).
+The other four replacements have exactly equal layout vectors; they must not
+be counted as improved packing geometry. No physical gap or trajectory-duration
+gain is inferred solely from an incumbent event.
+
+| Exclusive wall category | Whole request s | After last incumbent s |
+|---|---:|---:|
+| Untimed interval |215.237414|211.295587|
+| Bound-target prefilter |113.738335|109.657209|
+| Scheduler accounting |43.675568|40.530133|
+| Placement frontier |23.554611|23.111755|
+| Frontier continuations |18.419072|18.419072|
+| Bound placement admission |16.802229|16.079130|
+| Connection |57.363956|14.645945|
+| Candidate geometry |10.915423|10.111682|
+| Certification |38.055158|9.107205|
+
+Table is selected categories, not an exhaustive sum. Full partitions are in
+`p0/result06.json`; all four windows close within1e-6 s. Accounting is part of
+this same partition, never added again. All accounting intervals total49.495878 s.
+Unique work backend wall is109.610102 s; it is a separate measurement boundary.
+
+Nested thread-CPU subtraction has zero crossings and zero negative residuals.
+Whole-preparation un-subtimed CPU is193.214486 s; prefilter105.192132 s;
+scheduler-enforce40.660811 s; work-key22.450598 s. Client CPU is not native-node
+CPU. The evidence supports a substantial client-side bottleneck, not a claim
+that all untimed intervals are solver time or waiting.
+
+The largest gap class is prefilter→scheduler140.492366 s, then
+prefilter→candidate-geometry25.415207 s. Adjacent event names locate code regions;
+they do not alone prove the function responsible. P1 profiles must bind the
+actually imported installation before transferring these conclusions to source.
+
+All adopted direct references resolve. Post-first609.324468s divides into
+29.487785s earlier-incumbent direct work,2.571543s final-incumbent direct work,
+32.554164s incomplete work,37.088590s other work,507.622387s management/accounting/
+unattributed, and0s scoped explicit rejection. Exact closure error is0s.
+These buckets describe producer ownership, not net benefit or wasted time. Post-last has0 s of newly produced final
+or earlier incumbent direct dependencies,5.330667 s incomplete work,
+20.101215 s other work,452.305952 s management/accounting/unattributed. Absence
+of a direct path dependency does not prove useless work: screening and search
+can contribute indirectly. Incomplete candidates remain unproven, not infeasible.
+
+Verification: two independent deterministic outputs result05/result06 SHA256
+`cb4708db7c51a344d44d4c171d843a22bf8ff802ccbae897dab9369610750b5b`;
+6 focused interval/CPU behavior tests passed. Original trace hash and exact
+boundaries are included in the output. No memory accounting redesign performed.
+
+## Observation audit
+
+Production surface reconstruction and release checker exactly reproduce280/475
+at map1832 and176/475 at map1956. Same nominal pose, dimensions, top height
+0.7771366015707706m and475-column footprint. There are142 lost matched columns
+and38 gained columns, net104 lost. Of the142 lost,137 change occupied→free;
+5 remain occupied but their top heights fall below tolerance.
+
+This establishes a change in recorded map state, not a denominator or target-height
+change. It does not establish which ray, mask, transform or physical motion caused
+it. Raw ray/TF/mask causality remains unproven; no threshold relaxation or extra
+view is justified by this recount. Artifact: `observation/surface_changes.json`,
+SHA256 `4052dde364d0661fec795bfac53ded51acba073a02b2929e3f53882c6ef20d7c`.
+
+## P1/P2/P3 and P4
+
+Pending final isolated matrices. P1 region key change is separately committed
+and behavior-tested; performance gate requires alternating rounds and imported
+source identity. P2 candidate remains experimental until all2116 calls complete
+and success/resource gates are assessed. P3 endpoint IK success must not be
+reported as a validated constrained passage.
+
+P4 topology changes and full five-workload50x claim remain not_evaluated.
+No production default, safety margin, observation threshold or search stop policy
+has been changed by this evidence report.
