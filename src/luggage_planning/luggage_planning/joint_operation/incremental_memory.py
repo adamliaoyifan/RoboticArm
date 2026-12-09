@@ -97,7 +97,7 @@ class IncrementalMemory:
         self.index_bytes -= sys.getsizeof(node) + sys.getsizeof(node.children) + 64
 
     def measure(self, roots):
-        began, cpu = time.perf_counter(), time.thread_time()
+        began, cpu, process_cpu = time.monotonic(), time.thread_time(), time.process_time()
         live_roots, seen, created = set(), set(), set()
         mutable_bytes = 0
         mutable_objects = 0
@@ -138,10 +138,13 @@ class IncrementalMemory:
             if key in self.nodes and self.nodes[key].references == 0:
                 self._discard(key)
         overhead = self.index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
+        ended = time.monotonic()
+        thread_ended, process_ended = time.thread_time(), time.process_time()
         return dict(bytes=self.immutable_bytes + mutable_bytes + overhead,
                     payload_bytes=self.immutable_bytes + mutable_bytes,
                     index_bytes=overhead, objects=len(self.nodes) + mutable_objects,
                     immutable_objects=len(self.nodes), visited_mutable_objects=mutable_objects,
                     newly_indexed_objects=self.indexed_objects-indexed_before,
                     roots=root_rows, attribution='incremental_unique_ownership; roots_are_boundary_visits',
-                    wall_s=time.perf_counter()-began, thread_cpu_s=time.thread_time()-cpu)
+                    wall_s=ended-began, thread_cpu_s=thread_ended-cpu,
+                    t_start=began, t_end=ended, process_cpu_s=process_ended-process_cpu)

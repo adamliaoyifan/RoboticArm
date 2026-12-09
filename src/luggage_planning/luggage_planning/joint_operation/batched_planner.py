@@ -92,16 +92,18 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             diagnostics.emit('certificate_decision',candidate_id=plan.candidate_id,
                 certificate_id=plan.certificate_id,plan_digest=plan.plan_digest,
                 score=candidate_score,incumbent_score=session.incumbent.layout_score if session.incumbent else None,
-                dependencies=deps,adopted=not(priority and session.incumbent is not None
+                dependencies=deps,adopted_direct_dependencies=cursor.adopted_direct_dependencies,adopted=not(priority and session.incumbent is not None
                     and candidate_score>=session.incumbent.layout_score),
                 leg_durations_ns=[leg.knots[-1].time_from_start_ns for leg in plan.legs])
             if priority and session.incumbent is not None and candidate_score >= session.incumbent.layout_score:
                 return
+            trace.append(('adopted_direct_dependencies', plan.certificate_id,
+                          cursor.adopted_direct_dependencies))
             certified_positions.add(cursor.candidate.candidate_id)
             first = selected[0] is None
             session.retain_incumbent(CertifiedIncumbent(plan,(identity,plan.certificate_id),
                 (*score,sum(leg.knots[-1].time_from_start_ns for leg in plan.legs),plan.candidate_id),
-                (plan.certificate_id,),deps))
+                (plan.certificate_id,),deps,cursor.adopted_direct_dependencies))
             if session.incumbent is not None:
                 selected[0]=(plan,cursor.candidate,spans)
                 trace.append(('incumbent',plan.candidate_id,score,self.clock()))
@@ -152,7 +154,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             cursor=CandidateCursor(candidate,group,row_index)
             cursor.iterator=workflow.work(cursor)
             position.cursors.append(cursor);cursors.append(cursor)
-            advance(cursor)
+            timing.call('cursor_advance', advance, cursor)
             return cursor
 
         def run_position(position,pass_number):
@@ -193,7 +195,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                                     branch_attempts=previous.branch_attempts)
                                 cursor.iterator=workflow.work(cursor)
                                 position.cursors.append(cursor);cursors.append(cursor)
-                                advance(cursor)
+                                timing.call('cursor_advance', advance, cursor)
                                 if cursor.finished:continue
                         if cursor is None and index is None:break
                         if cursor is None and schedule.used['native']>=schedule.limit('native'):break
@@ -207,57 +209,64 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                     if pass_number and isinstance(getattr(operation.function,'__self__',None),
                                                    (SharedPhasePort,SharedConnectionPort)):
                         operation=replace(operation,kwargs=dict(operation.kwargs,allocation=pass_number))
-                    witness,attempt=dispatcher.keys(operation)
-                    schedule.work_sequence+=1
-                    item=WorkItem('work-'+str(schedule.work_sequence),kind_for(operation.stage),witness,attempt,
-                        tuple(sorted(cursor.dependencies)),cursor.group,cursor.candidate.candidate_id,
-                        (operation.stage,tuple(operation.kwargs.get('seed_indices',())),operation.budget_s),
-                        enqueue_order=schedule.work_sequence)
-                    queued=QueuedWork(item,operation,cursor,cursor.progress,cursor.order)
-                    trace.append(('work_enqueued',item.item_id,item.kind.value,item.group,item.alternative_ref,
-                                  item.dependency_refs,item.attempt_scope,witness,attempt))
-                    if not session.enforce_limit():break
-                    if not all(ref in session.results and session.results[ref].state is ResultState.VALID
-                               for ref in item.dependency_refs):
-                        trace.append(('work_dependency_unavailable',item.item_id,item.dependency_refs))
-                        break
-                    certificate=item.kind is WorkKind.CERTIFY
-                    work_end = min(end,operation.kwargs['deadline'])
-                    if priority and certificate:
-                        work_end = min(deadline,end+self.reserve_s,improvement_end[0]+self.reserve_s)
-                    grant=schedule.grant_work(item,operation.budget_s,certificate=certificate,
-                                              operation_deadline=work_end)
-                    diagnostics.budget(schedule,end,operation.budget_s,grant is not None,
-                                       item.item_id,operation.stage,self.clock())
-                    if grant is None:
-                        if not certificate and dispatcher.cached(queued) and self.clock()<end:
-                            grant=end
-                        else:
-                            if (priority and operation.budget_s <= 40. and
-                                    min(schedule.deadline, schedule.active_deadline, improvement_end[0], operation.kwargs['deadline'])-self.clock() >= operation.budget_s):
-                                deferred[position.key] = position
-                                trace.append(('position_work_deferred',position.key,operation.stage,
-                                    dict(requested_s=operation.budget_s,granted_s=0.,remaining_s=max(0.,end-self.clock()),
-                                         scope='unfinished_not_infeasible')))
-                            if priority and position.key not in deferred:
-                                blocked_allowances.append(dict(position=position.key,stage=operation.stage,
-                                    requested_s=operation.budget_s,granted_s=0.,
-                                    remaining_request_s=max(0.,schedule.deadline-self.clock()),
-                                    reason='VISIT_ALLOWANCE_LIMIT' if operation.budget_s>40. else 'INSUFFICIENT_REMAINING_ALLOWANCE'))
-                            break
-                    trace.append(('work_dequeued',item.item_id,item.group,item.kind.value))
-                    timing.unit=cursor.candidate.candidate_id
-                    diagnostics.emit('work_dispatch',work_id=item.item_id,candidate_id=cursor.candidate.candidate_id,
-                        stage=operation.stage,witness_key=witness,attempt_key=attempt,
-                        dependencies=sorted(cursor.dependencies),allowed_deadline_s=grant)
+                    witness,attempt=timing.call('work_key_compute',dispatcher.keys,operation)
+                    def grant_and_bookkeep():
+                        schedule.work_sequence+=1
+                        item=WorkItem('work-'+str(schedule.work_sequence),kind_for(operation.stage),witness,attempt,
+                            tuple(sorted(cursor.dependencies)),cursor.group,cursor.candidate.candidate_id,
+                            (operation.stage,tuple(operation.kwargs.get('seed_indices',())),operation.budget_s),
+                            enqueue_order=schedule.work_sequence)
+                        queued=QueuedWork(item,operation,cursor,cursor.progress,cursor.order)
+                        trace.append(('work_enqueued',item.item_id,item.kind.value,item.group,item.alternative_ref,
+                                      item.dependency_refs,item.attempt_scope,witness,attempt))
+                        if not timing.call('scheduler_enforce_limit',session.enforce_limit):return None
+                        if not all(ref in session.results and session.results[ref].state is ResultState.VALID
+                                   for ref in item.dependency_refs):
+                            trace.append(('work_dependency_unavailable',item.item_id,item.dependency_refs))
+                            return None
+                        certificate=item.kind is WorkKind.CERTIFY
+                        work_end = min(end,operation.kwargs['deadline'])
+                        if priority and certificate:
+                            work_end = min(deadline,end+self.reserve_s,improvement_end[0]+self.reserve_s)
+                        grant=schedule.grant_work(item,operation.budget_s,certificate=certificate,
+                                                  operation_deadline=work_end)
+                        diagnostics.budget(schedule,end,operation.budget_s,grant is not None,
+                                           item.item_id,operation.stage,self.clock())
+                        if grant is None:
+                            if not certificate and dispatcher.cached(queued) and self.clock()<end:
+                                grant=end
+                            else:
+                                if (priority and operation.budget_s <= 40. and
+                                        min(schedule.deadline, schedule.active_deadline, improvement_end[0], operation.kwargs['deadline'])-self.clock() >= operation.budget_s):
+                                    deferred[position.key] = position
+                                    trace.append(('position_work_deferred',position.key,operation.stage,
+                                        dict(requested_s=operation.budget_s,granted_s=0.,remaining_s=max(0.,end-self.clock()),
+                                             scope='unfinished_not_infeasible')))
+                                if priority and position.key not in deferred:
+                                    blocked_allowances.append(dict(position=position.key,stage=operation.stage,
+                                        requested_s=operation.budget_s,granted_s=0.,
+                                        remaining_request_s=max(0.,schedule.deadline-self.clock()),
+                                        reason='VISIT_ALLOWANCE_LIMIT' if operation.budget_s>40. else 'INSUFFICIENT_REMAINING_ALLOWANCE'))
+                                return None
+                        trace.append(('work_dequeued',item.item_id,item.group,item.kind.value))
+                        timing.unit=cursor.candidate.candidate_id
+                        diagnostics.emit('work_dispatch',work_id=item.item_id,candidate_id=cursor.candidate.candidate_id,
+                            stage=operation.stage,witness_key=witness,attempt_key=attempt,
+                            dependencies=sorted(cursor.dependencies),allowed_deadline_s=grant)
+                        return queued, grant, item
+                    granted = timing.call('work_grant_and_bookkeeping', grant_and_bookkeep)
+                    if granted is None:break
+                    queued, grant, item = granted
                     result=timing.call(operation.stage,dispatcher.run,queued,grant)
                     diagnostics.emit('work_finish',work_id=item.item_id,result_ref=result.result_ref,
                                      valid=result.valid,actual_calls=result.actual_calls)
                     dispatched+=1
                     trace.append(('work_dispatched',item.item_id,result.result_ref,result.actual_calls,self.clock()))
-                    if result.valid and result.result_ref:cursor.dependencies.add(result.result_ref)
+                    if result.valid and result.result_ref:
+                        cursor.dependencies.add(result.result_ref)
+                        cursor.direct.record(result.value, result.result_ref, operation.stage)
                     if not session._live() or session.resource_reason:break
-                    advance(cursor,result.value)
+                    timing.call('cursor_advance', advance, cursor, result.value)
                     if priority and cursor.candidate.candidate_id in certified_positions:break
             finally:
                 if priority:
@@ -301,7 +310,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 if source.exhausted and not batch:
                     terminal="NO_REMAINING_LAYER_ALLOWANCE"
                     break
-                if not session.enforce_limit():break
+                if not timing.call('scheduler_enforce_limit',session.enforce_limit):break
                 for position in batch:
                     ready = getattr(schedule,'position_ready',None)
                     if ready is not None and not position.cursors and not ready(position):

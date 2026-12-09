@@ -1,5 +1,6 @@
 """A candidate cursor retains local witnesses and route work across visits."""
 from dataclasses import dataclass, field, replace
+from .direct_dependencies import DirectDependencies
 
 from luggage_planning.joint_operation.native_work import NativeWork, SearchPause, native_work
 from luggage_planning.joint_operation.planner import (
@@ -24,6 +25,8 @@ class CandidateCursor:
     phase_remaining: dict = field(default_factory=dict)
     attempted_pairs: set = field(default_factory=set)
     branch_attempts: int = 0
+    direct: DirectDependencies = field(default_factory=DirectDependencies)
+    adopted_direct_dependencies: tuple = ()
 
 
 class CandidateWorkflow:
@@ -53,6 +56,14 @@ class CandidateWorkflow:
             cursor.phase_remaining[phase] = (remaining if remaining != indices and
                 not getattr(evidence, 'complete', False) else ())
             if result is not None and result.state is ResultState.VALID:
+                for index, branch in enumerate(evidence.branches):
+                    refs = list(cursor.direct.refs(result))
+                    if phase == 'PLACE':
+                        for seed_index in branch.seed_indices:
+                            if seed_index < len(cursor.candidate.place_entry_seeds):
+                                seed = cursor.candidate.place_entry_seeds[seed_index]
+                                refs.extend(cursor.direct.seeds.get(tuple(seed.joints), ()))
+                    cursor.direct.branches[result.result_id+':'+str(index)] = tuple(sorted(set(refs)))
                 return tuple(LocalJointBranch(result.result_id+':'+str(index), branch.incoming, branch.outgoing)
                     for index, branch in enumerate(evidence.branches))
             self.trace.append(('local_phase_incomplete', cursor.candidate.candidate_id, phase,
@@ -70,7 +81,7 @@ class CandidateWorkflow:
         if self.atlas is not None:
             candidate, rows = yield from self.atlas.work(candidate,
                 request_id=self.identity.request_id, deadline=self.schedule.deadline,
-                cancelled=self.cancelled, clock=self.planner.clock)
+                cancelled=self.cancelled, clock=self.planner.clock, dependency_trace=cursor.direct)
             self.trace.extend(rows)
             cursor.candidate = candidate
         if self.planner.path_cache is not None:
@@ -84,6 +95,8 @@ class CandidateWorkflow:
                 cursor.progress = 5
                 receipt = yield self._certificate(cached.plan, candidate)
                 if certificate_matches(receipt, cached.plan, candidate):
+                    cursor.adopted_direct_dependencies = cursor.direct.rows(
+                        (ref, role, ('whole_plan',)) for ref, role in cursor.direct.refs(receipt))
                     self.retain(seal_operation_plan(replace(cached.plan, certificate_id=receipt.certificate_id)), cursor)
                     return
         cursor.progress = 0
@@ -131,6 +144,7 @@ class CandidateWorkflow:
                     candidate.scenes.pick, self.start, pick.incoming[0],
                     request_id=self.identity.request_id+':'+branch_id+':align',
                     deadline=self.schedule.deadline, cancelled=self.cancelled)
+                align_response = response
                 align = _connection_rows(response, self.start, pick.incoming[0])
                 if align is None:
                     self.trace.append((branch_id, 'ALIGN_CONNECTION_MISS', 'THIS_PICK_ENTRY_ONLY'))
@@ -143,7 +157,7 @@ class CandidateWorkflow:
                         candidate.scenes.carry, pick.outgoing[-1], place.incoming[0], **kwargs)
                 else:
                     response = yield from self.router.work(candidate, pick.outgoing[-1], place.incoming[0],
-                                                           trace=self.trace, **kwargs)
+                                                           trace=self.trace, dependency_trace=cursor.direct, **kwargs)
                 carrying = _connection_rows(response, pick.outgoing[-1], place.incoming[0])
                 if carrying is None:
                     self.trace.append((branch_id, 'CARRY_CONNECTION_MISS', 'THIS_ORDERED_BRANCH_PAIR_ONLY'))
@@ -160,6 +174,8 @@ class CandidateWorkflow:
                                        getattr(receipt, 'reason', 'INVALID_RECEIPT')))
                     continue
                 plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id))
+                cursor.adopted_direct_dependencies = cursor.direct.adopted(
+                    pick, place, align_response, response, receipt)
                 self.trace.append((branch_id, 'PLAN_READY'))
                 self.retain(plan, cursor, response.constraint_spans)
                 return True

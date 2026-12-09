@@ -88,7 +88,7 @@ class AtlasOperationHints:
     def augment(self, candidate, **kwargs):
         return complete_work(self.work(candidate, **kwargs))
 
-    def work(self,candidate,*,request_id,deadline,cancelled,clock):
+    def work(self,candidate,*,request_id,deadline,cancelled,clock,dependency_trace=None):
         scene=candidate.scenes.carry
         source=self.reader.source
         if ((scene.scene_revision,scene.model_hash,scene.geometry_hash)!=
@@ -115,6 +115,7 @@ class AtlasOperationHints:
         # and pairing while bounding extra native work under the shared deadline.
         release=replace(release,branches=release.branches[:3])
         checked=set()
+        seed_sources = {}
         sequence=0
         def refine(target,seed,**kwargs):
             nonlocal sequence
@@ -124,6 +125,8 @@ class AtlasOperationHints:
             trace.append(('atlas_ik',sequence,result.reason))
             if result.success and result.complete:
                 checked.add(result.joints)
+                if dependency_trace is not None:
+                    seed_sources[tuple(result.joints)] = dependency_trace.refs(result)
                 return result.joints
             return None
         def check_carrying(q,**kwargs):
@@ -131,8 +134,13 @@ class AtlasOperationHints:
             # on these exact scene bytes and q, not a rigid-tool approximation.
             return tuple(q) in checked
         def connect(start,goal,**kwargs):
-            return (yield native_work('atlas_connection', self.connections.connect, scene,start,goal,
-                request_id=request_id+':atlas-pair:'+str(sequence),**kwargs))
+            result = yield native_work('atlas_connection', self.connections.connect, scene,start,goal,
+                request_id=request_id+':atlas-pair:'+str(sequence),**kwargs)
+            if dependency_trace is not None and result.success and result.complete:
+                refs = (*seed_sources.get(tuple(start), ()), *seed_sources.get(tuple(goal), ()),
+                        *dependency_trace.refs(result))
+                seed_sources[tuple(start)] = tuple(sorted(set(refs)))
+            return result
         steps=atlas_pair_steps(release,expected_source=source,
             exact_contact_world=candidate.world_from_release_tool,
             world_from_container=scene.world_from_container,deadline=refine_deadline,
@@ -153,4 +161,7 @@ class AtlasOperationHints:
         if not hints:
             hints=[JointSeedHint('atlas-contact:'+branch,q) for branch,q in refined.contact_options]
         if clock()>=deadline or cancelled():return candidate,tuple(trace)
+        if dependency_trace is not None:
+            for hint in hints[:3]:
+                dependency_trace.seeds[tuple(hint.joints)] = seed_sources.get(tuple(hint.joints), ())
         return replace(candidate,place_entry_seeds=tuple(hints[:3])),tuple(trace)

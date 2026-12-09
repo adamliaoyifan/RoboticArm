@@ -210,6 +210,10 @@ def test_released_unpinned_results_can_be_evicted_without_repeating_old_attempt(
     current = execute(session, 'second', 'second-attempt', consumer='two', payload=b'y'*20000)
     assert current.state is ResultState.VALID and old.result_id not in session.results
     assert session.counts['evicted_results'] == 1 and not session.resource_reason
+    # Eviction was demonstrated above. Give the tombstone lookup headroom for
+    # additive diagnostic rows; otherwise it can hit the independent byte cap
+    # before reaching the old-attempt check. This does not relax the eviction gate.
+    session.max_bytes = 256*1024*1024
     prior = execute(session)
     assert prior.state is ResultState.INCOMPLETE and 'NEW_ALLOCATION' in prior.reason
     assert session.counts['actual_calls'] == 2

@@ -20,7 +20,7 @@ class BoundedConnectionRepair:
         return complete_work(self.work(snapshot, start, goal, **kwargs))
 
     def work(self, snapshot, start, goal, *, request_id, deadline, cancelled, trace,
-             guide_positions=()):
+             guide_positions=(), dependency_trace=None):
         def stopped(): return cancelled() or self.clock() >= deadline
         def refused(reason): return GeometricConnection(False, False, reason)
         def query(scene, a, b, suffix):
@@ -50,8 +50,9 @@ class BoundedConnectionRepair:
         trace.append(('connection_repair', 'guide-check', check.reason, check.first_invalid_index))
         if stopped(): return refused('CANCELLED_OR_DEADLINE')
         if check.valid and check.complete:
-            return GeometricConnection(True, True, 'ORIGINAL_SCENE_CHECKED_GUIDE', rows,
+            joined = GeometricConnection(True, True, 'ORIGINAL_SCENE_CHECKED_GUIDE', rows,
                                        check.checked_states, constraint_spans=(constraint_span(start, goal),))
+            return dependency_trace.derive(joined, proposal, check) if dependency_trace is not None else joined
         if (not check.complete or check.reason != 'COLLISION'
                 or not 0 < check.first_invalid_index < len(rows)):
             return refused('CONNECTION_GUIDE_CHECK_REFUSED:'+check.reason)
@@ -73,8 +74,10 @@ class BoundedConnectionRepair:
                 trace.append(('connection_repair', 'repair-check', attempt, checked.reason))
                 if stopped(): return refused('CANCELLED_OR_DEADLINE')
                 if checked.valid and checked.complete:
-                    return GeometricConnection(True, True, 'ORIGINAL_SCENE_REPAIRED_CONNECTION',
+                    result = GeometricConnection(True, True, 'ORIGINAL_SCENE_REPAIRED_CONNECTION',
                                                joined, checked.checked_states, constraint_spans=(constraint_span(start, goal),))
+                    return (dependency_trace.derive(result, proposal, repair, checked)
+                            if dependency_trace is not None else result)
                 # Contradictory native evidence is not a search-timeout retry.
                 return refused('REPAIRED_CONNECTION_CHECK_REFUSED:'+checked.reason)
             if repair.complete or repair.reason not in ('DEADLINE', 'NO_CONNECTION'):

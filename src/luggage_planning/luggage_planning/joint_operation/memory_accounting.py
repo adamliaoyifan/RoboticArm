@@ -71,6 +71,11 @@ class AccountingDiagnostics:
         reason_row['thread_cpu_s'] += scan['thread_cpu_s']
         data['latest'] = scan
         number = data['scans']
+        # Compact intervals cover every scan; detailed root payloads stay sampled.
+        # These rows remain charged to the existing request trace resource cap.
+        if 't_start' in scan:
+            trace.append(('accounting_interval', number, reason, scan['t_start'],
+                          scan['t_end'], scan['thread_cpu_s'], scan['process_cpu_s']))
         if data['samples'] < self.MAX_SAMPLES and (number == 1 or number % 128 == 0):
             data['samples'] += 1
             trace.append(('resource_accounting', number, reason, dict(counts), scan))

@@ -50,9 +50,9 @@ class ApertureRouter:
         self.hull = hull
         self.connection_repair = connection_repair
 
-    def _inside_work(self, scene, start, goal, *, trace, **kwargs):
+    def _inside_work(self, scene, start, goal, *, trace, dependency_trace=None, **kwargs):
         if self.connection_repair is not None:
-            return (yield from self.connection_repair.work(scene, start, goal, trace=trace, **kwargs))
+            return (yield from self.connection_repair.work(scene, start, goal, trace=trace, dependency_trace=dependency_trace, **kwargs))
         return (yield native_work('connection', self.connections.connect, scene, start, goal, **kwargs))
 
     def _inside_connection(self, scene, start, goal, **kwargs):
@@ -100,7 +100,7 @@ class ApertureRouter:
     def connect(self, candidate, start, goal, **kwargs):
         return complete_work(self.work(candidate, start, goal, **kwargs))
 
-    def work(self, candidate, start, goal, *, request_id, deadline, cancelled, trace):
+    def work(self, candidate, start, goal, *, request_id, deadline, cancelled, trace, dependency_trace=None):
         scene = candidate.scenes.carry
         def stopped(): return cancelled() or self.clock() >= deadline
         def failure(reason): return GeometricConnection(False, False, reason)
@@ -113,7 +113,7 @@ class ApertureRouter:
                 return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
             trace.append(('aperture', 'ALREADY_INSIDE_NO_FORCED_REENTRY'))
             return (yield from self._inside_work(scene, start, goal, request_id=request_id+':inside',
-                deadline=deadline, cancelled=cancelled, trace=trace))
+                deadline=deadline, cancelled=cancelled, trace=trace, dependency_trace=dependency_trace))
         if self.aperture.coordinates(end.translation)[0] < -tolerance:
             return failure('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
         reference = scene.world_from_container.inverse().compose(candidate.world_from_release_tool)
@@ -155,11 +155,12 @@ class ApertureRouter:
                                                        scene.world_from_container, 2*tolerance)
                     waypoints = (tuple(start), outside.joints, centre.joints, inside.joints, tuple(goal))
                     rows, checked, spans = [], 0, []
+                    consumed = [centre, outside, inside]
                     for edge, (a, b) in enumerate(zip(waypoints, waypoints[1:])):
                         kwargs = dict(request_id=tag+':edge:'+str(edge), deadline=deadline, cancelled=cancelled)
                         if edge in (1, 2): kwargs['path_constraints'] = constraints
                         if edge == 3:
-                            result = yield from self._inside_work(scene, a, b, trace=trace, **kwargs)
+                            result = yield from self._inside_work(scene, a, b, trace=trace, dependency_trace=dependency_trace, **kwargs)
                         else:
                             result = yield native_work('connection', self.connections.connect, scene, a, b, **kwargs)
                         from luggage_planning.joint_operation.planner import _connection_rows
@@ -168,6 +169,7 @@ class ApertureRouter:
                             trace.append(('aperture_edge', tag, edge, result.reason))
                             break
                         rows.extend(segment if not rows else segment[1:])
+                        consumed.append(result)
                         checked += result.checked_states
                         spans.extend(result.constraint_spans)
                     else:
@@ -175,8 +177,10 @@ class ApertureRouter:
                         trace.append(('aperture_selected', tag,
                             [dict(position_world=t.translation, quaternion_xyzw=t.quaternion_xyzw,
                                   joints=q) for t, q in zip(targets, waypoints[1:4])], self.clock()-began))
-                        return GeometricConnection(True, True, 'ORDERED_APERTURE_CONNECTION', tuple(rows), checked,
+                        joined = GeometricConnection(True, True, 'ORDERED_APERTURE_CONNECTION', tuple(rows), checked,
                                                    tuple(waypoints[1:4]), tuple(spans))
+                        return (dependency_trace.derive(joined, *consumed)
+                                if dependency_trace is not None else joined)
         return failure('APERTURE_SEARCH_INCOMPLETE')
 
     def has_plane_witness(self, draft, candidate, *, deadline=math.inf, cancelled=lambda:False):

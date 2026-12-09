@@ -10,7 +10,7 @@ from luggage_planning.placement_prior.contracts import Transform
 
 
 class ApertureGuidedRouter(ApertureRouter):
-    def work(self, candidate, start, goal, *, request_id, deadline, cancelled, trace):
+    def work(self, candidate, start, goal, *, request_id, deadline, cancelled, trace, dependency_trace=None):
         scene = candidate.scenes.carry
         stopped = lambda: cancelled() or self.clock() >= deadline
         failed = lambda reason: GeometricConnection(False, False, reason)
@@ -20,6 +20,7 @@ class ApertureGuidedRouter(ApertureRouter):
         if self.aperture.coordinates(end.translation)[0] < -self.model.position_tolerance_m:
             return failed('PLACEMENT_ENTRY_OUTSIDE_APERTURE')
         guides, jobs = [], []
+        consumed_guides = []
         if not self._already_inside(candidate, initial):
             reference = scene.world_from_container.inverse().compose(candidate.world_from_release_tool)
             headings = []
@@ -57,11 +58,12 @@ class ApertureGuidedRouter(ApertureRouter):
                 trace.append(('aperture_soft_guide', tag, result.complete, result.success, result.reason))
                 if result.complete and result.success and tuple(result.joints) not in guides:
                     guides.append(tuple(result.joints))
+                    consumed_guides.append(result)
         trace.append(('aperture_sampling', '50_PERCENT_GLOBAL_50_PERCENT_GUIDED' if guides
                       else 'NO_CURRENT_GUIDES_GLOBAL_ONLY', len(guides), len(jobs)))
         result = yield from self._inside_work(scene, start, goal, trace=trace,
             request_id=request_id+':soft-carry', deadline=deadline, cancelled=cancelled,
-            guide_positions=tuple(guides))
+            guide_positions=tuple(guides), dependency_trace=dependency_trace)
         if not result.success or not result.complete:
             return result
         complete, reason, witnesses = crossing_witnesses(result.positions, self.aperture,
@@ -71,7 +73,8 @@ class ApertureGuidedRouter(ApertureRouter):
             return failed(reason if not complete else 'APERTURE_CROSSING_WITNESS_MISSING')
         # Keep the original fully checked rows. Interpolated FK roots are
         # diagnostic witnesses, not newly checked geometric trajectory rows.
-        return result
+        return (dependency_trace.derive(result, result, *consumed_guides)
+                if dependency_trace is not None else result)
 
     def has_leg_plane_witness(self, leg, candidate, *, deadline=math.inf, cancelled=lambda:False):
         # Existing carry timing is monotone rest-to-rest on each original joint

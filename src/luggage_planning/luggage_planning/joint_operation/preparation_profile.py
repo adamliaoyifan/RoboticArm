@@ -54,11 +54,14 @@ def execution_observation_age_limit_ns(max_preparation_budget_s):
 class StageTimings:
     """Append one bounded diagnostic per attempted boundary, including errors."""
 
-    def __init__(self, scope, trace, *, clock=time.monotonic, unit=None):
+    def __init__(self, scope, trace, *, clock=time.monotonic, unit=None,
+                 thread_clock=time.thread_time, process_clock=time.process_time):
         self.scope, self.trace, self.clock, self.unit = scope, trace, clock, unit
+        self.thread_clock, self.process_clock = thread_clock, process_clock
 
     def call(self, stage, function, *args, **kwargs):
         began = self.clock()
+        thread_began, process_began = self.thread_clock(), self.process_clock()
         outcome = 'completed'
         try:
             return function(*args, **kwargs)
@@ -67,6 +70,7 @@ class StageTimings:
             raise
         finally:
             ended = self.clock()
+            thread_ended, process_ended = self.thread_clock(), self.process_clock()
             row = ('timing', self.scope, stage, max(0., ended-began), outcome)
             self.trace.append(row if self.unit is None else row+(self.unit,))
             # Preserve the duration row's wire shape. Absolute intervals let
@@ -74,3 +78,6 @@ class StageTimings:
             # adding durations would count the same preparation work twice.
             self.trace.append(('timing_interval', self.scope, stage, began,
                                ended, outcome, self.unit))
+            self.trace.append(('timing_cpu', self.scope, stage, began, ended,
+                               max(0., thread_ended-thread_began),
+                               max(0., process_ended-process_began), outcome, self.unit))

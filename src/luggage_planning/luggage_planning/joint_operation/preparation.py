@@ -148,7 +148,7 @@ class JointOperationPreparation:
                     aperture=router.aperture if router is not None else None)
                 if priority:
                     frontier_ranking.allowed_orientation_ids = tuple(v.value for v in self.search_policy.configuration.allowed_orientation_ids)
-                placements = rank_placements(placements, domain.box_wdh, ranking_surface,
+                placements = timing.call('frontier_ranking_sort', rank_placements, placements, domain.box_wdh, ranking_surface,
                     ranking=frontier_ranking)
             else:
                 placements = placements[:request.candidate_limit]
@@ -169,9 +169,11 @@ class JointOperationPreparation:
                 native=getattr(self.planner, 'max_candidates', 16),
                 branches=getattr(self.planner, 'max_branch_attempts', 8),
                 upper_present=bool(upper_slots))
-            def region(placement):
+            def classify_region(placement):
                 return (frontier_ranking.key(placement, 0)[:3] if frontier_ranking is not None
                         else (False, 0, 0))
+            def region(placement):
+                return timing.call('region_classification', classify_region, placement)
             # Membership is fixed by the frozen preparation inputs. Reuse the
             # same stable groups for coverage, frontier and regional streams.
             floor_regions = timing.call('placement_region_index',
@@ -218,7 +220,7 @@ class JointOperationPreparation:
                             pending=batch.pending_count,buffered=batch.buffered_count,
                             exhausted=batch.exhausted)))
                     if state['checked'] >= 128 or cursor.exhausted:
-                        ordered = rank_placements(state['accepted'],domain.box_wdh,ranking_surface,
+                        ordered = timing.call('frontier_ranking_sort', rank_placements, state['accepted'],domain.box_wdh,ranking_surface,
                             ranking=frontier_ranking)
                         new_groups = timing.call('frontier_continuations',pair_boundary_groups,
                             ordered,layer_slots,geometry,inputs.placement_admission,
@@ -255,8 +257,12 @@ class JointOperationPreparation:
                 def compact_groups():
                     proposals = iter(self.search_policy.compact_placements(placement, geometry,
                         inputs.placement_admission, frontier_ranking, stop_requested=check_stop))
-                    for first in proposals:
-                        second = next(proposals, None)
+                    sentinel = object()
+                    while True:
+                        first = timing.call('compact_placements', next, proposals, sentinel)
+                        if first is sentinel:
+                            break
+                        second = timing.call('compact_placements', next, proposals, None)
                         yield (first,) if second is None else (first, second)
                 yield from interleave_work((compact_groups(), retained(),
                                              frontier_groups(contact, placement, rank)))

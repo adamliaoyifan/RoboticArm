@@ -183,6 +183,7 @@ class CertifiedIncumbent:
     layout_score: tuple
     source_refs: tuple
     dependency_refs: tuple
+    adopted_direct_dependencies: tuple = ()
 
     def __post_init__(self):
         from luggage_planning.joint_operation.contracts import JointOperationPlan

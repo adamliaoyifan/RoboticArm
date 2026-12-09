@@ -594,3 +594,20 @@ uses its own native ports. These entry/state-machine paths do not use the retire
 algorithms. The shared 10 ms validation bound now belongs to
 `motion/certification_sampling.py`; its value and controller sampling are unchanged.
 `atlas/layout.py` and layout research assets are deliberately retained.
+
+## Preparation observability (ST-1B)
+
+`StageTimings` preserves legacy `timing` and `timing_interval` rows and adds
+`timing_cpu` with wall endpoints, thread/process CPU durations, outcome and unit.
+Nested durations overlap; use interval union or exclusive attribution.
+Every incremental memory scan emits a compact `accounting_interval`; detailed
+root payloads remain sampled. Diagnostic storage is charged to the existing
+request cap and can cause earlier resource refusal near that cap.
+
+`direct_dependencies.py` records the witnesses actually consumed by a certified
+path, including selected local-phase seed provenance and composed aperture edges.
+These diagnostic references never replace cumulative cursor dependencies or
+incumbent pinning. Weak response identities avoid extending payload ownership.
+The explicit `joint_operation.g0.profile.yaml` belongs to isolated G0 verification.
+ST-1B acceptance is still open: see the status report for the measured overhead
+gate failure and the limits of the primary-install inventory.
