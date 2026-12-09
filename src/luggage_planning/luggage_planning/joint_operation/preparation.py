@@ -87,6 +87,7 @@ class JointOperationPreparation:
         response.unresolved_contacts = []
         unresolved = []
         contact_cache = ContactSearchCache()
+        binding = None
         schedule = None
         accounting = SearchAccounting()
         trace = [('atlas','QUALIFIED_PROPOSALS' if self.atlas else self.atlas_unavailable_reason)]
@@ -98,6 +99,8 @@ class JointOperationPreparation:
             response.unresolved_contacts = unresolved if reason == 'SEARCH_INCOMPLETE' else []
             trace.append(('preparation_search_evidence',search_evidence.record(reason)))
             trace.append(('contact_search_cache', contact_cache.stats()))
+            if binding is not None:
+                trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
                 adopted=response.plan.candidate_id if response.success else None)))
             if schedule is not None:
@@ -301,6 +304,13 @@ class JointOperationPreparation:
                 for target in targets:
                     register(target)
                     if stopped() or self.clock() >= planning_deadline:return
+                    # Validate/reuse the frozen contact part before allocating
+                    # any target transforms. This is exactly the old bound key.
+                    bound_key = binding.duplicate_key(contact, target, rank=rank)
+                    if inputs.placement_admission is not None and bound_key in tried_bound:
+                        yield None
+                        continue
+                    tried_bound.add(bound_key)
                     # The nominal prefix needs no grasp or attachment. Avoid
                     # constructing a binding already proven unable to improve.
                     # Unsupported orientations retain their existing rejection path.
@@ -309,12 +319,6 @@ class JointOperationPreparation:
                         yield None
                         continue
                     candidate = bind(contact,target,rank)
-                    bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
-                                 target.container_from_box)
-                    if inputs.placement_admission is not None and bound_key in tried_bound:
-                        yield None
-                        continue
-                    tried_bound.add(bound_key)
                     # The lazy producer runs only after source construction and
                     # planner-owned incumbent wiring. Apply the identical bound
                     # before geometric admission and its replay evidence cost.
