@@ -73,13 +73,35 @@ it. Raw ray/TF/mask causality remains unproven; no threshold relaxation or extra
 view is justified by this recount. Artifact: `observation/surface_changes.json`,
 SHA256 `4052dde364d0661fec795bfac53ded51acba073a02b2929e3f53882c6ef20d7c`.
 
-## P1/P2/P3 and P4
+## P1: accepted narrow implementation
 
-Pending final isolated matrices. P1 region key change is separately committed
-and behavior-tested; performance gate requires alternating rounds and imported
-source identity. P2 candidate remains experimental until all2116 calls complete
-and success/resource gates are assessed. P3 endpoint IK success must not be
-reported as a validated constrained passage.
+`1af2c291` adds pure region classification, bypassing footprint/topology scores
+when only layer/depth membership is consumed. Integrated as `f34aae9e` in
+`/tmp/elfin-planning-closure`, branch `perf/planning-closure-g3-20261209`.
+Primary installation unchanged. Integration21tests pass with ROS launch-plugin
+autoload disabled; the first invocation hit unrelated plugin-driven collection
+and missing `pickup_continuation_fixtures`, not a product test failure.
+
+Three alternating source-pinned traversal pairs exactly match150ordered candidates,
+150scores,165admissions and3complete batches. Median CPU9.463981→9.299303s,
+a1.74% bounded-prefix improvement, not whole-preparation performance.
+Only capture-time-dependent admission `replay_sha256` was excluded; actual inputs,
+verdicts and order match. Fixture visit window1200s allows original raw-item bounds
+to finish each batch, without changing product budgets. Native calls0.
+
+32,455 cached classification results and ordered memberships also match in three
+alternating rounds; this microbenchmark is not additive to traversal savings.
+An interrupted411-binding profile loaded a stale installed preparation lacking
+the source region index; its101s region cost cannot explain current-source run03.
+Both installed and source hashes/diff are preserved. Failed setup and interrupted
+profiles remain evidence, not valid performance samples.
+
+## P2/P3 and P4
+
+P2 candidate remains experimental until all2116 calls complete and success/resource
+gates are assessed.900same-state alternating fixed witnesses match fresh/full-update
+reference across bounds, path constraint, collision and valid states. P3 endpoint
+IK success must not be reported as a validated constrained passage.
 
 P4 topology changes and full five-workload50x claim remain not_evaluated.
 No production default, safety margin, observation threshold or search stop policy
