@@ -15,6 +15,7 @@ from luggage_planning.joint_operation.candidates import (
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.contact_search import ContactSearchCache
+from luggage_planning.joint_operation.proposal_group_reuse import CompletedProposalGroups
 from luggage_planning.joint_operation.placement_coverage import group_placements_by_region
 from luggage_planning.joint_operation.orientations import horizontal_orientation
 from luggage_planning.joint_operation.search_schedule import SearchSchedule, pose_key, diverse_members
@@ -87,6 +88,7 @@ class JointOperationPreparation:
         response.unresolved_contacts = []
         unresolved = []
         contact_cache = ContactSearchCache()
+        compact_groups_completed = CompletedProposalGroups()
         binding = None
         schedule = None
         accounting = SearchAccounting()
@@ -99,6 +101,7 @@ class JointOperationPreparation:
             response.unresolved_contacts = unresolved if reason == 'SEARCH_INCOMPLETE' else []
             trace.append(('preparation_search_evidence',search_evidence.record(reason)))
             trace.append(('contact_search_cache', contact_cache.stats()))
+            trace.append(('compact_group_reuse', compact_groups_completed.stats()))
             if binding is not None:
                 trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
@@ -286,15 +289,27 @@ class JointOperationPreparation:
                     yield from ((p,) for p in coverage_cache[key])
                 geometry = bind(contact, placement, rank).predicted_attachment
                 def compact_groups():
-                    proposals = iter(self.search_policy.compact_placements(placement, geometry,
-                        inputs.placement_admission, frontier_ranking, stop_requested=check_stop))
+                    # Exact producer inputs plus the existing downstream
+                    # binding duplicate identity. Query IDs do not participate
+                    # in tried_bound; a changed contact witness still must run.
+                    pose = placement.container_from_box
+                    group_key = (geometry.digest(), contact.quality.evidence_sha256,
+                        pose.translation[2], pose.quaternion_xyzw,
+                        frontier_ranking.region_key(placement))
+                    proposals = iter(compact_groups_completed.rows(group_key,
+                        lambda stop:self.search_policy.compact_placements(placement, geometry,
+                            inputs.placement_admission, frontier_ranking, stop_requested=stop),
+                        check_stop))
                     sentinel = object()
-                    while True:
-                        first = timing.call('compact_placements', next, proposals, sentinel)
-                        if first is sentinel:
-                            break
-                        second = timing.call('compact_placements', next, proposals, None)
-                        yield (first,) if second is None else (first, second)
+                    try:
+                        while True:
+                            first = timing.call('compact_placements', next, proposals, sentinel)
+                            if first is sentinel:
+                                break
+                            second = timing.call('compact_placements', next, proposals, None)
+                            yield (first,) if second is None else (first, second)
+                    finally:
+                        proposals.close()
                 yield from interleave_work((compact_groups(), retained(),
                                              frontier_groups(contact, placement, rank)))
 
