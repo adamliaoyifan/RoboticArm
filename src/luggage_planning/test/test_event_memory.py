@@ -209,3 +209,18 @@ def test_dirty_record_moves_shared_descendant_without_rebuilding_unchanged_field
     assert memory.nodes[id(shared)].references == 1
     assert_payload(memory, [])
     assert not memory.nodes
+
+
+def test_registry_compaction_preserves_shared_graph_and_payload():
+    memory = EventMemory()
+    shared = bytes(bytearray(b'pinned shared payload'))
+    values = TrackedList([(i, shared) for i in range(10000)])
+    roots = [('values', values), ('pin', shared)]
+    assert_payload(memory, roots)
+    del values[:9000]
+    scan = assert_payload(memory, roots)
+    assert memory.retired_since_compaction == 0
+    assert memory.nodes[id(shared)].references == 1001
+    assert_payload(memory, [('pin', shared)])
+    assert_payload(memory, [])
+    assert not memory.nodes

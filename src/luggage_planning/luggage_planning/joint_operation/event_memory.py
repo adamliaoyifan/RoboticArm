@@ -57,6 +57,7 @@ class EventMemory:
         self.node_index_bytes = 0
         self.indexed_objects = 0
         self.has_cycles = False
+        self.retired_since_compaction = 0
 
     @staticmethod
     def _mutable(value):
@@ -197,6 +198,7 @@ class EventMemory:
 
     def _discard(self, key):
         node = self.nodes.pop(key)
+        self.retired_since_compaction += 1
         unsubscribe = getattr(node.value, '_memory_unsubscribe', None)
         if unsubscribe is not None:
             unsubscribe(self)
@@ -322,7 +324,13 @@ class EventMemory:
             self._refresh(key)
         if self.has_cycles:
             self._collect_cycles()
-        overhead = (sys.getsizeof(_Leaf.children) + sys.getsizeof(self.owner_reference) + self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
+        # Compact only after enough graph removals to amortize the live-entry
+        # copy. A small churn batch must not rescan a large registry. This is
+        # capacity maintenance, not eviction; entries/refs/order are preserved.
+        if self.retired_since_compaction >= max(4096, len(self.nodes)):
+            self.nodes = self.nodes.compacted()
+            self.retired_since_compaction = 0
+        overhead = (sys.getsizeof(self.retired_since_compaction) + sys.getsizeof(_Leaf.children) + sys.getsizeof(self.owner_reference) + self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
                     + sys.getsizeof(self.polled) + sys.getsizeof(self.dirty) + sys.getsizeof(self.appended) + sys.getsizeof(self.removed))
         details = self.root_details(roots) if detailed else {}
         end = time.monotonic()

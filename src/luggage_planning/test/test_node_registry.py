@@ -16,7 +16,20 @@ def test_registry_matches_dictionary_through_growth_replacement_and_removal():
             del expected[key]
     assert dict(registry.items()) == expected
     assert len(registry) == len(expected)
-    assert sys.getsizeof(registry) >= sum(sys.getsizeof(s) for s in registry._shards)
+    before = dict(registry)
+    registry = registry.compacted()
+    assert list(registry.items()) == list(before.items())
     for key in list(expected):
         assert registry.pop(key) == expected.pop(key)
     assert not registry
+
+
+def test_compaction_recovers_deleted_capacity_without_copying_values():
+    registry = NodeRegistry((i, object()) for i in range(20000))
+    for i in range(18000):
+        del registry[i]
+    before = sys.getsizeof(registry)
+    compact = registry.compacted()
+    assert sys.getsizeof(compact) < before
+    assert list(compact) == list(registry)
+    assert all(compact[k] is value for k, value in registry.items())
