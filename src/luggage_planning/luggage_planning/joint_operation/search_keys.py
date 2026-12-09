@@ -10,6 +10,8 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 from collections import OrderedDict
 import time
+import weakref
+from .immutable_joint_path import ImmutableJointPath
 import hashlib
 import math
 
@@ -169,15 +171,24 @@ class RequestInputKeys:
             frozen = value.__dataclass_params__.frozen
             old = self.records.get(id(value)) if frozen else None
             if old is not None:
-                assert old[0] is value
-                return old[1]
+                if old[0]() is value:
+                    return old[1]
+                # Dead weak memo or reused Python id: recompute the exact key.
+                self.records.pop(id(value), None)
             fields_value = tuple((field.name, self.compact(getattr(value, field.name)))
                                  for field in fields(value))
             result = ('request-record-digest-v1', input_key(
                 type(value).__module__+'.'+type(value).__qualname__, fields_value))
             # Frozen records containing mutable fields must not be memoized.
             if frozen and self._immutable(value):
-                self.records[id(value)] = (value, result)
+                try:
+                    reference = weakref.ref(value)
+                except TypeError:
+                    pass  # Correctness never depends on memoization.
+                else:
+                    # No callbacks: observers must not mutate roots during an
+                    # accounting boundary. Dead entries are small tombstones.
+                    self.records[id(value)] = (reference, result)
             return result
         if isinstance(value, dict):
             return {key: self.compact(item) for key, item in value.items()}
@@ -187,7 +198,7 @@ class RequestInputKeys:
 
     @staticmethod
     def _immutable(value):
-        if value is None or isinstance(value, (str, bytes, bool, int, float, Enum)):
+        if value is None or isinstance(value, (str, bytes, bool, int, float, Enum, ImmutableJointPath)):
             return True
         if isinstance(value, (tuple, frozenset)):
             return all(RequestInputKeys._immutable(item) for item in value)

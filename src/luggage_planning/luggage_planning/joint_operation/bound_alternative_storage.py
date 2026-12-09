@@ -77,8 +77,10 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
     def __len__(self):
         return self.count
 
+    _can_pack = staticmethod(_qualifies)
+
     def append(self, row):
-        if _qualifies(row):
+        if self._can_pack(row):
             entry = pickle.dumps(row, protocol=5)
         else:
             entry = _Live(row)
@@ -116,3 +118,10 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
         if not isinstance(other, (list, tuple, BoundAlternativeStorage)):
             return NotImplemented
         return tuple(self) == tuple(other)
+
+
+class FrozenScoreStorage(BoundAlternativeStorage):
+    """Typed score tuples; keep integer/bool/float distinctions and exact bits."""
+    @staticmethod
+    def _can_pack(row):
+        return (type(row) is tuple and all(type(v) in (int, float, bool, str) for v in row))

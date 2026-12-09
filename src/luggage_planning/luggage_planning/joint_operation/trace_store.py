@@ -32,7 +32,8 @@ class TraceStore(TrackedRecord, Sequence):
     chunks: list = field(default_factory=TrackedList)
     pending: list = field(default_factory=TrackedList)
     length: int = 0
-    block_size: int = 128
+    # Bound unsealed per-scalar indexes even in short, low-byte-budget sessions.
+    block_size: int = 8
 
     def __len__(self):
         return self.length

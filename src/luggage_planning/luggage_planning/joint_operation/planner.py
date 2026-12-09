@@ -6,6 +6,7 @@ are separate boundaries. This module has no controller, vacuum or map-write port
 It never converts finite search failure into physical unreachability.
 """
 from dataclasses import dataclass, replace
+from .immutable_joint_path import ImmutableJointPath
 import hashlib
 import math
 import time
@@ -40,7 +41,7 @@ class LocalJointBranch:
         if not isinstance(self.branch_id, str) or not self.branch_id:
             raise ValueError("local branch identity required")
         for name in ("incoming", "outgoing"):
-            object.__setattr__(self, name, geometric_rows(getattr(self, name)))
+            object.__setattr__(self, name, ImmutableJointPath(geometric_rows(getattr(self, name))))
         if self.incoming[-1] != self.outgoing[0]:
             raise ValueError("local contact winding/branch discontinuity")
 

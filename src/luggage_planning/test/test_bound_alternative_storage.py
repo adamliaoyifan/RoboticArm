@@ -58,3 +58,13 @@ def test_unknown_mutable_rows_keep_aliases_and_shadow_accounting():
 
 def test_invalid_block_size_is_rejected():
     with pytest.raises(ValueError): BoundAlternativeStorage(block_size=0)
+
+
+def test_score_storage_preserves_types_order_and_signed_zero():
+    from luggage_planning.joint_operation.bound_alternative_storage import FrozenScoreStorage
+    store=FrozenScoreStorage(block_size=2)
+    row=(False,3,True,-0.,5,7,0.00001,.2)
+    for _ in range(5):store.append(row)
+    assert tuple(store)==(row,)*5
+    assert [type(v) for v in store[0]]==[type(v) for v in row]
+    assert struct.pack('d',store[0][3])==struct.pack('d',-0.)
