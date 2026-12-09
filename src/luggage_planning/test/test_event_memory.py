@@ -119,3 +119,33 @@ def test_slotted_tracked_record_has_no_mutable_attribute_dictionary():
     assert_payload(memory,[('record',record)])
     record.value=b'next'*1000
     assert_payload(memory,[('record',record)])
+
+
+def test_mutable_owner_conflict_fails_closed_and_expired_owner_can_be_replaced():
+    import gc
+    row = TrackedList([b"payload"])
+    first, second = EventMemory(), EventMemory()
+    assert_payload(first, [("row", row)])
+    with pytest.raises(ValueError, match="MUTABLE_ACCOUNTING_OWNER_CONFLICT"):
+        second.measure([("row", row)])
+    with pytest.raises(RuntimeError, match="MEMORY_ACCOUNTING_INVALID"):
+        second.measure([])
+    row.append(b"still owned")
+    assert_payload(first, [("row", row)])
+    del first
+    gc.collect()
+    third = EventMemory()
+    assert_payload(third, [("row", row)])
+    row.append(b"new owner")
+    assert_payload(third, [("row", row)])
+
+
+def test_tracking_attribute_shell_is_charged_as_index_metadata():
+    import sys
+    memory = EventMemory()
+    row = TrackedList()
+    assert_payload(memory, [("row", row)])
+    assert memory.nodes[id(row)].tracking_bytes == sys.getsizeof(row.__dict__)
+    assert row._memory_owner is memory.owner_reference
+    assert_payload(memory, [])
+    assert row._memory() is None

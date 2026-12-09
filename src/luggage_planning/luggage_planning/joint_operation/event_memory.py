@@ -12,6 +12,7 @@ from dataclasses import dataclass, is_dataclass
 from enum import Enum
 import sys
 import time
+import weakref
 from .incremental_memory import IncrementalMemory
 from .immutable_joint_path import ImmutableJointPath
 
@@ -23,10 +24,13 @@ class _Entry:
     children: dict
     references: int = 0
     edge_bytes: int = 0
+    tracking_bytes: int = 0
 
 
 class EventMemory:
     def __init__(self):
+        self.owner_reference = weakref.ref(self)
+        self.invalid = False
         self.nodes = {}
         self.roots = Counter()
         self.polled = set()
@@ -48,7 +52,7 @@ class EventMemory:
 
     @staticmethod
     def _fee(node):
-        return sys.getsizeof(node) + sys.getsizeof(node.children) + 64 + node.edge_bytes
+        return sys.getsizeof(node) + sys.getsizeof(node.children) + 64 + node.edge_bytes + node.tracking_bytes
 
     @staticmethod
     def _edges(node):
@@ -71,6 +75,12 @@ class EventMemory:
                 self.polled.add(key)
             else:
                 subscribe(self, key)
+                # Builtin subclasses have an attribute dictionary outside their
+                # payload shell. Dataclass dictionaries are already payload.
+                if not is_dataclass(value):
+                    attributes = getattr(value, "__dict__", None)
+                    if attributes is not None:
+                        node.tracking_bytes = sys.getsizeof(attributes)
                 # Subscription may grow a tracked dataclass __dict__. Charge
                 # its final physical shell before the independent oracle runs.
                 size = IncrementalMemory._size(value)
@@ -82,7 +92,7 @@ class EventMemory:
             node.children[child_key] = node.children.get(child_key, 0)+1
             self.nodes[child_key].references += 1
         visiting.remove(key)
-        if self._mutable(value):
+        if self._mutable(value) and not is_dataclass(value):
             node.edge_bytes = sum(sys.getsizeof(k)+sys.getsizeof(v) for k,v in node.children.items())
         else:
             node.children = array('Q', (k for k,v in node.children.items() for _ in range(v))) if node.children else ()
@@ -181,17 +191,23 @@ class EventMemory:
         size = IncrementalMemory._size(node.value)
         # Plain external containers must still be inspected, but an unchanged
         # identity multiset needs no graph rebuild or reference-count updates.
-        if size == node.size and Counter(map(id, fields)) == node.children:
+        previous = dict(self._edges(node))
+        if size == node.size and Counter(map(id, fields)) == previous:
             return
         self.node_index_bytes -= self._fee(node)
         children = Counter(self._build(c, set()) for c in fields)
         # Acquire all new edges before releasing old edges.
-        for child, count in (children-Counter(node.children)).items():
+        for child, count in (children-Counter(previous)).items():
             self._check_new_cycle(key, child)
             self.nodes[child].references += count
-        previous = node.children
-        node.children = dict(children)
-        node.edge_bytes = sum(sys.getsizeof(k)+sys.getsizeof(v) for k,v in node.children.items())
+        if is_dataclass(node.value):
+            # Record fields change only as a whole via __setattr__. A packed
+            # edge vector avoids one hash table and boxed count per field.
+            node.children = array('Q', (k for k,v in children.items() for _ in range(v))) if children else ()
+            node.edge_bytes = 0
+        else:
+            node.children = dict(children)
+            node.edge_bytes = sum(sys.getsizeof(k)+sys.getsizeof(v) for k,v in node.children.items())
         size = IncrementalMemory._size(node.value)
         self.payload_bytes += size-node.size
         node.size = size
@@ -236,6 +252,17 @@ class EventMemory:
         return rows
 
     def measure(self, roots, *, detailed=False):
+        if self.invalid:
+            raise RuntimeError("MEMORY_ACCOUNTING_INVALID")
+        try:
+            return self._measure(roots, detailed=detailed)
+        except Exception:
+            # A failed subscription/build may have added only part of a graph.
+            # Never let it subsequently authorize a resource decision.
+            self.invalid = True
+            raise
+
+    def _measure(self, roots, *, detailed=False):
         start, cpu, process = time.monotonic(), time.thread_time(), time.process_time()
         before = self.indexed_objects
         roots = tuple(roots)
@@ -256,7 +283,7 @@ class EventMemory:
             self._refresh(key)
         if self.has_cycles:
             self._collect_cycles()
-        overhead = (self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
+        overhead = (sys.getsizeof(self.owner_reference) + self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
                     + sys.getsizeof(self.polled) + sys.getsizeof(self.dirty) + sys.getsizeof(self.appended) + sys.getsizeof(self.removed))
         details = self.root_details(roots) if detailed else {}
         end = time.monotonic()

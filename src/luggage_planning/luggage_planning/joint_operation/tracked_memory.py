@@ -7,30 +7,32 @@ Untracked nested objects are still polled by EventMemory.
 """
 from collections import OrderedDict, deque, defaultdict
 from functools import wraps
-import weakref
 
 
 class Tracked:
+    """One request owns each mutable value; the reference never retains it."""
     __slots__ = ()
 
+    def _memory(self):
+        reference = getattr(self, '_memory_owner', None)
+        return reference() if reference is not None else None
+
     def _memory_subscribe(self, memory, key):
-        listeners = getattr(self, '_memory_listeners', None)
-        if listeners is None:
-            listeners = {}
-            object.__setattr__(self, '_memory_listeners', listeners)
-        listeners[weakref.ref(memory)] = key
+        if key != id(self):
+            raise ValueError('TRACKED_IDENTITY_MISMATCH')
+        current = self._memory()
+        if current is not None and current is not memory:
+            raise ValueError('MUTABLE_ACCOUNTING_OWNER_CONFLICT')
+        object.__setattr__(self, '_memory_owner', memory.owner_reference)
 
     def _memory_unsubscribe(self, memory):
-        getattr(self, '_memory_listeners', {}).pop(weakref.ref(memory), None)
+        if self._memory() is memory:
+            object.__setattr__(self, '_memory_owner', None)
 
     def _memory_changed(self):
-        listeners = getattr(self, '_memory_listeners', {})
-        for reference, key in tuple(listeners.items()):
-            memory = reference()
-            if memory is None:
-                listeners.pop(reference, None)
-            else:
-                memory.changed(key)
+        memory = self._memory()
+        if memory is not None:
+            memory.changed(id(self))
 
 
 class TrackedList(Tracked, list):
@@ -59,10 +61,10 @@ class TrackedDefaultDict(Tracked, defaultdict):
 
 class TrackedRecord(Tracked):
     """Mixin supporting both dictionary-backed and slotted mutable records."""
-    __slots__ = ('_memory_listeners', '__weakref__')
+    __slots__ = ('_memory_owner', '__weakref__')
     def __setattr__(self, name, value):
         object.__setattr__(self, name, value)
-        if name != '_memory_listeners':
+        if name != '_memory_owner':
             self._memory_changed()
 
     def __delattr__(self, name):
@@ -100,10 +102,9 @@ for cls, base, names in (
 # than making EventMemory reread old trace rows on every scheduler visit.
 def _append(self, value):
     list.append(self, value)
-    for reference, key in tuple(getattr(self, '_memory_listeners', {}).items()):
-        memory = reference()
-        if memory is not None:
-            memory.append(key, (value,))
+    memory = self._memory()
+    if memory is not None:
+        memory.append(id(self), (value,))
 
 
 def _extend(self, values):
@@ -128,10 +129,9 @@ def _setitem(base):
         removed = (base.__getitem__(self, key),) if exists else ()
         base.__setitem__(self, key, value)
         added = (value,) if exists else (key, value)
-        for reference, owner_key in tuple(getattr(self, '_memory_listeners', {}).items()):
-            memory = reference()
-            if memory is not None:
-                memory.replace_edges(owner_key, removed, added)
+        memory = self._memory()
+        if memory is not None:
+            memory.replace_edges(id(self), removed, added)
     return assign
 
 
@@ -171,10 +171,9 @@ def _set_add(self, value):
     if value in self:
         return
     set.add(self, value)
-    for reference, owner_key in tuple(getattr(self, '_memory_listeners', {}).items()):
-        memory = reference()
-        if memory is not None:
-            memory.append(owner_key, (value,))
+    memory = self._memory()
+    if memory is not None:
+        memory.append(id(self), (value,))
 
 
 TrackedSet.add = _set_add
