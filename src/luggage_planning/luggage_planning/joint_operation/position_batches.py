@@ -1,5 +1,6 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
 from .bound_alternative_storage import BoundAlternativeStorage
+from .trace_store import append_snapshot
 from .tracked_memory import TrackedDict, TrackedList, TrackedRecord, TrackedSet
 
 from dataclasses import dataclass, field, fields
@@ -153,7 +154,7 @@ class PositionBatchSource:
         ordered = ordered[:self.batch_size]
         for position in ordered:
             self.pending.pop(position.key)
-        self.trace.append(('position_batch' ,self.batch_count,dict(raw=raw,
+        append_snapshot(self.trace, ('position_batch' ,self.batch_count,dict(raw=raw,
             positions=len(ordered),total_raw=self.raw_count,total_positions=len(self.positions),
             elapsed_s=self.clock()-began,done=self.done,pending_positions=len(self.pending),
             ordered=[dict(key=p.key,score=p.score,order=p.order,layer=p.layer,bindings=len(p.alternatives)) for p in ordered])))

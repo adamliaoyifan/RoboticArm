@@ -26,3 +26,15 @@ def test_sealed_chunks_are_accounted_and_mutable_rows_still_observed():
     store.append(('live',mutable));memory.measure([('trace',store)])
     mutable.append(b'x'*10000)
     assert memory.measure([('trace',store)])['payload_bytes']==retained_size(store)
+
+
+def test_explicit_producer_snapshot_freezes_owned_diagnostics_only():
+    from luggage_planning.joint_operation.trace_store import append_snapshot
+    store=TraceStore();row=('diagnostic',{'counts':[1,2], 'negative_zero':-0.})
+    append_snapshot(store,row)
+    row[1]['counts'].append(3)
+    assert store[0]==('diagnostic',{'counts':[1,2], 'negative_zero':-0.})
+    # Ordinary append deliberately keeps mutable aliases observable.
+    store.append(row)
+    row[1]['counts'].append(4)
+    assert store[1][1]['counts']==[1,2,3,4]

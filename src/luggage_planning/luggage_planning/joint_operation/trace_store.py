@@ -77,3 +77,28 @@ class TraceStore(TrackedRecord, Sequence):
                 return pickle.loads(chunk.payload)[index] if isinstance(chunk, _Sealed) else chunk.value
             index -= count
         return self.pending[index]
+
+
+def append_snapshot(trace, row):
+    """Record a producer-owned diagnostic snapshot, with no live alias contract.
+
+    Only use at fresh diagnostic-dict construction sites. Ordinary append keeps
+    caller-owned mutable references live. Public trace values/order are identical.
+    """
+    if not isinstance(trace, TraceStore):
+        trace.append(row)
+        return
+    def supported(value):
+        if type(value) in (str, bytes, int, float, bool, type(None)):
+            return True
+        if type(value) is dict:
+            return all(supported(k) and supported(v) for k,v in value.items())
+        if type(value) in (tuple, list, set, frozenset):
+            return all(supported(v) for v in value)
+        return False
+    if not supported(row):
+        trace.append(row)
+        return
+    trace._seal()
+    trace.chunks.append(_Sealed(pickle.dumps((row,), protocol=5), 1))
+    trace.length += 1

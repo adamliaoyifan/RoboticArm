@@ -4,6 +4,7 @@ Attribution follows root order: shared objects belong to the first root visited.
 The traversal preserves the resource check's original Python-object semantics.
 """
 from .tracked_memory import TrackedDict
+from .trace_store import append_snapshot
 
 from collections import deque
 from dataclasses import fields, is_dataclass
@@ -83,4 +84,4 @@ class AccountingDiagnostics:
                           scan['t_end'], scan['thread_cpu_s'], scan['process_cpu_s']))
         if data['samples'] < self.MAX_SAMPLES and (number == 1 or number % 128 == 0):
             data['samples'] += 1
-            trace.append(('resource_accounting', number, reason, dict(counts), scan))
+            append_snapshot(trace, ('resource_accounting', number, reason, dict(counts), scan))
