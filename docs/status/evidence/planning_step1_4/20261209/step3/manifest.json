@@ -1,0 +1,10 @@
+{
+  "commit": "e10e0e3faab0060ee8aed2181072c1ae9be081c4",
+  "dirty_count": 0,
+  "capture_complete": true,
+  "replay_possible": true,
+  "scope": "ownership primitive installed behavioral controls only, not production memory acceptance",
+  "tests": "8 passed",
+  "test_sha256": "fad912b623a6e8941c6385a8981ab9989848d4f20042dcff84e183fe27ae9476",
+  "step3_acceptance": "not_evaluated"
+}
