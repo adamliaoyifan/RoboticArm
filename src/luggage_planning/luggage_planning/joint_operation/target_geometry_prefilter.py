@@ -93,13 +93,18 @@ def _acm_allows(acm, other):
                if name in (LOCAL_PAYLOAD_ID, other))
 
 
-def _overlap(left, left_half, right, right_half):
+def _overlap(left, left_half, right, right_half, *, left_extent=None, right_extent=None):
     """Minimum normalized 15-axis OBB SAT overlap, not FCL contact depth."""
     left_xyz, left_rotation = left
     right_xyz, right_rotation = right
     delta = right_xyz - left_xyz
-    if np.any(np.abs(delta) >= np.abs(left_rotation) @ left_half
-              + np.abs(right_rotation) @ right_half):
+    # Optional extents come from these exact frozen rotations/half sizes.
+    # Keep the broad-phase arithmetic and strict boundary comparison unchanged.
+    if left_extent is None:
+        left_extent = np.abs(left_rotation) @ left_half
+    if right_extent is None:
+        right_extent = np.abs(right_rotation) @ right_half
+    if np.any(np.abs(delta) >= left_extent + right_extent):
         return 0.
     axes = np.concatenate((left_rotation.T, right_rotation.T,
         np.cross(left_rotation.T[:, None, :], right_rotation.T[None, :, :]).reshape(9, 3)))
@@ -140,9 +145,13 @@ def prefilter_place_targets(query, *, scene_index=None):
         return TargetGeometryResult(reason='TARGET_GEOMETRY_TOLERANCE_CORE_EMPTY')
     indexed = scene_index if scene_index is not None else TargetSceneIndex(scene)
     collisions = []
-    for object_id, index, other, other_half in indexed.boxes:
-        for phase, target in (('place_release', release), ('place_entry', entry)):
-            margin = _overlap(target, proof_half, other, other_half)
+    targets = tuple((phase, target, np.abs(target[1]) @ proof_half)
+                    for phase, target in (('place_release', release), ('place_entry', entry)))
+    for (object_id, index, other, other_half), other_extent in zip(
+            indexed.boxes, indexed.world_half_extents):
+        for phase, target, target_extent in targets:
+            margin = _overlap(target, proof_half, other, other_half,
+                              left_extent=target_extent, right_extent=other_extent)
             if margin > STRICT_OVERLAP_EPSILON_M:
                 collisions.append(TargetCollision(phase, object_id, index, margin, inset))
     checked, deferred = len(indexed.boxes), indexed.deferred
@@ -189,3 +198,9 @@ class TargetSceneIndex:
                 boxes.append((obj.id, index, other, other_half))
             deferred += int(unsupported)
         self.boxes, self.deferred = tuple(boxes), deferred
+        # Request-owned index: rebuild these with the scene, never reuse them
+        # across scene/ACM changes. Preserve box order for collision evidence.
+        extents = tuple(np.abs(other[1]) @ half for _, _, other, half in self.boxes)
+        for extent in extents:
+            extent.setflags(write=False)
+        self.world_half_extents = extents

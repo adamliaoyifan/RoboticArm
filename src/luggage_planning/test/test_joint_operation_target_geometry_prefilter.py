@@ -217,3 +217,23 @@ def test_candidate_hook_checks_before_native_readiness_and_preserves_rejections(
     assert port.prefilter(candidate, request_id='req', deadline=0.,
                           cancelled=lambda: False).reason == 'CANCELLED_OR_DEADLINE'
     assert records == []
+
+
+def test_frozen_extents_match_uncached_sat_for_rotations_and_boundaries(monkeypatch):
+    import numpy as np
+    from luggage_planning.joint_operation import target_geometry_prefilter as module
+    cached_overlap = module._overlap
+    def uncached(left, left_half, right, right_half, **ignored):
+        return cached_overlap(left, left_half, right, right_half)
+    for yaw in (0., .37, math.pi/2, -.83):
+        for x in (0., .5, np.nextafter(1.,0.), 1., np.nextafter(1.,2.), 1.5):
+            obstacle = box(center=(x,.1,0.), dimensions=(1.,.7,.6))
+            obstacle.primitive_poses[0].orientation = pose(yaw=-yaw).orientation
+            request = query(obstacle, box('second',center=(0.,0.,3.)))
+            request.place_box_world = pose(yaw=yaw)
+            index = module.TargetSceneIndex(request.scene)
+            assert all(not value.flags.writeable for value in index.world_half_extents)
+            monkeypatch.setattr(module,'_overlap',cached_overlap)
+            cached = module.prefilter_place_targets(request,scene_index=index)
+            monkeypatch.setattr(module,'_overlap',uncached)
+            assert module.prefilter_place_targets(request,scene_index=index) == cached

@@ -366,6 +366,10 @@ vetoes another grasp or placement. A proof-only inner box accounts for the
 native checker's accepted TCP position/orientation residuals, so exact-target
 touching or small overlaps within that tolerance cannot become false vetoes.
 Submitted dimensions, geometry and safety margins are unchanged.
+The frozen scene index stores world AABB half extents once per obstacle; each
+release/entry target computes its proof-box extents once per call. These reuse
+the same broad-phase arithmetic; strict boundaries, SAT axes and witness order
+remain unchanged. Extents are rebuilt with the scene index, never across maps.
 
 The prefilter interprets world-frame boxes only. Unknown frames, unsupported
 shapes, malformed geometry and ambiguous permissions defer to native checking;
