@@ -1,6 +1,6 @@
 # Planning closure: run03 evidence and isolated optimization gates
 
-Status: in progress; no production default promotion or new simulation. Frozen plan
+Status: finite diagnostic/optimization campaign complete; P2 resource acceptance failed, so its product change is not promoted. No production default change or new simulation. Frozen plan
 `f78604fc`, baseline `4c0af191`. Local evidence root:
 `docs/status/evidence/planning_optimization_closure/20261209/`.
 
@@ -156,20 +156,64 @@ Artifacts: `p3/summary.json`, percase original/stage CDRs and manifests.
 P3 evidence/tool commit `b35fd225`, integrated as `d962e43d`; no product switch.
 The capture-heavy probe wall time is not a production runtime benchmark.
 
-## P2 and P4
+## P2: matrix complete; resource gate failed, not promoted
 
-P2 candidate remains experimental until all2116 calls complete and success/resource
-gates are assessed.900same-state alternating fixed witnesses match fresh/full-update
-reference across bounds, path constraint, collision and valid states.
+All2116 calls (529original occurrences ×2seeds ×baseline/candidate) completed in
+frozen A0/B0/B1/A1 order. All capture_complete, zero harness errors, all successful
+outputs independently validated, zero baseline-success→candidate-failure pairs.
+Seed0 occurrence65 changes deadline failure→success; this is finite evidence,
+not a general success-rate claim. All8 native processes exited0 and stopped.
 
-P4 recommendation: retain current Atlas/opening topology. This matrix covers
-edge1 only and cannot judge inside→placement or return topology. Do not promote
-simple continuous-seed IK or infer that enabling direct-check solves the64 cases.
-A later branch-continuity experiment must distinguish staying on a branch,
-finding a different valid passage, and proving no path; failures here prove none
-of the latter. Candidate-side measured redundancy is already being removed
-without changing stop policy or layout preference.
+| Metric | Baseline A | Candidate B |
+|---|---:|---:|
+| Calls |1058|1058|
+| Successful connections |784|785|
+| Whole-shard wall s |1175.135428|1162.522665|
+| Process-tree CPU s |1152.76|1140.23|
+| Native elapsed s |969.752231|956.988790|
+| Native pipeline s |924.097338|911.689418|
+| Checked states |15471662|15495088|
+| Sampled peak group RSS bytes |502038528|503775232|
 
-Full five-workload50x and whole-chain performance remain not_evaluated.
-No production default, safety margin, observation threshold or search stop policy
-has been changed by this evidence report.
+Wall reduction1.073%, CPU reduction1.087%, native elapsed reduction1.316%.
+These are bundled changes, not individual state-copy/FK/vector cost attribution.
+Pipeline is nested in native elapsed, which is nested in whole-shard wall;
+these numbers must not be added. Sampling100ms is not an exact continuous peak.
+Foreign background activity was recorded and left untouched; two seeds do not
+establish a robust general performance distribution.
+
+Sampled peak increases1,736,704bytes (1.65625MiB,0.346%). Both seed comparisons
+increase peak. Frozen nonincrease resource gate therefore fails. Do not promote
+product commit `c2d5573c`; keep the isolated `perf/p2-validator-20261209` branch
+for inspection. Small observed wall/CPU reduction does not override this gate.
+No matrix reruns, budget changes or posthoc tolerance were used to claim a pass.
+
+Controls:900same-state alternating fixed witnesses match fresh/full-update
+reference across bounds, path constraint, collision and valid states. Corrected
+baseline/candidate each15native controls pass. Original baseline stale analytic
+zero-penetration assertion failure is preserved; its corrected test follows the
+existing1mm policy with explicit0.5mm accepted/2mm rejected witnesses. Exporter
+8tests pass and all529 ordered original request hashes match. Native matrices,
+all historical-success losses, pair transitions, resource/load records, binary
+hashes and tools are indexed in `p2/manifest.json`, `p2/matrix_summary.json`.
+
+## P4 and final disposition
+
+Retain current Atlas/opening topology. P3 covers edge1 only and cannot judge
+inside→placement or return topology. Do not promote simple continuous-seed IK
+or infer that enabling direct-check solves the64 cases. A later branch-continuity
+experiment must distinguish staying on a branch, finding a different valid
+passage, and proving no path; failures here prove none of the latter.
+
+Accepted source changes are pure region classification (`f34aae9e`) and frozen
+AABB extent reuse (`b057e729`) in `perf/planning-closure-g3-20261209`, isolated
+worktree `/tmp/elfin-planning-closure`. Primary install and production defaults
+are unchanged. Integration50product tests and12diagnostic tests pass; bounded
+source traversal and native connection gates are not complete-operation or live
+packing certification. No master merge or push is part of this closure.
+
+Whole five-workload50x, whole-preparation speedup of the combined changes and
+whole-chain success remain not_evaluated. Observation recount establishes map
+state loss, but first-writer/ray/TF/mask causality remains unresolved. Heavy raw
+inputs/responses remain local. No historical data was deleted and no other
+agent's calibration/bag workload was stopped.

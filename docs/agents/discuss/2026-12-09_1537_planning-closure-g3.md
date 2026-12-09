@@ -48,3 +48,13 @@ Frozen plan revision is f78604fc. P2 evaluates request-local RobotState, lazy co
 ## Isolation -- eng/codex -- 2026-12-09 16:15 -- codex/gpt-6
 
 Primary workspace was externally switched master→jerk5-observed-placement at f78604fc. The root documentation-only commit f858ac51 landed there; no foreign work was reset or reverted. Integration now uses /tmp/elfin-planning-closure, branch perf/planning-closure-g3-20261209 from f858ac51. Product commits will be integrated only there after gates; coordination remains primary.
+## Result -- eng/codex -- 2026-12-09 17:34 -- codex/gpt-6
+
+- outcome: blocked
+- completed_at: 2026-12-09T17:34:37+08:00
+- revision: 05391023
+- tests: P1 integration50 and diagnostic12 passed; P2 2116 complete, memory nonincrease failed; P3 131 complete
+- summary: Finite offline campaign complete; accepted P1 code isolated, P2 product rejected on +0.346% sampled RSS, no topology/default promotion; no active native jobs. Whole-chain50x remains not_evaluated.
+- evidence: docs/status/PLANNING_P0_P3_CLOSURE_20261209.md
+- evidence: docs/status/evidence/planning_optimization_closure/20261209/p2/teardown.json
+
