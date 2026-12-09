@@ -158,7 +158,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             schedule.native_regions.add(group[:3])
             cursor=CandidateCursor(candidate,group,row_index)
             cursor.iterator=workflow.work(cursor)
-            position.cursors.append(cursor);cursors.append(cursor)
+            position.append_cursor(cursor);cursors.append(cursor)
             timing.call('cursor_advance', advance, cursor)
             return cursor
 
@@ -195,11 +195,11 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                                     and session.results[ref].state is ResultState.VALID
                                     for ref in c.dependencies)),None)
                             if previous is not None:
-                                position.restarted_indices.add(previous.order)
+                                position.mark_restarted(previous.order)
                                 cursor=CandidateCursor(previous.candidate,previous.group,previous.order,
                                     branch_attempts=previous.branch_attempts)
                                 cursor.iterator=workflow.work(cursor)
-                                position.cursors.append(cursor);cursors.append(cursor)
+                                position.append_cursor(cursor);cursors.append(cursor)
                                 timing.call('cursor_advance', advance, cursor)
                                 if cursor.finished:continue
                         if cursor is None and index is None:break

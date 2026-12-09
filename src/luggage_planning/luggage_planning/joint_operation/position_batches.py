@@ -15,13 +15,23 @@ class PositionOptions(TrackedRecord):
     score: tuple
     order: int
     alternatives: BoundAlternativeStorage | list = field(default_factory=BoundAlternativeStorage)
-    cursors: list = field(default_factory=TrackedList)
+    cursors: tuple | list = ()
     alternative_scores: FrozenScoreStorage | list = field(default_factory=FrozenScoreStorage)
     alternative_order: tuple = ()
     first_spent_s: float = 0.
     retry_spent_s: float = 0.
-    restarted_indices: set = field(default_factory=TrackedSet)
+    restarted_indices: frozenset = frozenset()
     layer: str = "floor"
+
+    def append_cursor(self, cursor):
+        # Most positions never reach motion search. Allocate mutable cursor
+        # storage only on first use, while preserving supplied list aliases.
+        if isinstance(self.cursors, tuple):
+            self.cursors = TrackedList(self.cursors)
+        self.cursors.append(cursor)
+
+    def mark_restarted(self, order):
+        self.restarted_indices = frozenset(self.restarted_indices) | {order}
 
 
 def placement_position_key(pose, support_identity=()):

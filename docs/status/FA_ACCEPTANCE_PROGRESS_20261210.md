@@ -17,3 +17,9 @@ Evidence: `docs/status/evidence/planning_step1_4/20261209/fa_acceptance/` (`appr
 ## Refresh hot path follow-up
 
 Measured proxy performs2,362,754 mutable polls. Removed redundant contains+getitem lookup and copying the existing mutable edge-count table, added unchanged-empty fast path and direct shard values/items iteration. Same proxy input hash/check count: diagnostic profiled CPU11.635 ->8.547s, shard selections5,313,404 ->2,950,650. Not a clean native speedup claim. Three modes each pass51 installed controls;2000 mixed mutations reconcile and release. Capacity audit on this proxy found0 recoverable dictionary-shell bytes; do not add speculative periodic rehashing based on this evidence. Full native gates remain failed at tested59cb987c; new hot-path implementation not yet natively accepted.
+
+## Lazy position bookkeeping
+
+Native selected-plan probe found225 knots but only28 identical positive-zero vectors; sharing these saves only26,480 index bytes, so no trajectory-contract change was made. Instead audited all cursor/restart write sites (three production sites) and deferred empty per-position storage: shared immutable empty cursor tuple and restart frozenset, tracked list allocated on first cursor, explicit immutable replacement on restart. Caller-supplied cursor lists keep their aliases. Scheduling, binding indices and visited/restarted semantics remain unchanged.
+
+2500-position controlled fixture: payload1,690,730->950,946 bytes, index5,457,340->3,897,484 bytes, objects17,506->12,507; both representations reconcile with full scanner. This is allocation evidence, not native acceptance. Focused source53 tests pass; fresh installed controls in each memory mode and2000 mutation stress archived under fa_acceptance/logs. Next required work is revised native FA-1 event/shadow and broad regression, under unchanged gates/default.
