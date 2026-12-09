@@ -16,3 +16,9 @@ Remaining migration boundaries, in order:
 5. Frozen run03/high-scan performance and memory gates; full preparation acceptance not yet run.
 
 Evidence docs/status/evidence/planning_step1_4/20261209/step3/manifest.json. All finite tests completed; STEP3 remains in progress.
+
+## Metadata/reservation follow-up
+
+Added explicit conservative index/owner handle charges and per-owner construction reservations. payload/metadata/reserved are separate; total reads sum maintained counters plus constant-time dictionary capacity sizes. Owner replacement updates changed owner's handles only. Full audit independently reconciles counters, reference counts and payload ownership. This accounting model is not RSS nor yet byte-equivalent to legacy scanner fees; it must not be used for production resource admission until migration/reconciliation gates.9 installed tests pass. External mutable writers, shadow integration, compact paths and performance acceptance remain incomplete.
+
+User reaffirmed order: finish STEP3; return to full STEP2 preparation profile, score reuse/proven pruning and deduplicated-only experiment; then STEP4; observation P0 must have verified repair evidence before G3/G4. Earlier STEP2 prefix results do not waive its complete-preparation gate.

@@ -48,3 +48,24 @@ def test_random_owner_replacement_reconciles_and_unchanged_owner_has_zero_delta(
         assert ledger.updated_references == before
     for owner in owners: ledger.release(owner)
     assert ledger.audit()['allocations'] == 0
+
+
+def test_reservations_metadata_and_payload_reconcile_independently():
+    ledger = OwnershipLedger()
+    baseline = ledger.total_bytes
+    ledger.reserve('rpc', 10000)
+    assert ledger.reserved_bytes == 10000 and ledger.total_bytes > baseline+10000
+    ledger.reserve('rpc', 12000)
+    assert ledger.reserved_bytes == 12000
+    ledger.replace('result', (Allocation(b'payload'),))
+    ledger.audit()
+    before = ledger.audit()
+    with pytest.raises(ValueError): ledger.reserve('rpc', -1)
+    assert ledger.audit() == before
+    ledger.reserve('rpc', 0)
+    ledger.release('result')
+    row = ledger.audit()
+    assert row['payload_bytes'] == row['reserved_bytes'] == 0
+    assert row['total_bytes'] == row['metadata_bytes']
+    # Container capacity may remain allocated after the last removal.
+    assert row['total_bytes'] >= baseline
