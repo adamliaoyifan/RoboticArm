@@ -1,0 +1,9 @@
+{
+  "binaries": {
+    "/home/adamliao/work/elfin_humble_ws/install-g0/luggage_planning/lib/luggage_planning/grasp_local_check_node": "1aab3470e5c38dcb423ced02fb810b1d8712535e1a55f35bde2d99cab830ae3f",
+    "/home/adamliao/work/elfin_humble_ws/install-g0/luggage_planning/lib/luggage_planning/snapshot_joint_path_node": "10301f214373d25b27917051e22cc88ae8f28a68bc0619002d2ee67a3f0eaa00"
+  },
+  "parameters_sha256": "c3df1032305cce7653ce90147da09adfce82625a689e07a152ec7d58d56e7d85",
+  "domain": 189,
+  "teardown": true
+}
