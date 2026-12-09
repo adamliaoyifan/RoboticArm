@@ -21,3 +21,9 @@ Full-replay wall times overlapped short untimed diagnostics; process CPU/ru_maxr
 ## Evidence
 
 `docs/status/evidence/planning_step1_4/20261209/manifest.json`, `acceptance.json`, `traversal_acceptance.json`, `full_*.json`, `installed.log`. Heavy traversal captures retained locally. All task replay processes completed.
+
+## Generation5: redundancy removed, user-authorized resource gate passed
+
+3a838ca6 removes retained per-obstacle half-extents and constructs packed arrays directly.69 installed controls passed. Full17636 calls, three alternating pairs: median CPU86.007670→1.263544s; maxRSS132536→132600KiB (+64KiB), within frozen+2MiB amendment. Original failed gate preserved. Request memory cap remains1GiB. No allocation-level claim that the entire RSS difference is attributable to this deletion.
+
+STEP2 started with installed cProfile of150-candidate prefix. Ordered outputs match previous prefix exactly.13242 FrontierRanking.key calls take7.726s cumulative;5586 _components calls take6.974s cumulative, nested within key (do not add). This identifies a concrete ranking hotspot but is NOT a decomposition of the full run03 140.49s scheduler gap. Full preparation function profile, score factorization, pruning and deduplication comparison remain pending; no STEP2 performance gate claimed. Evidence g5/manifest.json.

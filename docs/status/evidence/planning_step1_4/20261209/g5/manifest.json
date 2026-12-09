@@ -1,0 +1,24 @@
+{
+  "commit": "3a838ca641ddb5622e64bc276584c29ed300652d",
+  "dirty_count": 0,
+  "capture_complete": true,
+  "replay_possible": true,
+  "scope": "STEP1 full17636 replay; STEP2 only150-candidate diagnostic prefix, not full native scheduling",
+  "input_sha256": "23975900cb3f8140a718001d78fa044e17d671a7eb903d3b351b817270d92161",
+  "step2_prefix_order_equal": true,
+  "artifacts": {
+    "full_new1.json": "289aec0f95f64142acd24da44815cb2f78a97371b41fbde1ce070d5de56ee34f",
+    "full_old0.json": "f02c6e4a721b9a34a8af1d1eb5645792503c96c2c1d0d98711e2be2c0cdba3ad",
+    "profile_prefix.py": "45f33bee4b7c439f2e0889bebcb51138f186c7c6cc5bce6160fd9a2ed54f5618",
+    "full_old2.json": "51288429008b920d364e017698a24781deb68f8ee03c710fcc77d0d93e7a1b50",
+    "acceptance.json": "ab751e3507a48d9a6c783c8e80c6bf1c97e28efe536d49c71a094e8798bf4bdf",
+    "full_old1.json": "33229923ad712323c1318328ea5f9649f2b6a40295c670f2e310d407b708cf4e",
+    "full_new2.json": "c7f6f40ce0423bb39379c50d92b18c0ea6f8278277c1b9e8a0a53cc7b5b38883",
+    "installed.log": "f47e06d3202c0c2d32f48b2625a3bafeeffbd4bf4a2d5e5b4a7f6f59fa9ab610",
+    "full_new0.json": "c094929782ef2d60cab557202ea41ea34b3f4681f0842644b7a7fc2cca0e5d7d",
+    "step2_prefix/ordered.json": "8401a503a560782f90c8f0e16f576e3f24dfa12f350045d678883a60a38adbfe",
+    "step2_prefix/functions.prof": "f915c2c899c0cf8a133df21c561b4c4a9153c5a9e782c9a773157fa73c9d00f1",
+    "step2_prefix/functions.txt": "c25705899496970b88af0c79cbf4ce4c9aeeef5f2fceda0121c3077c8a470c56",
+    "step2_prefix/result.json": "50baaad447e49e8b94a31e3f9813492cc883cc3c0d65bcf06207660664efb54c"
+  }
+}
