@@ -181,3 +181,31 @@ def test_deque_rotation_updates_only_ownership_and_preserves_bounded_eviction(ma
         row.pop()
     assert_payload(memory, [('queue', row)])
     assert_payload(memory, [])
+
+
+def test_dirty_record_moves_shared_descendant_without_rebuilding_unchanged_fields():
+    @dataclass(slots=True)
+    class Record(TrackedRecord):
+        stable: object
+        left: object
+        right: object
+    shared = bytes(bytearray(b'shared payload' * 100))
+    stable = tuple(float(i) for i in range(128))
+    row = Record(stable, (shared,), None)
+    memory = EventMemory()
+    assert_payload(memory, [('record', row)])
+    original = memory._build
+    built = []
+    def observe(value, visiting):
+        built.append(id(value))
+        return original(value, visiting)
+    memory._build = observe
+    row.left, row.right = None, (shared, shared)
+    assert_payload(memory, [('record', row)])
+    assert id(stable) not in built
+    assert memory.nodes[id(shared)].references == 2
+    row.right = shared
+    assert_payload(memory, [('record', row)])
+    assert memory.nodes[id(shared)].references == 1
+    assert_payload(memory, [])
+    assert not memory.nodes

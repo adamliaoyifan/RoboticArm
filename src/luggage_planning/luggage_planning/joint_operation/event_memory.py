@@ -220,14 +220,23 @@ class EventMemory:
         if not fields and not node.children and size == node.size:
             return
         previous = node.children if isinstance(node.children, dict) else Counter(node.children)
-        if size == node.size and Counter(map(id, fields)) == previous:
+        children = Counter(map(id, fields))
+        if size == node.size and children == previous:
             return
         self.node_index_bytes -= self._fee(node)
-        children = Counter(self._build(c, set()) for c in fields)
-        # Acquire all new edges before releasing old edges.
-        for child, count in (children-Counter(previous)).items():
-            self._check_new_cycle(key, child)
-            self.nodes[child].references += count
+        added = {child: count - previous.get(child, 0)
+                 for child, count in children.items() if count > previous.get(child, 0)}
+        # Existing edges keep their strong references. Build only newly linked
+        # identities, once even when the same object appears in several fields.
+        # Acquire every added edge before releasing any removed edge: moving a
+        # shared descendant between parents must never discard its live graph.
+        for value in fields:
+            child = id(value)
+            count = added.pop(child, 0)
+            if count:
+                self._build(value, set())
+                self._check_new_cycle(key, child)
+                self.nodes[child].references += count
         if is_dataclass(node.value):
             # Record fields change only as a whole via __setattr__. A packed
             # edge vector avoids one hash table and boxed count per field.
@@ -240,8 +249,10 @@ class EventMemory:
         self.payload_bytes += size-node.size
         node.size = size
         self.node_index_bytes += self._fee(node)
-        for child, count in (Counter(previous)-children).items():
-            self._release(child, count)
+        for child, count in previous.items():
+            removed = count - children.get(child, 0)
+            if removed > 0:
+                self._release(child, removed)
 
     def _collect_cycles(self):
         live, stack = set(), list(self.roots)
