@@ -27,4 +27,5 @@ class ObservationPostprocessor:
             original_duration_s=leg.knots[-1].time_from_start_ns/1e9,
             per_call_s=2., generation_s=1., deadline=deadline, cancelled=cancelled,
             current=current, generate=generate, certify=certify,
+            generation_after_current=True,
             duration=lambda candidate:candidate.knots[-1].time_from_start_ns/1e9)

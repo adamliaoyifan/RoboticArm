@@ -57,3 +57,7 @@ nor whole-operation success. Add `--suite v3` to exercise session lifetime,
 invalidation, bounded graph retention and the sampling mixture. Real-workload
 qualification and Thunder evaluation remain separate work; see
 `docs/plans/TRAJECTORY_BACKEND_EXPERIMENTS_20261129.md`.
+
+Observation postprocessing starts its generation window after initial freshness
+validation. Freshness remains charged to the shared per-box allowance and caller
+absolute deadline; final validation and net-cost adoption remain mandatory.
