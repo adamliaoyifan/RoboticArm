@@ -994,3 +994,10 @@ Connected-component ranking extracts horizontal runs in one grid-wide array
 pass, then joins only overlapping runs in adjacent rows. Empty rows separate
 components; diagonal cells never connect. This changes no topology scores or
 snapshot-local cache keys and writes no input grid.
+
+STEP3 ownership migration is experimental: `ownership_ledger` accounts physical
+immutable byte allocations and explicit owner replacement only. It is not a
+replacement for SearchSession's total resource accounting: container/index fees,
+mutable writers and in-flight ownership must be migrated and reconciled before
+its payload counter may participate in admission. Semantic witness validity is
+independent of physical allocation sharing.
