@@ -44,6 +44,8 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     const auto config = YAML::Load(config_bytes);
     const std::set<std::string> allowed{"resolution_m", "depth_z_min_m", "depth_z_max_m",
                                        "clock_domain", "discretize_endpoints", "free_ray_pullback_m",
+                                       "prob_hit", "prob_miss", "occupancy_threshold",
+                                       "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file"};
     for (const auto& item : config)
@@ -57,6 +59,12 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
       if (!std::isfinite(result.free_ray_pullback_m) || result.free_ray_pullback_m < 0.0)
         throw Error("INVALID_FREE_RAY_PULLBACK");
     }
+    if (config["prob_hit"]) result.model.prob_hit = config["prob_hit"].as<double>();
+    if (config["prob_miss"]) result.model.prob_miss = config["prob_miss"].as<double>();
+    if (config["occupancy_threshold"]) result.model.occupancy_threshold = config["occupancy_threshold"].as<double>();
+    if (config["clamping_min"]) result.model.clamping_min = config["clamping_min"].as<double>();
+    if (config["clamping_max"]) result.model.clamping_max = config["clamping_max"].as<double>();
+    result.model.validate();
     result.depth.validate();
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");

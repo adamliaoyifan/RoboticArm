@@ -59,7 +59,8 @@ class ObservationStore {
                    bool discretize_endpoints = false,
                    StructuralOccupancy structure = {},
                    double free_ray_pullback_m = 0.0,
-                   double lidar_free_ray_pullback_m = 0.0);
+                   double lidar_free_ray_pullback_m = 0.0,
+                   OccupancyModelConfig model = {});
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.

@@ -12,6 +12,16 @@ class UldDomain;
 
 // Default false. When true, one representative endpoint per OcTreeKey casts the
 // free ray. Occupied cells are still collected from every original endpoint.
+struct OccupancyModelConfig {
+  double prob_hit{0.7};
+  double prob_miss{0.4};
+  double occupancy_threshold{0.5};
+  double clamping_min{0.1192};
+  double clamping_max{0.971};
+  void validate() const;
+  bool is_default() const;
+};
+
 struct OccupancyScanOptions {
   bool discretize_endpoints = false;
   const std::vector<std::uint8_t>* structure_terminal = nullptr;
@@ -47,7 +57,8 @@ octomap::OcTreeKey key_from_cell_index(CellIndex index);
 class OccupancyGrid {
  public:
   // Limit is for two-bit scratch only, not the output lists or probability tree.
-  explicit OccupancyGrid(double resolution, std::size_t bitmap_limit_bytes = 64U * 1024U * 1024U);
+  explicit OccupancyGrid(double resolution, std::size_t bitmap_limit_bytes = 64U * 1024U * 1024U,
+                         OccupancyModelConfig model = {});
   // Overwrites out. On failure out may contain a partial result; do not apply it.
   // apply() rejects an incomplete scan. Scratch is reset even after a failed frame.
   void collect(OccupancyScan& out, const Vec3& origin_uld, const std::vector<Vec3>& endpoints_uld,
@@ -59,7 +70,10 @@ class OccupancyGrid {
   void reset();
   std::string serialize() const;
   static OccupancyGrid fromCheckpointBytes(const std::string& tree_bytes,
-                                           double expected_resolution);
+                                           double expected_resolution,
+                                           OccupancyModelConfig model = {});
+  const OccupancyModelConfig& model_config() const { return model_; }
+  float occupancy_threshold_log_odds() const;
   void validateLeaves(const UldDomain& domain) const;
   void forEachLeaf(const std::function<void(CellIndex, float)>& visit) const;
   std::size_t nodeCount() const;
@@ -80,6 +94,7 @@ class OccupancyGrid {
                           const std::vector<Vec3>& endpoints_uld, const UldDomain& domain,
                           double free_ray_pullback_m, OccupancyDiagnostic& diagnostic);
   double resolution_;
+  OccupancyModelConfig model_;
   std::unique_ptr<octomap::OcTree> tree_;
   // Owned by this grid, used only under the Store's existing writer lock.
   // 32 cells/word: 00 unseen, 01 inactive, 10 active. Never indexed outside shape.

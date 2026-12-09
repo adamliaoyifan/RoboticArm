@@ -19,9 +19,28 @@ octomap::OcTreeKey key_from_cell_index(CellIndex index) {
           static_cast<octomap::key_type>(index.z + 32768)};
 }
 
-OccupancyGrid::OccupancyGrid(double resolution, std::size_t bitmap_limit_bytes)
-    : resolution_(resolution), tree_(std::make_unique<octomap::OcTree>(resolution)),
+void OccupancyModelConfig::validate() const {
+  if (!std::isfinite(prob_hit) || !std::isfinite(prob_miss) ||
+      !std::isfinite(occupancy_threshold) || !std::isfinite(clamping_min) ||
+      !std::isfinite(clamping_max) ||
+      !(prob_hit > 0.5 && prob_hit < 1.0) ||
+      !(prob_miss > 0.0 && prob_miss < 0.5) ||
+      !(clamping_min > 0.0 && clamping_min < occupancy_threshold &&
+        occupancy_threshold < clamping_max && clamping_max < 1.0))
+    throw Error("INVALID_OCCUPANCY_MODEL");
+}
+
+bool OccupancyModelConfig::is_default() const {
+  return prob_hit == 0.7 && prob_miss == 0.4 && occupancy_threshold == 0.5 &&
+         clamping_min == 0.1192 && clamping_max == 0.971;
+}
+
+OccupancyGrid::OccupancyGrid(double resolution, std::size_t bitmap_limit_bytes,
+                             OccupancyModelConfig model)
+    : resolution_(resolution), model_(model),
+      tree_(std::make_unique<octomap::OcTree>(resolution)),
       bitmap_limit_bytes_(bitmap_limit_bytes) {
+  model_.validate();
   configure();
 }
 
@@ -64,11 +83,15 @@ OccupancyGrid::Visit OccupancyGrid::visitCell(CellIndex index, const UldDomain& 
 }
 
 void OccupancyGrid::configure() {
-  tree_->setProbHit(.7);
-  tree_->setProbMiss(.4);
-  tree_->setOccupancyThres(.5);
-  tree_->setClampingThresMin(.1192);
-  tree_->setClampingThresMax(.971);
+  tree_->setProbHit(model_.prob_hit);
+  tree_->setProbMiss(model_.prob_miss);
+  tree_->setOccupancyThres(model_.occupancy_threshold);
+  tree_->setClampingThresMin(model_.clamping_min);
+  tree_->setClampingThresMax(model_.clamping_max);
+}
+
+float OccupancyGrid::occupancy_threshold_log_odds() const {
+  return octomap::logodds(static_cast<float>(model_.occupancy_threshold));
 }
 
 void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic,
@@ -304,7 +327,9 @@ std::string OccupancyGrid::serialize() const {
 }
 
 OccupancyGrid OccupancyGrid::fromCheckpointBytes(const std::string& tree_bytes,
-                                                 double expected_resolution) {
+                                                 double expected_resolution,
+                                                 OccupancyModelConfig model) {
+  model.validate();
   std::istringstream stream(tree_bytes, std::ios::binary);
   std::unique_ptr<octomap::AbstractOcTree> raw(octomap::AbstractOcTree::read(stream));
   auto* restored = dynamic_cast<octomap::OcTree*>(raw.get());
@@ -312,18 +337,19 @@ OccupancyGrid OccupancyGrid::fromCheckpointBytes(const std::string& tree_bytes,
     throw Error("INVALID_CHECKPOINT_TREE");
   restored->expand();
   raw.release();
-  OccupancyGrid grid(expected_resolution);
+  OccupancyGrid grid(expected_resolution, 64U * 1024U * 1024U, model);
   grid.tree_.reset(restored);
   grid.configure();
   return grid;
 }
 
 void OccupancyGrid::validateLeaves(const UldDomain& domain) const {
+  const float min_lo = octomap::logodds(static_cast<float>(model_.clamping_min)) - 1e-6f;
+  const float max_lo = octomap::logodds(static_cast<float>(model_.clamping_max)) + 1e-6f;
   for (auto it = tree_->begin_leafs(); it != tree_->end_leafs(); ++it) {
     const auto index = cell_index_from_key(it.getKey());
     if (!domain.active(index) || !std::isfinite(it->getLogOdds()) ||
-        it->getLogOdds() < octomap::logodds(.1192) - 1e-6 ||
-        it->getLogOdds() > octomap::logodds(.971) + 1e-6)
+        it->getLogOdds() < min_lo || it->getLogOdds() > max_lo)
       throw Error("INVALID_CHECKPOINT_CELL");
   }
 }

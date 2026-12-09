@@ -33,14 +33,15 @@ std::string sha256(const std::string& bytes) {
 ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolution,
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
     bool discretize_endpoints, StructuralOccupancy structure,
-    double free_ray_pullback_m, double lidar_free_ray_pullback_m)
+    double free_ray_pullback_m, double lidar_free_ray_pullback_m,
+    OccupancyModelConfig model)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
       structure_(std::move(structure)),
       free_ray_pullback_m_(free_ray_pullback_m),
       lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
-      grid_(resolution) {
+      grid_(resolution, 64U * 1024U * 1024U, model) {
   if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
       !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
@@ -356,14 +357,16 @@ std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint6
   }
   if (history.size() > 1024) throw Error("VERIFICATION_RECORD_LIMIT");
   // Read, expand, and validate on a temporary grid. A bad leaf must not replace live state.
-  auto candidate = OccupancyGrid::fromCheckpointBytes(checkpoint.tree_bytes, domain_->resolution());
+  auto candidate = OccupancyGrid::fromCheckpointBytes(
+      checkpoint.tree_bytes, domain_->resolution(), grid_.model_config());
   candidate.validateLeaves(*domain_);
+  const float occ_log_odds = candidate.occupancy_threshold_log_odds();
   std::size_t known = 0;
   BlockRegistry published = id.initialization_id.empty() ? BlockRegistry{} : initial_empty_blocks(*domain_, known);
   OccupancyDiagnostic rebuild(ProfileMode::Off);
   BlockUpdateBatch batch(BlockLayout(domain_->shape()), published, rebuild);
   candidate.forEachLeaf([&](CellIndex index, float log_odds) {
-    batch.write(index, CellValue{log_odds, log_odds >= 0.f});
+    batch.write(index, CellValue{log_odds, log_odds >= occ_log_odds});
     if (id.initialization_id.empty()) ++known;
   });
   batch.commit(published);

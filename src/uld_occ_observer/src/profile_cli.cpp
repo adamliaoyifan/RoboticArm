@@ -54,7 +54,8 @@ int main(int argc, char** argv) {
     const auto cfg = load_configuration(opt.at("--geometry"),opt.at("--config"));
     interface_trace_configure_from_env();
     ObservationStore store(cfg.geometry,cfg.resolution,cfg.depth,cfg.clock_domain,cfg.digest,
-                           cfg.discretize_endpoints, cfg.structure, cfg.free_ray_pullback_m);
+                           cfg.discretize_endpoints, cfg.structure, cfg.free_ray_pullback_m,
+                           0.0, cfg.model);
     SnapshotRepository repo(store);
     if (std::filesystem::exists(opt.at("--out"))) throw Error("OUTPUT_ALREADY_EXISTS");
     std::ofstream output(opt.at("--out"));

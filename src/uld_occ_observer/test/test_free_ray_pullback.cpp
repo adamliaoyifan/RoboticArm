@@ -196,6 +196,80 @@ void test_self_carving_prevented_and_lidar_only_store_option() {
           "lidar_free_ray_pullback_m must leave depth observations unchanged");
 }
 
+void test_occupancy_model_validation_and_dual_gating() {
+  for (const auto bad : std::vector<OccupancyModelConfig>{
+           {0.5, 0.4, 0.5, 0.1192, 0.971},
+           {0.7, 0.5, 0.5, 0.1192, 0.971},
+           {0.7, 0.4, 0.1192, 0.1192, 0.971},
+           {0.7, 0.4, 0.971, 0.1192, 0.971},
+           {std::numeric_limits<double>::quiet_NaN(), 0.4, 0.5, 0.1192, 0.971},
+       }) {
+    bool threw = false;
+    try {
+      bad.validate();
+    } catch (const Error& e) {
+      threw = std::string(e.what()) == "INVALID_OCCUPANCY_MODEL";
+    }
+    require(threw, "invalid OccupancyModelConfig must throw INVALID_OCCUPANCY_MODEL");
+  }
+
+  const auto geom = test_geometry();
+  const double res = 0.01;
+  OccupancyModelConfig dual{0.60, 0.45, 0.65, 0.1192, 0.971};
+  ObservationStore store(geom, res, DepthZConfig{0.1, 4.0}, "test", "dual_digest",
+                         false, {}, 0.0, 0.030, dual);
+  const CellIndex target = store.domain()->index_of(Vec3{0.005, 0.005, 1.005}).value();
+
+  auto make_hit = [&](std::int64_t stamp, const std::string& id) {
+    OpticalObservation obs;
+    obs.identity = {"livox", id, "optical", "test", geom.geometry_hash, store.published_epoch(), stamp};
+    obs.uld_from_optical.stamp_ns = stamp;
+    obs.uld_from_optical.translation = Vec3{0.005, 0.005, 1.605};
+    obs.lidar_xyz = true;
+    obs.points_m = {Vec3{0.0, 0.0, 1.005 - 1.605}};
+    return obs;
+  };
+  auto make_clear = [&](std::int64_t stamp, const std::string& id) {
+    OpticalObservation obs;
+    obs.identity = {"livox", id, "optical", "test", geom.geometry_hash, store.published_epoch(), stamp};
+    obs.uld_from_optical.stamp_ns = stamp;
+    obs.uld_from_optical.translation = Vec3{0.005, 0.005, 1.605};
+    obs.lidar_xyz = true;
+    obs.points_m = {Vec3{0.0, 0.0, 0.605 - 1.605}};  // 40 cm below target -> clears target
+    return obs;
+  };
+
+  // 1st hit: single-point spike must NOT become occupied under 2-hit threshold (0.60 < 0.65).
+  store.integrate(make_hit(1000, "h1"));
+  auto s1 = store.snapshot(1000);
+  const auto c1 = s1->cell(target);
+  require(c1.known && !c1.value.occupied && c1.value.log_odds > 0.0f,
+          "single hit under dual-gating must remain non-occupied");
+
+  // Checkpoint + restore must preserve non-occupied status for log_odds in (0, occ_threshold_lo).
+  const auto cp = store.checkpoint();
+  ObservationStore restored(geom, res, DepthZConfig{0.1, 4.0}, "test", "dual_digest",
+                            false, {}, 0.0, 0.030, dual);
+  restored.restore(cp, restored.published_epoch());
+  const auto cr = restored.snapshot(1000)->cell(target);
+  require(cr.known && !cr.value.occupied,
+          "restore must use configured occupancy_threshold_log_odds, not 0.0f");
+
+  // 2nd hit: crosses 0.65 -> becomes occupied.
+  store.integrate(make_hit(2000, "h2"));
+  require(store.snapshot(2000)->cell(target).value.occupied,
+          "second independent hit must mark cell occupied");
+
+  // Saturate then verify 9 grazing misses retain occupied, while sustained misses (20) clear it.
+  for (int i = 0; i < 8; ++i) store.integrate(make_hit(3000 + i * 100, "sat_" + std::to_string(i)));
+  for (int i = 0; i < 9; ++i) store.integrate(make_clear(5000 + i * 100, "miss9_" + std::to_string(i)));
+  require(store.snapshot(6000)->cell(target).value.occupied,
+          "saturated surface must survive 9 grazing misses under prob_miss=0.45");
+  for (int i = 0; i < 20; ++i) store.integrate(make_clear(7000 + i * 100, "miss20_" + std::to_string(i)));
+  require(!store.snapshot(9000)->cell(target).value.occupied,
+          "sustained misses after box removal must clear occupied back to free");
+}
+
 }  // namespace
 
 int main() {
@@ -205,6 +279,7 @@ int main() {
   test_axial_and_diagonal_pullback_distance_guard(domain);
   test_short_ray_skips_free_keeps_occupied(domain);
   test_self_carving_prevented_and_lidar_only_store_option();
+  test_occupancy_model_validation_and_dual_gating();
   std::cout << "observer_free_ray_pullback_checks=pass" << std::endl;
   return 0;
 }

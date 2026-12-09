@@ -9,6 +9,7 @@ struct ObserverConfiguration {
   double resolution{.01};
   bool discretize_endpoints{false};
   double free_ray_pullback_m{0.0};
+  OccupancyModelConfig model;
   std::string clock_domain;
   std::string digest;
   StructuralOccupancy structure;

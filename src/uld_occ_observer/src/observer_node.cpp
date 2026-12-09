@@ -114,10 +114,20 @@ class ObserverNode : public rclcpp::Node {
     const double lidar_free_ray_pullback_m = declare_parameter<double>("lidar_free_ray_pullback_m", 0.0);
     if (!std::isfinite(lidar_free_ray_pullback_m) || lidar_free_ray_pullback_m < 0.0)
       throw Error("INVALID_FREE_RAY_PULLBACK");
-    if (lidar_free_ray_pullback_m > 0.0) {
+    OccupancyModelConfig model_cfg = config_.model;
+    model_cfg.prob_hit = declare_parameter<double>("lidar_prob_hit", model_cfg.prob_hit);
+    model_cfg.prob_miss = declare_parameter<double>("lidar_prob_miss", model_cfg.prob_miss);
+    model_cfg.occupancy_threshold = declare_parameter<double>("lidar_occupancy_threshold", model_cfg.occupancy_threshold);
+    model_cfg.clamping_min = declare_parameter<double>("lidar_clamping_min", model_cfg.clamping_min);
+    model_cfg.clamping_max = declare_parameter<double>("lidar_clamping_max", model_cfg.clamping_max);
+    model_cfg.validate();
+    if (lidar_free_ray_pullback_m > 0.0 || !model_cfg.is_default()) {
       std::ostringstream suffix;
-      suffix << config_.digest << "\nlidar-free-ray-pullback-v1\n"
-             << std::setprecision(17) << lidar_free_ray_pullback_m;
+      suffix << config_.digest << "\nlidar-occ-policy-v1\n"
+             << std::setprecision(17) << lidar_free_ray_pullback_m << "\n"
+             << model_cfg.prob_hit << "\n" << model_cfg.prob_miss << "\n"
+             << model_cfg.occupancy_threshold << "\n"
+             << model_cfg.clamping_min << "\n" << model_cfg.clamping_max;
       config_.digest = sha256(suffix.str());
     }
     if (lidar_sensor_id_ == sensor_id_ || lidar_frame_.empty()) throw Error("INVALID_LIDAR_SOURCE");
@@ -127,7 +137,7 @@ class ObserverNode : public rclcpp::Node {
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
         config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
-        config_.structure,config_.free_ray_pullback_m,lidar_free_ray_pullback_m);
+        config_.structure,config_.free_ray_pullback_m,lidar_free_ray_pullback_m,model_cfg);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });
