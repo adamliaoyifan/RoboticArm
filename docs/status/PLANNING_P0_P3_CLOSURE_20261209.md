@@ -29,7 +29,7 @@ gain is inferred solely from an incumbent event.
 | Certification |38.055158|9.107205|
 
 Table is selected categories, not an exhaustive sum. Full partitions are in
-`p0/result06.json`; all four windows close within1e-6 s. Accounting is part of
+`p0/result08.json`; all four windows close within1e-6 s. Accounting is part of
 this same partition, never added again. All accounting intervals total49.495878 s.
 Unique work backend wall is109.610102 s; it is a separate measurement boundary.
 
@@ -54,9 +54,9 @@ or earlier incumbent direct dependencies,5.330667 s incomplete work,
 of a direct path dependency does not prove useless work: screening and search
 can contribute indirectly. Incomplete candidates remain unproven, not infeasible.
 
-Verification: two independent deterministic outputs result05/result06 SHA256
-`cb4708db7c51a344d44d4c171d843a22bf8ff802ccbae897dab9369610750b5b`;
-6 focused interval/CPU behavior tests passed. Original trace hash and exact
+Verification: two independent deterministic outputs result07/result08 SHA256
+`5262538bc2a1bb0ef927789c1248ba347c91325aa0d966ae273d4a0f4bb57574`;
+8 focused interval/CPU/dependency behavior tests passed. Original trace hash and exact
 boundaries are included in the output. No memory accounting redesign performed.
 
 ## Observation audit
@@ -95,6 +95,32 @@ An interrupted411-binding profile loaded a stale installed preparation lacking
 the source region index; its101s region cost cannot explain current-source run03.
 Both installed and source hashes/diff are preserved. Failed setup and interrupted
 profiles remain evidence, not valid performance samples.
+
+Current indexed-source deeper diagnostic completed1,024bindings in34.064s
+(cProfile-enabled callback wall, zero native calls, clean exit). Cumulative profile:
+region11,208calls0.05005s; region-index2calls0.05074s; prefilter1,024calls6.194s
+including1,531,904 overlap calls5.854s; full ranking27,431calls8.438s including
+5,701 component calculations7.012s; solution-score1,023calls2.355s.
+Nested profile values must not be summed or called exclusive threadCPU.
+Run03 itself records17,636 prefilters,18,251 bound admissions,25,840 candidate
+geometry calls,3,808 placement-frontier calls and220 frontier continuations.
+Thus the recorded prefilter cost is supported by substantial workload volume;
+region classification alone is no longer the dominant current-source mechanism.
+The diagnostic source drain differs from native scheduling and is not a fullrun
+counterfactual or an extrapolated speedup claim.
+
+Measured prefilter follow-up `8f252355`, integrated as `b057e729`, reuses immutable
+obstacle world AABB extents and computes each target extent once. The broad-phase
+arithmetic and15-axis SAT, object/phase order, safety constants and rejection
+records remain unchanged. No spatial-index or memory-accounting redesign.
+Three alternating1,024-input replays match every complete result: median CPU
+5.029715→2.878514s (42.8% less for this prefilter workload). Three complete-prefix
+pairs match150candidates/150scores/165admissions/3batches:9.202309→8.880470s (3.5%).
+These different measurement boundaries must not be added or interpreted as
+whole-request improvement. Root integration50tests pass; child additionally
+verified preparation and request-input reuse, with rotated/nextafter boundary
+cached-versus-uncached controls. Artifacts: `p1/aabb_microbenchmark.json`,
+`p1/aabb_traversal_acceptance.json`, `p1/integration_combined.log`.
 
 ## P2/P3 and P4
 
