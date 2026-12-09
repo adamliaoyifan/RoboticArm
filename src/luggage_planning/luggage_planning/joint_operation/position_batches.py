@@ -1,4 +1,5 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
+from .bound_alternative_storage import BoundAlternativeStorage
 from .tracked_memory import TrackedDict, TrackedList, TrackedRecord, TrackedSet
 
 from dataclasses import dataclass, field, fields
@@ -12,7 +13,7 @@ class PositionOptions(TrackedRecord):
     key: tuple
     score: tuple
     order: int
-    alternatives: list = field(default_factory=TrackedList)
+    alternatives: BoundAlternativeStorage | list = field(default_factory=BoundAlternativeStorage)
     cursors: list = field(default_factory=TrackedList)
     alternative_scores: list = field(default_factory=TrackedList)
     alternative_order: tuple = ()

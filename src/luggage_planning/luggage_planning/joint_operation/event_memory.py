@@ -71,6 +71,11 @@ class EventMemory:
                 self.polled.add(key)
             else:
                 subscribe(self, key)
+                # Subscription may grow a tracked dataclass __dict__. Charge
+                # its final physical shell before the independent oracle runs.
+                size = IncrementalMemory._size(value)
+                self.payload_bytes += size - node.size
+                node.size = size
         visiting.add(key)
         for child in IncrementalMemory._fields(value):
             child_key = self._build(child, visiting)
