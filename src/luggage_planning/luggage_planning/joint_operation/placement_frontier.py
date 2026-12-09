@@ -91,10 +91,19 @@ def _components(mask):
             parent[index] = parent[parent[index]]
             index = parent[index]
         return index
-    for row in mask:
-        changes = np.diff(np.r_[False, row, False].astype(np.int8))
+    # Extract all horizontal runs in one NumPy pass. Padding columns delimit
+    # each row independently; no diagonal or row-wrap connectivity is added.
+    padded = np.zeros((mask.shape[0], mask.shape[1]+2), dtype=np.int8)
+    padded[:, 1:-1] = mask
+    changes = np.diff(padded, axis=1)
+    row_ids, starts = np.nonzero(changes == 1)
+    _, stops = np.nonzero(changes == -1)
+    cursor = 0
+    for row_index in range(mask.shape[0]):
         runs = []
-        for first, stop in zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)):
+        while cursor < len(starts) and row_ids[cursor] == row_index:
+            first, stop = int(starts[cursor]), int(stops[cursor])
+            cursor += 1
             index = len(parent); parent.append(index); sizes.append(int(stop-first))
             for pfirst, pstop, other in previous:
                 if pfirst >= stop: break

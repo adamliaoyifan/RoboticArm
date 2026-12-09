@@ -343,3 +343,35 @@ def test_region_membership_matches_ranking_without_topology_work():
         ranker.cache.clear()
         ranker.region_key(placement)
         assert not ranker.cache
+
+
+def test_components_matches_independent_four_neighbor_flood_fill():
+    from luggage_planning.joint_operation.placement_frontier import _components
+    def oracle(mask):
+        todo = set(map(tuple, np.argwhere(mask)))
+        sizes = []
+        while todo:
+            stack = [todo.pop()]
+            size = 0
+            while stack:
+                x, y = stack.pop()
+                size += 1
+                for neighbor in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                    if neighbor in todo:
+                        todo.remove(neighbor)
+                        stack.append(neighbor)
+            sizes.append(size)
+        return max(sizes, default=0), len(sizes)
+    cases = [np.array([(bits >> i) & 1 for i in range(9)], dtype=bool).reshape(3,3)
+             for bits in range(512)]
+    rng = np.random.default_rng(20261209)
+    for shape in ((0,0),(0,4),(4,0),(1,17),(17,1),(75,99)):
+        cases.extend([np.zeros(shape,dtype=bool),np.ones(shape,dtype=bool)])
+        for density in (.1,.5,.9):
+            cases.append(rng.random(shape)<density)
+    for mask in cases:
+        before = mask.copy()
+        assert _components(mask) == oracle(mask)
+        assert np.array_equal(mask,before)
+        assert _components(mask.T) == oracle(mask.T)
+        assert _components(mask[::-1,::2]) == oracle(mask[::-1,::2])

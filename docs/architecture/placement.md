@@ -989,3 +989,8 @@ arrays. It preserves scalar centre-difference arithmetic and object/phase order;
 only surviving pairs enter the unchanged SAT proof. Rebuild on scene/ACM change.
 
 Frozen target half-extents have one packed owner; do not also retain per-obstacle extent arrays.
+
+Connected-component ranking extracts horizontal runs in one grid-wide array
+pass, then joins only overlapping runs in adjacent rows. Empty rows separate
+components; diagonal cells never connect. This changes no topology scores or
+snapshot-local cache keys and writes no input grid.
