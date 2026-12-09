@@ -94,3 +94,28 @@ def test_untracked_replacement_with_same_size_is_not_skipped():
     row.clear()
     assert_payload(memory, roots)
     assert_payload(memory, [])
+
+
+def test_existing_setdefault_and_set_add_do_not_rescan_whole_containers():
+    memory=EventMemory();mapping=TrackedDict();members=TrackedSet()
+    roots=[('mapping',mapping),('members',members)]
+    assert_payload(memory,roots)
+    for i in range(100):
+        mapping.setdefault(str(i),i)
+        members.add(str(i))
+        assert_payload(memory,roots)
+    for i in range(100):
+        assert mapping.setdefault(str(i),'ignored')==i
+        members.add(str(i))
+    assert assert_payload(memory,roots)['visited_mutable_objects']==0
+
+
+def test_slotted_tracked_record_has_no_mutable_attribute_dictionary():
+    @dataclass(slots=True)
+    class Slots(TrackedRecord):
+        value: object
+    record=Slots(1);memory=EventMemory()
+    assert not hasattr(record,'__dict__')
+    assert_payload(memory,[('record',record)])
+    record.value=b'next'*1000
+    assert_payload(memory,[('record',record)])

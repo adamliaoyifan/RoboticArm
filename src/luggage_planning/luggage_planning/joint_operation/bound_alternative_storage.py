@@ -63,10 +63,13 @@ class _MixedBlock:
         return self.entries[index]
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, slots=True)
 class BoundAlternativeStorage(TrackedRecord, Sequence):
-    blocks: list = field(default_factory=TrackedList)
-    pending: list = field(default_factory=TrackedList)
+    # Most exact positions have only a few bindings. Avoid two empty mutable
+    # container graphs per position. The pending tuple is bounded by block_size;
+    # a growing block directory is allocated only after the first full block.
+    blocks: list | None = None
+    pending: tuple = ()
     count: int = 0
     block_size: int = 128
 
@@ -84,7 +87,7 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
             entry = pickle.dumps(row, protocol=5)
         else:
             entry = _Live(row)
-        self.pending.append(entry)
+        self.pending += (entry,)
         self.count += 1
         if len(self.pending) == self.block_size:
             if all(type(e) is bytes for e in self.pending):
@@ -95,8 +98,10 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
                     struct.pack('='+str(len(offsets))+'I', *offsets))
             else:
                 block = _MixedBlock(tuple(self.pending))
+            if self.blocks is None:
+                self.blocks = TrackedList()
             self.blocks.append(block)
-            self.pending.clear()
+            self.pending = ()
 
     def __getitem__(self, index):
         if isinstance(index, slice):
@@ -108,7 +113,7 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
         if not 0 <= index < self.count:
             raise IndexError('binding index out of range')
         block, offset = divmod(index, self.block_size)
-        entry = (self.blocks[block].entry(offset) if block < len(self.blocks)
+        entry = (self.blocks[block].entry(offset) if self.blocks is not None and block < len(self.blocks)
                  else self.pending[offset])
         if isinstance(entry, _Live):
             return entry.row
@@ -122,6 +127,7 @@ class BoundAlternativeStorage(TrackedRecord, Sequence):
 
 class FrozenScoreStorage(BoundAlternativeStorage):
     """Typed score tuples; keep integer/bool/float distinctions and exact bits."""
+    __slots__ = ()
     @staticmethod
     def _can_pack(row):
         return (type(row) is tuple and all(type(v) in (int, float, bool, str) for v in row))

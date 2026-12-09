@@ -9,7 +9,7 @@ from luggage_planning.joint_operation.search_keys import input_key
 from luggage_planning.joint_operation.orientations import horizontal_orientation
 
 
-@dataclass
+@dataclass(slots=True)
 class PositionOptions(TrackedRecord):
     key: tuple
     score: tuple

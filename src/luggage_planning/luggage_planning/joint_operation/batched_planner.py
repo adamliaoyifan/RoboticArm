@@ -4,7 +4,7 @@ CandidateWorkflow remains the sole native pick/align/carry/place/certificate
 implementation. This driver owns ordering only; SearchSchedule owns all credits
 and the request deadline, and SearchSession owns shared validity and resources.
 """
-from .trace_store import TraceStore
+from .trace_store import TraceStore, append_snapshot
 
 from .tracked_memory import TrackedDict, TrackedList
 
@@ -341,14 +341,14 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 if cancelled():terminal='CANCELLED'
                 elif self.clock() >= schedule.deadline:terminal='REQUEST_TIME_EXHAUSTED'
                 if blocked_allowances and terminal=='DECLARED_STREAMS_EXHAUSTED':terminal='WORK_ALLOWANCE_UNAVAILABLE'
-                trace.append(('priority_search_result',dict(blocked_allowances=blocked_allowances,incumbent=selected[0][0].candidate_id if selected[0] else None,
+                append_snapshot(trace, ('priority_search_result',dict(blocked_allowances=blocked_allowances,incumbent=selected[0][0].candidate_id if selected[0] else None,
                     unfinished=[dict(key=p.key,score=p.score,
                         state='UNATTEMPTED' if not p.cursors else 'UNFINISHED',
                         better_than_incumbent=session.incumbent is None or p.score < session.incumbent.layout_score[:len(p.score)])
                         for p in source.positions.values() if not p.cursors or any(not c.finished for c in p.cursors)],
                     stop_reason=terminal,container_full=False)))
                 remaining=max(0.,deadline-self.clock())
-                trace.append(('priority_time_ledger',dict(elapsed_s=self.clock()-began,
+                append_snapshot(trace, ('priority_time_ledger',dict(elapsed_s=self.clock()-began,
                     available_work_s=max(0.,remaining-self.reserve_s),
                     certification_reserved_s=min(remaining,self.reserve_s),inflight_reserved_s=0.,
                     request_budget_s=deadline-began,overrun_s=max(0.,self.clock()-deadline))))

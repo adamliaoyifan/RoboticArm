@@ -11,15 +11,20 @@ import weakref
 
 
 class Tracked:
+    __slots__ = ()
+
     def _memory_subscribe(self, memory, key):
-        listeners = self.__dict__.setdefault('_memory_listeners', {})
+        listeners = getattr(self, '_memory_listeners', None)
+        if listeners is None:
+            listeners = {}
+            object.__setattr__(self, '_memory_listeners', listeners)
         listeners[weakref.ref(memory)] = key
 
     def _memory_unsubscribe(self, memory):
-        self.__dict__.get('_memory_listeners', {}).pop(weakref.ref(memory), None)
+        getattr(self, '_memory_listeners', {}).pop(weakref.ref(memory), None)
 
     def _memory_changed(self):
-        listeners = self.__dict__.get('_memory_listeners', {})
+        listeners = getattr(self, '_memory_listeners', {})
         for reference, key in tuple(listeners.items()):
             memory = reference()
             if memory is None:
@@ -53,7 +58,8 @@ class TrackedDefaultDict(Tracked, defaultdict):
 
 
 class TrackedRecord(Tracked):
-    """Mixin for mutable dataclasses; initialized fields remain ordinary values."""
+    """Mixin supporting both dictionary-backed and slotted mutable records."""
+    __slots__ = ('_memory_listeners', '__weakref__')
     def __setattr__(self, name, value):
         object.__setattr__(self, name, value)
         if name != '_memory_listeners':
@@ -94,7 +100,7 @@ for cls, base, names in (
 # than making EventMemory reread old trace rows on every scheduler visit.
 def _append(self, value):
     list.append(self, value)
-    for reference, key in tuple(self.__dict__.get('_memory_listeners', {}).items()):
+    for reference, key in tuple(getattr(self, '_memory_listeners', {}).items()):
         memory = reference()
         if memory is not None:
             memory.append(key, (value,))
@@ -114,12 +120,15 @@ TrackedList.extend = _extend
 # Deletion/update/pop remain conservative dirty notifications, preserving their
 # exact builtin key identity and exception behavior.
 def _setitem(base):
+    conservative = _mutator(base.__setitem__)
     def assign(self, key, value):
+        if not _stable_key(key):
+            return conservative(self, key, value)
         exists = key in self
         removed = (base.__getitem__(self, key),) if exists else ()
         base.__setitem__(self, key, value)
         added = (value,) if exists else (key, value)
-        for reference, owner_key in tuple(self.__dict__.get('_memory_listeners', {}).items()):
+        for reference, owner_key in tuple(getattr(self, '_memory_listeners', {}).items()):
             memory = reference()
             if memory is not None:
                 memory.replace_edges(owner_key, removed, added)
@@ -129,3 +138,43 @@ def _setitem(base):
 for _class, _base in ((TrackedDict, dict), (TrackedOrderedDict, OrderedDict),
                       (TrackedDefaultDict, defaultdict)):
     _class.__setitem__ = _setitem(_base)
+
+
+def _stable_key(value):
+    """Builtin keys have no user hash/equality callbacks mutating the container."""
+    return (type(value) in (str, bytes, int, float, bool, type(None))
+            or type(value) is tuple and all(_stable_key(v) for v in value))
+
+
+def _setdefault(base):
+    conservative = _mutator(base.setdefault)
+    def insert(self, key, default=None):
+        if not _stable_key(key):
+            return conservative(self, key, default)
+        if key in self:
+            return base.__getitem__(self, key)
+        self[key] = default
+        return default
+    return insert
+
+
+for _class, _base in ((TrackedDict, dict), (TrackedOrderedDict, OrderedDict),
+                      (TrackedDefaultDict, defaultdict)):
+    _class.setdefault = _setdefault(_base)
+
+
+_conservative_set_add = TrackedSet.add
+
+def _set_add(self, value):
+    if not _stable_key(value):
+        return _conservative_set_add(self, value)
+    if value in self:
+        return
+    set.add(self, value)
+    for reference, owner_key in tuple(getattr(self, '_memory_listeners', {}).items()):
+        memory = reference()
+        if memory is not None:
+            memory.append(owner_key, (value,))
+
+
+TrackedSet.add = _set_add
