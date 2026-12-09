@@ -10,6 +10,8 @@ import math
 import threading
 import time
 
+from luggage_planning.joint_operation.immutable_joint_path import ImmutableJointPath
+
 from luggage_description.frame_contracts import vector
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
 
@@ -38,11 +40,15 @@ class GeometricConnection:
     success: bool
     complete: bool
     reason: str
-    positions: tuple = ()
+    positions: ImmutableJointPath = ()
     checked_states: int = 0
     # Exact checked opening rows that timing must retain as public knots.
     required_positions: tuple = ()
     constraint_spans: tuple = ()
+
+    def __post_init__(self):
+        if not isinstance(self.positions, ImmutableJointPath):
+            object.__setattr__(self, "positions", ImmutableJointPath(self.positions))
 
 
 @dataclass
