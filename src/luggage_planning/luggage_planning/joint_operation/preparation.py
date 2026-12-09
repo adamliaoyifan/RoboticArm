@@ -280,6 +280,12 @@ class JointOperationPreparation:
                         yield None
                         continue
                     tried_bound.add(bound_key)
+                    # The lazy producer runs only after source construction and
+                    # planner-owned incumbent wiring. Apply the identical bound
+                    # before geometric admission and its replay evidence cost.
+                    if self.search_policy.rejects_layout_before_admission(source, (candidate, target)):
+                        yield None
+                        continue
                     if inputs.placement_admission is not None:
                         verdict = timing.call('bound_placement_admission',inputs.placement_admission,candidate)
                         trace.append(('bound_placement_admission',candidate.candidate_id,verdict))

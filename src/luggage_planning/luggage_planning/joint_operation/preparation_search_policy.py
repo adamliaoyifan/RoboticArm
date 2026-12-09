@@ -24,6 +24,9 @@ class LegacyPreparationSearch:
                 if close is not None: close()
         return serial()
 
+    def rejects_layout_before_admission(self, source, row):
+        return False
+
     def compact_placements(self, *args, **kwargs):
         from .placement_frontier import compact_placements
         return compact_placements(*args, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)
@@ -83,6 +86,9 @@ class JointPreparationSearch(SharedPreparationSearch):
 
 
 class BatchedPreparationSearch(JointPreparationSearch):
+    def rejects_layout_before_admission(self, source, row):
+        return source.reject_dominated(row, stage='pre_admission')
+
     def make_schedule(self, **kwargs):
         from luggage_planning.joint_operation.batch_schedule import BatchSearchSchedule
         return BatchSearchSchedule(**kwargs)

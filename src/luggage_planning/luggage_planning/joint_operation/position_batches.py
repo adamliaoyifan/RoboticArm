@@ -98,6 +98,30 @@ class PositionBatchSource:
     def done(self):
         return self.exhausted and not self.pending
 
+    def reject_dominated(self, row, *, stage='pre_screen'):
+        """Shared preference proof, callable before expensive bound admission.
+
+        The request owner supplies the live incumbent. Missing/equal/better
+        bounds stay eligible; this never declares geometric infeasibility.
+        """
+        if self.allowed is not None and not self.allowed(row):
+            return False
+        if self.optimistic_score is None:
+            return False
+        incumbent = self.incumbent_score()
+        if incumbent is None:
+            return False
+        prefix = tuple(self.optimistic_score(row))
+        if not strictly_dominated_prefix(prefix, incumbent):
+            return False
+        detail = dict(candidate_id=row[0].candidate_id, prefix=prefix,
+                      incumbent_score=incumbent, stage=stage,
+                      scope='strict_layout_dominance_not_infeasibility')
+        append_snapshot(self.trace, ('position_layout_dominated', detail))
+        if self.collection_diagnostics:
+            self.collection_diagnostics.emit('layout_pruned', **detail)
+        return True
+
     def next_batch(self):
         began = self.clock()
         visit_end = min(self.deadline, began+self.visit_s)
@@ -117,18 +141,7 @@ class PositionBatchSource:
                 if self.allowed is not None and not self.allowed(row):
                     self.trace.append(('position_orientation_refused',bound.candidate_id))
                     continue
-                if self.optimistic_score is not None:
-                    incumbent = self.incumbent_score()
-                    if incumbent is not None:
-                        prefix = tuple(self.optimistic_score(row))
-                        if strictly_dominated_prefix(prefix, incumbent):
-                            detail = dict(candidate_id=bound.candidate_id, prefix=prefix,
-                                incumbent_score=incumbent,
-                                scope='strict_layout_dominance_not_infeasibility')
-                            append_snapshot(self.trace, ('position_layout_dominated', detail))
-                            if self.collection_diagnostics:
-                                self.collection_diagnostics.emit('layout_pruned', **detail)
-                            continue
+                if self.reject_dominated(row): continue
                 if not self.screen(row): continue
                 key = self.key(row)
                 scene_identity = (bound.scenes.base_identity, bound.scenes.digests) if hasattr(bound,'scenes') else ()
