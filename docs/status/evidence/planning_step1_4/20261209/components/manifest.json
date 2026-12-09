@@ -1,0 +1,31 @@
+{
+  "commit": "959010030c7a73dbb59e7956f993dfa71f696090",
+  "dirty_count": 0,
+  "capture_complete": true,
+  "replay_possible": true,
+  "scope": "150 candidate prefix only, not full native preparation",
+  "baseline": "31526298",
+  "artifacts": {
+    "acceptance.json": "8349a4ed8632a34d410fad2f5344798df96cec1c67326fb27a70b8ac38313a99",
+    "traverse.py": "292b3cc6a83e4e5152bed7c46ad6e23fd2f3ff7e9623fb3fd6fd0ace0eef0e60",
+    "build.log": "47512d5bc923b381c103c09758e1f2aecba066a892d490f7a4717b01bb5f5329",
+    "baseline_components.py": "687e9d978c19d70a2b276c6a63bed598d0b499465dc570b2619420eafe3b645d",
+    "installed.log": "1acb61a456d54e1556700b6f988c0ce940d4942467ffa6dc5d594d5315cb7733",
+    "new0/ordered.json": "e9f662e771fc53c3062f1af1e3027d935ba9f99c3e846be7abf4bf5c876fd1dc",
+    "new0/result.json": "ad6852853bfe8a28553cd6f916145102a9e63abeab53fc9897e49efb33359b52",
+    "new1/ordered.json": "ca7e19675057b299aaeec610501c12e6aa1bddc665bb9ada1b354d62be1c2654",
+    "new1/result.json": "0805281049d045080ebb0e487490180183420c1175bd5ad049c6976384bd3236",
+    "old2/ordered.json": "99c470f4df46138ea9bca8560b2f335c8fb8803fc6a90e689b9aaa3bbb1e7c23",
+    "old2/result.json": "094a93c067294a5f4b80b3658bf384f8de4ef5e3f03230ff72ba2a80edb78ee7",
+    "old1/ordered.json": "a00bf86ff965350bf99927851d2eab661960d8c39d63ee23882f46dc97c0fb0a",
+    "old1/result.json": "561b62f93517d90919eb460cd72600fda0fe55583e9a1fef1bc288ad596320e8",
+    "new2/ordered.json": "bb1cbd9f1402925060122918259d64cad93536944ed9bd746d2928596c216193",
+    "new2/result.json": "c9b96126a71f678981ae6cfd80e25eb31d86bb8597f930afccfbed54193a3812",
+    "old0/ordered.json": "322e9468ff4314bdae07180327ee5eff11225fd92f081e3421930b5d1bbe7712",
+    "old0/result.json": "f7999d17445bf7206b0a832f876e6a70e9a849570b1fd98fccda6239ddfabf23",
+    "profile/ordered.json": "22bc4b5794e718fc8a9c91b3a5b164c43f8c8bdf5829e02e8e2583bcd8873222",
+    "profile/functions.prof": "31b2d174229ee7c72c015b177032f060b9ba985615f7b0445705baaf32b8da99",
+    "profile/functions.txt": "2d06581bf0340199d1d3f1779139617a7776a8c6e0d126140dfb47200a6adf73",
+    "profile/result.json": "e663963fbfdc3c982ec1da1420525ea416ed0a18c739e19c14b70c2bf4cd1263"
+  }
+}

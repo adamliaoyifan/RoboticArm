@@ -1,0 +1,68 @@
+         47821945 function calls (45859959 primitive calls) in 12.645 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1823 to 60 due to restriction <60>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.003    0.003   12.703   12.703 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/prepare_node.py:478(_prepare)
+  11771/9    0.025    0.000   12.453    1.384 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation_profile.py:62(call)
+        1    0.005    0.005    6.944    6.944 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:81(prepare)
+        1    0.020    0.020    3.574    3.574 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/prepare_node.py:436(_placements)
+        1    0.017    0.017    3.347    3.347 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/requests.py:84(enumerate_placements)
+        1    0.000    0.000    3.257    3.257 /tmp/elfin-planning-step1-4/docs/status/evidence/planning_step1_4/20261209/g5/profile_prefix.py:69(generate)
+        3    0.002    0.001    3.257    1.086 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py:80(next_batch)
+      193    0.000    0.000    2.747    0.014 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/search_schedule.py:165(candidates)
+      194    0.000    0.000    2.746    0.014 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/batch_schedule.py:11(_regional_candidates)
+      246    0.001    0.000    2.745    0.011 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:387(regional_work)
+15649/3499    0.002    0.000    2.743    0.001 {built-in method builtins.next}
+      193    0.000    0.000    2.741    0.014 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/batch_schedule.py:35(_phase)
+      300    0.003    0.000    2.701    0.009 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:311(candidates_for_placement)
+    13242    0.217    0.000    2.256    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:222(key)
+     4248    0.008    0.000    2.145    0.001 {built-in method builtins.sorted}
+       31    0.001    0.000    2.128    0.069 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:280(rank_placements)
+    11893    0.007    0.000    2.121    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:287(<genexpr>)
+        1    0.000    0.000    1.769    1.769 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_query.py:40(placement_query)
+        1    0.009    0.009    1.768    1.768 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_solver.py:1587(solve_placement)
+        1    0.104    0.104    1.727    1.727 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_solver.py:1254(generate_candidates)
+     5586    0.916    0.000    1.566    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:86(_components)
+        1    0.024    0.024    1.354    1.354 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/snapshot.py:39(build_private_snapshot)
+  360/300    0.001    0.000    1.342    0.004 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/search_schedule.py:10(interleave_work)
+      408    0.001    0.000    1.340    0.003 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:374(contact_work)
+        1    0.124    0.124    1.281    1.281 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/ranking.py:7(rank_payload_clearance)
+782077/99513    0.421    0.000    1.157    0.000 /usr/lib/python3.10/copy.py:128(deepcopy)
+66875/443    0.103    0.000    1.088    0.002 /usr/lib/python3.10/copy.py:259(_reconstruct)
+66991/443    0.156    0.000    1.084    0.002 /usr/lib/python3.10/copy.py:210(_deepcopy_tuple)
+66991/443    0.018    0.000    1.084    0.002 /usr/lib/python3.10/copy.py:211(<listcomp>)
+66875/443    0.060    0.000    1.083    0.002 /usr/lib/python3.10/copy.py:227(_deepcopy_dict)
+  333/247    0.017    0.000    1.064    0.004 /usr/lib/python3.10/copy.py:201(_deepcopy_list)
+    46211    0.135    0.000    1.053    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_description/local/lib/python3.10/dist-packages/luggage_description/container_geometry.py:470(contains_oriented_box)
+      108    0.004    0.000    0.981    0.009 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/contacts.py:182(evaluate)
+    16084    0.007    0.000    0.940    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_solver.py:1236(_validator_verdict)
+      354    0.001    0.000    0.940    0.003 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:239(target_groups)
+    16084    0.012    0.000    0.932    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_query.py:71(validate)
+       60    0.000    0.000    0.839    0.014 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:257(compact_groups)
+       90    0.019    0.000    0.838    0.009 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:614(compact_placements)
+127199/105631    0.077    0.000    0.783    0.000 {built-in method builtins.any}
+    32600    0.009    0.000    0.778    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py:163(floor)
+    32600    0.023    0.000    0.769    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:42(is_floor_placement)
+    16253    0.027    0.000    0.769    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/selected_pose_admission.py:96(_check)
+    34056    0.068    0.000    0.763    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_description/local/lib/python3.10/dist-packages/luggage_description/container_geometry.py:129(normalize_descriptor)
+    32601    0.024    0.000    0.743    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py:33(_surface)
+    16084    0.004    0.000    0.720    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/selected_pose_admission.py:75(__call__)
+        3    0.000    0.000    0.689    0.230 /opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/serialization.py:32(deserialize_message)
+        3    0.103    0.034    0.689    0.230 {built-in method rclpy._rclpy_pybind11.rclpy_deserialize}
+      110    0.000    0.000    0.659    0.006 /usr/lib/python3.10/threading.py:589(wait)
+      110    0.001    0.000    0.659    0.006 /usr/lib/python3.10/threading.py:288(wait)
+      442    0.658    0.001    0.658    0.001 {method 'acquire' of '_thread.lock' objects}
+ 114285/3    0.215    0.000    0.647    0.216 /opt/ros/humble/lib/python3.10/site-packages/rosidl_runtime_py/convert.py:158(message_to_ordereddict)
+480071/30    0.237    0.000    0.647    0.022 /opt/ros/humble/lib/python3.10/site-packages/rosidl_runtime_py/convert.py:190(_convert_value)
+ 39112/57    0.040    0.000    0.647    0.011 /opt/ros/humble/lib/python3.10/site-packages/rosidl_runtime_py/convert.py:224(<listcomp>)
+   331167    0.243    0.000    0.609    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_description/local/lib/python3.10/dist-packages/luggage_description/container_geometry.py:410(_within_closed_faces_floored)
+    24659    0.024    0.000    0.585    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_packing/local/lib/python3.10/dist-packages/luggage_packing/placement_solver.py:586(_hull_legal)
+        1    0.005    0.005    0.557    0.557 /home/adamliao/work/elfin_humble_ws/scripts/production/preparation_replay_fixture.py:99(_scene)
+        2    0.000    0.000    0.520    0.260 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/snapshot.py:22(proposal_scene_hash)
+    32328    0.016    0.000    0.513    0.000 /tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/placement_prior/ranking.py:56(<genexpr>)
+    68112    0.171    0.000    0.457    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_description/local/lib/python3.10/dist-packages/luggage_description/container_geometry.py:98(_canonical_payload)
+    59546    0.039    0.000    0.449    0.000 /home/adamliao/work/elfin_humble_ws/install/luggage_description/local/lib/python3.10/dist-packages/luggage_description/frame_transforms.py:23(rotate_vector)
+
+
