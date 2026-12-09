@@ -487,11 +487,18 @@ class JointOperationPreparation:
                 trace.append(('candidate_region', candidate.candidate_id, region(target),
                               pose_key(target.container_from_box)))
                 return candidate
-            def solution_score(candidate, *, stage="certified"):
+            def scored_placement(candidate):
+                # Both optimistic prefix and final score consume this exact
+                # reconstruction, including floating-point cell boundaries.
                 pose = snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
+                return PlacementCandidate(candidate.candidate_id, pose)
+
+            def solution_score(candidate, *, stage="certified"):
+                placement = scored_placement(candidate)
+                pose = placement.container_from_box
                 if priority:
                     score, detail = frontier_ranking.evaluate(
-                        PlacementCandidate(candidate.candidate_id, pose), candidate.predicted_attachment,
+                        placement, candidate.predicted_attachment,
                         inputs.placement_admission)
                     trace.append(('placement_policy_score', stage, candidate.candidate_id, detail))
                     return score
@@ -513,6 +520,8 @@ class JointOperationPreparation:
             source = self.search_policy.candidate_source(raw_candidates(),
                 key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
                 score=lambda row:solution_score(row[0], stage='proposal') if frontier_ranking is not None else (),
+                optimistic_score=(lambda row:frontier_ranking.priority_prefix(scored_placement(row[0])))
+                    if priority and frontier_ranking is not None else None,
                 screen=screen_position, materialize=materialize_position, clock=self.clock,
                 deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
                 allowed=lambda row:self.search_policy.allows(row[1]),

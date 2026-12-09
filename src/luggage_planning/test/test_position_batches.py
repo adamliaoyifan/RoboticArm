@@ -268,3 +268,25 @@ def test_priority_sort_matches_repeated_selection_and_decodes_each_id_once():
     assert [row.order for row in actual] == expected
     assert all(row.alternatives.reads == 1 for row in positions)
     assert layout_order([], adjacent_regions=False, area_tolerance_cells=0) == ()
+
+
+def test_strict_prefix_pruning_precedes_screen_but_equal_and_better_remain():
+    from luggage_planning.placement_prior.contracts import Transform
+    context,candidate,clock=context_fixture()
+    rows=[(replace(candidate,candidate_id=str(i),world_from_settled_box=Transform(
+        (float(i),0.,1.),(0.,0.,0.,1.))),None) for i in range(3)]
+    trace=[];seen=[]
+    batches=source(rows,clock,optimistic_score=lambda row:(False, int(row[0].candidate_id)))
+    batches.trace=trace
+    batches.screen=lambda row:seen.append(row[0].candidate_id) or True
+    incumbent=[(False,1,False,0.)]
+    batches.incumbent_score=lambda:incumbent[0]
+    result=batches.next_batch()
+    assert set(seen)=={'0','1'} and len(result)==2
+    assert batches.raw_count==3 and batches.admitted_count==2
+    pruned=[r for r in trace if r[0]=='position_layout_dominated']
+    assert len(pruned)==1 and pruned[0][1]['candidate_id']=='2'
+    assert pruned[0][1]['scope']=='strict_layout_dominance_not_infeasibility'
+    batches=source(rows,clock,optimistic_score=lambda row:(False,99))
+    batches.incumbent_score=lambda:None  # Invalidated/missing witness cannot prune.
+    assert len(batches.next_batch())==3

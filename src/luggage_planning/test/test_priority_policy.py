@@ -183,3 +183,43 @@ def test_management_cost_cannot_create_endless_zero_progress_revisits(monkeypatc
     summary=next(r[1] for r in result.trace if r[0]=='priority_search_result')
     assert summary['blocked_allowances'][-1]['reason']=='NO_PROGRESS_WITH_FULL_VISIT'
     assert summary['unfinished'] and not summary['container_full']
+
+
+def test_nominal_scoring_and_exact_layer_faces_are_shared_across_bindings(monkeypatch):
+    import luggage_planning.joint_operation.priority_placement as module
+    surface, admission = fixture()
+    calls = []
+    original = module.MeasuredBoundaries
+    def observed(*args):
+        calls.append(args[2])
+        return original(*args)
+    monkeypatch.setattr(module, 'MeasuredBoundaries', observed)
+    rank = PriorityRanking((.22,.14,.12), surface)
+    placement = slot('same-pose',(.1,.05,.59))
+    for offset in (0.,.01,.02):
+        rank.evaluate(placement,geometry(offset=offset),admission)
+    assert len(rank.nominal_cache)==1 and len(calls)==1
+    moved=slot('same-layer',(.15,.05,.59))
+    rank.evaluate(moved,geometry(),admission)
+    assert len(rank.nominal_cache)==2 and len(calls)==1
+    rank.evaluate(slot('new-layer',(.15,.05,.60)),geometry(),admission)
+    assert len(calls)==2
+    other=PriorityRanking((.22,.14,.12),surface)
+    other.evaluate(placement,geometry(),admission)
+    assert len(calls)==3  # Another snapshot/ranking cannot borrow these faces.
+    rank.allowed_orientation_ids=('dwh',)
+    rank.evaluate(placement,geometry(),admission)
+    assert len(rank.nominal_cache)==4
+
+
+def test_optimistic_prefix_matches_full_score_at_float_boundaries():
+    import math
+    surface,admission=fixture();g=geometry()
+    rank=PriorityRanking(g.measured_dimensions_wdh,surface)
+    for edge in (.0,.05,.1):
+        x=rank.hull.half_x-edge
+        for xx in (math.nextafter(x,-math.inf),x,math.nextafter(x,math.inf)):
+            for z in (.59,math.nextafter(.59,math.inf),.59000001,.60):
+                for yaw in (0.,math.pi/2):
+                    placement=slot('boundary',(xx,.0,z),yaw)
+                    assert rank.priority_prefix(placement)==rank.evaluate(placement,g,admission)[0][:2]

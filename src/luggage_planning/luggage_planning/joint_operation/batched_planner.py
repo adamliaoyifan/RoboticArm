@@ -82,6 +82,9 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 allowed=lambda row:horizontal_orientation(context.snapshot.world_from_container.inverse().compose(
                     row[0].world_from_settled_box)) in context.allowed_orientation_ids,
                 adjacent_regions=adjacent_depth_regions,area_tolerance_cells=layout_area_tolerance_cells,resumable=priority)
+        if priority and not adjacent_depth_regions:
+            source.incumbent_score = lambda: (session.incumbent.layout_score
+                if session._live() and session.incumbent is not None else None)
         session.retained_state['positions']=source.positions
         session.retained_state['bindings']=source.bindings
         diagnostics=CollectionDiagnostics(identity.request_id)

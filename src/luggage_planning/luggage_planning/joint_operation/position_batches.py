@@ -1,6 +1,7 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
 from .bound_alternative_storage import BoundAlternativeStorage, FrozenScoreStorage
 from .trace_store import append_snapshot
+from .layout_bounds import strictly_dominated_prefix
 from .tracked_memory import TrackedDict, TrackedList, TrackedRecord, TrackedSet
 
 from dataclasses import dataclass, field, fields
@@ -75,8 +76,11 @@ class PositionBatchSource:
     def __init__(self, rows, *, key, score, screen, materialize, clock, deadline,
                  cancelled, trace, schedule=None, allowed=None, batch_size=8,
                  visit_items=64, visit_s=5., adjacent_regions=False, area_tolerance_cells=0,
-                 layer=lambda row: "floor", resumable=False):
+                 layer=lambda row: "floor", resumable=False, optimistic_score=None):
         self.resumable = resumable
+        self.optimistic_score = optimistic_score
+        # Installed by the request owner only for lexicographic priority mode.
+        self.incumbent_score = lambda: None
         self.rows = iter(rows)
         self.layer = layer
         self.key, self.score, self.screen, self.materialize = key, score, screen, materialize
@@ -113,6 +117,18 @@ class PositionBatchSource:
                 if self.allowed is not None and not self.allowed(row):
                     self.trace.append(('position_orientation_refused',bound.candidate_id))
                     continue
+                if self.optimistic_score is not None:
+                    incumbent = self.incumbent_score()
+                    if incumbent is not None:
+                        prefix = tuple(self.optimistic_score(row))
+                        if strictly_dominated_prefix(prefix, incumbent):
+                            detail = dict(candidate_id=bound.candidate_id, prefix=prefix,
+                                incumbent_score=incumbent,
+                                scope='strict_layout_dominance_not_infeasibility')
+                            append_snapshot(self.trace, ('position_layout_dominated', detail))
+                            if self.collection_diagnostics:
+                                self.collection_diagnostics.emit('layout_pruned', **detail)
+                            continue
                 if not self.screen(row): continue
                 key = self.key(row)
                 scene_identity = (bound.scenes.base_identity, bound.scenes.digests) if hasattr(bound,'scenes') else ()
