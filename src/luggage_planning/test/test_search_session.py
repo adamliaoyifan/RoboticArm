@@ -202,14 +202,18 @@ def test_incumbent_and_dependencies_survive_failed_improvement_and_resource_exha
 
 def test_released_unpinned_results_can_be_evicted_without_repeating_old_attempt():
     session, _, _ = session_fixture()
-    old = execute(session, payload=b'x'*20000)
+    payload_size = 1024*1024
+    old = execute(session, payload=b'x'*payload_size)
     session.release('one')
-    # The incremental ownership index is itself charged; allow its metadata
-    # growth while still requiring eviction of the 20 KB payload.
-    session.max_bytes = session.memory_bytes+12000
-    current = execute(session, 'second', 'second-attempt', consumer='two', payload=b'y'*20000)
+    # Make the payload dominate representation-dependent index growth. The
+    # cap is strictly below two payloads, so compression/metadata changes cannot
+    # accidentally turn this into a no-eviction pass. The production cap is unchanged.
+    session.max_bytes = session.memory_bytes+payload_size//4
+    assert session.max_bytes < 2*payload_size
+    current = execute(session, 'second', 'second-attempt', consumer='two', payload=b'y'*payload_size)
     assert current.state is ResultState.VALID and old.result_id not in session.results
     assert session.counts['evicted_results'] == 1 and not session.resource_reason
+    assert session.memory_bytes <= session.max_bytes
     # Eviction was demonstrated above. Give the tombstone lookup headroom for
     # additive diagnostic rows; otherwise it can hit the independent byte cap
     # before reaching the old-attempt check. This does not relax the eviction gate.
