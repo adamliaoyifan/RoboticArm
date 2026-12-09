@@ -323,3 +323,23 @@ def test_continuation_skips_nearest_unknown_volume_for_next_admitted_original():
     assert admission.check(bound,boundary.container_from_box)['accepted']
     assert not admission.check(bound,nearest.container_from_box)['accepted']
     assert pair_boundary_continuations((boundary,),(nearest,farther),bound,admission) == (boundary,farther)
+
+
+def test_region_membership_matches_ranking_without_topology_work():
+    from luggage_planning.joint_operation.placement_frontier import FrontierRanking
+    from luggage_planning.joint_operation.priority_placement import PriorityRanking
+    surface, *_ = fixture()
+    # Both ranking policies inherit identical region membership. Include the
+    # floor tolerance and layer/depth boundaries, with multiple orientations.
+    for cls in (FrontierRanking, PriorityRanking):
+        ranker = cls((.2,.3,.1), surface)
+        for x in (-.3, 0., .3):
+            for bottom in (0., 1e-9, 2e-8, .1):
+                for yaw in (0., math.pi/2):
+                    placement = PlacementCandidate('region', Transform(
+                        (x,0.,.53+.05+bottom), (0.,0.,math.sin(yaw/2),math.cos(yaw/2))))
+                    assert ranker.region_key(placement) == ranker.key(placement,0)[:3]
+        # Region classification must not create topology cache entries.
+        ranker.cache.clear()
+        ranker.region_key(placement)
+        assert not ranker.cache

@@ -91,6 +91,10 @@ Hard rules:
 
 ## Candidate generation (live Humble)
 
+Frozen floor/layer/depth region membership uses `FrontierRanking.region_key`,
+the exact first three ranking fields. Classification does not compute footprint
+topology or side-gap scores; full ranking still computes those for ordering.
+
 ### Bound attachment admission (call-route consolidation)
 
 The packing production owner is `PrepareJointOperationV2` followed by

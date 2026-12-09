@@ -170,7 +170,7 @@ class JointOperationPreparation:
                 branches=getattr(self.planner, 'max_branch_attempts', 8),
                 upper_present=bool(upper_slots))
             def classify_region(placement):
-                return (frontier_ranking.key(placement, 0)[:3] if frontier_ranking is not None
+                return (frontier_ranking.region_key(placement) if frontier_ranking is not None
                         else (False, 0, 0))
             def region(placement):
                 return timing.call('region_classification', classify_region, placement)

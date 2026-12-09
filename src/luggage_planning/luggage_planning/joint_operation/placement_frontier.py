@@ -199,6 +199,17 @@ class FrontierRanking:
             self.rectangles[layer] = rows
         return self.rectangles[layer]
 
+    def region_key(self, placement):
+        """Floor/layer/depth membership without computing footprint topology.
+
+        These are exactly the first three ranking fields. Membership does not
+        depend on orientation, remaining-space components or side-gap scores.
+        """
+        x, _, z = placement.container_from_box.translation
+        bottom = z-self.dimensions[2]/2-self.hull.floor_z
+        return (abs(bottom) > 1e-8, round(bottom, 9),
+                math.floor((self.hull.half_x-x)/self.region_width+1e-9))
+
     def key(self, placement, index):
         pose = placement.container_from_box
         x, y, z = pose.translation
