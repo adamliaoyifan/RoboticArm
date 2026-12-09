@@ -147,9 +147,17 @@ def prefilter_place_targets(query, *, scene_index=None):
     collisions = []
     targets = tuple((phase, target, np.abs(target[1]) @ proof_half)
                     for phase, target in (('place_release', release), ('place_entry', entry)))
-    for (object_id, index, other, other_half), other_extent in zip(
-            indexed.boxes, indexed.world_half_extents):
-        for phase, target, target_extent in targets:
+    # Same centre-difference arithmetic as the scalar broad phase. Do not use
+    # separately rounded min/max corners at nextafter-scale boundaries.
+    hits = np.column_stack(tuple(~np.any(
+        np.abs(indexed.world_centres - target[0]) >= target_extent + indexed.world_extents,
+        axis=1) for _, target, target_extent in targets))
+    for row in np.flatnonzero(np.any(hits, axis=1)):
+        object_id, index, other, other_half = indexed.boxes[row]
+        other_extent = indexed.world_extents[row]
+        for phase_index, (phase, target, target_extent) in enumerate(targets):
+            if not hits[row, phase_index]:
+                continue
             margin = _overlap(target, proof_half, other, other_half,
                               left_extent=target_extent, right_extent=other_extent)
             if margin > STRICT_OVERLAP_EPSILON_M:
@@ -204,3 +212,8 @@ class TargetSceneIndex:
         for extent in extents:
             extent.setflags(write=False)
         self.world_half_extents = extents
+        self.world_centres = np.asarray([other[0] for _, _, other, _ in self.boxes],
+                                       dtype=np.float64).reshape(-1, 3)
+        self.world_extents = np.asarray(extents, dtype=np.float64).reshape(-1, 3)
+        self.world_centres.setflags(write=False)
+        self.world_extents.setflags(write=False)

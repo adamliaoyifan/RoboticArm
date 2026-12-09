@@ -983,3 +983,7 @@ Simulation physics does not collide that cuboid. A spawned suitcase uses
 `meshes/suitcase_shell.stl`: the visual mesh after a soft-strap component of
 at most 80 triangles and under 0.04 m thickness is removed. The visual mesh
 still contains those straps. Carry and release share the same shell file.
+
+Bound-target broad phase packs frozen world centres and half-extents into float64
+arrays. It preserves scalar centre-difference arithmetic and object/phase order;
+only surviving pairs enter the unchanged SAT proof. Rebuild on scene/ACM change.
