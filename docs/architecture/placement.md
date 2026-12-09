@@ -987,3 +987,5 @@ still contains those straps. Carry and release share the same shell file.
 Bound-target broad phase packs frozen world centres and half-extents into float64
 arrays. It preserves scalar centre-difference arithmetic and object/phase order;
 only surviving pairs enter the unchanged SAT proof. Rebuild on scene/ACM change.
+
+Frozen target half-extents have one packed owner; do not also retain per-obstacle extent arrays.

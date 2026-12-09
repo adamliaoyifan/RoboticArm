@@ -208,12 +208,11 @@ class TargetSceneIndex:
         self.boxes, self.deferred = tuple(boxes), deferred
         # Request-owned index: rebuild these with the scene, never reuse them
         # across scene/ACM changes. Preserve box order for collision evidence.
-        extents = tuple(np.abs(other[1]) @ half for _, _, other, half in self.boxes)
-        for extent in extents:
-            extent.setflags(write=False)
-        self.world_half_extents = extents
-        self.world_centres = np.asarray([other[0] for _, _, other, _ in self.boxes],
-                                       dtype=np.float64).reshape(-1, 3)
-        self.world_extents = np.asarray(extents, dtype=np.float64).reshape(-1, 3)
+        # Store each extent only once; no tuple of per-obstacle arrays survives.
+        self.world_centres = np.empty((len(self.boxes), 3), dtype=np.float64)
+        self.world_extents = np.empty((len(self.boxes), 3), dtype=np.float64)
+        for row, (_, _, other, half) in enumerate(self.boxes):
+            self.world_centres[row] = other[0]
+            self.world_extents[row] = np.abs(other[1]) @ half
         self.world_centres.setflags(write=False)
         self.world_extents.setflags(write=False)

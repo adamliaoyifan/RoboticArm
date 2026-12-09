@@ -232,7 +232,9 @@ def test_frozen_extents_match_uncached_sat_for_rotations_and_boundaries(monkeypa
             request = query(obstacle, box('second',center=(0.,0.,3.)))
             request.place_box_world = pose(yaw=yaw)
             index = module.TargetSceneIndex(request.scene)
-            assert all(not value.flags.writeable for value in index.world_half_extents)
+            assert not index.world_extents.flags.writeable
+            assert index.world_extents.flags.c_contiguous
+            assert index.world_extents.flags.owndata
             monkeypatch.setattr(module,'_overlap',cached_overlap)
             cached = module.prefilter_place_targets(request,scene_index=index)
             monkeypatch.setattr(module,'_overlap',uncached)
