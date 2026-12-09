@@ -1,6 +1,7 @@
 """Whole-operation preparation callback core; no execution or map-write effects."""
 from dataclasses import dataclass
 from collections import deque
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -191,11 +192,17 @@ class JointOperationPreparation:
                 timing.unit = placement.slot_id
                 return timing.call('candidate_geometry',binding.bind,
                     contact, placement, rank=rank)
-            def nominal_prefix(target):
+            @lru_cache(maxsize=4096)
+            def pose_prefix(container_from_box):
                 # Match scored_placement's world -> container round trip exactly.
                 frame = snapshot.world_from_container
-                pose = frame.inverse().compose(frame.compose(target.container_from_box))
-                return frontier_ranking.priority_prefix(PlacementCandidate(target.slot_id, pose))
+                pose = frame.inverse().compose(frame.compose(container_from_box))
+                return frontier_ranking.priority_prefix(PlacementCandidate("nominal-prefix", pose))
+
+            def nominal_prefix(target):
+                # Request-scoped, bounded, exact pose reuse; IDs do not affect
+                # these two preference fields. Never cache incumbent decisions.
+                return pose_prefix(target.container_from_box)
 
             def reject_nominal(target, *, stage, required_prefixes=()):
                 if not priority or frontier_ranking is None:
@@ -294,6 +301,13 @@ class JointOperationPreparation:
                 for target in targets:
                     register(target)
                     if stopped() or self.clock() >= planning_deadline:return
+                    # The nominal prefix needs no grasp or attachment. Avoid
+                    # constructing a binding already proven unable to improve.
+                    # Unsupported orientations retain their existing rejection path.
+                    if self.search_policy.allows(target) and reject_nominal(
+                            target, stage="pre_binding"):
+                        yield None
+                        continue
                     candidate = bind(contact,target,rank)
                     bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
                                  target.container_from_box)
