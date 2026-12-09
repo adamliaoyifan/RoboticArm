@@ -66,3 +66,22 @@ def test_bounded_eviction_rederives_without_changing_geometry(monkeypatch):
     assert len(cache.entries)==2
     assert cache.get(contact,0)==first
     assert len(calls)==4 and len(cache.entries)==2
+
+
+def test_active_contact_handles_survive_lru_eviction_without_rederiving(monkeypatch):
+    import gc,weakref
+    request,domain,snapshot,slots,contact=binding_fixture()
+    calls=counted_derivations(monkeypatch)
+    owner=CandidateBindingContext(snapshot,domain,LIMITS,'pickup_box',request.observation_id)
+    # More live contacts than the opportunistic cache can retain. Production
+    # interleaves region/contact cursors, so a shared64entry LRU alone thrashes.
+    handles=[owner.for_contact(replace(contact,query_id='stream-'+str(i)),rank=0) for i in range(96)]
+    assert len(calls)==96 and owner.contact_cache_stats()['entries']==64
+    for _ in range(3):
+        for handle in handles:
+            key=handle.duplicate_key(slots[0]);bound=handle.bind(slots[0])
+            assert key==(bound.predicted_attachment.digest(),handle.contact.quality.evidence_sha256,
+                         slots[0].container_from_box)
+    assert len(calls)==96
+    old=weakref.ref(handles[0]);handles.pop(0);gc.collect()
+    assert old() is None  # No request-global registry pins released handles.

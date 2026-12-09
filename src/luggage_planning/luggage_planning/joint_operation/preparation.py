@@ -194,10 +194,9 @@ class JointOperationPreparation:
             def check_stop():
                 return (stopped() or schedule.stopped()
                         or self.clock() >= schedule.production_deadline)
-            def bind(contact, placement, rank):
+            def bind(prepared, placement):
                 timing.unit = placement.slot_id
-                return timing.call('candidate_geometry',binding.bind,
-                    contact, placement, rank=rank)
+                return timing.call('candidate_geometry',prepared.bind, placement)
             @lru_cache(maxsize=4096)
             def pose_prefix(container_from_box):
                 # Match scored_placement's world -> container round trip exactly.
@@ -216,8 +215,8 @@ class JointOperationPreparation:
                 return self.search_policy.rejects_layout_prefix(source, nominal_prefix(target),
                     target.slot_id, stage=stage, required_prefixes=required_prefixes)
 
-            def frontier_groups(contact, placement, rank):
-                geometry = bind(contact, placement, rank).predicted_attachment
+            def frontier_groups(contact, placement, rank, prepared):
+                geometry = bind(prepared, placement).predicted_attachment
                 is_floor = floor(placement)
                 region_key = region(placement)
                 key = (geometry.digest(), region_key)
@@ -270,7 +269,7 @@ class JointOperationPreparation:
                     # another placement stream may resume it after this yield.
                     yield None
 
-            def target_groups(contact, placement, rank):
+            def target_groups(contact, placement, rank, prepared):
                 """Keep the first choice, then explore frontier and interior together.
 
                 A contact is measured at pickup. Rebinding it to another target
@@ -287,7 +286,7 @@ class JointOperationPreparation:
                         lambda:tuple(progressive_placements(rows)))
                 def retained():
                     yield from ((p,) for p in coverage_cache[key])
-                geometry = bind(contact, placement, rank).predicted_attachment
+                geometry = bind(prepared, placement).predicted_attachment
                 def compact_groups():
                     # Exact producer inputs plus the existing downstream
                     # binding duplicate identity. Query IDs do not participate
@@ -311,9 +310,9 @@ class JointOperationPreparation:
                     finally:
                         proposals.close()
                 yield from interleave_work((compact_groups(), retained(),
-                                             frontier_groups(contact, placement, rank)))
+                                             frontier_groups(contact, placement, rank, prepared)))
 
-            def admitted_candidates(contact, targets, rank):
+            def admitted_candidates(contact, targets, rank, prepared):
                 nonlocal selected
                 admitted = []
                 for target in targets:
@@ -321,7 +320,7 @@ class JointOperationPreparation:
                     if stopped() or self.clock() >= planning_deadline:return
                     # Validate/reuse the frozen contact part before allocating
                     # any target transforms. This is exactly the old bound key.
-                    bound_key = binding.duplicate_key(contact, target, rank=rank)
+                    bound_key = prepared.duplicate_key(target)
                     if inputs.placement_admission is not None and bound_key in tried_bound:
                         yield None
                         continue
@@ -333,7 +332,7 @@ class JointOperationPreparation:
                             target, stage="pre_binding"):
                         yield None
                         continue
-                    candidate = bind(contact,target,rank)
+                    candidate = bind(prepared,target)
                     # The lazy producer runs only after source construction and
                     # planner-owned incumbent wiring. Apply the identical bound
                     # before geometric admission and its replay evidence cost.
@@ -428,16 +427,19 @@ class JointOperationPreparation:
                         continue
                     if inputs.placement_admission is None:
                         for rank,contact in enumerate(evidence.contacts):
-                            yield from admitted_candidates(contact,(placement,),rank)
+                            prepared = timing.call('contact_binding', binding.for_contact, contact, rank=rank)
+                            yield from admitted_candidates(contact,(placement,),rank,prepared)
                         continue
                     # Contact and target associations never make atomic work groups.
                     def contact_work(contact, rank):
-                        for targets in target_groups(contact, placement, rank):
+                        if stopped() or self.clock() >= planning_deadline:return
+                        prepared = timing.call('contact_binding', binding.for_contact, contact, rank=rank)
+                        for targets in target_groups(contact, placement, rank, prepared):
                             if stopped() or self.clock() >= planning_deadline:return
                             if targets is None:
                                 yield None
                             else:
-                                yield from admitted_candidates(contact, targets, rank)
+                                yield from admitted_candidates(contact, targets, rank, prepared)
                     from luggage_planning.joint_operation.search_schedule import interleave_work
                     yield from interleave_work(contact_work(contact, rank)
                         for rank, contact in enumerate(evidence.contacts))

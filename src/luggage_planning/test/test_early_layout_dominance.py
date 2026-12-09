@@ -52,7 +52,8 @@ def test_pre_binding_dominance_skips_geometry_but_continues_to_eligible_targets(
     import luggage_planning.joint_operation.preparation as core
     request, _, inputs, owner, local = coverage_case(native_cap=6)
     owner.search_policy.configuration=replace(owner.search_policy.configuration,mode='batched',placement_policy='priority')
-    original=core.CandidateBindingContext.bind
+    from luggage_planning.joint_operation.candidates import _ContactBinding
+    original=_ContactBinding.bind
     forbidden=set(); rejected=[]; allowed=[]
     def reject(source,prefix,candidate_id,*,stage,required_prefixes=()):
         if stage=='pre_binding' and len(rejected)<9:
@@ -60,16 +61,16 @@ def test_pre_binding_dominance_skips_geometry_but_continues_to_eligible_targets(
             return True
         forbidden.discard(candidate_id)
         return False
-    def bind(context,contact,placement,**kwargs):
+    def bind(context,placement,**kwargs):
         # Generator seed bindings remain necessary; inspect only the
         # admitted-target boundary whose allocation this control measures.
         import inspect
         if any(frame.function == "admitted_candidates" for frame in inspect.stack()):
             assert placement.slot_id not in forbidden
         allowed.append(placement.slot_id)
-        return original(context,contact,placement,**kwargs)
+        return original(context,placement,**kwargs)
     owner.search_policy.rejects_layout_prefix=reject
-    monkeypatch.setattr(core.CandidateBindingContext,'bind',bind)
+    monkeypatch.setattr(_ContactBinding,'bind',bind)
     response=owner.prepare(request,PrepareJointOperationV2.Response(),inputs,
         deadline=40.,revalidate=lambda *args:True)
     assert response.reason=='SEARCH_INCOMPLETE',response.reason

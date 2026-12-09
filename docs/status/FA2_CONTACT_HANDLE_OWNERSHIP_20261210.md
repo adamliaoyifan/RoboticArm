@@ -1,0 +1,7 @@
+# Active contact cursor owns validated geometry
+
+The contact-only replay at ef43bff9 exposed a misplaced cost: candidate_geometry reported3.143s but the preceding duplicate-key path derived contact geometry1,152,672times, with only9174hits and1,152,608evictions. The shared64entry LRU thrashed across the many active region/contact generators. The3.143s counter is not total geometry work; that interpretation is withdrawn. Full preparation remained629.880s and4371.539MiB.
+
+Each active contact generator now obtains one validated read-only handle from its request binding context. All of its duplicate-key and target-binding operations reference those same parts, even if the opportunistic LRU later evicts them. The request keeps no registry of handles; closing the generator releases its reference. Contact validation and derivation have a dedicated contact_binding timing boundary. Target-dependent transforms/IDs still have candidate_geometry timing. The cache capacity is unchanged; no cross-request or collision-validity reuse is introduced.
+
+31 focused controls pass. A96concurrent-contact control exceeds the64entry LRU, visits all handles repeatedly, proves exactly96derivations, and verifies reference release with weakref. Installed regression3269passed/366skipped/157subtests;20existing failures unchanged. Native executable SHA remains frozen G0. Full native performance acceptance remains pending.

@@ -279,24 +279,53 @@ class CandidateBindingContext:
         object.__setattr__(self, "_contact_bindings", ContactBindingCache(
             self.domain, self.limits, self.observation_id))
 
+    def for_contact(self, contact, *, rank, pick_clearances=None):
+        """Pin validated parts for one active contact generator's lifetime."""
+        prepared = self._contact_bindings.get(contact, rank, pick_clearances)
+        return _ContactBinding(self, contact, prepared)
+
     def bind(self, contact, placement, *, rank, pick_clearances=None,
              corridor_surface_max=None, pick_entry_seeds=(), place_entry_seeds=()):
         if type(placement) is not PlacementCandidate:
             raise ValueError('exact admitted placement required')
-        prepared = self._contact_bindings.get(contact, rank, pick_clearances)
-        return _bind_contact_geometry(self.snapshot, self.domain, contact, placement, prepared,
-            pickup_object_id=self.pickup_object_id, corridor_surface_max=corridor_surface_max,
+        return self.for_contact(contact, rank=rank, pick_clearances=pick_clearances).bind(
+            placement, corridor_surface_max=corridor_surface_max,
             pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
 
     def contact_cache_stats(self):
         return self._contact_bindings.stats()
 
     def duplicate_key(self, contact, placement, *, rank):
-        """The existing exact admission key, before target geometry allocation."""
         if type(placement) is not PlacementCandidate:
             raise ValueError('exact admitted placement required')
-        prepared = self._contact_bindings.get(contact, rank)
-        return (prepared.geometry_digest, contact.quality.evidence_sha256,
+        return self.for_contact(contact, rank=rank).duplicate_key(placement)
+
+
+@dataclass(frozen=True)
+class _ContactBinding:
+    """A generator-owned validated reference; no lookup/derivation per target.
+
+    The request retains no registry of these handles. Closing a contact cursor
+    releases its handle even when the small opportunistic cache has evicted it.
+    This object proposes bound geometry; it never authorizes motion.
+    """
+    owner: CandidateBindingContext
+    contact: object
+    prepared: object
+
+    def bind(self, placement, *, corridor_surface_max=None,
+             pick_entry_seeds=(), place_entry_seeds=()):
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return _bind_contact_geometry(self.owner.snapshot, self.owner.domain,
+            self.contact, placement, self.prepared, pickup_object_id=self.owner.pickup_object_id,
+            corridor_surface_max=corridor_surface_max, pick_entry_seeds=pick_entry_seeds,
+            place_entry_seeds=place_entry_seeds)
+
+    def duplicate_key(self, placement):
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return (self.prepared.geometry_digest, self.contact.quality.evidence_sha256,
                 placement.container_from_box)
 
 
