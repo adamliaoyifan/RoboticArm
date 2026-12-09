@@ -11,3 +11,7 @@ S3: accounting equivalence before separate compact-buffer representation; unchan
 S4: full529-request native matrices; EIT/RRT two seeds(2116calls), direct-check separately same two seeds/EIT, fixed checks and certification, no known-success regression and RSS nonincrease. Profile before conditional FCL/state cache experiments; atlas and topology experiments remain separate.
 
 Every gate retains failed attempts, commit/dirty/input hashes and actual capture/replay flags. Nonoverlapping fixed-work accounting only for Amdahl. No claim of50x. G3/G4 require observation fix and new multibox inputs. Stop promotion on any failed or unmeasured prerequisite.
+
+## Generation5 resource amendment
+
+User authorizes removal of redundant half-extents and a small RSS increase before STEP2. For this STEP1 revision, small is operationalized as maximum peak RSS <= baseline maximum +2MiB (2048KiB) across the same three alternating pairs. No CPU/thread or1GiB request-cap increase. This replaces only the STEP1 zero-growth gate; original failed result remains. Run installed behavioral controls and full17636-input replay before profiling STEP2.
