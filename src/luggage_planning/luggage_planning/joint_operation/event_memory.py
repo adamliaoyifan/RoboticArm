@@ -27,6 +27,21 @@ class _Entry:
     tracking_bytes: int = 0
 
 
+class _Leaf:
+    """Atomic immutable payload needs no per-object child table or size field."""
+    __slots__ = ('value', 'references')
+    children = ()
+    edge_bytes = tracking_bytes = 0
+
+    def __init__(self, value):
+        self.value = value
+        self.references = 0
+
+    @property
+    def size(self):
+        return IncrementalMemory._size(self.value)
+
+
 class EventMemory:
     def __init__(self):
         self.owner_reference = weakref.ref(self)
@@ -52,7 +67,8 @@ class EventMemory:
 
     @staticmethod
     def _fee(node):
-        return sys.getsizeof(node) + sys.getsizeof(node.children) + 64 + node.edge_bytes + node.tracking_bytes
+        return (sys.getsizeof(node) + (0 if node.children is _Leaf.children else sys.getsizeof(node.children))
+                + 64 + node.edge_bytes + node.tracking_bytes)
 
     @staticmethod
     def _edges(node):
@@ -63,6 +79,13 @@ class EventMemory:
         if key in self.nodes:
             if key in visiting:
                 self.has_cycles = True
+            return key
+        if value is None or isinstance(value, (str, bytes, int, float, bool, Enum)):
+            node = _Leaf(value)
+            self.nodes[key] = node
+            self.payload_bytes += node.size
+            self.indexed_objects += 1
+            self.node_index_bytes += self._fee(node)
             return key
         node = _Entry(value, IncrementalMemory._size(value), {})
         self.nodes[key] = node
@@ -283,7 +306,7 @@ class EventMemory:
             self._refresh(key)
         if self.has_cycles:
             self._collect_cycles()
-        overhead = (sys.getsizeof(self.owner_reference) + self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
+        overhead = (sys.getsizeof(_Leaf.children) + sys.getsizeof(self.owner_reference) + self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
                     + sys.getsizeof(self.polled) + sys.getsizeof(self.dirty) + sys.getsizeof(self.appended) + sys.getsizeof(self.removed))
         details = self.root_details(roots) if detailed else {}
         end = time.monotonic()

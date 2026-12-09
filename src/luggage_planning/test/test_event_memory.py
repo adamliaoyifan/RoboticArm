@@ -149,3 +149,35 @@ def test_tracking_attribute_shell_is_charged_as_index_metadata():
     assert row._memory_owner is memory.owner_reference
     assert_payload(memory, [])
     assert row._memory() is None
+
+
+def test_atomic_leaf_index_shares_empty_edges_without_losing_payload_ownership():
+    memory = EventMemory()
+    shared = bytes(bytearray(b"shared" * 100))
+    left, right = TrackedList([shared]), TrackedList([shared])
+    assert_payload(memory, [("left", left), ("right", right)])
+    leaf = memory.nodes[id(shared)]
+    assert leaf.references == 2
+    assert not leaf.children
+    assert_payload(memory, [("right", right)])
+    assert memory.nodes[id(shared)].references == 1
+    assert_payload(memory, [])
+    assert not memory.nodes
+
+
+@pytest.mark.parametrize('maxlen', [None, 3])
+def test_deque_rotation_updates_only_ownership_and_preserves_bounded_eviction(maxlen):
+    from luggage_planning.joint_operation.tracked_memory import TrackedDeque
+    row = TrackedDeque(maxlen=maxlen)
+    memory = EventMemory()
+    for i in range(20):
+        row.append((i, bytes([i]) * 20))
+        row.appendleft((i + 1,))
+        assert_payload(memory, [('queue', row)])
+    for _ in range(20):
+        row.append(row.popleft())
+        assert_payload(memory, [('queue', row)])
+    while row:
+        row.pop()
+    assert_payload(memory, [('queue', row)])
+    assert_payload(memory, [])

@@ -45,3 +45,21 @@ def test_local_paths_preserve_old_keys_and_wire_values_with_raw_winding():
     assert isinstance(new.incoming,ImmutableJointPath)
     assert input_key('branch',new)==input_key('branch',old)
     assert asdict(new)==asdict(old)
+
+
+def test_bounded_memo_retirement_preserves_live_keys_and_releases_dead_entries():
+    keys = RequestInputKeys()
+    live = FrozenRecord(b"live")
+    expected = keys.compact(live)
+    dead = [FrozenRecord(bytes([i])) for i in range(100)]
+    for row in dead:
+        keys.compact(row)
+    del row, dead
+    gc.collect()
+    assert len(keys.records) == 101
+    keys.prune_dead_records(limit=8)
+    assert len(keys.records) == 94  # one live + seven dead queue visits
+    for _ in range(20):
+        keys.prune_dead_records(limit=8)
+    assert len(keys.records) == len(keys.record_sweep) == 1
+    assert keys.compact(live) == expected

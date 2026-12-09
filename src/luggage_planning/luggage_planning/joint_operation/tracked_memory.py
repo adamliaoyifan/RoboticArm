@@ -177,3 +177,32 @@ def _set_add(self, value):
 
 
 TrackedSet.add = _set_add
+
+
+def _deque_append(method):
+    def append(self, value):
+        # A bounded deque can also drop the opposite endpoint. Fall back to
+        # whole-container dirtiness in that less common case.
+        if self.maxlen is not None:
+            return _mutator(method)(self, value)
+        method(self, value)
+        memory = self._memory()
+        if memory is not None:
+            memory.append(id(self), (value,))
+    return append
+
+
+def _deque_pop(method):
+    def pop(self):
+        value = method(self)
+        memory = self._memory()
+        if memory is not None:
+            memory.replace_edges(id(self), (value,), ())
+        return value
+    return pop
+
+
+TrackedDeque.append = _deque_append(deque.append)
+TrackedDeque.appendleft = _deque_append(deque.appendleft)
+TrackedDeque.pop = _deque_pop(deque.pop)
+TrackedDeque.popleft = _deque_pop(deque.popleft)

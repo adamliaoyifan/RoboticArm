@@ -4,7 +4,7 @@ ROS serialization padding has no semantic value. ROS fields, byte arrays,
 ordered joints and complete paths are retained without grid rounding or angle
 wrapping. Only Transform quaternion sign is canonicalized.
 """
-from .tracked_memory import TrackedDict, TrackedOrderedDict
+from .tracked_memory import TrackedDict, TrackedOrderedDict, TrackedDeque
 
 from dataclasses import fields, is_dataclass
 from enum import Enum
@@ -114,8 +114,26 @@ class RequestInputKeys:
         self.scene_timing = TrackedDict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
         self.snapshots = TrackedDict()
         self.records = TrackedDict()
+        self.record_sweep = TrackedDeque()
         self.scene_decodes = 0
         self.scene_hits = 0
+
+    def prune_dead_records(self, limit=64):
+        """Bounded round-robin retirement, without callbacks mutating roots.
+
+        A dead frozen source can no longer be a memo hit. Never remove live
+        records or result/attempt witnesses. The queue carries reference identity
+        as well as id, so an old entry cannot delete a reused-id replacement.
+        """
+        for _ in range(min(limit, len(self.record_sweep))):
+            key, reference = self.record_sweep.popleft()
+            current = self.records.get(key)
+            if current is None or current[0] is not reference:
+                continue
+            if reference() is None:
+                del self.records[key]
+            else:
+                self.record_sweep.append((key, reference))
 
     def scene(self, snapshot):
         old = self.snapshots.get(id(snapshot))
@@ -186,9 +204,10 @@ class RequestInputKeys:
                 except TypeError:
                     pass  # Correctness never depends on memoization.
                 else:
-                    # No callbacks: observers must not mutate roots during an
-                    # accounting boundary. Dead entries are small tombstones.
-                    self.records[id(value)] = (reference, result)
+                    # Retire dead memo entries at an explicit safe boundary.
+                    key = id(value)
+                    self.records[key] = (reference, result)
+                    self.record_sweep.append((key, reference))
             return result
         if isinstance(value, dict):
             return {key: self.compact(item) for key, item in value.items()}

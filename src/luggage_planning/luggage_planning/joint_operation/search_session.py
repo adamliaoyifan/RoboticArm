@@ -83,7 +83,7 @@ class SearchSession:
         self.shadow_checks = 0
         self.input_keys = RequestInputKeys(content_reuse=content_reuse)
         self.retained_state["input_keys"] = (self.input_keys.snapshots, self.input_keys.records,
-                                              self.input_keys.scene_contents, self.input_keys.scene_text.objects, self.input_keys.scene_timing)
+                                              self.input_keys.scene_contents, self.input_keys.scene_text.objects, self.input_keys.scene_timing, self.input_keys.record_sweep)
 
     def _live(self):
         if self.invalid_reason:
@@ -105,6 +105,7 @@ class SearchSession:
         return self._measure_memory("inspection")
 
     def _measure_memory(self, reason):
+        self.input_keys.prune_dead_records()
         scan = (self.memory.measure(self._memory_roots(), detailed=reason == 'record')
                 if self.memory_mode == 'event' else self.memory.measure(self._memory_roots()))
         if self.shadow_memory is not None:
