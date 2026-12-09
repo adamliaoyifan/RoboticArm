@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from connection_backend_replay import ROOT, LOG_LIMIT_BYTES, payload, stop, process_memory
 from connection_model_resources import verify_resources
 from preparation_replay_fixture import build_fixture, parameters, create_prepare_node
-from preparation_replay_metrics import trace_metrics, boundary_metrics, memory_metrics, plan_metrics, process_affinities, decision_metrics
+from preparation_replay_metrics import trace_metrics, boundary_metrics, memory_metrics, plan_metrics, process_affinities, decision_metrics, capture_failures
 from preparation_replay_context import replay_ros_stamp_ns
 
 
@@ -239,6 +239,7 @@ def main():
             retain('prepare_response.cdr.gz',serialize_message(response))
             trace=json.loads(response.trace_json)
             incumbents=[row for row in trace if isinstance(row,list) and row and row[0]=='incumbent']
+            report['capture_failures']=capture_failures(trace)
             report['timings']=trace_metrics(trace)
             report['decision_metrics']=decision_metrics(trace,response.plan if response.success else None)
             if response.success:
@@ -250,7 +251,9 @@ def main():
                 incumbent_count=len(incumbents),candidate_id=response.plan.candidate_id,
                 plan_id=response.plan.plan_id if hasattr(response.plan,'plan_id') else None,
                 native_certification='complete production port' if response.success else 'no executable plan')
-        report['capture_complete']=True
+        report['capture_complete']=not report.get('capture_failures')
+        if not report['capture_complete']:
+            report['errors'].append('CAPTURE_INCOMPLETE: admission replay budget exhausted')
     except Exception as error:
         report['errors'].append(type(error).__name__+': '+str(error))
         (evidence/'failure.log').write_text(traceback.format_exc())
@@ -267,6 +270,7 @@ def main():
         report['boundary_metrics']=boundary_metrics(evidence/'prepare')
         report['memory_metrics']=memory_metrics(evidence/'memory.jsonl')
         report['total_wall_s']=time.monotonic()-began
+        report['capture_verdict']='PASS' if report['capture_complete'] else 'FAIL'
         report['readiness_verdict']=('PASS' if report['capture_complete'] else 'FAIL') if args.readiness_only else None
         write()
         if args.result_json:
