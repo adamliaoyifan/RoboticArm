@@ -44,6 +44,14 @@ class NodeRegistry(MutableMapping):
     def get(self, key, default=None):
         return self._shard(key).get(key, default)
 
+    def values(self):
+        for shard in self._shards:
+            yield from shard.values()
+
+    def items(self):
+        for shard in self._shards:
+            yield from shard.items()
+
     def __sizeof__(self):
         # Charge every physical table shell; node/key fees live in EventMemory.
         return (object.__sizeof__(self) + sys.getsizeof(self._shards)

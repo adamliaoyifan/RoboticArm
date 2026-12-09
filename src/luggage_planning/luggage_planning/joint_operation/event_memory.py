@@ -208,14 +208,18 @@ class EventMemory:
         self.removed.pop(key, None)
 
     def _refresh(self, key):
-        if key not in self.nodes:
+        node = self.nodes.get(key)
+        if node is None:
             return
-        node = self.nodes[key]
         fields = IncrementalMemory._fields(node.value)
         size = IncrementalMemory._size(node.value)
         # Plain external containers must still be inspected, but an unchanged
         # identity multiset needs no graph rebuild or reference-count updates.
-        previous = dict(self._edges(node))
+        # The mutable map already IS the exact edge-count table: do not copy
+        # it through items() on every unchanged external-container poll.
+        if not fields and not node.children and size == node.size:
+            return
+        previous = node.children if isinstance(node.children, dict) else Counter(node.children)
         if size == node.size and Counter(map(id, fields)) == previous:
             return
         self.node_index_bytes -= self._fee(node)
