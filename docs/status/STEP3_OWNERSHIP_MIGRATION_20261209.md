@@ -1,5 +1,7 @@
 # STEP3 ownership migration status
 
+Latest implementation and outstanding acceptance gates: [STEP3_MEMORY_ACCEPTANCE_20261209.md](STEP3_MEMORY_ACCEPTANCE_20261209.md). The scaffold notes below are historical; runtime event integration and compact storage now exist, but the full performance gate remains open.
+
 User explicitly requested STEP3 while STEP2 full-preparation gates remain incomplete. This is not acceptance of STEP2. Isolated worktree/install-plan-opt; no main install or simulation.
 
 Implemented immutable physical-allocation ownership primitive: strong identity references, shared byte allocation single charge, equal but separately allocated buffers separately charged, owner-set replacement with acquire-before-release, last-owner release, transaction validation before mutation, debug full reconciliation. No semantic cache authority.

@@ -14,6 +14,7 @@ import sys
 import time
 import weakref
 from .incremental_memory import IncrementalMemory
+from .node_registry import NodeRegistry
 from .immutable_joint_path import ImmutableJointPath
 
 
@@ -46,7 +47,7 @@ class EventMemory:
     def __init__(self):
         self.owner_reference = weakref.ref(self)
         self.invalid = False
-        self.nodes = {}
+        self.nodes = NodeRegistry()
         self.roots = Counter()
         self.polled = set()
         self.dirty = set()
