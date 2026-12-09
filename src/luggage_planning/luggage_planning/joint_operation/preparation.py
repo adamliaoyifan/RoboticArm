@@ -191,6 +191,18 @@ class JointOperationPreparation:
                 timing.unit = placement.slot_id
                 return timing.call('candidate_geometry',binding.bind,
                     contact, placement, rank=rank)
+            def nominal_prefix(target):
+                # Match scored_placement's world -> container round trip exactly.
+                frame = snapshot.world_from_container
+                pose = frame.inverse().compose(frame.compose(target.container_from_box))
+                return frontier_ranking.priority_prefix(PlacementCandidate(target.slot_id, pose))
+
+            def reject_nominal(target, *, stage, required_prefixes=()):
+                if not priority or frontier_ranking is None:
+                    return False
+                return self.search_policy.rejects_layout_prefix(source, nominal_prefix(target),
+                    target.slot_id, stage=stage, required_prefixes=required_prefixes)
+
             def frontier_groups(contact, placement, rank):
                 geometry = bind(contact, placement, rank).predicted_attachment
                 is_floor = floor(placement)
@@ -198,8 +210,14 @@ class JointOperationPreparation:
                 key = (geometry.digest(), region_key)
                 layer_slots = (floor_regions if is_floor else upper_regions).get(region_key, ())
                 if key not in frontier_cache:
+                    # A boundary can seed a better retained continuation. Do not
+                    # remove it unless the entire source pool's best prefix loses.
+                    required_prefixes = ((min(nominal_prefix(p) for p in layer_slots),)
+                        if priority and frontier_ranking is not None and layer_slots else ())
                     frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
-                        inputs.placement_admission, ranking=frontier_ranking, region=region_key[2]), groups=[],
+                        inputs.placement_admission, ranking=frontier_ranking, region=region_key[2],
+                        reject_candidate=lambda target:reject_nominal(target, stage='frontier_pre_admission',
+                            required_prefixes=required_prefixes)), groups=[],
                         accepted=[], checked=0, paired_poses=set())
                 state = frontier_cache[key]
                 cursor, groups = state['cursor'], state['groups']
@@ -218,13 +236,16 @@ class JointOperationPreparation:
                         dict(proposed=batch.proposed_count,rejected=batch.rejected_count,
                             raw_generated=batch.raw_generated_count,admission_checks=batch.admission_count,
                             pending=batch.pending_count,buffered=batch.buffered_count,
+                            preference_pruned=batch.pruned_in_visit,
+                            total_preference_pruned=batch.preference_pruned_count,
                             exhausted=batch.exhausted)))
                     if state['checked'] >= 128 or cursor.exhausted:
                         ordered = timing.call('frontier_ranking_sort', rank_placements, state['accepted'],domain.box_wdh,ranking_surface,
                             ranking=frontier_ranking)
                         new_groups = timing.call('frontier_continuations',pair_boundary_groups,
                             ordered,layer_slots,geometry,inputs.placement_admission,
-                            ranking=frontier_ranking,stop_requested=stopped,seen_poses=state['paired_poses'])
+                            ranking=frontier_ranking,stop_requested=stopped,seen_poses=state['paired_poses'],
+                            reject_candidate=lambda target:reject_nominal(target, stage='continuation_pre_admission'))
                         for group in new_groups:
                             for target in group:register(target)
                         groups.extend(new_groups)

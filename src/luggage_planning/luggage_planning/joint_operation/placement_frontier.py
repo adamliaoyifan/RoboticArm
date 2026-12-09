@@ -309,6 +309,8 @@ class FrontierBatch:
     buffered_count: int
     exhausted: bool
     region_width_m: float
+    preference_pruned_count: int = 0
+    pruned_in_visit: int = 0
 
     @property
     def search_incomplete(self):
@@ -328,10 +330,12 @@ class FrontierCursor:
     A tied row must finish hashing before any member can be selected; that work
     is resumable too. There is no full Cartesian list or sort.
     """
-    def __init__(self, placements, geometry, admission, *, ranking=None, region=None):
+    def __init__(self, placements, geometry, admission, *, ranking=None, region=None, reject_candidate=None):
         self.placements = tuple(placements)
         self.geometry, self.admission = geometry, admission
         self.region = region
+        self.reject_candidate = reject_candidate
+        self.preference_pruned_count = 0
         self.surface, self.hull = _surface(
             admission.surface if admission.surface is not None else admission.confirmed)
         if admission.surface is None:
@@ -461,7 +465,8 @@ class FrontierCursor:
         stop_requested = stop_requested or (lambda: False)
         checked, accepted = [], []
         begin_work = self.work_count
-        while not self.exhausted and len(checked) < proposal_limit:
+        begin_pruned = self.preference_pruned_count
+        while not self.exhausted and len(checked)+self.preference_pruned_count-begin_pruned < proposal_limit:
             if stop_requested() or self.work_count-begin_work >= work_limit:
                 break
             if self._next_check is None:
@@ -481,6 +486,11 @@ class FrontierCursor:
             if stop_requested():
                 break
             candidate = self._next_check
+            if self.reject_candidate is not None and self.reject_candidate(candidate):
+                self._next_check = None
+                self.preference_pruned_count += 1
+                self.buffered_count -= 1
+                continue
             verdict = self.admission.check(self.geometry, candidate.container_from_box,
                                            candidate_id=candidate.slot_id)
             self._next_check = None
@@ -489,14 +499,15 @@ class FrontierCursor:
             checked.append(candidate)
             if verdict['accepted']:
                 accepted.append(candidate)
-            self.exhausted = self.admission_count == self._total_proposals
-        pending = (None if self._total_proposals is None else self._total_proposals-self.admission_count)
+            self.exhausted = self.admission_count+self.preference_pruned_count == self._total_proposals
+        pending = (None if self._total_proposals is None else self._total_proposals-self.admission_count-self.preference_pruned_count)
         if pending == 0:
             self.exhausted = True
         new = rank_placements(accepted, self.dimensions, self.surface, ranking=self.ranking)
         return FrontierBatch(new, tuple(checked), len(checked), len(checked)-len(new),
             self.raw_generated_count, self.admission_count, self.work_count, pending,
-            self.buffered_count, self.exhausted, self.ranking.region_width)
+            self.buffered_count, self.exhausted, self.ranking.region_width,
+            self.preference_pruned_count, self.preference_pruned_count-begin_pruned)
 
 
 def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranking=None,
@@ -527,7 +538,7 @@ def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranki
 
 
 def pair_boundary_groups(new_placements, old_placements, geometry, admission,
-                         *, ranking=None, stop_requested=None, seen_poses=None):
+                         *, ranking=None, stop_requested=None, seen_poses=None, reject_candidate=None):
     """Offer a retained interior target immediately after each new boundary.
 
     Boundary tangency is legal to hull admission, while native mesh collision
@@ -593,6 +604,8 @@ def pair_boundary_groups(new_placements, old_placements, geometry, admission,
             if candidate_region == region and candidate.container_from_box not in seen))
         for _, _, candidate in nearest:
             if stop_requested(): break
+            if reject_candidate is not None and reject_candidate(candidate):
+                continue
             candidate_pose = candidate.container_from_box
             if candidate_pose not in verdicts:
                 verdicts[candidate_pose] = admission.check(geometry, candidate_pose,
