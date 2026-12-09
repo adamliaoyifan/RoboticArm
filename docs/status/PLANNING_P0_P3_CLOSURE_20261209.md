@@ -122,13 +122,54 @@ verified preparation and request-input reuse, with rotated/nextafter boundary
 cached-versus-uncached controls. Artifacts: `p1/aabb_microbenchmark.json`,
 `p1/aabb_traversal_acceptance.json`, `p1/integration_combined.log`.
 
-## P2/P3 and P4
+## P3: full finite probe closed, replacement not supported
+
+All131 original occurrences completed,13,866 attempted2mm IK increments. Native
+nodes exited and released the exclusive slot before P2. Four pure controls and
+three native controls passed. Original identity, scene, ACM, attachment, winding,
+constraints and0.01rad dense passage validation retained. Original20-step cap was
+corrected before native probing to320 after preflight found64–303 required steps.
+Initial harness JSON serialization failure remains preserved separately.
+
+| Original cohort | N | Passage validated | Segment collision | Segment constraint | No valid IK |
+|---|---:|---:|---:|---:|---:|
+| Failed edge1 |64|0|53|10|1|
+| Successful edge1 |67|50|3|2|12|
+
+All63 failed-cohort segment stops coincide with large raw joint jumps: minimum
+3.139813rad, median3.914945rad, maximum4.571920rad. First failing step indices
+are37–201 (median56, zero-based). Five successful-cohort segment stops also
+have large jumps,3.139547–4.670960rad. Previous-q seeding does not enforce
+continuous IK branch tracking in this backend. These results do not prove a
+same-branch passage cannot exist; they show this finite construction did not
+produce one for the64 failed occurrences. Correlated occurrences are not
+independent reliability trials.
+
+The probe stops at first failed segment. endpoint_legal=false means endpoint
+not reached/evaluated, not endpoint infeasible; original outside endpoints have
+separate archived validity. A direct-check failure may invoke native planner
+fallback, whose output is deliberately not accepted by this probe. Consequently
+`last_contact` from the full response cannot identify the initial direct-check
+collision pair. No box-bottom attribution follows from this matrix.
+
+Artifacts: `p3/summary.json`, percase original/stage CDRs and manifests.
+P3 evidence/tool commit `b35fd225`, integrated as `d962e43d`; no product switch.
+The capture-heavy probe wall time is not a production runtime benchmark.
+
+## P2 and P4
 
 P2 candidate remains experimental until all2116 calls complete and success/resource
 gates are assessed.900same-state alternating fixed witnesses match fresh/full-update
-reference across bounds, path constraint, collision and valid states. P3 endpoint
-IK success must not be reported as a validated constrained passage.
+reference across bounds, path constraint, collision and valid states.
 
-P4 topology changes and full five-workload50x claim remain not_evaluated.
+P4 recommendation: retain current Atlas/opening topology. This matrix covers
+edge1 only and cannot judge inside→placement or return topology. Do not promote
+simple continuous-seed IK or infer that enabling direct-check solves the64 cases.
+A later branch-continuity experiment must distinguish staying on a branch,
+finding a different valid passage, and proving no path; failures here prove none
+of the latter. Candidate-side measured redundancy is already being removed
+without changing stop policy or layout preference.
+
+Full five-workload50x and whole-chain performance remain not_evaluated.
 No production default, safety margin, observation threshold or search stop policy
 has been changed by this evidence report.
