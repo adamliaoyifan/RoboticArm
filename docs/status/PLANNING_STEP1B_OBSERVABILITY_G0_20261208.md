@@ -44,3 +44,29 @@ Use `/usr/bin/python3` after `source scripts/setup/env.sh`; set `PYTHONDONTWRITE
 ## Outstanding acceptance
 
 Do not close ST-1B as passing. Reduce diagnostic traversal cost within the existing ownership policy and rerun overhead; strengthen matrix coverage for multi-incumbent replacement and actual eviction, and complete native-cap resolution evidence. Whole-task primary-install identity cannot be retroactively established from the later inventory. No full-chain/live reliability or performance claim is made.
+
+## Continuation closure — 2026-12-09 (supersedes outstanding technical results above)
+
+Evidence: `docs/status/evidence/planning_step1b/20261208/closure01/manifest.json`.
+The historical failed results above remain unchanged. This continuation preserves limits,
+root ownership, reference accounting, pinned protection and eviction rules. Exact built-in
+container/scalar fast paths avoid redundant dataclass checks; cached immutable boundaries
+avoid allocating an unused cycle probe. Dataclass subclasses keep the original precedence.
+
+| Item | Final observed result |
+|---|---|
+| Controlled overhead | 45 samples/version, ten preparations/sample: baseline median 18.561753 ms, instrumented 19.342159 ms, **+4.2044%**, passes ≤5%. Original +7.186% and first continuation +7.802% failures retained. This is diagnostic-control overhead, not live speedup. |
+| Extended A/B | Two consecutive runs/version identical: three actual incumbents/two replacements; actual eviction of one unprotected result; pinned incumbent retained and evicted-attempt tombstone prevents replay. |
+| Diagnostic memory | Eviction control before insertion: baseline 133155 bytes versus current 139431; final 138698 versus 150478. Permitted additive growth, no production cap change. |
+| Accounting semantics | Five same-object mutation/release steps: exact charged bytes, nodes, roots and reference counts equal to frozen baseline, including sharing, cycles and dataclass dictionary subclass. |
+| Installed tests | **194 passed**; eight direct-dependency/closure controls pass in that suite and again separately. Includes historical ST-1A eight tests. |
+| Timing | 30/30 finite nonnegative CPU rows; untimed 1.3610%; interval closure 0; accounting overlap min=max=0.009801449 s. |
+| Isolated G0 | 299 Python modules, 67 published assets, zero drift; six native build identities and all thirteen launch settings match. |
+| Native cap | Installed node parameter service reports **50000**, EIT*, direct check false, seed 1, joint step 0.01. Fixture robot only, zero solver calls/Gazebo launches; node exits normally. First probe's executor-context harness failure is preserved. |
+| Primary installation | Continuation pre/post inventory: 6556 files, zero changes. This does not reconstruct the missing original task-start inventory. |
+
+All presently executable technical checks above pass. Overall frozen acceptance remains
+**blocked on historical Gate 7 scope**, pending an explicit review disposition of the
+missing original pre-source-test inventory. Do not silently waive it or claim whole-task
+installation immutability. No simulation, full-chain performance, reliability, or capacity
+claim is made. The bounded controls establish only the listed cases.

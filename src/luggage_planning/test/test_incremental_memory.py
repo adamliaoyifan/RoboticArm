@@ -55,3 +55,21 @@ def test_mutable_cycles_and_replacing_children_do_not_leak_index_ownership():
     after = memory.measure([('cycle', x)])
     assert after['payload_bytes'] == retained_size(x)
     assert not memory.nodes
+
+
+def test_builtin_fast_paths_preserve_dataclass_subclass_fields():
+    @dataclass
+    class MappingRecord(dict):
+        payload: object
+
+    record = MappingRecord([b'owned'])
+    memory = IncrementalMemory()
+    first = memory.measure([('record', record)])
+    record.payload.append(b'additional-owned-data'*100)
+    grown = memory.measure([('record', record)])
+    assert grown['payload_bytes'] == retained_size(record)
+    assert grown['payload_bytes'] > first['payload_bytes']
+    record.payload.clear()
+    shrunk = memory.measure([('record', record)])
+    assert shrunk['payload_bytes'] == retained_size(record)
+    assert shrunk['payload_bytes'] < grown['payload_bytes']

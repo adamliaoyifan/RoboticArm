@@ -40,3 +40,13 @@ Open, not passing. Source and evidence are reviewable; do not call agent_complet
 - docs/status/PLANNING_STEP1B_OBSERVABILITY_G0_20261208.md
 - docs/status/evidence/planning_step1b/20261208/manifest.json
 - docs/agents/discuss/2026-12-09_0830_planning-st1b-observability-g2.md
+
+## Continuation result — 2026-12-09
+
+Technical gaps closed: +4.2044% controlled overhead; 194 installed tests; eight behavior
+controls twice; baseline/current replacement and actual eviction summaries identical;
+exact accounting graph equivalence; runtime native cap 50000 verified without solving.
+G0 has zero drift; primary install continuation inventory has zero changes. Historical
+whole-task inventory still missing, so final lifecycle outcome is blocked, not pass.
+See report continuation section and closure01/manifest.json. Only accounting fast paths
+and focused tests changed in this continuation; no budget or ownership changes.

@@ -30,6 +30,13 @@ class IncrementalMemory:
 
     @staticmethod
     def _fields(value):
+        # Exact built-ins cannot be dataclasses. Keep the original dataclass
+        # precedence below for subclasses that may define additional fields.
+        kind = type(value)
+        if kind is dict:
+            return tuple(part for pair in value.items() for part in pair)
+        if kind in (tuple, list, set, frozenset, deque):
+            return tuple(value)
         if is_dataclass(value) and not isinstance(value, type):
             return tuple(getattr(value, field.name) for field in fields(value))
         if isinstance(value, dict):
@@ -41,6 +48,9 @@ class IncrementalMemory:
     @staticmethod
     def _size(value):
         size = sys.getsizeof(value)
+        if type(value) in (tuple, list, dict, set, frozenset, deque,
+                           str, bytes, int, float, bool, type(None)):
+            return size
         if is_dataclass(value) and not isinstance(value, type) and hasattr(value, '__dict__'):
             size += sys.getsizeof(value.__dict__)
         return size
@@ -49,10 +59,14 @@ class IncrementalMemory:
         key = id(value)
         if key in self.nodes:
             return key
+        # Cached boundaries need no cycle-probe allocation. Preserve the same
+        # per-recursion probe for new values, including mutable descendants.
+        if probing is None:
+            probing = set()
         if key in probing:
             return None  # A mutable/cyclic graph must be traversed, not cached.
         atom = value is None or isinstance(value, (str, bytes, int, float, bool, Enum))
-        frozen_record = (is_dataclass(value) and not isinstance(value, type)
+        frozen_record = (not atom and is_dataclass(value) and not isinstance(value, type)
                          and value.__dataclass_params__.frozen)
         if not atom and not isinstance(value, (tuple, frozenset)) and not frozen_record:
             return None
@@ -109,7 +123,7 @@ class IncrementalMemory:
             if key in seen:
                 return
             seen.add(key)
-            immutable = self._index(value, set(), created)
+            immutable = self._index(value, None, created)
             if immutable is not None:
                 live_roots.add(immutable)
                 return
