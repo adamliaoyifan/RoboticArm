@@ -60,3 +60,37 @@ def test_partial_extend_exception_notifies():
         raise RuntimeError('partial')
     with pytest.raises(RuntimeError):row.extend(partial())
     assert_payload(memory,[('r',row)])
+
+
+@pytest.mark.parametrize('variant', range(3))
+def test_cycles_introduced_after_first_measure_are_released(variant):
+    memory = EventMemory()
+    a, b = TrackedList(), TrackedList()
+    roots = [('a', a), ('b', b)]
+    assert_payload(memory, roots)
+    if variant == 0:
+        a.append(a)
+    elif variant == 1:
+        a.append(b)
+        b.append(a)
+    else:
+        a.append((b,))
+        assert_payload(memory, roots)
+        b.append((a,))
+    assert_payload(memory, roots)
+    assert_payload(memory, [])
+    assert not memory.nodes
+
+
+def test_untracked_replacement_with_same_size_is_not_skipped():
+    memory = EventMemory()
+    row = [b'a' * 1000]
+    roots = [('row', row)]
+    assert_payload(memory, roots)
+    row[0] = b'b' * 2000
+    assert_payload(memory, roots)
+    row.append(row)
+    assert_payload(memory, roots)
+    row.clear()
+    assert_payload(memory, roots)
+    assert_payload(memory, [])

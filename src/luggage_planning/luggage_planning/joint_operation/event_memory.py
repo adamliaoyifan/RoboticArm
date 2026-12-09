@@ -97,6 +97,23 @@ class EventMemory:
             self.removed.setdefault(key, []).extend(removed)
             self.append(key, added)
 
+    def _check_new_cycle(self, parent, child):
+        # Reference counting alone cannot reclaim a cycle introduced after the
+        # initial snapshot. Inspect only a newly linked subgraph, never all roots.
+        if child == parent:
+            self.has_cycles = True
+        if self.has_cycles or not self.nodes[child].children:
+            return
+        pending, seen = [child], set()
+        while pending:
+            current = pending.pop()
+            if current == parent:
+                self.has_cycles = True
+                return
+            if current not in seen:
+                seen.add(current)
+                pending.extend(self.nodes[current].children)
+
     def _append(self, key, values, removed=()):
         if key not in self.nodes:
             return
@@ -105,6 +122,8 @@ class EventMemory:
         for value in values:
             child = self._build(value, set())
             previous = node.children.get(child)
+            if previous is None:
+                self._check_new_cycle(key, child)
             if previous is not None:
                 node.edge_bytes -= sys.getsizeof(previous)
             else:
@@ -153,10 +172,17 @@ class EventMemory:
         if key not in self.nodes:
             return
         node = self.nodes[key]
+        fields = IncrementalMemory._fields(node.value)
+        size = IncrementalMemory._size(node.value)
+        # Plain external containers must still be inspected, but an unchanged
+        # identity multiset needs no graph rebuild or reference-count updates.
+        if size == node.size and Counter(map(id, fields)) == node.children:
+            return
         self.node_index_bytes -= self._fee(node)
-        children = Counter(self._build(c, set()) for c in IncrementalMemory._fields(node.value))
+        children = Counter(self._build(c, set()) for c in fields)
         # Acquire all new edges before releasing old edges.
         for child, count in (children-Counter(node.children)).items():
+            self._check_new_cycle(key, child)
             self.nodes[child].references += count
         previous = node.children
         node.children = dict(children)
@@ -188,7 +214,7 @@ class EventMemory:
         """Explicit report-only first-owner attribution, outside scheduler checks."""
         seen, rows = set(), {}
         for name, value in roots:
-            count = size = 0
+            count = size = index_size = 0
             stack = [id(value)]
             while stack:
                 key = stack.pop()
@@ -198,8 +224,9 @@ class EventMemory:
                 node = self.nodes[key]
                 count += 1
                 size += node.size
+                index_size += self._fee(node)
                 stack.extend(node.children)
-            rows[name] = dict(objects=count, bytes=size,
+            rows[name] = dict(objects=count, bytes=size, node_index_bytes=index_size,
                               scope='unique_payload_first_owner')
         return rows
 
