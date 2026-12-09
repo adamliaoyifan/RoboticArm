@@ -111,7 +111,7 @@ class PositionBatchSource:
         return self.reject_prefix(tuple(self.optimistic_score(row)),
                                   row[0].candidate_id, stage=stage)
 
-    def reject_prefix(self, prefix, candidate_id, *, stage, required_prefixes=()):
+    def reject_prefix(self, prefix, candidate_id, *, stage, required_prefixes=(), group_size=None):
         """Prune only when this target AND all dependent proposal bounds lose."""
         incumbent = self.incumbent_score()
         if not strictly_dominated_prefix(prefix, incumbent):
@@ -122,6 +122,8 @@ class PositionBatchSource:
                       incumbent_score=incumbent, stage=stage,
                       required_prefixes=required_prefixes,
                       scope='strict_layout_dominance_not_infeasibility')
+        if group_size is not None:
+            detail.update(unit='proposal_group', group_size=group_size)
         append_snapshot(self.trace, ('position_layout_dominated', detail))
         if self.collection_diagnostics:
             self.collection_diagnostics.emit('layout_pruned', **detail)

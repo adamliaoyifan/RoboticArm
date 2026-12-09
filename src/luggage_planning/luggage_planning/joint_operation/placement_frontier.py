@@ -311,6 +311,7 @@ class FrontierBatch:
     region_width_m: float
     preference_pruned_count: int = 0
     pruned_in_visit: int = 0
+    group_pruned_in_visit: int = 0
 
     @property
     def search_incomplete(self):
@@ -330,11 +331,13 @@ class FrontierCursor:
     A tied row must finish hashing before any member can be selected; that work
     is resumable too. There is no full Cartesian list or sort.
     """
-    def __init__(self, placements, geometry, admission, *, ranking=None, region=None, reject_candidate=None):
+    def __init__(self, placements, geometry, admission, *, ranking=None, region=None, reject_candidate=None, reject_group=None):
         self.placements = tuple(placements)
         self.geometry, self.admission = geometry, admission
         self.region = region
         self.reject_candidate = reject_candidate
+        self.reject_group = reject_group
+        self.group_pruned_count = 0
         self.preference_pruned_count = 0
         self.surface, self.hull = _surface(
             admission.surface if admission.surface is not None else admission.confirmed)
@@ -445,6 +448,12 @@ class FrontierCursor:
             # Python's stable hash tie sorting is the old raw dictionary order:
             # equal-priority slices were inserted in sorted (z, quaternion) order.
             row.sort(key=lambda p: p.slot_id)
+            # A group proof uses every exact member, not a representative pose.
+            # Raw construction already yielded once per point; only the shared
+            # preference decision and its evidence are combined here.
+            if row and self.reject_group is not None and self.reject_group(tuple(row)):
+                yield 'pruned_group', len(row)
+                continue
             for candidate in row:
                 yield 'ready', candidate
 
@@ -466,6 +475,7 @@ class FrontierCursor:
         checked, accepted = [], []
         begin_work = self.work_count
         begin_pruned = self.preference_pruned_count
+        begin_group_pruned = self.group_pruned_count
         while not self.exhausted and len(checked)+self.preference_pruned_count-begin_pruned < proposal_limit:
             if stop_requested() or self.work_count-begin_work >= work_limit:
                 break
@@ -476,6 +486,11 @@ class FrontierCursor:
                     self.exhausted = True
                     break
                 self.work_count += 1
+                if kind == 'pruned_group':
+                    self.preference_pruned_count += candidate
+                    self.group_pruned_count += candidate
+                    self.buffered_count -= candidate
+                    continue
                 if kind == 'raw':
                     self.raw_generated_count += 1
                     self.buffered_count += candidate is not None
@@ -507,7 +522,8 @@ class FrontierCursor:
         return FrontierBatch(new, tuple(checked), len(checked), len(checked)-len(new),
             self.raw_generated_count, self.admission_count, self.work_count, pending,
             self.buffered_count, self.exhausted, self.ranking.region_width,
-            self.preference_pruned_count, self.preference_pruned_count-begin_pruned)
+            self.preference_pruned_count, self.preference_pruned_count-begin_pruned,
+            self.group_pruned_count-begin_group_pruned)
 
 
 def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranking=None,

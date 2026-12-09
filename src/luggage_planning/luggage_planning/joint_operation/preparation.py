@@ -215,6 +215,17 @@ class JointOperationPreparation:
                 return self.search_policy.rejects_layout_prefix(source, nominal_prefix(target),
                     target.slot_id, stage=stage, required_prefixes=required_prefixes)
 
+            def reject_frontier_group(rows, required_prefixes):
+                if not priority or frontier_ranking is None:
+                    return False
+                # Exact minimum over all row members. Keep dependent retained
+                # proposals unless their separately computed best prefix loses.
+                prefix = min(nominal_prefix(target) for target in rows)
+                group_id = 'frontier-row-'+hashlib.sha256(
+                    repr(tuple(target.slot_id for target in rows)).encode()).hexdigest()
+                return self.search_policy.rejects_layout_group(source, prefix, group_id,
+                    group_size=len(rows), required_prefixes=required_prefixes)
+
             def frontier_groups(contact, placement, rank, prepared):
                 geometry = bind(prepared, placement).predicted_attachment
                 is_floor = floor(placement)
@@ -229,7 +240,8 @@ class JointOperationPreparation:
                     frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
                         inputs.placement_admission, ranking=frontier_ranking, region=region_key[2],
                         reject_candidate=lambda target:reject_nominal(target, stage='frontier_pre_admission',
-                            required_prefixes=required_prefixes)), groups=[],
+                            required_prefixes=required_prefixes),
+                        reject_group=lambda rows:reject_frontier_group(rows, required_prefixes)), groups=[],
                         accepted=[], checked=0, paired_poses=set())
                 state = frontier_cache[key]
                 cursor, groups = state['cursor'], state['groups']
@@ -249,6 +261,7 @@ class JointOperationPreparation:
                             raw_generated=batch.raw_generated_count,admission_checks=batch.admission_count,
                             pending=batch.pending_count,buffered=batch.buffered_count,
                             preference_pruned=batch.pruned_in_visit,
+                            group_pruned=batch.group_pruned_in_visit,
                             total_preference_pruned=batch.preference_pruned_count,
                             exhausted=batch.exhausted)))
                     if state['checked'] >= 128 or cursor.exhausted:

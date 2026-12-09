@@ -30,6 +30,9 @@ class LegacyPreparationSearch:
     def rejects_layout_prefix(self, source, prefix, candidate_id, *, stage, required_prefixes=()):
         return False
 
+    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes):
+        return False
+
     def compact_placements(self, *args, **kwargs):
         from .placement_frontier import compact_placements
         return compact_placements(*args, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)
@@ -94,6 +97,10 @@ class BatchedPreparationSearch(JointPreparationSearch):
 
     def rejects_layout_prefix(self, source, prefix, candidate_id, *, stage, required_prefixes=()):
         return source.reject_prefix(prefix, candidate_id, stage=stage, required_prefixes=required_prefixes)
+
+    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes):
+        return source.reject_prefix(prefix, group_id, stage='frontier_row_pre_admission',
+            required_prefixes=required_prefixes, group_size=group_size)
 
     def make_schedule(self, **kwargs):
         from luggage_planning.joint_operation.batch_schedule import BatchSearchSchedule
