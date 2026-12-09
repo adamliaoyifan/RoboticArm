@@ -92,8 +92,10 @@ class LayerBudgetSchedule(BatchSearchSchedule):
             self.trace.append(('upper_reserve_released', 'SOURCES_AND_PENDING_UPPER_EXHAUSTED',
                                dict(self.used), self.clock()))
         ready = []
+        has_positions = False
         planned = {layer: dict.fromkeys(self.limits, 0) for layer in ('floor','upper')}
         for position in ordered:
+            has_positions = True
             if not self.position_ready(position):
                 continue
             layer = position.layer
@@ -103,7 +105,10 @@ class LayerBudgetSchedule(BatchSearchSchedule):
             ready.append(position)
             for name in resources:
                 planned[layer][name] += 1
-        if not ready and not exhausted and not self.credit_reason():
+        # A fully screened/pruned generation batch proves no credit shortage.
+        # Keep producer cursors alive for subsequent bounded visits. Only an
+        # actual retained position blocked by this layer can request handoff.
+        if has_positions and not ready and not exhausted and not self.credit_reason():
             self.request_phase_yield('ACTUAL_LAYER_ALLOWANCE_EXHAUSTED')
         return ready
 
