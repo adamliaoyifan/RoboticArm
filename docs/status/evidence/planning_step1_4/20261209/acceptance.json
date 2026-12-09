@@ -1,0 +1,22 @@
+{
+  "full_count_per_round": 17636,
+  "exact_result_equality": true,
+  "median_cpu_s": {
+    "old": 86.162319278,
+    "new": 1.2663995979999996
+  },
+  "max_peak_rss_kib": {
+    "old": 132172,
+    "new": 133136
+  },
+  "median_peak_rss_kib": {
+    "old": 131876,
+    "new": 133104
+  },
+  "resource_gate_pass": false,
+  "s1_status": "failed_resource_gate",
+  "step2_4_status": "not_started_prerequisite_failed",
+  "full_wall_limitations": "Untimed diagnostic/test processes ran during part of matrix; CPU and ru_maxrss are process-local, wall not a clean dedicated performance comparison. No whole-system speed claim.",
+  "cpu_speedup": 68.03722886052276,
+  "fixed_work_amdahl_upper_bound_if_prefilter_free": 1.2195035694120675
+}

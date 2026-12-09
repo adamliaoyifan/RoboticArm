@@ -1,0 +1,13 @@
+{
+  "mode": "new",
+  "count": 17636,
+  "cpu_s": 1.2770779650000001,
+  "wall_s": 1.2771720355376601,
+  "mismatches": [],
+  "peak_rss_kib": 133104,
+  "input_sha256": "23975900cb3f8140a718001d78fa044e17d671a7eb903d3b351b817270d92161",
+  "module": "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py",
+  "module_sha256": "7319c7cc744c9d2394627594198a4997c0617092d53ddd01af5c94d0473a3d34",
+  "capture_complete": true,
+  "replay_possible": true
+}
