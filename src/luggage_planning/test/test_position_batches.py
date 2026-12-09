@@ -244,3 +244,27 @@ def test_unused_positions_share_empty_storage_but_mutations_remain_isolated():
     c = PositionOptions((3,), (0,), 2, cursors=supplied)
     c.append_cursor(cursor)
     assert c.cursors is supplied and supplied == [cursor]
+
+
+def test_priority_sort_matches_repeated_selection_and_decodes_each_id_once():
+    import random
+    from luggage_planning.joint_operation.position_batches import PositionOptions, layout_order
+    rng = random.Random(20261210)
+    class Alternatives:
+        def __init__(self, name):
+            self.name, self.reads = name, 0
+        def __getitem__(self, index):
+            self.reads += 1
+            return (SimpleNamespace(candidate_id=self.name), None)
+    positions = [PositionOptions((i,), (bool(i%3), rng.randrange(4), float(rng.randrange(5))),
+                                i, alternatives=Alternatives(str(i%7))) for i in range(200)]
+    remaining = list(positions)
+    expected = []
+    while remaining:
+        row = min(remaining, key=lambda r:(r.score,r.alternatives.name,r.order))
+        expected.append(row.order)
+        remaining.remove(row)
+    actual = layout_order(iter(positions), adjacent_regions=False, area_tolerance_cells=0)
+    assert [row.order for row in actual] == expected
+    assert all(row.alternatives.reads == 1 for row in positions)
+    assert layout_order([], adjacent_regions=False, area_tolerance_cells=0) == ()
