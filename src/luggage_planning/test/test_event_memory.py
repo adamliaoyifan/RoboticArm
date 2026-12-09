@@ -1,0 +1,62 @@
+from dataclasses import dataclass
+import random
+import pytest
+from luggage_planning.joint_operation.event_memory import EventMemory
+from luggage_planning.joint_operation.memory_accounting import retained_size
+from luggage_planning.joint_operation.tracked_memory import TrackedList, TrackedDict, TrackedSet, TrackedRecord
+
+
+def assert_payload(memory, roots):
+    scan = memory.measure(roots)
+    # retained_size of a synthetic outer tuple includes its shell, not in roots.
+    import sys
+    values = tuple(value for _,value in roots)
+    assert scan['payload_bytes'] == retained_size(values)-sys.getsizeof(values)
+    return scan
+
+
+def test_untracked_nested_growth_and_shared_release():
+    memory=EventMemory(); inner=[]; a=(inner, b'x'*50000); b=(inner,)
+    roots=[('a',a),('b',b)]
+    assert_payload(memory,roots)
+    inner.append(b'grow'*10000)
+    assert_payload(memory,roots)
+    assert_payload(memory,[('b',b)])
+    assert_payload(memory,[])
+    assert not memory.nodes
+
+
+def test_tracked_mutations_and_idle_boundary():
+    memory=EventMemory(); values=TrackedList(); mapping=TrackedDict(); members=TrackedSet()
+    roots=[('list',values),('dict',mapping),('set',members)]
+    assert_payload(memory,roots)
+    for i in range(100):
+        values.append((i, bytes([i])*100));mapping[str(i)]=values[-1];members.add(i)
+        assert_payload(memory,roots)
+    assert assert_payload(memory,roots)['visited_mutable_objects']==0
+    del values[:50];mapping.clear();members.difference_update(range(50))
+    assert_payload(memory,roots)
+    values.clear();members.clear();assert_payload(memory,roots)
+    assert_payload(memory,[])
+    assert not memory.nodes
+
+
+def test_cycles_removal_and_mutable_record():
+    @dataclass
+    class Record(TrackedRecord):
+        value: object
+    memory=EventMemory(); row=Record([]);row.value.append(row)
+    assert_payload(memory,[('r',row)])
+    row.value=b'changed'
+    assert_payload(memory,[('r',row)])
+    assert_payload(memory,[])
+    assert not memory.nodes
+
+
+def test_partial_extend_exception_notifies():
+    memory=EventMemory();row=TrackedList();assert_payload(memory,[('r',row)])
+    def partial():
+        yield b'new'
+        raise RuntimeError('partial')
+    with pytest.raises(RuntimeError):row.extend(partial())
+    assert_payload(memory,[('r',row)])

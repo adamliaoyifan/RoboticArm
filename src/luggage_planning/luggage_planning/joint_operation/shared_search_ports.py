@@ -1,4 +1,6 @@
 """Request-owned adapters; cached results retain their original RPC identity."""
+from .tracked_memory import TrackedDict
+
 from dataclasses import dataclass, replace
 
 from luggage_planning.joint_operation.connection import GeometricConnection
@@ -31,7 +33,7 @@ class SharedPhasePort:
         self.session, self.native = session, native
         self.max_query_s = native.max_query_s
         self.references = {}
-        self.prepared = {}
+        self.prepared = TrackedDict()
         session.retained_state['phase_inputs'] = self.prepared
 
     def _input(self, candidate, phase):

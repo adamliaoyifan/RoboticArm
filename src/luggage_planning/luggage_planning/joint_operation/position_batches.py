@@ -1,4 +1,6 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
+from .tracked_memory import TrackedDict, TrackedList, TrackedRecord, TrackedSet
+
 from dataclasses import dataclass, field, fields
 from luggage_planning.joint_operation.certified_layout import CertifiedLayoutSelection
 from luggage_planning.joint_operation.search_keys import input_key
@@ -6,17 +8,17 @@ from luggage_planning.joint_operation.orientations import horizontal_orientation
 
 
 @dataclass
-class PositionOptions:
+class PositionOptions(TrackedRecord):
     key: tuple
     score: tuple
     order: int
-    alternatives: list = field(default_factory=list)
-    cursors: list = field(default_factory=list)
-    alternative_scores: list = field(default_factory=list)
+    alternatives: list = field(default_factory=TrackedList)
+    cursors: list = field(default_factory=TrackedList)
+    alternative_scores: list = field(default_factory=TrackedList)
     alternative_order: tuple = ()
     first_spent_s: float = 0.
     retry_spent_s: float = 0.
-    restarted_indices: set = field(default_factory=set)
+    restarted_indices: set = field(default_factory=TrackedSet)
     layer: str = "floor"
 
 
@@ -67,7 +69,7 @@ class PositionBatchSource:
         self.trace, self.schedule, self.allowed = trace, schedule, allowed
         self.batch_size, self.visit_items, self.visit_s = batch_size, visit_items, visit_s
         self.adjacent_regions, self.area_tolerance_cells = adjacent_regions, area_tolerance_cells
-        self.positions, self.bindings = {}, set()
+        self.positions, self.bindings = TrackedDict(), TrackedSet()
         self.exhausted = False
         self.pending = {}
         self.batch_count = self.raw_count = self.admitted_count = 0

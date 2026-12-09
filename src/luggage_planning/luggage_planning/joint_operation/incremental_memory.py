@@ -10,6 +10,7 @@ from collections import deque
 from enum import Enum
 import sys
 import time
+from .immutable_joint_path import ImmutableJointPath
 
 
 @dataclass(slots=True)
@@ -32,6 +33,8 @@ class IncrementalMemory:
     def _fields(value):
         # Exact built-ins cannot be dataclasses. Keep the original dataclass
         # precedence below for subclasses that may define additional fields.
+        if type(value) is ImmutableJointPath:
+            return (value.buffer,)
         kind = type(value)
         if kind is dict:
             return tuple(part for pair in value.items() for part in pair)
@@ -68,7 +71,7 @@ class IncrementalMemory:
         atom = value is None or isinstance(value, (str, bytes, int, float, bool, Enum))
         frozen_record = (not atom and is_dataclass(value) and not isinstance(value, type)
                          and value.__dataclass_params__.frozen)
-        if not atom and not isinstance(value, (tuple, frozenset)) and not frozen_record:
+        if not atom and not isinstance(value, (tuple, frozenset, ImmutableJointPath)) and not frozen_record:
             return None
         probing.add(key)
         children = []

@@ -4,6 +4,10 @@ CandidateWorkflow remains the sole native pick/align/carry/place/certificate
 implementation. This driver owns ordering only; SearchSchedule owns all credits
 and the request deadline, and SearchSession owns shared validity and resources.
 """
+from .trace_store import TraceStore
+
+from .tracked_memory import TrackedDict, TrackedList
+
 from dataclasses import replace
 from contextlib import nullcontext
 import math
@@ -38,7 +42,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
         began=self.clock()
         priority = self.placement_policy == 'priority'
         improvement_end = [math.inf]
-        deferred = {}
+        deferred = TrackedDict()
         blocked_allowances = []
         certified_positions = set()
         if (identity!=search_context.identity or tuple(start_joints)!=search_context.start_joints
@@ -47,7 +51,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
         deadline=min(search_context.deadline,began+budget_s,
                      absolute_deadline if absolute_deadline is not None else math.inf)
         context=replace(search_context,deadline=deadline)
-        trace=[('search_mode','batched'), ('placement_policy', self.placement_policy)]
+        trace=TraceStore()
+        trace.extend([('search_mode','batched'), ('placement_policy', self.placement_policy)])
         trace.append(('layout_comparison_policy',dict(adjacent_depth_regions=adjacent_depth_regions,
             area_tolerance_cells=layout_area_tolerance_cells)))
         timing=StageTimings('batched_search',trace,clock=self.clock)
@@ -64,7 +69,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
         router=shared_aperture_router(self.aperture_router,connections)
         dispatcher=WorkDispatcher(session)
         selected=[None]
-        cursors=[]
+        cursors=TrackedList()
         session.retained_state.update(cursors=cursors,budget_ledger=schedule.work_grants, deferred_positions=deferred)
         if isinstance(candidates,PositionBatchSource):
             source=candidates

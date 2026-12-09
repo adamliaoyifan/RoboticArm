@@ -1,0 +1,236 @@
+"""Incremental reachable-object graph, with conservative untracked-writer fallback.
+
+Immutable nodes are inspected once. Tracked mutable nodes notify dirtiness;
+plain mutable objects remain polled at each boundary, including nested values.
+Thus migration can preserve aliases instead of secretly copying caller containers.
+The old scanner remains the independent shadow oracle. No validity/cache policy
+lives here. Callers serialize mutations and reads using the session lock.
+"""
+from collections import Counter, deque
+from array import array
+from dataclasses import dataclass, is_dataclass
+from enum import Enum
+import sys
+import time
+from .incremental_memory import IncrementalMemory
+from .immutable_joint_path import ImmutableJointPath
+
+
+@dataclass(slots=True)
+class _Entry:
+    value: object
+    size: int
+    children: dict
+    references: int = 0
+    edge_bytes: int = 0
+
+
+class EventMemory:
+    def __init__(self):
+        self.nodes = {}
+        self.roots = Counter()
+        self.polled = set()
+        self.dirty = set()
+        self.appended = {}
+        self.removed = {}
+        self.payload_bytes = 0
+        self.node_index_bytes = 0
+        self.indexed_objects = 0
+        self.has_cycles = False
+
+    @staticmethod
+    def _mutable(value):
+        if isinstance(value, (str, bytes, int, float, bool, Enum, ImmutableJointPath)) or value is None:
+            return False
+        if is_dataclass(value):
+            return not value.__dataclass_params__.frozen
+        return isinstance(value, (dict, list, set, deque))
+
+    @staticmethod
+    def _fee(node):
+        return sys.getsizeof(node) + sys.getsizeof(node.children) + 64 + node.edge_bytes
+
+    @staticmethod
+    def _edges(node):
+        return node.children.items() if isinstance(node.children, dict) else Counter(node.children).items()
+
+    def _build(self, value, visiting):
+        key = id(value)
+        if key in self.nodes:
+            if key in visiting:
+                self.has_cycles = True
+            return key
+        node = _Entry(value, IncrementalMemory._size(value), {})
+        self.nodes[key] = node
+        self.payload_bytes += node.size
+        self.indexed_objects += 1
+        if self._mutable(value):
+            # Tracking is optional; unknown mutable writers cannot become invisible.
+            subscribe = getattr(value, '_memory_subscribe', None)
+            if subscribe is None:
+                self.polled.add(key)
+            else:
+                subscribe(self, key)
+        visiting.add(key)
+        for child in IncrementalMemory._fields(value):
+            child_key = self._build(child, visiting)
+            node.children[child_key] = node.children.get(child_key, 0)+1
+            self.nodes[child_key].references += 1
+        visiting.remove(key)
+        if self._mutable(value):
+            node.edge_bytes = sum(sys.getsizeof(k)+sys.getsizeof(v) for k,v in node.children.items())
+        else:
+            node.children = array('Q', (k for k,v in node.children.items() for _ in range(v))) if node.children else ()
+        self.node_index_bytes += self._fee(node)
+        return key
+
+    def changed(self, key):
+        if key in self.nodes:
+            self.dirty.add(key)
+
+    def append(self, key, values):
+        if key in self.nodes:
+            self.appended.setdefault(key, []).extend(values)
+
+    def replace_edges(self, key, removed, added):
+        if key in self.nodes:
+            self.removed.setdefault(key, []).extend(removed)
+            self.append(key, added)
+
+    def _append(self, key, values, removed=()):
+        if key not in self.nodes:
+            return
+        node = self.nodes[key]
+        self.node_index_bytes -= self._fee(node)
+        for value in values:
+            child = self._build(value, set())
+            previous = node.children.get(child)
+            if previous is not None:
+                node.edge_bytes -= sys.getsizeof(previous)
+            else:
+                node.edge_bytes += sys.getsizeof(child)
+            node.children[child] = (previous or 0)+1
+            node.edge_bytes += sys.getsizeof(node.children[child])
+            self.nodes[child].references += 1
+        for value in removed:
+            child = id(value)
+            previous = node.children[child]
+            node.edge_bytes -= sys.getsizeof(previous)
+            if previous == 1:
+                del node.children[child]
+                node.edge_bytes -= sys.getsizeof(child)
+            else:
+                node.children[child] = previous-1
+                node.edge_bytes += sys.getsizeof(previous-1)
+            self._release(child, 1)
+        size = IncrementalMemory._size(node.value)
+        self.payload_bytes += size-node.size
+        node.size = size
+        self.node_index_bytes += self._fee(node)
+
+    def _release(self, key, count):
+        node = self.nodes[key]
+        node.references -= count
+        if node.references:
+            return
+        self._discard(key)
+        for child, multiplicity in self._edges(node):
+            self._release(child, multiplicity)
+
+    def _discard(self, key):
+        node = self.nodes.pop(key)
+        unsubscribe = getattr(node.value, '_memory_unsubscribe', None)
+        if unsubscribe is not None:
+            unsubscribe(self)
+        self.payload_bytes -= node.size
+        self.node_index_bytes -= self._fee(node)
+        self.polled.discard(key)
+        self.dirty.discard(key)
+        self.appended.pop(key, None)
+        self.removed.pop(key, None)
+
+    def _refresh(self, key):
+        if key not in self.nodes:
+            return
+        node = self.nodes[key]
+        self.node_index_bytes -= self._fee(node)
+        children = Counter(self._build(c, set()) for c in IncrementalMemory._fields(node.value))
+        # Acquire all new edges before releasing old edges.
+        for child, count in (children-Counter(node.children)).items():
+            self.nodes[child].references += count
+        previous = node.children
+        node.children = dict(children)
+        node.edge_bytes = sum(sys.getsizeof(k)+sys.getsizeof(v) for k,v in node.children.items())
+        size = IncrementalMemory._size(node.value)
+        self.payload_bytes += size-node.size
+        node.size = size
+        self.node_index_bytes += self._fee(node)
+        for child, count in (Counter(previous)-children).items():
+            self._release(child, count)
+
+    def _collect_cycles(self):
+        live, stack = set(), list(self.roots)
+        while stack:
+            key = stack.pop()
+            if key in live:
+                continue
+            live.add(key)
+            stack.extend(self.nodes[key].children)
+        dead = set(self.nodes)-live
+        for key in dead:
+            for child, count in self._edges(self.nodes[key]):
+                if child in live:
+                    self.nodes[child].references -= count
+        for key in dead:
+            self._discard(key)
+
+    def root_details(self, roots):
+        """Explicit report-only first-owner attribution, outside scheduler checks."""
+        seen, rows = set(), {}
+        for name, value in roots:
+            count = size = 0
+            stack = [id(value)]
+            while stack:
+                key = stack.pop()
+                if key in seen:
+                    continue
+                seen.add(key)
+                node = self.nodes[key]
+                count += 1
+                size += node.size
+                stack.extend(node.children)
+            rows[name] = dict(objects=count, bytes=size,
+                              scope='unique_payload_first_owner')
+        return rows
+
+    def measure(self, roots, *, detailed=False):
+        start, cpu, process = time.monotonic(), time.thread_time(), time.process_time()
+        before = self.indexed_objects
+        roots = tuple(roots)
+        current = Counter(self._build(value, set()) for _, value in roots)
+        for key, count in (current-self.roots).items():
+            self.nodes[key].references += count
+        for key, count in (self.roots-current).items():
+            self._release(key, count)
+        self.roots = current
+        pending = set(self.polled) | self.dirty
+        appends, self.appended = self.appended, {}
+        removes, self.removed = self.removed, {}
+        for key, values in appends.items():
+            if key not in pending:
+                self._append(key, values, removes.get(key, ()))
+        self.dirty.clear()
+        for key in pending:
+            self._refresh(key)
+        if self.has_cycles:
+            self._collect_cycles()
+        overhead = (self.node_index_bytes + sys.getsizeof(self.nodes) + sys.getsizeof(self.roots)
+                    + sys.getsizeof(self.polled) + sys.getsizeof(self.dirty) + sys.getsizeof(self.appended) + sys.getsizeof(self.removed))
+        details = self.root_details(roots) if detailed else {}
+        end = time.monotonic()
+        return dict(bytes=self.payload_bytes+overhead, payload_bytes=self.payload_bytes,
+            index_bytes=overhead, objects=len(self.nodes), immutable_objects=len(self.nodes)-len(self.polled),
+            visited_mutable_objects=len(pending), newly_indexed_objects=self.indexed_objects-before,
+            roots=details, attribution='event_graph; untracked_mutables_polled',
+            wall_s=end-start, thread_cpu_s=time.thread_time()-cpu, process_cpu_s=time.process_time()-process,
+            t_start=start, t_end=end, fallback_mutable_objects=len(self.polled))

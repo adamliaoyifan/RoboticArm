@@ -1,4 +1,6 @@
 """Deterministic ready-work ordering; owns no time or attempt budget."""
+from .tracked_memory import TrackedDict, TrackedList
+
 from collections import deque
 from dataclasses import dataclass
 
@@ -16,13 +18,13 @@ class QueuedWork:
 
 class ReadyWorkQueue:
     def __init__(self):
-        self.groups, self.rows = deque(), {}
+        self.groups, self.rows = deque(), TrackedDict()
         self.last_group = None
 
     def push(self, work):
         group = work.item.group
         if group not in self.rows:
-            self.rows[group] = []
+            self.rows[group] = TrackedList()
             self.groups.append(group)
         self.rows[group].append(work)
 

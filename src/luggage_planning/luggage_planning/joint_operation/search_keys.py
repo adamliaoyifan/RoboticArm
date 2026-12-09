@@ -4,6 +4,8 @@ ROS serialization padding has no semantic value. ROS fields, byte arrays,
 ordered joints and complete paths are retained without grid rounding or angle
 wrapping. Only Transform quaternion sign is canonicalized.
 """
+from .tracked_memory import TrackedDict, TrackedOrderedDict
+
 from dataclasses import fields, is_dataclass
 from enum import Enum
 from collections import OrderedDict
@@ -106,10 +108,10 @@ class RequestInputKeys:
         self.content_reuse = content_reuse
         from .scene_key_text import SceneKeyText
         self.scene_text = SceneKeyText()
-        self.scene_contents = OrderedDict()
-        self.scene_timing = dict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
-        self.snapshots = {}
-        self.records = {}
+        self.scene_contents = TrackedOrderedDict()
+        self.scene_timing = TrackedDict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
+        self.snapshots = TrackedDict()
+        self.records = TrackedDict()
         self.scene_decodes = 0
         self.scene_hits = 0
 

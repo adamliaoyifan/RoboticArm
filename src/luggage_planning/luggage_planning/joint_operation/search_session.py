@@ -3,6 +3,8 @@
 No map is copied or mutated. A result reference never grants execution. Work
 completion and witness validity are separate, and all late results are refused.
 """
+from .tracked_memory import TrackedDict, TrackedList, TrackedOrderedDict, TrackedSet
+
 from collections import Counter, OrderedDict
 from concurrent.futures import Future
 from dataclasses import dataclass, replace
@@ -21,6 +23,7 @@ from luggage_planning.joint_operation.memory_accounting import (
 )
 
 from luggage_planning.joint_operation.incremental_memory import IncrementalMemory
+from .trace_store import TraceStore
 
 
 @dataclass(frozen=True)
@@ -51,26 +54,33 @@ class WorkTicket:
 
 
 class SearchSession:
+    default_memory_mode = "legacy"
     def __init__(self, context, *, max_bytes=1024*1024*1024, clock=time.monotonic,
-                 cancelled=lambda: False, trace=None, content_reuse=False):
+                 cancelled=lambda: False, trace=None, content_reuse=False, memory_mode=None):
         if type(context) is not SearchContext or type(max_bytes) is not int or max_bytes < 1:
             raise ValueError('TYPED_CONTEXT_AND_POSITIVE_RESOURCE_LIMIT_REQUIRED')
         self.context, self.max_bytes, self.clock, self.cancelled = context, max_bytes, clock, cancelled
         self.context_key = input_key('search-context-v1', context)
-        self.trace = trace if trace is not None else []
+        self.trace = trace if trace is not None else TraceStore()
         self.lock = threading.RLock()
-        self.results, self.attempts, self.running = OrderedDict(), {}, {}
-        self.valid, self.consumers, self.scenes, self.proposals = {}, {}, {}, {}
-        self.active_consumers = {}
-        self.pinned, self.incumbent = set(), None
-        self.protected = set()
-        self.retained_state = {}
+        self.results, self.attempts, self.running = TrackedOrderedDict(), TrackedDict(), TrackedDict()
+        self.valid, self.consumers, self.scenes, self.proposals = (TrackedDict() for _ in range(4))
+        self.active_consumers = TrackedDict()
+        self.pinned, self.incumbent = TrackedSet(), None
+        self.protected = TrackedSet()
+        self.retained_state = TrackedDict()
         self.invalid_reason, self.resource_reason = '', ''
         self.counts, self.backend_s = Counter(), Counter()
         self.counter = 0
         self.peak_bytes = 0
         self.accounting = AccountingDiagnostics()
-        self.memory = IncrementalMemory()
+        self.memory_mode = memory_mode or self.default_memory_mode
+        if self.memory_mode not in ('legacy', 'shadow', 'event'):
+            raise ValueError('UNKNOWN_MEMORY_ACCOUNTING_MODE')
+        from .event_memory import EventMemory
+        self.memory = EventMemory() if self.memory_mode == 'event' else IncrementalMemory()
+        self.shadow_memory = EventMemory() if self.memory_mode == 'shadow' else None
+        self.shadow_checks = 0
         self.input_keys = RequestInputKeys(content_reuse=content_reuse)
         self.retained_state["input_keys"] = (self.input_keys.snapshots, self.input_keys.records,
                                               self.input_keys.scene_contents, self.input_keys.scene_text.objects, self.input_keys.scene_timing)
@@ -95,7 +105,15 @@ class SearchSession:
         return self._measure_memory("inspection")
 
     def _measure_memory(self, reason):
-        scan = self.memory.measure(self._memory_roots())
+        scan = (self.memory.measure(self._memory_roots(), detailed=reason == 'record')
+                if self.memory_mode == 'event' else self.memory.measure(self._memory_roots()))
+        if self.shadow_memory is not None:
+            shadow = self.shadow_memory.measure(self._memory_roots())
+            self.shadow_checks += 1
+            if shadow['payload_bytes'] != scan['payload_bytes']:
+                raise RuntimeError('MEMORY_SHADOW_MISMATCH:'+str((reason,
+                    scan['payload_bytes'], shadow['payload_bytes'])))
+
         self.accounting.observe(scan, reason, self.trace, dict(
             results=len(self.results), attempts=len(self.attempts), scenes=len(self.scenes),
             proposals=len(self.proposals), trace_rows=len(self.trace),
@@ -146,8 +164,8 @@ class SearchSession:
             if result_id in self.results:
                 result = self.results[result_id]
                 self.results.move_to_end(result_id)
-                self.consumers.setdefault(result_id, set()).add(consumer)
-                self.active_consumers.setdefault(result_id, set()).add(consumer)
+                self.consumers.setdefault(result_id, TrackedSet()).add(consumer)
+                self.active_consumers.setdefault(result_id, TrackedSet()).add(consumer)
                 self.counts['valid_hits'] += 1
                 self.trace.append(('shared_valid', result_id, result.producer_request_id, consumer, witness_key))
                 if not self._fit("valid_hit"):
@@ -177,9 +195,9 @@ class SearchSession:
             self.counter += 1
             result_id = 'result-'+str(self.counter)
             future = Future()
-            self.consumers[result_id] = {consumer}
-            self.active_consumers[result_id] = {consumer}
-            self.running[attempt_key] = dict(kind=kind, witness_key=witness_key, producer_id=producer_id,
+            self.consumers[result_id] = TrackedSet((consumer,))
+            self.active_consumers[result_id] = TrackedSet((consumer,))
+            self.running[attempt_key] = TrackedDict(kind=kind, witness_key=witness_key, producer_id=producer_id,
                 result_id=result_id, began=self.clock(), future=future, submitted=False)
             self.trace.append(('work_registered', kind, result_id, witness_key, attempt_key, consumer))
             if not self._fit("register"):
@@ -282,7 +300,7 @@ class SearchSession:
                    for ref in incumbent.dependency_refs):
                 raise ValueError('INCUMBENT_DEPENDENCY_UNAVAILABLE')
             self.incumbent = incumbent
-            self.pinned = set(incumbent.dependency_refs)
+            self.pinned = TrackedSet(incumbent.dependency_refs)
             self._fit()
             return True
 
@@ -306,7 +324,8 @@ class SearchSession:
         with self.lock:
             retained_bytes = self._measure_memory("record")
             self.peak_bytes = max(self.peak_bytes, retained_bytes)
-            return dict(schema='request-search-session-v1',
+            return dict(schema='request-search-session-v1', memory_mode=self.memory_mode,
+                shadow_checks=self.shadow_checks,
                 input_key_timing=dict(self.input_keys.scene_timing, scene_decodes=self.input_keys.scene_decodes,
                     identity_hits=self.input_keys.scene_hits, subtree_hits=self.input_keys.scene_text.hits), accounting=self.accounting.data, counts=dict(self.counts),
                 backend_s=dict(self.backend_s), retained_bytes=retained_bytes, peak_bytes=self.peak_bytes,

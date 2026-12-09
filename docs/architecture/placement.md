@@ -1001,3 +1001,13 @@ replacement for SearchSession's total resource accounting: container/index fees,
 mutable writers and in-flight ownership must be migrated and reconciled before
 its payload counter may participate in admission. Semantic witness validity is
 independent of physical allocation sharing.
+
+Experimental STEP3 event accounting tracks object ownership edges and public
+container mutations, polling untracked nested mutable values conservatively.
+Legacy accounting remains the default and the independent shadow oracle; shadow
+compares unique payload bytes, not differing index representations. Resource
+checks, validity, pins and eviction order remain owned by SearchSession. Final
+root attribution is report-only and included in its measured accounting interval.
+Connection paths use immutable bytes-backed binary64 rows. Search traces seal
+only recursively immutable builtin rows into internal blocks; mutable rows keep
+original aliases. Public plan/trace materialization preserves values and order.
