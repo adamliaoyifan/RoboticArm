@@ -1,0 +1,210 @@
+#include "uld_occ_observer/configuration.hpp"
+#include "uld_occ_observer/occupancy_grid.hpp"
+#include "uld_occ_observer/observer.hpp"
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <set>
+#include <sstream>
+#include <unistd.h>
+
+using namespace uld_occ_observer;
+
+namespace {
+
+void require(bool cond, const char* msg) {
+  if (!cond) throw Error(msg);
+}
+
+GeometryDescriptor test_geometry() {
+  GeometryDescriptor g;
+  g.geometry_hash = "pullback_test_geom";
+  g.artifact_digest = "pullback_test_digest";
+  g.length = 1.49;
+  g.width = 1.97;
+  g.floor_z = 0.53;
+  g.ceiling_z = 2.01;
+  return g;
+}
+
+std::set<CellIndex> to_set(const std::vector<octomap::OcTreeKey>& keys) {
+  std::set<CellIndex> out;
+  for (const auto& k : keys) out.insert(cell_index_from_key(k));
+  return out;
+}
+
+std::set<CellIndex> to_set(const octomap::KeySet& keys) {
+  std::set<CellIndex> out;
+  for (const auto& k : keys) out.insert(cell_index_from_key(k));
+  return out;
+}
+
+void test_invalid_pullback_rejected(const UldDomain& domain) {
+  OccupancyGrid grid(0.01);
+  OccupancyDiagnostic diag(ProfileMode::Off);
+  OccupancyScan scan;
+  for (double bad : {-0.001, std::numeric_limits<double>::quiet_NaN(),
+                     std::numeric_limits<double>::infinity()}) {
+    bool threw = false;
+    try {
+      grid.collect(scan, Vec3{-0.5, 0.0, 1.2}, {Vec3{0.2, 0.0, 1.2}}, domain,
+                   OccupancyScanOptions{false, nullptr, bad}, diag);
+    } catch (const Error& e) {
+      threw = std::string(e.what()) == "INVALID_FREE_RAY_PULLBACK";
+    }
+    require(threw, "invalid pullback must throw INVALID_FREE_RAY_PULLBACK");
+  }
+  bool store_threw = false;
+  try {
+    ObservationStore store(test_geometry(), 0.01, DepthZConfig{0.1, 4.0},
+                           "test", "cfg_digest", false, {}, 0.0, -0.02);
+  } catch (const Error& e) {
+    store_threw = std::string(e.what()) == "INVALID_FREE_RAY_PULLBACK";
+  }
+  require(store_threw, "ObservationStore must reject negative lidar_free_ray_pullback_m");
+}
+
+void test_axial_and_diagonal_pullback_distance_guard(const UldDomain& domain) {
+  const double res = 0.01;
+  for (bool discretize : {false, true}) {
+    for (double pullback : {0.025, 0.030}) {
+      struct Case {
+        Vec3 origin;
+        Vec3 endpoint;
+      };
+      const std::vector<Case> cases = {
+          {Vec3{-0.60, 0.00, 1.20}, Vec3{0.205, 0.005, 1.205}},   // +X axial
+          {Vec3{0.10, 0.00, 1.80}, Vec3{0.105, 0.005, 1.005}},    // -Z vertical (looking down at box top)
+          {Vec3{-0.50, -0.50, 1.60}, Vec3{0.205, 0.205, 0.895}},  // 3D diagonal
+      };
+      for (const auto& c : cases) {
+        OccupancyGrid g0(res), gp(res);
+        OccupancyDiagnostic d0(ProfileMode::Off), dp(ProfileMode::Off);
+        OccupancyScan s0, sp;
+        g0.collect(s0, c.origin, {c.endpoint}, domain, OccupancyScanOptions{discretize, nullptr, 0.0}, d0);
+        gp.collect(sp, c.origin, {c.endpoint}, domain, OccupancyScanOptions{discretize, nullptr, pullback}, dp);
+
+        require(to_set(sp.occupied_cells) == to_set(s0.occupied_cells),
+                "occupied cells must be 100% identical regardless of pullback");
+        require(sp.pullback_short_rays == 0, "long ray must not count as short");
+        require(sp.free_cells.size() < s0.free_cells.size(), "pullback must reduce near-endpoint free cells");
+        require(!sp.free_cells.empty(), "far-ahead free cells must remain present");
+
+        const auto ep_om = domain.octomap_coordinates(c.endpoint);
+        for (const auto& key : sp.free_cells) {
+          const auto idx = cell_index_from_key(key);
+          const Vec3 center = domain.center(idx);
+          const auto c_om = domain.octomap_coordinates(center);
+          const double dist = std::sqrt((c_om.x - ep_om.x) * (c_om.x - ep_om.x) +
+                                        (c_om.y - ep_om.y) * (c_om.y - ep_om.y) +
+                                        (c_om.z - ep_om.z) * (c_om.z - ep_om.z));
+          require(dist >= pullback - 1e-6, "no free cell center may lie within free_ray_pullback_m of endpoint");
+        }
+      }
+    }
+  }
+}
+
+void test_short_ray_skips_free_keeps_occupied(const UldDomain& domain) {
+  OccupancyGrid grid(0.01);
+  OccupancyDiagnostic diag(ProfileMode::Off);
+  OccupancyScan scan;
+  const Vec3 origin{0.005, 0.005, 1.020};
+  const Vec3 endpoint{0.005, 0.005, 1.005};  // 1.5 cm < 2.5 cm pullback
+  grid.collect(scan, origin, {endpoint}, domain, OccupancyScanOptions{false, nullptr, 0.025}, diag);
+  require(scan.pullback_short_rays == 1, "short ray must increment pullback_short_rays");
+  require(scan.free_cells.empty(), "short ray must emit zero free cells");
+  require(scan.occupied_cells.size() == 1, "short ray must still mark occupied endpoint");
+}
+
+void test_self_carving_prevented_and_lidar_only_store_option() {
+  const auto geom = test_geometry();
+  const double res = 0.01;
+  // Simulate Mid-360 +/-1.5 cm Z-noise on a flat box top at z=1.005 m:
+  // Frame 1 hits z=1.005 m; Frame 2 hits 1.5 cm deeper at z=0.990 m from sensor overhead at z=1.60 m.
+  auto make_obs = [&](bool lidar_xyz, double z_hit, std::int64_t stamp, const std::string& id) {
+    OpticalObservation obs;
+    obs.identity = {lidar_xyz ? "livox" : "d555", id, "optical", "test", geom.geometry_hash, 1, stamp};
+    obs.uld_from_optical.stamp_ns = stamp;
+    obs.uld_from_optical.translation = Vec3{0.005, 0.005, 1.605};
+    obs.lidar_xyz = lidar_xyz;
+    obs.points_m = {Vec3{0.0, 0.0, z_hit - 1.605}};  // Transformed -> (0.005, 0.005, z_hit)
+    if (!lidar_xyz) {
+      // Depth preprocessor requires positive optical Z; flip camera -Z down via rotation.
+      obs.uld_from_optical.rotation = {1, 0, 0, 0, -1, 0, 0, 0, -1};
+      obs.points_m = {Vec3{0.0, 0.0, 1.605 - z_hit}};
+    }
+    return obs;
+  };
+
+  // Baseline (pullback=0): Frame 2 carves Frame 1's z=1.005 voxel with a free miss ray.
+  ObservationStore store0(geom, res, DepthZConfig{0.1, 4.0}, "test", "d0", false, {}, 0.0, 0.0);
+  store0.integrate(make_obs(true, 1.005, 1000, "f1"));
+  auto snap0_before = store0.snapshot(1000);
+  store0.integrate(make_obs(true, 0.990, 2000, "f2"));
+  auto snap0_after = store0.snapshot(2000);
+
+  // Pullback=0.025 (lidar-only): Frame 2 must NOT carve z=1.005; cells well above box top still become free.
+  ObservationStore storeP(geom, res, DepthZConfig{0.1, 4.0}, "test", "dP", false, {}, 0.0, 0.025);
+  storeP.integrate(make_obs(true, 1.005, 1000, "f1"));
+  storeP.integrate(make_obs(true, 0.990, 2000, "f2"));
+  auto snapP_after = storeP.snapshot(2000);
+
+  const CellIndex top_cell = store0.domain()->index_of(Vec3{0.005, 0.005, 1.005}).value();
+  const CellIndex clear_cell = store0.domain()->index_of(Vec3{0.005, 0.005, 1.305}).value();
+  const auto c_before = snap0_before->cell(top_cell);
+  const auto c_after_p = snapP_after->cell(top_cell);
+  const auto c_clear_p = snapP_after->cell(clear_cell);
+  require(c_before.known && c_before.value.occupied, "f1 sets top_cell occupied");
+  require(c_after_p.known && c_after_p.value.occupied, "pullback preserves top_cell occupied");
+  require(c_clear_p.known && !c_clear_p.value.occupied, "pullback still clears space well above box");
+
+  // Verify exact log-odds drop occurred in baseline vs zero drop with pullback via direct OccupancyGrid.
+  OccupancyGrid g0(res), gP(res);
+  OccupancyDiagnostic diag(ProfileMode::Off);
+  OccupancyScan sc1, sc2;
+  g0.collect(sc1, Vec3{0.005, 0.005, 1.605}, {Vec3{0.005, 0.005, 1.005}}, *store0.domain(),
+             OccupancyScanOptions{false, nullptr, 0.0}, diag);
+  g0.apply(sc1, diag);
+  g0.collect(sc2, Vec3{0.005, 0.005, 1.605}, {Vec3{0.005, 0.005, 0.990}}, *store0.domain(),
+             OccupancyScanOptions{false, nullptr, 0.0}, diag);
+  auto m0 = g0.apply(sc2, diag);
+  bool baseline_carved = false;
+  for (const auto& m : m0) {
+    if (m.index == top_cell && !m.hit && m.new_log_odds < m.old_log_odds) baseline_carved = true;
+  }
+  require(baseline_carved, "baseline (pullback=0) must demonstrate self-carving on 1.5 cm deeper return");
+
+  gP.collect(sc1, Vec3{0.005, 0.005, 1.605}, {Vec3{0.005, 0.005, 1.005}}, *store0.domain(),
+             OccupancyScanOptions{false, nullptr, 0.025}, diag);
+  gP.apply(sc1, diag);
+  gP.collect(sc2, Vec3{0.005, 0.005, 1.605}, {Vec3{0.005, 0.005, 0.990}}, *store0.domain(),
+             OccupancyScanOptions{false, nullptr, 0.025}, diag);
+  auto mP = gP.apply(sc2, diag);
+  for (const auto& m : mP) {
+    require(!(m.index == top_cell && !m.hit), "pullback=0.025 must prevent free-ray carving of top_cell");
+  }
+
+  // Verify lidar_free_ray_pullback_m does NOT alter non-lidar (depth) observations.
+  ObservationStore store_depth_ref(geom, res, DepthZConfig{0.1, 4.0}, "test", "dref", false, {}, 0.0, 0.0);
+  ObservationStore store_depth_lp(geom, res, DepthZConfig{0.1, 4.0}, "test", "dlp", false, {}, 0.0, 0.030);
+  auto r_ref = store_depth_ref.integrate(make_obs(false, 1.005, 1000, "d1"));
+  auto r_lp = store_depth_lp.integrate(make_obs(false, 1.005, 1000, "d1"));
+  require(r_ref.free_keys == r_lp.free_keys && r_ref.hit_keys == r_lp.hit_keys,
+          "lidar_free_ray_pullback_m must leave depth observations unchanged");
+}
+
+}  // namespace
+
+int main() {
+  const auto geom = test_geometry();
+  const UldDomain domain(geom, 0.01);
+  test_invalid_pullback_rejected(domain);
+  test_axial_and_diagonal_pullback_distance_guard(domain);
+  test_short_ray_skips_free_keeps_occupied(domain);
+  test_self_carving_prevented_and_lidar_only_store_option();
+  std::cout << "observer_free_ray_pullback_checks=pass" << std::endl;
+  return 0;
+}

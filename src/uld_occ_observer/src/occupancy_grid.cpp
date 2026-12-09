@@ -74,32 +74,78 @@ void OccupancyGrid::configure() {
 void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic,
                                 const UldDomain& domain, const octomap::point3d& origin, octomap::KeyRay& ray,
                                 const Vec3& endpoint_uld, const octomap::point3d& endpoint_om,
-                                const octomap::OcTreeKey& endpoint_key, bool admit_occupied) {
+                                const octomap::OcTreeKey& endpoint_key, bool admit_occupied,
+                                double free_ray_pullback_m) {
   diagnostic.ray_attempted();
   ++scan.rays_attempted;
   ++scan.endpoints_used;
-  { auto ray_span = diagnostic.detail(ProfileStage::RayGeneration);
-    if (!tree_->computeRayKeys(origin, endpoint_om, ray)) throw Error("RAY_PREPARATION_FAILED");
-  }
-  auto filter_span = diagnostic.detail(ProfileStage::RayFilterDedup);
-  const bool diagnose = diagnostic.enabled();
-  if (diagnose) diagnostic.keys_generated(ray.size());
-  bool saw_active = false;
-  for (const auto& key : ray) {
-    const auto index = cell_index_from_key(key);
-    const auto visit = visitCell(index, domain);
-    if (visit != Visit::Inactive) {
-      const bool inserted = visit == Visit::FirstActive;
-      if (inserted) scan.free_cells.push_back(key);
-      if (diagnose) {
-        saw_active = true;
-        diagnostic.active_visit(inserted);
-      }
-    } else if (diagnose) {
-      diagnostic.inactive_visit();
+  bool skip_free = false;
+  octomap::point3d free_target = endpoint_om;
+  if (free_ray_pullback_m > 0.0) {
+    const double dx = static_cast<double>(endpoint_om.x()) - static_cast<double>(origin.x());
+    const double dy = static_cast<double>(endpoint_om.y()) - static_cast<double>(origin.y());
+    const double dz = static_cast<double>(endpoint_om.z()) - static_cast<double>(origin.z());
+    const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist <= free_ray_pullback_m) {
+      skip_free = true;
+      ++scan.pullback_short_rays;
+    } else {
+      const double scale = (dist - free_ray_pullback_m) / dist;
+      free_target = octomap::point3d(
+          static_cast<float>(static_cast<double>(origin.x()) + dx * scale),
+          static_cast<float>(static_cast<double>(origin.y()) + dy * scale),
+          static_cast<float>(static_cast<double>(origin.z()) + dz * scale));
     }
   }
-  if (diagnose) diagnostic.classify_ray(saw_active);
+  if (!skip_free) {
+    { auto ray_span = diagnostic.detail(ProfileStage::RayGeneration);
+      if (!tree_->computeRayKeys(origin, free_target, ray)) throw Error("RAY_PREPARATION_FAILED");
+    }
+    auto filter_span = diagnostic.detail(ProfileStage::RayFilterDedup);
+    const bool diagnose = diagnostic.enabled();
+    if (diagnose) diagnostic.keys_generated(ray.size());
+    bool saw_active = false;
+    auto visit_key = [&](const octomap::OcTreeKey& key) {
+      const auto index = cell_index_from_key(key);
+      const auto visit = visitCell(index, domain);
+      if (visit != Visit::Inactive) {
+        const bool inserted = visit == Visit::FirstActive;
+        if (inserted) scan.free_cells.push_back(key);
+        if (diagnose) {
+          saw_active = true;
+          diagnostic.active_visit(inserted);
+        }
+      } else if (diagnose) {
+        diagnostic.inactive_visit();
+      }
+    };
+    if (free_ray_pullback_m <= 0.0) {
+      for (const auto& key : ray) visit_key(key);
+    } else {
+      const double pullback_sq = free_ray_pullback_m * free_ray_pullback_m;
+      const double safe_margin = free_ray_pullback_m + resolution_;
+      const double safe_margin_sq = safe_margin * safe_margin;
+      auto safe_end = ray.end();
+      while (safe_end != ray.begin()) {
+        const auto prev = std::prev(safe_end);
+        const auto center = tree_->keyToCoord(*prev);
+        const double ex = static_cast<double>(center.x()) - static_cast<double>(endpoint_om.x());
+        const double ey = static_cast<double>(center.y()) - static_cast<double>(endpoint_om.y());
+        const double ez = static_cast<double>(center.z()) - static_cast<double>(endpoint_om.z());
+        if (ex * ex + ey * ey + ez * ez < safe_margin_sq) safe_end = prev;
+        else break;
+      }
+      for (auto it = ray.begin(); it != safe_end; ++it) visit_key(*it);
+      for (auto it = safe_end; it != ray.end(); ++it) {
+        const auto center = tree_->keyToCoord(*it);
+        const double ex = static_cast<double>(center.x()) - static_cast<double>(endpoint_om.x());
+        const double ey = static_cast<double>(center.y()) - static_cast<double>(endpoint_om.y());
+        const double ez = static_cast<double>(center.z()) - static_cast<double>(endpoint_om.z());
+        if (ex * ex + ey * ey + ez * ez >= pullback_sq) visit_key(*it);
+      }
+    }
+    if (diagnose) diagnostic.classify_ray(saw_active);
+  }
   if (admit_occupied && domain.contains(endpoint_uld)) {
     const auto index = cell_index_from_key(endpoint_key);
     if (domain.active(index)) scan.occupied_cells.insert(endpoint_key);
@@ -111,6 +157,7 @@ static void clear_scan(OccupancyScan& scan) {
   scan.occupied_cells.clear();
   scan.rays_attempted = 0;
   scan.endpoints_used = 0;
+  scan.pullback_short_rays = 0;
 }
 
 void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
@@ -118,10 +165,12 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
                                 OccupancyScanOptions options, OccupancyDiagnostic& diagnostic) {
   scan.complete_ = false;
   clear_scan(scan);
+  if (!std::isfinite(options.free_ray_pullback_m) || options.free_ray_pullback_m < 0.0)
+    throw Error("INVALID_FREE_RAY_PULLBACK");
   if (options.structure_terminal && options.structure_terminal->size() != endpoints_uld.size())
     throw Error("STRUCTURE_TERMINAL_SIZE_MISMATCH");
   if (options.discretize_endpoints && !options.structure_terminal) {
-    collectDiscretized(scan, origin_uld, endpoints_uld, domain, diagnostic);
+    collectDiscretized(scan, origin_uld, endpoints_uld, domain, options.free_ray_pullback_m, diagnostic);
     scan.complete_ = true;
     return;
   }
@@ -142,7 +191,8 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
       if (!tree_->coordToKeyChecked(point.x, point.y, point.z, endpoint_key))
         throw Error("ENDPOINT_OUT_OF_KEY_RANGE");
       castFreeRay(scan, diagnostic, domain, origin_point, ray, endpoint,
-                  octomap::point3d(point.x, point.y, point.z), endpoint_key, hit);
+                  octomap::point3d(point.x, point.y, point.z), endpoint_key, hit,
+                  options.free_ray_pullback_m);
     }
     diagnostic.free_keys_before_hit_removal(scan.free_cells.size());
     scan.free_cells.erase(std::remove_if(scan.free_cells.begin(), scan.free_cells.end(),
@@ -154,7 +204,8 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
 
 void OccupancyGrid::collectDiscretized(OccupancyScan& scan, const Vec3& origin_uld,
                                                    const std::vector<Vec3>& endpoints_uld,
-                                                   const UldDomain& domain, OccupancyDiagnostic& diagnostic) {
+                                                   const UldDomain& domain, double free_ray_pullback_m,
+                                                   OccupancyDiagnostic& diagnostic) {
   { auto span = diagnostic.span(ProfileStage::RayPreparation);
     beginFrame(domain);
     const auto origin = domain.octomap_coordinates(origin_uld);
@@ -188,7 +239,7 @@ void OccupancyGrid::collectDiscretized(OccupancyScan& scan, const Vec3& origin_u
     octomap::KeyRay ray;
     for (const auto& endpoint : rays)
       castFreeRay(scan, diagnostic, domain, origin_point, ray, endpoint.uld, endpoint.octomap,
-                  endpoint.key, false);
+                  endpoint.key, false, free_ray_pullback_m);
     diagnostic.free_keys_before_hit_removal(scan.free_cells.size());
     scan.free_cells.erase(std::remove_if(scan.free_cells.begin(), scan.free_cells.end(),
         [&](const octomap::OcTreeKey& key) { return scan.occupied_cells.count(key) != 0; }),

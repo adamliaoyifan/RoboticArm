@@ -93,13 +93,20 @@ struct FkDeskew::Impl {
   };
   moveit::core::RobotState state;
   std::string sensor;
+  const moveit::core::LinkModel* sensor_link = nullptr;
+  std::array<int, 6> joint_indices{};
   DeskewConfig config;
   std::vector<Body> bodies;
   Impl(moveit::core::RobotModelPtr model, std::string frame, DeskewConfig cfg)
       : state(model), sensor(std::move(frame)), config(cfg) {
     if (!model->hasLinkModel(sensor)) throw std::runtime_error("UNKNOWN_LIDAR_FRAME");
-    for (int i=1;i<=6;++i) if (!model->hasJointModel("elfin_joint"+std::to_string(i)))
-      throw std::runtime_error("SIX_ELFIN_JOINTS_REQUIRED");
+    sensor_link = model->getLinkModel(sensor);
+    for (int i=1;i<=6;++i) {
+      const std::string joint_name = "elfin_joint"+std::to_string(i);
+      if (!model->hasJointModel(joint_name))
+        throw std::runtime_error("SIX_ELFIN_JOINTS_REQUIRED");
+      joint_indices[i-1] = model->getVariableIndex(joint_name);
+    }
     if (!std::isfinite(cfg.static_joint_delta_rad) || !std::isfinite(cfg.max_slice_duration_ms) ||
         !std::isfinite(cfg.max_slice_origin_travel_m) || !std::isfinite(cfg.padding_m) || !std::isfinite(cfg.payload_padding_m) ||
         !(cfg.static_joint_delta_rad>=0.) || !(cfg.max_slice_duration_ms>0.) ||
@@ -154,10 +161,20 @@ struct FkDeskew::Impl {
       return (am ? am->getPlanes().size() : 0)<(bm ? bm->getPlanes().size() : 0);
     });
   }
+  void set_joints(const Joints& q) {
+    for (int j=0;j<6;++j) state.setVariablePosition(joint_indices[j],q[j]);
+  }
+  // Link-only FK for slice origin-travel checks and reference frames (no collision bodies needed).
+  Eigen::Isometry3d fk_sensor_only(const Joints& q) {
+    set_joints(q);
+    state.updateLinkTransforms();
+    return state.getGlobalLinkTransform(sensor_link);
+  }
+  // Full update including collision body transforms for 1 ms self-mask buckets.
   Eigen::Isometry3d fk(const Joints& q) {
-    for (int j=0;j<6;++j) state.setVariablePosition("elfin_joint"+std::to_string(j+1),q[j]);
+    set_joints(q);
     state.update();
-    return state.getGlobalLinkTransform(sensor);
+    return state.getGlobalLinkTransform(sensor_link);
   }
 };
 FkDeskew::FkDeskew(moveit::core::RobotModelPtr model, std::string sensor, DeskewConfig config)
@@ -198,11 +215,11 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
   if(moving) {
     for(size_t i=0;i<intervals.size();) {
       const auto range=intervals[i];
-      const auto origin=impl.fk(joints.at((range.begin+range.end)/2)).translation().eval();
+      const auto origin=impl.fk_sensor_only(joints.at((range.begin+range.end)/2)).translation().eval();
       double shift=0.;
       const int steps=std::max(1,int(std::ceil((range.end-range.begin)/.001)));
       for(int k=0;k<=steps;++k) shift=std::max(shift,
-          (impl.fk(joints.at(range.begin+(range.end-range.begin)*k/steps)).translation()-origin).norm());
+          (impl.fk_sensor_only(joints.at(range.begin+(range.end-range.begin)*k/steps)).translation()-origin).norm());
       if ((range.end-range.begin)*1000>impl.config.max_slice_duration_ms+1000*time_roundoff(range.end) ||
           shift>impl.config.max_slice_origin_travel_m) {
         if(intervals.size()==4) throw std::runtime_error("SLICE_LIMIT_EXCEEDED duration_ms="+std::to_string((range.end-range.begin)*1000)+" origin_shift_m="+std::to_string(shift));
@@ -214,7 +231,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
   DeskewResult result;
   for(size_t s=0;s<intervals.size();++s) {
     const auto range=intervals[s]; const double mid=(range.begin+range.end)/2;
-    const auto reference=impl.fk(joints.at(mid));
+    const auto reference=impl.fk_sensor_only(joints.at(mid));
     Slice slice{mid,moving,{}};
     const size_t count=moving?std::max(1,int(std::ceil((range.end-range.begin-time_roundoff(range.end))/.001))):1;
     std::vector<std::vector<const Point*>> buckets(count);

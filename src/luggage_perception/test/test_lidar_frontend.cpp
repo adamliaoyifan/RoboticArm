@@ -1,4 +1,5 @@
 #include "lidar_admission_and_filter.hpp"
+#include "lidar_noise_filter.hpp"
 #include <gtest/gtest.h>
 #include <urdf_parser/urdf_parser.h>
 #include <srdfdom/model.h>
@@ -437,4 +438,181 @@ TEST(Deskew, PayloadPaddingIsIndependentOfRobotPadding) {
   EXPECT_EQ(after.payload_removed,1u);
   EXPECT_EQ(after.robot_removed,before.robot_removed);
   EXPECT_EQ(padded.process(points,10.,false,trajectory(),empty).payload_removed,0u);
+}
+
+TEST(NoiseFilter, ConfigValidationAndDisabledParity) {
+  VeilFilterConfig bad_veil;
+  bad_veil.angle_bin_rad = 0.;
+  EXPECT_THROW(validate_veil_config(bad_veil), std::invalid_argument);
+  bad_veil = {};
+  bad_veil.max_ray_angle_deg = 90.;
+  EXPECT_THROW(validate_veil_config(bad_veil), std::invalid_argument);
+  bad_veil = {};
+  bad_veil.min_depth_jump_m = -0.01;
+  EXPECT_THROW(validate_veil_config(bad_veil), std::invalid_argument);
+
+  VoxelRorConfig bad_ror;
+  bad_ror.voxel_size_m = 0.;
+  EXPECT_THROW(validate_ror_config(bad_ror), std::invalid_argument);
+
+  std::vector<Point> pts{{{.8, 0., 0.}, 10., 0, 0}, {{1.2, 0.5, 0.2}, 10., 1, 0}};
+  VeilFilterConfig disabled_veil;
+  disabled_veil.enabled = false;
+  auto vr = filter_veil_points(pts, disabled_veil);
+  EXPECT_EQ(vr.veil_removed, 0u);
+  ASSERT_EQ(vr.points.size(), pts.size());
+  EXPECT_EQ(vr.points[0].xyz, pts[0].xyz);
+  EXPECT_EQ(vr.points[1].xyz, pts[1].xyz);
+
+  VoxelRorConfig disabled_ror;
+  disabled_ror.enabled = false;
+  auto rr = filter_voxel_ror(pts, disabled_ror);
+  EXPECT_EQ(rr.ror_removed, 0u);
+  ASSERT_EQ(rr.points.size(), pts.size());
+  EXPECT_EQ(rr.points[0].xyz, pts[0].xyz);
+  EXPECT_EQ(rr.points[1].xyz, pts[1].xyz);
+}
+
+TEST(NoiseFilter, VeilRemovesEdgeFlyingPixelsPreservesPlanes) {
+  std::vector<Point> points;
+  size_t plane_count = 0;
+  // Foreground box face at x=0.80 m (y in [-0.30, -0.005], z in [-0.20, 0.20], 5 mm pitch).
+  for (int iy = -60; iy <= -1; ++iy) {
+    for (int iz = -40; iz <= 40; ++iz) {
+      points.push_back({Eigen::Vector3d(0.80, iy * 0.005, iz * 0.005), 10., points.size(), 0});
+      ++plane_count;
+    }
+  }
+  // Background surface at x=1.40 m (y in [0.005, 0.30], z in [-0.20, 0.20], 5 mm pitch).
+  for (int iy = 1; iy <= 60; ++iy) {
+    for (int iz = -40; iz <= 40; ++iz) {
+      points.push_back({Eigen::Vector3d(1.40, iy * 0.005, iz * 0.005), 10., points.size(), 0});
+      ++plane_count;
+    }
+  }
+  // Synthetic flying pixels suspended along edge rays (y=0) between 0.90 m and 1.30 m,
+  // including both isolated veil points and multi-point streaks along the same ray.
+  size_t veil_count = 0;
+  for (int k = 0; k < 20; ++k) {
+    const double z_dir = (-0.16 + 0.016 * k) / 0.80;
+    const Eigen::Vector3d ray = Eigen::Vector3d(1.0, 0.0, z_dir).normalized();
+    for (double range : {0.95, 1.12}) {
+      points.push_back({ray * range, 10., points.size(), 0});
+      ++veil_count;
+    }
+  }
+
+  VeilFilterConfig cfg;
+  cfg.enabled = true;
+  const auto out = filter_veil_points(points, cfg);
+
+  size_t plane_kept = 0, veil_kept = 0;
+  for (const auto& p : out.points) {
+    if (p.source_index < plane_count) ++plane_kept;
+    else ++veil_kept;
+  }
+  const double veil_removal_rate = double(veil_count - veil_kept) / double(veil_count);
+  const double plane_fp_rate = double(plane_count - plane_kept) / double(plane_count);
+  std::cout << "P0 Veil test: veil_removal_rate=" << veil_removal_rate
+            << " plane_fp_rate=" << plane_fp_rate
+            << " removed=" << out.veil_removed << std::endl;
+  EXPECT_GE(veil_removal_rate, 0.95);
+  EXPECT_LE(plane_fp_rate, 0.01);
+  EXPECT_EQ(out.veil_removed, (veil_count - veil_kept) + (plane_count - plane_kept));
+}
+
+TEST(NoiseFilter, VoxelRorRemovesIsolatedSpecksPreservesThinBoxEdge) {
+  std::vector<Point> points;
+  // Real thin 3 cm x 12 cm box edge strip (1 cm spacing -> 4 x 13 = 52 points).
+  size_t edge_count = 0;
+  for (int ix = 0; ix < 4; ++ix) {
+    for (int iy = 0; iy < 13; ++iy) {
+      points.push_back({Eigen::Vector3d(1.0 + ix * 0.01, -0.06 + iy * 0.01, 0.20), 10., points.size(), 0});
+      ++edge_count;
+    }
+  }
+  // 20 isolated 1-point and 2-point noise specks spaced >= 10 cm apart.
+  size_t speck_count = 0;
+  for (int s = 0; s < 10; ++s) {
+    points.push_back({Eigen::Vector3d(0.30 + s * 0.12, 0.60, 0.50), 10., points.size(), 0});
+    ++speck_count;
+  }
+  for (int s = 0; s < 5; ++s) {
+    points.push_back({Eigen::Vector3d(0.30 + s * 0.15, -0.60, 0.50), 10., points.size(), 0});
+    points.push_back({Eigen::Vector3d(0.305 + s * 0.15, -0.60, 0.50), 10., points.size(), 0});
+    speck_count += 2;
+  }
+
+  VoxelRorConfig cfg;
+  cfg.enabled = true;
+  cfg.voxel_size_m = 0.02;
+  cfg.min_neighbors = 3;
+  const auto out = filter_voxel_ror(points, cfg);
+
+  size_t edge_kept = 0, speck_kept = 0;
+  for (const auto& p : out.points) {
+    if (p.source_index < edge_count) ++edge_kept;
+    else ++speck_kept;
+  }
+  const double edge_retention = double(edge_kept) / double(edge_count);
+  EXPECT_EQ(speck_kept, 0u);
+  EXPECT_GE(edge_retention, 0.95);
+  EXPECT_EQ(out.ror_removed, speck_count + (edge_count - edge_kept));
+}
+
+TEST(NoiseFilter, FullFilterOutPreservesScanTimingAndPayloadBarrier) {
+  // Two isolated points spanning [10.0, 10.08] s; ROR removes both, yet raw ScanTiming
+  // must still trigger PAYLOAD_PENDING inside FkDeskew::process.
+  std::vector<Point> raw{{{.8, 0., 0.}, 10.00, 0, 0}, {{1.5, 0.5, 0.5}, 10.08, 1, 0}};
+  Packed cloud(raw);
+  auto h = trajectory();
+  Admission admission(moving_config());
+  const auto admitted = admission.process(cloud.view, 10.2, h);
+
+  VoxelRorConfig ror_cfg;
+  ror_cfg.enabled = true;
+  ror_cfg.voxel_size_m = 0.02;
+  ror_cfg.min_neighbors = 3;
+  const auto filtered = filter_voxel_ror(admitted.points, ror_cfg);
+  ASSERT_TRUE(filtered.points.empty());
+  EXPECT_DOUBLE_EQ(admitted.timing.begin, 10.00);
+  EXPECT_DOUBLE_EQ(admitted.timing.end, 10.08);
+
+  FkDeskew deskew(model(), "livox_frame");
+  auto pending_mid_scan = [](double t) {
+    Payload p;
+    if (t >= 10.04 && t <= 10.05) p.mode = 1;
+    return p;
+  };
+  EXPECT_THROW(
+      deskew.process(filtered.points, 10.0, admitted.has_timestamps, h, pending_mid_scan, &admitted.timing),
+      std::runtime_error);
+}
+
+TEST(NoiseFilter, ReleaseLatency20kPoints) {
+  auto pts = plane();
+  ASSERT_EQ(pts.size(), 20000u);
+  VeilFilterConfig veil_cfg;
+  veil_cfg.enabled = true;
+  VoxelRorConfig ror_cfg;
+  ror_cfg.enabled = true;
+
+  std::vector<double> times;
+  times.reserve(200);
+  for (int run = 0; run < 220; ++run) {
+    const auto start = std::chrono::steady_clock::now();
+    const auto v = filter_veil_points(pts, veil_cfg);
+    const auto r = filter_voxel_ror(v.points, ror_cfg);
+    const double ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - start).count();
+    ASSERT_GT(r.points.size(), 19500u);
+    if (run >= 20) times.push_back(ms);
+  }
+  double mean = 0.;
+  for (double ms : times) mean += ms / times.size();
+  std::sort(times.begin(), times.end());
+  std::cout << "P0 NoiseFilter 20k benchmark: warmup=20 samples=200 mean_ms="
+            << mean << " p99_ms=" << times[197] << std::endl;
+  EXPECT_LE(mean, 2.0);
+  EXPECT_LE(times[197], 4.0);
 }

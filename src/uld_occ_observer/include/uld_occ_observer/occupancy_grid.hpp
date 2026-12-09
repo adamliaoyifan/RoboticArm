@@ -15,6 +15,7 @@ class UldDomain;
 struct OccupancyScanOptions {
   bool discretize_endpoints = false;
   const std::vector<std::uint8_t>* structure_terminal = nullptr;
+  double free_ray_pullback_m = 0.0;
 };
 
 struct OccupancyScan {
@@ -23,6 +24,7 @@ struct OccupancyScan {
   octomap::KeySet occupied_cells;
   std::size_t rays_attempted{};
   std::size_t endpoints_used{};
+  std::size_t pullback_short_rays{};
  private:
   friend class OccupancyGrid;
   bool complete_{false};
@@ -73,10 +75,10 @@ class OccupancyGrid {
   void castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic, const UldDomain& domain,
                    const octomap::point3d& origin, octomap::KeyRay& ray, const Vec3& endpoint_uld,
                    const octomap::point3d& endpoint_om, const octomap::OcTreeKey& endpoint_key,
-                   bool admit_occupied);
+                   bool admit_occupied, double free_ray_pullback_m);
   void collectDiscretized(OccupancyScan& out, const Vec3& origin_uld,
                           const std::vector<Vec3>& endpoints_uld, const UldDomain& domain,
-                          OccupancyDiagnostic& diagnostic);
+                          double free_ray_pullback_m, OccupancyDiagnostic& diagnostic);
   double resolution_;
   std::unique_ptr<octomap::OcTree> tree_;
   // Owned by this grid, used only under the Store's existing writer lock.

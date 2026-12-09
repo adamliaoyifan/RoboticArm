@@ -1,11 +1,21 @@
 # LiDAR acquisition frontend
 
 `lidar_admission_and_filter` owns byte-layout validation, stamp freshness,
-position-difference motion gates and tag/range rejection. `lidar_fk_deskew`
-owns the one-second joint history, interpolation, slicing, full-robot collision
-mask and acquisition-time payload mask. Both compile into the ROS-free
-`lidar_frontend` STATIC library. MoveIt supplies the actual URDF collision
-geometry and FK; no fitted robot volumes are used.
+position-difference motion gates and tag/range rejection. `lidar_noise_filter`
+owns pre-deskew raw-ray edge flying-pixel (veil) rejection and post-deskew,
+post-self-mask O(N) integer voxel-hash radius outlier removal (ROR).
+`lidar_fk_deskew` owns the one-second joint history, interpolation, slicing,
+full-robot collision mask and acquisition-time payload mask. All three compile
+into the ROS-free `lidar_frontend` STATIC library. MoveIt supplies the actual
+URDF collision geometry and FK; no fitted robot volumes are used.
+
+Preprocessing order inside the direct LiDAR lane is strictly:
+`Admission::process` -> `filter_veil_points` (in raw sensor coordinates, preserving
+the full raw `ScanTiming` bounds for `PAYLOAD_PENDING` checks) ->
+`FkDeskew::process` -> `filter_voxel_ror` (per motion-compensated slice). Both
+noise filters default to `false` (`lidar_veil_filter_enabled`, `lidar_ror_enabled`)
+to preserve legacy regression parity; when enabled, `lidar_status` reports
+`veil_removed`, `ror_removed`, and `noise_filter_ms`.
 
 The ROS shell retains the optical subscription and payload service. Until the
 launch migration, `direct_lidar_admission=false` preserves the previous stamped

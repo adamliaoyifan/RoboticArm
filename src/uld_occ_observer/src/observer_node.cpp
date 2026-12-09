@@ -111,13 +111,23 @@ class ObserverNode : public rclcpp::Node {
     lidar_frame_ = declare_parameter<std::string>("lidar_frame", "livox_frame");
     lidar_sensor_id_ = declare_parameter<std::string>("lidar_sensor_id", "livox");
     const auto lidar_topic = declare_parameter<std::string>("lidar_cloud_topic", "");
+    const double lidar_free_ray_pullback_m = declare_parameter<double>("lidar_free_ray_pullback_m", 0.0);
+    if (!std::isfinite(lidar_free_ray_pullback_m) || lidar_free_ray_pullback_m < 0.0)
+      throw Error("INVALID_FREE_RAY_PULLBACK");
+    if (lidar_free_ray_pullback_m > 0.0) {
+      std::ostringstream suffix;
+      suffix << config_.digest << "\nlidar-free-ray-pullback-v1\n"
+             << std::setprecision(17) << lidar_free_ray_pullback_m;
+      config_.digest = sha256(suffix.str());
+    }
     if (lidar_sensor_id_ == sensor_id_ || lidar_frame_.empty()) throw Error("INVALID_LIDAR_SOURCE");
     if (mode_ != "service" && mode_ != "subscription") throw Error("INVALID_INPUT_MODE");
     if (mode_ == "subscription" && optical_frame_.empty() && lidar_topic.empty())
       throw Error("OPTICAL_FRAME_REQUIRED");
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
-        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints, config_.structure);
+        config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
+        config_.structure,config_.free_ray_pullback_m,lidar_free_ray_pullback_m);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });

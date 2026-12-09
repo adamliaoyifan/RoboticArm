@@ -1,5 +1,6 @@
 #include "uld_occ_observer/configuration.hpp"
 #include <yaml-cpp/yaml.h>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <set>
@@ -42,7 +43,7 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     }
     const auto config = YAML::Load(config_bytes);
     const std::set<std::string> allowed{"resolution_m", "depth_z_min_m", "depth_z_max_m",
-                                       "clock_domain", "discretize_endpoints",
+                                       "clock_domain", "discretize_endpoints", "free_ray_pullback_m",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file"};
     for (const auto& item : config)
@@ -51,6 +52,11 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     result.depth = {config["depth_z_min_m"].as<double>(), config["depth_z_max_m"].as<double>()};
     if (config["discretize_endpoints"])
       result.discretize_endpoints = config["discretize_endpoints"].as<bool>();
+    if (config["free_ray_pullback_m"]) {
+      result.free_ray_pullback_m = config["free_ray_pullback_m"].as<double>();
+      if (!std::isfinite(result.free_ray_pullback_m) || result.free_ray_pullback_m < 0.0)
+        throw Error("INVALID_FREE_RAY_PULLBACK");
+    }
     result.depth.validate();
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");

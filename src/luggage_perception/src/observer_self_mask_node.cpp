@@ -14,11 +14,13 @@
 #include <cstring>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <sstream>
 #include "observer_payload_mask.hpp"
 #include "lidar_admission_and_filter.hpp"
+#include "lidar_noise_filter.hpp"
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <mutex>
 #include "observer_acquisition_queue.hpp"
@@ -86,6 +88,16 @@ public:
     deskew_config.static_joint_delta_rad=declare_parameter<double>("static_joint_delta_rad",.002);
     deskew_config.max_slice_duration_ms=declare_parameter<double>("max_slice_duration_ms",25.);
     deskew_config.max_slice_origin_travel_m=declare_parameter<double>("max_slice_origin_travel_m",.005);
+    noise_filter_config_.veil.enabled=declare_parameter<bool>("lidar_veil_filter_enabled",false);
+    noise_filter_config_.veil.angle_bin_rad=declare_parameter<double>("lidar_veil_angle_bin_rad",0.015);
+    noise_filter_config_.veil.max_ray_angle_deg=declare_parameter<double>("lidar_veil_max_ray_angle_deg",8.0);
+    noise_filter_config_.veil.min_depth_jump_m=declare_parameter<double>("lidar_veil_min_depth_jump_m",0.04);
+    noise_filter_config_.ror.enabled=declare_parameter<bool>("lidar_ror_enabled",false);
+    noise_filter_config_.ror.voxel_size_m=declare_parameter<double>("lidar_ror_voxel_size_m",0.02);
+    const auto ror_min_neighbors=declare_parameter<int64_t>("lidar_ror_min_neighbors",3);
+    if(ror_min_neighbors<0) throw std::runtime_error("INVALID_ROR_MIN_NEIGHBORS");
+    noise_filter_config_.ror.min_neighbors=static_cast<size_t>(ror_min_neighbors);
+    luggage_lidar::validate_noise_filter_config(noise_filter_config_);
     const auto calibration=declare_parameter<std::string>("structure_calibration_file", "");
     structure_frame_=declare_parameter<std::string>("structure_frame", "container_link");
     const auto geometry=declare_parameter<std::string>("structure_geometry_hash", "");
@@ -203,11 +215,26 @@ private:
       const double stamp=rclcpp::Time(input.header.stamp).seconds();
       const auto view=cloud_view(input);
       const auto admitted=admission_->process(view,get_clock()->now().seconds(),history);
-      const auto result=deskew_->process(admitted.points,stamp,admitted.has_timestamps,history,
+      // Stage 1: raw-ray veil filter BEFORE FK deskew; never alter admitted.timing.
+      const auto veil_began=std::chrono::steady_clock::now();
+      const auto veil=luggage_lidar::filter_veil_points(admitted.points,noise_filter_config_.veil);
+      double noise_filter_ms=std::chrono::duration<double,std::milli>(
+          std::chrono::steady_clock::now()-veil_began).count();
+      auto result=deskew_->process(veil.points,stamp,admitted.has_timestamps,history,
         [this](double time) {
           const auto& state=payload_->at(int64_t(std::llround(time*1e9)));
           return luggage_lidar::Payload{state.mode,state.tool_frame,state.tool_box,state.half_size};
         }, &admitted.timing);
+      // Stage 2: post-deskew, post-self-mask voxel-hash ROR per motion-compensated slice.
+      size_t ror_removed=0;
+      const auto ror_began=std::chrono::steady_clock::now();
+      for(auto& slice:result.slices) {
+        auto ror=luggage_lidar::filter_voxel_ror(slice.points,noise_filter_config_.ror);
+        ror_removed+=ror.ror_removed;
+        slice.points=std::move(ror.points);
+      }
+      noise_filter_ms+=std::chrono::duration<double,std::milli>(
+          std::chrono::steady_clock::now()-ror_began).count();
       // Prepare all slices before publishing: any missing calibration TF refuses the whole scan.
       std::vector<Cloud> outputs;
       for(const auto& slice:result.slices) {
@@ -243,7 +270,9 @@ private:
       admission_->commit(stamp);
       for(const auto& output:outputs) publisher->publish(output);
       std::ostringstream reason;reason<<"FILTERED slices="<<outputs.size()<<" deskewed="<<result.slices.front().deskewed
-        <<" fk_buckets="<<result.fk_buckets<<" origin_shift_m="<<result.max_origin_shift_m;
+        <<" fk_buckets="<<result.fk_buckets<<" origin_shift_m="<<result.max_origin_shift_m
+        <<" veil_removed="<<veil.veil_removed<<" ror_removed="<<ror_removed
+        <<" noise_filter_ms="<<noise_filter_ms;
       publish_status(input,"lidar",reason.str(),result.robot_removed,admitted.filtered,result.payload_removed,wait_ms);
     } catch(const std::exception& error) {publish_status(input,"lidar",std::string("REFUSED: ")+error.what(),0,0,0,wait_ms);}
   }
@@ -365,6 +394,7 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr lidar_status_;
   std::unique_ptr<luggage_lidar::Admission> admission_;
   std::unique_ptr<luggage_lidar::FkDeskew> deskew_;
+  luggage_lidar::NoiseFilterConfig noise_filter_config_;
   std::unique_ptr<luggage_lidar::StructureTerminal> structure_;
   moveit::core::RobotModelPtr model_;
   tf2_ros::Buffer buffer_;

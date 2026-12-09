@@ -11,6 +11,7 @@
 #include <sstream>
 #include <set>
 #include <locale>
+#include <algorithm>
 #include <cmath>
 
 namespace uld_occ_observer {
@@ -31,12 +32,18 @@ std::string sha256(const std::string& bytes) {
 }
 ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolution,
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
-    bool discretize_endpoints, StructuralOccupancy structure)
+    bool discretize_endpoints, StructuralOccupancy structure,
+    double free_ray_pullback_m, double lidar_free_ray_pullback_m)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
       structure_(std::move(structure)),
+      free_ray_pullback_m_(free_ray_pullback_m),
+      lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
       grid_(resolution) {
+  if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
+      !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
+    throw Error("INVALID_FREE_RAY_PULLBACK");
   if (clock_domain_.empty() || config_digest_.empty()) throw Error("INVALID_CONFIG_IDENTITY");
   if ((!structure_.cells.empty() || !structure_.model_sha256.empty()) &&
       (structure_.model_sha256.size() != 64 || structure_.container_instance_id.empty()))
@@ -147,8 +154,14 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
     if (frame.points.empty()) throw Error("NO_VALID_POINTS");
 
     OccupancyScan scan;
+    const double pullback_m = observation.lidar_xyz
+        ? std::max(free_ray_pullback_m_, lidar_free_ray_pullback_m_)
+        : free_ray_pullback_m_;
     grid_.collect(scan, frame.origin, frame.points, *domain_,
-                  OccupancyScanOptions{discretize_endpoints_, structure_terminal.empty() ? nullptr : &structure_terminal}, diagnostic);
+                  OccupancyScanOptions{discretize_endpoints_,
+                                       structure_terminal.empty() ? nullptr : &structure_terminal,
+                                       pullback_m},
+                  diagnostic);
     receipt.free_keys = scan.free_cells.size();
     receipt.hit_keys = scan.occupied_cells.size();
     const auto prepared = Clock::now();

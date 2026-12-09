@@ -8,6 +8,7 @@ struct ObserverConfiguration {
   DepthZConfig depth;
   double resolution{.01};
   bool discretize_endpoints{false};
+  double free_ray_pullback_m{0.0};
   std::string clock_domain;
   std::string digest;
   StructuralOccupancy structure;

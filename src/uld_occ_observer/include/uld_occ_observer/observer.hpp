@@ -57,7 +57,9 @@ class ObservationStore {
   ObservationStore(GeometryDescriptor descriptor, double resolution, DepthZConfig depth,
                    std::string clock_domain, std::string config_digest,
                    bool discretize_endpoints = false,
-                   StructuralOccupancy structure = {});
+                   StructuralOccupancy structure = {},
+                   double free_ray_pullback_m = 0.0,
+                   double lidar_free_ray_pullback_m = 0.0);
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.
@@ -109,6 +111,8 @@ class ObservationStore {
   const std::string clock_domain_, config_digest_;
   const bool discretize_endpoints_;
   const StructuralOccupancy structure_;
+  const double free_ray_pullback_m_;
+  const double lidar_free_ray_pullback_m_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   std::set<CellIndex> evidence_cells_;
