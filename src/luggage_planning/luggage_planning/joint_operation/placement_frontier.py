@@ -644,13 +644,18 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     if bounds is None:
         return
     bottom = z-ranking.dimensions[2]/2-ranking.hull.floor_z
-    region = ranking.key(placement, 0)[2]
+    # Membership uses only the three existing region fields, not topology.
+    source_region = ranking.region_key(placement)
+    region = source_region[2]
+    geometry_digest = geometry.digest()
     region_low = ranking.hull.half_x-(region+1)*ranking.region_width
     region_high = ranking.hull.half_x-region*ranking.region_width
     bound = placement_geometry(geometry)
     center, axes = bound.at_release((0., 0., z), q, admission.release_gap_m)
     corners = box_corners(center, bound.conservative_dimensions_wdh, axes)
     extent_low, extent_high = corners.min(axis=0)[:2], corners.max(axis=0)[:2]
+    nominal_half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
+                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
     proposals = {}
     for rectangle in ranking.free_rectangles(bottom, stop_requested):
         if stop_requested():
@@ -662,16 +667,14 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
         if np.any(low > high):
             continue
         if nominal_anchors:
-            half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
-                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
-            nominal_low = ranking.origin+first*ranking.resolution+half
-            nominal_high = ranking.origin+stop*ranking.resolution-half
+            nominal_low = ranking.origin+first*ranking.resolution+nominal_half
+            nominal_high = ranking.origin+stop*ranking.resolution-nominal_half
             for xx in (nominal_low[0],nominal_high[0]):
                 for yy in (nominal_low[1],nominal_high[1]):
                     target = Transform((float(xx),float(yy),z),q)
                     if support is not None:target=support.rebind(target)
                     if target is None:continue
-                    identity=hashlib.sha256(repr((geometry.digest(),target)).encode()).hexdigest()[:20]
+                    identity=hashlib.sha256(repr((geometry_digest,target)).encode()).hexdigest()[:20]
                     proposals[target]=PlacementCandidate('nominal-anchor-'+identity,target)
         # Four supported edge alignments; no centering-only EMS rule.
         for x in (low[0], high[0]):
@@ -687,10 +690,10 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
                     if rebound_bounds is None or any(not rebound_bounds[0][i]-1e-9 <= target.translation[i]
                                                       <= rebound_bounds[1][i]+1e-9 for i in range(2)):
                         continue
-                identity = hashlib.sha256(repr((geometry.digest(), target)).encode()).hexdigest()[:20]
+                identity = hashlib.sha256(repr((geometry_digest, target)).encode()).hexdigest()[:20]
                 proposal = PlacementCandidate('compact-'+identity, target)
-                if ((support is not None and ranking.key(proposal, 0)[2] == region)
-                        or (support is None and ranking.key(proposal, 0)[:3] == ranking.key(placement, 0)[:3])):
+                if ((support is not None and ranking.region_key(proposal)[2] == region)
+                        or (support is None and ranking.region_key(proposal) == source_region)):
                     proposals[target] = proposal
     # Sorting is local to this slice. Do not use an empty/cancelled source to
     # infer a full bin; retained coverage and bound frontier are still pending.

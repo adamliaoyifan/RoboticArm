@@ -119,3 +119,25 @@ def test_bound_tool_atlas_query_preserves_actual_transform_and_identity():
     snapshot.model_hash='changed'
     assert provider.rank_bound(bound,snapshot)[1]['reason'] == 'ATLAS_CURRENT_IDENTITY_MISMATCH'
     assert len(calls) == 1
+
+
+def test_compact_membership_does_not_evaluate_full_layout_before_final_sort(monkeypatch):
+    import luggage_planning.joint_operation.placement_frontier as frontier
+    surface,admission=fixture();box=geometry(offset=.04,tilt=.08)
+    ranking=FrontierRanking(box.measured_dimensions_wdh,surface)
+    original_sort=frontier.rank_placements;original_key=ranking.key
+    sorting=[False];scored=[]
+    def key(placement,index):
+        assert sorting[0], 'region membership must not compute full topology'
+        scored.append(placement.slot_id)
+        return original_key(placement,index)
+    def sort(*args,**kwargs):
+        sorting[0]=True
+        try:return original_sort(*args,**kwargs)
+        finally:sorting[0]=False
+    ranking.key=key
+    monkeypatch.setattr(frontier,'rank_placements',sort)
+    rows=tuple(frontier.compact_placements(slot('seed',(.25,0.,.59)),box,admission,ranking,
+        stop_requested=lambda:False,nominal_anchors=True))
+    assert rows and scored
+    assert set(scored)=={p.slot_id for p in rows}
