@@ -3,6 +3,7 @@
 Geometric results are endpoint/scene-bound seeds for the whole-chain certifier.
 They have no timing, no execution authorization and no actual-attachment claim.
 """
+import array
 from dataclasses import dataclass, field, replace
 import hashlib
 import json
@@ -162,7 +163,7 @@ class NativeSnapshotConnectionPort:
         request.snapshot_id = hashlib.sha256(repr(snapshot.identity).encode()).hexdigest()
         request.model_sha256 = snapshot.model_hash
         request.scene_sha256 = hashlib.sha256(snapshot.scene_cdr).hexdigest()
-        request.scene_cdr = list(snapshot.scene_cdr)
+        request.scene_cdr = array.array('B', snapshot.scene_cdr)
         request.start_joints, request.goal_joints = list(start), list(goal)
         if path_constraints is not None:
             request.path_constraints = path_constraints

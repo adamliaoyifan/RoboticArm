@@ -70,6 +70,8 @@ class SearchSession:
         self.pinned, self.incumbent = TrackedSet(), None
         self.protected = TrackedSet()
         self.retained_state = TrackedDict()
+        from .frozen_scene import current_entries
+        self.retained_state["frozen_scenes"] = current_entries()
         self.invalid_reason, self.resource_reason = '', ''
         self.counts, self.backend_s = Counter(), Counter()
         self.counter = 0

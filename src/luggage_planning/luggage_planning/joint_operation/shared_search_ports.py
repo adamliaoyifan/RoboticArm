@@ -23,7 +23,7 @@ def failed_backend_outcome(native, submitted_before, request_id, error):
 class PreparedPhaseInput:
     candidate: object
     phase: str
-    query_cdr: bytes
+    query_tree: tuple
     witness: str
     entry_seeds: tuple
 
@@ -38,7 +38,7 @@ class SharedPhasePort:
 
     def _input(self, candidate, phase):
         from luggage_msgs.srv import CheckOperationLocalPhaseV1
-        from rclpy.serialization import serialize_message
+        from .frozen_scene import freeze
         key = (id(candidate), phase)
         old = self.prepared.get(key)
         if old is not None:
@@ -51,7 +51,7 @@ class SharedPhasePort:
         # scene component comes from the actual payload-stripped query scene.
         witness = (input_key('local-phase-v2', self.session.context_key, query.snapshot_id)
                    if options else phase_key(self.session.context_key, query))
-        old = PreparedPhaseInput(candidate, phase, serialize_message(query),
+        old = PreparedPhaseInput(candidate, phase, freeze(query),
             witness, tuple(query.entry_seed_joints_flat))
         self.prepared[key] = old
         return old
@@ -92,8 +92,8 @@ class SharedPhasePort:
                 options = {}
                 if getattr(self.native, 'accepts_prepared_query', False):
                     from luggage_msgs.srv import CheckOperationLocalPhaseV1
-                    from rclpy.serialization import deserialize_message
-                    query = deserialize_message(prepared.query_cdr, CheckOperationLocalPhaseV1.Request)
+                    from .frozen_scene import thaw
+                    query = thaw(prepared.query_tree)
                     query.request_id, query.budget_s = producer_id, budget
                     query.seed_indices, query.max_branches = list(seed_indices), max_branches
                     options['prepared_query'] = query

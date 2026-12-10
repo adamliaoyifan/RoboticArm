@@ -348,6 +348,8 @@ class FrontierCursor:
         self.ranking = ranking if ranking is not None else FrontierRanking(self.dimensions, self.surface)
         if self.ranking.surface is not self.surface or self.ranking.dimensions != self.dimensions:
             raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
+        # Private comparison bytes retain exact floating sign bits. These are
+        # never deserialized; they are only a faster complete tamper signature.
         self._binding = self._snapshot_binding()
         self.raw_generated_count = self.admission_count = self.work_count = 0
         self.buffered_count = 0
@@ -357,13 +359,14 @@ class FrontierCursor:
         self.exhausted = False
 
     def _snapshot_binding(self):
+        import pickle
         admission, surface = self.admission, self.surface
         return (id(admission.confirmed), repr(admission.confirmed.identity),
                 id(admission.surface), id(surface['height']), id(surface['state']),
-                repr(surface['geometry_descriptor']), repr(surface.get('origin_local')),
+                pickle.dumps(surface['geometry_descriptor'], protocol=5), repr(surface.get('origin_local')),
                 repr(surface.get('origin_xy')), float(surface['resolution']),
                 id(admission.volume), admission.container, admission.release_gap_m,
-                tuple(admission.margin), self.geometry.digest())
+                tuple(admission.margin), id(self.geometry), pickle.dumps(self.geometry, protocol=5))
 
     def _priority(self, z, x):
         return (round(z-self.dimensions[2]/2-self.hull.floor_z, 9),

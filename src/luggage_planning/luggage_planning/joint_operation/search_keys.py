@@ -4,6 +4,7 @@ ROS serialization padding has no semantic value. ROS fields, byte arrays,
 ordered joints and complete paths are retained without grid rounding or angle
 wrapping. Only Transform quaternion sign is canonicalized.
 """
+from .frozen_scene import decode_scene
 from .tracked_memory import TrackedDict, TrackedOrderedDict, TrackedDeque
 
 from dataclasses import fields, is_dataclass
@@ -169,9 +170,14 @@ class RequestInputKeys:
                 self.scene_timing['content_hits'] += 1
             else:
                 began = time.monotonic()
-                message = deserialize_message(raw, PlanningScene)
-                self.scene_timing['decode_s'] += time.monotonic()-began
-                semantic = self.scene_message(message)
+                from .frozen_scene import scene_semantic
+                semantic = scene_semantic(raw)
+                if semantic is None:
+                    message = decode_scene(raw)
+                    self.scene_timing['decode_s'] += time.monotonic()-began
+                    semantic = self.scene_message(message)
+                else:
+                    self.scene_timing['semantic_s'] += time.monotonic()-began
                 self.scene_contents[digest] = (raw, semantic)
                 self.scene_decodes += 1
                 while len(self.scene_contents) > 8:
@@ -193,7 +199,7 @@ class RequestInputKeys:
                 self.scene_timing['content_hits'] += 1
             else:
                 began = time.monotonic()
-                decoded = deserialize_message(raw, PlanningScene)
+                decoded = decode_scene(raw)
                 self.scene_timing['decode_s'] += time.monotonic()-began
                 began = time.monotonic()
                 text = self.scene_text.render(decoded)

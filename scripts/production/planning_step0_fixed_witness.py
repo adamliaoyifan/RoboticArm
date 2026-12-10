@@ -30,13 +30,14 @@ def main():
     parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('--a-install', type=Path, required=True)
     parser.add_argument('--b-install', type=Path, required=True)
+    parser.add_argument('--archive-variant', default='B', choices=('B', 'A0'))
     parser.add_argument('--domain', type=int, default=224)
     args = parser.parse_args()
     args.evidence.mkdir(parents=True, exist_ok=False)
     os.sched_setaffinity(0, {10, 11})
     cases = []
     for seed in range(3):
-        folder = args.archive / f'seed{seed}_B'
+        folder = args.archive / f'seed{seed}_{args.archive_variant}'
         pending, successes = None, []
         for text in (folder/'prepare/boundaries.jsonl').read_text().splitlines():
             row = json.loads(text)
@@ -58,7 +59,7 @@ def main():
     save()
     for label, prefix in [('A', args.a_install), ('B', args.b_install)]:
         executable = prefix/'luggage_planning/lib/luggage_planning/validate_route_node'
-        params = args.archive/'seed0_B/parameters.yaml'
+        params = args.archive/f'seed0_{args.archive_variant}/parameters.yaml'
         run = dict(executable=str(executable), sha256=sha(executable),
                    parameters_sha256=sha(params), responses=[], stopped=False)
         report['variants'][label] = run

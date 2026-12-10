@@ -1,0 +1,110 @@
+"""Behavioral controls for independent wire buffers and ACM fixed points."""
+import array
+import copy
+import hashlib
+from types import SimpleNamespace
+
+import pytest
+from rclpy.serialization import serialize_message, deserialize_message
+from luggage_msgs.srv import PlanSnapshotJointPathV2, PlanSnapshotJointPathV3, RefineSnapshotToolTargetV2
+from luggage_planning.joint_operation.scenes import _reset_payload_contacts, _validate_payload_contacts
+from test_joint_operation_scenes import baseline
+from moveit_msgs.msg import PlanningScene
+
+
+@pytest.mark.parametrize('service', [PlanSnapshotJointPathV2, PlanSnapshotJointPathV3, RefineSnapshotToolTargetV2])
+def test_byte_equivalence_and_independent_buffers(service):
+    raw = bytes(range(256)) * 17
+    before = service.Request(scene_cdr=list(raw))
+    first = service.Request(scene_cdr=array.array('B', raw))
+    second = service.Request(scene_cdr=array.array('B', raw))
+    from luggage_planning.joint_operation.search_keys import exact_value
+    decoded_list = deserialize_message(serialize_message(before), service.Request)
+    decoded_array = deserialize_message(serialize_message(first), service.Request)
+    assert exact_value(decoded_list) == exact_value(decoded_array)
+    for decoded in (decoded_list, decoded_array):
+        assert bytes(decoded.scene_cdr) == raw
+        assert len(decoded.scene_cdr) == len(raw)
+        assert hashlib.sha256(bytes(decoded.scene_cdr)).digest() == hashlib.sha256(raw).digest()
+    first.scene_cdr[0] = 100
+    assert bytes(second.scene_cdr) == raw
+    assert bytes(before.scene_cdr) == raw
+
+
+@pytest.mark.parametrize('change', ['none','payload_row','payload_column','default','unrelated','missing','shape'])
+def test_acm_direct_check_matches_reset_fixed_point(change):
+    scene = deserialize_message(baseline().scene_cdr, PlanningScene)
+    _reset_payload_contacts(scene, 'pickup_box')
+    acm = scene.allowed_collision_matrix
+    index = acm.entry_names.index('pickup_box')
+    if change == 'payload_row': acm.entry_values[index].enabled[1] = True
+    if change == 'payload_column': acm.entry_values[1].enabled[index] = True
+    if change == 'default': acm.default_entry_values[0] = True
+    if change == 'unrelated': acm.entry_values[1].enabled[1] = True
+    if change == 'missing': acm.entry_names[index] = 'other'
+    if change == 'shape': acm.entry_values[0].enabled = []
+    original = copy.deepcopy(acm)
+    reference = SimpleNamespace(allowed_collision_matrix=copy.deepcopy(acm))
+    try:
+        _reset_payload_contacts(reference, 'pickup_box')
+        expected = reference.allowed_collision_matrix == acm
+    except ValueError:
+        expected = False
+    try:
+        _validate_payload_contacts(acm, 'pickup_box')
+        accepted = True
+    except ValueError:
+        accepted = False
+    assert accepted == expected
+    assert acm == original
+
+
+def test_frozen_scene_readers_have_no_mutable_alias_and_accounted_storage():
+    from luggage_planning.joint_operation.frozen_scene import FrozenScenes
+    from luggage_planning.joint_operation.search_keys import exact_value
+    owner = FrozenScenes()
+    raw = baseline().scene_cdr
+    first, second = owner.decode(raw), owner.decode(raw)
+    assert exact_value(first) == exact_value(second)
+    first.world.collision_objects[0].primitive_poses[0].position.x += .1
+    first.allowed_collision_matrix.entry_values[0].enabled[0] = False
+    assert exact_value(owner.decode(raw)) == exact_value(second)
+    mutated = serialize_message(first)
+    assert exact_value(owner.decode(mutated)) == exact_value(first)
+    assert raw in owner.entries and mutated in owner.entries
+
+
+def test_frozen_query_preserves_signed_zero_and_nested_order():
+    from luggage_planning.joint_operation.frozen_scene import freeze, thaw
+    from luggage_planning.joint_operation.search_keys import exact_value
+    query = RefineSnapshotToolTargetV2.Request(scene_cdr=array.array('B', b'xyz'))
+    query.world_from_tool.position.x = -0.
+    query.world_from_tool.position.y = float.fromhex('0x1.0000000000001p0')
+    frozen = freeze(query)
+    left, right = thaw(frozen), thaw(frozen)
+    assert exact_value(query) == exact_value(left) == exact_value(right)
+    left.world_from_tool.position.x = 1.
+    left.scene_cdr[0] = 0
+    assert exact_value(query) == exact_value(right) == exact_value(thaw(frozen))
+
+
+@pytest.mark.parametrize('change', ['none','world','frame','size','acm','default','attachment','signed_zero'])
+def test_frozen_semantic_matches_original_and_observes_fields(change):
+    from moveit_msgs.msg import AttachedCollisionObject
+    from luggage_planning.joint_operation.frozen_scene import FrozenScenes
+    from luggage_planning.joint_operation.scene_identity import SceneIdentity
+    owner = FrozenScenes()
+    raw = baseline().scene_cdr
+    original = owner.semantic(raw)
+    scene = deserialize_message(raw, PlanningScene)
+    assert original == SceneIdentity().digest(scene)
+    if change == 'world': scene.world.collision_objects[0].primitive_poses[0].position.x += .1
+    if change == 'frame': scene.world.collision_objects[0].header.frame_id = 'other'
+    if change == 'size': scene.world.collision_objects[0].primitives[0].dimensions[0] += .1
+    if change == 'acm': scene.allowed_collision_matrix.entry_values[0].enabled[0] = False
+    if change == 'default': scene.allowed_collision_matrix.default_entry_values[0] = False
+    if change == 'attachment': scene.robot_state.attached_collision_objects = [AttachedCollisionObject()]
+    if change == 'signed_zero': scene.world.collision_objects[0].primitive_poses[0].position.y = -0.
+    changed = serialize_message(scene)
+    assert owner.semantic(changed) == SceneIdentity().digest(scene)
+    assert (owner.semantic(changed) == original) == (change == 'none')

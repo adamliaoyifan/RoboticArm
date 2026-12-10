@@ -3,6 +3,7 @@
 Only owner-issued unresolved contacts are eligible. This adapter never executes,
 updates a map, fills support or changes the six-leg operation interface.
 """
+import array
 from dataclasses import asdict,replace
 import json
 import time
@@ -104,7 +105,7 @@ class PickupViewPrepareOwner:
             response.top_domain=domain_to_message(context.domain)
             response.frozen_observation=binding_to_message(context.observation.binding)
             response.probe=context.probe(message.query_id)
-            response.checked_scene_cdr=list(receipt.snapshot.scene_cdr)
+            response.checked_scene_cdr=array.array('B', receipt.snapshot.scene_cdr)
             response.baseline_scene_sha256=receipt.baseline_sha256
             if (self.contexts.lookup(message.task_request_id,message.domain_sha256) is not context
                     or self.contexts.issued(message.task_request_id,message.route_digest) is not receipt):

@@ -611,3 +611,14 @@ incumbent pinning. Weak response identities avoid extending payload ownership.
 The explicit `joint_operation.g0.profile.yaml` belongs to isolated G0 verification.
 ST-1B acceptance is still open: see the status report for the measured overhead
 gate failure and the limits of the primary-install inventory.
+
+### Experimental Track 1 request scene ownership
+
+`joint_operation/frozen_scene.py` owns bounded immutable scene-field trees for
+one preparation call. Every consumer receives a fresh mutable ROS graph; full
+wire bytes key the cache and exact immutable object fields key semantic reuse.
+Signed floating zero and array order are preserved. Cache roots are retained by
+SearchSession for the existing 2 GiB accounting policy. This is a client cost
+optimization only: complete native certification and its actual raw-byte hash
+remain mandatory. Qualification status is in
+`docs/status/PLANNING_TRACK1_CLIENT_REUSE_20261210.md`; no speedup is implied.

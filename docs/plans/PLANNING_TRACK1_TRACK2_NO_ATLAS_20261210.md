@@ -172,3 +172,7 @@ Before editing `aperture.py`, execute a read-only counterfactual benchmark again
   - Expected T1 boundary capture overhead: `<= 2%` wall (kept identical on both sides of every alternating A/B pair).
   - Retention: **Never** delete, overwrite, or blindly rerun failed attempts; preserve failed attempts under numbered run dirs (`attempt01`, ...) and verify `manifest.json` (`capture_complete == true`, `replay_possible == true`, `raw_sha_errors == 0`) before any teardown.
   - Missing intermediate data is an instrumentation defect: fix capture before spending another scored run.
+
+## User-authorized G1-T1 wire-equivalence amendment (2026-12-10)
+
+G1-T1 item 1 compares exact scene_cdr bytes (length and SHA-256) after deserialization against both original and list paths, and all deserialized request fields with array order and exact floating-point sign preserved. Each array buffer remains independently mutable. Full request CDR byte equality is retired because wire01 demonstrated nondeterministic padding even for repeated unchanged baseline requests. Actual request/response bytes remain captured unchanged and certificate_id remains sha256(raw_request + raw_response). All other gates are unchanged. Preserve wire01 including its original failures and 60 diagnostic samples.

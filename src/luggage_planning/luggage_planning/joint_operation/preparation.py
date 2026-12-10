@@ -1,4 +1,5 @@
 """Whole-operation preparation callback core; no execution or map-write effects."""
+from .frozen_scene import request_scenes
 from dataclasses import dataclass
 from collections import deque
 from functools import lru_cache
@@ -80,6 +81,7 @@ class JointOperationPreparation:
         if type(self.budget) is not PreparationBudget:
             raise ValueError('TYPED_PREPARATION_BUDGET_REQUIRED')
 
+    @request_scenes
     def prepare(self, request, response, inputs, *, deadline, revalidate, finalize=None, cancelled=lambda:False, postprocess=None):
         from luggage_msgs.msg import JointOperationPlanV2
         began = self.clock()
