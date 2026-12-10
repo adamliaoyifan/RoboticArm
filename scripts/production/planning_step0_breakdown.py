@@ -62,8 +62,8 @@ def analyze(folder):
                     d = json.loads(r.diagnostics_json or '{}')
                     item.update(success=r.success,complete=r.complete,reason=r.reason,elapsed_s=r.elapsed_s,
                         edge='edge'+edge.group(1) if edge else 'other_or_transit',diagnostics=d,
-                        max_joint_delta=max(abs(a-b) for a,b in zip(q.start_joints,q.goal_joints)),
-                        j3_sign_change=q.start_joints[2]*q.goal_joints[2]<0,
+                        max_joint_delta=float(max(abs(a-b) for a,b in zip(q.start_joints,q.goal_joints))),
+                        j3_sign_change=bool(q.start_joints[2]*q.goal_joints[2]<0),
                         causal_class='not_proven_by_terminal_reason')
                     if r.reason in ('STATE_CHECK_CAP','TIMEOUT','BUDGET_EXHAUSTED'): item['causal_class']='search_budget_exhausted'
                     connections.append(item)
