@@ -24,10 +24,11 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from luggage_description.handeye_layer3 import (
-    R_to_rpy, T_xyz_rpy, layer3_xyz_rpy, parse_xacro_xyz_rpy, rpy_to_R)
+    R_to_rpy, T_xyz_rpy, default_config_dir, layer3_xyz_rpy,
+    parse_xacro_xyz_rpy, rpy_to_R)
 
 
-_CONFIG = os.path.join(os.path.dirname(__file__), "..", "config")
+_CONFIG = default_config_dir()
 # mid360_mount_frame -> livox_frame. 47 mm is the handbook distance, kept
 # along the measured seat axis; the rotation is the 2026-12-10 measured seat
 # (4.19 deg off square). Must equal livox_optical_xyz/rpy in

@@ -26,7 +26,15 @@ D555_LINK_TO_COLOR_FRAME_Q_XYZW = (
 # optical = ROS camera optical (Z forward, X right, Y down)
 COLOR_FRAME_TO_OPTICAL_Q_XYZW = (-0.5, 0.5, -0.5, 0.5)
 
-_CONFIG = os.path.join(os.path.dirname(__file__), "..", "config")
+def default_config_dir():
+    local = os.path.join(os.path.dirname(__file__), "..", "config")
+    if os.path.isdir(local):
+        return local
+    from luggage_description._share import description_config_path
+    return description_config_path()
+
+
+_CONFIG = default_config_dir()
 
 
 def rpy_to_R(roll, pitch, yaw):

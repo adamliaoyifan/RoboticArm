@@ -29,8 +29,8 @@ STANDARD_BOX = [0.70, 0.45, 0.28]
 def _bounds_from_geometry(geometry):
     floor_z = float(geometry["floor_z"])
     ceiling_z = float(geometry["ceiling_z"])
-    inner_len = float(geometry["inner_length"])
-    inner_wid = float(geometry["inner_width"])
+    inner_len = float(geometry["length"] if "length" in geometry else geometry["inner_length"])
+    inner_wid = float(geometry["width"] if "width" in geometry else geometry["inner_width"])
     inner_size = [inner_len, inner_wid, ceiling_z - floor_z]
     return floor_z, ceiling_z, inner_size
 
@@ -70,8 +70,16 @@ def surface_from_columns(column, top_z, geometry):
     }, occupied
 
 
-def main():
+def main(argv=None):
+    import argparse
     import yaml
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--out",
+        default=os.path.join(os.path.dirname(OCC), "standard_placement.json"),
+        help="Output JSON path (defaults to standard_placement.json next to OCC).",
+    )
+    args = parser.parse_args(argv)
     archive = np.load(OCC)
     geometry = json.loads(yaml.safe_load(open(GEOMETRY))["descriptor_json"])
     surface, occupied = surface_from_columns(
@@ -99,7 +107,7 @@ def main():
         "capacity_feasible_count": result.get("capacity_feasible_count"),
         "n_candidates": len(result.get("candidates") or []),
     }
-    out = os.path.join(os.path.dirname(OCC), "standard_placement.json")
+    out = args.out
     with open(out, "w", encoding="utf-8") as handle:
         json.dump(brief, handle, indent=2)
     print(json.dumps(brief, indent=2))
