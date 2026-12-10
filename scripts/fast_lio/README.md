@@ -1,10 +1,9 @@
 # FAST-LIO2 Overlay Integration (`scripts/fast_lio/`)
 
-FAST-LIO2 stays in an **isolated external ROS 2 overlay workspace** (currently
-`/tmp/fast_lio_ws`, or a persistent overlay under `third_party/fast_lio_ws/`
-protected by `third_party/COLCON_IGNORE`) so that `FAST_LIO` and
-`livox_ros_driver2` never pollute `elfin_humble_ws/src` or the main `colcon`
-build graph.
+FAST-LIO2 lives in a persistent **isolated ROS 2 overlay workspace** at
+`third_party/fast_lio_ws/` (protected from the main workspace build graph by
+`third_party/COLCON_IGNORE`) so `FAST_LIO` and `livox_ros_driver2` never
+pollute `elfin_humble_ws/src` or the main `colcon` build.
 
 ## Architectural Boundary
 
@@ -21,16 +20,20 @@ build graph.
 
 ## Quick Usage
 
+0. (Re)build the persistent overlay under `third_party/fast_lio_ws/`:
+   ```bash
+   bash scripts/fast_lio/build_overlay.sh
+   ```
 1. Run FAST-LIO2 mapping from the overlay workspace:
    ```bash
    source scripts/setup/env.sh
-   source /tmp/fast_lio_ws/install/local_setup.bash
+   source third_party/fast_lio_ws/install/local_setup.bash
    ros2 run fast_lio fastlio_mapping --ros-args --params-file scripts/fast_lio/mid360_fastlio.yaml
    ```
 2. Replay a Livox bag into FAST-LIO2 (in a second terminal with the same overlay sourced):
    ```bash
    source scripts/setup/env.sh
-   source /tmp/fast_lio_ws/install/local_setup.bash
+   source third_party/fast_lio_ws/install/local_setup.bash
    /usr/bin/python3 scripts/fast_lio/play_bag_to_fastlio.py \
      --bag /home/adamliao/work/robotarm_bags/teleop_jerk/teleop_jerk8 --rate 0.5
    ```

@@ -11,6 +11,7 @@ This is the canonical non-ROS dependency root; do not create a parallel
 - `perception/vendor/`: offline YOLO and CLIP checkpoints, CLIP package and dependencies; see its README for provisioning and installation.
 - `robot_assets/`: retained upstream Elfin robot geometry and meshes; product ROS packaging remains in `src/elfin_description`.
 - `suitcase_candidates/`: external suitcase models with provenance in `SOURCES.md`.
+- `fast_lio_ws/`: isolated persistent ROS 2 overlay workspace for `FAST_LIO` (`Ericsii/FAST_LIO_ROS2`) and minimal `livox_ros_driver2` message definitions; build with `bash scripts/fast_lio/build_overlay.sh` (see `PROVENANCE.md`). Its generated `build/`, `install/`, `log/` remain ignored and stay out of the main workspace build via `third_party/COLCON_IGNORE`.
 
 SDK and asset directories retain their upstream source/license/provenance. ROS
 packages built by colcon remain in `src/vendor`; their build discovery differs

@@ -6,6 +6,14 @@ log/
 build-*/
 install-*/
 log-*/
+/third_party/fast_lio_ws/build/
+/third_party/fast_lio_ws/install/
+/third_party/fast_lio_ws/log/
+/third_party/fast_lio_ws/src/FAST_LIO/PCD/*.pcd
+/third_party/fast_lio_ws/src/FAST_LIO/Log/*.txt
+/third_party/fast_lio_ws/src/FAST_LIO/Log/*.csv
+/third_party/fast_lio_ws/src/FAST_LIO/Log/*.png
+/third_party/fast_lio_ws/src/FAST_LIO/Log/*.pdf
 
 # Python
 __pycache__/

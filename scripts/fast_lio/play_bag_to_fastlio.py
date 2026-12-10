@@ -5,8 +5,8 @@ Reads only /livox/lidar and /livox/imu (no joint states). Converts Livox
 Mid-360 linear acceleration from g to m/s^2 by default, and converts each
 PointCloud2 scan into livox_ros_driver2/msg/CustomMsg.
 
-Requires sourcing the external FAST-LIO overlay (e.g. /tmp/fast_lio_ws/install)
-that provides livox_ros_driver2_msgs without polluting elfin_humble_ws/src.
+Requires sourcing the persistent FAST-LIO overlay (`third_party/fast_lio_ws/install`)
+that provides `livox_ros_driver2` messages without polluting `elfin_humble_ws/src`.
 """
 from __future__ import annotations
 
