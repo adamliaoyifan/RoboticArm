@@ -129,7 +129,10 @@ class RequestInputKeys:
         """
         if self.identity_reuse:
             began = time.monotonic()
-            result = self.scene_text.digest(message)
+            from .frozen_scene import message_semantic
+            result = message_semantic(message)
+            if result is None:
+                result = self.scene_text.digest(message)
             self.scene_timing['semantic_s'] += time.monotonic()-began
             return result
         return hashlib.sha256(self.scene_text.render(message).encode()).hexdigest()

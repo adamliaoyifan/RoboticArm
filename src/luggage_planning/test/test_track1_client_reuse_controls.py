@@ -108,3 +108,49 @@ def test_frozen_semantic_matches_original_and_observes_fields(change):
     changed = serialize_message(scene)
     assert owner.semantic(changed) == SceneIdentity().digest(scene)
     assert (owner.semantic(changed) == original) == (change == 'none')
+
+
+def test_retained_templates_do_not_expand_accounting_into_scalar_nodes():
+    from luggage_planning.joint_operation.frozen_scene import FrozenScenes, freeze, thaw
+    from luggage_planning.joint_operation.event_memory import EventMemory
+    from luggage_msgs.srv import CheckOperationLocalPhaseV1
+    scene = deserialize_message(baseline().scene_cdr, PlanningScene)
+    prototype = scene.world.collision_objects[0]
+    scene.world.collision_objects = []
+    for index in range(750):
+        obj = copy.deepcopy(prototype)
+        obj.id = 'obstacle-' + str(index)
+        obj.primitive_poses[0].position.x = index * .001
+        scene.world.collision_objects.append(obj)
+    raw = serialize_message(scene)
+    owner = FrozenScenes()
+    owner.semantic(raw)
+    templates = []
+    for index in range(16):
+        query = CheckOperationLocalPhaseV1.Request(request_id=str(index), scene=scene)
+        image = freeze(query)
+        assert thaw(image) == query
+        templates.append(image)
+    scan = EventMemory().measure((('owner', (owner.entries, owner.semantic_objects,
+        owner.semantic_scenes)), ('templates', tuple(templates))))
+    # This finite 750-obstacle/16-template workload must fit in 32 MiB; the
+    # expanded-tree implementation indexed millions of nodes for this pattern.
+    assert scan['bytes'] < 32 * 1024 * 1024
+    assert scan['index_bytes'] < scan['payload_bytes']
+
+
+def test_scene_owner_decodes_each_unique_bytes_once(monkeypatch):
+    import rclpy.serialization
+    from luggage_planning.joint_operation.frozen_scene import FrozenScenes
+    original = rclpy.serialization.deserialize_message
+    calls = []
+    def counted(raw, cls):
+        calls.append(raw)
+        return original(raw, cls)
+    owner = FrozenScenes()
+    raw = baseline().scene_cdr
+    monkeypatch.setattr(rclpy.serialization, 'deserialize_message', counted)
+    for _ in range(3):
+        owner.decode(raw)
+        owner.semantic(raw)
+    assert calls == [raw]

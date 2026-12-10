@@ -1,126 +1,133 @@
-"""Request-owned immutable scene trees; every reader receives a private message.
+"""Request-owned scene images with complete-byte keys and isolated readers.
 
-The cache is keyed by complete immutable wire bytes, never a supplied digest.
-Only tuples, bytes and scalars are retained, so session accounting sees every
-payload. Context is reset even when preparation raises or is cancelled.
+Images are produced and consumed only in process from typed ROS messages. They
+are never accepted from wire or archive inputs. Compact byte payloads keep the
+existing session accounting from indexing millions of temporary field tuples.
+All retained images and semantic keys remain reachable from the session roots.
 """
 from array import array
 from contextvars import ContextVar
 from functools import wraps
 import hashlib
-import struct
+import pickle
+import zlib
+
 from .tracked_memory import TrackedOrderedDict
 
 _CURRENT = ContextVar('joint_operation_frozen_scenes', default=None)
 
 
-def freeze(value):
+def _field_tree(value):
     if hasattr(value, 'get_fields_and_field_types'):
-        return ('message', type(value), tuple((slot, freeze(getattr(value, slot))) for slot in value.__slots__))
+        return (type(value), *(_field_tree(getattr(value, slot)) for slot in value.__slots__))
     if isinstance(value, array):
-        return ('array', value.typecode, value.tobytes())
-    if isinstance(value, list):
-        return ('list', tuple(freeze(item) for item in value))
+        return (array, value.typecode, value.tobytes())
     import numpy as np
     if isinstance(value, np.ndarray):
-        return ('numpy', value.dtype.str, value.shape, value.tobytes())
-    if type(value) is float:
-        return ('float', struct.pack('!d', value))
-    return ('scalar', value)
+        return (np.ndarray, value.dtype.str, value.shape, value.tobytes())
+    if isinstance(value, list):
+        return tuple(_field_tree(item) for item in value)
+    return value
 
 
-def thaw(value):
-    tag = value[0]
-    if tag == 'message':
-        result = value[1].__new__(value[1])
-        for slot, child in value[2]:
-            object.__setattr__(result, slot, thaw(child))
-        return result
-    if tag == 'array':
-        result = array(value[1]); result.frombytes(value[2]); return result
-    if tag == 'list':
-        return [thaw(item) for item in value[1]]
-    if tag == 'numpy':
+def _message(tree):
+    if type(tree) is not tuple:
+        return tree
+    if tree and isinstance(tree[0], type):
+        cls = tree[0]
+        if cls is array:
+            result = array(tree[1])
+            result.frombytes(tree[2])
+            return result
         import numpy as np
-        return np.frombuffer(value[3], dtype=value[1]).reshape(value[2]).copy()
-    if tag == 'float':
-        return struct.unpack('!d', value[1])[0]
-    return value[1]
+        if cls is np.ndarray:
+            return np.frombuffer(tree[3], dtype=tree[1]).reshape(tree[2]).copy()
+        result = cls.__new__(cls)
+        for slot, child in zip(cls.__slots__, tree[1:]):
+            object.__setattr__(result, slot, _message(child))
+        return result
+    return [_message(child) for child in tree]
+
+
+def _pack(tree):
+    return zlib.compress(pickle.dumps(tree, protocol=5), level=1)
+
+
+def _unpack(image):
+    # Only images made by _pack are passed here; external data uses ROS CDR.
+    return pickle.loads(zlib.decompress(image))
+
+
+def freeze(message):
+    """Return a private immutable template, retaining exact floating bits."""
+    return _pack(_field_tree(message))
+
+
+def thaw(image):
+    """Materialize a fresh message, including independent nested arrays."""
+    return _message(_unpack(image))
 
 
 class FrozenScenes:
     def __init__(self):
         self.entries = TrackedOrderedDict()
         self.semantic_objects = TrackedOrderedDict()
-        self.objects = TrackedOrderedDict()
         self.semantic_scenes = TrackedOrderedDict()
 
-    def decode(self, raw):
+    def _tree(self, raw):
         from moveit_msgs.msg import PlanningScene
         from rclpy.serialization import deserialize_message
         raw = bytes(raw)
-        frozen = self.entries.get(raw)
-        if frozen is None:
-            frozen = self._intern(freeze(deserialize_message(raw, PlanningScene)))
-            self.entries[raw] = frozen
-            while len(self.entries) > 4:
-                self.entries.popitem(last=False)
-        else:
-            self.entries.move_to_end(raw)
-        return thaw(frozen)
+        image = self.entries.get(raw)
+        if image is not None:
+            return _unpack(image)
+        tree = _field_tree(deserialize_message(raw, PlanningScene))
+        # Each unique immutable input is decoded once for this request. The
+        # session owns and charges the image; its unchanged cap limits growth.
+        self.entries[raw] = _pack(tree)
+        return tree
 
-    def _intern(self, value):
-        # Exact tuple equality includes float bits and array bytes. Share only
-        # immutable object subtrees; no mutable ROS object is retained.
-        from moveit_msgs.msg import CollisionObject
-        if value[0] == 'message':
-            if value[1] is CollisionObject:
-                old = self.objects.get(value)
-                if old is not None:
-                    return old
-                self.objects[value] = value
-                while len(self.objects) > 1024:
-                    self.objects.popitem(last=False)
-                return value
-            return (value[0], value[1], tuple((slot, self._intern(child)) for slot, child in value[2]))
-        if value[0] == 'list':
-            return ('list', tuple(self._intern(child) for child in value[1]))
-        return value
+    def decode(self, raw):
+        return _message(self._tree(raw))
 
     def semantic(self, raw):
-        """Digest only a private immutable tree, with exact subtree equality."""
         raw = bytes(raw)
-        old = self.semantic_scenes.get(raw)
-        if old is not None:
-            return old
-        if raw not in self.entries:
-            self.decode(raw)
-        result = hashlib.sha256(repr(('scene-tree-v1', self._encode(self.entries[raw]))).encode()).hexdigest()
-        self.semantic_scenes[raw] = result
-        while len(self.semantic_scenes) > 8:
-            self.semantic_scenes.popitem(last=False)
+        result = self.semantic_scenes.get(raw)
+        if result is None:
+            result = self._digest(self._tree(raw))
+            self.semantic_scenes[raw] = result
         return result
 
-    def _encode(self, frozen):
+    def semantic_message(self, message):
+        # Mutable callers must present every actual field on every lookup.
+        return self._digest(_field_tree(message))
+
+    def _digest(self, tree):
+        return hashlib.sha256(repr(('scene-tree-v1', self._encode(tree))).encode()).hexdigest()
+
+    def _encode(self, tree):
         from moveit_msgs.msg import CollisionObject, PlanningScene, PlanningSceneWorld
         from .search_keys import exact_value, input_key
-        if frozen[0] == 'message':
-            cls = frozen[1]
+        if type(tree) is tuple and tree and isinstance(tree[0], type):
+            cls = tree[0]
             if cls is CollisionObject:
-                cached = self.semantic_objects.get(frozen)
-                if cached is None:
-                    cached = input_key('collision-object-v1', thaw(frozen))
-                    self.semantic_objects[frozen] = cached
+                # Byte equality includes signed zero, field order and every
+                # nested geometry value. No caller hash or object id is trusted.
+                raw = pickle.dumps(tree, protocol=5)
+                semantic = self.semantic_objects.get(raw)
+                if semantic is None:
+                    semantic = input_key('collision-object-v1', _message(tree))
+                    self.semantic_objects[raw] = semantic
                     while len(self.semantic_objects) > 1024:
                         self.semantic_objects.popitem(last=False)
-                return ('collision-object-v1', cached)
+                return ('collision-object-v1', semantic)
             if cls in (PlanningScene, PlanningSceneWorld):
                 return (cls.__module__, cls.__qualname__, tuple(
-                    (slot[1:], self._encode(child)) for slot, child in frozen[2]))
-        if (frozen[0] == 'list' and frozen[1]
-                and frozen[1][0][0] == 'message' and frozen[1][0][1] is CollisionObject):
-            return tuple(self._encode(child) for child in frozen[1])
-        return exact_value(thaw(frozen))
+                    (slot[1:], self._encode(child)) for slot, child in zip(cls.__slots__, tree[1:])))
+        if (type(tree) is tuple and tree and type(tree[0]) is tuple
+                and tree[0] and tree[0][0] is CollisionObject):
+            return tuple(self._encode(child) for child in tree)
+        return exact_value(_message(tree))
 
 
 def decode_scene(raw):
@@ -134,7 +141,17 @@ def decode_scene(raw):
 
 def current_entries():
     owner = _CURRENT.get()
-    return (owner.entries, owner.objects, owner.semantic_objects, owner.semantic_scenes) if owner is not None else ()
+    return (owner.entries, owner.semantic_objects, owner.semantic_scenes) if owner is not None else ()
+
+
+def scene_semantic(raw):
+    owner = _CURRENT.get()
+    return owner.semantic(raw) if owner is not None else None
+
+
+def message_semantic(message):
+    owner = _CURRENT.get()
+    return owner.semantic_message(message) if owner is not None else None
 
 
 def request_scenes(function):
@@ -146,8 +163,3 @@ def request_scenes(function):
         finally:
             _CURRENT.reset(token)
     return prepare
-
-
-def scene_semantic(raw):
-    owner = _CURRENT.get()
-    return owner.semantic(raw) if owner is not None else None

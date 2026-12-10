@@ -614,9 +614,12 @@ gate failure and the limits of the primary-install inventory.
 
 ### Experimental Track 1 request scene ownership
 
-`joint_operation/frozen_scene.py` owns bounded immutable scene-field trees for
+`joint_operation/frozen_scene.py` owns compact immutable scene images for
 one preparation call. Every consumer receives a fresh mutable ROS graph; full
 wire bytes key the cache and exact immutable object fields key semantic reuse.
+Images use a private in-process codec; wire/archive inputs always use ROS CDR.
+Expanded field tuples are transient, so retaining templates does not multiply
+the memory-accounting index.
 Signed floating zero and array order are preserved. Cache roots are retained by
 SearchSession for the existing 2 GiB accounting policy. This is a client cost
 optimization only: complete native certification and its actual raw-byte hash

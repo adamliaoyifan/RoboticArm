@@ -23,7 +23,7 @@ def failed_backend_outcome(native, submitted_before, request_id, error):
 class PreparedPhaseInput:
     candidate: object
     phase: str
-    query_tree: tuple
+    query_template: bytes
     witness: str
     entry_seeds: tuple
 
@@ -93,7 +93,7 @@ class SharedPhasePort:
                 if getattr(self.native, 'accepts_prepared_query', False):
                     from luggage_msgs.srv import CheckOperationLocalPhaseV1
                     from .frozen_scene import thaw
-                    query = thaw(prepared.query_tree)
+                    query = thaw(prepared.query_template)
                     query.request_id, query.budget_s = producer_id, budget
                     query.seed_indices, query.max_branches = list(seed_indices), max_branches
                     options['prepared_query'] = query

@@ -26,3 +26,15 @@ The bounded scene cache can evict entries and decode them again; this is not an 
 G2-T1 alternating seed0 B0/T1, seed1 T1/B0, seed2 B0/T1; complete performance/layout/RSS/closure audit and final primary install fingerprint. T2 remains gated on complete T1 acceptance.
 
 Evidence root: docs/status/evidence/planning_track1_client_reuse/20261210/.
+
+## Attempt 01 failed; generation 2 repair (2026-12-11)
+
+All six units were captured. T1 stopped at SESSION_RESOURCE_LIMIT in all three seeds (7 valid certificates each), while B0 reached BRANCHES_CAP. T1 paired total RSS peaks were 3263.67/3085.42/3038.03 MiB versus B0 1301.68/1562.06/1269.79 MiB. These shortened T1 runs are not speedups. attempt01_verdict.json records failure; raw/stored SHA errors are zero. The first T1 failure recorded 6,623,982 accounting objects and 1,797,104,064 index bytes, concentrated in retained state.
+
+Native file hashes also differed: the existing build directory installed different executable code from the frozen baseline despite no C++ source edits. The first campaign is therefore not a qualified single-factor performance comparison. The mismatching files are retained under native_build_mismatch; native_pin02.json records pinning T1 to the archived A0/B0 three-node bytes after the build. A new real-CLI preflight rejects any differing native binary before scoring; healthy and mismatch-negative controls passed through scripts/validation/gate_controls.py.
+
+Generation 2 replaces expanded retained field trees with compact immutable in-process images, retains complete byte keys and field semantics, and keeps every image visible to the existing session accounting. Each unique raw scene is decoded once for the request. This private codec does not accept wire/archive pickle inputs; external data still uses ROS CDR. Mutable readers always receive independently reconstructed messages. Arbitrary mutable scene identity is recomputed from all actual fields when using the request owner.
+
+A new 750-obstacle/16-template regression refuses the old installed implementation at 531,086,988 accounted bytes and passes the compact implementation under its 32 MiB finite-fixture bound. Installed controls: 247 passed (installed09.log/xml and origins09.json). readiness03 passed in 3.31 s with the common pinned native binaries and all children stopped. Fixed native witness results are reused for the unchanged B0 binaries (15 cases already compared against recorded archive, zero differences); client field/aliasing and memory behavior are retested.
+
+The same G2-T1 six-unit matrix will run in attempt02 at a new clean commit. Thresholds, budget, quotas, source scene and policy are unchanged. First-campaign evidence remains intact.
