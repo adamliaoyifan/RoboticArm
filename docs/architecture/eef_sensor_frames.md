@@ -8,6 +8,8 @@ Status: **canonical** as of 2026-09-14. Revision
 `2026-09-14_xy_balanced_corners_edges`. `locked: true` and
 `applied_to_urdf: true` in
 [livox_d555_table_icp_frozen.yaml](../../src/luggage_perception/config/livox_d555_table_icp_frozen.yaml).
+The optical seat (`mid360_mount_frame → livox_frame`) was revised on
+2026-12-10; every other joint and the table-ICP revision are unchanged.
 
 Hardware: wrist **D555 PoE** (not D435, not D455) and **Livox Mid-360S** on
 the printed `arm_realsense_v1.3` adapter. The URDF macro is still named
@@ -25,7 +27,7 @@ suction_panel
 eef_mount_adapter                       (mounter)
   -- CAD square pocket -->
 mid360_mount_frame
-  -- handbook optical +47 mm Z -->
+  -- measured seat, handbook 47 mm along it -->
 livox_frame
 
 eef_mount_adapter
@@ -65,15 +67,37 @@ datasheet envelope or its visual/collision offset.
 | `elfin_end_link` → `suction_panel` | flange CAD | `0.000600 0 0` | `-1.56451314 0 π` |
 | `suction_panel` → `eef_mount_adapter` | solved so the chain realizes frozen Livox | `0.021734 -0.033926 0.082591` | `1.51187936 -0.01424906 3.13751341` |
 | `eef_mount_adapter` → `mid360_mount_frame` | CAD pocket on the adapter +Y face | `0.022 0.103 0.038` | `0 π/2 π/2` |
-| `mid360_mount_frame` → `livox_frame` | Mid-360S handbook optical | `0 0 0.047` | `0 0 0` |
+| `mid360_mount_frame` → `livox_frame` | measured seat 2026-12-10 (handbook 47 mm along the measured axis) | `-0.003408 0.000181 0.046876` | `-0.00443320 -0.07255060 0.00791290` |
 | `eef_mount_adapter` → `camera_link` | CC600 ChArUco Layer 3, re-expressed | `-0.023249 0.099580 -0.052059` | `0.02901151 1.32524323 1.59953586` |
 | `camera_link` → `d555_link` | identity | `0 0 0` | `0 0 0` |
 
 Frozen `elfin_base_link ← livox_frame` at bag stamp
-`record_site_pendant_20260911_220406`:
+`record_site_pendant_20260911_220406`, with the 2026-12-10 seat:
 
-- xyz `(0.464195, -0.361791, 0.317075)` m
-- rpy `(3.09534192, 1.48765098, 1.53052399)`
+- xyz `(0.464364, -0.361949, 0.320482)` m
+- rpy `(2.29718844, 1.55504934, 0.73604928)`
+
+## Optical seat (2026-12-10)
+
+The sensor sits flush on the seating face but 4.19° off square. Until
+2026-12-10 the joint was the handbook seat (`0 0 0.047` / `0 0 0`), so the
+optical axis was 4.19° off what the URDF said and container roofs and floors
+came out of the clouds tilted by about 4°.
+
+- Measured from the accelerometer up against base z over 8 stationary windows
+  of `teleop_jerk5`–`8` (robot base level is the site's statement).
+- Trusted: the tilt, 4.19°. Orientation-B windows give 4.0°, orientation-A
+  windows 4.4°, so one constant leaves 0.55° of pose-dependent residue.
+- Not observed by gravity: the turn about the vertical (set to zero).
+- The solved adapter joint and the camera joint do not depend on the seat;
+  `livox_frame` alone rotates about the mount origin (optical centre moves
+  3.4 mm), and `livox_imu_frame` follows it.
+- The same two numbers live in `config/mid360_origin.xacro`
+  (`livox_optical_*`) and `livox_d555_align.HANDBOOK_OPTICAL_*`;
+  `test_handbook_optical_equals_xacro_seat` keeps them equal. The handbook
+  seat is kept in `config/backups/20261210_handbook_optical_seat`.
+- Any Livox residual fitted against the pre-2026-12-10 chain (for example
+  `livox_d555_jerk678_20261209.yaml`) must be re-expressed before use.
 
 `T_end_optical` (`elfin_end_link ← d555_color_optical_frame`) stays the
 2026-09-11 CC600 ChArUco mean (TSAI / PARK / DANIILIDIS). After the adapter

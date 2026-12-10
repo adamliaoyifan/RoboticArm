@@ -350,7 +350,7 @@ class TestTablePatchIcp(unittest.TestCase):
         self.assertAlmostEqual(float(tf["w_corner"]), 10.817073, places=5)
         self.assertEqual(len(tf["T_elfin_base_link_from_livox"]), 4)
         self.assertAlmostEqual(
-            float(tf["elfin_base_link_from_livox_xyz_m"][0]), 0.464195, places=6)
+            float(tf["elfin_base_link_from_livox_xyz_m"][0]), 0.464364, places=6)
         joints = frozen["joints"]
         self.assertEqual(
             joints["eef_mount_adapter_to_mid360_mount_frame"]["source"],
@@ -360,7 +360,7 @@ class TestTablePatchIcp(unittest.TestCase):
             "solved_to_realize_T_icp")
         self.assertAlmostEqual(
             float(joints["mid360_mount_frame_to_livox_frame"]["xyz"][2]),
-            0.047, places=6)
+            0.046876, places=6)
 
 
 class TestFrozenYamlLayoutFallback(unittest.TestCase):

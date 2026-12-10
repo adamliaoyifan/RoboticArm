@@ -9,6 +9,7 @@ from luggage_description.handeye_layer3 import T_xyz_rpy, rpy_to_R
 from luggage_description.livox_d555_align import (
     CAD_MOUNT_RPY,
     CAD_MOUNT_XYZ,
+    HANDBOOK_OPTICAL_RPY,
     HANDBOOK_OPTICAL_XYZ,
     apply_cloud_correction,
     fold_base_livox_correction_into_adapter,
@@ -38,6 +39,13 @@ class TestLivoxD555Align(unittest.TestCase):
     def test_handbook_optical_stays_47mm(self):
         T = T_handbook_optical()
         np.testing.assert_allclose(T[:3, 3], HANDBOOK_OPTICAL_XYZ, atol=1e-9)
+        self.assertAlmostEqual(float(np.linalg.norm(T[:3, 3])), 0.047, places=6)
+
+    def test_handbook_optical_equals_xacro_seat(self):
+        from luggage_description.handeye_layer3 import parse_xacro_xyz_rpy
+        xyz, rpy = parse_xacro_xyz_rpy(ORIGIN, "livox_optical_xyz", "livox_optical_rpy")
+        np.testing.assert_allclose(xyz, HANDBOOK_OPTICAL_XYZ, atol=1e-9)
+        np.testing.assert_allclose(rpy, HANDBOOK_OPTICAL_RPY, atol=1e-9)
 
     def test_xacro_mount_roundtrips_optical(self):
         T = T_adapter_livox_from_xacro()
@@ -288,7 +296,9 @@ class TestLivoxD555Align(unittest.TestCase):
         out = replace_mid360_mount(
             text, [0.03, 0.11, 0.04], [0.1, 1.5, 1.6], "unit test note"
         )
-        self.assertIn('name="livox_optical_xyz" value="0.000 0.000 0.047"', out)
+        self.assertIn(
+            'name="livox_optical_xyz" value="-0.00340800 0.00018100 0.04687600"',
+            out)
         self.assertIn("0.030000 0.110000 0.040000", out)
         self.assertIn("1.50000000", out)
 

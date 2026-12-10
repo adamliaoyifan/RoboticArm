@@ -2,7 +2,7 @@
 """One-shot: ICP Livox onto D555 in the camera optical frame (eval print).
 
 Mid-360 seating is the CAD square pocket on the mounter. Do not write that
-joint. Camera Layer 3 / optical stay the hand-eye + handbook values.
+joint. Camera Layer 3 / optical stay at their configured values.
 
   ros2 run luggage_description align_livox_to_d555.py
 """

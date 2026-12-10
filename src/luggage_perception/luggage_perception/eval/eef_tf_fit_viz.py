@@ -219,7 +219,7 @@ def projection_recipe(tree):
                 PANEL_FRAME, MOUNTER_FRAME),
             "%s -> %s (CAD square pocket)" % (
                 MOUNTER_FRAME, MID360_MOUNT_FRAME),
-            "%s -> %s (handbook 47 mm optical)" % (
+            "%s -> %s (measured optical seat, 47 mm)" % (
                 MID360_MOUNT_FRAME, LIVOX_FRAME),
             "%s -> %s (Layer 3 re-expressed)" % (MOUNTER_FRAME, CAMERA_LINK),
             "%s -> d555_link -> d555_color_frame -> %s (driver)" % (

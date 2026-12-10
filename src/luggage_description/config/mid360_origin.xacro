@@ -4,7 +4,8 @@
      (0.022 0.103 0.038 / 0 pi/2 pi/2). 2026-09-14: groove-to-livox is
      this CAD seating. elfin_base_link<-livox is frozen table ICP
      (balanced corners+edges + mean-z). eef_mount_adapter vs EOF is
-     solved to close both. Optical/IMU stay handbook. -->
+     solved to close both. Optical/IMU follow the measured seat
+     (livox_optical_*, 2026-12-10). -->
 <!-- Mid-360S frames (Livox Mid-360 / Mid-360S user manual).
 
      livox_frame (point-cloud / ROS header):
@@ -21,14 +22,20 @@
        Seating plane is the ~65 x 65 mm +Y face of arm_realsense_v1.3
        (centroid ~22, 103, 38 mm). rpy 0, π/2, π/2 puts livox +Z along
        adapter +Y (out of that pad) and livox +X along adapter -Z (same
-       heading as camera_link +X). Optical centre is still +47 mm along
-       mount Z from the plate (handbook). -->
+       heading as camera_link +X). Optical centre is +47 mm from the plate
+       (handbook), along the measured seat axis below. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:property name="mid360_mount_xyz" value="0.022000 0.103000 0.038000"/>
   <xacro:property name="mid360_mount_rpy" value="0.00000000 1.57079633 1.57079633"/>
-  <!-- Base of the sensor -> livox_frame (optical / point-cloud origin). -->
-  <xacro:property name="livox_optical_xyz" value="0.000 0.000 0.047"/>
-  <xacro:property name="livox_optical_rpy" value="0 0 0"/>
+  <!-- Base of the sensor -> livox_frame (optical / point-cloud origin).
+       2026-12-10: measured seat. The sensor sits flush but 4.19 deg off
+       square (accelerometer up vs base z over 8 stationary windows of
+       teleop_jerk5-8; 0.55 deg pose-dependent residue). xyz is the handbook
+       47 mm along the measured axis. livox_d555_align.HANDBOOK_OPTICAL_*
+       repeats these two values; keep them equal. The handbook seat is in
+       backups/20261210_handbook_optical_seat. -->
+  <xacro:property name="livox_optical_xyz" value="-0.00340800 0.00018100 0.04687600"/>
+  <xacro:property name="livox_optical_rpy" value="-0.00443320 -0.07255060 0.00791290"/>
   <!-- livox_frame -> livox_imu_frame, metres. -->
   <xacro:property name="livox_imu_xyz" value="0.01100 0.02329 -0.04412"/>
   <xacro:property name="livox_imu_rpy" value="0 0 0"/>

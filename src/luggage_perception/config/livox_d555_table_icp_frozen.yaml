@@ -4,7 +4,8 @@
 # elfin_base_link<-livox is accepted_tf.T_elfin_base_link_from_livox.
 # CAD square pocket is mounter<-livox. suction_panel->eef_mount_adapter is
 # solved to close both. Camera Layer 3 re-expressed; T_end_optical stays
-# CC600. joints: flange CAD, solved adapter, CAD pocket, handbook 47 mm.
+# CC600. joints: flange CAD, solved adapter, CAD pocket, optical seat
+# (handbook 47 mm along the measured seat, 2026-12-10).
 #
 # T_livox_to_camera = T_delta @ T_old. Previous T_old is revision
 # 2026-09-14_xy_full_edges_mean_z. T_delta is planar XY ICP on all cropped
@@ -53,7 +54,10 @@ urdf_fold:
     - [0.0, 0.0, 0.0, 1.0]
 accepted_tf:
   # Maps original Livox table points onto D555 table points in elfin_base_link.
-  # Realized by adapter + CAD mid360_mount; optical stays handbook 47 mm.
+  # Realized by adapter + CAD mid360_mount + optical seat. 2026-12-10: the
+  # seat carries the measured 4.19 deg off-square tilt (accelerometer up
+  # vs base z, 8 stationary windows of teleop_jerk5-8; 0.55 deg
+  # pose-dependent residue; turn about the vertical not observed).
   translation_m: 0.025316739165882264
   rotation_deg: 1.5663107209479015
   previous_revision: 2026-09-14_xy_full_edges_mean_z
@@ -82,12 +86,12 @@ accepted_tf:
     - [0.0, 0.0, 0.0, 1.0]
   # Realized pose at bag_stamp after folding T_icp into the EEF chain.
   T_elfin_base_link_from_livox:
-    - [0.003343696832779216, 0.9999756988863336, 0.006117297464850101, 0.4641947248656744]
-    - [0.08298224125320461, 0.005818769091665, -0.9965340383362984, -0.3617912048666564]
-    - [-0.9965454165907772, 0.0038397347617876365, -0.08296076849254536, 0.31707482219348265]
+    - [0.01167003058554089, 0.9998846783374669, 0.009718045693827811, 0.4643635666034811]
+    - [0.01057154186939056, 0.009594791559722914, -0.9998980860454866, -0.3619493849268881]
+    - [-0.9998760187586442, 0.01177157597351567, -0.01045835123064271, 0.320482031100509]
     - [0.0, 0.0, 0.0, 1.0]
-  elfin_base_link_from_livox_xyz_m: [0.464195, -0.361791, 0.317075]
-  elfin_base_link_from_livox_rpy: [3.09534192, 1.48765098, 1.53052399]
+  elfin_base_link_from_livox_xyz_m: [0.464364, -0.361949, 0.320482]
+  elfin_base_link_from_livox_rpy: [2.29718844, 1.55504934, 0.73604928]
 joints:
   elfin_end_link_to_suction_panel:
     source: suction_flange_origin.xacro
@@ -102,13 +106,13 @@ joints:
     xyz: [0.022000, 0.103000, 0.038000]
     rpy: [0.00000000, 1.57079633, 1.57079633]
   mid360_mount_frame_to_livox_frame:
-    source: handbook_optical
-    xyz: [0.000, 0.000, 0.047]
-    rpy: [0.0, 0.0, 0.0]
+    source: measured_seat_gravity_20261210
+    xyz: [-0.00340800, 0.00018100, 0.04687600]
+    rpy: [-0.00443320, -0.07255060, 0.00791290]
   suction_panel_to_livox_frame:
     source: composed
-    xyz: [0.002021, -0.004744, 0.234866]
-    rpy: [-0.01427383, 0.05891098, -1.57571602]
+    xyz: [0.002217, -0.001335, 0.234940]
+    rpy: [-0.01821715, -0.01352163, -1.56678926]
   eef_mount_adapter_to_camera_link:
     source: layer3_reexpressed
     xyz: [-0.023249, 0.099580, -0.052059]

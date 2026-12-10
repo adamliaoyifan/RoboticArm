@@ -47,7 +47,8 @@
 
     <!-- Mid-360S: mechanical mount plus optical and IMU frames.
          Origins come from config/mid360_origin.xacro (CAD square pocket on
-         the +Y face of arm_realsense_v1.3; handbook optical/IMU). -->
+         the +Y face of arm_realsense_v1.3; measured optical seat, handbook
+         IMU). -->
 
     <link name="mid360_mount_frame">
       <!-- Housing 65 x 65 x 60 mm, origin at base centre, +Z through the dome.

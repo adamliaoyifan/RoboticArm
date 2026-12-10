@@ -365,8 +365,9 @@ Three traps encoded above:
    (label-filtered, pre-tracker; default off except when the cargo map is
    launched).
 
-Mid-360 URDF publishes `livox_frame` and `livox_imu_frame` (handbook
-initial values in [mid360_origin.xacro](../../src/luggage_description/config/mid360_origin.xacro)).
+Mid-360 URDF publishes `livox_frame` and `livox_imu_frame` (measured
+optical seat and handbook IMU offset in
+[mid360_origin.xacro](../../src/luggage_description/config/mid360_origin.xacro)).
 Simulation publishes a Fortress `gpu_lidar` raster on `/livox/lidar` (no
 per-point times, no `/livox/imu`). Real hardware still uses
 `mid360.launch.py`. The preprocessor must not attach lidar to a snapshot

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""URDF Mid-360S frames exist with handbook initial values."""
+"""URDF Mid-360S frames exist: CAD mount, measured optical seat, handbook IMU."""
 
 import os
 import unittest
@@ -11,10 +11,17 @@ ADAPTER = os.path.join(ROOT, "config", "eef_mount_adapter_origin.xacro")
 
 
 class TestLivoxUrdfFrames(unittest.TestCase):
-    def test_origin_handbook_numbers(self):
+    def test_origin_numbers(self):
         with open(ORIGIN, encoding="utf-8") as handle:
             text = handle.read()
-        self.assertIn('name="livox_optical_xyz" value="0.000 0.000 0.047"', text)
+        self.assertIn(
+            'name="livox_optical_xyz" value="-0.00340800 0.00018100 0.04687600"',
+            text,
+        )
+        self.assertIn(
+            'name="livox_optical_rpy" value="-0.00443320 -0.07255060 0.00791290"',
+            text,
+        )
         self.assertIn('name="livox_imu_xyz" value="0.01100 0.02329 -0.04412"', text)
         self.assertIn(
             'name="mid360_mount_xyz" value="0.022000 0.103000 0.038000"',

@@ -4,7 +4,9 @@ Two references for the EEF Livox chain:
 1. ``elfin_base_link <- livox_frame`` is the frozen table ICP pose
    (revision ``2026-09-14_xy_balanced_corners_edges``).
 2. ``eef_mount_adapter <- livox_frame`` is the CAD square pocket plus
-   handbook 47 mm optical.
+   the optical seat: handbook 47 mm along the measured seat axis
+   (``HANDBOOK_OPTICAL_*``, equal to ``livox_optical_*`` in
+   ``config/mid360_origin.xacro``).
 
 ``suction_panel -> eef_mount_adapter`` is solved so those two constraints
 close. ``elfin_end_link -> suction_panel`` stays the flange CAD joint.
@@ -26,8 +28,12 @@ from luggage_description.handeye_layer3 import (
 
 
 _CONFIG = os.path.join(os.path.dirname(__file__), "..", "config")
-HANDBOOK_OPTICAL_XYZ = (0.0, 0.0, 0.047)
-HANDBOOK_OPTICAL_RPY = (0.0, 0.0, 0.0)
+# mid360_mount_frame -> livox_frame. 47 mm is the handbook distance, kept
+# along the measured seat axis; the rotation is the 2026-12-10 measured seat
+# (4.19 deg off square). Must equal livox_optical_xyz/rpy in
+# config/mid360_origin.xacro.
+HANDBOOK_OPTICAL_XYZ = (-0.003408, 0.000181, 0.046876)
+HANDBOOK_OPTICAL_RPY = (-0.0044332, -0.0725506, 0.0079129)
 CAD_MOUNT_XYZ = (0.022, 0.103, 0.038)
 CAD_MOUNT_RPY = (0.0, 1.57079633, 1.57079633)
 
@@ -193,6 +199,7 @@ def nn_rmse(source, target, max_dist=0.25):
 
 
 def T_handbook_optical():
+    """Optical seat: ``mid360_mount_frame -> livox_frame``."""
     return T_xyz_rpy(HANDBOOK_OPTICAL_XYZ, HANDBOOK_OPTICAL_RPY)
 
 
@@ -231,7 +238,7 @@ def rpy_near_seed(rot, seed):
 
 
 def mount_from_adapter_livox(T_adapter_livox, rpy_seed=None):
-    """Undo handbook optical so URDF still stores mount + 47 mm separately."""
+    """Undo the optical seat so URDF still stores mount + optical separately."""
     T_mount = np.asarray(T_adapter_livox, dtype=np.float64).dot(
         invert_T(T_handbook_optical())
     )
@@ -306,7 +313,7 @@ def locked_eef_livox_tree(frozen, config_dir=None, backup_dir=None):
     """Solve panel/mounter/livox so ``elfin_base_link <- livox`` is T_icp.
 
     Keeps ``elfin_end_link -> suction_panel`` (flange) and
-    ``eef_mount_adapter -> livox`` (CAD pocket + 47 mm). Solves
+    ``eef_mount_adapter -> livox`` (CAD pocket + optical seat). Solves
     ``suction_panel -> eef_mount_adapter``. Re-expresses camera vs the
     mounter so ``suction_panel -> camera`` stays Layer 3.
     """
@@ -368,7 +375,7 @@ def locked_eef_livox_tree(frozen, config_dir=None, backup_dir=None):
 
 
 def mid360_mount_to_realize_base_livox(T_base_livox, T_base_adapter, rpy_seed=None):
-    """Undo adapter and handbook optical so URDF stores mid360_mount_*."""
+    """Undo adapter and the optical seat so URDF stores mid360_mount_*."""
     T_al = invert_T(T_base_adapter).dot(
         np.asarray(T_base_livox, dtype=np.float64))
     return mount_from_adapter_livox(T_al, rpy_seed=rpy_seed)
