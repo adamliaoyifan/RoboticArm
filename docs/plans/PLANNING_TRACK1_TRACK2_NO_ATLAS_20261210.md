@@ -94,7 +94,7 @@
     4. Memory bound: `max(peak_RSS_T1) <= max(peak_RSS_B0) + 32 MiB`, session memory cap `2 GiB` unchanged and unbreached.
 - **Gate `G3-T1` — Artifacts, Commit, and Closure**:
   - Clean commit on `perf/planning-demand-digests-20261210` in `/tmp/elfin-planning-demand-v2` (no dirty state during scored runs).
-  - Write report `/tmp/elfin-planning-demand-v2/docs/status/PLANNING_TRACK1_CLIENT_REUSE_20261210.md`, evidence manifest under `/tmp/elfin-planning-demand-v2/docs/status/evidence/planning_track1_client_reuse/20261210/manifest.json`, eng role note in primary `docs/agents/eng/`, and close `T1-CLIENT-REUSE` via `scripts/agent_complete.sh`.
+  - Write report `/tmp/elfin-planning-demand-v2/docs/status/PLANNING_TRACK1_CLIENT_REUSE_20261210.md`, evidence manifest under `/tmp/elfin-planning-demand-v2/docs/status/evidence/planning_track1_client_reuse/20261210/manifest.json`, and eng role note in primary `docs/agents/eng/` (direct handoff; no mailbox/notify lifecycle required).
 
 ---
 
@@ -152,7 +152,7 @@ Before editing `aperture.py`, execute a read-only counterfactual benchmark again
        - **Honest shortfall rule**: If `T2` passes `G1-T2`, `G2-T2`, layout non-regression, and incremental `T2 < T1`, but cumulative reduction lands `< 35%`, record the exact measured percentage and remaining breakdown honestly (do **not** alter stopping/quotas/budgets to reach `35%`).
 - **Gate `G4-T2` — Artifacts, Commit, and Closure**:
   - Clean commit on `perf/planning-demand-digests-20261210` in `/tmp/elfin-planning-demand-v2`.
-  - Write report `/tmp/elfin-planning-demand-v2/docs/status/PLANNING_TRACK2_APERTURE_BRANCH_20261210.md`, evidence under `/tmp/elfin-planning-demand-v2/docs/status/evidence/planning_track2_aperture_branch/20261210/manifest.json`, eng role note in primary `docs/agents/eng/`, and close `T2-APERTURE-BRANCH` via `scripts/agent_complete.sh`.
+  - Write report `/tmp/elfin-planning-demand-v2/docs/status/PLANNING_TRACK2_APERTURE_BRANCH_20261210.md`, evidence under `/tmp/elfin-planning-demand-v2/docs/status/evidence/planning_track2_aperture_branch/20261210/manifest.json`, and eng role note in primary `docs/agents/eng/` (direct handoff; no mailbox/notify lifecycle required).
 
 ---
 
