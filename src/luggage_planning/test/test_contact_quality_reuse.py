@@ -54,3 +54,19 @@ def test_incomplete_quality_never_becomes_negative_cache():
     cache.native.evaluate=lambda *a,**k:ContactBatchEvidence(False,'TIMEOUT')
     assert not call().complete and not call().complete
     assert cache.calls == 2 and cache.hits == 0
+
+
+def test_cached_receipt_still_checks_finite_deadline_and_expiry_during_lookup(monkeypatch):
+    import luggage_planning.joint_operation.contact_quality_reuse as module
+    cache,call,request,retained,trace,now,result=fixture()
+    assert call().complete
+    kwargs=dict(deadline=float('inf'),cancelled=lambda:False,retained_observation=retained)
+    from test_directed_suction_service import request_and_context
+    _,context=request_and_context()
+    assert cache.evaluate(context.domain,request.detection,request.queries,context._model,**kwargs).reason=='INVALID_CONTACT_QUALITY_DEADLINE'
+    original=module.input_key
+    def expired(*a,**k):
+        value=original(*a,**k);now[0]=11.;return value
+    monkeypatch.setattr(module,'input_key',expired)
+    assert call().reason=='CANCELLED_OR_DEADLINE'
+    assert cache.hits==0

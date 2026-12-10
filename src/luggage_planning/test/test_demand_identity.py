@@ -50,3 +50,17 @@ def test_phase_identity_does_not_change_checker_inputs(phase):
         translation=tuple(x+.001 for x in candidate.place_entry.translation)))
     c = build_phase_query(changed, 'PLACE', request_id='c', budget_s=2., scene_identity=keys.scene_message)
     if phase == 'PLACE': assert c.snapshot_id != a.snapshot_id
+
+
+def test_subtree_digest_eviction_preserves_identity_and_field_order():
+    from luggage_planning.joint_operation.scene_identity import SceneIdentity
+    from copy import deepcopy
+    scene=PlanningScene();scene.world.collision_objects=[box('one'),box('two')]
+    cache=SceneIdentity(max_bytes=1)
+    original=cache.digest(scene)
+    assert not cache.objects
+    assert SceneIdentity().digest(scene)==original
+    changed=deepcopy(scene);changed.world.collision_objects.reverse()
+    assert cache.digest(changed)!=original
+    changed=deepcopy(scene);changed.allowed_collision_matrix.entry_names=['new-rule']
+    assert cache.digest(changed)!=original

@@ -90,13 +90,14 @@ class JointOperationPreparation:
         contact_cache = ContactSearchCache()
         compact_groups_completed = CompletedProposalGroups()
         from .demand_groups import DemandGroups
-        demand_groups = DemandGroups() if self.search_policy.configuration.candidate_expansion == 'demand' else None
+        demand_groups = DemandGroups(self.search_policy.configuration.candidate_group_capacity) if self.search_policy.configuration.candidate_expansion == 'demand' else None
         binding = None
         schedule = None
         accounting = SearchAccounting()
         trace = [('atlas','QUALIFIED_PROPOSALS' if self.atlas else self.atlas_unavailable_reason)]
         from .contact_quality_reuse import ContactQualityReuse
-        quality_port = (ContactQualityReuse(self.contacts, clock=self.clock, trace=trace)
+        quality_port = (ContactQualityReuse(self.contacts, clock=self.clock, trace=trace,
+            capacity=self.search_policy.configuration.contact_quality_cache_capacity)
             if self.search_policy.configuration.contact_quality_reuse else self.contacts)
         search_evidence = PreparationSearchEvidence(inputs.domain)
         timing = StageTimings('candidate_preparation', trace, clock=self.clock)

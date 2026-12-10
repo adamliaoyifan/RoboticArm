@@ -4,7 +4,7 @@ A live service may change samples/policy; its results are never reused here.
 The original receipt/query IDs survive hits. The trace names new consumers,
 so cached evidence is not reported as a newly issued RPC.
 """
-from collections import OrderedDict
+import math
 from rclpy.serialization import serialize_message
 from .contacts import ContactBatchEvidence, contact_query
 from .search_keys import input_key
@@ -16,13 +16,15 @@ class ContactQualityReuse:
         self.native, self.clock, self.trace = native, clock, trace
         self.capacity = capacity
         self.entries = TrackedOrderedDict()
-        self.calls = self.hits = 0
+        self.calls = self.hits = self.evictions = 0
 
     def evaluate(self, domain, detection, queries, model, *, deadline, cancelled,
                  retained_observation=None, max_refinements=3, expected_policy_sha256=''):
         options = dict(deadline=deadline, cancelled=cancelled,
             retained_observation=retained_observation, max_refinements=max_refinements,
             expected_policy_sha256=expected_policy_sha256)
+        if not math.isfinite(deadline):
+            return ContactBatchEvidence(False, 'INVALID_CONTACT_QUALITY_DEADLINE')
         if cancelled() or self.clock() >= deadline:
             return ContactBatchEvidence(False, 'CANCELLED_OR_DEADLINE')
         if retained_observation is None:
@@ -46,6 +48,8 @@ class ContactQualityReuse:
         except (ValueError, TypeError):
             self.calls += 1
             return self.native.evaluate(domain, detection, queries, model, **options)
+        if cancelled() or self.clock() >= deadline:
+            return ContactBatchEvidence(False, 'CANCELLED_OR_DEADLINE')
         old = self.entries.get(key)
         if old is not None:
             self.hits += 1
@@ -61,7 +65,8 @@ class ContactQualityReuse:
             self.entries[key] = result
             while len(self.entries) > self.capacity:
                 self.entries.popitem(last=False)
+                self.evictions += 1
         return result
 
     def stats(self):
-        return dict(actual_calls=self.calls, reused_batches=self.hits, entries=len(self.entries))
+        return dict(actual_calls=self.calls, reused_batches=self.hits, entries=len(self.entries), evictions=self.evictions, capacity=self.capacity)

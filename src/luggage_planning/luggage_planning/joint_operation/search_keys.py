@@ -110,7 +110,8 @@ class RequestInputKeys:
         self.content_reuse = content_reuse
         self.identity_reuse = identity_reuse
         from .scene_key_text import SceneKeyText
-        self.scene_text = SceneKeyText()
+        from .scene_identity import SceneIdentity
+        self.scene_text = SceneIdentity() if identity_reuse else SceneKeyText()
         self.scene_contents = TrackedOrderedDict()
         self.scene_timing = TrackedDict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
         self.snapshots = TrackedDict()
@@ -122,9 +123,14 @@ class RequestInputKeys:
     def scene_message(self, message):
         """Digest the actual checker scene, including local payload edits.
 
-        Object subtrees are byte-compared before reuse. Only immutable text is
+        Object subtrees are byte-compared before reuse. Only immutable bytes and semantic identities are
         retained; a mutable ROS message never becomes a memoized identity.
         """
+        if self.identity_reuse:
+            began = time.monotonic()
+            result = self.scene_text.digest(message)
+            self.scene_timing['semantic_s'] += time.monotonic()-began
+            return result
         return hashlib.sha256(self.scene_text.render(message).encode()).hexdigest()
 
     def prune_dead_records(self, limit=64):
@@ -153,14 +159,19 @@ class RequestInputKeys:
         if self.identity_reuse:
             from moveit_msgs.msg import PlanningScene
             from rclpy.serialization import deserialize_message
+            began = time.monotonic()
             raw = bytes(snapshot.scene_cdr)
             digest = hashlib.sha256(raw).digest()
+            self.scene_timing['hash_s'] += time.monotonic()-began
             cached = self.scene_contents.get(digest)
             if cached is not None and cached[0] == raw:
                 semantic = cached[1]
                 self.scene_timing['content_hits'] += 1
             else:
-                semantic = self.scene_message(deserialize_message(raw, PlanningScene))
+                began = time.monotonic()
+                message = deserialize_message(raw, PlanningScene)
+                self.scene_timing['decode_s'] += time.monotonic()-began
+                semantic = self.scene_message(message)
                 self.scene_contents[digest] = (raw, semantic)
                 self.scene_decodes += 1
                 while len(self.scene_contents) > 8:

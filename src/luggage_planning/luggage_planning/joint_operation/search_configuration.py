@@ -15,8 +15,13 @@ class SearchConfiguration:
     identity_reuse: bool = False
     candidate_expansion: str = 'reference'
     contact_quality_reuse: bool = False
+    candidate_group_capacity: int = 4096
+    contact_quality_cache_capacity: int = 4096
 
     def __post_init__(self):
+        if any(type(v) is not int or not 1 <= v <= 65536 for v in
+               (self.candidate_group_capacity, self.contact_quality_cache_capacity)):
+            raise ValueError('BOUNDED_REUSE_CAPACITY_REQUIRED')
         if self.candidate_expansion not in ('reference', 'demand'):
             raise ValueError('UNKNOWN_CANDIDATE_EXPANSION')
         if self.candidate_expansion == 'demand' and self.placement_policy != 'priority':

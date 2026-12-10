@@ -6,3 +6,5 @@
     candidate_expansion: demand
     contact_quality_reuse: true
     search_session_max_bytes: 2147483648
+    candidate_group_capacity: 4096
+    contact_quality_cache_capacity: 4096
