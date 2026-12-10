@@ -30,7 +30,8 @@ class LegacyPreparationSearch:
     def rejects_layout_prefix(self, source, prefix, candidate_id, *, stage, required_prefixes=()):
         return False
 
-    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes):
+    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes,
+                             stage='frontier_row_pre_admission'):
         return False
 
     def compact_placements(self, *args, **kwargs):
@@ -98,8 +99,9 @@ class BatchedPreparationSearch(JointPreparationSearch):
     def rejects_layout_prefix(self, source, prefix, candidate_id, *, stage, required_prefixes=()):
         return source.reject_prefix(prefix, candidate_id, stage=stage, required_prefixes=required_prefixes)
 
-    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes):
-        return source.reject_prefix(prefix, group_id, stage='frontier_row_pre_admission',
+    def rejects_layout_group(self, source, prefix, group_id, *, group_size, required_prefixes,
+                             stage='frontier_row_pre_admission'):
+        return source.reject_prefix(prefix, group_id, stage=stage,
             required_prefixes=required_prefixes, group_size=group_size)
 
     def make_schedule(self, **kwargs):

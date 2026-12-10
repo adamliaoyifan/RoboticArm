@@ -161,6 +161,7 @@ class JointOperationPreparation:
                 placements = placements[:request.candidate_limit]
             frontier_cache = {}
             coverage_cache = {}
+            coverage_bounds = {}
             def register(placement):
                 region = (math.floor((frontier_ranking.hull.half_x-
                     placement.container_from_box.translation[0])/frontier_ranking.region_width+1e-9)
@@ -297,7 +298,19 @@ class JointOperationPreparation:
                     rows = (floor_regions if floor(placement) else upper_regions).get(key, ())
                     coverage_cache[key] = timing.call('placement_coverage',
                         lambda:tuple(progressive_placements(rows)))
+                    if priority and frontier_ranking is not None:
+                        from .layout_bounds import FiniteLayoutBound
+                        coverage_bounds[key] = timing.call('retained_group_bound',
+                            FiniteLayoutBound.from_placements, coverage_cache[key],
+                            nominal_prefix, namespace='retained-group')
                 def retained():
+                    # Every member is known and frozen. Recheck the live
+                    # incumbent; no cached rejection or geometric claim.
+                    bound = coverage_bounds.get(key)
+                    if bound is not None and self.search_policy.rejects_layout_group(
+                            source, bound.prefix, bound.group_id, group_size=bound.count,
+                            required_prefixes=(), stage='retained_group_pre_binding'):
+                        return
                     yield from ((p,) for p in coverage_cache[key])
                 geometry = bind(prepared, placement).predicted_attachment
                 def compact_groups():

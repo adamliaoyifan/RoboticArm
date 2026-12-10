@@ -5,6 +5,37 @@ Equal prefixes, missing evidence and nonfinite values never authorize pruning.
 This is preference dominance, not collision rejection or proof of infeasibility.
 """
 import math
+import hashlib
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FiniteLayoutBound:
+    """Exact minimum over an immutable, fully enumerated proposal group.
+
+    This object owns only the proof, not the proposals or an incumbent decision.
+    Its caller owns the frozen inputs and must consult the live incumbent each
+    time. Missing/nonfinite member bounds disable the entire group shortcut.
+    """
+    group_id: str
+    prefix: tuple
+    count: int
+
+    @classmethod
+    def from_placements(cls, placements, prefix, *, namespace):
+        members = tuple((p.slot_id, tuple(prefix(p))) for p in placements)
+        if not members:
+            return None
+        width = len(members[0][1])
+        if not width or any(len(value) != width for _, value in members):
+            return None
+        try:
+            if not all(math.isfinite(v) for _, value in members for v in value):
+                return None
+        except TypeError:
+            return None
+        identity = hashlib.sha256(repr(members).encode()).hexdigest()
+        return cls(namespace+'-'+identity, min(value for _, value in members), len(members))
 
 
 def strictly_dominated_prefix(prefix, incumbent):
