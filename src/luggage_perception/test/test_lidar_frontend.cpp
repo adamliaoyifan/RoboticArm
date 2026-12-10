@@ -1,4 +1,5 @@
 #include "lidar_admission_and_filter.hpp"
+#include "lidar_imu_tier1.hpp"
 #include "lidar_noise_filter.hpp"
 #include <gtest/gtest.h>
 #include <urdf_parser/urdf_parser.h>
@@ -6,6 +7,7 @@
 #include <moveit/robot_state/robot_state.h>
 #include <geometric_shapes/body_operations.h>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <chrono>
 #include <cstring>
@@ -615,4 +617,111 @@ TEST(NoiseFilter, ReleaseLatency20kPoints) {
             << mean << " p99_ms=" << times[197] << std::endl;
   EXPECT_LE(mean, 2.0);
   EXPECT_LE(times[197], 4.0);
+}
+
+namespace {
+constexpr double kDeg = 180. / 3.14159265358979323846;
+ImuSample imu_at(double stamp, const Eigen::Vector3d& gyro, const Eigen::Vector3d& accel) {
+  return {stamp, gyro, accel};
+}
+void fill_still(ImuTier1& tier1, double t0, double hz, const Eigen::Vector3d& gyro,
+    const std::function<Eigen::Vector3d(int)>& accel_at) {
+  std::array<double, 6> q{};
+  const double dt = 1. / hz;
+  const int n = static_cast<int>(std::ceil(1.5 * hz)) + 1;
+  for (int i = 0; i < n; ++i) tier1.push_joints(t0 + i * dt, q);
+  for (int i = 0; i < n; ++i) tier1.push_imu(imu_at(t0 + i * dt, gyro, accel_at(i)));
+}
+} // namespace
+
+TEST(ImuTier1, StaticMeanLatchesBiasAndIgnoresOneAccelSpike) {
+  Tier1Config cfg;
+  cfg.enabled = true;
+  ImuTier1 tier1(cfg);
+  const double bias_z = -1.13 / kDeg;
+  const int spike = 150;
+  fill_still(tier1, 10., 200., Eigen::Vector3d(0., 0., bias_z), [&](int i) {
+    return i == spike ? Eigen::Vector3d(1., 0., 0.) : Eigen::Vector3d(0., 0., 1.);
+  });
+  tier1.update_static(Eigen::Vector3d::UnitZ());
+  const auto state = tier1.state();
+  ASSERT_TRUE(state.bias_ready);
+  EXPECT_NEAR(state.gyro_bias.z() * kDeg, -1.13, 1e-9);
+  EXPECT_LT(state.gravity_tilt_deg, 1.);
+  EXPECT_FALSE(state.gravity_unhealthy);
+}
+
+TEST(ImuTier1, MeanGravityAboveOneDegreeIsUnhealthyWithoutDropping) {
+  Tier1Config cfg;
+  cfg.enabled = true;
+  ImuTier1 tier1(cfg);
+  fill_still(tier1, 10., 200., Eigen::Vector3d::Zero(), [](int) {
+    return Eigen::Vector3d::UnitX();
+  });
+  tier1.update_static(Eigen::Vector3d::UnitZ());
+  const auto state = tier1.state();
+  ASSERT_TRUE(state.bias_ready);
+  EXPECT_NEAR(state.gravity_tilt_deg, 90., 1e-6);
+  EXPECT_TRUE(state.gravity_unhealthy);
+  const auto kept = tier1.decide(11.4, 11.425, Eigen::Vector3d::Zero());
+  EXPECT_FALSE(kept.drop);
+  EXPECT_STREQ(kept.reason, "ok");
+}
+
+TEST(ImuTier1, DropsOnlyTheSliceAboveFiveDegPerSec) {
+  Tier1Config cfg;
+  cfg.enabled = true;
+  ImuTier1 tier1(cfg);
+  fill_still(tier1, 10., 200., Eigen::Vector3d::Zero(), [](int) {
+    return Eigen::Vector3d::UnitZ();
+  });
+  tier1.update_static(Eigen::Vector3d::UnitZ());
+  ASSERT_TRUE(tier1.state().bias_ready);
+  int dropped = 0;
+  for (int slice = 0; slice < 4; ++slice) {
+    const double begin = 12. + slice * 0.025;
+    const double rate = (slice == 1 ? 6. : 1.) / kDeg;
+    for (int k = 0; k < 5; ++k)
+      tier1.push_imu(imu_at(begin + k * 0.005, Eigen::Vector3d(0., 0., rate), Eigen::Vector3d::UnitZ()));
+    const auto decision = tier1.decide(begin, begin + 0.025, Eigen::Vector3d::Zero());
+    if (slice == 1) {
+      EXPECT_TRUE(decision.drop);
+      EXPECT_STREQ(decision.reason, "rate");
+      EXPECT_GT(decision.residual_deg_s, 5.);
+    } else {
+      EXPECT_FALSE(decision.drop);
+      EXPECT_STREQ(decision.reason, "ok");
+    }
+    dropped += decision.drop ? 1 : 0;
+  }
+  EXPECT_EQ(dropped, 1);
+}
+
+TEST(ImuTier1, DisabledAndPendingKeepTheSlice) {
+  const auto off = ImuTier1().decide(1., 1.025, Eigen::Vector3d(1., 0., 0.));
+  EXPECT_FALSE(off.drop);
+  EXPECT_STREQ(off.reason, "disabled");
+  Tier1Config cfg;
+  cfg.enabled = true;
+  ImuTier1 pending(cfg);
+  pending.push_imu(imu_at(20., Eigen::Vector3d(0., 0., 6. / kDeg), Eigen::Vector3d::UnitZ()));
+  pending.push_imu(imu_at(20.005, Eigen::Vector3d(0., 0., 6. / kDeg), Eigen::Vector3d::UnitZ()));
+  const auto waiting = pending.decide(20., 20.025, Eigen::Vector3d::Zero());
+  EXPECT_FALSE(waiting.drop);
+  EXPECT_STREQ(waiting.reason, "bias_pending");
+  fill_still(pending, 30., 200., Eigen::Vector3d::Zero(), [](int) {
+    return Eigen::Vector3d::UnitZ();
+  });
+  pending.update_static(Eigen::Vector3d::UnitZ());
+  const auto gap = pending.decide(40., 40.025, Eigen::Vector3d::Zero());
+  EXPECT_TRUE(gap.drop);
+  EXPECT_STREQ(gap.reason, "imu_gap");
+}
+
+TEST(ImuTier1, BodyOmegaIsTheSliceRotationRate) {
+  Eigen::Matrix3d begin = Eigen::Matrix3d::Identity();
+  Eigen::AngleAxisd turn(M_PI / 2., Eigen::Vector3d::UnitZ());
+  const auto omega = ImuTier1::body_omega(begin, turn.toRotationMatrix(), 1.);
+  EXPECT_NEAR(omega.z(), M_PI / 2., 1e-9);
+  EXPECT_NEAR(omega.head<2>().norm(), 0., 1e-9);
 }

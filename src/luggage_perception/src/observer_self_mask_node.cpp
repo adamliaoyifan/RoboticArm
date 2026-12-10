@@ -2,6 +2,7 @@
 // discards its entire ray: it must never clear space behind the robot.
 // Geometry is the actual robot_description, at the cloud acquisition TF.
 #include <moveit/robot_model/robot_model.h>
+#include <moveit/robot_state/robot_state.h>
 #include <moveit/point_containment_filter/shape_mask.h>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -21,8 +22,10 @@
 #include "observer_payload_mask.hpp"
 #include "lidar_admission_and_filter.hpp"
 #include "lidar_noise_filter.hpp"
+#include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <mutex>
+#include "lidar_imu_tier1.hpp"
 #include "observer_acquisition_queue.hpp"
 
 using Cloud = sensor_msgs::msg::PointCloud2;
@@ -73,7 +76,8 @@ public:
     luggage_lidar::AdmissionConfig admission_config;
     admission_config.point_timestamp_unit=declare_parameter<std::string>("point_timestamp_unit","ns");
     admission_config.max_future_skew_s=declare_parameter<double>("max_future_skew_s",.005);
-    admission_config.frame=declare_parameter<std::string>("lidar_frame", "livox_frame");
+    lidar_frame_=declare_parameter<std::string>("lidar_frame", "livox_frame");
+    admission_config.frame=lidar_frame_;
     admission_config.require_settled=declare_parameter<bool>("require_settled", true);
     admission_config.max_age_s=declare_parameter<double>("max_age_s",1.);
     admission_config.min_range_m=declare_parameter<double>("min_range_m",.1);
@@ -103,6 +107,13 @@ public:
     const auto geometry=declare_parameter<std::string>("structure_geometry_hash", "");
     const auto mount=declare_parameter<std::string>("structure_sensor_mount_id", "");
     if(!calibration.empty()) structure_=std::make_unique<luggage_lidar::StructureTerminal>(calibration,structure_frame_,geometry,mount);
+    luggage_lidar::Tier1Config tier1_config;
+    tier1_config.enabled=declare_parameter<bool>("imu_tier1_enabled", false);
+    tier1_config.gate_deg_s=declare_parameter<double>("imu_tier1_gate_deg_s", 5.);
+    tier1_config.static_window_s=declare_parameter<double>("imu_tier1_static_window_s", 1.5);
+    tier1_config.static_joint_delta_rad=deskew_config.static_joint_delta_rad;
+    tier1_config.gravity_unhealthy_deg=declare_parameter<double>("imu_tier1_gravity_unhealthy_deg", 1.);
+    tier1_=std::make_unique<luggage_lidar::ImuTier1>(tier1_config);
     joints_group_=create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
     rclcpp::SubscriptionOptions joint_options; joint_options.callback_group=joints_group_;
     joints_subscription_=create_subscription<sensor_msgs::msg::JointState>("/joint_states",rclcpp::SensorDataQoS(),
@@ -115,8 +126,22 @@ public:
             sample.positions[i]=msg->position[it-msg->name.begin()];
           }
           std::lock_guard<std::mutex> lock(joints_mutex_); joints_.push(sample);
+          tier1_->push_joints(sample.stamp, sample.positions);
         } catch(const std::exception& error) { RCLCPP_WARN_THROTTLE(get_logger(),*get_clock(),1000,"%s",error.what()); }
       },joint_options);
+    imu_group_=create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+    rclcpp::SubscriptionOptions imu_options; imu_options.callback_group=imu_group_;
+    const auto imu_topic=declare_parameter<std::string>("imu_topic", "/livox/imu");
+    imu_subscription_=create_subscription<sensor_msgs::msg::Imu>(imu_topic, rclcpp::SensorDataQoS(),
+      [this](sensor_msgs::msg::Imu::ConstSharedPtr msg) {
+        try {
+          luggage_lidar::ImuSample sample;
+          sample.stamp=rclcpp::Time(msg->header.stamp).seconds();
+          sample.gyro=Eigen::Vector3d(msg->angular_velocity.x, msg->angular_velocity.y, msg->angular_velocity.z);
+          sample.accel=Eigen::Vector3d(msg->linear_acceleration.x, msg->linear_acceleration.y, msg->linear_acceleration.z);
+          tier1_->push_imu(sample);
+        } catch(const std::exception& error) { RCLCPP_WARN_THROTTLE(get_logger(),*get_clock(),1000,"%s",error.what()); }
+      }, imu_options);
     payload_ = std::make_unique<ObserverPayloadMask>(
         declare_parameter<bool>("require_payload_mask_barrier", false));
     payload_service_ = create_service<ObserverPayloadMask::Service>(
@@ -235,9 +260,39 @@ private:
       }
       noise_filter_ms+=std::chrono::duration<double,std::milli>(
           std::chrono::steady_clock::now()-ror_began).count();
+      luggage_lidar::Tier1State tier1_state;
+      size_t slices_dropped=0;
+      double max_residual_deg_s=0.;
+      std::vector<char> keep_slice(result.slices.size(), 1);
+      if(tier1_->enabled()) {
+        moveit::core::RobotState fk_state(model_);
+        auto pose_at=[&](double t) {
+          fk_state.setToDefaultValues();
+          const auto q=history.at(t);
+          for(int j=0;j<6;++j) fk_state.setVariablePosition("elfin_joint"+std::to_string(j+1), q[j]);
+          fk_state.updateLinkTransforms();
+          return fk_state.getGlobalLinkTransform(lidar_frame_);
+        };
+        const double up_stamp=admitted.timing.end;
+        Eigen::Vector3d expected_up=Eigen::Vector3d::UnitZ();
+        if(history.brackets(up_stamp, up_stamp))
+          expected_up=pose_at(up_stamp).linear().transpose()*Eigen::Vector3d::UnitZ();
+        tier1_->update_static(expected_up);
+        tier1_state=tier1_->state();
+        for(size_t i=0;i<result.slices.size();++i) {
+          const auto& slice=result.slices[i];
+          const auto omega=luggage_lidar::ImuTier1::body_omega(
+              pose_at(slice.begin).linear(), pose_at(slice.end).linear(), slice.end-slice.begin);
+          const auto decision=tier1_->decide(slice.begin, slice.end, omega);
+          max_residual_deg_s=std::max(max_residual_deg_s, decision.residual_deg_s);
+          if(decision.drop) { keep_slice[i]=0; ++slices_dropped; }
+        }
+      }
       // Prepare all slices before publishing: any missing calibration TF refuses the whole scan.
       std::vector<Cloud> outputs;
-      for(const auto& slice:result.slices) {
+      for(size_t slice_index=0; slice_index<result.slices.size(); ++slice_index) {
+        if(!keep_slice[slice_index]) continue;
+        const auto& slice=result.slices[slice_index];
         Cloud output=input; output.height=1; output.width=slice.points.size(); output.data.clear();
         if(slice.deskewed) output.header.stamp=rclcpp::Time(int64_t(std::llround(slice.stamp*1e9)));
         Eigen::Isometry3d structure_from_input=Eigen::Isometry3d::Identity();
@@ -269,10 +324,18 @@ private:
       }
       admission_->commit(stamp);
       for(const auto& output:outputs) publisher->publish(output);
+      const auto bias_deg=tier1_state.gyro_bias*(180./3.14159265358979323846);
       std::ostringstream reason;reason<<"FILTERED slices="<<outputs.size()<<" deskewed="<<result.slices.front().deskewed
         <<" fk_buckets="<<result.fk_buckets<<" origin_shift_m="<<result.max_origin_shift_m
         <<" veil_removed="<<veil.veil_removed<<" ror_removed="<<ror_removed
-        <<" noise_filter_ms="<<noise_filter_ms;
+        <<" noise_filter_ms="<<noise_filter_ms
+        <<" imu_tier1="<<(tier1_->enabled()?1:0)
+        <<" bias_ready="<<(tier1_state.bias_ready?1:0)
+        <<" gyro_bias_deg_s="<<bias_deg.x()<<","<<bias_deg.y()<<","<<bias_deg.z()
+        <<" gravity_tilt_deg="<<tier1_state.gravity_tilt_deg
+        <<" gravity_unhealthy="<<(tier1_state.gravity_unhealthy?1:0)
+        <<" slices_dropped="<<slices_dropped
+        <<" max_residual_deg_s="<<max_residual_deg_s;
       publish_status(input,"lidar",reason.str(),result.robot_removed,admitted.filtered,result.payload_removed,wait_ms);
     } catch(const std::exception& error) {publish_status(input,"lidar",std::string("REFUSED: ")+error.what(),0,0,0,wait_ms);}
   }
@@ -386,7 +449,10 @@ private:
     if(sensor=="lidar") lidar_status_->publish(status);
   }
   bool direct_lidar_=false;
-  std::string lidar_topic_,structure_frame_;
+  std::string lidar_topic_,structure_frame_,lidar_frame_;
+  std::unique_ptr<luggage_lidar::ImuTier1> tier1_;
+  rclcpp::CallbackGroup::SharedPtr imu_group_;
+  rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
   std::mutex joints_mutex_;
   luggage_lidar::JointHistory joints_;
   rclcpp::CallbackGroup::SharedPtr joints_group_;

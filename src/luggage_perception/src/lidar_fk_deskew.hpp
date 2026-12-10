@@ -40,7 +40,13 @@ struct DeskewConfig {
   double padding_m = 0.;
   double payload_padding_m = 0.;
 };
-struct Slice { double stamp; bool deskewed; std::vector<Point> points; };
+struct Slice {
+  double stamp;
+  bool deskewed;
+  std::vector<Point> points;
+  double begin = 0.;
+  double end = 0.;
+};
 struct DeskewResult {
   std::vector<Slice> slices;
   size_t robot_removed = 0, payload_removed = 0, fk_buckets = 0;

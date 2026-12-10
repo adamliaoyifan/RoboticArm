@@ -232,7 +232,7 @@ DeskewResult FkDeskew::process(const std::vector<Point>& points, double stamp, b
   for(size_t s=0;s<intervals.size();++s) {
     const auto range=intervals[s]; const double mid=(range.begin+range.end)/2;
     const auto reference=impl.fk_sensor_only(joints.at(mid));
-    Slice slice{mid,moving,{}};
+    Slice slice{mid,moving,{},range.begin,range.end};
     const size_t count=moving?std::max(1,int(std::ceil((range.end-range.begin-time_roundoff(range.end))/.001))):1;
     std::vector<std::vector<const Point*>> buckets(count);
     for(const auto& p:points) {
