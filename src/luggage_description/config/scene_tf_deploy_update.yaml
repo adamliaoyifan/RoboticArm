@@ -73,10 +73,12 @@ container:
     # Z coordinates are expressed in container_link. The STL origin is the
     # exterior base bottom; the usable cargo floor is the slab top, not Z=0.
     floor_z: 0.53
-    ceiling_z: 2.01
+    # Roof underside of airport_container_real (2.117 in all three STLs).
+    # Until 2026-12-10 this was 2.01, which is the door aperture top.
+    ceiling_z: 2.117
     # Legacy upper-Z coordinate retained for callers not yet migrated to
     # floor_z/ceiling_z. It is NOT the usable vertical span.
-    height: 2.01
+    height: 2.117
     # Cuboid minus a triangular prism along +Y (ULD contour, from the STL).
     # End walls (±X) become pentagons; the -X pentagon holds the aperture.
     chamfer:

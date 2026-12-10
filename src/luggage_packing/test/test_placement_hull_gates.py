@@ -2,8 +2,9 @@
 """HULL-GATES G3 offline evidence matrix (plan 33ba6745 §6, dispatch e90bddb7).
 
 Five gate groups against the frozen deployment ULD descriptor
-(luggage_description/config/scene_tf.yaml: 1.49 x 1.97 x 1.48 m, floor_z
-0.53, ceiling_z 2.01, +Y chamfer floor_y 0.55 / wall_z 0.90, -X aperture):
+(luggage_description/config/scene_tf_deploy_update.yaml: 1.49 x 1.97 x
+1.587 m, floor_z 0.53, ceiling_z 2.117, +Y chamfer floor_y 0.55 / wall_z
+0.90, -X aperture):
 
   H1  descriptor/hash admission (kernel strictness, silent-degrade policy);
   H2  height-dependent feasible center domain vs an independent
@@ -74,7 +75,7 @@ INNER_SIZE = (float(_INNER["length"]), float(_INNER["width"]),
 KERNEL = descriptor_from_scene_config(SCENE)
 DEPLOY_DESCRIPTOR = KERNEL.descriptor()
 CUBOID_DESCRIPTOR = cuboid_from_inner_size(
-    (1.49, 1.97, 1.48), floor_z=0.53).descriptor()
+    INNER_SIZE, floor_z=RAW_FLOOR_Z).descriptor()
 
 BOX = (0.44, 0.33, 0.60)  # conservative flat-pack footprint used throughout
 
@@ -614,7 +615,8 @@ class TestH3FullChainContainment(unittest.TestCase):
         (world transform) must not change any per-window verdict."""
         base = uld_map(res=0.05, descriptor=DEPLOY_DESCRIPTOR)
         moved = uld_map(res=0.05, descriptor=DEPLOY_DESCRIPTOR,
-                        center_base=[1.2, -0.4, RAW_FLOOR_Z + 0.74],
+                        center_base=[1.2, -0.4,
+                                     RAW_FLOOR_Z + 0.5 * INNER_SIZE[2]],
                         yaw=0.6)
         base_cands, _ = enumerate_all(base)
         moved_cands, _ = enumerate_all(moved)

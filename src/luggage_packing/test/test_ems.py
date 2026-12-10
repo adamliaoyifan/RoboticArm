@@ -113,7 +113,9 @@ class TestEMSHullClip(unittest.TestCase):
         e = EMS(inner, hull=hull)
         self.assertAlmostEqual(
             e.space_volume(e.spaces[0]), hull_volume(hull), places=6)
-        self.assertAlmostEqual(hull_volume(hull), 4.22433625, places=6)
+        # 1.49 x 1.97 x 1.587 minus the chamfer prism (roof underside 2.117
+        # since 2026-12-10; 4.22433625 with the former 2.01).
+        self.assertAlmostEqual(hull_volume(hull), 4.53841335, places=6)
         aabb = hull.length * hull.width * hull.height
         self.assertGreater(aabb, hull_volume(hull) + 0.1)
 

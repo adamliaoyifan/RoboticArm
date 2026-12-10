@@ -46,9 +46,9 @@ class TestContainerGeometry(unittest.TestCase):
         self.geometry = descriptor_from_scene_config(_example_scene())
 
     def test_checked_in_volume_and_floor_area_are_exact(self):
-        self.assertAlmostEqual(volume(self.geometry), 4.22433625, places=9)
+        self.assertAlmostEqual(volume(self.geometry), 4.53841335, places=9)
         self.assertAlmostEqual(floor_area(self.geometry), 2.28715, places=9)
-        self.assertAlmostEqual(polygon_area(yz_polygon(self.geometry)), 2.835125, places=9)
+        self.assertAlmostEqual(polygon_area(yz_polygon(self.geometry)), 3.045915, places=9)
 
     def test_cuboid_fallback_volume_and_floor_area(self):
         geometry = normalize_descriptor(

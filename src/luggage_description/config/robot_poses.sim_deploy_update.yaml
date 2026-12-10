@@ -2,11 +2,16 @@
 # yaw180 pedestal layout). Stamped per the sim_deploy convention:
 # scene_revision = md5(scene_tf_deploy_update.yaml), SRDF static,
 # urdf_sha256 deliberately empty (spawn-joint separation, see sim_deploy).
+#
+# 2026-12-10: rebound after scene_tf_deploy_update.yaml changed only its
+# semantic ceiling (2.01 -> 2.117, the CAD roof underside). Robot base,
+# pedestal and container placement did not move, so the joint values were
+# not re-solved. Previous scene md5: 413055f4740a733fb8ef18867db86adb.
 
 schema: luggage.site_poses.sim/1
 
 identity:
-  scene_revision: 413055f4740a733fb8ef18867db86adb
+  scene_revision: 53cd8159bb333410be417278a75cdbb3
   joint_names: [elfin_joint1, elfin_joint2, elfin_joint3,
                 elfin_joint4, elfin_joint5, elfin_joint6]
   urdf_sha256: ""
@@ -24,7 +29,7 @@ poses:
     values: [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473]
     tolerance: 0.15
     acquisition_stamp_ns: 1791865524000000000
-    scene_revision_at_capture: 413055f4740a733fb8ef18867db86adb
+    scene_revision_at_capture: 53cd8159bb333410be417278a75cdbb3
     provenance:
       source: synthetic_fixture
 
@@ -37,7 +42,7 @@ poses:
     values: [0.7412, -1.8043, -1.0461, -1.8668, 1.5749, -2.4370]
     tolerance: 0.15
     acquisition_stamp_ns: 1791040663401734400
-    scene_revision_at_capture: 413055f4740a733fb8ef18867db86adb
+    scene_revision_at_capture: 53cd8159bb333410be417278a75cdbb3
     provenance:
       source: synthetic_fixture
 

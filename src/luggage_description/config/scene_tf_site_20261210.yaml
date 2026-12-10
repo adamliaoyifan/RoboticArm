@@ -1,0 +1,76 @@
+# Live site scene, 2026-12-10. Supersedes scene_tf_site_20261020.yaml, which
+# stays untouched: it is the /tf_static recorded in the four teleop_jerk bags.
+# No launch file defaults to it. Select it with the scene_tf_config launch
+# argument, or LUGGAGE_SCENE_TF_CONFIG for library callers. Simulation
+# geometry stays in scene_tf.yaml.
+#
+# Against the 2026-10-20 file:
+#   container roll/pitch 0      the container is level on site; the -0.26 and
+#                               -1.80 deg there came from reading the scene
+#                               through the Livox seat, 4.19 deg off square
+#                               until 2026-12-10 (mid360_origin.xacro).
+#   container yaw               what the levelled Livox sees: CAD-constrained
+#                               fit of four inner faces in two arm poses gave
+#                               2.87 and 2.78 deg where the file has 0.58 deg.
+#                               The hull is thereby square with the Livox-built
+#                               map. Absolute yaw is good to about 1 deg (arm
+#                               forward kinematics).
+#   ceiling_z, height 2.117     roof underside of airport_container_real (all
+#                               three STLs, by ray-casting). 2.01 was the door
+#                               aperture top, 10.7 cm below the roof.
+#   position, floor 0.53, inner length 1.49, width 1.97, chamfer, aperture:
+#                               unchanged. Position was confirmed to 2 mm.
+#                               CAD inner faces are -1.040 / +0.970 in y; the
+#                               symmetric 1.97 stays until boxes are placed on
+#                               the chamfer.
+world_frame: world
+pedestal:
+  translation: [0.0, 0.0, 0.0]
+  rotation_rpy: [0.0, 0.0, -1.5708]
+  size: [1.05, 0.74, 0.86]
+  enabled: true
+  gazebo_model: robot_pedestal
+robot:
+  base_frame: elfin_base_link
+  rotation_rpy: [0, 0, 0]
+container:
+  outer: {length: 1.57, width: 2.07, height: 2.12}
+  inner:
+    length: 1.49
+    width: 1.97
+    floor_z: 0.53
+    ceiling_z: 2.117
+    height: 2.117
+    chamfer: {side: positive_y, floor_y: 0.55, wall_z: 0.9}
+  opening:
+    side: negative_x
+    width: 1.33
+    height: 1.41
+    aperture:
+      corners:
+      - [-0.745, -0.928, 0.597]
+      - [-0.745, 0.398, 0.597]
+      - [-0.745, 0.398, 2.009]
+      - [-0.745, -0.928, 2.009]
+  box_catalog_config: box_catalog.yaml.example
+static_transforms:
+- parent: world
+  child: container_link
+  # Position is the 2026-10-20 Livox alignment (Z +0.10 m, Y -0.11 m).
+  translation: [-1.6587986012786127, -0.04373921696351268, 0.00081639199681018]
+  rotation_rpy: [0.0, 0.0, -3.09236914]
+- parent: container_link
+  child: container_opening_frame
+  translation: [-0.745, -0.27, 1.3]
+  rotation_rpy: [0.0, 0.0, 0.0]
+pickup_platform:
+  enabled: false
+  size: [1.0, 1.0, 0.86]
+  translation: [-1.0, 0.0, 0.0]
+  rotation_rpy: [0.0, 0.0, 0.0]
+  gazebo_model: pickup_platform
+pickup_source:
+  parent: world
+  translation: [0.0, 0.0, 0.0]
+  rotation_rpy: [0.0, 0.0, 0.0]
+gazebo: {container_model: airport_container_real}

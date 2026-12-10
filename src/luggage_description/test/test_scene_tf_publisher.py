@@ -97,7 +97,7 @@ class TestTaskRoiFromScene(unittest.TestCase):
         dims = self.values["container_dims"]
         self.assertAlmostEqual(dims[0], 1.49, places=3)
         self.assertAlmostEqual(dims[1], 1.97, places=3)
-        self.assertAlmostEqual(dims[2], 1.48, places=3)
+        self.assertAlmostEqual(dims[2], 1.587, places=3)
 
     def test_container_is_not_at_the_robot_origin(self):
         center = self.values["container_center"]

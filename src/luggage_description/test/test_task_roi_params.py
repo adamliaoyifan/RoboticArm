@@ -42,8 +42,8 @@ class TestTaskRoiDerivation(unittest.TestCase):
         dims = self.values["container_dims"]
         self.assertAlmostEqual(dims[0], 1.49, places=3)
         self.assertAlmostEqual(dims[1], 1.97, places=3)
-        # ceiling_z - floor_z, not the legacy inner.height of 2.01.
-        self.assertAlmostEqual(dims[2], 1.48, places=3)
+        # ceiling_z - floor_z, not the legacy inner.height of 2.117.
+        self.assertAlmostEqual(dims[2], 1.587, places=3)
 
     def test_container_is_not_at_the_robot_origin(self):
         """The fallback the C++ node was silently using."""

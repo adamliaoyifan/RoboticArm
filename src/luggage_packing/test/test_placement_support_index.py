@@ -98,7 +98,7 @@ class TestSupportIndex(unittest.TestCase):
         records = structural_neighbor_records(surface)
         self.assertEqual(len(records), 1)
         nb = records[0]
-        floor_container_z = surface["center_base"][2] - 0.5 * 1.48
+        floor_container_z = surface["center_base"][2] - 0.5 * surface["inner_size"][2]
         self.assertAlmostEqual(nb["top_z"],
                                floor_container_z + 0.30, places=9)
         self.assertAlmostEqual(nb["half_l"], 0.25, places=6)

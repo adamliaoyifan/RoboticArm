@@ -122,22 +122,22 @@ class TestSceneTfConfigUtils(unittest.TestCase):
 
   def test_container_semantic_dimensions_live_in_scene_tf(self):
     self.assertEqual(container_outer_dimensions(self.example_scene), (1.57, 2.07, 2.12))
-    self.assertEqual(container_inner_dimensions(self.example_scene), (1.49, 1.97, 2.01))
+    self.assertEqual(container_inner_dimensions(self.example_scene), (1.49, 1.97, 2.117))
     opening_xyz, opening_rpy = container_opening_in_container(self.example_scene)
     self.assertEqual(opening_xyz, [-0.745, -0.27, 1.30])
     self.assertEqual(opening_rpy, [0.0, 0.0, 0.0])
 
   def test_container_usable_floor_and_ceiling(self):
     self.assertAlmostEqual(container_inner_floor_z(self.example_scene), 0.53)
-    self.assertAlmostEqual(container_inner_ceiling_z(self.example_scene), 2.01)
+    self.assertAlmostEqual(container_inner_ceiling_z(self.example_scene), 2.117)
     usable = container_usable_dimensions(self.example_scene)
     self.assertAlmostEqual(usable[0], 1.49)
     self.assertAlmostEqual(usable[1], 1.97)
-    self.assertAlmostEqual(usable[2], 1.48)
+    self.assertAlmostEqual(usable[2], 1.587)
     center = container_usable_center_in_base_link(self.example_scene)
     container_xyz, _ = container_in_base_link(self.example_scene)
     self.assertAlmostEqual(
-        center[2] - container_xyz[2], (0.53 + 2.01) * 0.5, places=6)
+        center[2] - container_xyz[2], (0.53 + 2.117) * 0.5, places=6)
 
   def test_legacy_container_defaults_floor_to_zero(self):
     config = dict(self.example_scene)
@@ -146,8 +146,8 @@ class TestSceneTfConfigUtils(unittest.TestCase):
     config["container"]["inner"].pop("floor_z")
     config["container"]["inner"].pop("ceiling_z")
     self.assertEqual(container_inner_floor_z(config), 0.0)
-    self.assertEqual(container_inner_ceiling_z(config), 2.01)
-    self.assertEqual(container_usable_dimensions(config), (1.49, 1.97, 2.01))
+    self.assertEqual(container_inner_ceiling_z(config), 2.117)
+    self.assertEqual(container_usable_dimensions(config), (1.49, 1.97, 2.117))
 
   def test_container_opening_target_point_uses_scene_tf(self):
     xyz = container_opening_target_point(self.example_scene)

@@ -16,13 +16,15 @@
 # provenance.
 
 # BASELINE OVERLAY: scene_revision rebound from scene_tf_deploy.yaml to scene_tf_deploy_update.yaml (md5 413055f4740a733fb8ef18867db86adb).
+# 2026-12-10: rebound again after that scene changed only its semantic
+# ceiling (2.01 -> 2.117, the CAD roof underside); the cell did not move.
 schema: luggage.site_poses.sim/1
 
 identity:
   # md5(scene_tf_deploy.yaml) via scene_revision_from_path. Recomputed
   # after pickup_platform height changed 0.56 -> 0.66. Joint values were
   # not re-solved: robot base and the camera target (1, 0, 1.9) are unchanged.
-  scene_revision: 413055f4740a733fb8ef18867db86adb
+  scene_revision: 53cd8159bb333410be417278a75cdbb3
   joint_names: [elfin_joint1, elfin_joint2, elfin_joint3,
                 elfin_joint4, elfin_joint5, elfin_joint6]
   # Declared but deliberately EMPTY: the launch-time runtime identity's
@@ -42,7 +44,7 @@ poses:
     calibration_status: synthetic
     values: [1.8806, -1.7736, -1.0491, 4.4439, 1.7721, 1.8473]  # BASELINE: example pickup_observe values (10-12 run held this every launch)
     acquisition_stamp_ns: 1791040663401734400
-    scene_revision_at_capture: 413055f4740a733fb8ef18867db86adb
+    scene_revision_at_capture: 53cd8159bb333410be417278a75cdbb3
     provenance:
       source: synthetic_fixture
   portal_observe_sim:
@@ -50,7 +52,7 @@ poses:
     calibration_status: synthetic
     values: [0.7412, -1.8043, -1.0461, -1.8668, 1.5749, -2.4370]
     acquisition_stamp_ns: 1791040663401734400
-    scene_revision_at_capture: 413055f4740a733fb8ef18867db86adb
+    scene_revision_at_capture: 53cd8159bb333410be417278a75cdbb3
     provenance:
       source: synthetic_fixture
 

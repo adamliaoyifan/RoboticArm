@@ -120,7 +120,7 @@ class TestLiveStaticTf(unittest.TestCase):
         center = self.pub_node.get_parameter("task_roi.container_center").value
         self.assertGreater(abs(center[1]), 1.0)
         dims = self.pub_node.get_parameter("task_roi.container_dims").value
-        self.assertAlmostEqual(dims[2], 1.48, places=3)
+        self.assertAlmostEqual(dims[2], 1.587, places=3)
 
 
 class TestLibraryOpeningInBase(unittest.TestCase):

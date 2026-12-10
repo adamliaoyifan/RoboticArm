@@ -147,13 +147,25 @@ Skip ack-only turns. Test evidence stays under `docs/status/evidence/`.
 
 ## ULD interior frames and height consumers (frozen map, 2026-11-10)
 
+**Revised 2026-12-10 (user ruling): the ceiling follows the container
+CAD.** `ceiling_z=2.117` is the roof underside of `airport_container_real`
+(all three STLs); the former `2.01`, in every scene file since the
+2026-09-04 baseline, is the door aperture top. Interior HEIGHT is now
+`ceiling - floor = 1.587`. `scene_tf_deploy_update.yaml` and the live
+`scene_tf_site_20261210.yaml` carry 2.117; archives judged before this
+date carry 1.48 / 2.01 and re-judge with their own recorded values. The
+deploy-update reachability atlases and receipts were sampled against the
+2.01 hull (`reachability_scene_hash` e57afbb5...): they are refused until
+resampled.
+
 Frozen scene values (deployment geometry, `scene_tf` config): inner
-`floor_z=0.53`, `ceiling_z=2.01`, `1.49 x 1.97` — so the interior HEIGHT
-is `ceiling - floor = 1.48`. `container_link` origin sits at the
+`floor_z=0.53`, `ceiling_z=2.117`, `1.49 x 1.97` — so the interior HEIGHT
+is `ceiling - floor = 1.587`. `container_link` origin sits at the
 container's OUTER datum, NOT the inner floor; in `elfin_base_link` the
 container in the active `scene_tf_deploy_update.yaml` carries translation
 approximately `[0, -1.059, -0.86]` and yaw `-90 deg` in `elfin_base_link`.
-User reconfirmed the current deploy-update source geometry on 2026-11-11; the
+User reconfirmed the current deploy-update source geometry on 2026-11-11
+and raised its ceiling to the CAD roof on 2026-12-10; the
 older `[0, -1.5, -0.86]` entry does not describe this cell. The exact configured
 translation is `[-0.0000116698, -1.0589999999, -0.86]` (rounded RPY constants
 introduce the small X term). World/base transforms must come from the active
@@ -161,18 +173,18 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 
 | Consumer | Frame | Height semantics | Range |
 |---|---|---|---|
-| solver `candidate_aabb` / constraint chain | container, FLOOR-relative | z=0 at inner floor | [0, 1.48] |
-| planner `_inner_dimensions` / `_placed_aabbs` output | container, floor-relative | inner_size[2] = HEIGHT 1.48 | [0, 1.48] |
+| solver `candidate_aabb` / constraint chain | container, FLOOR-relative | z=0 at inner floor | [0, 1.587] |
+| planner `_inner_dimensions` / `_placed_aabbs` output | container, floor-relative | inner_size[2] = HEIGHT 1.587 | [0, 1.587] |
 | planner `_placed_aabbs` INPUT (v1 wire) | elfin_base_link poses | converts via frozen scene | — |
-| v1 `surface_map_2d` (topic / bridge / view) | container, floor-relative (height arrays) | z=0 at inner floor | [0, 1.48] |
-| v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.01] |
-| G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.01] |
-| joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.01] / size 1.48 |
+| v1 `surface_map_2d` (topic / bridge / view) | container, floor-relative (height arrays) | z=0 at inner floor | [0, 1.587] |
+| v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.117] |
+| G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.117] |
+| joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.117] / size 1.587 |
 | certified release hull-boundary ranking | container, ABSOLUTE | pinned grid origin/centres and configured fixed hull bounds; release envelope centres absolute, dimensions are sizes | active scene floor .. ceiling |
 | startup dual-sensor view lattice | container ABSOLUTE cell centres -> WORLD visibility | volume origin Z=floor; centre=origin+(iz+0.5)*resolution; dimensions are counts, not coordinates | active floor .. ceiling; source-bound scene transform |
-| oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.01] |
-| oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.48] |
-| K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.48 + `ceiling_z_container`=2.01 | both |
+| oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.117] |
+| oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.587] |
+| K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.587 + `ceiling_z_container`=2.117 | both |
 | planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
 | standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |
 | P1 unknown-blocker ROI / P2 verified clear region / P3 structural projection | container, ABSOLUTE | coordinates use O grid origin at inner floor; sizes remain dimensions; structure is not cargo support | scene-derived floor .. ceiling |
@@ -185,7 +197,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —
 container-ABSOLUTE); a size field NEVER carries one (`inner_size`,
-z = interior HEIGHT 1.48). A coordinate never rides inside a
+z = interior HEIGHT 1.587). A coordinate never rides inside a
 size-named field. Historical offenders, all retired or documented:
 payload `inner_size[2]` carried the absolute ceiling until schema v4
 (oracle keeps a legacy read shim so v3 archives re-judge

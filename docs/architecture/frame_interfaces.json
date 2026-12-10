@@ -271,9 +271,6 @@
       "current": "map-frame suction points; implicit yaw semantics",
       "target": "container TCP paths and box footprints with verified map identity",
       "sources": [
-        "src/luggage_planning/luggage_planning/routing/producer.py",
-        "src/luggage_planning/luggage_planning/routing/grid_search.py",
-        "src/luggage_planning/luggage_planning/atlas/graph.py",
         "src/luggage_planning/luggage_planning/place/occupancy_place_paths.py",
         "src/luggage_planning/luggage_planning/place/place_tcp.py"
       ],
@@ -283,7 +280,7 @@
         "surface_phantom_floor",
         "atlas_pi_fold_rejected"
       ],
-      "migration_state": "verified",
+      "migration_state": "pending",
       "runtime_evidence": "docs/status/evidence/frame_migration/ST09-20260930-dev/runtime_F12.json"
     },
     {

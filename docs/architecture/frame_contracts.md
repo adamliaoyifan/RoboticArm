@@ -70,6 +70,14 @@ and historical context for the archived ROS1 packing reference; restoring legacy
 fresh isolation or migration evidence. An offline geometry pass does not close
 that obligation or certify any live integration.
 
+F12 was verified on the segmented route engines (`routing/producer.py`,
+`routing/grid_search.py`, `atlas/graph.py`), retired on 2026-11-29 without
+updating the row. The row now names the sweep and map-TCP modules that carry
+the boundary and is pending: its 2026-09-30 proof binds the retired sources
+and a different contract digest. The 22 runtime proofs are restored from git
+objects on 2026-12-10; they live under `docs/status/evidence/`, which is
+git-ignored, so a clean checkout has none of them.
+
 Pose payload: `position[3]`, `quaternion_xyzw[4]`, `reference`, and
 `orientation_semantics`. Named checker profiles are:
 

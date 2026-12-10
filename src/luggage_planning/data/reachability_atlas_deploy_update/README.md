@@ -1,5 +1,12 @@
 # Deploy-update atlas qualification
 
+**Stale since 2026-12-10.** `scene_tf_deploy_update.yaml` changed its semantic
+ceiling from 2.01 to 2.117 (CAD roof underside). This artifact was sampled in
+the 2.01 hull; the scene now hashes to md5 `53cd8159bb333410be417278a75cdbb3`
+and `reachability_scene_hash` `b3d71280f11e618c3393fb1b315095f7`, so the
+loaders refuse it until it is resampled and requalified. Do not regenerate the
+receipt to make it match.
+
 Resampled on 2026-11-11 against the current source scene/model after deployment
 cleanup and explicit user confirmation of the approximately 1.059 m base-to-ULD
 translation. This is an empty-load, suction_contact_frame, container-directed

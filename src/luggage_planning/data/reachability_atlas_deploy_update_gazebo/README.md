@@ -1,5 +1,9 @@
 # Full Gazebo model atlas qualification
 
+**Stale since 2026-12-10.** The deploy_update scene changed its semantic
+ceiling from 2.01 to 2.117; see the note in `../reachability_atlas_deploy_update/`.
+This artifact was requalified in the 2.01 hull and is refused until resampled.
+
 Reuses the freshly sampled deploy_update empty-load seed arrays unchanged. All
 12,098 states were independently requalified on 2026-11-12 with the exact full
 Gazebo URDF/SRDF. Every link/joint and all 34 original frozen inputs match; only
