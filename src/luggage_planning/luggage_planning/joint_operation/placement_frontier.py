@@ -405,14 +405,21 @@ class FrontierCursor:
                 region_high = self.hull.half_x-self.region*self.ranking.region_width
                 # Region faces are search proposals, not new physical margins.
                 xs.update((max(low[0], region_low), min(high[0], region_high)))
+            # Keep each work/cancellation boundary and the original arithmetic
+            # order. Scalar NumPy operations avoid three temporary arrays per
+            # occupied cell; the frozen slice constants need only be read once.
+            heights, origin = self.ranking.heights, self.ranking.origin
+            resolution, floor_z = self.ranking.resolution, self.hull.floor_z
+            support_limit = z-self.dimensions[2]/2+1e-9
+            margin_x, margin_y = self.admission.margin[:2]
             for ix, iy in occupied:
-                if self.ranking.heights[ix,iy]+self.hull.floor_z > z-self.dimensions[2]/2+1e-9:
-                    cell_low = self.ranking.origin+np.array((ix, iy))*self.ranking.resolution
-                    cell_high = cell_low+self.ranking.resolution
-                    xs.add(float(cell_low[0]-envelope_high[0]-self.admission.margin[0]))
-                    xs.add(float(cell_high[0]-envelope_low[0]+self.admission.margin[0]))
-                    ys.add(float(cell_low[1]-envelope_high[1]-self.admission.margin[1]))
-                    ys.add(float(cell_high[1]-envelope_low[1]+self.admission.margin[1]))
+                if heights[ix,iy]+floor_z > support_limit:
+                    cell_x = origin[0]+ix*resolution
+                    cell_y = origin[1]+iy*resolution
+                    xs.add(float(cell_x-envelope_high[0]-margin_x))
+                    xs.add(float((cell_x+resolution)-envelope_low[0]+margin_x))
+                    ys.add(float(cell_y-envelope_high[1]-margin_y))
+                    ys.add(float((cell_y+resolution)-envelope_low[1]+margin_y))
                 yield 'work', None
             # Negated out-of-bound tests exactly match the historical tolerance.
             xs = sorted(x for x in xs if not (x < low[0]-1e-9 or x > high[0]+1e-9))

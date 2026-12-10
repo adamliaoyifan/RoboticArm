@@ -1,16 +1,16 @@
 # Track 1 client reuse qualification
 
-Status: candidate implemented; performance gate not evaluated yet. No T2 or execution authorization.
+Status: T1 remains unaccepted. Attempt01 failed; attempt02 has no valid paired result. No T2 or execution authorization.
 
 Plan revision: `eb5caf75940af97d1133139c5a11cfdab3b1af9a`, with user-authorized 2026-12-10 G1-T1 wire amendment appended to the plan. Exact scene_cdr bytes and complete deserialized field identity replace whole-request padding-byte equality. Actual certificate hashing remains sha256(raw_request + raw_response). Original wire01 failures and all 60 diagnostic captures are preserved.
 
 ## Implementation
 
-Independent uint8 buffers in connection/IK/view transport; read-only ACM fixed-point check; request-local immutable scene trees with complete-byte cache keys, shared immutable obstacle subtrees and exact semantic identities; independent thawed readers; phase-query immutable templates replace serialization/deserialization round trips. Session accounting retains all cache roots. Frontier binding uses complete private comparison bytes (never deserialized), preserving signed-zero distinctions and rebind checks without repeated repr/digest calculation.
+Independent uint8 buffers in connection/IK/view transport; read-only ACM fixed-point check; request-local compact immutable scene images with complete-byte cache keys and exact semantic identities; independent thawed readers; phase-query immutable templates replace serialization/deserialization round trips. Session accounting retains all cache roots. Frontier binding uses complete private comparison bytes (never deserialized), preserving signed-zero distinctions and rebind checks without repeated repr/digest calculation.
 
 WP-1.4 retains existing EventMemory behavior: the baseline already skips unchanged roots only when there are no polled mutable nodes or pending mutations. No unproved rescan shortcut, cap or eviction change was introduced. Generator event ordering remains unchanged.
 
-The bounded scene cache can evict entries and decode them again; this is not an unbounded once-per-request scene retention claim. Arbitrary mutable scene callers continue using SceneIdentity's byte-checked implementation; only request-owned immutable scene paths use subtree semantic reuse.
+Generation 2 retains one compact image per distinct raw scene for the request and charges it through existing session roots. Mutable scene callers recompute every actual field; only byte-equal inputs reuse semantic results. The 1024-entry object semantic cache may evict entries without changing scene identity.
 
 ## Validation so far
 
@@ -38,3 +38,17 @@ Generation 2 replaces expanded retained field trees with compact immutable in-pr
 A new 750-obstacle/16-template regression refuses the old installed implementation at 531,086,988 accounted bytes and passes the compact implementation under its 32 MiB finite-fixture bound. Installed controls: 247 passed (installed09.log/xml and origins09.json). readiness03 passed in 3.31 s with the common pinned native binaries and all children stopped. Fixed native witness results are reused for the unchanged B0 binaries (15 cases already compared against recorded archive, zero differences); client field/aliasing and memory behavior are retested.
 
 The same G2-T1 six-unit matrix will run in attempt02 at a new clean commit. Thresholds, budget, quotas, source scene and policy are unchanged. First-campaign evidence remains intact.
+
+## Attempt02 invalid pair; runtime guard and generation 3
+
+B0 seed0 lost all three native nodes while preparation was still active. The signal sender is unknown. Its recorded callback took 623.70 s and stopped at IMPROVEMENT_WINDOW_EXHAUSTED. Missing RSS observations cannot be filled with zero or treated as a healthy runtime. The original audit exception and corrected read-only audit are both preserved.
+
+The coordinator had already started T1 seed0 before its pause; interference_reconciliation01.json corrects the earlier claim that no next unit started. T1 was allowed to complete, reached BRANCHES_CAP (6 slots / 32 native / 32 branches), and captured 28 valid certificates. Its callback was 382.87 s, native service total 232.63 s, non-native residual 150.25 s, and simultaneous total RSS peak 1350.09 MiB. This is an unpaired diagnostic, not an accepted speedup. The remaining four units were not started. All boundary and payload hashes were verified without error.
+
+The new planning_runtime_health.py gate rejects the actual native-loss archive and empty sampling; its healthy historical control passes. planning_replay_sequence.py checks durable capture and runtime health after each unit and before the next launch. Real CLI healthy/negative synthetic producers verified that a lost-node first unit prevents any second launch. These finite controls establish the observed launch boundary, not continuous process liveness or product reliability.
+
+Generation 3 first profiles the unchanged b3cfc48f installed client without scoring. Source-only frontier changes eliminate per-cell temporary arrays while retaining NumPy arithmetic order and every work event. Independent eager-reference controls compare exact slot IDs, packed float bits, candidate order and work counts across one-event and large batches. No install edits occur while the profile runs. The next scored sequence requires a new clean revision, installed controls, native identity preflight and unchanged acceptance thresholds. T2 remains gated.
+
+Generation 3 implemented and installed: scalar field fast path plus serialize-and-freeze ownership for internally built phase scenes. The latter cannot accept a caller-supplied raw/message pairing; later mutable builder changes cannot alter the frozen image. Installed suite: 250 passed, 0 failures (installed10.log/xml; origins10.json). Source/install parity: 313 modules, 0 differences. readiness04 passed in 2.49 s; all children stopped. Native nodes are pinned again to B0 and recorded in native_pin03.json.
+
+Non-scored b3cfc48f profile completed in 493.55 s with 282.71 s callback-thread CPU. It identifies recursive field-tree construction/reconstruction and cold scene decoding as remaining costs; instrumentation changes workload/timing, so no scored savings are extrapolated. Real archived-scene microprofiles (scene_profile03/04) show the scalar fast path reducing profiled freeze from .127 to .099 s and mutable semantic construction from .120 to .083 s on that finite scene. The full target remains unproven until paired scoring.

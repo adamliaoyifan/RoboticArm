@@ -5,7 +5,7 @@ that owned object is replaced/removed. Other cargo, meshes, octomap, padding,
 robot state and ACM pairs survive. Historical payload contact allowances are
 reset for this object; only the existing suction interface is exempted.
 """
-from .frozen_scene import decode_scene
+from .frozen_scene import decode_scene, encode_scene
 from dataclasses import dataclass, replace
 import copy
 import hashlib
@@ -282,7 +282,7 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
             payload = private.world.collision_objects[-1]
             validate_object(payload,released_authority[0],alias=pickup_object_id)
             private.world.collision_objects[-1] = collision_object(released_authority[0],alias=pickup_object_id)
-        raw = serialize_message(private)
+        raw = encode_scene(private)
         snapshots[phase] = replace(snapshot, scene_cdr=raw,
             scene_content_hash=hashlib.sha256(raw).hexdigest(), proposal_scene_hash="")
     return OperationScenes(snapshot.identity, pickup_object_id,

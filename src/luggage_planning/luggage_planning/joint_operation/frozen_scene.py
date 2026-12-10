@@ -12,17 +12,22 @@ import hashlib
 import pickle
 import zlib
 
+import numpy as np
+
 from .tracked_memory import TrackedOrderedDict
 
 _CURRENT = ContextVar('joint_operation_frozen_scenes', default=None)
 
 
 def _field_tree(value):
+    # Most leaves are scalar ROS fields. Avoid reflection and type discovery
+    # for each element of large ACM rows and mesh coordinate arrays.
+    if type(value) in (float, int, bool, str, bytes, type(None)):
+        return value
     if hasattr(value, 'get_fields_and_field_types'):
         return (type(value), *(_field_tree(getattr(value, slot)) for slot in value.__slots__))
     if isinstance(value, array):
         return (array, value.typecode, value.tobytes())
-    import numpy as np
     if isinstance(value, np.ndarray):
         return (np.ndarray, value.dtype.str, value.shape, value.tobytes())
     if isinstance(value, list):
@@ -39,7 +44,6 @@ def _message(tree):
             result = array(tree[1])
             result.frombytes(tree[2])
             return result
-        import numpy as np
         if cls is np.ndarray:
             return np.frombuffer(tree[3], dtype=tree[1]).reshape(tree[2]).copy()
         result = cls.__new__(cls)
@@ -137,6 +141,21 @@ def decode_scene(raw):
     from moveit_msgs.msg import PlanningScene
     from rclpy.serialization import deserialize_message
     return deserialize_message(raw, PlanningScene)
+
+
+def encode_scene(message):
+    """Serialize an owned scene and retain its exact image before it changes.
+
+    The serializer binds the cache key to these actual fields. Callers cannot
+    provide an unrelated byte key. Retained state contains only compact bytes,
+    so later changes to the builder cannot affect any snapshot or reader.
+    """
+    from rclpy.serialization import serialize_message
+    raw = serialize_message(message)
+    owner = _CURRENT.get()
+    if owner is not None and raw not in owner.entries:
+        owner.entries[raw] = freeze(message)
+    return raw
 
 
 def current_entries():

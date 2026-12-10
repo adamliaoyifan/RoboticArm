@@ -154,3 +154,52 @@ def test_scene_owner_decodes_each_unique_bytes_once(monkeypatch):
         owner.decode(raw)
         owner.semantic(raw)
     assert calls == [raw]
+
+
+@pytest.mark.parametrize('origin', [(-.5, -.4), (-.35000000000000003, -.4)])
+def test_frontier_scalar_events_preserve_candidate_bits_and_work(origin):
+    import struct
+    from test_frontier_cursor import eager_reference, drain
+    from test_placement_frontier import fixture, geometry, slot
+    from luggage_planning.joint_operation.placement_frontier import FrontierCursor
+    surface, admission = fixture(origin=origin)
+    surface['height'][3:18, 2:13] = .18000000000000002
+    surface['state'][3:18, 2:13] = 'occupied'
+    old = (slot('a', (-0., -.0, .59)), slot('b', (.1, .12, .79)))
+    box = geometry(.13)
+    expected = eager_reference(old, box, admission)
+    admission.check = lambda *args, **kwargs: {'accepted': False}
+    small, large = (FrontierCursor(old, box, admission) for _ in range(2))
+    def bits(rows):
+        return [(row.slot_id, struct.pack('!7d', *row.container_from_box.translation,
+            *row.container_from_box.quaternion_xyzw)) for row in rows]
+    assert bits(drain(small, work=1)) == bits(expected)
+    assert bits(drain(large, work=10000)) == bits(expected)
+    assert (small.work_count, small.raw_generated_count, small.admission_count) == (
+        large.work_count, large.raw_generated_count, large.admission_count)
+
+
+def test_owned_scene_encoding_avoids_decode_and_detaches_mutations(monkeypatch):
+    import rclpy.serialization
+    from luggage_planning.joint_operation.frozen_scene import (
+        request_scenes, encode_scene, decode_scene, scene_semantic)
+    from luggage_planning.joint_operation.scene_identity import SceneIdentity
+    scene = deserialize_message(baseline().scene_cdr, PlanningScene)
+    expected = copy.deepcopy(scene)
+    def forbid_decode(*args):
+        raise AssertionError('owned scene was already available before serialization')
+    monkeypatch.setattr(rclpy.serialization, 'deserialize_message', forbid_decode)
+    @request_scenes
+    def check():
+        raw = encode_scene(scene)
+        before = scene_semantic(raw)
+        assert before == SceneIdentity().digest(expected)
+        scene.world.collision_objects[0].primitive_poses[0].position.x += .25
+        changed = encode_scene(scene)
+        assert before != scene_semantic(changed)
+        assert decode_scene(raw) == expected
+        assert decode_scene(changed) == scene
+        reader = decode_scene(raw)
+        reader.allowed_collision_matrix.entry_values[0].enabled[0] = False
+        assert decode_scene(raw) == expected
+    check()
