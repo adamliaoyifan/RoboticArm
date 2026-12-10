@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from luggage_planning.joint_operation.connection import GeometricConnection
 from luggage_planning.joint_operation.phase_endpoints import build_phase_query
 from luggage_planning.joint_operation.planner import LocalEndpointEvidence, LocalJointBranch, _connection_rows
-from luggage_planning.joint_operation.search_keys import attempt_key, connection_key, phase_key
+from luggage_planning.joint_operation.search_keys import attempt_key, connection_key, phase_key, input_key
 from luggage_planning.joint_operation.search_session import WorkOutcome
 from luggage_planning.joint_operation.search_types import ResultState
 
@@ -44,9 +44,15 @@ class SharedPhasePort:
         if old is not None:
             assert old.candidate is candidate
             return old
-        query = build_phase_query(candidate, phase, request_id='prepared-input', budget_s=1.)
+        options = ({'scene_identity': self.session.input_keys.scene_message}
+                   if self.session.input_keys.identity_reuse else {})
+        query = build_phase_query(candidate, phase, request_id='prepared-input', budget_s=1., **options)
+        # snapshot_id binds every field consumed by the local checker. Its v2
+        # scene component comes from the actual payload-stripped query scene.
+        witness = (input_key('local-phase-v2', self.session.context_key, query.snapshot_id)
+                   if options else phase_key(self.session.context_key, query))
         old = PreparedPhaseInput(candidate, phase, serialize_message(query),
-            phase_key(self.session.context_key, query), tuple(query.entry_seed_joints_flat))
+            witness, tuple(query.entry_seed_joints_flat))
         self.prepared[key] = old
         return old
 

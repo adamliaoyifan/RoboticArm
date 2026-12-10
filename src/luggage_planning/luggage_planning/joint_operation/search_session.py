@@ -56,7 +56,8 @@ class WorkTicket:
 class SearchSession:
     default_memory_mode = "legacy"
     def __init__(self, context, *, max_bytes=1024*1024*1024, clock=time.monotonic,
-                 cancelled=lambda: False, trace=None, content_reuse=False, memory_mode=None):
+                 cancelled=lambda: False, trace=None, content_reuse=False, memory_mode=None,
+                 identity_reuse=False):
         if type(context) is not SearchContext or type(max_bytes) is not int or max_bytes < 1:
             raise ValueError('TYPED_CONTEXT_AND_POSITIVE_RESOURCE_LIMIT_REQUIRED')
         self.context, self.max_bytes, self.clock, self.cancelled = context, max_bytes, clock, cancelled
@@ -81,7 +82,7 @@ class SearchSession:
         self.memory = EventMemory() if self.memory_mode == 'event' else IncrementalMemory()
         self.shadow_memory = EventMemory() if self.memory_mode == 'shadow' else None
         self.shadow_checks = 0
-        self.input_keys = RequestInputKeys(content_reuse=content_reuse)
+        self.input_keys = RequestInputKeys(content_reuse=content_reuse, identity_reuse=identity_reuse)
         self.retained_state["input_keys"] = (self.input_keys.snapshots, self.input_keys.records,
                                               self.input_keys.scene_contents, self.input_keys.scene_text.objects, self.input_keys.scene_timing, self.input_keys.record_sweep)
 

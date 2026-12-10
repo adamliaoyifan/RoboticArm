@@ -106,8 +106,9 @@ class RequestInputKeys:
     checker-field equality. Supplied content hashes are never trusted alone.
     Exact immutable text/bytes are cached, never a second mutable scene graph.
     """
-    def __init__(self, *, content_reuse=False):
+    def __init__(self, *, content_reuse=False, identity_reuse=False):
         self.content_reuse = content_reuse
+        self.identity_reuse = identity_reuse
         from .scene_key_text import SceneKeyText
         self.scene_text = SceneKeyText()
         self.scene_contents = TrackedOrderedDict()
@@ -117,6 +118,14 @@ class RequestInputKeys:
         self.record_sweep = TrackedDeque()
         self.scene_decodes = 0
         self.scene_hits = 0
+
+    def scene_message(self, message):
+        """Digest the actual checker scene, including local payload edits.
+
+        Object subtrees are byte-compared before reuse. Only immutable text is
+        retained; a mutable ROS message never becomes a memoized identity.
+        """
+        return hashlib.sha256(self.scene_text.render(message).encode()).hexdigest()
 
     def prune_dead_records(self, limit=64):
         """Bounded round-robin retirement, without callbacks mutating roots.
@@ -141,7 +150,23 @@ class RequestInputKeys:
             assert old[0] is snapshot
             self.scene_hits += 1
             return old[1]
-        if not self.content_reuse:
+        if self.identity_reuse:
+            from moveit_msgs.msg import PlanningScene
+            from rclpy.serialization import deserialize_message
+            raw = bytes(snapshot.scene_cdr)
+            digest = hashlib.sha256(raw).digest()
+            cached = self.scene_contents.get(digest)
+            if cached is not None and cached[0] == raw:
+                semantic = cached[1]
+                self.scene_timing['content_hits'] += 1
+            else:
+                semantic = self.scene_message(deserialize_message(raw, PlanningScene))
+                self.scene_contents[digest] = (raw, semantic)
+                self.scene_decodes += 1
+                while len(self.scene_contents) > 8:
+                    self.scene_contents.popitem(last=False)
+            key = input_key('phase-scene-v2', snapshot_fields(snapshot), semantic)
+        elif not self.content_reuse:
             key = input_key('phase-scene', snapshot_inputs(snapshot))
             self.scene_decodes += 1
         else:

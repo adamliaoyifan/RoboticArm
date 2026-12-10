@@ -12,8 +12,17 @@ class SearchConfiguration:
     session_max_bytes: int = 1024*1024*1024
     pipeline_mode: str = 'reference'
     placement_policy: str = 'legacy'
+    identity_reuse: bool = False
+    candidate_expansion: str = 'reference'
+    contact_quality_reuse: bool = False
 
     def __post_init__(self):
+        if self.candidate_expansion not in ('reference', 'demand'):
+            raise ValueError('UNKNOWN_CANDIDATE_EXPANSION')
+        if self.candidate_expansion == 'demand' and self.placement_policy != 'priority':
+            raise ValueError('DEMAND_EXPANSION_REQUIRES_PRIORITY')
+        if type(self.identity_reuse) is not bool or type(self.contact_quality_reuse) is not bool:
+            raise ValueError('BOOLEAN_REUSE_FLAGS_REQUIRED')
         if self.placement_policy not in ('legacy', 'priority'):
             raise ValueError('UNKNOWN_PLACEMENT_POLICY')
         if self.placement_policy == 'priority' and self.mode not in ('batched', 'canonical'):
@@ -47,6 +56,6 @@ def create_search(configuration, endpoints, connections, certification, *, phase
                        canonical=(BatchedSearchPlanner, CanonicalPreparationSearch))[configuration.mode]
     planner = cls(endpoints, connections, certification, phase_port=phase_factory(),
                 session_max_bytes=configuration.session_max_bytes,
-                content_reuse=configuration.pipeline_mode != 'reference', **kwargs)
+                content_reuse=configuration.pipeline_mode != 'reference', identity_reuse=configuration.identity_reuse, **kwargs)
     planner.placement_policy = configuration.placement_policy
     return planner, policy(configuration)
