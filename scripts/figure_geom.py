@@ -19,17 +19,59 @@ matplotlib-evidence-plot (pitfalls ledger) for the drawing rules.
 from __future__ import annotations
 
 import math
+from pathlib import Path
+import sys
 from typing import Callable, Iterable, Sequence
 
-# Nominal container constants (container_link); the admission hull is the
-# observed-map descriptor and can be tighter — callers must disclose that.
-HALF_X = 0.745
-HALF_Y = 0.985
-FLOOR_Z = 0.53
-CEILING_Z = 2.01
-CHAMFER_FLOOR_Y = 0.55
-CHAMFER_WALL_Y = 0.985
-CHAMFER_WALL_Z = 0.90
+
+def load_scene_bounds(scene_tf_path: str | None = None) -> dict[str, float]:
+    """Load container_link interior bounds from the active scene_tf YAML."""
+    repo_root = Path(__file__).resolve().parents[1]
+    desc_pkg = str(repo_root / 'src' / 'luggage_description')
+    if desc_pkg not in sys.path:
+        sys.path.insert(0, desc_pkg)
+    try:
+        from luggage_description.scene_tf_config_utils import (
+            container_inner_ceiling_z,
+            container_inner_chamfer,
+            container_inner_floor_z,
+            container_usable_dimensions,
+            load_scene_tf_config,
+        )
+        cfg = load_scene_tf_config(scene_tf_path)
+        inner_len, inner_wid, _usable_h = container_usable_dimensions(cfg)
+        chamfer = container_inner_chamfer(cfg) or {}
+        return {
+            'half_x': 0.5 * float(inner_len),
+            'half_y': 0.5 * float(inner_wid),
+            'floor_z': float(container_inner_floor_z(cfg)),
+            'ceiling_z': float(container_inner_ceiling_z(cfg)),
+            'chamfer_floor_y': float(chamfer.get('floor_y', 0.55)),
+            'chamfer_wall_y': float(chamfer.get('wall_y', 0.5 * float(inner_wid))),
+            'chamfer_wall_z': float(chamfer.get('wall_z', 0.90)),
+        }
+    except Exception:
+        return {
+            'half_x': 0.745,
+            'half_y': 0.985,
+            'floor_z': 0.53,
+            'ceiling_z': 2.117,
+            'chamfer_floor_y': 0.55,
+            'chamfer_wall_y': 0.985,
+            'chamfer_wall_z': 0.90,
+        }
+
+
+# Active deploy-update container bounds (container_link, CAD roof 2.117 m);
+# archived pre-2026-12-10 runs should pass their own recorded descriptor/ceiling.
+_BOUNDS = load_scene_bounds()
+HALF_X = _BOUNDS['half_x']
+HALF_Y = _BOUNDS['half_y']
+FLOOR_Z = _BOUNDS['floor_z']
+CEILING_Z = _BOUNDS['ceiling_z']
+CHAMFER_FLOOR_Y = _BOUNDS['chamfer_floor_y']
+CHAMFER_WALL_Y = _BOUNDS['chamfer_wall_y']
+CHAMFER_WALL_Z = _BOUNDS['chamfer_wall_z']
 
 Pt = tuple[float, float]
 
