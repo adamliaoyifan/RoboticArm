@@ -14,3 +14,11 @@ Installed behavioral controls: identity/CDR roundtrip, map/scene/surface/obstacl
 ## Remaining
 
 Demand group ownership, contact sharing, unchanged-resource checks and paired timing gates remain in progress. No simulation or production promotion.
+
+## Candidate and resource stage
+
+`candidate_expansion=demand` distributes exact family rows through one resumable producer, instead of replaying the same frontier groups for every binding consumer. Keys include geometry, contact receipt, region and compact support/orientation inputs. Original per-position opportunity remains. Completed families suppress duplicates only; interrupted producers and capacity overflow retain fallback coverage. Region producers use their already-ranked member order. No speculative infeasibility or unproved region pruning was added.
+
+`contact_quality_reuse` is independent and only reuses complete receipts on an explicitly retained immutable observation. Model, detection, sample/policy/retention identity, exact numeric queries and refinement settings participate; live-service results and incomplete responses are not reused. Hits retain original query IDs and log consumer aliases. Grasp-independent priority scoring and contact geometry reuse already present in the baseline are preserved.
+
+EventMemory skips rebuilding an unchanged wholly tracked graph. Untracked mutable graphs still poll; no blind periodic resource-check interval is introduced. The new experiment YAML sets 2GiB and opt-in flags; production defaults stay reference/1GiB. Installed focused controls:39 identity/session +27 candidate/contact/memory controls passed. Resource fast-path benefit is not yet measured.

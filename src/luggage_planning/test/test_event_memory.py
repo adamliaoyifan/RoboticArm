@@ -224,3 +224,17 @@ def test_registry_compaction_preserves_shared_graph_and_payload():
     assert_payload(memory, [('pin', shared)])
     assert_payload(memory, [])
     assert not memory.nodes
+
+
+def test_unchanged_tracked_graph_skips_build_but_plain_mutation_is_polled(monkeypatch):
+    memory=EventMemory(); tracked=TrackedList([b'one']);roots=[('root',tracked)]
+    original=memory.measure(roots)['payload_bytes']
+    build=memory._build;calls=[]
+    def count(*args):calls.append(1);return build(*args)
+    monkeypatch.setattr(memory,'_build',count)
+    assert memory.measure(roots)['payload_bytes']==original and not calls
+    tracked.append(b'two')
+    assert memory.measure(roots)['payload_bytes']>original and calls
+    plain=[]; tracked.append(plain);memory.measure(roots)
+    plain.append(b'changed'*100)
+    assert_payload(memory,roots)

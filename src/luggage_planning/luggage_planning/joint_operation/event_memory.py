@@ -307,7 +307,14 @@ class EventMemory:
         start, cpu, process = time.monotonic(), time.thread_time(), time.process_time()
         before = self.indexed_objects
         roots = tuple(roots)
-        current = Counter(self._build(value, set()) for _, value in roots)
+        # All untracked mutable objects must still be polled. For a wholly
+        # tracked graph, unchanged roots and empty mutation queues prove there
+        # is no allocation/ownership work to repeat at this boundary.
+        current_ids = Counter(id(value) for _, value in roots)
+        unchanged = (current_ids == self.roots and not self.polled
+                     and not self.dirty and not self.appended and not self.removed)
+        current = (current_ids if unchanged else
+                   Counter(self._build(value, set()) for _, value in roots))
         for key, count in (current-self.roots).items():
             self.nodes[key].references += count
         for key, count in (self.roots-current).items():
@@ -322,7 +329,7 @@ class EventMemory:
         self.dirty.clear()
         for key in pending:
             self._refresh(key)
-        if self.has_cycles:
+        if self.has_cycles and not unchanged:
             self._collect_cycles()
         # Compact only after enough graph removals to amortize the live-entry
         # copy. A small churn batch must not rescan a large registry. This is

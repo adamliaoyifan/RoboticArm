@@ -1,0 +1,8 @@
+# Opt-in experiment overlay. Production launch defaults are unchanged.
+# Layer on the existing canonical/priority profile; both A and B get 2 GiB.
+/**:
+  ros__parameters:
+    search_identity_reuse: true
+    candidate_expansion: demand
+    contact_quality_reuse: true
+    search_session_max_bytes: 2147483648

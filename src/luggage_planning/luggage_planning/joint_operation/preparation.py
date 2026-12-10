@@ -89,10 +89,15 @@ class JointOperationPreparation:
         unresolved = []
         contact_cache = ContactSearchCache()
         compact_groups_completed = CompletedProposalGroups()
+        from .demand_groups import DemandGroups
+        demand_groups = DemandGroups() if self.search_policy.configuration.candidate_expansion == 'demand' else None
         binding = None
         schedule = None
         accounting = SearchAccounting()
         trace = [('atlas','QUALIFIED_PROPOSALS' if self.atlas else self.atlas_unavailable_reason)]
+        from .contact_quality_reuse import ContactQualityReuse
+        quality_port = (ContactQualityReuse(self.contacts, clock=self.clock, trace=trace)
+            if self.search_policy.configuration.contact_quality_reuse else self.contacts)
         search_evidence = PreparationSearchEvidence(inputs.domain)
         timing = StageTimings('candidate_preparation', trace, clock=self.clock)
         def stopped(): return cancelled() or self.clock() >= deadline
@@ -101,7 +106,12 @@ class JointOperationPreparation:
             response.unresolved_contacts = unresolved if reason == 'SEARCH_INCOMPLETE' else []
             trace.append(('preparation_search_evidence',search_evidence.record(reason)))
             trace.append(('contact_search_cache', contact_cache.stats()))
+            if quality_port is not self.contacts:
+                trace.append(('contact_quality_reuse', quality_port.stats()))
             trace.append(('compact_group_reuse', compact_groups_completed.stats()))
+            if demand_groups is not None:
+                demand_groups.close()
+                trace.append(('demand_groups', demand_groups.stats()))
             if binding is not None:
                 trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
@@ -313,7 +323,7 @@ class JointOperationPreparation:
                         return
                     yield from ((p,) for p in coverage_cache[key])
                 geometry = bind(prepared, placement).predicted_attachment
-                def compact_groups():
+                def compact_groups_with_stop(producer_stop):
                     # Exact producer inputs plus the existing downstream
                     # binding duplicate identity. Query IDs do not participate
                     # in tried_bound; a changed contact witness still must run.
@@ -324,7 +334,7 @@ class JointOperationPreparation:
                     proposals = iter(compact_groups_completed.rows(group_key,
                         lambda stop:self.search_policy.compact_placements(placement, geometry,
                             inputs.placement_admission, frontier_ranking, stop_requested=stop),
-                        check_stop))
+                        producer_stop))
                     sentinel = object()
                     try:
                         while True:
@@ -335,8 +345,22 @@ class JointOperationPreparation:
                             yield (first,) if second is None else (first, second)
                     finally:
                         proposals.close()
-                yield from interleave_work((compact_groups(), retained(),
-                                             frontier_groups(contact, placement, rank, prepared)))
+                if demand_groups is None:
+                    yield from interleave_work((compact_groups_with_stop(check_stop), retained(),
+                                                 frontier_groups(contact, placement, rank, prepared)))
+                else:
+                    # Compact producers depend on z/quaternion/region, while
+                    # retained/frontier producers use the complete region pool.
+                    # Include the exact downstream binding duplicate identity.
+                    shared = (geometry.digest(), contact.quality.evidence_sha256, key)
+                    pose = placement.container_from_box
+                    compact_key = ('compact', shared, pose.translation[2], pose.quaternion_xyzw)
+                    yield from interleave_work((
+                        demand_groups.rows(('retained', shared), lambda stop:retained(), check_stop),
+                        demand_groups.rows(compact_key, lambda stop:
+                            compact_groups_with_stop(stop), check_stop),
+                        demand_groups.rows(('frontier', shared), lambda stop:
+                            frontier_groups(contact, placement, rank, prepared), check_stop)))
 
             def admitted_candidates(contact, targets, rank, prepared):
                 nonlocal selected
@@ -442,7 +466,7 @@ class JointOperationPreparation:
                         break
                     trace.append(('contact_round',placement.slot_id,contact_round,
                         placement.container_from_box.translation))
-                    evidence = timing.call('contact_quality',self.contacts.evaluate,domain,request.detection,
+                    evidence = timing.call('contact_quality',quality_port.evaluate,domain,request.detection,
                         [p.to_message() for p in proposed],self.model,
                         deadline=min(schedule.active_deadline,schedule.production_deadline),cancelled=cancelled,
                         retained_observation=inputs.retained_observation)
@@ -478,7 +502,7 @@ class JointOperationPreparation:
                         transverse = min(2, max(0, int(3 * (pose.translation[1] +
                             frontier_ranking.hull.half_y) / (2 * frontier_ranking.hull.half_y))))
                         return pose_key(pose)[3:], transverse
-                    remaining = iter(diverse_members(members, category))
+                    remaining = iter(members if demand_groups is not None else diverse_members(members, category))
                     pending = deque()
                     exhausted = False
                     try:
@@ -616,6 +640,10 @@ class JointOperationPreparation:
                 layer=lambda row:"floor" if floor(row[1]) else "upper",
                 adjacent_regions=frontier_ranking is not None and not priority,
                 area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
+            producer_state = {}
+            if demand_groups is not None: producer_state['demand_groups'] = demand_groups.entries
+            if quality_port is not self.contacts: producer_state['quality'] = quality_port.entries
+            if producer_state: source.producer_state = producer_state
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),

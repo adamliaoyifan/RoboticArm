@@ -85,6 +85,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
         if priority and not adjacent_depth_regions:
             source.incumbent_score = lambda: (session.incumbent.layout_score
                 if session._live() and session.incumbent is not None else None)
+        if hasattr(source, 'producer_state'):
+            session.retained_state['producer_state'] = source.producer_state
         session.retained_state['positions']=source.positions
         session.retained_state['bindings']=source.bindings
         diagnostics=CollectionDiagnostics(identity.request_id)
