@@ -1,5 +1,6 @@
 """Whole-operation preparation callback core; no execution or map-write effects."""
 from .frozen_scene import request_scenes
+from .frontier_inputs import attachment_digest, request_frontier_inputs
 from dataclasses import dataclass
 from collections import deque
 from functools import lru_cache
@@ -81,6 +82,7 @@ class JointOperationPreparation:
         if type(self.budget) is not PreparationBudget:
             raise ValueError('TYPED_PREPARATION_BUDGET_REQUIRED')
 
+    @request_frontier_inputs
     @request_scenes
     def prepare(self, request, response, inputs, *, deadline, revalidate, finalize=None, cancelled=lambda:False, postprocess=None):
         from luggage_msgs.msg import JointOperationPlanV2
@@ -244,7 +246,7 @@ class JointOperationPreparation:
                 geometry = bind(prepared, placement).predicted_attachment
                 is_floor = floor(placement)
                 region_key = region(placement)
-                key = (geometry.digest(), region_key)
+                key = (attachment_digest(geometry), region_key)
                 layer_slots = (floor_regions if is_floor else upper_regions).get(region_key, ())
                 if key not in frontier_cache:
                     # A boundary can seed a better retained continuation. Do not
@@ -270,7 +272,7 @@ class JointOperationPreparation:
                         128-state['checked'],stop_requested=check_stop)
                     state['accepted'].extend(batch.new_placements)
                     state['checked'] += batch.proposed_count
-                    trace.append(('placement_frontier_progress',geometry.digest(),is_floor,
+                    trace.append(('placement_frontier_progress',attachment_digest(geometry),is_floor,
                         dict(proposed=batch.proposed_count,rejected=batch.rejected_count,
                             raw_generated=batch.raw_generated_count,admission_checks=batch.admission_count,
                             pending=batch.pending_count,buffered=batch.buffered_count,
@@ -288,7 +290,7 @@ class JointOperationPreparation:
                         for group in new_groups:
                             for target in group:register(target)
                         groups.extend(new_groups)
-                        trace.append(('placement_frontier',geometry.digest(),is_floor,state['checked'],
+                        trace.append(('placement_frontier',attachment_digest(geometry),is_floor,state['checked'],
                             state['checked']-len(state['accepted']),cursor.ranking.region_width,
                             not cursor.exhausted,[p.slot_id for p in ordered]))
                         state['accepted'],state['checked'] = [],0
@@ -331,7 +333,7 @@ class JointOperationPreparation:
                     # binding duplicate identity. Query IDs do not participate
                     # in tried_bound; a changed contact witness still must run.
                     pose = placement.container_from_box
-                    group_key = (geometry.digest(), contact.quality.evidence_sha256,
+                    group_key = (attachment_digest(geometry), contact.quality.evidence_sha256,
                         pose.translation[2], pose.quaternion_xyzw,
                         frontier_ranking.region_key(placement))
                     proposals = iter(compact_groups_completed.rows(group_key,
@@ -355,7 +357,7 @@ class JointOperationPreparation:
                     # Compact producers depend on z/quaternion/region, while
                     # retained/frontier producers use the complete region pool.
                     # Include the exact downstream binding duplicate identity.
-                    shared = (geometry.digest(), contact.quality.evidence_sha256, key)
+                    shared = (attachment_digest(geometry), contact.quality.evidence_sha256, key)
                     pose = placement.container_from_box
                     compact_key = ('compact', shared, pose.translation[2], pose.quaternion_xyzw)
                     yield from interleave_work((

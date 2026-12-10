@@ -1,6 +1,6 @@
 # Track 1 client reuse — not accepted
 
-Status: **blocked at unchanged G2-T1**. Scored candidate `605cfafd40b449a4d2ec4eef8a07d54901b14df6` failed. The later binding correctness repair has installed controls only and is not performance-qualified. T2 has not started; no acceptance or execution authorization is claimed.
+Status: **blocked at unchanged G2-T1**. Scored candidate `605cfafd40b449a4d2ec4eef8a07d54901b14df6` failed. The later binding correctness repair and frontier input reuse have installed controls only and is not performance-qualified. T2 has not started; no acceptance or execution authorization is claimed.
 
 Authority: `PLANNING_TRACK1_TRACK2_NO_ATLAS_20261210.md`, original plan commit `eb5caf75940af97d1133139c5a11cfdab3b1af9a`; product baseline `2a072a35`. Worktree: `/tmp/elfin-planning-demand-v2`, branch `perf/planning-demand-digests-20261210`.
 
@@ -17,11 +17,11 @@ The user approved replacing whole-request CDR padding-byte equality with exact d
 
 ## Installed controls and failure prevention
 
-Latest installed suite: **253 passed, 0 failed** (`installed11.log/xml`, `origins11.json`). Source controls for the binding repair: 62 passed. The previous installed implementation failed all three new origin-ULP/margin-sign/release-gap-sign controls (`binding_negative01.*`); those failures remain intact. This repair was made after attempt03 ended and has not been scored.
+Latest installed suite: **264 passed, 0 failed** (`installed12.log/xml`, `origins12.json`). Source controls for the binding repair: 62 passed. The previous installed implementation failed all three new origin-ULP/margin-sign/release-gap-sign controls (`binding_negative01.*`); those failures remain intact. This repair was made after attempt03 ended and has not been scored.
 
-Fixed native witnesses: 15 archived failure/success cases qualified against the frozen B0 nodes, with zero verdict differences. Those unchanged B0 native bytes are pinned in T1 after each isolated build; reuse is explicit, not a claim that a new native algorithm was tested. `native_pin04.json` records the latest pin.
+Fixed native witnesses: 15 archived failure/success cases qualified against the frozen B0 nodes, with zero verdict differences. Those unchanged B0 native bytes are pinned in T1 after each isolated build; reuse is explicit, not a claim that a new native algorithm was tested. `native_pin05.json` records the latest pin.
 
-Readiness01's inherited-thread affinity failure is preserved. Readiness02–05 passed after taskset at process creation; all owned children exited. The last scored revision had 313 source/installed Python modules equal and a clean worktree throughout scoring (`attempt03/post_score_isolation.json`). The latest post-score repair has separate installed evidence.
+Readiness01's inherited-thread affinity failure is preserved. Readiness02–06 passed after taskset at process creation; all owned children exited. The last scored revision had 313 source/installed Python modules equal and a clean worktree throughout scoring (`attempt03/post_score_isolation.json`). The latest post-score repair has separate installed evidence.
 
 A real-CLI native-file preflight rejects differing binaries. Runtime-health controls cover healthy history, actual node loss and empty sampling. Serial coordinator controls prove that a lost-node first unit prevents the second launch. G2 arithmetic controls cover 11 healthy/negative fixtures through the real CLI. These finite controls do not establish general reliability or continuous liveness between samples.
 
@@ -64,3 +64,13 @@ Two blockers remain separate: current measured client savings are insufficient, 
 No Gazebo, Atlas resource overlay, primary-install write operation, production-default change, quota change or 2.117 m scene substitution was performed. Primary-install fingerprints nevertheless show three changes already recorded in the prior attempt: joint_command_capture core and two luggage_description calibration modules. Actor is unknown; no rollback was made and no claim of whole-install immutability is made. Attempt03 post-run fingerprints show the same three paths.
 
 All failed runs, original diagnostics and negative controls remain under `docs/status/evidence/planning_track1_client_reuse/20261210/`. The root manifest indexes provenance and outcomes; per-unit manifests and boundary indexes retain raw/stored hashes. The role note remains open in the primary workspace. T1 is not accepted; T2 remains not started.
+
+## Additional bounded WP-1.3 reuse — installed, not scored
+
+A non-scored probe on the unchanged installed 0d25cfba candidate executed the original bounds function on every call. It observed 28,511 calls, 194 distinct input digests and 28,285 exact-key hits in a simulated 128-entry LRU. Original bounds computation took3.594s, complete-key construction .144s, and maximum LRU key storage155,648bytes. All captured raw/stored hashes verify, runtime samples are healthy, and owned nodes stopped (`frontier_repeat01/`). Instrumented request timing is not an accepted A/B comparison.
+
+`frontier_inputs.py` now provides separate request-owned bounds/digest memos, with complete actual input bytes, at most128entries and1MiB of keys per operation. Only immutable outputs are retained; exceptions, cancellation/admission decisions and candidate work events are not cached. Explicit tracked dataclass/container roots enter existing SearchSession accounting. Metadata, nested geometry, every bounds parameter, signed zero, size limits, eviction, exception cleanup and request reset have behavioral controls. A finite session test proves growth can trigger the unchanged resource enforcement path.
+
+Five alternating offline repeats of2048fixture calls (24distinct bounds inputs), including new-cache EventMemory measurement every32calls, preserve every digest and bound float bit. Median local time .228395s -> .019001s; new-cache accounted peak111,884bytes. This91.68% local reduction cannot be extrapolated to the required40% whole-request residual reduction.
+
+Initial memory-control failure included synthetic test labels in the oracle total; the assertion was aligned to existing root accounting, and the original failure log remains. Related source controls115passed; complete installed suite264passed. Source/install parity314modules and in-memory compilation pass. Readiness06 passes with unchanged pinned native binaries and complete teardown. No new scored campaign or T2 work was launched. The earlier G2 failure and pending native-reproducibility ruling remain unchanged.

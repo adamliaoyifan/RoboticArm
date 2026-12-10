@@ -5,6 +5,8 @@ are floor-relative. Size fields are dimensions. Hull erosion
 uses the actual frozen attachment at release; every new target goes through the
 existing bound admission. Old finite-domain targets survive every geometry.
 """
+from .frontier_inputs import attachment_digest, reuse_bounds
+
 from dataclasses import dataclass
 import hashlib
 import heapq
@@ -53,6 +55,7 @@ def common_region_width(measured_dimensions):
     return max(dimensions[:2])
 
 
+@reuse_bounds
 def eroded_xy_bounds(descriptor, geometry, yaw, settled_z_container, release_gap_m,
                      *, nominal_hull_margin_m=0.):
     """Exact XY translation interval for this hull and fixed directed pose.
@@ -344,7 +347,7 @@ class FrontierCursor:
         if admission.surface is None:
             admission.surface = self.surface
         self.dimensions = geometry.measured_dimensions_wdh
-        self.geometry_digest = geometry.digest()
+        self.geometry_digest = attachment_digest(geometry)
         self.ranking = ranking if ranking is not None else FrontierRanking(self.dimensions, self.surface)
         if self.ranking.surface is not self.surface or self.ranking.dimensions != self.dimensions:
             raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
@@ -676,7 +679,7 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     # Membership uses only the three existing region fields, not topology.
     source_region = ranking.region_key(placement)
     region = source_region[2]
-    geometry_digest = geometry.digest()
+    geometry_digest = attachment_digest(geometry)
     region_low = ranking.hull.half_x-(region+1)*ranking.region_width
     region_high = ranking.hull.half_x-region*ranking.region_width
     bound = placement_geometry(geometry)

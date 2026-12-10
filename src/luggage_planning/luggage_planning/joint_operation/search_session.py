@@ -72,6 +72,8 @@ class SearchSession:
         self.retained_state = TrackedDict()
         from .frozen_scene import current_entries
         self.retained_state["frozen_scenes"] = current_entries()
+        from .frontier_inputs import current_entries as frontier_entries
+        self.retained_state["frontier_inputs"] = frontier_entries()
         self.invalid_reason, self.resource_reason = '', ''
         self.counts, self.backend_s = Counter(), Counter()
         self.counter = 0

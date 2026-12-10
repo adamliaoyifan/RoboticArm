@@ -625,3 +625,13 @@ SearchSession for the existing 2 GiB accounting policy. This is a client cost
 optimization only: complete native certification and its actual raw-byte hash
 remain mandatory. Qualification status is in
 `docs/status/PLANNING_TRACK1_CLIENT_REUSE_20261210.md`; no speedup is implied.
+
+`joint_operation/frontier_inputs.py` separately owns request-local immutable
+bounds and attachment digests. Complete private input bytes are checked on every
+lookup, including signed floating values and nested geometry fields. Each
+operation retains at most 128 entries and 1 MiB of input keys; oversized inputs
+still compute normally. Cache owners and mutable accounting metadata are explicit
+SearchSession roots, including LRU updates and eviction. Reuse never caches
+admission, cancellation or incumbent decisions, and never removes work events.
+This experimental reuse has installed behavioral controls and finite microbenchmarks;
+it has not satisfied the complete Track 1 performance gate.

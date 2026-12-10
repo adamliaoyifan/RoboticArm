@@ -190,3 +190,7 @@ Attempt02 has no qualified pair: seed0 B0 lost native processes before callback 
 ## Recorded T1 outcome and post-score correctness repair (2026-12-11)
 
 Attempt03 at 605cfafd completed all six units but failed unchanged G2: non-native median reduction 25.51%, seed0 wall regression, three consumed-native count mismatches and a seed1 certificate-count regression. Preserve the full matrix. Subsequent installed negative controls exposed origin-ULP and signed-zero binding mutations missed by repr/tuple equality; replace the whole binding with exact comparison bytes, and requalify installed controls without claiming new performance acceptance. The 30-call fixed-input B0 IK diagnostic records native branch variation and three failures; it does not amend the gate or authorize T2. No further scored retry is justified solely to seek matching native outcomes. Any native-baseline/evaluation-contract revision needs a separate user ruling.
+
+## WP-1.3 independent continuation (2026-12-11)
+
+Within the original client-only scope, a non-scored complete-input probe established28,285/28,511 bounds-call hits for a128-entry LRU. Add explicit request-owned, fully accounted immutable bounds/digest reuse; retain every parameter bit, work event, cancellation/admission check and existing cap/eviction semantics. Installed behavioral and finite microbenchmark results do not qualify the full performance gate. No threshold, frozen native baseline or T2 prerequisite is revised.
