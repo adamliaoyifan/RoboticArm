@@ -13,8 +13,7 @@ an archived plan.
 | [2026-11-26_development-line-integration.md](2026-11-26_development-line-integration.md) | Integration record for this branch |
 | [2026-11-26_compact-capacity-exploration.md](2026-11-26_compact-capacity-exploration.md) | Capacity goal is not closed |
 | [2026-11-26_compact-placement.md](2026-11-26_compact-placement.md) | Same capacity lineage |
-| [2026-11-27_capacity-geometry-efficiency-cleanup.md](2026-11-27_capacity-geometry-efficiency-cleanup.md) | Open capacity geometry work |
-| [2026-11-27_compact-boundary-stability.md](2026-11-27_compact-boundary-stability.md) | Same capacity lineage |
+| [2026-11-27_compact-boundary-stability.md](2026-11-27_compact-boundary-stability.md) | Fixed-boundary continuation; still listed for a keep-or-drop decision |
 | [JOINT_PACKING_SEARCH_20261128.md](JOINT_PACKING_SEARCH_20261128.md) | M6/M7 still open |
 | [ULD_UPPER_LAYER_V1.md](ULD_UPPER_LAYER_V1.md) | Upper-layer threads still open |
 | [ULD_CUROBO_CPU_BENCHMARK_G1.md](ULD_CUROBO_CPU_BENCHMARK_G1.md) | cuRobo backend thread still open |

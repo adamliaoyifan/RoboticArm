@@ -5,8 +5,8 @@ lists only threads that are still open.
 
 | Directory | Records | What moved |
 |---|---:|---|
-| `discuss/` | 547 | Threads marked done, superseded, or cancelled, plus open threads dated before 2026-11-25 whose campaign plan was already retired. On 2026-12-03 the user also archived the three finished call-route threads `retired-build-select-tests`, `legacy-cleanup`, and `source-audit-provenance` |
-| `eng/` | 1017 | Completed eng notes, and open notes dated before 2026-11-25 |
+| `discuss/` | 551 | Threads marked done, superseded, or cancelled, plus open threads dated before 2026-11-25 whose campaign plan was already retired. On 2026-12-10 the user also archived the SLOTS_CAP target, the ULD entry survey, the capacity acceptance live run `2026-11-25_2143_capacity-role-aligned-live-claude.md`, and the CPU trajectory-backend task `2026-11-29_2122_trajectory-backend-experiments.md`. Recorded status and outcome were left unchanged |
+| `eng/` | 1021 | Completed eng notes, and open notes dated before 2026-11-25. On 2026-12-10 this includes the entry-survey note and the trajectory-backend notes `2026-11-29_2135_trajectory-backend-experiments.md` and `2026-11-29_2308_trajectory-backends-resume.md` |
 | `reviews/` | 611 | Completed review notes, and open notes dated before 2026-11-25 |
 | `test/` | 78 | Completed test notes, and open notes dated before 2026-11-25 |
 

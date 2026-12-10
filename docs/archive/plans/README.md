@@ -12,7 +12,7 @@ Do not dispatch them. Historical text inside these files may still say
 | `production_route_202611/` | 23 | 2026-11-11/12 joint-operation and production convergence |
 | `packing_acceptance_202611/` | 54 | Packing search, acceptance, and policy generations through 2026-11-22 |
 | `g4_g12/` | 23 | G4–G12 repair and acceptance plans |
-| `retired_experiments/` | 40 | Corridor, suction, SIM, TCIG, placement-region, and other retired experiments |
+| `retired_experiments/` | 41 | Corridor, suction, SIM, TCIG, placement-region, and other retired experiments. On 2026-12-10 this includes the SLOTS_CAP / mixed-seed 4/1/4 plan `2026-11-27_capacity-geometry-efficiency-cleanup.md` |
 | `calibration_d555/` | 3 | D555 calibration, archived earlier |
 | `closed_loop_yolo/` | 8 | YOLO closed loop, archived earlier |
 | `platform_free_perception/` | 19 | Platform-free perception, archived earlier |
