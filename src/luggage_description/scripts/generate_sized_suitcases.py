@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Sized suitcase model tooling.
 
-Subcommands (merged 2026-11-10 from both lineages):
+Subcommands (merged 2026-11-10 from both lineages; one asset contract
+since 2026-12-10 — every registered tier, both visuals, textured):
 
-  generate        write the TEXTURED sized models (small/medium/large
-                  catalog tiers + textured inch20-26; campaign mesh-only
-                  line — suitcase.dae visual + suitcase.stl collision)
-  generate-inch   write the STL-SHARED inch models (default tiers
-                  inch28/30/32 — the pre-merge master band). WARNING:
-                  passing inch20-26 here would OVERWRITE their textured
-                  model dirs with STL-shared ones.
+  generate        write the TEXTURED sized models for every registered
+                  tier (small/medium/large + inch20-32, both visuals:
+                  suitcase.dae visual + suitcase_shell.stl collision)
+  generate-inch   legacy STL-SHARED inch packaging (default tiers
+                  inch28/30/32). WARNING: it OVERWRITES the textured
+                  model dirs of any tier passed to it.
   sync-manifest   rewrite sized_suitcases.json from the on-disk meshes
   check           validate every registered tier (extents + manifest)
 

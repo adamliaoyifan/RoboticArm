@@ -73,10 +73,9 @@ SIZE_TIERS = (
 # 32 in. 81x51x36 cm; Amazon 30 in. 78x53x32 cm; Chinese 28/32 in. charts
 # 47x78x28 and 53x88x30 cm). Lying spawn size is (X, Y, Z) = (width,
 # standing height, depth). Masses follow the catalog affine density,
-# clamped to the 2..23 kg band. inch20-26 carry the TEXTURED assets
-# (suitcase.dae visual + suitcase.stl collision, the mesh-only campaign
-# line; sizes/masses match those model dirs exactly); inch28-32 are
-# STL-shared (write_inch_suitcase_models output).
+# clamped to the 2..23 kg band. Every inch tier carries the TEXTURED
+# assets (suitcase.dae visual + suitcase_shell.stl collision; sizes and
+# masses match those model dirs exactly).
 INCH_SIZE_TIERS = (
     ("inch20", (0.35, 0.53, 0.22), 5.67, "inch20"),
     ("inch22", (0.37, 0.58, 0.24), 7.41, "inch22"),
@@ -624,14 +623,14 @@ def pickup_visual_sdf(model_name, size, mass_kg, visual_id, visual_kind="mesh",
         raise ValueError(
             "mesh pickup visual requires a catalog size "
             "(small/medium/large or inch20..inch32), got %s" % (list(size),))
-    # Inch campaign models share the pre-scaled STL for visual and
-    # collision (no per-tier DAE). small/medium/large keep the textured DAE.
+    # Spawned inch boxes share the pre-scaled STL for visual and
+    # collision; box_recess takes the general path below.
     collision_size = None
     collision_offset = (0.0, 0.0, 0.0)
     if collision == "box_recess" and models_root and tier not in INCH_TIER_NAMES:
         collision_size, collision_offset = collision_bounds_without_soft_straps(
             sized_stl_path(visual_id, tier, models_root))
-    if tier in INCH_TIER_NAMES:
+    if tier in INCH_TIER_NAMES and collision == "mesh":
         stl_uri = sized_mesh_uri(visual_id, tier)
         return suitcase_sdf(
             model_name, size, mass_kg, visual_id,

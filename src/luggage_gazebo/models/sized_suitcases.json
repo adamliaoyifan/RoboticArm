@@ -111,6 +111,90 @@
     "visual_id": "suitcase_loafbrr",
     "visual_uri": "model://suitcase_loafbrr_inch26/meshes/suitcase.dae"
   },
+  "suitcase_loafbrr_inch28": {
+    "catalog_id": "inch28",
+    "collision_uri": "model://suitcase_loafbrr_inch28/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.015045,
+    "mass_kg": 16.35,
+    "measure_size": [
+      0.3987029045820236,
+      0.7118200659751892,
+      0.30000001192092896
+    ],
+    "primitive_collision_size": [
+      0.45,
+      0.73,
+      0.3
+    ],
+    "size": [
+      0.45,
+      0.73,
+      0.3
+    ],
+    "stl_sha256": "6fbacdd536147e88dcc9763b228209990b88856c37416be36dbf2f99a80b267c",
+    "tier": "inch28",
+    "uri": "model://suitcase_loafbrr_inch28/meshes/suitcase.stl",
+    "visual_id": "suitcase_loafbrr",
+    "visual_uri": "model://suitcase_loafbrr_inch28/meshes/suitcase.dae"
+  },
+  "suitcase_loafbrr_inch30": {
+    "catalog_id": "inch30",
+    "collision_uri": "model://suitcase_loafbrr_inch30/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.016048,
+    "mass_kg": 20.49,
+    "measure_size": [
+      0.38847947120666504,
+      0.6865880191326141,
+      0.3199999928474426
+    ],
+    "primitive_collision_size": [
+      0.47,
+      0.78,
+      0.32
+    ],
+    "size": [
+      0.47,
+      0.78,
+      0.32
+    ],
+    "stl_sha256": "c8d82646443635b65e468ea63ff9b1aa1e7c08d4197243178100b3d5be6073a7",
+    "tier": "inch30",
+    "uri": "model://suitcase_loafbrr_inch30/meshes/suitcase.stl",
+    "visual_id": "suitcase_loafbrr",
+    "visual_uri": "model://suitcase_loafbrr_inch30/meshes/suitcase.dae"
+  },
+  "suitcase_loafbrr_inch32": {
+    "catalog_id": "inch32",
+    "collision_uri": "model://suitcase_loafbrr_inch32/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.017051,
+    "mass_kg": 23.0,
+    "measure_size": [
+      0.4132760316133499,
+      0.7306000590324402,
+      0.3400000035762787
+    ],
+    "primitive_collision_size": [
+      0.5,
+      0.83,
+      0.34
+    ],
+    "size": [
+      0.5,
+      0.83,
+      0.34
+    ],
+    "stl_sha256": "8434430db8df7aa3e666337a9cd3acfa3247870522ee2496310f2fc5b6e3623d",
+    "tier": "inch32",
+    "uri": "model://suitcase_loafbrr_inch32/meshes/suitcase.stl",
+    "visual_id": "suitcase_loafbrr",
+    "visual_uri": "model://suitcase_loafbrr_inch32/meshes/suitcase.dae"
+  },
   "suitcase_loafbrr_large": {
     "catalog_id": "large",
     "collision_uri": "model://suitcase_loafbrr_large/meshes/suitcase_shell.stl",
@@ -306,6 +390,90 @@
     "uri": "model://suitcase_vintage_inch26/meshes/suitcase.stl",
     "visual_id": "suitcase_vintage",
     "visual_uri": "model://suitcase_vintage_inch26/meshes/suitcase.dae"
+  },
+  "suitcase_vintage_inch28": {
+    "catalog_id": "inch28",
+    "collision_uri": "model://suitcase_vintage_inch28/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.018438,
+    "mass_kg": 16.35,
+    "measure_size": [
+      0.4212189316749573,
+      0.6219297349452972,
+      0.30000001192092896
+    ],
+    "primitive_collision_size": [
+      0.45,
+      0.73,
+      0.3
+    ],
+    "size": [
+      0.45,
+      0.73,
+      0.3
+    ],
+    "stl_sha256": "7725e3de49c263c62f8fd820db8571007e302157879d2d90c71dddabd579b7fd",
+    "tier": "inch28",
+    "uri": "model://suitcase_vintage_inch28/meshes/suitcase.stl",
+    "visual_id": "suitcase_vintage",
+    "visual_uri": "model://suitcase_vintage_inch28/meshes/suitcase.dae"
+  },
+  "suitcase_vintage_inch30": {
+    "catalog_id": "inch30",
+    "collision_uri": "model://suitcase_vintage_inch30/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.019577,
+    "mass_kg": 20.49,
+    "measure_size": [
+      0.35655851662158966,
+      0.6645276844501495,
+      0.3199999928474426
+    ],
+    "primitive_collision_size": [
+      0.47,
+      0.78,
+      0.32
+    ],
+    "size": [
+      0.47,
+      0.78,
+      0.32
+    ],
+    "stl_sha256": "5c2a9878e12eef27b9f21d32bfd360d55c8fc397ab509feb86d1138dfb93a890",
+    "tier": "inch30",
+    "uri": "model://suitcase_vintage_inch30/meshes/suitcase.stl",
+    "visual_id": "suitcase_vintage",
+    "visual_uri": "model://suitcase_vintage_inch30/meshes/suitcase.dae"
+  },
+  "suitcase_vintage_inch32": {
+    "catalog_id": "inch32",
+    "collision_uri": "model://suitcase_vintage_inch32/meshes/suitcase_shell.stl",
+    "contact_recess_footprint": 0.21,
+    "dae_sha256": null,
+    "lid_offset": 0.020715,
+    "mass_kg": 23.0,
+    "measure_size": [
+      0.3793175667524338,
+      0.7071256041526794,
+      0.3400000035762787
+    ],
+    "primitive_collision_size": [
+      0.5,
+      0.83,
+      0.34
+    ],
+    "size": [
+      0.5,
+      0.83,
+      0.34
+    ],
+    "stl_sha256": "d4313ab05360fd4dcbb2f1c43ad7e40018dae8dd3155440433e562c6177d549d",
+    "tier": "inch32",
+    "uri": "model://suitcase_vintage_inch32/meshes/suitcase.stl",
+    "visual_id": "suitcase_vintage",
+    "visual_uri": "model://suitcase_vintage_inch32/meshes/suitcase.dae"
   },
   "suitcase_vintage_large": {
     "catalog_id": "large",

@@ -25,6 +25,10 @@ REFERENCE_SIZES = {
     "large": (0.80, 0.50, 0.32),
 }
 
+# Catalog mode samples every entry with positive weight; inch20 joined them
+# on 2026-11-09 (feedf5f5). The other inch tiers stay sequence-only.
+WEIGHTED_SIZES = set(REFERENCE_SIZES.values()) | {(0.35, 0.53, 0.22)}
+
 
 class TestSizeRange(unittest.TestCase):
     def test_envelope_spans_the_reference_entries(self):
@@ -118,14 +122,14 @@ class TestMassModel(unittest.TestCase):
 
 
 class TestCatalogSpawnSampling(unittest.TestCase):
-    def test_catalog_mode_only_hits_three_sizes(self):
+    def test_catalog_mode_only_hits_weighted_sizes(self):
         entries = UTILS.box_catalog_entries(CATALOG)
         # Sequence-only entries (weight 0, e.g. the 2026-10-12 campaign's
         # inch tiers) are outside the random mix by design: the catalog
         # mode's contract covers the WEIGHTED entries.
         weighted = [e for e in entries if float(e.get("weight", 1.0)) > 0.0]
         catalog_sizes = {tuple(e["size"]) for e in weighted}
-        self.assertEqual(catalog_sizes, set(REFERENCE_SIZES.values()))
+        self.assertEqual(catalog_sizes, WEIGHTED_SIZES)
         rng = random.Random(13)
         seen = set()
         for _ in range(100):
@@ -139,7 +143,6 @@ class TestCatalogSpawnSampling(unittest.TestCase):
         entries = UTILS.box_catalog_entries(CATALOG)
         by_id = {e["id"]: e for e in entries}
         expected = {
-            "inch20": [0.35, 0.53, 0.22],
             "inch28": [0.45, 0.73, 0.30],
             "inch30": [0.47, 0.78, 0.32],
             "inch32": [0.50, 0.83, 0.34],
@@ -154,7 +157,7 @@ class TestCatalogSpawnSampling(unittest.TestCase):
         _entry, size, _mass, generated = UTILS.sample_pickup_box(
             entries, random.Random(1))
         self.assertFalse(generated)
-        self.assertIn(tuple(size), set(REFERENCE_SIZES.values()))
+        self.assertIn(tuple(size), WEIGHTED_SIZES)
 
 
 if __name__ == "__main__":

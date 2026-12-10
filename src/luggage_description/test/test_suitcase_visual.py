@@ -354,7 +354,7 @@ class TestSizedPickupAssets(unittest.TestCase):
         manifest = load_sized_suitcases_manifest(GAZEBO_MODELS)
         # G3 wave3: the manifest covers every registered tier
         # (catalog + inch, both visual families) via the pipeline.
-        self.assertEqual(len(manifest), 14)
+        self.assertEqual(len(manifest), 2 * len(SIZE_TIERS + INCH_SIZE_TIERS))
         rec = manifest[sized_model_name(VISUAL_LOAFBRR, "small")]
         stl = sized_stl_path(VISUAL_LOAFBRR, "small", GAZEBO_MODELS)
         measure = mesh_top_footprint(stl)
@@ -390,7 +390,7 @@ class TestSizedPickupAssets(unittest.TestCase):
             root = ET.parse(sdf_path).getroot()
             vis_uri = root.find(".//visual/geometry/mesh/uri").text
             col_uri = root.find(".//collision/geometry/mesh/uri").text
-            self.assertEqual(vis_uri, sized_mesh_uri(VISUAL_LOAFBRR, tier))
+            self.assertEqual(vis_uri, sized_visual_mesh_uri(VISUAL_LOAFBRR, tier))
             self.assertEqual(col_uri, sized_shell_mesh_uri(VISUAL_LOAFBRR, tier))
 
     def test_inch_pickup_sdf_shares_stl(self):
