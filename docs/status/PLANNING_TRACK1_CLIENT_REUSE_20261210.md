@@ -1,54 +1,66 @@
-# Track 1 client reuse qualification
+# Track 1 client reuse — not accepted
 
-Status: T1 remains unaccepted. Attempt01 failed; attempt02 has no valid paired result. No T2 or execution authorization.
+Status: **blocked at unchanged G2-T1**. Scored candidate `605cfafd40b449a4d2ec4eef8a07d54901b14df6` failed. The later binding correctness repair has installed controls only and is not performance-qualified. T2 has not started; no acceptance or execution authorization is claimed.
 
-Plan revision: `eb5caf75940af97d1133139c5a11cfdab3b1af9a`, with user-authorized 2026-12-10 G1-T1 wire amendment appended to the plan. Exact scene_cdr bytes and complete deserialized field identity replace whole-request padding-byte equality. Actual certificate hashing remains sha256(raw_request + raw_response). Original wire01 failures and all 60 diagnostic captures are preserved.
+Authority: `PLANNING_TRACK1_TRACK2_NO_ATLAS_20261210.md`, original plan commit `eb5caf75940af97d1133139c5a11cfdab3b1af9a`; product baseline `2a072a35`. Worktree: `/tmp/elfin-planning-demand-v2`, branch `perf/planning-demand-digests-20261210`.
 
-## Implementation
+## Authorized wire amendment
 
-Independent uint8 buffers in connection/IK/view transport; read-only ACM fixed-point check; request-local compact immutable scene images with complete-byte cache keys and exact semantic identities; independent thawed readers; phase-query immutable templates replace serialization/deserialization round trips. Session accounting retains all cache roots. Frontier binding uses complete private comparison bytes (never deserialized), preserving signed-zero distinctions and rebind checks without repeated repr/digest calculation.
+The user approved replacing whole-request CDR padding-byte equality with exact deserialized scene_cdr bytes/length/SHA-256 and complete request-field identity, including float sign and array order. Independent array buffers remain required. Actual certificate identity remains `sha256(raw_request + raw_response)`; capture boundaries are unchanged. `wire01/` retains its original failure and all 60 diagnostic samples. The original wire-only manifest is retained as `wire_manifest_original.json`. No other acceptance threshold was relaxed.
 
-WP-1.4 retains existing EventMemory behavior: the baseline already skips unchanged roots only when there are no polled mutable nodes or pending mutations. No unproved rescan shortcut, cap or eviction change was introduced. Generator event ordering remains unchanged.
+## Implemented scope
 
-Generation 2 retains one compact image per distinct raw scene for the request and charges it through existing session roots. Mutable scene callers recompute every actual field; only byte-equal inputs reuse semantic results. The 1024-entry object semantic cache may evict entries without changing scene identity.
+- WP-1.1: independent `array('B')` scene buffers in connection, IK and view transport.
+- WP-1.2: request-owned compact immutable scene images, complete raw-byte keys, exact mutable-scene semantic checks and independently reconstructed readers. Internally built phase scenes are serialized and frozen together, so a caller cannot supply an unrelated raw/message pair. SharedPhasePort uses private templates instead of a ROS serialization/deserialization round trip. ACM validation checks the reset fixed point without cloning the matrix. All retained cache roots remain charged by existing session accounting. Private pickle images are created only in process; external wire/archive inputs still use ROS CDR.
+- WP-1.3: complete private binding comparison bytes and occupied-cell scalar arithmetic preserving work events and candidate bits/order. The post-score repair catches signed-zero policy changes and NumPy origin changes hidden by repr precision.
+- WP-1.4: retained baseline EventMemory's safe unchanged-root shortcut. No unproved rescan skipping, 2 GiB cap change or eviction change.
 
-## Validation so far
+## Installed controls and failure prevention
 
-- Before edits: 312 isolated installed planning Python modules exactly matched source, with no product source diff from 2a072a35. Frozen copy: install-plan-opt-base. Pre-primary-install fingerprint saved.
-- Installed controls: 245 passed, all planning module origins under install-plan-opt. Evidence: installed08.log, installed05.xml and origins05.json (latest installed run).
-- Fixed witnesses: 15 archived cases (failures and successful selected witnesses), B0 and T1 native validators, zero verdict differences against each other and recorded archive; both processes stopped. fixed_witness01/result.json.
-- readiness01 refused a parent-process thread CPU affinity mismatch in about 3 seconds, before scoring; all three children exited 0. readiness02 uses taskset from process creation, passes in about 3 seconds, all children exited. Both attempts retained.
-- Frozen decode probe on one real archived scene: hit reconstruction about 27–35 ms versus direct decode 92–126 ms; first freeze about 229 ms. These are microbenchmarks, not complete-preparation speedup.
-- Replacing arbitrary obstacle serialization by Python tree reconstruction was measured slower (about 75–86 ms vs 13–15 ms for 750 objects); that substitution was not adopted.
+Latest installed suite: **253 passed, 0 failed** (`installed11.log/xml`, `origins11.json`). Source controls for the binding repair: 62 passed. The previous installed implementation failed all three new origin-ULP/margin-sign/release-gap-sign controls (`binding_negative01.*`); those failures remain intact. This repair was made after attempt03 ended and has not been scored.
 
-## Pending
+Fixed native witnesses: 15 archived failure/success cases qualified against the frozen B0 nodes, with zero verdict differences. Those unchanged B0 native bytes are pinned in T1 after each isolated build; reuse is explicit, not a claim that a new native algorithm was tested. `native_pin04.json` records the latest pin.
 
-G2-T1 alternating seed0 B0/T1, seed1 T1/B0, seed2 B0/T1; complete performance/layout/RSS/closure audit and final primary install fingerprint. T2 remains gated on complete T1 acceptance.
+Readiness01's inherited-thread affinity failure is preserved. Readiness02–05 passed after taskset at process creation; all owned children exited. The last scored revision had 313 source/installed Python modules equal and a clean worktree throughout scoring (`attempt03/post_score_isolation.json`). The latest post-score repair has separate installed evidence.
 
-Evidence root: docs/status/evidence/planning_track1_client_reuse/20261210/.
+A real-CLI native-file preflight rejects differing binaries. Runtime-health controls cover healthy history, actual node loss and empty sampling. Serial coordinator controls prove that a lost-node first unit prevents the second launch. G2 arithmetic controls cover 11 healthy/negative fixtures through the real CLI. These finite controls do not establish general reliability or continuous liveness between samples.
 
-## Attempt 01 failed; generation 2 repair (2026-12-11)
+## Attempt03 — complete six-unit matrix, G2 FAIL
 
-All six units were captured. T1 stopped at SESSION_RESOURCE_LIMIT in all three seeds (7 valid certificates each), while B0 reached BRANCHES_CAP. T1 paired total RSS peaks were 3263.67/3085.42/3038.03 MiB versus B0 1301.68/1562.06/1269.79 MiB. These shortened T1 runs are not speedups. attempt01_verdict.json records failure; raw/stored SHA errors are zero. The first T1 failure recorded 6,623,982 accounting objects and 1,797,104,064 index bytes, concentrated in retained state.
+Historical **2.01 m inputs03**, Atlas off, CPU 10/11, domain 224. Order: seed0 B0/T1; seed1 T1/B0; seed2 B0/T1. Same policies, quotas, budgets and native files. All six units reached BRANCHES_CAP with slots=6 and branches=32.
 
-Native file hashes also differed: the existing build directory installed different executable code from the frozen baseline despite no C++ source edits. The first campaign is therefore not a qualified single-factor performance comparison. The mismatching files are retained under native_build_mismatch; native_pin02.json records pinning T1 to the archived A0/B0 three-node bytes after the build. A new real-CLI preflight rejects any differing native binary before scoring; healthy and mismatch-negative controls passed through scripts/validation/gate_controls.py.
+| Seed | Preparation B0 / T1 (s) | Wall reduction | Non-native B0 / T1 (s) | Non-native reduction | Native count B0 / T1 | Valid certs B0 / T1 |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 290.047 / 343.802 | -18.53% | 133.816 / 142.535 | -6.52% | 28 / 35 | 25 / 31 |
+| 1 | 328.796 / 263.169 | 19.96% | 150.867 / 112.378 | 25.51% | 34 / 28 | 29 / 24 |
+| 2 | 407.764 / 298.890 | 26.70% | 203.026 / 135.488 | 33.27% | 30 / 33 | 24 / 29 |
 
-Generation 2 replaces expanded retained field trees with compact immutable in-process images, retains complete byte keys and field semantics, and keeps every image visible to the existing session accounting. Each unique raw scene is decoded once for the request. This private codec does not accept wire/archive pickle inputs; external data still uses ROS CDR. Mutable readers always receive independently reconstructed messages. Arbitrary mutable scene identity is recomputed from all actual fields when using the request owner.
+Non-native median reduction: **25.51% < 40%**; seeds0/1 also fail the per-seed 30% bar. Wall median reduction: **19.96%**, but seed0 is slower, so the 3/3 bar fails. Native consumed counts differ in every pair; seed1 certificate count regresses. These failures are not waived by improved certificates in other seeds or unchanged selected layout.
 
-A new 750-obstacle/16-template regression refuses the old installed implementation at 531,086,988 accounted bytes and passes the compact implementation under its 32 MiB finite-fixture bound. Installed controls: 247 passed (installed09.log/xml and origins09.json). readiness03 passed in 3.31 s with the common pinned native binaries and all children stopped. Fixed native witness results are reused for the unchanged B0 binaries (15 cases already compared against recorded archive, zero differences); client field/aliasing and memory behavior are retested.
+Passed observations: selected layout vectors and occupied corners match in all three pairs (maximum corner error 0 m); all six selected certificate IDs match captured raw request+response hashes with six valid native legs. Raw/stored SHA errors: 0. All six captures and sampled runtime-health checks pass, and all owned native processes stopped. Maximum simultaneous RSS: B0 1628.65 MiB, T1 1313.21 MiB (bound B0+32 MiB). Exclusive timeline closure errors: 0 s. Atlas activation is false in all units.
 
-The same G2-T1 six-unit matrix will run in attempt02 at a new clean commit. Thresholds, budget, quotas, source scene and policy are unchanged. First-campaign evidence remains intact.
+The final non-native formula includes geometric `connection_check` native service time, which the previous summary omitted. Original audits remain preserved. `attempt03/stage_costs.json` reports first certificate, native service costs, certification outside-RPC time, placement_frontier, compact_placements, scheduler_enforce_limit and key timings separately. Nested stage times must not be summed. T1's key counter reports owner image work under semantic_s; its decode_s=0 is not proof of zero actual decoding. Non-scored callback and archived-scene microprofiles retain that distinction.
 
-## Attempt02 invalid pair; runtime guard and generation 3
+Authoritative scored outputs: `attempt03/audit.json`, `g2_result.json` and `stage_costs.json`. `attempt03/result.json` PASS describes only sequence capture/runtime health, **not** G2 acceptance.
 
-B0 seed0 lost all three native nodes while preparation was still active. The signal sender is unknown. Its recorded callback took 623.70 s and stopped at IMPROVEMENT_WINDOW_EXHAUSTED. Missing RSS observations cannot be filled with zero or treated as a healthy runtime. The original audit exception and corrected read-only audit are both preserved.
+## Measured native variability and remaining blocker
 
-The coordinator had already started T1 seed0 before its pause; interference_reconciliation01.json corrects the earlier claim that no next unit started. T1 was allowed to complete, reached BRANCHES_CAP (6 slots / 32 native / 32 branches), and captured 28 valid certificates. Its callback was 382.87 s, native service total 232.63 s, non-native residual 150.25 s, and simultaneous total RSS peak 1350.09 MiB. This is an unpaired diagnostic, not an accepted speedup. The remaining four units were not started. All boundary and payload hashes were verified without error.
+The first eight captured local-phase requests match in all exact fields. The first connection/aperture IK requests have equal decoded solver inputs but differing byte-bound scene identities. Source inspection finds those identities validated rather than used for per-request IK reseeding. The native IK call has a 50 ms allowance; no change was made to it.
 
-The new planning_runtime_health.py gate rejects the actual native-loss archive and empty sampling; its healthy historical control passes. planning_replay_sequence.py checks durable capture and runtime health after each unit and before the next launch. Real CLI healthy/negative synthetic producers verified that a lost-node first unit prevents any second launch. These finite controls establish the observed launch boundary, not continuous process liveness or product reliability.
+The same B0 installation also changes counts/certificates across archived repeats (`baseline_self_comparison.json`). Whole parameter-file hashes differ only in per-unit evidence/proposal-cache directory names; native parameters and binary hashes agree. This does not identify every cause of full-search variation.
 
-Generation 3 first profiles the unchanged b3cfc48f installed client without scoring. Source-only frontier changes eliminate per-cell temporary arrays while retaining NumPy arithmetic order and every work event. Independent eager-reference controls compare exact slot IDs, packed float bits, candidate order and work counts across one-event and large batches. No install edits occur while the profile runs. The next scored sequence requires a new clean revision, installed controls, native identity preflight and unchanged acceptance thresholds. T2 remains gated.
+A stronger non-scored control sends the same archived request in three fresh B0 processes, ten calls each. All 30 captured request field identities match. Each process returned nine successes and one failure; successful results include different unwrapped branches, with maximum joint difference **6.27667 rad**. Raw bytes, node logs, hashes and orderly exits are preserved in `native_ik_repeat01/`. This finite observation establishes native response variability for identical requests; it does not claim a population success rate or authorize changing any gate.
 
-Generation 3 implemented and installed: scalar field fast path plus serialize-and-freeze ownership for internally built phase scenes. The latter cannot accept a caller-supplied raw/message pairing; later mutable builder changes cannot alter the frozen image. Installed suite: 250 passed, 0 failures (installed10.log/xml; origins10.json). Source/install parity: 313 modules, 0 differences. readiness04 passed in 2.49 s; all children stopped. Native nodes are pinned again to B0 and recorded in native_pin03.json.
+Two blockers remain separate: current measured client savings are insufficient, and native response variation prevents attributing differing search counts solely to client semantics. No additional scored retry is launched merely to seek a favorable native outcome. Any work changing the frozen native baseline or evaluation contract requires a new user ruling. Current thresholds and the T1-before-T2 dependency remain intact.
 
-Non-scored b3cfc48f profile completed in 493.55 s with 282.71 s callback-thread CPU. It identifies recursive field-tree construction/reconstruction and cold scene decoding as remaining costs; instrumentation changes workload/timing, so no scored savings are extrapolated. Real archived-scene microprofiles (scene_profile03/04) show the scalar fast path reducing profiled freeze from .127 to .099 s and mutable semantic construction from .120 to .083 s on that finite scene. The full target remains unproven until paired scoring.
+## Earlier attempts and rejected alternatives
+
+- Attempt01 (`4ef8dc9c`): six units retained. Every T1 unit hit SESSION_RESOURCE_LIMIT with only seven valid certificates. Expanded field trees produced 6,623,982 accounting objects and 1,797,104,064 index bytes in the first failure. Shortened runs are not speedups. The existing build tree also installed different native machine code despite no native-source edits; mismatching files are preserved under native_build_mismatch. Compact images and explicit baseline-native pinning repaired these two causes.
+- Attempt02 (`b3cfc48f`): seed0 B0 lost native processes before callback completion; signal sender unknown. T1 had already launched before the coordinator pause, contrary to the initial observation; interference_reconciliation01.json preserves the correction. T1 completed BRANCHES_CAP, but the pair is invalid and the remaining four units were not started. The original missing-RSS audit exception and corrected audit are retained; absent RSS is never filled with zero.
+- Non-scored b3cfc48f callback profile: 493.55 s wall, 282.71 s callback-thread CPU; instrumented timing/workload is not scored savings. Archived-scene scalar fast-path probes are retained. A later custom ROS pickle-reducer prototype was slower (median pack .251 vs .140 s; unpack .196 vs .130 s for one archived three-scene request) and was not adopted.
+
+## Isolation and retention
+
+No Gazebo, Atlas resource overlay, primary-install write operation, production-default change, quota change or 2.117 m scene substitution was performed. Primary-install fingerprints nevertheless show three changes already recorded in the prior attempt: joint_command_capture core and two luggage_description calibration modules. Actor is unknown; no rollback was made and no claim of whole-install immutability is made. Attempt03 post-run fingerprints show the same three paths.
+
+All failed runs, original diagnostics and negative controls remain under `docs/status/evidence/planning_track1_client_reuse/20261210/`. The root manifest indexes provenance and outcomes; per-unit manifests and boundary indexes retain raw/stored hashes. The role note remains open in the primary workspace. T1 is not accepted; T2 remains not started.

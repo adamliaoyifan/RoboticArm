@@ -361,12 +361,15 @@ class FrontierCursor:
     def _snapshot_binding(self):
         import pickle
         admission, surface = self.admission, self.surface
-        return (id(admission.confirmed), repr(admission.confirmed.identity),
+        # One complete byte signature also catches signed zero in policy
+        # values and sub-repr precision changes in NumPy origins. Comparing a
+        # tuple of floats would erase sign; NumPy repr can round changed bits.
+        return pickle.dumps((id(admission.confirmed), admission.confirmed.identity,
                 id(admission.surface), id(surface['height']), id(surface['state']),
-                pickle.dumps(surface['geometry_descriptor'], protocol=5), repr(surface.get('origin_local')),
-                repr(surface.get('origin_xy')), float(surface['resolution']),
+                surface['geometry_descriptor'], surface.get('origin_local'),
+                surface.get('origin_xy'), float(surface['resolution']),
                 id(admission.volume), admission.container, admission.release_gap_m,
-                tuple(admission.margin), id(self.geometry), pickle.dumps(self.geometry, protocol=5))
+                tuple(admission.margin), id(self.geometry), self.geometry), protocol=5)
 
     def _priority(self, z, x):
         return (round(z-self.dimensions[2]/2-self.hull.floor_z, 9),

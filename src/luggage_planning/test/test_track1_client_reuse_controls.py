@@ -203,3 +203,24 @@ def test_owned_scene_encoding_avoids_decode_and_detaches_mutations(monkeypatch):
         reader.allowed_collision_matrix.entry_values[0].enabled[0] = False
         assert decode_scene(raw) == expected
     check()
+
+
+@pytest.mark.parametrize('field', ['origin_ulp', 'margin_sign', 'release_gap_sign'])
+def test_frontier_binding_detects_float_bits_hidden_by_repr_or_equality(field):
+    import numpy as np
+    from test_placement_frontier import fixture, geometry, slot
+    from luggage_planning.joint_operation.placement_frontier import FrontierCursor
+    surface, admission = fixture()
+    surface['origin_local'] = np.array(surface['origin_local'])
+    admission.margin = (.02, .02, 0.)
+    admission.release_gap_m = 0.
+    cursor = FrontierCursor((slot('old', (0., 0., .59)),), geometry(), admission)
+    cursor.advance(work_limit=1)
+    if field == 'origin_ulp':
+        surface['origin_local'][0] = np.nextafter(surface['origin_local'][0], 0.)
+    elif field == 'margin_sign':
+        admission.margin = (.02, .02, -0.)
+    else:
+        admission.release_gap_m = -0.
+    with pytest.raises(ValueError, match='CURSOR_SNAPSHOT_MISMATCH'):
+        cursor.advance(work_limit=1)
