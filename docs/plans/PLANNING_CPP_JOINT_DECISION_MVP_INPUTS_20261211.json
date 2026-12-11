@@ -1,0 +1,478 @@
+{
+  "schema": "cpp-joint-decision-mvp-frozen-inputs-v1",
+  "product_baseline": "a93755853b7717cfdee52a8b052cbd41e736c9cf",
+  "closure_commit": "10e15914430cbafb8f362da758ad317799f80df0",
+  "closure_sha256": "017708836627b392d0c83d4186b78da95b3a2b3af99003cadec1e776c533bd32",
+  "scene_ceiling_m": 2.01,
+  "atlas": false,
+  "cpus": [
+    10,
+    11
+  ],
+  "domain": 224,
+  "tilt_limit_deg": 10.0,
+  "preferred_return_s": 5.0,
+  "hard_return_s": 10.0,
+  "singles": [
+    {
+      "id": "inputs03_seed0",
+      "seed": 0,
+      "folder": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0",
+      "baseline": "archived_P0A_base_G2_R",
+      "baseline_rerun": false
+    },
+    {
+      "id": "inputs03_seed1",
+      "seed": 1,
+      "folder": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1",
+      "baseline": "archived_P0A_base_G2_R",
+      "baseline_rerun": false
+    },
+    {
+      "id": "inputs03_seed2",
+      "seed": 2,
+      "folder": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2",
+      "baseline": "archived_P0A_base_G2_R",
+      "baseline_rerun": false
+    },
+    {
+      "id": "A2_seed0",
+      "seed": 0,
+      "folder": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0",
+      "baseline": "archived_P0A_base_G2_R",
+      "baseline_rerun": false
+    },
+    {
+      "id": "B2_seed0",
+      "seed": 0,
+      "folder": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0",
+      "baseline": "archived_P0A_base_G2_R",
+      "baseline_rerun": false
+    }
+  ],
+  "sequences": [
+    {
+      "id": "A",
+      "workload": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_ten_boxes/20261211/workload.json",
+      "initial_state": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_ten_boxes/20261211/state01.json",
+      "items": [
+        {
+          "id": "synthetic-box-01",
+          "dimensions_wdh": [
+            0.523,
+            0.337,
+            0.226
+          ]
+        },
+        {
+          "id": "synthetic-box-08",
+          "dimensions_wdh": [
+            0.567,
+            0.319,
+            0.277
+          ]
+        },
+        {
+          "id": "synthetic-box-04",
+          "dimensions_wdh": [
+            0.564,
+            0.354,
+            0.31
+          ]
+        },
+        {
+          "id": "synthetic-box-07",
+          "dimensions_wdh": [
+            0.526,
+            0.391,
+            0.236
+          ]
+        },
+        {
+          "id": "synthetic-box-10",
+          "dimensions_wdh": [
+            0.412,
+            0.389,
+            0.266
+          ]
+        },
+        {
+          "id": "synthetic-box-06",
+          "dimensions_wdh": [
+            0.455,
+            0.386,
+            0.236
+          ]
+        },
+        {
+          "id": "synthetic-box-02",
+          "dimensions_wdh": [
+            0.474,
+            0.374,
+            0.302
+          ]
+        },
+        {
+          "id": "synthetic-box-09",
+          "dimensions_wdh": [
+            0.467,
+            0.39,
+            0.274
+          ]
+        },
+        {
+          "id": "synthetic-box-03",
+          "dimensions_wdh": [
+            0.56,
+            0.405,
+            0.232
+          ]
+        },
+        {
+          "id": "synthetic-box-05",
+          "dimensions_wdh": [
+            0.554,
+            0.352,
+            0.323
+          ]
+        }
+      ],
+      "buffer_capacity": 5,
+      "repetition_seeds": [
+        0,
+        1,
+        2
+      ],
+      "baseline": "new_closed_P0A_base_sequence_reference_required",
+      "historical_B0_results": "diagnostic_only_not_safety_qualified_baseline"
+    },
+    {
+      "id": "B",
+      "workload": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_four_tier_ten_boxes/20261211/workload.json",
+      "initial_state": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_four_tier_ten_boxes/20261211/state01.json",
+      "items": [
+        {
+          "id": "four-tier-box-01-inch28",
+          "tier": "inch28",
+          "dimensions_wdh": [
+            0.45,
+            0.73,
+            0.3
+          ]
+        },
+        {
+          "id": "four-tier-box-05-inch26",
+          "tier": "inch26",
+          "dimensions_wdh": [
+            0.42,
+            0.68,
+            0.27
+          ]
+        },
+        {
+          "id": "four-tier-box-09-inch24",
+          "tier": "inch24",
+          "dimensions_wdh": [
+            0.4,
+            0.63,
+            0.25
+          ]
+        },
+        {
+          "id": "four-tier-box-07-inch28",
+          "tier": "inch28",
+          "dimensions_wdh": [
+            0.45,
+            0.73,
+            0.3
+          ]
+        },
+        {
+          "id": "four-tier-box-03-inch22",
+          "tier": "inch22",
+          "dimensions_wdh": [
+            0.37,
+            0.58,
+            0.24
+          ]
+        },
+        {
+          "id": "four-tier-box-06-inch28",
+          "tier": "inch28",
+          "dimensions_wdh": [
+            0.45,
+            0.73,
+            0.3
+          ]
+        },
+        {
+          "id": "four-tier-box-02-inch24",
+          "tier": "inch24",
+          "dimensions_wdh": [
+            0.4,
+            0.63,
+            0.25
+          ]
+        },
+        {
+          "id": "four-tier-box-08-inch24",
+          "tier": "inch24",
+          "dimensions_wdh": [
+            0.4,
+            0.63,
+            0.25
+          ]
+        },
+        {
+          "id": "four-tier-box-04-inch26",
+          "tier": "inch26",
+          "dimensions_wdh": [
+            0.42,
+            0.68,
+            0.27
+          ]
+        },
+        {
+          "id": "four-tier-box-10-inch28",
+          "tier": "inch28",
+          "dimensions_wdh": [
+            0.45,
+            0.73,
+            0.3
+          ]
+        }
+      ],
+      "buffer_capacity": 5,
+      "repetition_seeds": [
+        0,
+        1,
+        2
+      ],
+      "baseline": "new_closed_P0A_base_sequence_reference_required",
+      "historical_B0_results": "diagnostic_only_not_safety_qualified_baseline"
+    }
+  ],
+  "files": {
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen3_closure/manifest.json": {
+      "bytes": 38177,
+      "sha256": "bcec9e8893fe83245f5d90fff32775ad35bea8faa1a4b84b0f781a5fad150687"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen3_closure/verification.json": {
+      "bytes": 721,
+      "sha256": "bc495b1444eff5d6aff3126fd8d996c27d37fcda112ffab27a1378501ee81201"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/manifest.json": {
+      "bytes": 19003,
+      "sha256": "a1ea3a3ff6605fc01a24ecad01dcea85ea3c59786c13e10517056170de85afe5"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/closure_freeze.json": {
+      "bytes": 1271344,
+      "sha256": "cba4011e91f02a31b7c230c56dde3c4458e82bdf7758809836bb3260c5a9e5ef"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/frozen_inputs/inputs03/manifest.json": {
+      "bytes": 107281,
+      "sha256": "ea47781a105fcadf8ba1f9ef163c943cdb9a46e7965cedf7aeb874cadfd5256d"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/replan_driver.py": {
+      "bytes": 5369,
+      "sha256": "a64a0d6dea1e00c0ad23ecd06b7f1eb17154c5949c09ba1d1fafa2f6df94ae89"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/audit_replan.py": {
+      "bytes": 7179,
+      "sha256": "c5350c64552a713c02a1266360b220a0e9a7335814be12779e8cf8b17e46d743"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/manifest.json": {
+      "bytes": 36427,
+      "sha256": "811daa2901aeb1e599008b41ed91a83c7e596bf03660c85552a49afaad472046"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/parameters.yaml": {
+      "bytes": 136936,
+      "sha256": "0d3d3eeb3a9a4acea4359d3d7e88f413124697ba31c28010a60193419cbcc5ef"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/derived_scene.cdr.gz": {
+      "bytes": 101810,
+      "sha256": "3383393e11f4af724c5d374b6ffe53e0cdb8e6240e5d3a32b04888219a51e930"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/prepare_request.cdr.gz": {
+      "bytes": 876,
+      "sha256": "67af70ebe115901942bde6a26424c6b74eaa035462e17e44f70acfb6e02dd8da"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/prepare_response.cdr.gz": {
+      "bytes": 64305670,
+      "sha256": "0a53695c6bfaac5d516b265573e1fc347eee4a3605822f7fb63e2814faa1506a"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/audit.json": {
+      "bytes": 15383,
+      "sha256": "2ae91109bd5f6c1ea4a20e0c627bdbbb8e8432e57ff8cd37ddfe035d1ee3f88c"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/breakdown.json": {
+      "bytes": 443360,
+      "sha256": "f82b905f3f76cfd1adabd8aed6fd1de0d5c8f5d9e3e3892df1cddd55ef374348"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/derivation_provenance.json": {
+      "bytes": 1152,
+      "sha256": "58e9da99c9566d3b3c959ab17c19f6fa3c754abe9a833b5a792eca25bd4d132e"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/manifest.json": {
+      "bytes": 36393,
+      "sha256": "444b50c1bd000391df336cd296d76890b712f40acd5713968b92ef6d192bcf55"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/parameters.yaml": {
+      "bytes": 136936,
+      "sha256": "e9fbab7a060b3dd2e6369e4cd2ae00f4aaf2aee72fd9a787eb350329ac2e214e"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/derived_scene.cdr.gz": {
+      "bytes": 101797,
+      "sha256": "0fe48c783ddccef2b77d14aeb911abdb5d324305b5bd912391c8adc9fb4ac5f0"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/prepare_request.cdr.gz": {
+      "bytes": 888,
+      "sha256": "5b38489a121a37bcfe81a5b8ec49ed639a92fa5997833a8631e7959a7b7b7555"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/prepare_response.cdr.gz": {
+      "bytes": 10102957,
+      "sha256": "8396219ac081024def22e1c5c43a161c29c7288740ce672fb1456e015bedcb88"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/audit.json": {
+      "bytes": 15368,
+      "sha256": "daba10f5d460e9390cd5e17aee5f89bb6ce5801ceffa279860b5c280721dab51"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/breakdown.json": {
+      "bytes": 768677,
+      "sha256": "fe134cb51c836d7c77c9077a1d634a52c4f022fdaabdc9639644b3e3cd82c7eb"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed1/derivation_provenance.json": {
+      "bytes": 1152,
+      "sha256": "eb163eb32353d0bcb40b46dba86f3aed570adbf3a5efb8d2a1663f7c3da75a85"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/manifest.json": {
+      "bytes": 36413,
+      "sha256": "f591a6f3e3c0658e498da3a973c8c1786baf2ca463522fe1344140942a569e88"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/parameters.yaml": {
+      "bytes": 136936,
+      "sha256": "593f8b55499cde9b50cb04188d7e8e18bd5cdb2db414e24e5ca157ca0f9de4ca"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/derived_scene.cdr.gz": {
+      "bytes": 101788,
+      "sha256": "3994c1ab2b180d66b8e0b0c8fdb2932daf4797ea28ae349c0c81d6402a0d7f84"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/prepare_request.cdr.gz": {
+      "bytes": 871,
+      "sha256": "fa5cf3e492e5781fce684f4988a00f7e9560e69d8869f37e6a2d763de9f7c7c7"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/prepare_response.cdr.gz": {
+      "bytes": 9942608,
+      "sha256": "1114783b47052324c4fb1ac3f674197d5469cd12483a0b35b437e141b65bc27b"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/audit.json": {
+      "bytes": 15371,
+      "sha256": "8c1d7ca516376ea7a5b60dff6460131715afab2ed0d25cefa200edf2ec88c164"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/breakdown.json": {
+      "bytes": 682291,
+      "sha256": "9dd39a67fba579ca115902eeb6240912f4bf1fdff81bb1d41e2dffcb736eb3c8"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed2/derivation_provenance.json": {
+      "bytes": 1152,
+      "sha256": "4ffc31273f4be9dc5adbe0ca76207be1d1f8cbf25c9d9c77a242c8ef8a7ec410"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/manifest.json": {
+      "bytes": 36468,
+      "sha256": "dfd3710c8750d12d9e6fe8a0f64650fe5057affd1cf429b1f4e103ce8d8607c2"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/parameters.yaml": {
+      "bytes": 136924,
+      "sha256": "9aa9240a21f63f379b736eed7611e175ed210777e17b4fbc6c883e321e9d90c7"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/derived_scene.cdr.gz": {
+      "bytes": 102754,
+      "sha256": "488a8f54dc80436bbb3b6e83ffa38535cc6a473b7b952f2f5a98c5d959d89f21"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/prepare_request.cdr.gz": {
+      "bytes": 505,
+      "sha256": "786610d859de23571cef4a87cbd826d6dd5880852a05a3d20538e451039c0e8b"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/prepare_response.cdr.gz": {
+      "bytes": 3414008,
+      "sha256": "a83c43e8619833c01f6709d50813d4041f833af5ffd2d1bda7215192185cbce5"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/audit.json": {
+      "bytes": 18006,
+      "sha256": "9265848e40061cfc9c729ce50615a33a910dee4a1a59312d8b439e113167f8b8"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/breakdown.json": {
+      "bytes": 408469,
+      "sha256": "adeb77506393c29111d15abf18c6efcb3c6528a7afaa2bd0ffd87f19d322728b"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/derivation_provenance.json": {
+      "bytes": 1125,
+      "sha256": "011a5eafb744d1ff56e4df4e2449d2171c30cdbe5c4bfe726840333233adc97a"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/A2_seed0/synthetic_inputs/state.json.gz": {
+      "bytes": 911,
+      "sha256": "fee2d58cfe8778c200417bdb5ef0484e32f7f55eac845e5bf8fb8321d10eaef1"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/manifest.json": {
+      "bytes": 36698,
+      "sha256": "355f6ef3a91a7fc94e15b42a1604948ccdec2d4ee2ddbb7972b6cd1c17bc0ad1"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/parameters.yaml": {
+      "bytes": 136924,
+      "sha256": "afbf9af6f73c8eaa8b5bd3b9ca29d55c0f75ff108356caec7c154c67245eaaa7"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/derived_scene.cdr.gz": {
+      "bytes": 102747,
+      "sha256": "16526b270a75d7fe1f5aa3f3ea2598cbda7d8d64d8578060eb2eb120b707f677"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/prepare_request.cdr.gz": {
+      "bytes": 503,
+      "sha256": "2f6095904eb6e8f055b558bc9324fb14fef30d12425f27e04f7b737592121a80"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/prepare_response.cdr.gz": {
+      "bytes": 3183903,
+      "sha256": "dbf2f0731139321760b714181fde893d67d32d3aaa27cdf913567ba68b0f05be"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/audit.json": {
+      "bytes": 17938,
+      "sha256": "ec86407c17ec55cdafa868cedf4d7bcebd43c27f3b549a364e7576b77bba3052"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/breakdown.json": {
+      "bytes": 1177745,
+      "sha256": "c9514fc945278164005e31e067b7ae2775775bc9cc9e540bf2bb261369daf3f9"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/derivation_provenance.json": {
+      "bytes": 1137,
+      "sha256": "1a6b8cbf42f7f6cde43da748e21685a58a8637f01957b72c5a70fed8895238d0"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/g2r/B2_seed0/synthetic_inputs/state.json.gz": {
+      "bytes": 932,
+      "sha256": "df5e4c167a70154050599157a28a37395a096d22434121951d8cb1f8477bb0e6"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_ten_boxes/20261211/workload.json": {
+      "bytes": 2367,
+      "sha256": "627f60b81ae7b127f26cc1ba9ab5f8d2c52547ddc9dab78d9c5e6f0339cb23ee"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_ten_boxes/20261211/source_inputs03/manifest.json": {
+      "bytes": 107279,
+      "sha256": "41ef98f7430e0035ce23edb7508292504aa5a3c241f0026091ea003b24f9f248"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_ten_boxes/20261211/state01.json": {
+      "bytes": 392,
+      "sha256": "be3bc17f2ddcda7a62682f72b9208136798c568c2a050715c1bf889e53829dae"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_four_tier_ten_boxes/20261211/workload.json": {
+      "bytes": 3367,
+      "sha256": "cbdfe63f03b0d4a330d9e24fd2cd27caf6aba9558aee4c5898f1005254b64524"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_four_tier_ten_boxes/20261211/source_inputs03/manifest.json": {
+      "bytes": 107279,
+      "sha256": "41ef98f7430e0035ce23edb7508292504aa5a3c241f0026091ea003b24f9f248"
+    },
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_offline_four_tier_ten_boxes/20261211/state01.json": {
+      "bytes": 429,
+      "sha256": "489d9d91c836c10d4c1916c55a4c452c8d1f8440e24805fd6e45337dee2d58e6"
+    }
+  },
+  "scope": "Plan-only input binding. No new G2-R, sequence baseline, MVP implementation or scored shadow run has occurred."
+}
