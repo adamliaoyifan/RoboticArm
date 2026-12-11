@@ -60,7 +60,8 @@ class ObservationStore {
                    StructuralOccupancy structure = {},
                    double free_ray_pullback_m = 0.0,
                    double lidar_free_ray_pullback_m = 0.0,
-                   OccupancyModelConfig model = {});
+                   OccupancyModelConfig model = {},
+                   std::optional<double> cargo_support_z_max_m = std::nullopt);
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.
@@ -114,6 +115,7 @@ class ObservationStore {
   const StructuralOccupancy structure_;
   const double free_ray_pullback_m_;
   const double lidar_free_ray_pullback_m_;
+  const std::optional<double> cargo_support_z_max_m_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   std::set<CellIndex> evidence_cells_;

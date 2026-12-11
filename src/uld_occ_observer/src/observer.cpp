@@ -34,17 +34,20 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
     bool discretize_endpoints, StructuralOccupancy structure,
     double free_ray_pullback_m, double lidar_free_ray_pullback_m,
-    OccupancyModelConfig model)
+    OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
       structure_(std::move(structure)),
       free_ray_pullback_m_(free_ray_pullback_m),
       lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
+      cargo_support_z_max_m_(cargo_support_z_max_m),
       grid_(resolution, 64U * 1024U * 1024U, model) {
   if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
       !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
+  if (cargo_support_z_max_m_ && !std::isfinite(*cargo_support_z_max_m_))
+    throw Error("INVALID_CARGO_SUPPORT_Z_MAX");
   if (clock_domain_.empty() || config_digest_.empty()) throw Error("INVALID_CONFIG_IDENTITY");
   if ((!structure_.cells.empty() || !structure_.model_sha256.empty()) &&
       (structure_.model_sha256.size() != 64 || structure_.container_instance_id.empty()))
@@ -150,6 +153,17 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
     { auto span = diagnostic.span(ProfileStage::Transform);
       frame = UldFrameAdapter::transform(id, filtered, observation.uld_from_optical); }
     receipt.accepted_points = frame.points.size();
+    // Container Z is known only after the acquisition transform. A ceiling
+    // return at or above the configured plane is a structure terminal: the
+    // ray remains, and that endpoint does not become occupied cargo.
+    if (observation.lidar_xyz && cargo_support_z_max_m_) {
+      if (structure_terminal.empty()) structure_terminal.assign(frame.points.size(), 0);
+      if (structure_terminal.size() != frame.points.size())
+        throw Error("INVALID_STRUCTURE_TERMINALS");
+      const double limit = *cargo_support_z_max_m_;
+      for (std::size_t i = 0; i < frame.points.size(); ++i)
+        if (frame.points[i].z >= limit) structure_terminal[i] = 1;
+    }
     const auto prepared_points = Clock::now();
     receipt.preprocessing_ms = milliseconds(start, prepared_points);
     if (frame.points.empty()) throw Error("NO_VALID_POINTS");

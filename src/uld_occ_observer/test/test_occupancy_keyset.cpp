@@ -242,6 +242,8 @@ void check_config_identity() {
   const std::string bytes = buffer.str();
   const auto loaded = load_configuration(geometry, original);
   require(!loaded.discretize_endpoints, "default config enabled discretize");
+  require(loaded.cargo_support_z_max_m && *loaded.cargo_support_z_max_m == 2.0,
+          "default cargo support ceiling is 2 m");
   const auto again = load_configuration(geometry, original);
   require(loaded.digest == again.digest, "default digest is not stable");
   const auto enabled_path = scratch / "enabled.yaml";

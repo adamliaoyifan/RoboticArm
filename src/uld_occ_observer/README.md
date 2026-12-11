@@ -78,7 +78,9 @@ For a non-default scene, pass its actual configured path instead. Reusing an
 export from another scene/revision does not establish matching geometry.
 
 `config/observer.yaml` is the single configuration input for resolution, optical
-Z limits and clock domain. It is frozen on startup; changing it starts a new
+Z limits, clock domain, and `cargo_support_z_max_m`. That value is container-frame
+absolute Z: a lidar endpoint at or above it is a ceiling return and does not
+become occupied cargo. It is frozen on startup; changing it starts a new
 owner. ROS launch parameters configure transport only. No live parameter callback
 mutates dimensions or filter bounds in another layer.
 

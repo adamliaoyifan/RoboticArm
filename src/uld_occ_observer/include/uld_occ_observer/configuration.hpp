@@ -1,5 +1,6 @@
 #pragma once
 #include "uld_occ_observer/observer.hpp"
+#include <optional>
 
 namespace uld_occ_observer {
 // File IO is separate from the ROS-free algorithm and state owner.
@@ -14,6 +15,8 @@ struct ObserverConfiguration {
   std::string digest;
   StructuralOccupancy structure;
   std::string verification_history_file;
+  // Empty keeps every in-hull lidar hit occupied. A value is container_link Z.
+  std::optional<double> cargo_support_z_max_m;
 };
 ObserverConfiguration load_configuration(const std::string& geometry_file,
                                          const std::string& config_file);

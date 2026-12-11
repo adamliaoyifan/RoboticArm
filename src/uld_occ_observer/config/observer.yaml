@@ -3,3 +3,12 @@ resolution_m: 0.01
 depth_z_min_m: 0.52
 depth_z_max_m: 6.0
 clock_domain: ros
+# cargo_support_z_max_m is an absolute container_link Z in metres, not a
+# height above the floor. A lidar endpoint whose container Z is at or above
+# this value is a ceiling-shell return, including sensor error and the few
+# centimetres of roof relief under the 2.117 m shell. The ray is kept and
+# may still mark free space up to that endpoint, but the endpoint itself is
+# not written as occupied cargo, so the column support falls to the cargo
+# or floor below. Measured shell returns sit about 2.07–2.117 m; 2.0 leaves
+# room for that error. Delete this key to keep every in-hull hit occupied.
+cargo_support_z_max_m: 2.0

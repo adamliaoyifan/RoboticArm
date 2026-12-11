@@ -50,7 +50,8 @@ class ObserverConfiguration:
             raise ValueError('OBSERVER_NORMALIZED_GEOMETRY_REQUIRED')
         allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain',
                    'discretize_endpoints', 'structure_file', 'structure_sha256',
-                   'scene_revision', 'calibration_sha256', 'verification_history_file'}
+                   'scene_revision', 'calibration_sha256', 'verification_history_file',
+                   'cargo_support_z_max_m'}
         resolution = float(config['resolution_m'])
         if (set(config)-allowed or config['clock_domain'] != 'ros'
                 or not math.isfinite(resolution) or resolution <= 0):

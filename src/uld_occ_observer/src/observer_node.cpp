@@ -137,7 +137,8 @@ class ObserverNode : public rclcpp::Node {
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
         config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
-        config_.structure,config_.free_ray_pullback_m,lidar_free_ray_pullback_m,model_cfg);
+        config_.structure,config_.free_ray_pullback_m,lidar_free_ray_pullback_m,model_cfg,
+        config_.cargo_support_z_max_m);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });

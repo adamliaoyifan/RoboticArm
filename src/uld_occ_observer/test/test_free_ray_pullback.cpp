@@ -196,6 +196,52 @@ void test_self_carving_prevented_and_lidar_only_store_option() {
           "lidar_free_ray_pullback_m must leave depth observations unchanged");
 }
 
+void test_cargo_support_z_max_keeps_ceiling_off_the_column() {
+  GeometryDescriptor geom;
+  geom.geometry_hash = "support_z_geom";
+  geom.artifact_digest = "support_z_digest";
+  geom.length = 1.49;
+  geom.width = 1.97;
+  geom.floor_z = 0.53;
+  geom.ceiling_z = 2.117;
+  const double res = 0.01;
+  ObservationStore store(geom, res, DepthZConfig{0.1, 4.0}, "test", "support_z",
+                         false, {}, 0.0, 0.0, {}, 2.0);
+  const Vec3 origin{0.0, 0.0, 1.20};
+  const Vec3 cargo{0.10, 0.0, 0.80};
+  const Vec3 shell{0.10, 0.0, 2.10};
+  OpticalObservation obs;
+  obs.identity = {"livox", "both", "optical", "test", geom.geometry_hash,
+                  store.published_epoch(), 1000};
+  obs.uld_from_optical.stamp_ns = 1000;
+  obs.uld_from_optical.translation = origin;
+  obs.lidar_xyz = true;
+  obs.points_m = {Vec3{cargo.x - origin.x, cargo.y - origin.y, cargo.z - origin.z},
+                  Vec3{shell.x - origin.x, shell.y - origin.y, shell.z - origin.z}};
+  require(store.integrate(obs).status == "INTEGRATED", "support-z cloud rejected");
+  const auto snap = store.snapshot(1000);
+  const auto cargo_index = snap->domain()->index_of(cargo);
+  const auto shell_index = snap->domain()->index_of(shell);
+  require(cargo_index && shell_index, "endpoints outside the hull");
+  require(snap->cell(*cargo_index).value.occupied, "cargo below 2 m must stay occupied");
+  require(!snap->cell(*shell_index).value.occupied, "lidar at or above 2 m must not occupy");
+  const auto column = static_cast<std::size_t>(cargo_index->y) * snap->domain()->shape().x
+                      + cargo_index->x;
+  const auto& face = snap->surface()->at(column);
+  require(face.has_occupied && face.top_z < 2.0, "column support must stay below 2 m");
+
+  ObservationStore depth(geom, res, DepthZConfig{0.1, 4.0}, "test", "support_z_depth",
+                         false, {}, 0.0, 0.0, {}, 2.0);
+  OpticalObservation optical;
+  optical.identity = {"d555", "roof", "optical", "test", geom.geometry_hash,
+                      depth.published_epoch(), 1000};
+  optical.uld_from_optical.stamp_ns = 1000;
+  optical.points_m = {shell};
+  require(depth.integrate(optical).status == "INTEGRATED", "depth cloud rejected");
+  require(depth.snapshot(1000)->cell(*shell_index).value.occupied,
+          "the 2 m cut applies to lidar only");
+}
+
 void test_occupancy_model_validation_and_dual_gating() {
   for (const auto bad : std::vector<OccupancyModelConfig>{
            {0.5, 0.4, 0.5, 0.1192, 0.971},
@@ -279,6 +325,7 @@ int main() {
   test_axial_and_diagonal_pullback_distance_guard(domain);
   test_short_ray_skips_free_keeps_occupied(domain);
   test_self_carving_prevented_and_lidar_only_store_option();
+  test_cargo_support_z_max_keeps_ceiling_off_the_column();
   test_occupancy_model_validation_and_dual_gating();
   std::cout << "observer_free_ray_pullback_checks=pass" << std::endl;
   return 0;

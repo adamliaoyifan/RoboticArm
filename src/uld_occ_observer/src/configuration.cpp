@@ -47,7 +47,8 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
                                        "prob_hit", "prob_miss", "occupancy_threshold",
                                        "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
-                                       "scene_revision", "calibration_sha256", "verification_history_file"};
+                                       "scene_revision", "calibration_sha256", "verification_history_file",
+                                       "cargo_support_z_max_m"};
     for (const auto& item : config)
       if (!allowed.count(item.first.as<std::string>())) throw Error("UNKNOWN_CONFIG_FIELD");
     result.resolution = config["resolution_m"].as<double>();
@@ -66,6 +67,11 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     if (config["clamping_max"]) result.model.clamping_max = config["clamping_max"].as<double>();
     result.model.validate();
     result.depth.validate();
+    if (config["cargo_support_z_max_m"]) {
+      result.cargo_support_z_max_m = config["cargo_support_z_max_m"].as<double>();
+      if (!std::isfinite(*result.cargo_support_z_max_m))
+        throw Error("INVALID_CARGO_SUPPORT_Z_MAX");
+    }
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");
     result.digest = sha256(geometry_bytes + "\n" + config_bytes + "\nprobability-profile-v1");

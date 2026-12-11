@@ -404,6 +404,12 @@ ULD planning collision geometry remains authoritative. RGB-D has unchanged hit
 semantics. This does not change native source resolution or authorize historical
 occupied-cell deletion. A measured patch/calibration is required before enabling
 `operation_lidar_structure_calibration_file`; missing calibration retains hits.
+`config/observer.yaml` `cargo_support_z_max_m` is a separate container-absolute
+ceiling cut for lidar only. An endpoint at or above that Z is labeled as a
+structure terminal after the acquisition transform, so the column support
+falls below it. Omit the key to retain those hits as cargo. The installed
+file sets 2.0 m, under the 2.117 m shell and the measured 2.07–2.117 m
+return cluster.
 
 ## O Depth fingerprint CPU contract
 
