@@ -1,0 +1,163 @@
+{
+  "schema": "cpp-joint-mvp-m0-m2-evidence-manifest-v1",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261211/attempt01",
+  "worktree": "/tmp/elfin-planning-cpp-mvp",
+  "branch": "feat/planning-cpp-joint-mvp-20261211",
+  "base_revision": "19ffede684afc995872d319f99d9caef1cab46eb",
+  "tested_source_commit": "e7732355ebf35c81c7bc4cdfb858158b230e7730",
+  "source_was_clean": true,
+  "plan_sha256": "6a3e8dd17f96828b685b2eed45f8247556847c279f1f299b3f270ca71a59f003",
+  "input_matrix_sha256": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "config_sha256": "1b73e7901934fb1059bbd25795ce5ea1d469417d9e7df096d023bec5829b53f0",
+  "stage_verdict": "PASS",
+  "gates": {
+    "G0_M": "PASS",
+    "G1_M": "PASS",
+    "G2_M": "not_evaluated",
+    "WP_M3": "not_evaluated_user_scope"
+  },
+  "controls": {
+    "M1": {
+      "verdict": "PASS",
+      "coverage": "Frames, four directed yaws, invalid dimensions/identity/contact; five frozen input restores",
+      "detail": "verification.json:controls.M1"
+    },
+    "M2": {
+      "verdict": "PASS",
+      "coverage": "Real native centre collision, offset succeeds at both endpoints with one binding",
+      "detail": "verification.json:controls.M2"
+    },
+    "M3": {
+      "verdict": "PASS",
+      "coverage": "Floor/upper/rebind/gaps/unknown/occlusion/old cargo; 256 emitted bindings pass pinned admission",
+      "detail": "verification.json:controls.M3"
+    },
+    "M4": {
+      "verdict": "PASS",
+      "coverage": "Installed C++ 9.9/10/10.1, interior violation, nonzero tool-box rotation; independent Python interval proof",
+      "detail": "verification.json:controls.M4"
+    },
+    "M5": {
+      "verdict": "PASS",
+      "coverage": "Repeated deterministic IK, unmodified 2pi alternatives, failure does not poison next attempt, world Jacobian FK difference",
+      "detail": "verification.json:controls.M5"
+    },
+    "M6": {
+      "verdict": "PASS",
+      "coverage": "World/explicit-default ACM/attachment/TF invalidation and full rebuild parity/no aliases",
+      "detail": "verification.json:controls.M6"
+    },
+    "M7": {
+      "verdict": "PASS",
+      "coverage": "Controlled clock, worker join, 2GiB reservation refusal/release; real ROS hang and stopped native process",
+      "detail": "verification.json:controls.M7"
+    },
+    "M8": {
+      "verdict": "PASS",
+      "coverage": "Visible five/refill/nonFIFO, paired independent states, unavailable and duplicate item rejection",
+      "detail": "verification.json:controls.M8"
+    },
+    "M9": {
+      "verdict": "PASS",
+      "coverage": "Pinned P0A C1-C5 seven boundaries; 14 historical: nine rejected/five accepted; stale wire/model and signed lower-bound controls",
+      "detail": "verification.json:controls.M9"
+    },
+    "M10": {
+      "verdict": "PASS",
+      "coverage": "Official audit CLI healthy real CDR + sixteen independent negatives; policy CLI controls",
+      "detail": "verification.json:controls.M10"
+    }
+  },
+  "pytest_passed": 92,
+  "ctest_passed": 1,
+  "non_scored_motion_fixture": "PASS",
+  "real_inputs03_diagnostic": "BLOCKED: SEARCH_DEADLINE; no complete route",
+  "production_integration_authorized": false,
+  "scored_units": 0,
+  "failed_attempts_preserved": 14,
+  "protected_scope": {
+    "pinned_p0a_main_install_history_delta": 0,
+    "task_src_delta": 0,
+    "concurrent_main_src_global_changes": 69,
+    "attribution": "protected_change_attribution.json"
+  },
+  "report": {
+    "path": "docs/status/PLANNING_CPP_JOINT_DECISION_MVP_M0_M2_20261211.md",
+    "sha256": "8fd9613160010984ad30ff486268a652bd4d08c6a728e22edd9177f9a0ec31d8"
+  },
+  "artifacts": {
+    "verification.json": {
+      "bytes": 19680,
+      "sha256": "524e6420aeeda9d30e883603af10e43eafb88348456239041be89c5c355f4b4f"
+    },
+    "install_integrity_audit.json": {
+      "bytes": 10575,
+      "sha256": "0903e84cd29d344658f2a38e9a191b548acb4a7c3f95ec3e80d765bb12a09aa9"
+    },
+    "implementation_freeze02.json": {
+      "bytes": 98236,
+      "sha256": "6ca697cb6de0ca3ea0f41d726aa336f6ded1a95135977737c80dfebe58e25dde"
+    },
+    "failed_attempts.json": {
+      "bytes": 14087,
+      "sha256": "c74ffea752eee400efbac6c0acc6f4528789c42e8479596b0367e7a3ee5f3254"
+    },
+    "task_command_ledger.json": {
+      "bytes": 56528,
+      "sha256": "0a581e532fa797079810d7a1fa0eb1bd63b0b032faccbf7a88c6198fce4663dd"
+    },
+    "protected_comparison.json": {
+      "bytes": 31897,
+      "sha256": "d199568fe75304d1d17a849600f4747e30176717b4c889cba89475200363aacd"
+    },
+    "protected_change_attribution.json": {
+      "bytes": 17243,
+      "sha256": "72634d7d1f2486d4240a33156ac4d68e0bc1fa15f886c6c772ff1059eea70c3f"
+    },
+    "paired_metrics.json": {
+      "bytes": 223,
+      "sha256": "011c0da70e92686dcb84bfd23ef114775f61d995baa7a74b4bded52dbc845bd1"
+    },
+    "wp_m2/final_controls02.xml": {
+      "bytes": 14436,
+      "sha256": "b5138d94ebed52200abafe05def560ba3c1b181c56f8a8c8098b37cadc21a084"
+    },
+    "wp_m2/final_suite02.json": {
+      "bytes": 1043,
+      "sha256": "a06e9fe37b879abcdc7f5add625c9adfd7d1b029d02c882b72a2c2085bfb71d7"
+    },
+    "wp_m2/final_readiness03/motion/result.json": {
+      "bytes": 960,
+      "sha256": "011a0bb89865ecb17fd02c02e3d459bf0fdfdc5f9dda4be0150cb946e5358d42"
+    },
+    "wp_m2/final_audit03/result.json": {
+      "bytes": 217,
+      "sha256": "260c132902b107e734b78e24aeb0bc638d99fad617859090a2ecfa7d59f1263d"
+    },
+    "wp_m2/final_timing_resource.json": {
+      "bytes": 5568,
+      "sha256": "9257feebbbdeadb23f34e34f9a8a4ba47878e27847a4af8af5c54a605051389d"
+    },
+    "wp_m0/latency01/certification_latency/result.json": {
+      "bytes": 20145,
+      "sha256": "ac195f1355403fdeac9e6544931d3522a693e510c3fff0f71073cdeb7778845e"
+    },
+    "wp_m2/safety_controls/g1r/c4_14_trajectories_audit.json": {
+      "bytes": 28178,
+      "sha256": "f0b5dffa8dd9a11f846d67135d6b4cc44566ec35d71c210139212a183ae59a26"
+    },
+    "wp_m2/decision04/decision/result.json": {
+      "bytes": 264,
+      "sha256": "9da3e38e1ec8c1abfde74789a3129c837b69d9d3849671ad3e3e3cc7fe16b877"
+    }
+  },
+  "complete_inventory": {
+    "file": "artifact_inventory.json.zst",
+    "encoding": "zstd",
+    "entries": 8170,
+    "raw_sha256": "acb9848607c2377073004ffc299ed3d1399046f5e3946c2eb311fbc80715b9e0",
+    "stored_sha256": "a0519904092343accc9530b162f274624100a8293c0cf85361f07096b14e8e66",
+    "raw_bytes": 1214742,
+    "stored_bytes": 281987
+  }
+}
