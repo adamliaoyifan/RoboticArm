@@ -1,5 +1,5 @@
 """Mode-selection boundary; legacy library fallback, canonical production profile."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 
 from luggage_planning.joint_operation.orientations import allowed_orientations
@@ -17,8 +17,11 @@ class SearchConfiguration:
     contact_quality_reuse: bool = False
     candidate_group_capacity: int = 4096
     contact_quality_cache_capacity: int = 4096
+    prune_certified_layout_ties: bool = field(default=False, repr=False)
 
     def __post_init__(self):
+        if type(self.prune_certified_layout_ties) is not bool:
+            raise ValueError('BOOLEAN_LAYOUT_TIE_FLAG_REQUIRED')
         if any(type(v) is not int or not 1 <= v <= 65536 for v in
                (self.candidate_group_capacity, self.contact_quality_cache_capacity)):
             raise ValueError('BOUNDED_REUSE_CAPACITY_REQUIRED')
@@ -42,7 +45,12 @@ class SearchConfiguration:
 
     @property
     def identity(self):
-        return hashlib.sha256(repr(self).encode()).hexdigest()
+        # Keep the established OFF identity byte-for-byte; ON is a distinct
+        # search policy and must never alias its request/session ownership.
+        identity = repr(self)
+        if self.prune_certified_layout_ties:
+            identity = repr((identity, ('prune_certified_layout_ties', True)))
+        return hashlib.sha256(identity.encode()).hexdigest()
 
 
 def create_search(configuration, endpoints, connections, certification, *, phase_factory, **kwargs):
@@ -63,4 +71,5 @@ def create_search(configuration, endpoints, connections, certification, *, phase
                 session_max_bytes=configuration.session_max_bytes,
                 content_reuse=configuration.pipeline_mode != 'reference', identity_reuse=configuration.identity_reuse, **kwargs)
     planner.placement_policy = configuration.placement_policy
+    planner.prune_certified_layout_ties = configuration.prune_certified_layout_ties
     return planner, policy(configuration)

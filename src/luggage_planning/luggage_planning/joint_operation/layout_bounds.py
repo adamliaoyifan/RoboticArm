@@ -48,3 +48,20 @@ def strictly_dominated_prefix(prefix, incumbent):
     except TypeError:
         return False
     return tuple(prefix) > comparison
+
+
+def dominated_or_tied_layout(score, incumbent):
+    """Compare all eight layout fields, excluding duration and candidate ID.
+
+    The caller must supply a live certified incumbent and opt into sacrificing
+    motion-duration tie breaks. This is never valid for a partial layout bound.
+    """
+    if incumbent is None or len(score) != 8 or len(incumbent) != len(score) + 2:
+        return False
+    comparison = tuple(incumbent[:-2])
+    try:
+        if not all(math.isfinite(value) for value in (*score, *comparison)):
+            return False
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return tuple(score) >= comparison

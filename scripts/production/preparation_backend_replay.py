@@ -38,6 +38,8 @@ def main():
     parser.add_argument('--candidate-expansion',choices=('reference','demand'),default='reference')
     parser.add_argument('--contact-quality-reuse',action='store_true')
     parser.add_argument('--placement-policy',choices=['legacy','priority'],default='legacy')
+    parser.add_argument('--prune-certified-layout-ties',action='store_true',
+                        help='Opt in to complete certified eight-field layout tie pruning')
     parser.add_argument('--search-mode',choices=('legacy','shared','joint','batched','canonical'),
                         help='Explicit search organization override; otherwise frozen input profile')
     parser.add_argument('--cargo-inputs',type=Path,
@@ -145,6 +147,9 @@ def main():
         prepare['search_identity_reuse']=args.identity_reuse
         prepare['candidate_expansion']=args.candidate_expansion
         prepare['contact_quality_reuse']=args.contact_quality_reuse
+        # B0 predates this parameter. Keep its frozen OFF parameter set intact.
+        if args.prune_certified_layout_ties:
+            prepare['prune_certified_layout_ties']=True
         if args.search_mode is not None: prepare['search_mode']=args.search_mode
         if args.session_max_bytes is not None:
             if args.session_max_bytes < 1: raise ValueError('POSITIVE_SESSION_RESOURCE_LIMIT_REQUIRED')
@@ -156,6 +161,7 @@ def main():
         report['preparation_policy_sha256']=hashlib.sha256(
             json.dumps(policy,sort_keys=True,separators=(',',':')).encode()).hexdigest()
         report['search_profile']=dict(budget_s=fixture['request'].budget_s,
+            prune_certified_layout_ties=args.prune_certified_layout_ties,
             candidate_limit=fixture['request'].candidate_limit,
             **{name:prepare[name] for name in ('search_mode','pipeline_mode','placement_policy','max_native_candidates',
                 'max_branch_attempts','max_branch_attempts_per_candidate','placement_batch_size',
@@ -265,6 +271,12 @@ def main():
         report['errors'].append(type(error).__name__+': '+str(error))
         (evidence/'failure.log').write_text(traceback.format_exc())
     finally:
+        from planning_capture_integrity import verify_capture
+        integrity = verify_capture(evidence, report['payload_inventory'])
+        report.update(integrity)
+        if integrity['raw_sha_errors']:
+            report['capture_complete'] = False
+            report['errors'].append('DURABLE_CAPTURE_INTEGRITY_FAILED')
         monitoring.set()
         if monitor:monitor.join(timeout=6.)
         for process,row in zip(processes,report['processes']):

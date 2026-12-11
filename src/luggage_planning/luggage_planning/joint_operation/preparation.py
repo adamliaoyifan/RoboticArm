@@ -394,6 +394,20 @@ class JointOperationPreparation:
                     if self.search_policy.rejects_layout_before_admission(source, (candidate, target)):
                         yield None
                         continue
+                    # Only a fully bound target has the exact attachment-aware
+                    # eight-dimensional score. A nominal proposal can generate
+                    # better compact/frontier children, so never prune its
+                    # producer or contact stream using this target's score.
+                    if (priority and frontier_ranking is not None
+                            and getattr(source, 'prune_certified_layout_ties', False)
+                            and not source.adjacent_regions
+                            and source.incumbent_score() is not None
+                            and self.search_policy.allows(target)
+                            and source.reject_certified_layout(
+                                solution_score(candidate, stage='pre_admission'),
+                                candidate.candidate_id, stage='pre_admission')):
+                        yield None
+                        continue
                     if inputs.placement_admission is not None:
                         verdict = timing.call('bound_placement_admission',inputs.placement_admission,candidate)
                         trace.append(('bound_placement_admission',candidate.candidate_id,verdict))

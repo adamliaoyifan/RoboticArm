@@ -34,6 +34,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
     search_mode = 'batched'
     atlas_provider = None
     placement_policy = 'legacy'
+    prune_certified_layout_ties = False
 
     def prepare(self, identity, start_joints, candidates, *, search_context, budget_s,
                 absolute_deadline=None, cancelled=lambda:False, schedule=None,
@@ -85,6 +86,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
         if priority and not adjacent_depth_regions:
             source.incumbent_score = lambda: (session.incumbent.layout_score
                 if session._live() and session.incumbent is not None else None)
+        source.prune_certified_layout_ties = bool(self.prune_certified_layout_ties
+            and priority and not adjacent_depth_regions)
         if hasattr(source, 'producer_state'):
             session.retained_state['producer_state'] = source.producer_state
         session.retained_state['positions']=source.positions
@@ -172,6 +175,26 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             with context(position) if context is not None else nullcontext():
                 return run_position_work(position, pass_number)
 
+        def release_position(position):
+            deferred.pop(position.key, None)
+            for cursor in position.cursors:
+                if cursor.iterator is not None:
+                    cursor.iterator.close()
+                    cursor.iterator = None
+                cursor.finished, cursor.current = True, None
+                session.release(cursor.candidate.candidate_id)
+
+        source.release_position = release_position
+
+        def prune_position(position, stage):
+            if not source.reject_certified_layout(position.score, None,
+                    stage=stage, position_key=position.key):
+                return False
+            position.layout_tie_pruned = True
+            release_position(position)
+            source.pending.pop(position.key, None)
+            return True
+
         def run_position_work(position,pass_number):
             attribute='first_spent_s' if pass_number==0 else 'retry_spent_s'
             allowance=(20. if pass_number==0 else 40.)-(0. if priority else getattr(position,attribute))
@@ -184,6 +207,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             try:
                 while (self.clock()<end and session._live() and not session.resource_reason
                        and (priority or selected[0] is None)):
+                    if prune_position(position, 'position_visit'):
+                        break
                     cursor=next((c for c in position.cursors if not c.finished),None)
                     if cursor is None:
                         started_indices={c.order for c in position.cursors}
@@ -211,6 +236,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                         if cursor is None and schedule.used['native']>=schedule.limit('native'):break
                         if cursor is None:cursor=new_cursor(position,index)
                         if cursor is None:break
+                        if prune_position(position, 'position_visit'):
+                            break
                         if cursor.finished:continue
                     operation=cursor.current
                     if isinstance(operation,SearchPause):
@@ -277,9 +304,11 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                         cursor.direct.record(result.value, result.result_ref, operation.stage)
                     if not session._live() or session.resource_reason:break
                     timing.call('cursor_advance', advance, cursor, result.value)
+                    if prune_position(position, 'position_visit'):
+                        break
                     if priority and cursor.candidate.candidate_id in certified_positions:break
             finally:
-                if priority:
+                if priority and not position.layout_tie_pruned:
                     for held in position.cursors:
                         op=held.current
                         if (not held.finished and isinstance(op,NativeWork)
@@ -322,6 +351,8 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                     break
                 if not timing.call('scheduler_enforce_limit',session.enforce_limit):break
                 for position in batch:
+                    if prune_position(position, 'position_dispatch'):
+                        continue
                     ready = getattr(schedule,'position_ready',None)
                     if ready is not None and not position.cursors and not ready(position):
                         # Earlier positions can spend several native grants.
@@ -348,7 +379,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
                 if blocked_allowances and terminal=='DECLARED_STREAMS_EXHAUSTED':terminal='WORK_ALLOWANCE_UNAVAILABLE'
                 append_snapshot(trace, ('priority_search_result',dict(blocked_allowances=blocked_allowances,incumbent=selected[0][0].candidate_id if selected[0] else None,
                     unfinished=[dict(key=p.key,score=p.score,
-                        state='UNATTEMPTED' if not p.cursors else 'UNFINISHED',
+                        state='LAYOUT_TIE_PRUNED' if p.layout_tie_pruned else 'UNATTEMPTED' if not p.cursors else 'UNFINISHED',
                         better_than_incumbent=session.incumbent is None or p.score < session.incumbent.layout_score[:len(p.score)])
                         for p in source.positions.values() if not p.cursors or any(not c.finished for c in p.cursors)],
                     stop_reason=terminal,container_full=False)))

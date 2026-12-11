@@ -1,7 +1,7 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
 from .bound_alternative_storage import BoundAlternativeStorage, FrozenScoreStorage
 from .trace_store import append_snapshot
-from .layout_bounds import strictly_dominated_prefix
+from .layout_bounds import strictly_dominated_prefix, dominated_or_tied_layout
 from .tracked_memory import TrackedDict, TrackedList, TrackedRecord, TrackedSet
 
 from dataclasses import dataclass, field, fields
@@ -23,6 +23,7 @@ class PositionOptions(TrackedRecord):
     retry_spent_s: float = 0.
     restarted_indices: frozenset = frozenset()
     layer: str = "floor"
+    layout_tie_pruned: bool = False
 
     def append_cursor(self, cursor):
         # Most positions never reach motion search. Allocate mutable cursor
@@ -81,6 +82,8 @@ class PositionBatchSource:
         self.optimistic_score = optimistic_score
         # Installed by the request owner only for lexicographic priority mode.
         self.incumbent_score = lambda: None
+        self.prune_certified_layout_ties = False
+        self.release_position = lambda position: None
         self.rows = iter(rows)
         self.layer = layer
         self.key, self.score, self.screen, self.materialize = key, score, screen, materialize
@@ -129,7 +132,36 @@ class PositionBatchSource:
             self.collection_diagnostics.emit('layout_pruned', **detail)
         return True
 
+    def reject_certified_layout(self, score, candidate_id, *, stage, position_key=None):
+        if not self.prune_certified_layout_ties or self.adjacent_regions:
+            return False
+        incumbent = self.incumbent_score()
+        if not dominated_or_tied_layout(score, incumbent):
+            return False
+        detail = dict(candidate_id=candidate_id, position_key=position_key,
+                      score=tuple(score), incumbent_layout=tuple(incumbent[:-2]),
+                      stage=stage, scope='certified_layout_tie_not_infeasibility')
+        append_snapshot(self.trace, ('position_layout_tie_pruned', detail))
+        if self.collection_diagnostics:
+            self.collection_diagnostics.emit('position_layout_tie_pruned', **detail)
+        return True
+
+    def prune_pending_ties(self):
+        if not self.prune_certified_layout_ties:
+            return
+        for key, position in tuple(self.pending.items()):
+            # A newly appended binding may improve a previously tied position.
+            # Never decide from its stale, pre-append best score.
+            if position.alternative_scores:
+                position.score = min(position.alternative_scores)
+            if self.reject_certified_layout(position.score, None,
+                    stage='pending_cleanup', position_key=key):
+                self.pending.pop(key)
+                position.layout_tie_pruned = True
+                self.release_position(position)
+
     def next_batch(self):
+        self.prune_pending_ties()
         began = self.clock()
         visit_end = min(self.deadline, began+self.visit_s)
         batch, raw = self.pending, 0
@@ -160,13 +192,17 @@ class PositionBatchSource:
                     if self.collection_diagnostics:
                         self.collection_diagnostics.emit('binding_alias',candidate_id=bound.candidate_id,position_key=key)
                     continue
-                self.bindings.add(binding)
                 row_score = tuple(self.score(row))
+                if self.reject_certified_layout(row_score, bound.candidate_id,
+                        stage='batch_enqueue', position_key=key):
+                    continue
+                self.bindings.add(binding)
                 position = self.positions.get(key)
                 if position is None:
                     position = PositionOptions(key, row_score, len(self.positions), layer=self.layer(row))
                     self.positions[key] = position
                 position.alternatives.append(row)
+                position.layout_tie_pruned = False
                 position.alternative_scores.append(row_score)
                 if self.collection_diagnostics:
                     self.collection_diagnostics.emit('position_ready',candidate_id=bound.candidate_id,
@@ -182,6 +218,7 @@ class PositionBatchSource:
         finally:
             if self.schedule is not None: self.schedule.generation_deadline = self.deadline
         self.batch_count += 1
+        self.prune_pending_ties()
         for position in batch.values():
             # Keep list indices stable: existing motion cursors refer to them.
             # Only the dispatch order changes when another binding arrives.
