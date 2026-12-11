@@ -1,7 +1,52 @@
 """Admit exact owner volume and preserve every unknown/occupied active voxel."""
 import json
 import math
+import numpy as np
 from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
+
+MAX_PRIVATE_OBSTACLE_BOXES = 20_000
+# Physically conservative vertical slit closing threshold (metres).
+# Any active FREE vertical slit <= 4 cm strictly sandwiched between two blocked
+# (UNKNOWN or OCCUPIED) voxels in the same (x, y) column is smaller than every
+# robot link, gripper, and luggage thickness and cannot be traversed; closing
+# it suppresses pure-LiDAR inter-ring fragmentation without ever turning an
+# UNKNOWN or OCCUPIED voxel into FREE, while leaving >= 10 cm free layers open.
+DEFAULT_CONSERVATIVE_Z_SLIT_M = 0.04
+
+
+def _close_conservative_z_slits(blocked, active, max_slit_cells):
+    """Conservatively mark active <= max_slit_cells FREE Z-slits as blocked.
+
+    Only closes active cells strictly sandwiched between two blocked cells in
+    the same (x, y) column when the entire gap is active and has height
+    <= max_slit_cells. Never clears a blocked cell and never marks an inactive
+    hull cell as blocked.
+    """
+    if max_slit_cells <= 0 or blocked.shape[0] < 3:
+        return blocked
+    nz, ny, nx = blocked.shape
+    sentinel = max_slit_cells + 2
+    dist_below = np.full((nz, ny, nx), sentinel, dtype=np.int32)
+    cur = np.full((ny, nx), sentinel, dtype=np.int32)
+    for z in range(nz):
+        b = blocked[z]
+        a = active[z]
+        cur = np.where(b, 0, np.where(a, np.minimum(cur + 1, sentinel), sentinel))
+        dist_below[z] = cur
+
+    dist_above = np.full((nz, ny, nx), sentinel, dtype=np.int32)
+    cur = np.full((ny, nx), sentinel, dtype=np.int32)
+    for z in range(nz - 1, -1, -1):
+        b = blocked[z]
+        a = active[z]
+        cur = np.where(b, 0, np.where(a, np.minimum(cur + 1, sentinel), sentinel))
+        dist_above[z] = cur
+
+    gap_len = dist_below + dist_above - 1
+    close_mask = (~blocked) & active & (dist_below <= max_slit_cells) & (dist_above <= max_slit_cells) & (gap_len <= max_slit_cells)
+    if not np.any(close_mask):
+        return blocked
+    return blocked | close_mask
 
 
 def _rectangles(rows):
@@ -35,14 +80,23 @@ def _rectangles(rows):
     return sorted(rectangles, key=lambda r: (r[2], r[0], r[3], r[1]))
 
 
-def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=False):
-    """Return an exact container-frame box partition of blocked active cells.
+def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=False,
+                        max_conservative_z_slit_m=DEFAULT_CONSERVATIVE_Z_SLIT_M):
+    """Return a conservative container-frame box partition of blocked active cells.
 
-    Adjacent columns merge only with identical vertical run endpoints. Free
-    and inactive gaps are never bridged. Existing scene inflation applies once
-    after merging: dilation distributes over this unchanged obstacle union.
+    Adjacent columns merge only with identical vertical run endpoints. Active
+    FREE vertical slits strictly sandwiched between blocked cells with height
+    <= max_conservative_z_slit_m are conservatively closed into the surrounding
+    blocked run so sparse pure-LiDAR scan rings do not shatter the obstacle
+    scene; blocked cells are never cleared and inactive hull cells are never
+    bridged. Existing scene inflation applies once after merging.
     Inactive hull cells are not certified free; static geometry stays mandatory.
     """
+    if (not isinstance(max_conservative_z_slit_m, (int, float)) or
+            isinstance(max_conservative_z_slit_m, bool) or
+            not math.isfinite(max_conservative_z_slit_m) or
+            max_conservative_z_slit_m < 0.0):
+        raise ValueError('invalid max_conservative_z_slit_m')
     surface = confirmed_surface.record()
     confirmation = json.loads(confirmed_surface.confirmation_json)
     from luggage_mapping.snapshot import MapVolume, require_surface_volume_binding
@@ -78,22 +132,22 @@ def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=Fals
         from luggage_packing.cargo_constraints import CargoConstraints
         from luggage_packing.placement_volume_query import evidence_from_volume
         states = CargoConstraints(response.cargo_geometry_json).sensor_states(evidence_from_volume(response))
+    active_arr = np.asarray(active, dtype=bool).reshape((nz, ny, nx))
+    states_arr = np.asarray(states, dtype=np.uint8).reshape((nz, ny, nx))
+    blocked = active_arr & (states_arr != 1)
+    max_slit_cells = int(math.floor((max_conservative_z_slit_m + 1e-9) / resolution))
+    if max_slit_cells > 0:
+        blocked = _close_conservative_z_slits(blocked, active_arr, max_slit_cells)
+
+    padded = np.zeros((nz + 2, ny, nx), dtype=np.int8)
+    padded[1:-1] = blocked
+    diff_yxz = np.transpose(np.diff(padded, axis=0), (1, 2, 0))
+    sy, sx, sz = np.nonzero(diff_yxz == 1)
+    _, _, ez = np.nonzero(diff_yxz == -1)
     by_height = {}
-    run_count = 0
-    for y in range(ny):
-        for x in range(nx):
-            start = None
-            for z in range(nz+1):
-                index = x + nx*(y+ny*z)
-                blocked = z < nz and active[index] and states[index] != 1
-                if blocked and start is None:
-                    start = z
-                if not blocked and start is not None:
-                    by_height.setdefault((start, z), {}).setdefault(y, []).append(x)
-                    run_count += 1
-                    if run_count > 20_000:
-                        raise ValueError('private obstacle budget exceeded')
-                    start = None
+    for y, x, start, stop in zip(sy.tolist(), sx.tolist(), sz.tolist(), ez.tolist()):
+        by_height.setdefault((start, stop), {}).setdefault(y, []).append(x)
+
     boxes = []
     for (start, stop), rows in sorted(by_height.items()):
         bottom = origin[2]+start*resolution
@@ -102,4 +156,6 @@ def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=Fals
             boxes.append(((origin[0]+(x0+x1)*.5*resolution,
                            origin[1]+(y0+y1)*.5*resolution,(bottom+top)/2),
                           ((x1-x0)*resolution,(y1-y0)*resolution,top-bottom)))
+            if len(boxes) > MAX_PRIVATE_OBSTACLE_BOXES:
+                raise ValueError('private obstacle budget exceeded')
     return tuple(boxes)
