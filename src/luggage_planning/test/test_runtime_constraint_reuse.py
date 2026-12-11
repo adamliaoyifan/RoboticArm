@@ -175,20 +175,19 @@ def test_real_runtime_keeps_checked_source_plan_and_time(producer, after, eviden
     assert old.source.last_integrated_stamp_ns == 1 and snapshot.map_revision == 1
     assert not ports.retryable_change
     verdict = records[-1][1]
-    assert verdict['map_equal'] == (after == 2)
-    assert verdict['motion_constraints']['compatible']
-    assert verdict['checked_volume_sha256'] == old.source.content_sha256
-    assert verdict['current_volume_sha256'] == new.source.content_sha256
+    assert verdict['policy'] == 'lifecycle_and_world'
+    assert verdict['source_admitted'] is True
+    assert verdict['world_equal'] is True
+    assert verdict['checked_revision'] == old.source.map_revision
+    assert verdict['current_revision'] == new.source.map_revision
     (tmp_path/'runtime.json').write_text(json.dumps(records, indent=2))
 
 
 @pytest.mark.parametrize('producer', ['observer', 'grid_g'])
-@pytest.mark.parametrize('fault', ['obstacle', 'support', 'epoch', 'config', 'generation',
+@pytest.mark.parametrize('fault', ['epoch', 'config', 'generation',
     'world', 'observation', 'certificate', 'attachment'])
-def test_runtime_other_gates_remain_mandatory(producer, fault, evidence, tmp_path):
+def test_runtime_lifecycle_and_world_gates_remain_mandatory(producer, fault, evidence, tmp_path):
     old, new = make_snapshot([1], producer), make_snapshot([1], producer, revision=2)
-    if fault == 'obstacle': new = make_snapshot([2], producer, revision=2)
-    if fault == 'support': new = make_snapshot([1], producer, revision=2, surface_state='free', top=0.)
     evidence(old, new)
     records = []
     ports, values = runtime(old, new, records)
@@ -210,6 +209,41 @@ def test_runtime_other_gates_remain_mandatory(producer, fault, evidence, tmp_pat
         ports.actual = SimpleNamespace(evidence=SimpleNamespace(digest=lambda:'original'))
     assert not ports.source_current(snapshot, geometry)
     (tmp_path/'runtime.json').write_text(json.dumps(records, indent=2))
+
+
+@pytest.mark.parametrize('producer', ['observer', 'grid_g'])
+def test_runtime_source_current_allows_minor_voxel_updates_within_same_valid_epoch(producer, evidence):
+    old = make_snapshot([1], producer, revision=1)
+    new = make_snapshot([2], producer, revision=2, surface_state='occupied', top=0.05)
+    evidence(old, new)
+    records = []
+    ports, values = runtime(old, new, records)
+    from dataclasses import make_dataclass
+    snapshot = make_dataclass('Probe', [(k,type(v)) for k,v in vars(values).items()])(**vars(values))
+    assert ports.source_current(snapshot, None)
+    assert not ports.retryable_change
+    assert records[-1][1]['policy'] == 'lifecycle_and_world'
+    assert records[-1][1]['current_revision'] == 2
+
+
+def test_runtime_source_current_uses_lightweight_lifecycle_check_without_voxel_capture(evidence):
+    old = make_snapshot([1], 'observer', revision=1)
+    new = make_snapshot([2], 'observer', revision=2)
+    evidence(old, new)
+    records = []
+    ports, values = runtime(old, new, records)
+    called = []
+    def fail_capture(**kwargs):
+        raise AssertionError('source_current must not download voxel pages when lifecycle check exists')
+    def lifecycle_check(*, scene_revision, expected_epoch, deadline):
+        called.append((scene_revision, expected_epoch))
+        return new.source
+    ports.map_port = SimpleNamespace(capture=fail_capture, check_source_lifecycle=lifecycle_check)
+    from dataclasses import make_dataclass
+    snapshot = make_dataclass('Probe', [(k,type(v)) for k,v in vars(values).items()])(**vars(values))
+    assert ports.source_current(snapshot, None)
+    assert called == [('scene', old.source.epoch)]
+    assert records[-1][1]['current_revision'] == 2
 
 
 def test_newly_seen_floor_is_weaker_but_changed_support_and_new_obstacles_are_not():

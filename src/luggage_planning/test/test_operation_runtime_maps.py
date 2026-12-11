@@ -74,10 +74,11 @@ def test_repeated_fusion_observation_does_not_discard_original_plan(runtime_map)
     assert ports.source_current(ports.snapshot, None)
     assert not ports.retryable_change and ports.original_source == original
     assert ports.last_map is checked
-    assert ports.records[-1][1]['map_equal']
+    assert ports.records[-1][1]['policy'] == 'lifecycle_and_world'
+    assert ports.records[-1][1]['source_admitted'] is True
 
 
-def test_new_measured_occupied_cell_requires_native_suffix_revalidation(runtime_map):
+def test_same_epoch_sensor_update_does_not_revoke_freshly_validated_source(runtime_map):
     f, ports = runtime_map
     checked = ports.capture()
     points = [(.15, .15, .3)]
@@ -90,8 +91,10 @@ def test_new_measured_occupied_cell_requires_native_suffix_revalidation(runtime_
         stamp_key=divmod(f.clock.now, 10**9)))
     assert result.accepted
     assert checked.volume.states != bytes(f.store.mapper._grid)
-    assert not ports.source_current(ports.snapshot, None)
-    assert ports.retryable_change and not ports.records[-1][1]['map_equal']
+    # 2026-12-11 ruling: no per-voxel SHA equality gate in source_current;
+    # same valid epoch passes lifecycle gate while per-leg validate() owns fresh collision checks.
+    assert ports.source_current(ports.snapshot, None)
+    assert not ports.retryable_change and ports.records[-1][1]['source_admitted'] is True
 
 
 @pytest.mark.parametrize('field,value', [('config_digest', 'c'*64),

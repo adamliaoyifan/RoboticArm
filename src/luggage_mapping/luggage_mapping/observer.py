@@ -407,6 +407,25 @@ class ObserverSnapshotPort:
         finally:
             self._release(lease)
 
+    def check_source_lifecycle(self, *, scene_revision, expected_epoch, deadline):
+        """Verify observer epoch, validity, config and freshness without reading voxel pages."""
+        epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
+        if not epoch or epoch == '0':
+            raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
+        if self._capture_fault is not None:
+            raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
+        self._await_releases(deadline)
+        request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
+            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
+        lease = self._get(request, deadline)
+        try:
+            identity = self._admit_lease(lease, int(epoch))
+            return OperationMapSource(scene_revision=scene_revision,
+                content_sha256='0' * 64,
+                **dict(identity, validity_generation=lease.validity.generation))
+        finally:
+            self._release(lease)
+
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
                 require_latest=True):
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)

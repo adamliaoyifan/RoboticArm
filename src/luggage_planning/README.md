@@ -50,6 +50,16 @@ joins/map leases in `luggage_gazebo/operation_pickup.py`; it supplies no geometr
 from physics spawn responses. No recovery configuration means no extra views.
 
 `motion/static_scene_sync.py` owns the bounded static workspace transaction;
+
+Execution source gating (`joint_operation/runtime_ports.py:source_current`)
+verifies certificate validity, contact-observation currency, attached payload
+geometry, static world equality, and map-owner lifecycle (`VALID`, same
+`epoch` / `scene_revision` / `geometry_hash` / `config_digest` /
+`validity_generation`, via lightweight observer lease metadata without re-reading
+voxel pages). Each leg still runs fresh native collision and support
+certification (`validate_route_v2` + `admit_settled_box`) in `ports.validate()`
+against a freshly captured OCC map; routine same-epoch live-sensor voxel jitter
+no longer triggers per-voxel SHA equality refusals (2026-12-11 ruling).
 `scene_manager_node.py` owns its single-flight lock and sticky write-failure
 state. It probes a responsive scene read, merges the current ACM and applies
 configured container/boxes in one diff, then verifies actual geometry/ACM.

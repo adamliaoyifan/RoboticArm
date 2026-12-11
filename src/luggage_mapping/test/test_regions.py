@@ -273,3 +273,41 @@ def test_source_adapter_does_not_truncate_or_accept_bool_dimensions(dimensions):
         dimensions_xyz=dimensions, states=b'\1'*8, active=(True,)*8)
     with pytest.raises(ValueError, match='INTEGER_CELL'):
         block_from_volume(volume, CellRegion((0, 0, 0), (2, 2, 2)), identity=b'frozen')
+
+
+def test_check_source_lifecycle_skips_voxel_pages_and_refuses_bad_epoch(tmp_path):
+    from concurrent.futures import Future
+    import threading
+    from types import SimpleNamespace
+    from uld_occ_observer.msg import SnapshotIdentity, ValidityStamp
+    from uld_occ_observer.srv import GetSnapshot, ReleaseSnapshot
+    from luggage_mapping.observer import ObserverSnapshotPort
+    from test_joint_operation_observer import configuration, identity as fixture_identity
+    config, _, _ = configuration(tmp_path)
+    ident = fixture_identity(config)
+    ident.update(map_revision=9, observed_revision=12, last_integrated_stamp_ns=1234)
+    validity = ValidityStamp(state='VALID', epoch=1, generation=3)
+    lease = GetSnapshot.Response(status='OK', handle='lifecycle-lease',
+        identity=SnapshotIdentity(**ident), validity=validity, age_ns=50_000_000, stale=False)
+    port = object.__new__(ObserverSnapshotPort)
+    port.config, port.max_age_ms, port.static_environment = config, 5000, False
+    port._pending_releases, port._release_lock, port._capture_fault = [], threading.Lock(), None
+    port.recorder = None
+    port.services = dict(get_snapshot=GetSnapshot, release_snapshot=ReleaseSnapshot)
+    released = []
+    def release(request):
+        released.append(request.handle)
+        future = Future(); future.set_result(ReleaseSnapshot.Response(status='OK'))
+        return future
+    port.clients = dict(release_snapshot=SimpleNamespace(call_async=release))
+    port._get = lambda request, deadline: lease
+    port.call = lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError('must not read voxel pages'))
+    source = port.check_source_lifecycle(scene_revision='scene', expected_epoch='1', deadline=123.)
+    assert source.epoch == '1'
+    assert source.map_revision == 9 and source.observed_revision == 12
+    assert source.validity_generation == 3
+    assert released == ['lifecycle-lease']
+    # Wrong epoch must refuse and still release the lease
+    with pytest.raises(ValueError, match='OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH'):
+        port.check_source_lifecycle(scene_revision='scene', expected_epoch='2', deadline=123.)
+    assert released == ['lifecycle-lease', 'lifecycle-lease']

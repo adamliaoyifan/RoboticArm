@@ -286,34 +286,47 @@ class OperationRuntimePorts:
         return same_native_collision_content(a,b)
 
     def source_current(self, snapshot, geometry):
+        """Verify certificate, observation, attachment, map lifecycle and static world.
+
+        Each leg runs fresh native collision and support certification in
+        validate() against a freshly captured map. Routine live-sensor voxel
+        updates within the same valid map epoch do not revoke that freshly
+        certified leg (2026-12-11 ruling: no per-voxel SHA equality gate).
+        """
         self.retryable_change=False
         if not self.check_issued(self.plan) or not self.observation_current():return False
         if geometry is not None and not self.released:
             self.provider.expire_stale(self.plan.identity.request_id,self.node.get_clock().now().nanoseconds)
             if self.provider.latest_record(self.plan.identity.request_id).evidence_digest!=self.actual.evidence.digest():return False
         checked = self.last_map
-        current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
-            expected_epoch=self.original_source.epoch,expected_revision=None,
-            deadline=self.deadline,require_latest=False)
-        refresh = OperationMapRefresh(self.original_source,current.source,
-                                      hashlib.sha256(current.surface.record_json).hexdigest())
-        probe = replace(snapshot,map_revision=current.source.map_revision,
+        lifecycle_check = getattr(self.map_port, 'check_source_lifecycle', None)
+        if callable(lifecycle_check):
+            current_source = lifecycle_check(scene_revision=self.revision,
+                expected_epoch=self.original_source.epoch, deadline=self.deadline)
+            surface_hash = (snapshot.surface_content_hash
+                            or hashlib.sha256(checked.surface.record_json).hexdigest())
+        else:
+            current = self.map_port.capture(scene_revision=self.revision,
+                request_id=self.plan.identity.request_id,
+                expected_epoch=self.original_source.epoch, expected_revision=None,
+                deadline=self.deadline, require_latest=False)
+            current_source = current.source
+            surface_hash = hashlib.sha256(current.surface.record_json).hexdigest()
+        refresh = OperationMapRefresh(self.original_source, current_source, surface_hash)
+        probe = replace(snapshot, map_revision=current_source.map_revision,
                         surface_content_hash=refresh.surface_record_sha256)
-        source_admitted=refresh.admits(self.plan.identity,probe)
-        map_equal=self.same_collision_map(checked,current)
-        constraints=compare_motion_constraints(checked,current,allow_free_discovery=self.pipeline.reuse)
+        source_admitted = refresh.admits(self.plan.identity, probe)
         checked_world = (self._last_world_hash if self.pipeline.reuse
                          else proposal_scene_hash(self._last_scene))
-        world_equal=proposal_scene_hash(self.scene())==checked_world
-        self.retryable_change=source_admitted and (not constraints.compatible or not world_equal)
-        self.record('current_source_verdict.json',json.dumps(dict(source_admitted=source_admitted,
-            map_equal=map_equal,world_equal=world_equal,
-            motion_constraints=asdict(constraints),
-            checked_revision=checked.source.map_revision,current_revision=current.source.map_revision,
-            checked_volume_sha256=hashlib.sha256(checked.volume.states).hexdigest(),
-            current_volume_sha256=hashlib.sha256(current.volume.states).hexdigest(),
-            checked_occupied=checked.volume.states.count(2),current_occupied=current.volume.states.count(2)),sort_keys=True).encode())
-        return source_admitted and constraints.compatible and world_equal
+        world_equal = proposal_scene_hash(self.scene()) == checked_world
+        self.retryable_change = source_admitted and not world_equal
+        self.record('current_source_verdict.json', json.dumps(dict(
+            policy='lifecycle_and_world',
+            source_admitted=source_admitted,
+            world_equal=world_equal,
+            checked_revision=checked.source.map_revision,
+            current_revision=current_source.map_revision), sort_keys=True).encode())
+        return source_admitted and world_equal
 
     def settled_admission(self,snapshot,geometry,settled,**kwargs):
         def record_verdict(verdict):
