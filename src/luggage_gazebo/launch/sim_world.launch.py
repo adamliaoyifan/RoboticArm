@@ -108,7 +108,7 @@ def _default_launch_values():
         "operation_connection_guide_repair_enabled": "true",
         "operation_placement_batch_size": "4",
         "operation_atlas_prefer_branch_quality": "false",
-        "operation_atlas_mode": "optional",
+        "operation_atlas_mode": "disabled",
         "operation_max_branch_attempts": "3",
         "operation_max_branch_attempts_per_candidate": "2",
         "operation_max_contact_proposals_per_direction": "2",
@@ -168,7 +168,7 @@ def _default_launch_values():
         # matches scene_tf_config. atlas_runtime_config overrides that.
         # atlas_enabled forces the whole chain on/off.
         "atlas_runtime_config": "",
-        "atlas_enabled": "",
+        "atlas_enabled": "false",
         # trajectory_selector route planner: graph or lattice.
         # Route budget is 60 s times this count.
         "box_count": "1",
@@ -841,7 +841,7 @@ def _launch_setup(context):
     from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition, operation_atlas_config, server_render_engine, operation_perception_parameters
     render_engine = server_render_engine(cfg)
     complete_operation = validate_operation_selection(cfg)
-    if complete_operation:
+    if complete_operation and cfg["operation_atlas_mode"] != "disabled":
         cfg['atlas_runtime_config'] = operation_atlas_config(cfg)
     gui = _as_bool(cfg["gui"])
     initial_joint_args = _initial_joint_xacro_args(cfg)

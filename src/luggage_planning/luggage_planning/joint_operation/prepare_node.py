@@ -181,7 +181,7 @@ class JointOperationPrepareNode(Node):
             aperture_router=aperture_router,path_cache=path_cache,
             branch_search=LocalBranchSearch(self.model))
         atlas,reader,atlas_reason = None,None,'ATLAS_UNAVAILABLE_ONLINE_IK'
-        mode = atlas_mode(str(param('atlas_mode','optional')))
+        mode = atlas_mode(str(param('atlas_mode','disabled')))
         atlas_paths = [str(param(name,'')) for name in
             ('atlas_npz','atlas_yaml','atlas_qualification_file','atlas_scene_tf_config')]
         if mode == 'disabled':

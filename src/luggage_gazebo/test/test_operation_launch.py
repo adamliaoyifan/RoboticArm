@@ -94,6 +94,8 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         assert operation_search_parameters(resolved)['search_mode'] == 'canonical'
         assert resolved['operation_settled_geometry_policy_file'] == 'builtin_1cm'
         assert resolved['operation_o_sources'] == 'lidar'
+        assert resolved['operation_atlas_mode'] == 'disabled'
+        assert resolved['atlas_enabled'] == 'false'
         assert resolved['operation_post_place_completion_policy'] == 'top_fresh'
         selection = connection_selection(resolved)
         assert selection.backend == 'eit_star' and selection.interface == 'v2'
@@ -227,7 +229,10 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     assert prepare_parameters['max_branch_attempts_per_candidate']==2
     placement=next(node for node in nodes if node['package']=='luggage_packing')
     settings=evaluate_parameters(LaunchContext(),normalize_parameters(placement['parameters']))[0]
-    assert settings['atlas_runtime_config']==operation_launch.operation_atlas_config(config(tmp_path))
+    assert settings['atlas_enabled'] is False
+    assert settings['atlas_runtime_config']==''
+    assert manifest['operation_atlas']['mode']=='disabled'
+    assert manifest['operation_atlas']['status']=='ATLAS_DISABLED'
 
 
 def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkeypatch):
@@ -262,8 +267,8 @@ def test_full_gazebo_uses_reviewed_config_and_explicit_override_wins():
     assert operation_atlas_config({'atlas_runtime_config':'/reviewed/custom.yaml'})=='/reviewed/custom.yaml'
 
 
-def test_installed_gazebo_atlas_exact_model_is_admitted():
-    import hashlib,json
+def test_stale_201_gazebo_atlas_is_refused_against_2117_scene():
+    import hashlib
     from pathlib import Path
     from ament_index_python.packages import get_package_share_directory
     from luggage_gazebo.operation_launch import operation_atlas_config
@@ -279,11 +284,13 @@ def test_installed_gazebo_atlas_exact_model_is_admitted():
     receipt=folder/'operation_atlas_qualification.json'
     scene=Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
     xyz,rpy=world_transform(load_scene_tf_config(str(scene)),'container_link')
-    reader=load_operation_atlas(npz,meta,receipt,scene,robot_description=xml,
-        model_sha256=hashlib.sha256((xml+srdf).encode()).hexdigest(),
-        scene_revision=hashlib.md5(scene.read_bytes()).hexdigest(),
-        world_from_container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat())))
-    assert reader.reason=='QUALIFIED' and reader.atlas is not None
+    # 2026-12-10 ceiling raised to 2.117 m and 2026-12-11 ruling disables
+    # default atlas loading without resampling: stale 2.01 atlas must refuse.
+    with pytest.raises(ValueError,match='atlas reviewed runtime identity mismatch'):
+        load_operation_atlas(npz,meta,receipt,scene,robot_description=xml,
+            model_sha256=hashlib.sha256((xml+srdf).encode()).hexdigest(),
+            scene_revision=hashlib.md5(scene.read_bytes()).hexdigest(),
+            world_from_container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat())))
 
 
 def test_unknown_o_input_selection_refuses_before_launch():

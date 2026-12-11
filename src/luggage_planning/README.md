@@ -33,9 +33,11 @@ YAML path may relocate; mesh/YAML content changes still reject reuse. Source
 NPZ/YAML and sampler metadata keep their original qualification. Raw
 `EndpointModel.model_sha256` still binds issued plans and execution certification.
 
-The operation launch knob `operation_atlas_mode` is `optional` by default;
-`required` checks qualification before launching and actual prepare wiring at
-driver readiness, while `disabled` does not load an atlas. Prepare exposes
+The operation launch knob `operation_atlas_mode` is `disabled` by default
+(2026-12-11 ruling: stale `2.01` atlases are not loaded or resampled while
+online IK / search runs directly); `optional` attempts loading with explicit
+online fallback, and `required` checks qualification before launching and
+actual prepare wiring at driver readiness. Prepare exposes
 read-only `atlas_activation_status` after wiring both router and hints. A launch
 preflight match alone is not activation. No mode grants motion authority or
 changes the native current-scene checks.

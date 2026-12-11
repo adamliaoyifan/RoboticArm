@@ -52,6 +52,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         map_backend='observer',map_static_environment=True,
         observer_geometry_file=owner.geometry_file,observer_config_file=owner.observer_config_file,
         collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m,
+        atlas_enabled=False,atlas_mode='disabled',
         enable_legacy_interfaces=False)
     receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
         phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,

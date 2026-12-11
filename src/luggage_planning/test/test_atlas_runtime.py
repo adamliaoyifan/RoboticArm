@@ -167,30 +167,22 @@ def test_scene_file_selects_matching_atlas_cell():
 
 @pytest.mark.skipif(
     not os.path.isfile(DEPLOY_EMPTY), reason="deploy atlas not built")
-def test_deploy_runtime_selects_scene_matched_atlases():
+def test_deploy_runtime_detects_stale_201_atlas_against_2117_scene():
     cfg = ar.load_atlas_runtime(DEPLOY_RUNTIME)
     assert cfg["atlas_dir"] == "reachability_atlas_deploy_update"
     assert cfg["motion"]["seed_set"] == "transit"
     scene_hash = ar.compute_scene_tf_hash(DEPLOY_SCENE)
     assert scene_hash
     import yaml
-    import pytest as _pytest
-    for size in (None,) + DEPLOY_PAYLOADS:
-        wanted = os.path.join(
-            DEPLOY_ATLAS_DIR,
-            "s20_container_collision_aware" + (
-                "" if size is None else
-                "_payload_%.2fx%.2fx%.2f" % tuple(size)) + ".npz")
-        if not os.path.isfile(wanted):
-            _pytest.skip(
-                "update-cell payload overlay not resampled yet: %s"
-                % os.path.basename(wanted))
-        npz, meta_path = ar.resolve_atlas_files(cfg, size)
-        assert npz == wanted
-        with open(meta_path, "r", encoding="utf-8") as handle:
-            meta = yaml.safe_load(handle)
-        assert meta["dependencies"]["scene_tf_hash"] == scene_hash
-        assert meta["mode"] == "collision_aware"
+    npz, meta_path = ar.resolve_atlas_files(cfg, None)
+    assert npz == DEPLOY_EMPTY
+    with open(meta_path, "r", encoding="utf-8") as handle:
+        meta = yaml.safe_load(handle)
+    # 2026-12-10 raised ceiling_z to 2.117 m and 2026-12-11 disabled default
+    # atlas loading without resampling: archived 2.01 atlas hash must differ
+    # from the live 2.117 scene so strict identity gates refuse it.
+    assert meta["dependencies"]["scene_tf_hash"] != scene_hash
+    assert meta["mode"] == "collision_aware"
 
 
 def test_resolve_atlas_file_override_wins(tmp_path):

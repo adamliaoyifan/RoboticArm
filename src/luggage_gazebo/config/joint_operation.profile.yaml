@@ -19,6 +19,9 @@ runtime:
   frame_runtime: false
   # User-promoted canonical OCC authority and certified trajectory pipeline.
   # Engineering 1cm policy does not itself permit shrinking retained geometry.
+  # 2026-12-11 ruling: reachability atlas disabled by default; stale 2.01
+  # atlases are neither loaded nor resampled while online search runs directly.
+  operation_atlas_mode: disabled
   operation_search_mode: canonical
   operation_settled_geometry_policy_file: builtin_1cm
   operation_search_session_max_bytes: 1073741824

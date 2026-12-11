@@ -163,7 +163,7 @@ def operation_composition(config, robot_xml, semantic_xml):
         artifact_root=folder/'map_owner')
     revision = scene_revision_from_path(scene)
     self_mask_error = simulated_self_mask_error_bound(robot_xml)
-    mode = atlas_mode(str(config.get('operation_atlas_mode','optional')))
+    mode = atlas_mode(str(config.get('operation_atlas_mode','disabled')))
     atlas_files = (None if mode=='disabled' else resolve_atlas_files(
         load_atlas_runtime_for_scene(scene,operation_atlas_config(config))))
     # Same real loader as prepare, retaining all source/dependency gates.
@@ -215,7 +215,8 @@ def operation_composition(config, robot_xml, semantic_xml):
             robot_description_semantic=common['robot_description_semantic'])),
         Node(package='luggage_packing', executable='placement_planner_node.py', name='placement_planner',
             output='screen', parameters=[dict(use_sim_time=True, scene_tf_config=scene,
-                atlas_runtime_config=operation_atlas_config(config),
+                atlas_enabled=(mode != 'disabled'),
+                atlas_runtime_config=('' if mode == 'disabled' else operation_atlas_config(config)),
                 **placement_map,
                 collision_margin_m=common['collision_margin_m'],
                 vertical_collision_margin_m=common['vertical_collision_margin_m'])])]
