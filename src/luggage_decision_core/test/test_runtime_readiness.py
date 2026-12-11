@@ -47,6 +47,8 @@ def test_g0_cpp_startup_shutdown_and_bad_model_cleanup(tmp_path):
     with CoreClient(PREFIX,tmp_path/'healthy') as core:
         assert core.ready['ready'];pid=core.process.pid
     assert not Path('/proc',str(pid)).exists()
+    assert json.loads((tmp_path/'healthy/teardown.json').read_text())['all_exited']
+    assert (tmp_path/'healthy/ready.json').exists() and (tmp_path/'healthy/end.json').exists()
     bad=tmp_path/'invalid.urdf';bad.write_text('<not-a-robot/>')
     failed=CoreClient(PREFIX,tmp_path/'failed',urdf=bad,srdf=bad,startup_timeout_s=1.)
     with pytest.raises(RuntimeError):

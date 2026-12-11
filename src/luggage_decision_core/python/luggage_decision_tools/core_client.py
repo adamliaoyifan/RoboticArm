@@ -6,6 +6,8 @@ import select
 import signal
 import subprocess
 import time
+from .evidence import atomic_json
+from .native_runtime import process_snapshot
 
 
 class CoreClient:
@@ -29,6 +31,7 @@ class CoreClient:
             self.ready = self._read(time.monotonic()+self.startup_timeout_s)
             if self.ready.get('ready') is not True:
                 raise RuntimeError('CORE_NOT_READY')
+            atomic_json(self.folder/'ready.json',dict(processes=[process_snapshot(os.getpid()),process_snapshot(self.process.pid)]))
             return self
         except BaseException:
             self.__exit__(None, None, None)
@@ -76,6 +79,10 @@ class CoreClient:
 
     def stop(self, *, hard=False):
         if self.process is not None and self.process.poll() is None:
+            # SIGTERM/SIGKILL do not run a child's atexit observer. Its owner
+            # captures the live end boundary before signalling, including hangs.
+            if not (self.folder/'end.json').exists():
+                atomic_json(self.folder/'end.json',dict(hard_stop=hard,processes=[process_snapshot(os.getpid()),process_snapshot(self.process.pid)]))
             os.killpg(self.process.pid, signal.SIGKILL if hard else signal.SIGTERM)
             try:
                 self.process.wait(timeout=.5)
@@ -89,3 +96,7 @@ class CoreClient:
             self.process.stdin.close()
             self.process.stdout.close()
         self.log.close()
+        atomic_json(self.folder/'teardown.json',dict(pid=self.process.pid if self.process else None,
+            exit_code=self.process.returncode if self.process else None,
+            all_exited=self.process is None or self.process.poll() is not None,
+            end_boundary_available=(self.folder/'end.json').exists()))
