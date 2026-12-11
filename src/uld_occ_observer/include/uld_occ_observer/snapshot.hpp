@@ -20,6 +20,8 @@ struct SnapshotIdentity {
 };
 struct CellValue {
   float log_odds;
+  // Sensor classification is copied from OccupancyGrid's stateful transition,
+  // including hysteresis. It is not recomputed from this probability by readers.
   // Pack provenance flags so the fifth source bit does not grow every native
   // voxel from 8 to 12 bytes. Wire formats serialize fields, never this layout.
   bool occupied : 1;

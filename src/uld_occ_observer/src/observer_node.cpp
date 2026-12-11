@@ -118,16 +118,26 @@ class ObserverNode : public rclcpp::Node {
     model_cfg.prob_hit = declare_parameter<double>("lidar_prob_hit", model_cfg.prob_hit);
     model_cfg.prob_miss = declare_parameter<double>("lidar_prob_miss", model_cfg.prob_miss);
     model_cfg.occupancy_threshold = declare_parameter<double>("lidar_occupancy_threshold", model_cfg.occupancy_threshold);
+    model_cfg.occupancy_free_threshold = declare_parameter<double>(
+        "lidar_occupancy_free_threshold", config_.model.hysteresis_enabled()
+            ? config_.model.free_threshold() : model_cfg.occupancy_threshold);
     model_cfg.clamping_min = declare_parameter<double>("lidar_clamping_min", model_cfg.clamping_min);
     model_cfg.clamping_max = declare_parameter<double>("lidar_clamping_max", model_cfg.clamping_max);
     model_cfg.validate();
-    if (lidar_free_ray_pullback_m > 0.0 || !model_cfg.is_default()) {
+    auto legacy_model = model_cfg;
+    legacy_model.occupancy_free_threshold.reset();
+    // A file-configured Schmitt threshold is already bound by config_.digest.
+    // Keep the historical override suffix byte-identical when Schmitt is off.
+    if (lidar_free_ray_pullback_m > 0.0 || !legacy_model.is_default() ||
+        model_cfg.free_threshold() != config_.model.free_threshold()) {
       std::ostringstream suffix;
       suffix << config_.digest << "\nlidar-occ-policy-v1\n"
              << std::setprecision(17) << lidar_free_ray_pullback_m << "\n"
              << model_cfg.prob_hit << "\n" << model_cfg.prob_miss << "\n"
              << model_cfg.occupancy_threshold << "\n"
              << model_cfg.clamping_min << "\n" << model_cfg.clamping_max;
+      if (model_cfg.hysteresis_enabled())
+        suffix << "\noccupancy-schmitt-v1\n" << model_cfg.free_threshold();
       config_.digest = sha256(suffix.str());
     }
     if (lidar_sensor_id_ == sensor_id_ || lidar_frame_.empty()) throw Error("INVALID_LIDAR_SOURCE");

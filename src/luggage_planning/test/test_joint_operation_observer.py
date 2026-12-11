@@ -371,3 +371,21 @@ def test_diagnostic_pages_preserve_age_without_authorizing_planning(tmp_path,sta
     assert released==['diagnostic']
     assert requests[0].allow_stale and requests[0].max_age_ms==1000
     assert port.static_environment is False
+
+
+@pytest.mark.parametrize('threshold', [.5, .3, .25, .2])
+def test_hysteresis_config_digest_agrees_with_native(tmp_path, threshold):
+    import os
+    import subprocess
+    config, geometry, path = configuration(tmp_path)
+    baseline = config.config_digest
+    path.write_text(path.read_text() + f'occupancy_free_threshold: {threshold}\n')
+    candidate = ObserverConfiguration.load(geometry, path)
+    assert (candidate.config_digest == baseline) is (threshold == .5)
+    commands, response = tmp_path/'commands.yaml', tmp_path/'response.yaml'
+    commands.write_text('- op: diagnostics\n')
+    subprocess.run([os.environ['OBSERVER_CORE_CLI'], '--geometry', str(geometry),
+                    '--config', str(path), '--commands', str(commands), '--out', str(response)],
+                   check=True, capture_output=True, text=True)
+    output = yaml.safe_load(response.read_text())
+    assert output[0]['identity']['config_digest'] == candidate.config_digest

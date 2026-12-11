@@ -374,13 +374,12 @@ std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint6
   auto candidate = OccupancyGrid::fromCheckpointBytes(
       checkpoint.tree_bytes, domain_->resolution(), grid_.model_config());
   candidate.validateLeaves(*domain_);
-  const float occ_log_odds = candidate.occupancy_threshold_log_odds();
   std::size_t known = 0;
   BlockRegistry published = id.initialization_id.empty() ? BlockRegistry{} : initial_empty_blocks(*domain_, known);
   OccupancyDiagnostic rebuild(ProfileMode::Off);
   BlockUpdateBatch batch(BlockLayout(domain_->shape()), published, rebuild);
   candidate.forEachLeaf([&](CellIndex index, float log_odds) {
-    batch.write(index, CellValue{log_odds, log_odds >= occ_log_odds});
+    batch.write(index, CellValue{log_odds, candidate.occupied(index)});
     if (id.initialization_id.empty()) ++known;
   });
   batch.commit(published);

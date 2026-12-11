@@ -12,3 +12,4 @@ clock_domain: ros
 # or floor below. Measured shell returns sit about 2.07–2.117 m; 2.0 leaves
 # room for that error. Delete this key to keep every in-hull hit occupied.
 cargo_support_z_max_m: 2.0
+occupancy_free_threshold: 0.5

@@ -6,6 +6,7 @@
 #include <limits>
 #include <new>
 #include <sstream>
+#include <iomanip>
 
 namespace uld_occ_observer {
 CellIndex cell_index_from_key(const octomap::OcTreeKey& key) {
@@ -26,13 +27,15 @@ void OccupancyModelConfig::validate() const {
       !(prob_hit > 0.5 && prob_hit < 1.0) ||
       !(prob_miss > 0.0 && prob_miss < 0.5) ||
       !(clamping_min > 0.0 && clamping_min < occupancy_threshold &&
-        occupancy_threshold < clamping_max && clamping_max < 1.0))
+        occupancy_threshold < clamping_max && clamping_max < 1.0) ||
+      !std::isfinite(free_threshold()) || free_threshold() < clamping_min ||
+      free_threshold() > occupancy_threshold)
     throw Error("INVALID_OCCUPANCY_MODEL");
 }
 
 bool OccupancyModelConfig::is_default() const {
   return prob_hit == 0.7 && prob_miss == 0.4 && occupancy_threshold == 0.5 &&
-         clamping_min == 0.1192 && clamping_max == 0.971;
+         clamping_min == 0.1192 && clamping_max == 0.971 && !hysteresis_enabled();
 }
 
 OccupancyGrid::OccupancyGrid(double resolution, std::size_t bitmap_limit_bytes,
@@ -275,7 +278,9 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit,
   const auto* before = tree_->search(key);
   const bool existed = before != nullptr;
   const float old_log_odds = existed ? before->getLogOdds() : 0.0f;
-  const bool old_occupied = existed && tree_->isNodeOccupied(before);
+  const auto index = cell_index_from_key(key);
+  const bool old_occupied = existed &&
+      (tree_->isNodeOccupied(before) || retained_occupied_.count(index));
 
   // Use the official sensor model and float arithmetic without a second tree
   // lookup. Never update the borrowed node: it may cover multiple finest cells.
@@ -284,11 +289,17 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit,
   if (hit) tree_->integrateHit(&value);
   else tree_->integrateMiss(&value);
   const float new_log_odds = value.getLogOdds();
-  if (existed && old_log_odds == new_log_odds) return;
+  const bool classified = model_.hysteresis_enabled() && old_occupied
+      ? new_log_odds > octomap::logodds(static_cast<float>(model_.free_threshold()))
+      : tree_->isNodeOccupied(value);
+  if (existed && old_log_odds == new_log_odds && old_occupied == classified) return;
+
+  if (classified && !tree_->isNodeOccupied(value)) retained_occupied_.insert(index);
+  else retained_occupied_.erase(index);
 
   tree_->setNodeValue(key, new_log_odds, true);
   mutations.push_back({cell_index_from_key(key), hit, existed, old_occupied,
-                       tree_->isNodeOccupied(value), old_log_odds, new_log_odds});
+                       classified, old_log_odds, new_log_odds});
 }
 
 std::vector<OccupancyMutation> OccupancyGrid::apply(const OccupancyScan& scan,
@@ -317,20 +328,54 @@ std::vector<OccupancyMutation> OccupancyGrid::apply(const OccupancyScan& scan,
 void OccupancyGrid::reset() {
   tree_ = std::make_unique<octomap::OcTree>(resolution_);
   frame_visits_.clear();
+  retained_occupied_.clear();
   configure();
 }
 
 std::string OccupancyGrid::serialize() const {
   std::ostringstream stream(std::ios::binary);
   if (!tree_->write(stream)) throw Error("CHECKPOINT_FAILED");
-  return stream.str();
+  if (!model_.hysteresis_enabled()) return stream.str();
+  // Versioned internal tree envelope: old M0 bytes stay identical. A hysteretic
+  // restore requires this sidecar; inferring band state from odds is ambiguous.
+  const auto tree = stream.str();
+  std::ostringstream envelope;
+  envelope << "uld-occ-hysteresis-v1\n" << std::setprecision(17)
+           << model_.free_threshold() << ' ' << model_.occupancy_threshold << ' '
+           << tree.size() << ' ' << retained_occupied_.size() << '\n' << tree;
+  for (const auto& i : retained_occupied_) envelope << i.x << ' ' << i.y << ' ' << i.z << '\n';
+  return envelope.str();
 }
 
 OccupancyGrid OccupancyGrid::fromCheckpointBytes(const std::string& tree_bytes,
                                                  double expected_resolution,
                                                  OccupancyModelConfig model) {
   model.validate();
-  std::istringstream stream(tree_bytes, std::ios::binary);
+  std::string tree_payload = tree_bytes;
+  std::set<CellIndex> retained;
+  const std::string prefix = "uld-occ-hysteresis-v1\n";
+  const bool envelope = tree_bytes.compare(0, prefix.size(), prefix) == 0;
+  if (envelope != model.hysteresis_enabled()) throw Error("CHECKPOINT_HYSTERESIS_POLICY_MISMATCH");
+  if (envelope) {
+    std::istringstream input(tree_bytes.substr(prefix.size()));
+    double free, occupied;
+    std::size_t bytes, count;
+    if (!(input >> free >> occupied >> bytes >> count) || input.get() != '\n' ||
+        free != model.free_threshold() || occupied != model.occupancy_threshold ||
+        bytes > tree_bytes.size() || count > tree_bytes.size()/6)
+      throw Error("INVALID_CHECKPOINT_HYSTERESIS");
+    tree_payload.resize(bytes);
+    if (!input.read(tree_payload.data(), bytes)) throw Error("INVALID_CHECKPOINT_HYSTERESIS");
+    for (std::size_t n=0; n<count; ++n) {
+      CellIndex i;
+      if (!(input >> i.x >> i.y >> i.z) || i.x<0 || i.y<0 || i.z<0 ||
+          i.x>=32768 || i.y>=32768 || i.z>=32768 || !retained.insert(i).second)
+        throw Error("INVALID_CHECKPOINT_HYSTERESIS");
+    }
+    input >> std::ws;
+    if (!input.eof()) throw Error("INVALID_CHECKPOINT_HYSTERESIS");
+  }
+  std::istringstream stream(tree_payload, std::ios::binary);
   std::unique_ptr<octomap::AbstractOcTree> raw(octomap::AbstractOcTree::read(stream));
   auto* restored = dynamic_cast<octomap::OcTree*>(raw.get());
   if (!restored || restored->getResolution() != expected_resolution || !stream)
@@ -340,6 +385,13 @@ OccupancyGrid OccupancyGrid::fromCheckpointBytes(const std::string& tree_bytes,
   OccupancyGrid grid(expected_resolution, 64U * 1024U * 1024U, model);
   grid.tree_.reset(restored);
   grid.configure();
+  for (const auto& i : retained) {
+    const auto* node = grid.tree_->search(key_from_cell_index(i));
+    if (!node || grid.tree_->isNodeOccupied(node) ||
+        node->getLogOdds() <= octomap::logodds(static_cast<float>(model.free_threshold())))
+      throw Error("INVALID_CHECKPOINT_HYSTERESIS_CELL");
+  }
+  grid.retained_occupied_ = std::move(retained);
   return grid;
 }
 
@@ -360,5 +412,11 @@ void OccupancyGrid::forEachLeaf(const std::function<void(CellIndex, float)>& vis
 }
 
 std::size_t OccupancyGrid::nodeCount() const { return tree_->size(); }
-std::size_t OccupancyGrid::memoryUsage() const { return tree_->memoryUsage(); }
+bool OccupancyGrid::occupied(CellIndex index) const {
+  const auto* node = tree_->search(key_from_cell_index(index));
+  return node && (tree_->isNodeOccupied(node) || retained_occupied_.count(index));
+}
+std::size_t OccupancyGrid::memoryUsage() const {
+  return tree_->memoryUsage() + retained_occupied_.size() * (sizeof(CellIndex) + 4*sizeof(void*));
+}
 }  // namespace uld_occ_observer

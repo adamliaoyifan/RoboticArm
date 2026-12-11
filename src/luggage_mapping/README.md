@@ -55,3 +55,10 @@ frame need not change occupancy. Identifiable malformed receipts poison their
 own epoch/window and cannot be healed by a conflicting replay. Unidentifiable
 malformation remains fail-closed until the reader admits a strictly newer owner
 epoch. A receipt callback cannot reset owner identity on its own.
+
+O configuration identity accepts the optional `occupancy_free_threshold`.
+An explicit disabled value equal to `occupancy_threshold` is removed as one
+standalone YAML scalar line before hashing, preserving the legacy byte identity;
+an enabled lower value remains bound by the digest. Native and Python loaders
+are cross-checked by the hysteresis configuration tests. Occupancy state in a
+snapshot is authoritative; a consumer must not infer it again from log odds.

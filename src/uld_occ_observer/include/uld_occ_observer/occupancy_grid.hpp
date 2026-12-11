@@ -5,6 +5,8 @@
 #include <octomap/OcTree.h>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <set>
 #include <vector>
 
 namespace uld_occ_observer {
@@ -18,6 +20,10 @@ struct OccupancyModelConfig {
   double occupancy_threshold{0.5};
   double clamping_min{0.1192};
   double clamping_max{0.971};
+  // Absent/equal means the byte-compatible single-threshold model.
+  std::optional<double> occupancy_free_threshold;
+  double free_threshold() const { return occupancy_free_threshold.value_or(occupancy_threshold); }
+  bool hysteresis_enabled() const { return free_threshold() < occupancy_threshold; }
   void validate() const;
   bool is_default() const;
 };
@@ -74,11 +80,16 @@ class OccupancyGrid {
                                            OccupancyModelConfig model = {});
   const OccupancyModelConfig& model_config() const { return model_; }
   float occupancy_threshold_log_odds() const;
+  bool occupied(CellIndex index) const;
   void validateLeaves(const UldDomain& domain) const;
   void forEachLeaf(const std::function<void(CellIndex, float)>& visit) const;
   std::size_t nodeCount() const;
   std::size_t memoryUsage() const;
  private:
+  // Octomap owns probabilities only. These finest keys retain OCCUPIED below
+  // L_occ until <= L_free. Store blocks copy this classification from mutations;
+  // never reconstruct it with OcTree::isNodeOccupied inside the hysteresis band.
+  std::set<CellIndex> retained_occupied_;
   enum class Visit { Inactive, FirstActive, RepeatedActive };
   void beginFrame(const UldDomain& domain);
   Visit visitCell(CellIndex index, const UldDomain& domain);

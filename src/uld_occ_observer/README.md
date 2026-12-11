@@ -402,3 +402,35 @@ occupied cells or changing floor/support geometry.
 Queue admission uses startup-only `ingress_queue_capacity` and
 `worker_queue_capacity` parameters (default 2, valid range 1..64). Full queues
 refuse new work with `QUEUE_FULL`; they never evict admitted observations.
+
+## Optional occupancy hysteresis
+
+`occupancy_free_threshold` is a probability, default `0.5`, equal to
+`occupancy_threshold` (disabled). Omitting it also follows the occupied
+threshold. Disabled updates, plain OcTree checkpoint bytes and configuration
+identity remain compatible with the previous model. To preserve the historical
+byte-based config digest, an explicit disabled scalar must occupy its own YAML
+line; only that line is removed from identity input. Enabled thresholds remain
+in the digest. The ROS override is `lidar_occupancy_free_threshold`; without an
+override, a disabled file policy follows the effective occupied threshold.
+
+When enabled, UNKNOWN/FREE becomes OCCUPIED at or above the occupied threshold.
+An occupied cell remains occupied through the band, becoming FREE at or below
+the lower threshold. The lower threshold must be finite, at least
+`clamping_min`, and no greater than `occupancy_threshold`; unreachable thresholds
+are rejected so saturated cells can still clear under repeated misses.
+
+OcTree stores probabilities only. `OccupancyGrid` retains the occupied finest
+keys within the band; this state supplies both old/new mutation classifications.
+Store applies those mutations to its immutable Blocks. Consumers must use the
+Block's `occupied` bit, never reclassify its log odds. Enabled checkpoints wrap
+the full-probability OcTree bytes with the version, thresholds and sorted band
+keys. Restore validates the policy and band keys, then rebuilds Blocks through
+`OccupancyGrid::occupied`. Plain old checkpoints are accepted only with the
+disabled policy; restoring them under enabled hysteresis is refused because the
+missing state is ambiguous. Configuration identity also prevents policy rebinding.
+
+The default remains disabled pending the complete offline adoption gate. See
+`docs/status/OCC_HYSTERESIS_OFFLINE_EVAL_20261211.md` for fixed-input frame replay,
+real-bag metrics, clearing checks and the explicit adoption decision. No online
+fresh-snapshot certification is replaced by this classifier.

@@ -5,6 +5,7 @@
 #include <sstream>
 #include <set>
 #include <filesystem>
+#include <regex>
 
 namespace uld_occ_observer {
 namespace {
@@ -44,7 +45,7 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     const auto config = YAML::Load(config_bytes);
     const std::set<std::string> allowed{"resolution_m", "depth_z_min_m", "depth_z_max_m",
                                        "clock_domain", "discretize_endpoints", "free_ray_pullback_m",
-                                       "prob_hit", "prob_miss", "occupancy_threshold",
+                                       "prob_hit", "prob_miss", "occupancy_threshold", "occupancy_free_threshold",
                                        "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file",
@@ -63,6 +64,8 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     if (config["prob_hit"]) result.model.prob_hit = config["prob_hit"].as<double>();
     if (config["prob_miss"]) result.model.prob_miss = config["prob_miss"].as<double>();
     if (config["occupancy_threshold"]) result.model.occupancy_threshold = config["occupancy_threshold"].as<double>();
+    if (config["occupancy_free_threshold"])
+      result.model.occupancy_free_threshold = config["occupancy_free_threshold"].as<double>();
     if (config["clamping_min"]) result.model.clamping_min = config["clamping_min"].as<double>();
     if (config["clamping_max"]) result.model.clamping_max = config["clamping_max"].as<double>();
     result.model.validate();
@@ -74,7 +77,18 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     }
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");
-    result.digest = sha256(geometry_bytes + "\n" + config_bytes + "\nprobability-profile-v1");
+    auto identity_bytes = config_bytes;
+    if (config["occupancy_free_threshold"] && !result.model.hysteresis_enabled()) {
+      // Optional disabled key is an identity-neutral extension. Preserve every
+      // other byte of historical configs (including comments and key order).
+      // Require a dedicated scalar line instead of guessing at YAML flow edits.
+      const std::regex line("(^|\n)[ \\t]*occupancy_free_threshold[ \\t]*:[^\n]*(\n|$)");
+      if (std::distance(std::sregex_iterator(identity_bytes.begin(), identity_bytes.end(), line),
+                        std::sregex_iterator()) != 1)
+        throw Error("FREE_THRESHOLD_REQUIRES_DEDICATED_CONFIG_LINE");
+      identity_bytes = std::regex_replace(identity_bytes, line, "$1");
+    }
+    result.digest = sha256(geometry_bytes + "\n" + identity_bytes + "\nprobability-profile-v1");
     UldDomain validate(geometry, result.resolution);
     if (static_cast<bool>(config["structure_file"]) != static_cast<bool>(config["structure_sha256"]))
       throw Error("STRUCTURE_FILE_AND_HASH_REQUIRED");

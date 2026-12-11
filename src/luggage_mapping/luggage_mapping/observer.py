@@ -51,7 +51,8 @@ class ObserverConfiguration:
         allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain',
                    'discretize_endpoints', 'structure_file', 'structure_sha256',
                    'scene_revision', 'calibration_sha256', 'verification_history_file',
-                   'cargo_support_z_max_m'}
+                   'cargo_support_z_max_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
+                   'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m'}
         resolution = float(config['resolution_m'])
         if (set(config)-allowed or config['clock_domain'] != 'ros'
                 or not math.isfinite(resolution) or resolution <= 0):
@@ -62,7 +63,21 @@ class ObserverConfiguration:
             (descriptor['length'], descriptor['width'], descriptor['ceiling_z']-descriptor['floor_z']))
         if min(dimensions) <= 0 or math.prod(dimensions) > MAX_VOLUME_CELLS:
             raise ValueError('OBSERVER_VOLUME_CONTRACT_LIMIT')
-        digest = hashlib.sha256(geometry_bytes+b'\n'+config_bytes+b'\nprobability-profile-v1').hexdigest()
+        identity_bytes = config_bytes
+        if 'occupancy_free_threshold' in config:
+            import re
+            free = float(config['occupancy_free_threshold'])
+            occupied = float(config.get('occupancy_threshold', .5))
+            minimum = float(config.get('clamping_min', .1192))
+            if not math.isfinite(free) or not minimum <= free <= occupied:
+                raise ValueError('INVALID_OCCUPANCY_MODEL')
+            if free == occupied:
+                identity_bytes, count = re.subn(
+                    rb'(^|\n)[ \t]*occupancy_free_threshold[ \t]*:[^\n]*(\n|$)',
+                    rb'\1', identity_bytes)
+                if count != 1:
+                    raise ValueError('FREE_THRESHOLD_REQUIRES_DEDICATED_CONFIG_LINE')
+        digest = hashlib.sha256(geometry_bytes+b'\n'+identity_bytes+b'\nprobability-profile-v1').hexdigest()
         structure_model_sha256 = ''
         if ('structure_file' in config) != ('structure_sha256' in config):
             raise ValueError('STRUCTURE_FILE_AND_HASH_REQUIRED')

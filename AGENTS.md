@@ -193,6 +193,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | joint-operation priority placement | container ABSOLUTE settled centre; observed raster heights floor-relative | nominal footprint/depth preferences only; support height is centre minus measured half-height minus active floor | active scene floor .. ceiling |
 | canonical cargo authority / settled negative-space qualifier | container ABSOLUTE; native objects transformed to WORLD through active scene | nominal/collision poses and voxel origins are coordinates; all box fields remain dimensions; qualified free does not invent support | active floor .. ceiling; existing conservative bounds may cross the floor and remain blocked |
 | joint-search offline capacity scorer | container ABSOLUTE frozen hull bounds | hull volume uses ceiling minus floor and the configured chamfer; scoring-side artifact dimensions are sizes, never online observations | active scene floor .. ceiling; volume in m³ |
+| occupancy hysteresis offline ablation | container ABSOLUTE sensor endpoints, origins and hull bounds | archived floor/ceiling remain absolute; length/width are sizes; native arrays are [z,y,x], indexed from the archived floor; diagnostic inputs grant no online authority | each recording’s frozen hull; cargo support below 2.00 m |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —
