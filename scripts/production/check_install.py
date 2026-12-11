@@ -200,7 +200,7 @@ EXECUTABLES = {
     'luggage_packing': ('placement_planner_node.py',),
     'luggage_perception': ('cargo_volume_mapper_node.py','observer_depth_node.py','observer_lidar_node.py',
                            'observer_self_mask_node'),
-    'luggage_gazebo': ('joint_operation_sim_driver.py','wait_controller_manager.py','depth_image_republisher.py', 'pickup_box_spawner_node.py', 'rigid_attachment_probe'),
+    'luggage_gazebo': ('joint_operation_sim_driver.py','wait_controller_manager.py','depth_image_republisher.py', 'mid360_scan_pattern_node.py', 'pickup_box_spawner_node.py', 'rigid_attachment_probe'),
     'uld_occ_observer': ('observer_node',),
 }
 

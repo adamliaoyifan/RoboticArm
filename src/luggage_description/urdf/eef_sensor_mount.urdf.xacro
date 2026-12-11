@@ -105,10 +105,12 @@
     </gazebo>
 
     <!-- Fortress gpu_lidar at the optical origin. Publishes LaserScan on
-         /livox/scan and PointCloudPacked on /livox/scan/points; sim_world
-         remaps the cloud to /livox/lidar. No per-point times, so consumers
-         must keep deskewed=false. IMU is not simulated (real /livox/imu
-         accelerations are in g). -->
+         /livox/scan and dense PointCloudPacked on /livox/scan/points;
+         sim_world bridges it to /livox/sim_raw_points and
+         mid360_scan_pattern_node.py emits a non-repetitive Mid-360-rate
+         cloud onto /livox/lidar. No per-point times, so consumers must keep
+         deskewed=false. IMU is not simulated (real /livox/imu accelerations
+         are in g). -->
     <gazebo reference="mid360_mount_frame">
       <gravity>false</gravity>
       <selfCollide>false</selfCollide>

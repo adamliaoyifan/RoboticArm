@@ -891,9 +891,11 @@ def _launch_setup(context):
     # D435 + Mid-360S -> ROS names the rest of the stack consumes.
     # Keep both in this one process: eval graph_error treats >3
     # parameter_bridge PIDs as a leftover dual-sim.
-    # gpu_lidar publishes LaserScan on /livox/scan and the cloud on
-    # /livox/scan/points; remap the cloud to the real-driver topic
-    # /livox/lidar. Raster scan, no per-point times.
+    # gpu_lidar publishes LaserScan on /livox/scan and a dense virtual cloud on
+    # /livox/scan/points; bridge it to /livox/sim_raw_points so
+    # mid360_scan_pattern_node.py emits a non-repetitive Mid-360-rate cloud
+    # (~18.4k pts/frame @ 10 Hz, full 0.50° x 0.46° frustum in 0.5 s) onto
+    # /livox/lidar. No per-point times.
     camera_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
@@ -909,7 +911,7 @@ def _launch_setup(context):
             ("/d435/image", "/camera/color/image_raw"),
             ("/d435/depth_image", "/camera/depth/image_meters"),
             ("/d435/camera_info", "/camera/depth/camera_info"),
-            ("/livox/scan/points", "/livox/lidar"),
+            ("/livox/scan/points", "/livox/sim_raw_points"),
         ],
         parameters=[{"use_sim_time": True}],
         condition=use_perception_cond,
@@ -929,6 +931,20 @@ def _launch_setup(context):
         name="camera_info_alias",
         output="screen",
         parameters=[{"use_sim_time": True}],
+        condition=use_perception_cond,
+    )
+    mid360_scan_pattern = Node(
+        package="luggage_gazebo",
+        executable="mid360_scan_pattern_node.py",
+        name="mid360_scan_pattern",
+        output="screen",
+        parameters=[{
+            "use_sim_time": True,
+            "input_topic": "/livox/sim_raw_points",
+            "output_topic": "/livox/lidar",
+            "cycle_frames": 5,
+            "seed": 360,
+        }],
         condition=use_perception_cond,
     )
 
@@ -1251,6 +1267,7 @@ def _launch_setup(context):
         camera_bridge,
         depth_republisher,
         camera_info_alias,
+        mid360_scan_pattern,
         preprocessor,
         service_bridge,
         box_spawner,

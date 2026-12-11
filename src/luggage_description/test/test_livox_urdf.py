@@ -98,6 +98,8 @@ class TestLivoxUrdfFrames(unittest.TestCase):
         self.assertIn('name="livox_sim_range_min" value="0.1"', text)
         self.assertIn('name="livox_sim_range_max" value="40.0"', text)
         self.assertIn('name="livox_sim_update_hz" value="10.0"', text)
+        self.assertIn('name="livox_sim_h_samples" value="720"', text)
+        self.assertIn('name="livox_sim_v_samples" value="128"', text)
 
 
 if __name__ == "__main__":
