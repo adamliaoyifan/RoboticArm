@@ -7,7 +7,11 @@ post-self-mask O(N) integer voxel-hash radius outlier removal (ROR).
 `lidar_fk_deskew` owns the one-second joint history, interpolation, slicing,
 full-robot collision mask and acquisition-time payload mask. All three compile
 into the ROS-free `lidar_frontend` STATIC library. MoveIt supplies the actual
-URDF collision geometry and FK; no fitted robot volumes are used.
+URDF collision geometry and FK; no fitted robot volumes are used. For mesh
+collision bodies (`ConvexMesh`), `self_mask_padding_m` offsets every unit face
+plane outward by the full configured distance (bounded by the padded bounding
+sphere and AABB) instead of `geometric_shapes` radial vertex scaling, which
+shrinks normal-direction padding to ~8–12% on elongated arm links.
 
 Preprocessing order inside the direct LiDAR lane is strictly:
 `Admission::process` -> `filter_veil_points` (in raw sensor coordinates, preserving

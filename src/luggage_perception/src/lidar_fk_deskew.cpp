@@ -68,27 +68,25 @@ struct FkDeskew::Impl {
   struct Body {
     const moveit::core::LinkModel* link;
     size_t index;
-    std::unique_ptr<bodies::Body> shape; // Permanently Identity; padding is baked in.
+    std::unique_ptr<bodies::Body> shape; // Permanently Identity; primitives carry padding, meshes use face-normal planes.
     Eigen::Vector3d local_center, aabb_min, aabb_max, sphere_center_sensor;
     double radius_sq;
     Eigen::Isometry3d local_from_sensor;
-    std::vector<double> nx, ny, nz, rmin, rmax;
+    std::vector<double> nx, ny, nz, rmax;
     bool contains(const Eigen::Vector3d& sensor_point) const {
       if ((sensor_point-sphere_center_sensor).squaredNorm()>radius_sq) return false;
       const Eigen::Vector3d p=local_from_sensor*sensor_point;
       if ((p.array()<aabb_min.array()).any() || (p.array()>aabb_max.array()).any()) return false;
       if (nx.empty()) return shape->containsPoint(p);
-      bool uncertain=false;
       for (size_t start=0;start<nx.size();start+=8) {
         bool outside=false;
         for (size_t k=start;k<std::min(start+8,nx.size());++k) {
           const double dot=nx[k]*p.x()+ny[k]*p.y()+nz[k]*p.z();
           outside |= dot>rmax[k];
-          uncertain |= dot>rmin[k];
         }
         if (outside) return false;
       }
-      return !uncertain || shape->containsPoint(p);
+      return true;
     }
   };
   moveit::core::RobotState state;
@@ -116,42 +114,54 @@ struct FkDeskew::Impl {
     for (const auto* link:model->getLinkModelsWithCollisionGeometry())
       for(size_t i=0;i<link->getShapes().size();++i) {
         std::unique_ptr<bodies::Body> body(bodies::createBodyFromShape(link->getShapes()[i].get()));
-        body->setPadding(cfg.padding_m);
         body->setPose(Eigen::Isometry3d::Identity());
         Body cached;
         cached.link=link; cached.index=i; cached.shape=std::move(body);
-        bodies::BoundingSphere sphere;
-        cached.shape->computeBoundingSphere(sphere);
-        cached.local_center=sphere.center; cached.radius_sq=sphere.radius*sphere.radius;
-        bodies::AABB aabb;
-        cached.shape->computeBoundingBox(aabb);
-        cached.aabb_min=aabb.min().array()-1e-6;
-        cached.aabb_max=aabb.max().array()+1e-6;
-        if (const auto* mesh=dynamic_cast<const bodies::ConvexMesh*>(cached.shape.get())) {
-          const auto& triangles=mesh->getTriangles();
-          const auto& vertices=mesh->getVertices();
-          const auto& scaled=mesh->getScaledVertices();
+        const auto* mesh=dynamic_cast<const bodies::ConvexMesh*>(cached.shape.get());
+        if (mesh && !mesh->getPlanes().empty()) {
+          // geometric_shapes::ConvexMesh::setPadding extrudes vertices radially
+          // from the mesh centroid, which shrinks normal padding to ~8-12% on
+          // elongated links (elfin_link2/3) and thin plates. Offset every unit
+          // face plane outward by padding_m and bound by the padded sphere and
+          // AABB so every point within Euclidean distance <= padding_m is masked.
+          cached.shape->setPadding(0.);
+          bodies::BoundingSphere sphere;
+          cached.shape->computeBoundingSphere(sphere);
+          cached.local_center=sphere.center;
+          const double padded_radius=sphere.radius+cfg.padding_m;
+          cached.radius_sq=padded_radius*padded_radius;
+          bodies::AABB aabb;
+          cached.shape->computeBoundingBox(aabb);
+          cached.aabb_min=aabb.min().array()-cfg.padding_m-1e-6;
+          cached.aabb_max=aabb.max().array()+cfg.padding_m+1e-6;
           for (const auto& plane:mesh->getPlanes()) {
             const Eigen::Vector3d normal=plane.head<3>();
-            double low=-plane[3], high=low;
-            if (cfg.padding_m>0.) {
-              low=std::numeric_limits<double>::infinity(); high=-low;
-              // The library selects one coplanar triangle through a private map.
-              // Bound every possible selection; ambiguous points use its exact test.
-              for (size_t t=0;t<triangles.size();t+=3) {
-                if (std::abs(normal.dot(vertices[triangles[t]])+plane[3])<1e-6 &&
-                    std::abs(normal.dot(vertices[triangles[t+1]])+plane[3])<1e-6 &&
-                    std::abs(normal.dot(vertices[triangles[t+2]])+plane[3])<1e-6) {
-                  const double bound=normal.dot(scaled[triangles[t]]);
-                  low=std::min(low,bound); high=std::max(high,bound);
-                }
-              }
-              if (!std::isfinite(low)) { cached.nx.clear(); break; }
-            }
-            cached.nx.push_back(normal.x()); cached.ny.push_back(normal.y());
-            cached.nz.push_back(normal.z());
-            cached.rmin.push_back(low+1e-9); cached.rmax.push_back(high+1e-9);
+            const double norm=normal.norm();
+            if (!(norm>0.) || !std::isfinite(norm)) continue;
+            const Eigen::Vector3d unit=normal/norm;
+            cached.nx.push_back(unit.x());
+            cached.ny.push_back(unit.y());
+            cached.nz.push_back(unit.z());
+            cached.rmax.push_back(-plane[3]/norm+cfg.padding_m+1e-9);
           }
+          if (cached.nx.empty()) {
+            cached.shape->setPadding(cfg.padding_m);
+            cached.shape->computeBoundingSphere(sphere);
+            cached.local_center=sphere.center;
+            cached.radius_sq=sphere.radius*sphere.radius;
+            cached.shape->computeBoundingBox(aabb);
+            cached.aabb_min=aabb.min().array()-1e-6;
+            cached.aabb_max=aabb.max().array()+1e-6;
+          }
+        } else {
+          cached.shape->setPadding(cfg.padding_m);
+          bodies::BoundingSphere sphere;
+          cached.shape->computeBoundingSphere(sphere);
+          cached.local_center=sphere.center; cached.radius_sq=sphere.radius*sphere.radius;
+          bodies::AABB aabb;
+          cached.shape->computeBoundingBox(aabb);
+          cached.aabb_min=aabb.min().array()-1e-6;
+          cached.aabb_max=aabb.max().array()+1e-6;
         }
         bodies.push_back(std::move(cached));
       }

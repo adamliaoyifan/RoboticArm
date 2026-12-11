@@ -309,34 +309,69 @@ TEST(DeskewG2, SingleJointAndFilteredPendingInterval) {
 }
 
 namespace {
-// Deterministic radial surface samples exercise the actual padded native body.
-// No random seed or mesh-specific approximations enter either reference.
-Eigen::Vector3d body_sample(const bodies::Body& body, size_t i, bool hits_only) {
-  bodies::BoundingSphere sphere;body.computeBoundingSphere(sphere);
-  const Eigen::Vector3d direction=Eigen::Vector3d(
-      std::sin(i*1.7+.3),std::cos(i*2.3+.7),std::sin(i*.9+1.)).normalized();
-  double low=0.,high=2*sphere.radius+.1;
-  for(int k=0;k<45;++k) {
-    const double mid=(low+high)/2;
-    if(body.containsPoint(sphere.center+mid*direction))low=mid;else high=mid;
-  }
-  const double distance=(i%3==0) ? low*.5 : low+(hits_only ? -.001 : (i%3==1 ? -.005 : .005));
-  return sphere.center+distance*direction;
-}
 struct ReferenceBody {
   const moveit::core::LinkModel* link;
   size_t index;
   std::unique_ptr<bodies::Body> shape;
+  double padding = 0.;
+  bool is_convex_mesh = false;
+  Eigen::Vector3d sphere_center = Eigen::Vector3d::Zero();
+  double padded_radius_sq = 0.;
+  Eigen::Vector3d aabb_min = Eigen::Vector3d::Zero();
+  Eigen::Vector3d aabb_max = Eigen::Vector3d::Zero();
+  bool contains_local(const Eigen::Vector3d& local) const {
+    if (!is_convex_mesh) return shape->containsPoint(local);
+    if ((local - sphere_center).squaredNorm() > padded_radius_sq) return false;
+    if ((local.array() < aabb_min.array()).any() || (local.array() > aabb_max.array()).any()) return false;
+    const auto* mesh = dynamic_cast<const bodies::ConvexMesh*>(shape.get());
+    for (const auto& plane : mesh->getPlanes()) {
+      const Eigen::Vector3d n = plane.head<3>();
+      const double norm = n.norm();
+      if (!(norm > 0.) || !std::isfinite(norm)) continue;
+      if ((n / norm).dot(local) > -plane[3] / norm + padding + 1e-9) return false;
+    }
+    return true;
+  }
 };
 std::vector<ReferenceBody> reference_bodies(double padding) {
   std::vector<ReferenceBody> result;
   for(const auto* link:model()->getLinkModelsWithCollisionGeometry())
     for(size_t i=0;i<link->getShapes().size();++i) {
       std::unique_ptr<bodies::Body> body(bodies::createBodyFromShape(link->getShapes()[i].get()));
-      body->setPadding(padding);body->setPose(Eigen::Isometry3d::Identity());
-      result.push_back({link,i,std::move(body)});
+      body->setPose(Eigen::Isometry3d::Identity());
+      ReferenceBody item{link, i, std::move(body), padding, false};
+      if (const auto* mesh = dynamic_cast<const bodies::ConvexMesh*>(item.shape.get());
+          mesh && !mesh->getPlanes().empty()) {
+        item.is_convex_mesh = true;
+        item.shape->setPadding(0.);
+        bodies::BoundingSphere sphere;
+        item.shape->computeBoundingSphere(sphere);
+        item.sphere_center = sphere.center;
+        const double r = sphere.radius + padding;
+        item.padded_radius_sq = r * r;
+        bodies::AABB aabb;
+        item.shape->computeBoundingBox(aabb);
+        item.aabb_min = aabb.min().array() - padding - 1e-6;
+        item.aabb_max = aabb.max().array() + padding + 1e-6;
+      } else {
+        item.shape->setPadding(padding);
+      }
+      result.push_back(std::move(item));
     }
   return result;
+}
+Eigen::Vector3d ref_body_sample(const ReferenceBody& body, size_t i, bool hits_only) {
+  bodies::BoundingSphere sphere;
+  body.shape->computeBoundingSphere(sphere);
+  const Eigen::Vector3d direction = Eigen::Vector3d(
+      std::sin(i*1.7+.3), std::cos(i*2.3+.7), std::sin(i*.9+1.)).normalized();
+  double low = 0., high = 2*(sphere.radius + body.padding) + .1;
+  for (int k = 0; k < 45; ++k) {
+    const double mid = (low + high) / 2;
+    if (body.contains_local(sphere.center + mid * direction)) low = mid; else high = mid;
+  }
+  const double distance = (i%3==0) ? low*.5 : low + (hits_only ? -.001 : (i%3==1 ? -.005 : .005));
+  return sphere.center + distance * direction;
 }
 }
 TEST(Deskew, NativeBodyEquivalenceBothPaddings) {
@@ -353,7 +388,7 @@ TEST(Deskew, NativeBodyEquivalenceBothPaddings) {
         for(size_t i=0;i<180;++i) {
           const double t=moving ? 10.+(i%100+.5)*.001 : 10.;
           set(state,t);
-          const Eigen::Vector3d local=body_sample(*body.shape,i,false);
+          const Eigen::Vector3d local=ref_body_sample(body,i,false);
           points.push_back({state.getGlobalLinkTransform("livox_frame").inverse()*
               state.getCollisionBodyTransform(body.link,body.index)*local,t,points.size()});
         }
@@ -365,8 +400,10 @@ TEST(Deskew, NativeBodyEquivalenceBothPaddings) {
         set(state,point.stamp);
         const Eigen::Vector3d world=state.getGlobalLinkTransform("livox_frame")*point.xyz;
         for(auto& body:bodies) {
-          body.shape->setPose(state.getCollisionBodyTransform(body.link,body.index));
-          if(body.shape->containsPoint(world)) {expected[point.source_index]=true;break;}
+          const Eigen::Vector3d local = state.getCollisionBodyTransform(body.link,body.index).inverse()*world;
+          const bool hit = body.contains_local(local);
+          if (padding == 0.) EXPECT_EQ(hit, body.shape->containsPoint(local));
+          if(hit) {expected[point.source_index]=true;break;}
         }
       }
       ScanTiming timing;timing.begin=10.;timing.end=moving ? 10.1 : 10.;
@@ -386,6 +423,94 @@ TEST(Deskew, NativeBodyEquivalenceBothPaddings) {
     EXPECT_EQ(mismatches,0u);EXPECT_GE(total,5000u);
   }
 }
+TEST(Deskew, FaceNormalPaddingMasksElongatedLinkReturns) {
+  // Regression for 2026-12-11 three-box smoke: a 0.724 mm elfin_link3 self-return
+  // leaked through geometric_shapes radial padding (which shrank 5 mm to 0.626 mm).
+  auto robot = model();
+  moveit::core::RobotState state(robot);
+  state.setToDefaultValues();
+  set(state, 10.);
+  const auto history = trajectory(true);
+  const auto* link3 = robot->getLinkModel("elfin_link3");
+  ASSERT_NE(link3, nullptr);
+  const Eigen::Isometry3d sensor_from_link3 =
+      state.getGlobalLinkTransform("livox_frame").inverse() * state.getCollisionBodyTransform(link3, 0);
+  const Eigen::Vector3d leaked_local(0.07627, 0.02186, -0.04900);
+  const Eigen::Vector3d face_normal(-0.0479307, 0.427228, -0.902873);
+  const Eigen::Vector3d beyond_5mm_local = leaked_local + face_normal.normalized() * 0.006;
+
+  auto run_point = [&](double padding, const Eigen::Vector3d& local_pt) {
+    DeskewConfig cfg;
+    cfg.enabled = false;
+    cfg.padding_m = padding;
+    FkDeskew deskew(robot, "livox_frame", cfg);
+    std::vector<Point> pts{{sensor_from_link3 * local_pt, 10., 0}};
+    return deskew.process(pts, 10., false, history, empty).robot_removed;
+  };
+  EXPECT_EQ(run_point(0.0, leaked_local), 0u);
+  EXPECT_EQ(run_point(0.005, leaked_local), 1u);
+  EXPECT_EQ(run_point(0.005, beyond_5mm_local), 0u);
+  EXPECT_EQ(run_point(0.020, leaked_local), 1u);
+
+  // Verify full normal-direction padding on the worst radially-shrunk side face
+  // of both elongated arm links (elfin_link2 and elfin_link3).
+  for (const std::string link_name : {"elfin_link2", "elfin_link3"}) {
+    const auto* link = robot->getLinkModel(link_name);
+    ASSERT_NE(link, nullptr);
+    std::unique_ptr<bodies::Body> raw(bodies::createBodyFromShape(link->getShapes()[0].get()));
+    raw->setPadding(0.);
+    raw->setPose(Eigen::Isometry3d::Identity());
+    const auto* mesh = dynamic_cast<const bodies::ConvexMesh*>(raw.get());
+    ASSERT_NE(mesh, nullptr);
+    const auto& verts = mesh->getVertices();
+    const auto& tris = mesh->getTriangles();
+    const auto& planes = mesh->getPlanes();
+    // Pick a side face near the link mid-span (away from adjacent joint collars)
+    // whose normal is nearly orthogonal to the link's long X axis.
+    bodies::AABB raw_aabb;
+    raw->computeBoundingBox(raw_aabb);
+    const double mid_x = 0.5 * (raw_aabb.min().x() + raw_aabb.max().x());
+    const double span_x = raw_aabb.max().x() - raw_aabb.min().x();
+    Eigen::Vector3d n = Eigen::Vector3d::Zero();
+    Eigen::Vector3d face_pt = Eigen::Vector3d::Zero();
+    double best_abs_nx = 2.0;
+    bool found_tri = false;
+    for (size_t i = 0; i < planes.size(); ++i) {
+      const double ax = std::abs(planes[i][0]);
+      if (ax >= best_abs_nx) continue;
+      const Eigen::Vector3d cand_n = planes[i].head<3>().normalized();
+      for (size_t t = 0; t < tris.size(); t += 3) {
+        if (std::abs(cand_n.dot(verts[tris[t]]) + planes[i][3]) < 1e-6 &&
+            std::abs(cand_n.dot(verts[tris[t+1]]) + planes[i][3]) < 1e-6 &&
+            std::abs(cand_n.dot(verts[tris[t+2]]) + planes[i][3]) < 1e-6) {
+          const Eigen::Vector3d pt = (verts[tris[t]] + verts[tris[t+1]] + verts[tris[t+2]]) / 3.0;
+          if (std::abs(pt.x() - mid_x) <= 0.25 * span_x) {
+            best_abs_nx = ax;
+            n = cand_n;
+            face_pt = pt;
+            found_tri = true;
+            break;
+          }
+        }
+      }
+    }
+    ASSERT_TRUE(found_tri) << link_name;
+    const Eigen::Isometry3d sensor_from_link =
+        state.getGlobalLinkTransform("livox_frame").inverse() * state.getCollisionBodyTransform(link, 0);
+    for (double pad : {0.005, 0.020}) {
+      DeskewConfig cfg;
+      cfg.enabled = false;
+      cfg.padding_m = pad;
+      FkDeskew deskew(robot, "livox_frame", cfg);
+      const std::vector<Point> inside_pad{{sensor_from_link * (face_pt + n * (0.85 * pad)), 10., 0}};
+      const std::vector<Point> outside_pad{{sensor_from_link * (face_pt + n * (1.25 * pad)), 10., 0}};
+      EXPECT_EQ(deskew.process(inside_pad, 10., false, history, empty).robot_removed, 1u)
+          << link_name << " pad=" << pad;
+      EXPECT_EQ(deskew.process(outside_pad, 10., false, history, empty).robot_removed, 0u)
+          << link_name << " pad=" << pad;
+    }
+  }
+}
 TEST(Deskew, HeavySelfMaskReleaseLatencyBothPaddings) {
   for(double padding:{0.,.02}) {
     auto bodies=reference_bodies(padding);
@@ -399,8 +524,8 @@ TEST(Deskew, HeavySelfMaskReleaseLatencyBothPaddings) {
               name=="elfin_link6" || name=="eef_mount_adapter")count=200;
       else if(name=="suction_panel" && body.index==0)count=400;
       for(size_t i=0;i<count;++i) {
-        const auto local=body_sample(*body.shape,i,true);
-        ASSERT_TRUE(body.shape->containsPoint(local))<<name;
+        const auto local=ref_body_sample(body,i,true);
+        ASSERT_TRUE(body.contains_local(local))<<name;
         points.push_back({state.getGlobalLinkTransform("livox_frame").inverse()*
             state.getCollisionBodyTransform(body.link,body.index)*local,10.,points.size()});
       }
