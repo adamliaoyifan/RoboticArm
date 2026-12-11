@@ -153,7 +153,8 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1, entr
     if start and not entry_survey_only and driver and driver.get('outcome')=='BOX_SEQUENCE_PROCESSED_WITH_SKIPS':
         from luggage_planning.joint_operation.box_ledger import BoxLedger,BoxReceipt
         try:
-            raw=driver['arrival_ledger'];ledger=BoxLedger()
+            raw=driver['arrival_ledger']
+            ledger=BoxLedger()
             for arrival in raw['arrivals']:ledger.present(arrival['arrival_id'],arrival['index'])
             for receipt in raw['receipts']:ledger.record(BoxReceipt(**receipt))
             report=ledger.report()
@@ -415,7 +416,8 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     if not 0 < args.failure_hold_s <= 60:parser.error('failure hold must be within (0,60] seconds')
-    folder = args.evidence.resolve();folder.mkdir(parents=True,exist_ok=False)
+    folder = args.evidence.resolve()
+    folder.mkdir(parents=True,exist_ok=False)
     env = dict(os.environ,ROS_DOMAIN_ID=str(args.domain),ROS_LOCALHOST_ONLY='1',
                ELFIN_STARTUP_EVIDENCE_DIR=str(folder/'startup'),
                IGN_PARTITION='loading_'+str(os.getpid())+'_'+str(time.time_ns()))
@@ -546,7 +548,8 @@ def main():
                 if (path.is_file() and path.suffix in suffixes and
                         not {'__pycache__','.pytest_cache','.git'} & set(path.parts)):
                     archive.add(path,arcname=str(path.relative_to(ROOT)),recursive=False)
-    manifest['source_archive']='runtime_sources.tar.gz';write()
+    manifest['source_archive']='runtime_sources.tar.gz'
+    write()
     pidfile = Path('/tmp/elfin_humble_sim.pid')
     if pidfile.exists():
         manifest.update(outcome='PIDFILE_REQUIRES_OWNER_REVIEW',pidfile=pidfile.read_text())
@@ -554,7 +557,8 @@ def main():
     # One persistent discovery probe, no repeated ros2 CLI graph polling.
     import rclpy
     os.environ.update(ROS_DOMAIN_ID=str(args.domain),ROS_LOCALHOST_ONLY='1')
-    rclpy.init();probe=rclpy.create_node('operation_simulation_exclusivity_probe')
+    rclpy.init()
+    probe=rclpy.create_node('operation_simulation_exclusivity_probe')
     until=time.monotonic()+2.
     while time.monotonic()<until:rclpy.spin_once(probe,timeout_sec=.1)
     prior_clock=probe.count_publishers('/clock')
@@ -568,7 +572,8 @@ def main():
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources,
                                      eval_declared_size=args.eval_declared_size)
-    manifest['launch_command']=command;write()
+    manifest['launch_command']=command
+    write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     box_count=3 if args.three_box else args.box_count,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
@@ -579,7 +584,9 @@ def main():
         with (folder/'launch.log').open('w') as log:
             startup_deadline=time.monotonic()+180.
             launch=subprocess.Popen(command,env=env,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-            pidfile.write_text(str(launch.pid)+'\n');manifest['launch_pid']=launch.pid;write()
+            pidfile.write_text(str(launch.pid)+'\n')
+            manifest['launch_pid']=launch.pid
+            write()
             # A passive, independently spinning observer retains full joint and
             # FJT feedback traces while this orchestration thread waits. The
             # readiness probe itself is intentionally not a second executor.
@@ -589,7 +596,8 @@ def main():
                 str(args.case_disk_limit_gib or (32 if args.box_count>1 else 8)),
                 '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib)]
             if args.boundary_resource_stop:metrics_command.append('--boundary-resource-stop')
-            manifest['metrics_command']=metrics_command;write()
+            manifest['metrics_command']=metrics_command
+            write()
             metrics_log=(folder/'metrics.log').open('w')
             metrics=subprocess.Popen(metrics_command,env=env,stdout=metrics_log,
                                      stderr=subprocess.STDOUT,start_new_session=True)
@@ -605,7 +613,8 @@ def main():
                     pass
                 if config_ready:break
                 time.sleep(.1)
-            manifest['configuration_ready']=config_ready;write()
+            manifest['configuration_ready']=config_ready
+            write()
             if not config_ready:raise RuntimeError('LAUNCH_CONFIGURATION_NOT_READY')
             if manifest['depth_dropout_fixture'] is not None:
                 validate_fixture_binding(manifest['depth_dropout_fixture'], resolved)
@@ -637,7 +646,8 @@ def main():
                 maximum_skip_snapshots=skip_snapshots,
                 retained_payload_bytes_max=maximum_snapshots*SENSOR_SNAPSHOT_CACHE_BYTES,
                 excludes='DDS/allocator/node memory and SQLite/index overhead')
-            manifest['bag_command']=bag_command;write()
+            manifest['bag_command']=bag_command
+            write()
             with (folder/'bag.log').open('w') as baglog:
                 bag=subprocess.Popen(bag_command,env=env,stdout=baglog,stderr=subprocess.STDOUT,start_new_session=True)
                 def run_client(name,start=False):
@@ -648,7 +658,9 @@ def main():
                         box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input,
                         entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control,
                         eval_declared_size=args.eval_declared_size)
-                    row=dict(stage=name,command=command,begin=time.monotonic());manifest['stages'].append(row);write()
+                    row=dict(stage=name,command=command,begin=time.monotonic())
+                    manifest['stages'].append(row)
+                    write()
                     with (folder/(name+'.log')).open('w') as output:
                         client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
                         row['wall_budget_s']=client_timeout_s(start=start,
@@ -738,7 +750,8 @@ def main():
                         if runtime_metrics_ready(health,expected):break
                         time.sleep(.1)
                     else:raise RuntimeError('RUNTIME_METRICS_CAPTURE_HEALTH_REFUSED')
-                    manifest['metrics_capture_health']=health;write()
+                    manifest['metrics_capture_health']=health
+                    write()
                     # Reference capture precedes cargo spawn/execution. It does
                     # not authorize a job without explicit --start.
                     if args.capture_physics:
@@ -749,13 +762,15 @@ def main():
                                 prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
                                 box_count=args.box_count,driver_timeout_s=args.driver_timeout_s,
                                 entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)+60.)]
-                        manifest['physics_command']=physics_command;write()
+                        manifest['physics_command']=physics_command
+                        write()
                         with (folder/'physics.log').open('w') as physics_log:
                             physics=subprocess.Popen(physics_command,env=env,stdout=physics_log,
                                 stderr=subprocess.STDOUT,start_new_session=True)
                         # First actual pose is available before a scored unit.
                         # Contacts may legitimately begin only after box spawn.
-                        deadline=time.monotonic()+10.;reference_health={}
+                        deadline=time.monotonic()+10.
+                        reference_health={}
                         while physics.poll() is None and time.monotonic()<deadline:
                             try:reference_health=json.loads((folder/'reference/health.json').read_text())
                             except (OSError,ValueError):reference_health={}
@@ -781,7 +796,8 @@ def main():
                 (folder/'snapshot.json').write_text(json.dumps(snapshot,indent=2)+'\n')
                 manifest['snapshot_exit_code']=0 if snapshot['success'] else 1
                 if not snapshot['success']:manifest['missing'].append(snapshot['reason'])
-                stop(bag);bag=None
+                stop(bag)
+                bag=None
                 metadata=folder/'sensor_window/metadata.yaml'
                 manifest['capture_complete']=metadata.is_file() and snapshot['success']
                 if metadata.is_file():
@@ -798,7 +814,8 @@ def main():
                 write()
     except Exception as error:
         result=1
-        manifest['exception']=type(error).__name__+':'+str(error);write()
+        manifest['exception']=type(error).__name__+':'+str(error)
+        write()
         if bag is not None and bag.poll() is None:
             try:
                 manifest['exception_snapshot']=flush_sensor_snapshot(probe)
@@ -806,12 +823,14 @@ def main():
                 manifest['exception_snapshot']=dict(success=False,reason=str(capture_error))
             write()
     finally:
-        stop(client);stop(bag)
+        stop(client)
+        stop(bag)
         # Recorder owns its native queries: finish a current<=3s read before
         # terminating its stream. Group SIGINT could corrupt that final read.
         stop(physics,signal_group=False)
         if physics is not None:
-            manifest['physics_exit_code']=physics.returncode;write()
+            manifest['physics_exit_code']=physics.returncode
+            write()
             finish_reference_capture(folder,manifest,physics.returncode)
         if args.capture_suction_inputs:
             try:
@@ -845,7 +864,8 @@ def main():
             box_count=args.box_count,entry_survey_only=args.entry_survey_only,declared_size=args.eval_declared_size,
             driver=json.loads((folder/'driver/manifest.json').read_text()) if (folder/'driver/manifest.json').is_file() else None)
         manifest['finished_at']=datetime.now().astimezone().isoformat()
-        manifest['finished_monotonic_ns']=time.monotonic_ns();write()
+        manifest['finished_monotonic_ns']=time.monotonic_ns()
+        write()
         probe.destroy_node();rclpy.shutdown()
     print(json.dumps({key:manifest[key] for key in ('outcome','capture_complete','residuals_after')}))
     return result or (1 if manifest['residuals_after'] else 0)

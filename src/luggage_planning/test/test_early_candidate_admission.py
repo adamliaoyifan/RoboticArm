@@ -35,7 +35,7 @@ def measured_contacts(context):
 
 def test_all_unknown_volume_never_materializes_a_scene(monkeypatch):
     from luggage_packing.placement_volume_query import KnownFreeVolume
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     request,context,inputs = query_and_inputs(30.)
     surface,admission = fixture(size=(2.,2.,1.),origin=(-1.,-1.),resolution=.1)
     admission.volume = KnownFreeVolume(dict(resolution=.1,nx=20,ny=20,nz=10,
@@ -88,7 +88,7 @@ def test_materialized_geometry_matches_composed_candidate_and_preserves_source()
 
 
 def test_admitted_floor_branch_survives_slice_expiry_before_materialization(monkeypatch):
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     request,context,inputs=query_and_inputs(30.)
     surface,admission=fixture(size=(2.,2.,1.),origin=(-1.,-1.),resolution=.1)
     admission.container=inputs.snapshot.world_from_container

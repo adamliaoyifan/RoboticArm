@@ -52,7 +52,7 @@ def _pt(xyz):
     return Point(x=float(xyz[0]), y=float(xyz[1]), z=float(xyz[2]))
 
 
-def _box_link_cube(stamp, enabled, cfg, frame, ns, color):
+def box_link_cube(stamp, enabled, cfg, frame, ns, color):
     if not enabled:
         return []
     sx, sy, sz = cfg["size"]
@@ -133,7 +133,7 @@ def build_scene_asset_markers(scene_config, stamp):
         label.text = "opening"
         markers.append(label)
     markers.extend(
-        _box_link_cube(
+        box_link_cube(
             stamp,
             pedestal_enabled(scene_config),
             pedestal_config(scene_config),
@@ -143,7 +143,7 @@ def build_scene_asset_markers(scene_config, stamp):
         )
     )
     markers.extend(
-        _box_link_cube(
+        box_link_cube(
             stamp,
             pickup_platform_enabled(scene_config),
             pickup_platform_config(scene_config),

@@ -16,6 +16,7 @@ from __future__ import division
 
 import json
 import os
+from luggage_description.scene_assets import box_link_cube
 
 import rclpy
 from ament_index_python.packages import get_package_share_directory
@@ -202,34 +203,16 @@ class SceneVizNode(Node):
         label.text = "opening"
         return [line, label]
 
-    def _box_link_cube(self, stamp, enabled, cfg, frame, ns, color):
-        if not enabled:
-            return []
-        sx, sy, sz = cfg["size"]
-        marker = Marker()
-        marker.header.frame_id = frame
-        marker.header.stamp = stamp
-        marker.ns = ns
-        marker.id = 0
-        marker.type = Marker.CUBE
-        marker.action = Marker.ADD
-        marker.pose.position.z = float(sz) * 0.5
-        marker.pose.orientation.w = 1.0
-        marker.scale.x = float(sx)
-        marker.scale.y = float(sy)
-        marker.scale.z = float(sz)
-        marker.color = color
-        return [marker]
 
     def _platform_markers(self, stamp):
-        return self._box_link_cube(
+        return box_link_cube(
             stamp, pickup_platform_enabled(self._scene),
             pickup_platform_config(self._scene),
             "pickup_platform_link", "platform",
             ColorRGBA(r=0.35, g=0.40, b=0.45, a=0.55))
 
     def _pedestal_markers(self, stamp):
-        return self._box_link_cube(
+        return box_link_cube(
             stamp, pedestal_enabled(self._scene),
             pedestal_config(self._scene),
             "pedestal_link", "pedestal",

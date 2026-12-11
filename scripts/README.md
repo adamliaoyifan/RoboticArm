@@ -1,5 +1,8 @@
 # Tools, not product algorithms
 
+The mailbox table escaping/parser contract belongs to `agent_mailbox.py`;
+`agent_scheduler.py` imports that parser instead of maintaining a second copy.
+
 Motion algorithms belong to [luggage_planning](../src/luggage_planning/README.md).
 This directory owns commands for building, running and validating them. Do not
 infer that a script is a live product entry because it is executable; the

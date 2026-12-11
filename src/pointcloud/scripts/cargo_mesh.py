@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from cargo_plane_partition import _mask_under_deck, _cluster_by_planes
 import open3d as o3d
 
 from cargo_io import numpy_to_pcd
@@ -36,49 +37,6 @@ def _estimate_normals(pcd: o3d.geometry.PointCloud, cfg: dict[str, Any]) -> o3d.
             camera_location=np.array([0.0, 0.0, 10.0])
         )
     return pcd
-
-
-def _mask_under_deck(
-    body_xyz: np.ndarray,
-    floor_deck_z: float | None,
-    leg_margin: float,
-) -> np.ndarray:
-    if floor_deck_z is None:
-        return body_xyz
-    z_lo = float(floor_deck_z) + leg_margin
-    keep = body_xyz[:, 2] >= z_lo
-    if keep.sum() < 100:
-        return body_xyz
-    return body_xyz[keep]
-
-
-def _cluster_by_planes(
-    xyz: np.ndarray,
-    planes: list[dict[str, Any]],
-    dist: float,
-) -> list[np.ndarray]:
-    if not planes or xyz.shape[0] < 200:
-        return [xyz]
-    remaining = np.ones(xyz.shape[0], dtype=bool)
-    clusters: list[np.ndarray] = []
-    for plane in planes:
-        if remaining.sum() < 100:
-            break
-        n = np.asarray(plane["normal"], dtype=np.float64)
-        n /= np.linalg.norm(n) + 1e-12
-        d = float(plane["d"])
-        pts = xyz[remaining]
-        sd = np.abs(pts @ n + d)
-        inlier = sd < dist
-        if inlier.sum() < 80:
-            continue
-        idx = np.where(remaining)[0][inlier]
-        clusters.append(xyz[idx])
-        rem_idx = np.where(remaining)[0]
-        remaining[rem_idx[inlier]] = False
-    if remaining.sum() >= 100:
-        clusters.append(xyz[remaining])
-    return clusters if clusters else [xyz]
 
 
 def _reconstruct_poisson(pcd: o3d.geometry.PointCloud, depth: int, quantile: float) -> o3d.geometry.TriangleMesh:

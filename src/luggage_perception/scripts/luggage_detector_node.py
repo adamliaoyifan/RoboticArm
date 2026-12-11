@@ -345,103 +345,8 @@ class LuggageDetector(Node):
         self._scratch_lock = threading.Lock()
         self._scratch_buffers = {}
 
-        self.declare_parameter("scene_tf_config", "")
-        self.declare_parameter("world_frame", "world")
-        self.declare_parameter("use_semantic", False)
-        # ST03 F03/F04: v2 boundary emission is enabled only by an explicit
-        # scene revision; without one the node publishes v1 only (v1 topics
-        # and messages stay byte-identical in both modes).
-        self.declare_parameter("frame_scene_revision", "")
-        self.declare_parameter("frame_yaw_fallback_rad", 0.0)
-        self.declare_parameter("detection_v2_topic", "/luggage/detection/luggage_v2")
-        self.declare_parameter(
-            "suction_candidates_v2_topic", "/luggage/suction/candidates_v2")
-        # DYNAMIC-SUCTION ST-1: "dynamic" derives the top from the YOLO
-        # instance ROI + aligned-depth component (plan design decision A);
-        # "legacy" keeps the cargo-cloud RANSAC/PCA path. scene_tf never
-        # influences either top path.
-        self.declare_parameter("top_surface_mode", "legacy")
-        self.declare_parameter(
-            "instance_mask_topic", "/luggage/semantic/instance_mask")
-        self.declare_parameter("use_instance_mask", True)
-        self.declare_parameter("roi_margin", 0.5)
-        # Scene_tf pickup square is NOT the detect ROI. Cargo is YOLO bbox
-        # → aligned depth. Opt in only for sim/eval FP gates.
-        self.declare_parameter("crop_to_workspace", False)
-        self.declare_parameter("cloud_max_age_sec", 1.0)
-        # Declared so old launch files still load. Catalog size is spawn-only
-        # and is not a DetectLuggage input.
-        self.declare_parameter("catalog_match_tolerance", 0.08)
-        self.declare_parameter("min_points", 50)
-        self.declare_parameter("min_confidence", 0.70)
-        # --- Platform-free geometry (E2/E3) ---
-        # Optional scene XY window used only when crop_to_workspace is
-        # true. Empty (unset) then falls back to scene_tf pickup_source
-        # XY. Declared as DOUBLE_ARRAY so "unset" is distinct from [0,0].
-        self.declare_parameter("workspace_center_xy",
-                               Parameter.Type.DOUBLE_ARRAY)
-        self.declare_parameter("workspace_half_extents",
-                               Parameter.Type.DOUBLE_ARRAY)
-        self.declare_parameter("min_luggage_height", 0.15)
-        self.declare_parameter("max_luggage_height", 0.60)
-        self.declare_parameter("support_inner_margin", 0.03)
-        self.declare_parameter("support_outer_margin", 0.18)
-        self.declare_parameter("min_support_points", 80)
-        self.declare_parameter("normal_tolerance_deg", 5.0)
-        self.declare_parameter("ransac_dist_thresh", 0.008)
-        self.declare_parameter("min_support_sides", 2)
-        self.declare_parameter("stability_window", 5)
-        self.declare_parameter("stability_max_z_spread", 0.015)
-        # auto | configured | auto_then_configured | top_only
-        self.declare_parameter("support_mode", "auto")
-        # PF-R3: bounded same-stamp status evidence buffer.
-        self.declare_parameter("geometry_status_buffer_maxlen", 16)
-        # Optional configured support Z. Empty string means omitted
-        # (valid configuration; the auto estimator never sees it).
-        self.declare_parameter("platform_z", "")
-        self.declare_parameter(
-            "cargo_cloud_topic", "/luggage/semantic/cargo_points")
-        self.declare_parameter(
-            "depth_topic", "/luggage/preprocessed/camera/depth/image")
-        self.declare_parameter(
-            "support_camera_info_topic",
-            "/luggage/preprocessed/camera/depth/camera_info")
-        self.declare_parameter(
-            "support_depth_stride", 4)
-        self.declare_parameter(
-            "support_wait_timeout_sec", 0.25)
-        # Empty means use the cloud header frame_id. The preprocessor publishes
-        # optical-frame points; override only if a consumer still sees raw gz
-        # clouds labelled optical but stored in camera_link.
-        self.declare_parameter("cloud_data_frame", "")
-        # Uniform-grid downsample inside estimate_box, applied after the
-        # ROI/platform band crop. 0.01 m is statistically equivalent for
-        # plane/rectangle estimation while shrinking the fitting stages'
-        # input ~20x (cargo clouds ~110k -> ~5k points); 0 disables.
-        # Supported range <= 0.02 m (confidence is count-based; see the
-        # estimator docstring).
-        self.declare_parameter("voxel_size", 0.01)
-        self.declare_parameter("estimate_retry_count", 4)
-        self.declare_parameter("estimate_retry_period_sec", 0.25)
-        # RGB MAD wait before PCA. Kept in tree but off: meas-vs-image
-        # overlay alignment is the check that matters. 0 disables.
-        self.declare_parameter("suitcase_update_timeout_sec", 0.0)
-        self.declare_parameter("suitcase_update_mad", 10.0)
-        self.declare_parameter("suitcase_stable_mad", 4.0)
-        self.declare_parameter("suitcase_stable_frames", 2)
-        self.declare_parameter(
-            "color_topic", "/luggage/preprocessed/camera/color/image")
-        self.declare_parameter("current_box_topic", "/luggage/current_box")
-        self.declare_parameter(
-            "preprocessor_status_topic", "/luggage/preprocessed/status")
-        self.declare_parameter(
-            "filter_stats_topic", "/semantic_point_filter/stats_json")
-        self.declare_parameter(
-            "yolo_topic", "/luggage/semantic/yolo_detections")
-        self.declare_parameter(
-            "detection_frame_topic", "/luggage/perception/detection_frame")
-        self.declare_parameter("stream_stats_topic", "~/stream_stats_json")
-        self.declare_parameter("join_buffer_maxlen", 10)
+        from luggage_perception.detector_parameters import declare_detector_parameters
+        declare_detector_parameters(self.declare_parameter)
 
         # DYNAMIC-SUCTION ST-1: scene_tf and the box catalog are not
         # detection inputs. Catalog WDH is spawn-only.
@@ -1865,36 +1770,14 @@ class LuggageDetector(Node):
             top_surface=dynamic_top)
         self._timing["geometry_ms"] = (time.monotonic() - _t0) * 1000.0
         self._timing["pipeline"] = dict(result.timing)
-        # Bounded opt-in diagnosis; never changes fitted geometry.
-        import os
-        support_capture_root=os.environ.get('ELFIN_SUPPORT_CAPTURE','')
-        if support_capture_root and result.height_valid:
-            try:
-                from luggage_perception.support_geometry_capture import SupportGeometryCapture
-                if not hasattr(self,'_support_geometry_capture'):
-                    self._support_geometry_capture=SupportGeometryCapture(support_capture_root)
-                self._support_geometry_capture.capture(
-                    (str(self._box_id),int(self._box_generation)),
-                    int(stamp.sec)*1_000_000_000+int(stamp.nanosec),
-                    pts_world,raw_world,self._pipeline.config,result,
-                    self._pipeline._stability._history)
-            except Exception as error:
-                self._warn_throttled('support geometry capture failed: %s'%error)
-        if (support_capture_root and source == "measure" and result.top_valid
-                and not result.height_valid and raw_world is not None):
-            try:
-                from luggage_perception.support_geometry_capture import SupportGeometryCapture
-                if not hasattr(self, '_support_failure_capture'):
-                    self._support_failure_capture = SupportGeometryCapture(
-                        os.path.join(support_capture_root, 'failures'),
-                        max_cases=8, max_case_bytes=16*1024*1024)
-                acquisition_ns = int(stamp.sec)*1_000_000_000+int(stamp.nanosec)
-                self._support_failure_capture.capture(
-                    (str(self._box_id), int(self._box_generation), acquisition_ns),
-                    acquisition_ns, pts_world, raw_world, self._pipeline.config,
-                    result, self._pipeline._stability._history, allow_invalid=True)
-            except Exception as error:
-                self._warn_throttled('failed support geometry capture failed: %s'%error)
+        from luggage_perception.detector_support_capture import DetectorSupportCapture
+        if not hasattr(self, '_support_capture'):
+            self._support_capture = DetectorSupportCapture()
+        self._support_capture.record(
+            identity=(str(self._box_id), int(self._box_generation)),
+            stamp_ns=int(stamp.sec)*1_000_000_000+int(stamp.nanosec),
+            cargo=pts_world, raw=raw_world, pipeline=self._pipeline,
+            result=result, source=source, warn=self._warn_throttled)
         support_fields = self._support_fields(result)
 
         if not result.top_valid:
@@ -1928,8 +1811,7 @@ class LuggageDetector(Node):
         count = 0
         size = 5
         try:
-            count = int(self._pipeline._stability.history_count())
-            size = int(self._pipeline._stability.window_size())
+            count, size = self._pipeline.support_history_status()
         except Exception:
             pass
         return {
@@ -2017,120 +1899,28 @@ class LuggageDetector(Node):
             return None
         return int(np.count_nonzero(arr))
 
-    def _capture_store(self):
-        store = getattr(self, "_frame_capture", None)
-        if store is False:
-            return None
-        if store is None:
-            import os
-            root = os.environ.get("ELFIN_AMBIGUITY_CAPTURE")
-            if not root:
-                self._frame_capture = False
-                return None
-            from luggage_perception.ambiguity_capture import FrameCapture
-            store = FrameCapture(root)
-            store.start()
-            self._frame_capture = store
-        return store
-
     def _capture_consumed(self, yolo_msg, cloud_msg, cloud_key, fields,
                           n_det, inst_px, ambiguous):
-        """Snapshot this joined frame. Disk I/O is not on this call."""
+        from luggage_perception.detector_frame_capture import DetectorFrameCapture
         try:
-            cap = self._capture_store()
-            if cap is None or cloud_key is None:
+            if not hasattr(self, '_consumed_frame_capture'):
+                self._consumed_frame_capture = DetectorFrameCapture(self._warn_throttled)
+            capture = self._consumed_frame_capture
+            if cloud_key is None or not capture.enabled():
                 return
-            points = int(fields.get("n_cargo_points") or 0)
-            if ambiguous:
-                role = "anomaly"
-            elif points > 0 and (n_det == 1 or int(inst_px or 0) > 0):
-                role = "control"
-            else:
-                return
-            epoch = {
-                "generation": int(getattr(yolo_msg, "generation", 0) or 0),
-                "instance_id": str(
-                    getattr(yolo_msg, "instance_id", "") or self._box_id or ""),
-            }
-            if cap.already_pinned(epoch, role):
-                cap.note_repeat(epoch, role)
-                return
-            components = {
-                "detections": [{
-                    "label": int(det.label),
-                    "prompt": str(det.prompt),
-                    "confidence": float(det.confidence),
-                    "bbox": [int(v) for v in det.bbox],
-                } for det in (getattr(yolo_msg, "detections", None) or [])],
-                "cloud_summary": {
-                    "n_cargo_points": points,
-                    "pca_reason": str(fields.get("pca_reason") or ""),
-                },
-            }
-            missing = {}
             with self._raw_lock:
                 inst_msg = self._instance_mask_buffer.get(cloud_key)
                 depth_msg = self._raw_buffer.get(cloud_key)
-                label_msg = (getattr(self, "_label_mask_buffer", None) or {}).get(
-                    cloud_key)
-            if inst_msg is None:
-                missing["instance_mask"] = "not_in_buffer_at_consume"
-            else:
-                arr = adapters.mono16_array_from_msg(inst_msg)
-                if arr is None:
-                    missing["instance_mask"] = "decode_failed"
-                else:
-                    components["instance_mask"] = np.array(arr, copy=True)
-            if depth_msg is None:
-                missing["depth"] = "not_in_buffer_at_consume"
-            else:
-                depth = adapters.depth_array_from_msg(depth_msg)
-                if depth is None:
-                    missing["depth"] = "decode_failed"
-                else:
-                    components["depth"] = np.array(depth, copy=True)
+                label_msg = (getattr(self, '_label_mask_buffer', None) or {}).get(cloud_key)
             with self._view_lock:
-                rgb = (getattr(self, "_rgb_by_stamp", None) or {}).get(cloud_key)
-                if rgb is not None:
-                    rgb = np.array(rgb.array(), copy=True)
-            if rgb is None:
-                missing["rgb"] = "not_buffered_at_stamp"
-            else:
-                components["rgb"] = rgb
-            if label_msg is None:
-                missing["label_map"] = "not_in_buffer_at_consume"
-            else:
-                label = adapters.image_array_from_msg(label_msg)
-                if label is None:
-                    missing["label_map"] = "decode_failed"
-                else:
-                    components["label_map"] = np.array(label, copy=True)
-            intr = getattr(self, "_support_intrinsics", None)
-            if intr is None:
-                missing["intrinsics"] = "no_camera_info"
-            else:
-                components["intrinsics"] = {
-                    "fx": float(intr.fx), "fy": float(intr.fy),
-                    "cx": float(intr.cx), "cy": float(intr.cy),
-                    "width": int(intr.width), "height": int(intr.height),
-                }
-            try:
-                from sensor_msgs_py import point_cloud2 as pc2
-                raw = np.array(list(pc2.read_points(
-                    cloud_msg, field_names=("x", "y", "z"), skip_nans=True)))
-                if raw.size:
-                    components["cloud"] = np.stack(
-                        [raw["x"], raw["y"], raw["z"]], 1).astype(np.float32)
-                else:
-                    missing["cloud"] = "empty_cloud"
-            except Exception:
-                missing["cloud"] = "decode_failed"
-            stamp_ns = int(cloud_key[0]) * 1000000000 + int(cloud_key[1])
-            cap.consume(
-                stamp_ns, epoch, role, components, missing,
-                now=time.monotonic())
-        except Exception as exc:  # noqa: BLE001 - capture must not stop detect
-            self._warn_throttled("frame capture failed: %s" % exc)
+                rgb_frame = (getattr(self, '_rgb_by_stamp', None) or {}).get(cloud_key)
+                rgb = None if rgb_frame is None else np.array(rgb_frame.array(), copy=True)
+            capture.record(yolo_msg=yolo_msg, cloud_msg=cloud_msg, cloud_key=cloud_key,
+                fields=fields, n_det=n_det, inst_px=inst_px, ambiguous=ambiguous,
+                box_id=self._box_id, inst_msg=inst_msg, depth_msg=depth_msg,
+                label_msg=label_msg, rgb=rgb, intr=getattr(self, '_support_intrinsics', None))
+        except Exception as error:
+            self._warn_throttled('frame capture failed: %s' % error)
 
     def _emit_joined(self, yolo_msg, cloud_msg):
         fields, box, support = self._pca_from_cloud_msg(
@@ -2399,30 +2189,23 @@ class LuggageDetector(Node):
                 self._warn_throttled('selected suction input capture failed: %s' % error)
 
     def _detect_from_window_with_retries(self):
-        attempts = 1 + int(self._estimate_retry_count)
-        detected, confidence = None, 0.0
-        prev_stamp = None
-        for attempt in range(attempts):
-            hit = self._frame_window.latest()
-            if hit is None:
-                self._last_selected_stamp = None
-                self._last_failure_reason = "DETECT_NO_CLOUD"
-            else:
-                prev_stamp, frame = hit
-                self._last_selected_stamp = float(prev_stamp)
-                detected, confidence = self._frame_to_detect(frame)
-                if detected is not None:
-                    if attempt:
-                        self.get_logger().info(
-                            "luggage_detector: window ok on retry %d/%d"
-                            % (attempt, self._estimate_retry_count))
-                    return detected, confidence
-            if attempt + 1 >= attempts:
-                break
-            if not should_retry_estimate(self._last_failure_reason):
-                break
-            self._wait_newer_frame(prev_stamp, self._estimate_retry_period)
-        return detected, confidence
+        from luggage_perception.detection_window_selection import select_latest
+
+        def evaluate(frame, stamp):
+            self._last_selected_stamp = stamp
+            detected, confidence = self._frame_to_detect(frame)
+            return detected, confidence, self._last_failure_reason
+
+        selected = select_latest(
+            latest=self._frame_window.latest, evaluate=evaluate,
+            wait_newer=self._wait_newer_frame, retryable=should_retry_estimate,
+            retries=int(self._estimate_retry_count), period=self._estimate_retry_period)
+        self._last_selected_stamp = selected.stamp
+        self._last_failure_reason = selected.reason
+        if selected.detected is not None and selected.attempt:
+            self.get_logger().info('luggage_detector: window ok on retry %d/%d'
+                                   % (selected.attempt, self._estimate_retry_count))
+        return selected.detected, selected.confidence
 
     def _estimate_from_cloud(self):
         """Run the full perception pipeline on the latest cloud.

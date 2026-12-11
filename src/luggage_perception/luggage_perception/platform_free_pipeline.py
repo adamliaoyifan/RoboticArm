@@ -229,6 +229,14 @@ class PlatformFreeDetector:
         """Drop temporal state (new luggage instance spawned)."""
         self._stability.update(None)
 
+    def support_history_snapshot(self):
+        """Read-only replay inputs, independent of the filter's internal storage."""
+        return self._stability.history_snapshot()
+
+    def support_history_status(self):
+        """Current sample count and configured capacity for node diagnostics."""
+        return self._stability.history_count(), self._stability.window_size()
+
     def epoch_carry(self):
         """New luggage instance on the SAME platform (PF-R10).
 

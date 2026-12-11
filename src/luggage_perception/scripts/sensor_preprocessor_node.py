@@ -21,6 +21,7 @@ for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS",
 
 import collections as _collections
 import json
+from luggage_perception.allocator_maintenance import start_malloc_trim_timer as _start_malloc_trim_timer
 import time as _time
 
 import rclpy
@@ -476,28 +477,6 @@ class SensorPreprocessorNode(Node):
         self._pub_status.publish(msg)
 
 
-
-def _start_malloc_trim_timer(interval_sec=10.0):
-    """PF-R10 C2: release freed arena tails to the OS on a low-rate timer."""
-    import ctypes
-    import threading
-    try:
-        libc = ctypes.CDLL("libc.so.6")
-        libc.malloc_trim.argtypes = [ctypes.c_size_t]
-        trim = libc.malloc_trim
-    except Exception:
-        return None
-    stop = threading.Event()
-
-    def _tick():
-        while not stop.wait(interval_sec):
-            try:
-                trim(0)
-            except Exception:
-                return
-
-    threading.Thread(target=_tick, daemon=True).start()
-    return stop
 
 
 def main():

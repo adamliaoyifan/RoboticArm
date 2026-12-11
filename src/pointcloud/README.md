@@ -289,3 +289,7 @@ spawn 位姿和 `gazebo.container_model` 由 `scene_tf.yaml` 控制；container 
 | 参数 | 值 (m) |
 |------|--------|
 | 外廓长 × 宽 × 高 | 2.4 × 2.0 × 2.2 |
+
+Plane clustering and under-deck filtering shared by `cargo_mesh.py` and
+`cargo_surface_mesh.py` live in `scripts/cargo_plane_partition.py`; these pure
+NumPy operations do not require importing Open3D.

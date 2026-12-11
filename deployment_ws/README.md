@@ -139,3 +139,12 @@ the hardware 2° FJT until ping is green and someone is on the e-stop.
 Livox needs a second NIC on `192.168.1.0/24` and the sensor serial suffix in
 `MID360s_config.json`. YOLO/CLIP weights are on disk; semantic overlay uses
 `device: cpu` until `nvidia-smi` works.
+
+## Shared launch configuration lookup
+
+`record_site.launch.py` and `overlay_livox_d555.launch.py` use
+`elfin_trajectory_executor.site_config_paths`. Explicit `MID360_CONFIG` and
+`SCENE_TF_CONFIG` are tried first, followed by the existing prefix/share
+candidates and a source checkout discovered relative to the module.
+No personal home-directory fallback is required; relocated site checkouts can
+use the explicit environment variables.

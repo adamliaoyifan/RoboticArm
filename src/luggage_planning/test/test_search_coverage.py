@@ -53,7 +53,7 @@ def test_native_cap_cannot_be_spent_entirely_in_deep_region():
 
 
 def test_native_cap_checked_before_materializing_next_candidate(monkeypatch):
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     request, _, inputs, owner, local = coverage_case(native_cap=1)
     original = core.materialize_candidate
     builds = []

@@ -54,7 +54,12 @@ private:
         throw std::invalid_argument("invalid identity, shape or budget");
       luggage_planning::PriorToolCollision checker(model_,req.scene,req.tcp_link);
       for(size_t i=0;i<req.tcp_poses.size();++i) {
-        if(elapsed()>=req.budget_s) { res.reason="DEADLINE";res.valid.clear();res.service_time_s=elapsed();return; }
+        if (elapsed() >= req.budget_s) {
+          res.reason = "DEADLINE";
+          res.valid.clear();
+          res.service_time_s = elapsed();
+          return;
+        }
         auto result=checker.check(pose(req.tcp_poses[i]),pose(req.box_poses[i]),
             Eigen::Vector3d(req.box_wdh[0],req.box_wdh[1],req.box_wdh[2]),req.payload_id);
         res.valid.push_back(!result.collision);

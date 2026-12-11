@@ -25,6 +25,12 @@ algorithm configuration and experimental reuse details.
 
 ## Runtime boundaries
 
+Preparation input validation and finalization remain in `joint_operation/preparation.py`.
+`preparation_candidates.py` owns each request's resumable contact/frontier cursors,
+admission, candidate materialization and selection. Dependencies enter through
+constructor fields; caches and the selected candidate belong to that producer.
+The split preserves scheduler accounting, deadlines and evidence ordering.
+
 Atlas qualification is owned by `joint_operation/atlas_qualification.py` and the
 real `load_operation_atlas` consumer. v1 retains exact raw-model matching; an
 explicitly migrated v2 also compares the resource-content identity from

@@ -131,7 +131,7 @@ def test_cancel_or_late_certificate_never_authorizes():
 
 def test_full_preparation_batches_before_materializing_or_calling_motion(monkeypatch):
     import json
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     from luggage_msgs.srv import PrepareJointOperationV2
     from test_search_coverage import coverage_case
     from test_joint_search import Phases

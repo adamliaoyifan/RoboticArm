@@ -26,6 +26,10 @@ from __future__ import annotations
 
 import os
 import time
+from elfin_trajectory_executor.site_config_paths import (
+    default_mid360 as _default_mid360,
+    default_scene_tf as _default_scene_tf,
+)
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -102,55 +106,6 @@ def _share(package_name: str, hint: str) -> str:
             "%s is not on AMENT_PREFIX_PATH. %s (%s)"
             % (package_name, hint, exc)
         ) from exc
-
-
-def _first_existing(paths):
-    for path in paths:
-        if path and os.path.isfile(path):
-            return path
-    return paths[0] if paths else ""
-
-
-def _default_mid360():
-    env = os.environ.get("MID360_CONFIG", "")
-    candidates = [env]
-    for prefix in os.environ.get("COLCON_PREFIX_PATH", "").split(os.pathsep):
-        if not prefix:
-            continue
-        ws = os.path.abspath(os.path.join(prefix, ".."))
-        candidates.append(os.path.join(ws, "config", "MID360s_config.json"))
-    try:
-        share = get_package_share_directory("luggage_description")
-        candidates.append(os.path.join(share, "config", "MID360s_config.json.example"))
-    except Exception:
-        pass
-    candidates.append(
-        "/home/adamliao/work/elfin_humble_ws/deployment_ws/config/MID360s_config.json"
-    )
-    candidates.append(
-        "/home/adamliao/work/RoboticArm/deployment_ws/config/MID360s_config.json"
-    )
-    return _first_existing(candidates)
-
-
-def _default_scene_tf():
-    env = os.environ.get("SCENE_TF_CONFIG", "")
-    candidates = [env]
-    try:
-        share = get_package_share_directory("luggage_description")
-        candidates.append(os.path.join(share, "config", "scene_tf.yaml"))
-        candidates.append(os.path.join(share, "config", "scene_tf.yaml.example"))
-    except Exception:
-        pass
-    candidates.append(
-        "/home/adamliao/work/elfin_humble_ws/src/"
-        "luggage_description/config/scene_tf.yaml"
-    )
-    candidates.append(
-        "/home/adamliao/work/RoboticArm/elfin_humble_ws/src/"
-        "luggage_description/config/scene_tf.yaml"
-    )
-    return _first_existing(candidates)
 
 
 def _truthy(value: str) -> bool:

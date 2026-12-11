@@ -60,6 +60,16 @@ Rules:
 
 ### Message adapter modules
 
+The detector's node boundary delegates parameter declarations to
+`detector_parameters`, bounded latest-frame retries to `detection_window_selection`,
+and replay capture to `detector_frame_capture` (message adapter) and
+`detector_support_capture` (support capture coordinator). The node snapshots its
+buffers under their locks before passing inputs; capture modules do not receive
+the node or inspect its private state. `PlatformFreeDetector` exposes immutable
+`support_history_snapshot()` and `support_history_status()` diagnostics; consumers
+must not reach into its stability filter. Shared optional allocator maintenance
+lives in `allocator_maintenance`, outside perception algorithm state.
+
 The conversion a node performs may be lifted into its own module when it
 grows past a few helpers. Such a module is **node-layer**, not an algorithm
 module: it imports messages at the top level by design, and the "no ROS

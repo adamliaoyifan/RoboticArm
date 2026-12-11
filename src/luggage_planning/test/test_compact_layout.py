@@ -77,7 +77,7 @@ def test_atlas_query_precedes_scenes_and_cannot_remove_unseeded_targets(monkeypa
     from types import SimpleNamespace
     from luggage_msgs.srv import PrepareJointOperationV2
     from test_search_coverage import coverage_case
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     request, _, inputs, owner, local = coverage_case(native_cap=6)
     events = []
     original = core.materialize_candidate

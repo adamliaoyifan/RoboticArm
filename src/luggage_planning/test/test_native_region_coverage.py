@@ -25,7 +25,8 @@ def test_slow_admitted_regions_get_a_turn_before_fast_region_repeats():
 
 
 def test_rejected_representatives_do_not_hide_later_nominal_region_members(monkeypatch):
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
+    import luggage_planning.joint_operation.preparation as callback
     request, context, inputs, owner, local = coverage_case(6)
     z = inputs.placements[0].container_from_box.translation[2]
     # Ordered first representatives fail in the slower regions. Native receives
@@ -34,7 +35,7 @@ def test_rejected_representatives_do_not_hide_later_nominal_region_members(monke
     inputs = replace(inputs, placements=tuple(
         PlacementCandidate(f'slot-{x}-{y}', Transform((x,y,z),(0.,0.,0.,1.)))
         for x in (.7, 0., -.7) for y in ((-.95,.95,0.) if x < 0 else (-.1,.1,0.))))
-    monkeypatch.setattr(core, 'rank_placements', lambda rows, *a, **kw:list(rows))
+    monkeypatch.setattr(callback, 'rank_placements', lambda rows, *a, **kw:list(rows))
     original = inputs.placement_admission
     class Admission:
         def __getattr__(self, name):return getattr(original, name)
@@ -58,7 +59,7 @@ def test_rejected_representatives_do_not_hide_later_nominal_region_members(monke
     monkeypatch.setattr(core, 'FrontierCursor', Cursor)
     # This fixture isolates retained-pool recovery while extra proposal sources
     # refuse. The new EMS source must obey that same fixture premise.
-    monkeypatch.setattr(core, 'compact_placements', lambda *a, **kw: iter(()))
+    monkeypatch.setattr(owner.search_policy, 'compact_placements', lambda *a, **kw: iter(()))
     response = owner.prepare(request, PrepareJointOperationV2.Response(), inputs,
         deadline=40., revalidate=lambda *args:True)
     assert response.reason == 'SEARCH_INCOMPLETE', response.reason

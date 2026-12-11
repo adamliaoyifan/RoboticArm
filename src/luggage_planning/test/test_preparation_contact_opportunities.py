@@ -64,7 +64,7 @@ def test_alternate_verified_contact_reaches_native_before_eight_branch_cap(nativ
 
 
 def test_nominal_centre_does_not_wait_for_rejected_frontier_suffix(monkeypatch):
-    import luggage_planning.joint_operation.preparation as core
+    import luggage_planning.joint_operation.preparation_candidates as core
     request,context,inputs=query_and_inputs(30.)
     _,admission=fixture(size=(2.,2.,1.),origin=(-1.,-1.),resolution=.1)
     admission.container=inputs.snapshot.world_from_container

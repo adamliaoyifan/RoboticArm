@@ -6,6 +6,33 @@ from luggage_packing.selected_pose_admission import SelectedPoseAdmission
 from luggage_packing.placement_volume_query import KnownFreeVolume
 
 
+@pytest.mark.parametrize('quaternion', [(0., 0., 0., 0.), (0., 0., 0., 2.),
+                                       (0., 0., float('nan'), 1.)])
+def test_invalid_quaternion_never_reaches_volume_verifier(quaternion):
+    surface, _ = observed_map()
+    calls = []
+    gate = SelectedPoseAdmission(surface, (.12, .10, .1),
+                                 volume_verifier=lambda candidate: calls.append(candidate))
+    result = gate.pose_verdict((0., 0., .58), quaternion)
+    assert not result['accepted']
+    assert result['reason'] == 'invalid_placement_target'
+    assert calls == []
+
+
+def test_verifier_implementation_failure_is_not_missing_evidence():
+    surface, _ = observed_map()
+
+    def broken(candidate):
+        raise RuntimeError('injected implementation failure')
+
+    gate = SelectedPoseAdmission(surface, (.12, .10, .1), volume_verifier=broken)
+    for diagnostics in (False, True):
+        with pytest.raises(RuntimeError, match='injected implementation failure'):
+            gate.pose_verdict((0., 0., .58), (0., 0., 0., 1.), diagnostics=diagnostics)
+    missing = SelectedPoseAdmission(surface, (.12, .10, .1), volume_verifier=None)
+    assert missing.pose_verdict((0., 0., .58), (0., 0., 0., 1.))['reason'] == 'volume_evidence_unavailable'
+
+
 @pytest.mark.parametrize('yaw', [0., math.pi/2, math.pi, -math.pi/2])
 @pytest.mark.parametrize('stack', [False, True])
 def test_dimension_parity_change_keeps_actual_pose(yaw, stack):

@@ -557,6 +557,10 @@ class SupportStabilityFilter:
         """Read-only occupancy of the Z window (0..window)."""
         return len(self._history)
 
+    def history_snapshot(self):
+        """Immutable diagnostic samples; callers cannot mutate filter state."""
+        return tuple(self._history)
+
     def window_size(self):
         """Configured window length; does not change filter decisions."""
         return int(self.window)

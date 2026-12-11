@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from agent_mailbox import split_md_row
 
 
 RUNNABLE_KINDS = {"subtask", "integration", "regression"}
@@ -63,28 +64,6 @@ class Dispatch:
     reason: str
 
 
-def split_md_row(line: str) -> list[str]:
-    cells: list[str] = []
-    cell: list[str] = []
-    escaped = False
-    body = line.strip()
-    if body.startswith("|"):
-        body = body[1:]
-    if body.endswith("|"):
-        body = body[:-1]
-    for char in body:
-        if escaped:
-            cell.append(char)
-            escaped = False
-        elif char == "\\":
-            escaped = True
-        elif char == "|":
-            cells.append("".join(cell).strip())
-            cell = []
-        else:
-            cell.append(char)
-    cells.append("".join(cell).strip())
-    return cells
 
 
 def read_table(path: Path, columns: list[str]) -> list[dict[str, str]]:

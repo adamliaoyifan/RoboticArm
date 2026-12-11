@@ -1,5 +1,11 @@
 # Production build and runtime boundary
 
+`postprocess_matrix.py` and `postprocess_budget_sweep.py` share
+`postprocess_certification.OfflineTrajectoryCertifier`. It binds replacement
+trajectories to the original ordered anchors, records native requests/responses,
+and retains `native_busy` after an RPC timeout. Campaign drivers own workload
+matrices and must stop a case whose native completion is uncertain.
+
 New outputs use `build/`, `install/`, `log/`. Resolve paths through
 `workspace_layout.py`; do not add another task-named top-level install prefix.
 Existing frozen installs remain at their recorded paths and require their
