@@ -89,6 +89,22 @@ def setup(*, changed=True, blocked=False, support_changed=False, attempts=2):
 def finalize(f):return f.owner.finalize(f.plan, f.candidate, f.inputs, 30.)
 
 
+def test_finalizer_accepts_sensor_cell_change_via_real_lifecycle_port_without_pages():
+    from luggage_mapping.observer import ObserverSnapshotPort
+    f = setup(changed=False)
+    advanced = capture(8, f.old.baseline, f.old.snapshot.world_from_container, blocked=True)
+    assert advanced.volume.states != f.old.volume.states
+    port = object.__new__(ObserverSnapshotPort)
+    metadata_calls = []
+    port.check_source_lifecycle = lambda **kwargs: (metadata_calls.append(kwargs) or advanced.source)
+    port.capture = lambda **kwargs: pytest.fail('Currentness must not fetch full pages')
+    f.owner.source_current = lambda source, deadline: port.planning_current(
+        SimpleNamespace(source=source), deadline=deadline)
+    result = finalize(f)
+    assert result.reason == 'PLAN_READY' and result.plan == f.plan
+    assert metadata_calls and not f.state.captures and not f.certifier.calls
+
+
 def test_latest_certification_changes_only_map_identity_and_receipt():
     f = setup(blocked=True)
     result = finalize(f)

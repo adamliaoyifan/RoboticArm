@@ -14,6 +14,22 @@ from luggage_mapping.admission import (
 PRODUCER_BACKENDS = {'observer': BACKEND_OBSERVER_O, 'grid_g': BACKEND_GRID_G}
 
 
+def source_lifecycle_progress(original, current):
+    """Same map authority, monotonic acquisition; never content equivalence.
+
+    The port must independently admit VALID state and acquisition age. Consumers
+    still check their static world and frozen observation, and certify each
+    execution leg against a fresh complete map before starting motion.
+    """
+    fixed = ('producer', 'scene_revision', 'geometry_hash', 'epoch', 'config_digest',
+             'clock_domain', 'validity_generation', 'initialization_id', 'declared_by',
+             'initialization_stamp_ns', 'verified_empty_sha256')
+    advancing = ('map_revision', 'observed_revision', 'last_integrated_stamp_ns')
+    return (type(original) is OperationMapSource and type(current) is OperationMapSource
+        and all(getattr(original, key) == getattr(current, key) for key in fixed)
+        and all(getattr(original, key) <= getattr(current, key) for key in advancing))
+
+
 def same_planning_source_identity(left, right):
     """Compare planning identity fields of two OperationMapSource values.
 

@@ -19,6 +19,28 @@ def source(**changes):
     return OperationMapSource(**values)
 
 
+@pytest.mark.parametrize('field,value', [('producer','grid_g'), ('scene_revision','other'),
+    ('geometry_hash','other'), ('epoch','53'), ('config_digest','c'*64),
+    ('validity_generation',3), ('verified_empty_sha256','d'*64),
+    ('map_revision',6), ('observed_revision',8), ('last_integrated_stamp_ns',11)])
+def test_lifecycle_progress_rejects_rebinding_and_backwards_versions(field, value):
+    from luggage_mapping.source import source_lifecycle_progress
+    original = source()
+    changes = {field:value}
+    if field == 'producer':changes['epoch']='0'*31+'1'
+    assert not source_lifecycle_progress(original, replace(original, **changes))
+
+
+def test_lifecycle_progress_keeps_initial_authority_and_accepts_sensor_content_changes():
+    from luggage_mapping.source import source_lifecycle_progress
+    original=source(initialization_id='initial',declared_by='owner',initialization_stamp_ns=1)
+    assert source_lifecycle_progress(original,replace(original,map_revision=8,
+        observed_revision=10,last_integrated_stamp_ns=13,content_sha256='c'*64))
+    for changes in ({'initialization_id':'other'},{'declared_by':'other'},
+                    {'initialization_stamp_ns':2}):
+        assert not source_lifecycle_progress(original,replace(original,**changes))
+
+
 @pytest.mark.parametrize('producer,epoch,canonical', [
     ('observer', 52, '52'),
     ('observer', '00052', '52'),

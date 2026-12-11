@@ -407,7 +407,7 @@ class ObserverSnapshotPort:
         finally:
             self._release(lease)
 
-    def check_source_lifecycle(self, *, scene_revision, expected_epoch, deadline):
+    def check_source_lifecycle(self, *, scene_revision, expected_epoch, deadline, require_fresh=False):
         """Verify observer epoch, validity, config and freshness without reading voxel pages."""
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
         if not epoch or epoch == '0':
@@ -416,10 +416,13 @@ class ObserverSnapshotPort:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
         self._await_releases(deadline)
         request = self.services['get_snapshot'].Request(expected_epoch=int(epoch),
-            exact_revision=False, max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
+            exact_revision=False, max_age_ms=self.max_age_ms,
+            allow_stale=self.static_environment and not require_fresh)
         lease = self._get(request, deadline)
         try:
             identity = self._admit_lease(lease, int(epoch))
+            if require_fresh and not lease_age_admitted(lease, self.max_age_ms, static_environment=False):
+                raise ValueError('OBSERVER_LIFECYCLE_AGE_REFUSED')
             return OperationMapSource(scene_revision=scene_revision,
                 content_sha256='0' * 64,
                 **dict(identity, validity_generation=lease.validity.generation))
@@ -608,20 +611,19 @@ class ObserverSnapshotPort:
             self._release(lease)
 
     def planning_current(self, checked, *, deadline):
-        """Fresh full evidence with identical motion/placement-relevant content.
+        """Metadata-only lifecycle gate; native execution checks own geometry.
 
-        Native O also advances map_revision for log-odds-only changes. Such a
-        change needs exact content comparison, not a false stale-map rejection.
-        Every known/unknown/occupied or support-height change still returns False.
-        Original evidence and its timestamps remain untouched.
+        Routine sensor changes may advance any voxel or support height. They
+        do not revoke a certified plan inside the same fresh, VALID authority.
+        No ReadCells/ReadSurface is performed and retained evidence is untouched.
         """
-        source=checked.source
-        if source.producer != 'observer':return False
-        current=self.capture(scene_revision=source.scene_revision,request_id=checked.surface.record()['request_id'],
-            expected_epoch=source.epoch,expected_revision=None,deadline=deadline,require_latest=False)
-        fixed=('producer','scene_revision','geometry_hash','epoch','config_digest','clock_domain',
-               'validity_generation','initialization_id','declared_by','initialization_stamp_ns', 'verified_empty_sha256')
-        advances=('map_revision','observed_revision','last_integrated_stamp_ns')
-        return (all(getattr(source,key)==getattr(current.source,key) for key in fixed)
-            and all(getattr(source,key)<=getattr(current.source,key) for key in advances)
-            and same_native_collision_content(checked,current))
+        from luggage_mapping.source import source_lifecycle_progress
+        source = checked.source
+        if source.producer != 'observer':
+            return False
+        try:
+            current = self.check_source_lifecycle(scene_revision=source.scene_revision,
+                expected_epoch=source.epoch, deadline=deadline, require_fresh=True)
+        except ValueError:
+            return False
+        return source_lifecycle_progress(source, current)

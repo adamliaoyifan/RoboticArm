@@ -51,6 +51,15 @@ from physics spawn responses. No recovery configuration means no extra views.
 
 `motion/static_scene_sync.py` owns the bounded static workspace transaction;
 
+Preparation and pickup-view currentness now use the same lifecycle/world
+boundary as execution. Their four `planning_current` callbacks read only O lease
+or G summary metadata: exact authority identity, VALID/fresh state and monotonic
+revisions. The retained static world and frozen observation/start must still
+match. Sensor-driven voxel/support changes alone no longer restart finalization.
+`LatestMapFinalizer` retains world-change refresh and complete certification;
+pickup-view validation still captures and certifies the latest complete map.
+This does not replace the full fresh native check before motion described below.
+
 Execution source gating (`joint_operation/runtime_ports.py:source_current`)
 verifies certificate validity, contact-observation currency, attached payload
 geometry, static world equality, and map-owner lifecycle (`VALID`, same

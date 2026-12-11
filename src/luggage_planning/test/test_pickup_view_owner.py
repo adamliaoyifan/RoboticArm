@@ -158,6 +158,24 @@ def test_newer_o_content_preserves_original_target_and_unknown_occupied_obstacle
     assert any(row[0]=='view_motion' and row[2]=='VIEW_PATH_PREPARED' for row in trace)
 
 
+def test_view_sensor_progress_during_certification_uses_metadata_not_pages(owner_case):
+    from luggage_mapping.observer import ObserverSnapshotPort
+    f = owner_case
+    port = object.__new__(ObserverSnapshotPort)
+    current = [f.captured.source]
+    calls = []
+    port.check_source_lifecycle = lambda **kwargs: (calls.append(kwargs) or current[0])
+    port.capture = lambda **kwargs: pytest.fail('Unexpected full capture in view currentness')
+    f.node.map_port = port
+    def advance():
+        current[0] = replace(current[0], map_revision=current[0].map_revision+1,
+            observed_revision=current[0].observed_revision+1, content_sha256='c'*64)
+    f.on_motion = advance
+    result = prepare(f)
+    assert result.success, result.reason
+    assert len(calls) >= 2 and all(call['require_fresh'] for call in calls)
+
+
 def test_no_camera_in_explicit_range_does_not_start_native_search(owner_case):
     f=owner_case;f.request.distance_scales=[10.]
     r=prepare(f);assert_inactive(r,'NO_USEFUL_CAMERA_PROPOSAL')

@@ -54,7 +54,7 @@ def snapshot(config, states, columns=None):
 
 @pytest.mark.parametrize('change',[
     None,'occupied','unknown','inactive','generation','epoch','configuration','time_reversal'])
-def test_planning_current_compares_full_content_and_fixed_source_not_logodds_revision(tmp_path,change):
+def test_planning_current_admits_sensor_changes_without_full_map_capture(tmp_path,change):
     config,_,_=configuration(tmp_path)
     original=snapshot(config,[1]*64)
     states=[1]*64
@@ -70,10 +70,11 @@ def test_planning_current_compares_full_content_and_fixed_source_not_logodds_rev
         columns_for(config,states),states,scene_revision='scene',request_id='req')
     port=object.__new__(ObserverSnapshotPort)
     requests=[]
-    def capture(**kwargs):requests.append(kwargs);return current
-    port.capture=capture
-    assert port.planning_current(original,deadline=123.) is (change is None)
-    assert requests[0]['expected_epoch']=='1' and requests[0]['require_latest'] is False
+    def lifecycle(**kwargs):requests.append(kwargs);return current.source
+    port.check_source_lifecycle=lifecycle
+    port.capture=lambda **kwargs:pytest.fail('Lifecycle gate must not read full content')
+    assert port.planning_current(original,deadline=123.) is (change in (None,'occupied','unknown','inactive'))
+    assert requests[0]['expected_epoch']=='1' and requests[0]['require_fresh'] is True
     assert original.source.map_revision==7 and original.source.last_integrated_stamp_ns==12_000_000_000
 
 

@@ -311,3 +311,35 @@ def test_check_source_lifecycle_skips_voxel_pages_and_refuses_bad_epoch(tmp_path
     with pytest.raises(ValueError, match='OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH'):
         port.check_source_lifecycle(scene_revision='scene', expected_epoch='2', deadline=123.)
     assert released == ['lifecycle-lease', 'lifecycle-lease']
+
+
+@pytest.mark.parametrize('fault', [None, 'epoch', 'config_digest', 'geometry_hash',
+    'generation', 'invalid', 'stale', 'age', 'map_backwards', 'observed_backwards', 'stamp_backwards'])
+def test_planning_lifecycle_metadata_only_with_strict_freshness(tmp_path, fault):
+    from uld_occ_observer.srv import GetSnapshot
+    from test_joint_operation_observer import configuration, identity, snapshot
+    config, _, _ = configuration(tmp_path)
+    original = snapshot(config, [1]*64)
+    latest = dict(identity(config), map_revision=10, observed_revision=12,
+                  last_integrated_stamp_ns=13_000_000_000)
+    if fault in ('epoch', 'config_digest', 'geometry_hash'):
+        latest[fault] = 2 if fault == 'epoch' else 'b'*64
+    if fault == 'map_backwards':latest['map_revision'] = 6
+    if fault == 'observed_backwards':latest['observed_revision'] = 8
+    if fault == 'stamp_backwards':latest['last_integrated_stamp_ns'] = 11_000_000_000
+    lease = GetSnapshot.Response(status='OK', handle='metadata', identity=SnapshotIdentity(**latest),
+        validity=ValidityStamp(state='BUILDING' if fault=='invalid' else 'VALID',
+            epoch=latest['epoch'], generation=3 if fault=='generation' else 2),
+        age_ns=1_000_000_001 if fault=='age' else 1_000_000_000, stale=fault=='stale')
+    port = object.__new__(ObserverSnapshotPort)
+    port.config, port.max_age_ms, port.static_environment = config, 1000, True
+    port._capture_fault = None
+    port.services = {'get_snapshot': GetSnapshot}
+    port._await_releases = lambda deadline: None
+    requests, released = [], []
+    port._get = lambda request, deadline: (requests.append(request) or lease)
+    port._release = lambda response: released.append(response.handle)
+    port.call = lambda *args, **kwargs: pytest.fail('ReadCells/ReadSurface forbidden in currentness gate')
+    assert port.planning_current(original, deadline=123.) is (fault is None)
+    assert len(requests) == 1 and not requests[0].allow_stale
+    assert released == ['metadata']

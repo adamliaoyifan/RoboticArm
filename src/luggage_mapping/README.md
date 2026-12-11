@@ -19,13 +19,18 @@ separate convergence units. G uses its native single-snapshot query path with
 volume evidence enabled; G full transport and O regional access still differ.
 
 `ObserverSnapshotPort.current` retains strict source-version semantics.
-`planning_current` obtains fresh complete evidence and compares exact native
-classification, active coverage and measured support heights, while requiring
-the same epoch/configuration/validity generation and nondecreasing acquisition
-versions. O log-odds-only revisions can therefore preserve a planning verdict;
-known/unknown/occupied or support changes cannot. It never refreshes the retained
-observation timestamp. Complete-operation prepare and execution share this
-content comparison; changed content still requires full native recertification.
+`planning_current` is a metadata-only `lifecycle_and_world` gate for the two
+prepare and two pickup-view currentness callbacks. O acquires/releases a lease;
+G acquires/releases a qualified summary token. Neither reads cell/surface pages.
+Both require the same producer, scene, hull, epoch, configuration, clock,
+validity generation, initialization and verified-empty authority; revisions and
+acquisition stamps cannot go backwards. Prepare/view require fresh acquisition
+age even when capture uses static persistence. Each caller also checks its
+static PlanningScene and frozen observation/start. Sensor content changes do
+not revoke the retained certificate. Complete preparation certification and
+placement admission remain mandatory; before every execution leg (including
+leg zero), fresh complete geometry is checked by native route/support admission.
+The lightweight gate never grants motion permission on its own.
 
 ## Source identity versus native collision content
 
@@ -41,9 +46,9 @@ For example, a log-odds-only update may advance `map_revision` without changing
 the native collision data. The source-identity comparison then returns false,
 while the native-content comparison may return true. The map port still applies
 source/freshness admission; changed native content requires full recertification.
-Independent planning request bindings use source identity; O/G planning-current
-checks and runtime collision-map reuse compare native content after their own
-source admission. There is no automatic fallback between these comparisons.
+Independent planning request bindings use source identity; explicit offline
+comparisons and runtime collision-map reuse can compare native content after
+their own source admission. O/G planning-current gates compare lifecycle only. There is no automatic fallback between these comparisons.
 
 Receipt windows admit an integrated frame with `map_revision=0`: an observed
 frame need not change occupancy. Identifiable malformed receipts poison their

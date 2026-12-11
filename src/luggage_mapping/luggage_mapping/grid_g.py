@@ -232,11 +232,35 @@ class GridGSnapshotPort:
         finally:
             self._release(acquired)
 
+    def check_source_lifecycle(self, *, scene_revision, expected_epoch, deadline, require_fresh=False):
+        """Acquire/release one qualified summary token; no surface or cell pages."""
+        epoch = normalize_epoch(expected_epoch, BACKEND_GRID_G)
+        if not epoch:
+            raise ValueError('GRID_G_EXPECTED_EPOCH_REQUIRED')
+        request_id = 'lifecycle-'+str(time.monotonic_ns())
+        acquired = self._acquire(scene_revision, request_id, deadline)
+        try:
+            current = self._source(acquired, scene_revision, request_id)
+            if current.epoch != epoch:
+                raise ValueError('GRID_G_EXPECTED_VERSION_MISMATCH')
+            stamp = (current.initialization_stamp_ns if current.observed_revision == 0
+                     else current.last_integrated_stamp_ns)
+            age_ns = self.node.get_clock().now().nanoseconds-stamp
+            if require_fresh and not acquisition_age_admitted(age_ns, self.max_age_ms):
+                raise ValueError('GRID_G_LIFECYCLE_AGE_REFUSED')
+            return current
+        finally:
+            self._release(acquired)
+
     def planning_current(self, checked, *, deadline):
+        """Lifecycle-only gate; full fresh geometry is certified before motion."""
+        from luggage_mapping.source import source_lifecycle_progress
         source = checked.source
         if source.producer != 'grid_g':
             return False
-        current = self.capture(scene_revision=source.scene_revision,
-            request_id=checked.surface.record()['request_id'], expected_epoch=source.epoch,
-            expected_revision=None, deadline=deadline, require_latest=False)
-        return source_progress(source, current.source) and same_native_collision_content(checked, current)
+        try:
+            current = self.check_source_lifecycle(scene_revision=source.scene_revision,
+                expected_epoch=source.epoch, deadline=deadline, require_fresh=True)
+        except ValueError:
+            return False
+        return source_lifecycle_progress(source, current)

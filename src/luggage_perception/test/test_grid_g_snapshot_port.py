@@ -235,7 +235,9 @@ def test_refresh_repeated_content_keeps_original_stamp_and_rejects_changed_conte
         stamp_key=(f.clock.now//10**9,f.clock.now%10**9), acquisition_stamp_ns=f.clock.now))
     assert changed.accepted
     assert capture(port).volume.states != original.volume.states
-    assert not port.planning_current(original, deadline=time.monotonic()+5.)
+    before = len(boundary.requests)
+    assert port.planning_current(original, deadline=time.monotonic()+5.)
+    assert all(name == 'get_summary_v2' for name, _ in boundary.requests[before:])
     assert_released(f, boundary)
 
 
