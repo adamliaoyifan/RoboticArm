@@ -12,6 +12,15 @@ endif()
 configure_file(include/luggage_planning/collision_policy_value.hpp.in
   generated/luggage_planning/collision_policy_value.hpp @ONLY)
 include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(TOOL_ARM_POLICY_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/luggage_planning/joint_operation/tool_arm_acm_policy.py")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TOOL_ARM_POLICY_SOURCE}")
+execute_process(COMMAND /usr/bin/python3
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_tool_arm_policy.py" "${TOOL_ARM_POLICY_SOURCE}"
+  "${CMAKE_CURRENT_BINARY_DIR}/generated/luggage_planning/tool_arm_acm_policy_links.hpp"
+  RESULT_VARIABLE TOOL_ARM_POLICY_RESULT)
+if(NOT TOOL_ARM_POLICY_RESULT EQUAL 0)
+  message(FATAL_ERROR "Cannot generate canonical tool/arm ACM policy")
+endif()
 
 # ST09-I: the batched route validation service (ValidateRouteV2) —
 # MoveIt-native state/collision/distance checks against a frozen private
@@ -74,6 +83,8 @@ ament_python_install_package(${PROJECT_NAME})
 # Preserve the exact shared geometric policy as an inspectable native artifact.
 install(FILES include/luggage_planning/pickup_departure.hpp
   include/luggage_planning/collision_policy.hpp
+  include/luggage_planning/tool_arm_acm_policy.hpp
+  "${CMAKE_CURRENT_BINARY_DIR}/generated/luggage_planning/tool_arm_acm_policy_links.hpp"
   "${CMAKE_CURRENT_BINARY_DIR}/generated/luggage_planning/collision_policy_value.hpp"
   DESTINATION include/luggage_planning)
 
@@ -105,6 +116,13 @@ install(PROGRAMS
 )
 
 if(BUILD_TESTING)
+  add_executable(p0a_geometry_audit test/p0a_geometry_audit.cpp)
+  target_include_directories(p0a_geometry_audit PRIVATE include)
+  ament_target_dependencies(p0a_geometry_audit rclcpp moveit_core moveit_msgs luggage_msgs urdf srdfdom)
+  add_executable(test_p0a_tool_arm_self_collision test/test_p0a_tool_arm_self_collision.cpp)
+  target_include_directories(test_p0a_tool_arm_self_collision PRIVATE include)
+  ament_target_dependencies(test_p0a_tool_arm_self_collision moveit_core moveit_msgs urdf srdfdom)
+  add_test(NAME p0a_tool_arm_self_collision COMMAND test_p0a_tool_arm_self_collision)
   add_executable(test_collision_policy test/test_collision_policy.cpp)
   target_include_directories(test_collision_policy PRIVATE include)
   ament_target_dependencies(test_collision_policy moveit_core moveit_msgs urdf srdfdom)
@@ -140,7 +158,8 @@ if(BUILD_TESTING)
   endif()
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(luggage_planning_pytest test
-    APPEND_ENV PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.."
+    APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test:${CMAKE_CURRENT_SOURCE_DIR}/../luggage_mapping/test:${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/production"
   )
 endif()
 

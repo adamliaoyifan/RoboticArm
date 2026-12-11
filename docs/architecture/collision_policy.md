@@ -17,6 +17,36 @@ must not be changed by replacing arbitrary epsilon literals.
 
 ## Check inventory
 
+### Tool versus moving arm (P0-A)
+
+The four modeled tool bodies (`suction_panel`, `eef_mount_adapter`,
+`camera_link`, `mid360_mount_frame`) must be checked against `elfin_base`
+and `elfin_link1..5`: all 24 pairs. Link5 is across moving joint6 and cannot
+be exempted on the basis of flange proximity or a collision-free sample set.
+The canonical lists live in `joint_operation/tool_arm_acm_policy.py`; CMake
+generates the native lists from that source. Every scene-load boundary refuses
+`ALWAYS` with `TOOL_ARM_ACM_EXEMPTION_FORBIDDEN`, including default entries
+without explicit required-pair overrides. Native `CONDITIONAL` numerical
+contact predicates retain the existing 1 mm contract.
+
+Online planning, certification and postprocessing never silently repair a
+submitted ACM. The explicit offline `derive_corrected_scene_acm` helper returns
+an independent copy; its caller must renew content hashes/identity and retain
+original-to-derived provenance. Old certificates cannot authorize that copy.
+
+The 14 fixed-assembly pairs (tools internally and tools versus link6/end_link)
+require a recorded fixed-joint topology and CAD/FCL assembly audit. Re-audit
+after CAD or extrinsics changes. Fixed transforms alone do not justify an
+incorrect geometric overlap. All tool versus environment/non-target cargo
+checks remain enabled. Target-contact touch links are exactly `suction_panel`
+and `suction_contact_frame`, scoped to existing contact phases and footprint
+checks; arm links and sensor bodies must not be exempted against the payload.
+Splitting the panel's p04 contact face into a separate link is deferred to P0-B.
+Historical deployment/calibration SRDF SHA receipts are not rewritten by this
+repair; they require explicit requalification after the SRDF change.
+
+### Collision consumers
+
 | Gate | Rule and owner |
 |---|---|
 | Known cargo/occupied OBB overlap | normalized SAT with shared tolerance; no geometry resize |

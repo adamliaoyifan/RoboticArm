@@ -1,4 +1,5 @@
 #include <luggage_planning/collision_policy.hpp>
+#include <luggage_planning/tool_arm_acm_policy.hpp>
 #pragma once
 // Bounded multi-seed local reachability. Owns private scenes, never publishes
 // or applies them. Output is untimed geometric evidence, not execution
@@ -73,6 +74,7 @@ public:
     }
     if (req.scene.is_diff || !scene_.setPlanningSceneMsg(req.scene))
       throw std::invalid_argument("full scene required");
+    luggage_planning::requireToolArmSelfCollisionChecked(scene_);
     if (scene_.getWorld()->hasObject(payload_) ||
         !req.scene.robot_state.attached_collision_objects.empty())
       throw std::invalid_argument(

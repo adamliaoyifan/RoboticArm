@@ -317,6 +317,9 @@ class FrozenSceneComposer(object):
 
     def _base_scene(self, live, start_q):
         from moveit_msgs.msg import PlanningScene
+        from luggage_planning.joint_operation.tool_arm_acm_policy import validate_tool_arm_acm
+
+        validate_tool_arm_acm(live.allowed_collision_matrix)
 
         base = PlanningScene()
         base.name = "st09-cert-frozen"

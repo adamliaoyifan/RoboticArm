@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 
 _PKG = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), ".."))
-if _PKG not in sys.path:
+if _PKG not in sys.path and os.environ.get("ELFIN_TEST_INSTALLED") != "1":
     sys.path.insert(0, _PKG)
 
 from luggage_description.suitcase_visual import (  # noqa: E402

@@ -6,6 +6,7 @@ robot state and ACM pairs survive. Historical payload contact allowances are
 reset for this object; only the existing suction interface is exempted.
 """
 from .frozen_scene import decode_scene, encode_scene
+from .tool_arm_acm_policy import validate_tool_arm_acm
 from dataclasses import dataclass, replace
 import copy
 import hashlib
@@ -85,6 +86,7 @@ def _validate_payload_contacts(acm, object_id):
     Unrelated cells remain unrestricted, exactly as in _reset_payload_contacts.
     Missing required names are not fixed points: resetting would append them.
     """
+    validate_tool_arm_acm(acm)
     names = acm.entry_names
     if len(set(names)) != len(names) or len(acm.entry_values) != len(names):
         raise ValueError('invalid baseline ACM')
@@ -239,6 +241,7 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
     if not all(isinstance(p, Transform) for p in (world_from_pick_box, world_from_settled_box)):
         raise ValueError("world-frame nominal box poses required")
     scene = decode_scene(snapshot.scene_cdr)
+    validate_tool_arm_acm(scene.allowed_collision_matrix)
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         raise ValueError("full unloaded baseline scene required")
     from luggage_planning.placement_prior.cargo_scene import AUTHORITY_DB, validate_object

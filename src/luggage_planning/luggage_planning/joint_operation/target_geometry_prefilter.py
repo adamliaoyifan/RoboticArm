@@ -6,6 +6,7 @@ objects/frames stay for the native checker. No result is cached: publisher IDs,
 Atlas hints and finite native search outcomes cannot authorize a reused veto.
 """
 from collections import Counter
+from .tool_arm_acm_policy import validate_tool_arm_acm
 from dataclasses import asdict, dataclass
 import math
 
@@ -125,6 +126,12 @@ def prefilter_place_targets(query, *, scene_index=None):
     Unsupported geometry never makes the result a full-scene clearance claim.
     """
     scene = query.scene
+    if scene_index is None or hasattr(scene, 'allowed_collision_matrix'):
+        validate_tool_arm_acm(scene.allowed_collision_matrix)
+    elif not isinstance(scene_index, TargetSceneIndex):
+        raise ValueError('VALIDATED_TARGET_SCENE_INDEX_REQUIRED')
+    # Bound-only queries carry geometry fields, not a second scene. Their
+    # request-owned TargetSceneIndex validated the full ACM on construction.
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         return TargetGeometryResult(reason='TARGET_GEOMETRY_REQUIRES_FULL_UNLOADED_SCENE')
     try:
@@ -174,6 +181,7 @@ class TargetSceneIndex:
     must replace the entire index when map, payload association or ACM changes.
     """
     def __init__(self, scene):
+        validate_tool_arm_acm(scene.allowed_collision_matrix)
         identities = Counter(obj.id for obj in scene.world.collision_objects)
         boxes, deferred = [], 0
         for obj in scene.world.collision_objects:

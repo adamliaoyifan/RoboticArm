@@ -98,6 +98,9 @@ def test_acm_permissions_never_turn_allowed_contact_into_veto(mode, rejected):
         acm.default_entry_values.append(False)
     if mode == 'malformed':
         acm.entry_values[0].enabled = [False]
+        with pytest.raises(ValueError, match='INVALID_ACM'):
+            prefilter_place_targets(request)
+        return
     assert prefilter_place_targets(request).rejected == rejected
     assert not prefilter_place_targets(query(box('suction_panel'))).rejected
 
