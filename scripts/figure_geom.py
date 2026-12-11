@@ -13,8 +13,9 @@ mixed-order GEN8 rejected-placement figures:
   `conservative_dimensions_wdh` must be drawn container-axis-aligned (the
   correct answer for flat parallel grasps) or heading-rotated.
 
-See .claude/skills/elfin-container-figure (Placement-admission records) and
-matplotlib-evidence-plot (pitfalls ledger) for the drawing rules.
+See ~/.claude/skills/elfin-container-figure (Placement-admission records) and
+matplotlib-evidence-plot (pitfalls ledger) for the drawing rules; text and
+layout checks live in scripts/figure_audit.py.
 """
 from __future__ import annotations
 
