@@ -1,0 +1,253 @@
+#include "luggage_decision_core/json_adapter.hpp"
+#include "luggage_decision_core/placement.hpp"
+#include "luggage_decision_core/motion.hpp"
+#include "luggage_decision_core/route.hpp"
+#include "luggage_decision_core/phase_scenes.hpp"
+#include "luggage_decision_core/joint_planner.hpp"
+#include <iostream>
+#include <sstream>
+
+namespace core=luggage_decision_core;
+namespace {
+Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene) {
+  const auto operation=request["operation"].asString();Json::Value result;
+  // No operation in this adapter can issue an execution certificate.
+  result["execution_authority"]=false;
+  const double request_start=request.get("request_start_steady_s",core::DeadlineOwner::steady_seconds()).asDouble();
+  core::DeadlineOwner deadline(4.119728615507483,.05,core::DeadlineOwner::steady_seconds,request_start);
+  auto more=[&] { return deadline.search_allowed(); };
+  if (operation=="contact_proposals") {
+    const auto& domain=request["domain"];
+    const double cell=domain["cell_size_m"].asDouble();
+    if(!std::isfinite(cell) || cell<=0. || domain["shape"].size()!=2 || domain["origin_uv_top_m"].size()!=2)
+      throw std::invalid_argument("OBSERVED_CONTACT_DOMAIN_REQUIRED");
+    const double nu=domain["shape"][0].asDouble(),nv=domain["shape"][1].asDouble();
+    if(nu<1 || nv<1 || nu*nv>1000000)throw std::invalid_argument("CONTACT_DOMAIN_SIZE");
+    const double u0=domain["origin_uv_top_m"][0].asDouble(),v0=domain["origin_uv_top_m"][1].asDouble();
+    if(!std::isfinite(u0) || !std::isfinite(v0))throw std::invalid_argument("CONTACT_DOMAIN_ORIGIN");
+    result["queries"]=Json::arrayValue;
+    const std::array<std::pair<double,double>,8> offsets{{{0.,0.},{-.25,0.},{.25,0.},{0.,-.25},{0.,.25},{-.25,-.25},{.25,.25},{-.25,.25}}};
+    for(const auto& offset : offsets)for(int yaw : {0,90,180,270}) {
+      Json::Value query;query["center_uv_top_m"]=Json::arrayValue;
+      query["center_uv_top_m"].append(u0+nu*cell*(.5+offset.first));
+      query["center_uv_top_m"].append(v0+nv*cell*(.5+offset.second));query["yaw_rad"]=yaw*core::pi/180.;
+      query["query_id"]="contact-"+std::to_string(result["queries"].size());result["queries"].append(query);
+    }
+    result["permission"]="PROPOSAL_ONLY_REQUIRES_OBSERVED_QUALITY";
+  } else if (operation=="placements" || operation=="select") {
+    const auto geometry=core::read_geometry(request["scene"]);
+    if (operation=="placements") {
+      const auto box=core::read_box(request["box"]);
+      const auto batch=core::PlacementRegions().generate(geometry,box,64,more);
+      result["placements"]=Json::arrayValue;
+      for (const auto& p : batch.placements) {
+        auto value=core::write_placement(p);value["bindings"]=Json::arrayValue;
+        for (const auto& binding : core::bind_grasps(geometry,box,p,32)) value["bindings"].append(core::write_binding(binding));
+        result["placements"].append(value);
+      }
+      result["considered"]=Json::UInt64(batch.considered);result["rejected"]=Json::UInt64(batch.rejected);
+      result["truncated"]=batch.truncated;
+    } else {
+      std::vector<core::Box> boxes;for (const auto& b : request["boxes"]) boxes.push_back(core::read_box(b));
+      result["selections"]=Json::arrayValue;
+      for (const auto& selection : core::select_lookahead(geometry,boxes,core::SearchConfig{},more)) {
+        auto value=core::write_binding(selection.first);value["predicted_volume_m3"]=selection.predicted_volume_m3;
+        value["predicted_count"]=Json::UInt64(selection.predicted_count);value["expanded"]=Json::UInt64(selection.expanded);
+        result["selections"].append(value);
+      }
+    }
+  } else {
+    if (!scene) throw std::invalid_argument("STATIC_MODEL_REQUIRED");
+    if (request.isMember("scene_cdr_path")) {
+      result["cache_hit"]=scene->acquire(core::read_file(request["scene_cdr_path"].asString()),
+          request["scene_sha256"].asString(),request["model_sha256"].asString(),request["observation_identity"].asString());
+    }
+    result["scene_generation"]=Json::UInt64(scene->generation());result["scene_identity"]=scene->identity();
+    if (operation=="decide") {
+      const auto geometry=core::read_geometry(request["geometry"]);
+      std::vector<core::Box> boxes;for(const auto& box : request["boxes"])boxes.push_back(core::read_box(box));
+      core::Opening opening;opening.container_from_opening=core::read_pose(request["opening"]["container_from_opening"]);
+      for(unsigned i=0;i<2;++i) {opening.lower_uv[i]=request["opening"]["lower_uv"][i].asDouble();opening.upper_uv[i]=request["opening"]["upper_uv"][i].asDouble();}
+      auto decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),request["request_id"].asString(),deadline);
+      result["complete"]=decision.complete;result["reason"]=decision.reason;result["attempts"]=Json::arrayValue;
+      for(const auto& attempt : decision.attempts) {
+        auto row=core::write_binding(attempt.binding);row["reason"]=attempt.reason;row["completed_legs"]=Json::UInt64(attempt.route_legs);result["attempts"].append(row);
+      }
+      if(decision.complete) {
+        result["selected"]=core::write_binding(decision.selected);result["predicted_volume_m3"]=decision.predicted_volume_m3;
+        const auto raw=core::serialize_route(decision.route.request);core::write_new_file(request["draft_path"].asString(),raw);
+        result["draft_sha256"]=core::sha256(raw);result["raw_minimum_m"]=decision.route.raw_minimum_m;
+        result["tilt"]=Json::arrayValue;
+        for(const auto& proof : decision.route.tilt) {Json::Value row;row["certified"]=proof.certified;
+          row["maximum_upper_deg"]=proof.maximum_upper_rad*180./core::pi;result["tilt"].append(row);}
+      }
+      result["last_route_diagnostics"]=Json::arrayValue;
+      for(unsigned i=0;i<6;++i) {
+        Json::Value row;row["leg_index"]=i;
+        row["synthesis_s"]=decision.route.synthesis_s[i];row["sample_validation_s"]=decision.route.sample_validation_s[i];
+        row["sampled_states"]=Json::UInt64(decision.route.sampled_states[i]);
+        row["reason"]=decision.route.paths[i].reason;row["knots"]=Json::arrayValue;
+        for(const auto& q : decision.route.paths[i].knots)row["knots"].append(core::write_joints(q));
+        result["last_route_diagnostics"].append(row);
+      }
+    } else if (operation=="joint_bindings") {
+      const auto geometry=core::read_geometry(request["geometry"]);
+      const auto box=core::read_box(request["box"]);
+      std::vector<core::Joints> seeds;for(const auto& q : request["seeds"]) seeds.push_back(core::read_joints(q));
+      if(seeds.empty() || seeds.size()>16) throw std::invalid_argument("EXPLICIT_BOUNDED_SEEDS_REQUIRED");
+      const auto batch=core::PlacementRegions().generate(geometry,box,64,more);
+      result["attempts"]=Json::arrayValue;result["solutions"]=Json::arrayValue;
+      for(const auto& placement : batch.placements) {
+        for(const auto& binding : core::bind_grasps(geometry,box,placement,32)) {
+          if(!more() || result["solutions"].size()>=8) break;
+          Json::Value attempt=core::write_binding(binding);
+          auto phases=core::build_phase_scenes(*scene,box,binding,geometry.world_from_container);
+          auto pick=core::deterministic_ik(*phases.owners[0],binding.world_from_pick_tool,seeds,more);
+          attempt["pick_solutions"]=Json::UInt64(pick.solutions.size());attempt["pick_reason"]=pick.last_reason;
+          if(pick.solutions.empty()) {attempt["reason"]="PICK_ATTEMPT_FAILED_NOT_INFEASIBILITY";result["attempts"].append(attempt);continue;}
+          auto release=binding.world_from_release_tool;release.translation()+=geometry.world_from_container.linear()*core::Vector3(0.,0.,.05);
+          auto place_seeds=pick.solutions;place_seeds.insert(place_seeds.end(),seeds.begin(),seeds.end());
+          auto place=core::deterministic_ik(*phases.owners[1],release,place_seeds,more);
+          attempt["place_solutions"]=Json::UInt64(place.solutions.size());attempt["place_reason"]=place.last_reason;
+          if(place.solutions.empty()) {attempt["reason"]="PLACE_ATTEMPT_FAILED_NOT_INFEASIBILITY";result["attempts"].append(attempt);continue;}
+          attempt["reason"]="BOUND_ENDPOINTS_REQUIRE_FULL_ROUTE_CERTIFICATION";
+          attempt["pick_joints"]=Json::arrayValue;attempt["release_joints"]=Json::arrayValue;
+          for(const auto& q : pick.solutions) attempt["pick_joints"].append(core::write_joints(q));
+          for(const auto& q : place.solutions) attempt["release_joints"].append(core::write_joints(q));
+          result["attempts"].append(attempt);result["solutions"].append(attempt);
+        }
+        if(!more() || result["solutions"].size()>=8) break;
+      }
+      result["interrupted"]=!more();
+    } else if (operation=="scene") {
+      const auto checked=scene->check(core::read_joints(request["q"]),request.get("margin_m",.002).asDouble(),
+                                       request.get("exact_distance",true).asBool());
+      result["valid"]=checked.valid;result["reason"]=checked.reason;
+      if (std::isfinite(checked.tool_arm_raw_minimum_m)) result["tool_arm_raw_minimum_m"]=checked.tool_arm_raw_minimum_m;
+      else result["tool_arm_raw_minimum_m"]=Json::nullValue;
+    } else if (operation=="audit_route") {
+      // Explicit offline audit: excluded from planning latency and never returns PLAN_READY.
+      const auto raw=core::read_file(request["request_path"].asString());
+      if (core::sha256(raw)!=request["request_sha256"].asString()) throw std::invalid_argument("AUDIT_REQUEST_SHA_MISMATCH");
+      const auto route=core::deserialize_route(raw);
+      std::vector<std::unique_ptr<core::SceneOwner>> owners;
+      for (const auto& phase : route.load_state_scenes) owners.push_back(scene->phase(phase,core::sha256(raw)));
+      double minimum=INFINITY;std::size_t checked=0,invalid=0;
+      result["legs"]=Json::arrayValue;
+      for (const auto& leg : route.legs) {
+        if (leg.n_samples<2 || leg.sample_positions_flat.size()!=6*leg.n_samples ||
+            leg.load_state_index>=owners.size() || leg.n_samples>100000)
+          throw std::invalid_argument("AUDIT_SAMPLE_CONTRACT");
+        double leg_minimum=INFINITY;std::size_t leg_invalid=0;
+        for (std::size_t i=0;i<leg.n_samples;++i) {
+          core::Joints q;std::copy_n(leg.sample_positions_flat.begin()+6*i,6,q.begin());
+          const auto verdict=owners[leg.load_state_index]->check(q,0.);
+          leg_minimum=std::min(leg_minimum,verdict.tool_arm_raw_minimum_m);
+          leg_invalid+=!verdict.valid;++checked;
+        }
+        minimum=std::min(minimum,leg_minimum);invalid+=leg_invalid;
+        Json::Value row;row["edge_id"]=leg.edge_id;row["n_samples"]=leg.n_samples;
+        row["invalid_samples"]=Json::UInt64(leg_invalid);
+        row["raw_minimum_m"]=std::isfinite(leg_minimum)?Json::Value(leg_minimum):Json::Value(Json::nullValue);
+        result["legs"].append(row);
+      }
+      result["checked_samples"]=Json::UInt64(checked);result["invalid_samples"]=Json::UInt64(invalid);
+      result["raw_minimum_m"]=std::isfinite(minimum)?Json::Value(minimum):Json::Value(Json::nullValue);
+      result["valid"]=checked>0 && invalid==0 && minimum>=0.;
+    } else if (operation=="route") {
+      if (request["phase_scenes"].size()!=3 || request["leg_targets"].size()!=6)
+        throw std::invalid_argument("THREE_PHASES_SIX_LEGS_REQUIRED");
+      std::array<std::unique_ptr<core::SceneOwner>,3> owners;
+      std::array<const core::SceneOwner*,3> phases;
+      std::array<std::vector<core::Pose>,6> targets;
+      // A phase is another immutable view of the same statically loaded robot.
+      for (unsigned i=0;i<3;++i) {
+        const auto& input=request["phase_scenes"][i];
+        scene->acquire(core::read_file(input["path"].asString()),input["sha256"].asString(),
+                       request["model_sha256"].asString(),input["identity"].asString());
+        owners[i]=scene->phase(scene->message(),scene->identity());phases[i]=owners[i].get();
+      }
+      for (unsigned i=0;i<6;++i) for (const auto& target : request["leg_targets"][i]) targets[i].push_back(core::read_pose(target));
+      auto draft=core::generate_route(phases,targets,core::read_joints(request["start"]),
+          core::read_pose(request["box_from_tool"]),request["request_id"].asString(),deadline);
+      result["complete"]=draft.complete;result["reason"]=draft.reason;
+      result["paths"]=Json::arrayValue;
+      for (const auto& path : draft.paths) {
+        Json::Value row;row["complete"]=path.complete;row["reason"]=path.reason;row["knots"]=Json::arrayValue;
+        for (const auto& q : path.knots) row["knots"].append(core::write_joints(q));
+        result["paths"].append(row);
+      }
+      result["workers_active_during_certificate"]=Json::UInt64(deadline.worker_count());
+      result["tilt"]=Json::arrayValue;
+      for (unsigned i=0;i<6;++i) {
+        Json::Value proof;proof["certified"]=draft.tilt[i].certified;
+        proof["maximum_observed_deg"]=draft.tilt[i].maximum_observed_rad*180./core::pi;
+        proof["maximum_upper_deg"]=draft.tilt[i].maximum_upper_rad*180./core::pi;
+        proof["intervals"]=Json::UInt64(draft.tilt[i].intervals);result["tilt"].append(proof);
+      }
+      if (draft.complete) {
+        const auto raw=core::serialize_route(draft.request);
+        core::write_new_file(request["draft_path"].asString(),raw);
+        result["draft_sha256"]=core::sha256(raw);result["raw_minimum_m"]=draft.raw_minimum_m;
+        result["n_samples"]=Json::arrayValue;
+        for (const auto& leg : draft.request.legs) result["n_samples"].append(leg.n_samples);
+      }
+    } else if (operation=="jacobian") {
+      const auto jacobian=scene->jacobian(core::read_joints(request["q"]));result["world_jacobian"]=Json::arrayValue;
+      for (int r=0;r<6;++r) {Json::Value row(Json::arrayValue);for(int c=0;c<6;++c) row.append(jacobian(r,c));result["world_jacobian"].append(row);}
+    } else if (operation=="fk") result["world_from_tool"]=core::write_pose(scene->tool_pose(core::read_joints(request["q"])));
+    else if (operation=="ik") {
+      std::vector<core::Joints> seeds;for (const auto& q : request["seeds"]) seeds.push_back(core::read_joints(q));
+      const auto solved=core::deterministic_ik(*scene,core::read_pose(request["target"]),seeds,more);
+      result["solutions"]=Json::arrayValue;for (const auto& q : solved.solutions) result["solutions"].append(core::write_joints(q));
+      result["iterations"]=Json::UInt64(solved.iterations);result["interrupted"]=solved.interrupted;
+      result["last_reason"]=solved.last_reason;result["last_joints"]=core::write_joints(solved.last_joints);
+      if(std::isfinite(solved.position_error_m)) result["position_error_m"]=solved.position_error_m;
+      if(std::isfinite(solved.orientation_error_rad)) result["orientation_error_rad"]=solved.orientation_error_rad;
+    } else if (operation=="path") {
+      std::vector<core::Pose> targets;for (const auto& p : request["waypoints"]) targets.push_back(core::read_pose(p));
+      auto path=core::constrained_tool_path(*scene,core::read_joints(request["start"]),targets,
+          core::read_pose(request["box_from_tool"]),request["loaded"].asBool(),more);
+      result["complete"]=path.complete;result["reason"]=path.reason;result["knots"]=Json::arrayValue;
+      for (const auto& q : path.knots) result["knots"].append(core::write_joints(q));
+      result["ik_iterations"]=Json::UInt64(path.ik_iterations);
+    } else if (operation=="tilt") {
+      auto proof=core::prove_tilt_interval(core::read_joints(request["begin"]),core::read_joints(request["end"]),
+          core::read_pose(request["box_from_tool"]),[&](const core::Joints& q){return scene->tool_pose(q);},more);
+      result["certified"]=proof.certified;result["reason"]=proof.reason;
+      result["maximum_observed_deg"]=proof.maximum_observed_rad*180./core::pi;
+      result["maximum_upper_deg"]=proof.maximum_upper_rad*180./core::pi;
+      result["intervals"]=Json::UInt64(proof.intervals);
+    } else throw std::invalid_argument("UNKNOWN_OPERATION");
+  }
+  result["status"]="DIAGNOSTIC_RESULT_REQUIRES_CERTIFICATION";result["elapsed_s"]=deadline.elapsed();
+  result["search_accounted_bytes"]=Json::UInt64(deadline.memory_bytes());
+  result["search_peak_reserved_bytes"]=Json::UInt64(deadline.memory_peak());
+  return result;
+}
+}
+int main(int argc, char** argv) {
+  try {
+    std::unique_ptr<core::SceneOwner> scene;
+    if (argc==3) scene=std::make_unique<core::SceneOwner>(core::read_file(argv[1]),core::read_file(argv[2]));
+    else if (argc!=1) throw std::invalid_argument("usage: decision_core_cli [model.urdf model.srdf]");
+    Json::StreamWriterBuilder writer;writer["indentation"]="";writer["precision"]=17;
+    Json::Value ready;ready["ready"]=true;ready["model_sha256"]=scene?scene->model_sha():"";
+    std::cout<<Json::writeString(writer,ready)<<std::endl;
+    std::string line;
+    while (std::getline(std::cin,line)) {
+      Json::Value result;
+      try {
+        if (line.size()>40*1024*1024) throw std::invalid_argument("REQUEST_SIZE_LIMIT");
+        Json::CharReaderBuilder reader;reader["rejectDupKeys"]=true;reader["failIfExtra"]=true;
+        std::istringstream input(line);Json::Value request;std::string errors;
+        if (!Json::parseFromStream(reader,input,&request,&errors)) throw std::invalid_argument("INVALID_JSON");
+        result=dispatch(request,scene.get());
+      } catch (const std::exception& e) {result["status"]="INPUT_INVALID";result["reason"]=e.what();}
+      std::string response=Json::writeString(writer,result);
+      if (response.size()>40*1024*1024) response="{\"status\":\"NO_CERTIFIED_PLAN_WITHIN_DEADLINE\",\"reason\":\"RESPONSE_SIZE_LIMIT\"}";
+      std::cout<<response<<std::endl;
+    }
+    return 0;
+  } catch (const std::exception& e) {std::cerr<<e.what()<<std::endl;return 2;}
+}

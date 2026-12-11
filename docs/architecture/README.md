@@ -20,6 +20,8 @@ and are not a current contract. Historical dual-machine hardware notes live in
 - [Collision policy](collision_policy.md): shared geometric contact tolerance and separate support/unknown/control rules.
 - [Connection backends](connection_backends.md): V2/V3 connection services,
   EIT* production selection, and experimental graph reuse.
+- [C++ joint decision shadow module](cpp_joint_decision.md): isolated value core,
+  frame ownership, deadlines and pinned certification; no production takeover.
 - [Regression closure and acceptance tools](validation.md): recurring repair
   boundaries, official-command controls and evidence reuse limits.
 - [Perception module architecture](perception_architecture.md): algorithm

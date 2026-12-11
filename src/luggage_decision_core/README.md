@@ -1,0 +1,36 @@
+# Independent joint decision core
+
+This package implements the frozen `PLANNING_CPP_JOINT_DECISION_MVP_20261211.md`
+WP-M0..M2 contract. It is a shadow-only planner, not another execution route.
+The fixed P0-A installation supplies the model, ACM policy and native final
+certificate. Python owns input replay/evidence and evaluator state; candidate
+generation and motion search belong to the C++ library.
+
+`cpp_joint_shadow --phase score` refuses during this work item. Non-scored
+`--phase readiness --cert-latency` measures the pinned validator with complete
+archived sparse and dense certificate requests. Individual CDR payloads use
+Zstd with compressed and uncompressed SHA-256. A per-box manifest is published
+only after payload fsync; the cumulative checkpoint follows certification.
+
+Five-box buffering is an explicitly synthetic offline presentation model. It
+does not pretend to supply five observed pickup poses or real execution.
+
+Installed `decision_core_cli` is a persistent newline-delimited JSON adapter.
+`placements`, `select`, `joint_bindings`, `route` and `decide` execute the C++
+library. A draft has no execution authority. `scene`, `fk`, `jacobian`, `ik`,
+`tilt` and `audit_route` expose bounded diagnostic boundaries. `CoreClient`
+owns the process and kills/reaps timed-out work. All requests use container
+absolute placement coordinates and world FK; full tool-to-box transforms are
+required separately from the contact offset.
+
+Use only `/opt/ros/humble/setup.bash`, the read-only P0-A prefix and this
+package's overlay, in that order. Run with `taskset -c 10,11`, domain 224 and
+`PYTHONNOUSERSITE=1`. The shadow CLI verifies effective ament prefixes and CPU
+affinity. Test modules are run with `/usr/bin/python3 -m pytest`; they import
+installed code and invoke installed binaries. `ctest --test-dir
+build-cpp-joint-mvp/luggage_decision_core` covers C++ interval/deadline controls.
+
+`--phase readiness --motion-rehearsal` runs an explicitly tiny isolated fixture;
+`--decision-rehearsal-unit inputs03_seed0` runs one non-scored real-input
+diagnostic. These are different workloads. Neither substitutes for the frozen
+WP-M3 paired campaign. See the status report for failures and unqualified scope.

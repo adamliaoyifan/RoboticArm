@@ -1,0 +1,212 @@
+#include "luggage_decision_core/placement.hpp"
+#include <algorithm>
+#include <set>
+#include <tuple>
+
+namespace luggage_decision_core {
+namespace {
+// Exact union area of observed coplanar rectangular supports, clipped to footprint.
+double support_area(const SceneGeometry& scene, const Bounds& b, std::string& authority) {
+  std::vector<Bounds> patches;
+  std::set<double> xs{b.lower.x(), b.upper.x()};
+  for (const auto& patch : scene.supports) {
+    if (!patch.observed || patch.authority.empty() ||
+        std::abs(patch.z_container-b.lower.z()) > 1e-10) continue;
+    Bounds clipped{patch.bounds.lower.cwiseMax(b.lower), patch.bounds.upper.cwiseMin(b.upper)};
+    if (clipped.lower.x() >= clipped.upper.x() || clipped.lower.y() >= clipped.upper.y()) continue;
+    patches.push_back(clipped);
+    xs.insert(clipped.lower.x()); xs.insert(clipped.upper.x());
+    authority += patch.authority + ";";
+  }
+  double area = 0.;
+  for (auto i=xs.begin(); i!=xs.end(); ++i) {
+    auto j=std::next(i); if (j==xs.end()) break;
+    std::vector<std::pair<double,double>> ys;
+    for (const auto& p : patches)
+      if (p.lower.x() <= *i && p.upper.x() >= *j) ys.emplace_back(p.lower.y(), p.upper.y());
+    std::sort(ys.begin(), ys.end());
+    double length=0., end=-INFINITY;
+    for (const auto& y : ys) {
+      length += std::max(0., y.second-std::max(end,y.first));
+      end=std::max(end,y.second);
+    }
+    area += (*j-*i)*length;
+  }
+  return area;
+}
+}
+bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) const {
+  const auto& b=placement.envelope;
+  if (!scene.hull.contains(b)) return false;
+  Bounds inset=scene.hull;inset.lower.head<2>().array()+=scene.hull_margin_m;
+  inset.upper.array()-=scene.hull_margin_m;
+  inset.upper.z()=std::min(inset.upper.z(),scene.hull.upper.z()-scene.top_clearance_m);
+  if(!inset.contains(b))return false;
+  for (const auto& plane : scene.hull_planes) {
+    const auto center=(b.lower+b.upper)/2.;
+    const auto half=(b.upper-b.lower)/2.;
+    if (plane.first.dot(center)+plane.first.cwiseAbs().dot(half) >
+        plane.second-scene.hull_margin_m*plane.first.norm()+1e-12) return false;
+  }
+  for (const auto& old : scene.placed) if (old.bounds.overlaps(b)) return false;
+  // Frozen admission checks nominal settling AND the conservative release
+  // envelope. Unknown volume in the bottom 50 mm must not disappear at lift.
+  Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
+  for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
+  placement.support_authority.clear();
+  const double footprint=(b.upper.x()-b.lower.x())*(b.upper.y()-b.lower.y());
+  placement.support_ratio=support_area(scene,b,placement.support_authority)/footprint;
+  // Full observed support also proves the centre lies in its support convex hull.
+  return std::abs(placement.support_ratio-1.) <= 1e-12;
+}
+PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box& box,
+                                          std::size_t limit, const std::function<bool()>& more) const {
+  require_box(box);
+  if (scene.identity.empty() || limit == 0) throw std::invalid_argument("INVALID_SCENE_OR_CAPACITY");
+  PlacementBatch result;
+  std::set<double> layers;
+  for (const auto& patch : scene.supports) if (patch.observed) layers.insert(patch.z_container);
+  const std::size_t region_cap=std::max<std::size_t>(1,limit/std::max<std::size_t>(1,layers.size()*4));
+  // Enumerate independently by actual support height. An upper source can never hide floor candidates.
+  for (double z : layers) for (int yaw : {0,90,180,270}) {
+    Vector3 size=box.dimensions_wdh;
+    if (yaw==90 || yaw==270) std::swap(size.x(),size.y());
+    std::set<double> xs{scene.hull.lower.x()+size.x()/2., scene.hull.upper.x()-size.x()/2.};
+    std::set<double> ys{scene.hull.lower.y()+size.y()/2., scene.hull.upper.y()-size.y()/2.};
+    // Include interior representatives for the frozen conservative envelope.
+    // Nominal hull equality is not evidence that the padded payload clears a wall.
+    double padding_x=std::max(.002,scene.hull_margin_m),padding_y=padding_x;
+    for(const auto& contact : box.contacts) if((contact.collision_dimensions_wdh.array()>0.).all()) {
+      auto envelope=oriented_bounds(contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
+      const double px=std::max(-envelope.lower.x(),envelope.upper.x())-box.dimensions_wdh.x()/2.+.002;
+      const double py=std::max(-envelope.lower.y(),envelope.upper.y())-box.dimensions_wdh.y()/2.+.002;
+      padding_x=std::max(padding_x,(yaw==90 || yaw==270)?py:px);
+      padding_y=std::max(padding_y,(yaw==90 || yaw==270)?px:py);
+    }
+    xs.insert(scene.hull.lower.x()+size.x()/2.+padding_x);xs.insert(scene.hull.upper.x()-size.x()/2.-padding_x);
+    ys.insert(scene.hull.lower.y()+size.y()/2.+padding_y);ys.insert(scene.hull.upper.y()-size.y()/2.-padding_y);
+    auto add_edges=[&](const Bounds& b) {
+      for (double x : {b.lower.x(),b.upper.x()}) {xs.insert(x-size.x()/2.);xs.insert(x+size.x()/2.);}
+      for (double y : {b.lower.y(),b.upper.y()}) {ys.insert(y-size.y()/2.);ys.insert(y+size.y()/2.);}
+    };
+    for (const auto& old : scene.placed) add_edges(old.bounds);
+    for (const auto& support : scene.supports)
+      if (support.observed && support.z_container==z) add_edges(support.bounds);
+    std::size_t region_emitted=0;
+    for (double x : xs) for (double y : ys) {
+      if(region_emitted>=region_cap) {result.truncated=true;break;}
+      if (!more()) {result.truncated=true;return result;}
+      Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
+      // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
+      const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
+      p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
+      p.container_from_box.translation()=Vector3(x,y,z+size.z()/2.);
+      p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
+                  Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
+      ++result.considered;
+      if (!admit(scene,p)) {++result.rejected;continue;}
+      // Capacity belongs to usable (placement, contact) combinations. Nominal
+      // wall-flush boxes whose conservative payload envelopes all collide must
+      // not consume the region quota and hide the interior representatives.
+      if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
+      if (result.placements.size()==limit) {result.truncated=true;return result;}
+      result.placements.push_back(std::move(p));
+      ++region_emitted;
+    }
+  }
+  return result;
+}
+std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
+                               const Placement& placement, std::size_t limit) {
+  require_box(box);
+  std::vector<Binding> result;
+  for (const auto& contact : box.contacts) {
+    if (result.size() == limit) break;
+    if((contact.collision_dimensions_wdh.array()>0.).all()) {
+      Pose release=placement.container_from_box;release.translation().z()+=.05;
+      const auto envelope=oriented_bounds(release*contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
+      if(!scene.hull.contains(envelope))continue;
+      bool blocked=false;
+      for(const auto& plane : scene.hull_planes)
+        if(plane.first.dot((envelope.lower+envelope.upper)/2.)+
+           plane.first.cwiseAbs().dot((envelope.upper-envelope.lower)/2.)>plane.second)blocked=true;
+      for(const auto& obstacle : scene.blocked)if(obstacle.overlaps(envelope))blocked=true;
+      if(blocked)continue;
+    }
+    result.push_back({placement,contact,box.world_from_pick_box*contact.box_from_tool,
+                     scene.world_from_container*placement.container_from_box*contact.box_from_tool});
+  }
+  return result;
+}
+std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::vector<Box>& boxes,
+                                      const SearchConfig& config, const std::function<bool()>& more) {
+  if (boxes.empty() || boxes.size()>5) throw std::invalid_argument("VISIBLE_BUFFER_REQUIRED");
+  std::set<std::string> ids;
+  for (const auto& b : boxes) {require_box(b);if (!ids.insert(b.id).second) throw std::invalid_argument("DUPLICATE_BOX");}
+  struct State { SceneGeometry scene; std::vector<std::size_t> used; Selection selection; };
+  std::vector<State> beam{{scene,{}, {}}};
+  auto less=[](const State& a,const State& b) {
+    const auto& ap=a.selection.first.placement;const auto& bp=b.selection.first.placement;
+    // All secondary quantities are deterministic geometric estimates, not
+    // future feasibility certificates or measured final capacity.
+    return std::make_tuple(-a.selection.predicted_volume_m3,-a.selection.exposed_support_proxy_m2,
+                          a.selection.peak_z_container,a.selection.entrance_volume_m3,
+                          a.selection.first_motion_proxy_m,ap.box_id,ap.directed_yaw_deg,
+                          ap.envelope.lower.x(),ap.envelope.lower.y()) <
+           std::make_tuple(-b.selection.predicted_volume_m3,-b.selection.exposed_support_proxy_m2,
+                          b.selection.peak_z_container,b.selection.entrance_volume_m3,
+                          b.selection.first_motion_proxy_m,bp.box_id,bp.directed_yaw_deg,
+                          bp.envelope.lower.x(),bp.envelope.lower.y());
+  };
+  std::size_t expanded=0;
+  for (std::size_t depth=0; depth<config.lookahead_depth && more(); ++depth) {
+    std::vector<State> next;
+    for (const auto& parent : beam) for (std::size_t index=0;index<boxes.size() && more();++index) {
+      if (std::find(parent.used.begin(),parent.used.end(),index)!=parent.used.end()) continue;
+      const auto& box=boxes[index];
+      auto batch=PlacementRegions().generate(parent.scene,box,config.placements_per_box,more);
+      for (const auto& placement : batch.placements) {
+        if (!more()) break;
+        auto bindings=bind_grasps(parent.scene,box,placement,config.contacts_per_box);
+        if (bindings.empty()) continue;
+        State child=parent; child.used.push_back(index);
+        if (depth==0) {
+          child.selection.first=bindings.front();
+          child.selection.first_motion_proxy_m=(bindings.front().world_from_pick_tool.translation()-
+                                                bindings.front().world_from_release_tool.translation()).norm();
+        }
+        child.selection.predicted_volume_m3+=box.dimensions_wdh.prod();
+        child.selection.predicted_count=child.used.size();
+        child.scene.placed.push_back({box.id,placement.envelope});
+        child.scene.supports.push_back({placement.envelope,placement.envelope.upper.z(),true,"hypothetical:"+box.id});
+        child.selection.exposed_support_proxy_m2=0.;child.selection.peak_z_container=child.scene.hull.lower.z();
+        child.selection.entrance_volume_m3=0.;
+        const double entrance_x=child.scene.hull.lower.x()+.25*(child.scene.hull.upper.x()-child.scene.hull.lower.x());
+        for(const auto& occupied : child.scene.placed) {
+          const auto& bounds=occupied.bounds;
+          child.selection.peak_z_container=std::max(child.selection.peak_z_container,bounds.upper.z());
+          child.selection.entrance_volume_m3+=std::max(0.,std::min(entrance_x,bounds.upper.x())-bounds.lower.x())*
+              (bounds.upper.y()-bounds.lower.y())*(bounds.upper.z()-bounds.lower.z());
+          bool covered=false;
+          for(const auto& other : child.scene.placed)
+            if(other.id!=occupied.id && other.bounds.lower.z()>=bounds.upper.z()-1e-12 &&
+               other.bounds.lower.x()<bounds.upper.x() && other.bounds.upper.x()>bounds.lower.x() &&
+               other.bounds.lower.y()<bounds.upper.y() && other.bounds.upper.y()>bounds.lower.y())covered=true;
+          if(!covered)child.selection.exposed_support_proxy_m2+=(bounds.upper.x()-bounds.lower.x())*(bounds.upper.y()-bounds.lower.y());
+        }
+        ++expanded;next.push_back(std::move(child));
+        // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
+        std::stable_sort(next.begin(),next.end(),less);
+        if (next.size()>config.beam_width) next.resize(config.beam_width);
+      }
+    }
+    if (next.empty()) break;
+    beam=std::move(next);
+  }
+  std::vector<Selection> result;
+  for (auto& state : beam) if (!state.used.empty()) {
+    state.selection.expanded=expanded;result.push_back(std::move(state.selection));
+  }
+  return result;
+}
+}  // namespace luggage_decision_core

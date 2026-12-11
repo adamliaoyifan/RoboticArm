@@ -202,6 +202,7 @@ height datum.
 | Consumer | Frame | Height semantics | Range |
 |---|---|---|---|
 | upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+| C++ joint decision shadow SceneGeometry / PlacementRegions | container, ABSOLUTE | support faces, nominal settled centres and hull bounds are coordinates; WDH/envelope dimensions remain sizes | pinned source floor .. ceiling; MVP archives use 0.53 .. 2.01 |
 
 Native world poses convert through the active scene transform; world/base do
 not coincide. Research fixtures use their declared scene, not a copied deploy
