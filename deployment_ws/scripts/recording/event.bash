@@ -1,18 +1,5 @@
 # Triggered capture. The launcher owns only the processes it starts.
-PY_ARGS=()
-[[ -z "$MODE" ]] || PY_ARGS+=(--mode "$MODE")
-[[ -z "$JOINTS" ]] || PY_ARGS+=(--joints "$JOINTS")
-[[ -z "$TOPICS" ]] || PY_ARGS+=(--topics "$TOPICS")
-if [[ ${#PY_ARGS[@]} -eq 0 ]]; then
-  if [[ ! -t 0 ]]; then
-    echo "没有终端。直接运行 ./scripts/record.sh，或传入 --mode --joints --topics。" >&2
-    usage >&2
-    exit 2
-  fi
-  SESSION="$(profile)"
-else
-  SESSION="$(profile "${PY_ARGS[@]}")"
-fi
+SESSION="$(profile --mode "$MODE" --joints "$JOINTS" --topics "$TOPICS")"
 
 field() {
   /usr/bin/python3 -c 'import json,sys; print(json.loads(sys.argv[1])[sys.argv[2]])' "$SESSION" "$1"

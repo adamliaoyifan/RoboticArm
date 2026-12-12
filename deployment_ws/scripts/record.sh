@@ -4,14 +4,15 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: record.sh [event] [--mode pendant|real|attach --joints y|n --topics SET]
+Usage: record.sh [--dry-run]     open the guided menu
+       record.sh [event] [--mode pendant|real|attach --joints y|n --topics SET]
        record.sh continuous [--topics raw|native|pick|occ|motion|all|LIST]
        record.sh check BAG_DIR  (sensor counts and types, offline)
        record.sh site [pendant|real] [--joints y|n] [-- LAUNCH_ARGS...]
        record.sh case -n NAME [-t SEC]
 
 Common: [-o DIR] [-n NAME] [--storage mcap|sqlite3] [--topics SET] [--note TEXT] [--dry-run]
-event      Emergency-stop window, 10 s before + 2 s after. No flags opens menu.
+event      Emergency-stop window, 10 s before + 2 s after. No flags opens the event menu.
 continuous Existing graph only. Default raw uses RGB, both CameraInfo, Zstd depth
            and Zstd LiDAR. native uses Image and PointCloud2. all includes hidden topics.
 site       Starts the site drivers. real enables the robot. Default pendant.
@@ -71,13 +72,16 @@ prepare_ros() {
 DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_SRC="$DEPLOY/src/elfin_trajectory_executor"
 ACTION=event
+MENU_ARGS=()
 case ${1:-} in
   check)
     [[ $# == 2 ]] || fail "record.sh check BAG_DIR"
     export PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}"
     exec /usr/bin/python3 -m elfin_trajectory_executor.recorded_inputs "$2" ;;
-  event|continuous|site|case) ACTION=$1; shift ;;
+  event) MENU_ARGS+=(--event-only); shift ;;
+  continuous|site|case) ACTION=$1; shift ;;
 esac
+MENU_ARGS+=("$@")
 MODE="" JOINTS="" TOPICS="" NAME="" DRY=0 NOTE="" DURATION=15
 STORAGE="" OUT_DIR="$HOME/robotarm_bags"
 EXTRA=()
@@ -118,6 +122,14 @@ done
 [[ $NAME != */* && $NAME != .* ]] || fail "名称必须是单个目录名"
 [[ -z $STORAGE || $STORAGE == mcap || $STORAGE == sqlite3 ]] || fail "存储格式需要 mcap 或 sqlite3"
 if [[ $ACTION == event ]]; then
+  if [[ -z $MODE && -z $JOINTS && -z $TOPICS ]]; then
+    [[ -t 0 ]] || fail "需要交互终端，或显式传入 --mode --joints --topics"
+    prepare_ros attach
+    source "$DEPLOY/scripts/recording/mcap.bash"
+    export PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}"
+    exec /usr/bin/python3 -m elfin_trajectory_executor.record_menu \
+      --script "$DEPLOY/scripts/record.sh" "${MENU_ARGS[@]}"
+  fi
   STORAGE=${STORAGE:-sqlite3}
   source "$DEPLOY/scripts/recording/event.bash"
   exit
@@ -181,12 +193,12 @@ cmd=(ros2 bag record -o "$BAG_PATH" --max-cache-size 67108864)
 QOS="$PKG_SRC/config/bag_qos_overrides.yaml"
 [[ -f $QOS ]] || QOS="$DEPLOY/install/elfin_trajectory_executor/share/elfin_trajectory_executor/config/bag_qos_overrides.yaml"
 [[ ! -f $QOS ]] || cmd+=(--qos-profile-overrides-path "$QOS")
+if [[ $ACTION == case ]]; then cmd+=(--disable-keyboard-controls); fi
 if [[ $TOPICS == all ]]; then
   cmd+=(-a --include-hidden-topics)
 else
   names="$(profile --names "$TOPICS" "$ACTION")"
   mapfile -t selected <<<"$names"
-  if [[ $ACTION == case ]]; then cmd+=(--disable-keyboard-controls); fi
   cmd+=("${selected[@]}")
 fi
 if [[ $ACTION == case ]]; then

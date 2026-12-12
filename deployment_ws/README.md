@@ -6,9 +6,26 @@ simulation stack. Do not treat it as a replacement for
 
 ## 录制和回灌
 
-在 `deployment_ws` 里使用 `./scripts/record.sh --help`。不带参数打开原来的急停事件菜单。
-持续录制现有 Orin 话题用 `continuous`，它沿用当前 ROS 域，不启动相机、雷达、CPS 或执行器。
-在 Orin 本机录制可以避免额外的跨机原图订阅。一次只选一个录制入口。
+在 `deployment_ws` 运行 `./scripts/record.sh` 打开中文菜单，`./scripts/record.sh event` 直接选用急停窗口。
+想先熟悉流程可用 `./scripts/record.sh --dry-run`。每一步都能按 `q` 取消，按 `b` 返回上一步。
+
+1. 选择现场模式。默认 Attach 沿用当前 ROS 域，只订阅已有话题。Humble 下只能选 Attach。
+   Jazzy 的 Pendant 和 Real 会询问本机是否发布关节状态。Real 会使能机械臂，Case 会启动执行器。
+   这两种模式需要分别输入 `REAL` 或 `CASE` 确认。
+2. 默认连续录制，按 Ctrl+C 停止。选 Event 保留急停前 10 秒和后 2 秒。Case 仅定时录制，默认 15 秒。
+3. 默认选 Raw。输入 `d 3` 展开 Pick 的话题名、类型与 QoS，`e 3` 从 Pick 增减话题。
+   Custom 从空白开始，输入空格分隔的编号切换，再按回车完成。按 `a` 查看高级包。
+   驱动模式的 Raw、Pick、OCC 使用原生深度和点云。Event 只允许明确的话题列表。
+4. Attach 实录前采样约 2 秒，显示接收频率和按消息大小估计的写入量。All 只抽查 Raw。
+   缺少所选核心传感器数据或 Event 触发源时按 `r` 重试。仅缺可选话题时须按 `y` 确认。
+   按 `n` 改名、`m` 写备注、`d` 查详情。Case 可按 `t` 改时长。预演和待启动的驱动不做实时探测。
+
+菜单连续录制优先用 MCAP，插件不可用时用 SQLite3。可通过 `--storage` 指定格式。
+连续录制的备注保存在 bag 旁的 `<名称>.note.txt`，事件备注在会话目录的 `note.txt`，Case 沿用 `notes.yaml`。
+预检只反映采样时段。录完仍需检查 bag，尤其是大图像和两路内参的计数。
+
+自动化脚本可用 `./scripts/record.sh --help` 查看参数。显式命令跳过菜单和预检。
+在 Orin 本机用 `continuous` 录制已有话题可以避免额外的跨机原图订阅。一次只选一个录制入口。
 
 ```bash
 ./scripts/record.sh continuous --topics raw --storage mcap -n run01

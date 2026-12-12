@@ -1,4 +1,6 @@
 """Check the commands a confirmed menu selection sends to the recording backends."""
+import os
+import pty
 import runpy
 import shlex
 import subprocess
@@ -15,6 +17,44 @@ def preview(directory, *args):
     output = subprocess.check_output(
         [str(SCRIPT), *args, "-o", str(directory), "-n", "case one", "--dry-run"], text=True)
     return [shlex.split(line) for line in output.splitlines()]
+
+
+def terminal_preview(directory, answers, *args):
+    master, slave = pty.openpty()
+    try:
+        os.write(master, answers.encode())
+        return subprocess.check_output(
+            [str(SCRIPT), *args, "--dry-run", "-o", str(directory), "-n", "session"],
+            stdin=slave, timeout=12, text=True)
+    finally:
+        os.close(slave)
+        os.close(master)
+
+
+def test_menu_round_trip_and_details(tmp_path):
+    output = terminal_preview(tmp_path, "\n\nd 1\n\n\n", "--note", "一次预演")
+    assert "一次预演" in output and "sensor_msgs/msg/CameraInfo · best_effort" in output
+    assert "/luggage/semantic/" not in output
+    command = shlex.split(output.splitlines()[-1])
+    assert command[:3] == ["ros2", "bag", "record"]
+    assert "/livox/lidar/zstd" in command and "/camera/d555/color/camera_info" in command
+    assert not list(tmp_path.iterdir())
+
+
+def test_event_menu_cancel_and_confirm(tmp_path):
+    output = terminal_preview(tmp_path, "\n\nb\nq\n", "event")
+    assert "已取消" in output and "Continuous" not in output
+    assert not list(tmp_path.iterdir())
+    output = terminal_preview(tmp_path, "\n\n\n", "event")
+    assert "launch none" in output
+    config = (tmp_path / "session" / "recorder.yaml").read_text()
+    assert "/livox/lidar/zstd" in config and "/camera/d555/color/camera_info" in config
+
+
+def test_menu_recovers_from_existing_directory(tmp_path):
+    (tmp_path / "session").mkdir()
+    output = terminal_preview(tmp_path, "\n\n\n\nn\nrenamed\n\n")
+    assert "输出目录已存在" in output and str(tmp_path / "renamed") in output.splitlines()[-1]
 
 
 def site_recorder(monkeypatch, launch):
@@ -59,6 +99,8 @@ def test_case_and_continuous_honor_selection(tmp_path):
     *_, case = preview(tmp_path, "case", "--topics", "native")
     assert "/camera/d555/color/image_raw" in case
     assert "/luggage/semantic/mask" not in case
+    *_, everything = preview(tmp_path, "case", "--topics", "all")
+    assert "-a" in everything and "--disable-keyboard-controls" in everything
     direct, = preview(tmp_path, "continuous", "--topics", "pick", "--note", "垂直放置")
     assert "/luggage/semantic/mask" in direct
     assert not list(tmp_path.iterdir())

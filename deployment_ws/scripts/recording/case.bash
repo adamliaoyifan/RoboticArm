@@ -90,12 +90,21 @@ wait_publisher() {
   return 1
 }
 
-wait_publisher /camera/d555/color/image_raw 40
-wait_publisher /joint_states 30
-wait_publisher /livox/lidar 20
-wait_publisher /luggage/semantic/yolo_detections 45
+wait_selected() {
+  if [[ $TOPICS == all || " ${selected[*]} " == *" $1 "* ]]; then
+    wait_publisher "$1" "$2"
+  fi
+}
 
-echo "graph ready. recording raw images + YOLO + joints + Livox."
+wait_selected /camera/d555/color/image_raw 40
+wait_selected /camera/d555/color/camera_info 40
+wait_selected /camera/d555/aligned_depth_to_color/image_raw 40
+wait_selected /camera/d555/aligned_depth_to_color/camera_info 40
+wait_selected /joint_states 30
+wait_selected /livox/lidar 20
+wait_selected /luggage/semantic/yolo_detections 45
+
+echo "recording topic selection $TOPICS"
 echo "bag -> ${BAG_PATH}"
 if [[ "$DURATION" == "0" ]]; then
   echo "recording until Ctrl+C"

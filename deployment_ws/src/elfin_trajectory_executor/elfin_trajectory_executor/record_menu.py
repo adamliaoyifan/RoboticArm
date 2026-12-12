@@ -75,6 +75,11 @@ _SENSORS = {
 _LABELS = {
     **_SENSORS, "camera_imu": "相机 IMU", "joint_states": "关节", "joint_motion": "关节运动",
     "tf": "TF", "tf_static": "静态 TF", "robot_fault": "控制器故障",
+    "clock_sync": "主时钟", "clock_d555": "相机时钟", "current_box": "当前箱",
+    "vacuum_state": "真空状态", "pickup_window": "拾取窗口",
+    "yolo": "检测框", "mask": "语义掩码", "instance_mask": "实例掩码",
+    "preprocessed_status": "预处理状态", "lidar_points": "滤后点云", "lidar_status": "雷达状态",
+    "self_mask_status": "自遮挡状态", "receipts": "地图回执", "validity": "地图有效性",
 }
 _BACK = "b 返回 / q 取消"
 
@@ -151,6 +156,9 @@ def _catalog(write, mode, selected, *, edit):
         mark = "x" if key in selected else " "
         short_type = spec.msg_type.rsplit("/", 1)[-1]
         line = f"  [{mark}] {index:2}  {spec.name}  ({short_type})"
+        if not edit:
+            line = (f"  {index:2}  {spec.name}\n"
+                    f"      {spec.msg_type} · {spec.reliability} · {spec.durability}")
         groups.setdefault(_group(spec), []).append(line)
     for group, lines in groups.items():
         write("\n".join([group, *lines]))
@@ -181,8 +189,8 @@ def _edit(ask, write, mode, ids):
 def _pack(ask, write, mode, event):
     sensor = "Zstd 深度和雷达" if mode.name == "attach" else "原生深度和雷达点云 (Native)"
     descriptions = {
-        "raw": f"Raw     原始 RGB、两路内参、{sensor}、IMU 和上下文",
-        "motion": "Motion  关节、CPS、TF 和真空",
+        "raw": f"Raw     原始 RGB、两路内参、{sensor}、IMU、关节和 TF",
+        "motion": "Motion  关节、速度、加速度、jerk、故障、CPS、TF 和真空",
         "pick": "Pick    Raw 加检测框和分割掩码",
         "occ": "OCC     Raw 加滤后点云和地图状态",
         "all": "All     所有话题，含隐藏话题，磁盘用量可能很大",
@@ -357,12 +365,10 @@ def _review(ask, write, probe, plan, selection):
         if ids:
             native = mode.name != "attach" and pack in ("raw", "pick", "occ")
             write(f"已选 {len(ids)} 路" + (" · Native" if native else ""))
-            if not active:
-                write("、".join(_LABELS.get(key, key) for key in ids))
         if mode.name != "attach":
-            write(f"{mode.effect}。驱动待启动，未探测")
+            write(f"{mode.effect}。驱动待启动，未探测 · ROS 域 {os.getenv('ROS_DOMAIN_ID') or '7'}")
         if plan.dry_run:
-            write("预演 dry-run，未探测，不启动驱动或写入数据")
+            write("预演 dry-run，未探测，不启动驱动或录制" + ("，仅生成配置" if event else ""))
         if event and not active:
             write(f"急停触发源 {BY_ID[_TRIGGER].name} 未验证，需有控制器故障消息")
         if active:
@@ -410,18 +416,21 @@ def _review(ask, write, probe, plan, selection):
                 else:
                     write("时长无效")
             elif key == confirm:
+                if (plan.directory / plan.name).exists():
+                    write("输出目录已存在，请按 n 改名")
+                    continue
                 return plan.arguments(token)
             else:
                 write("请选择上面列出的操作")
 
 
-def choose(*, event_only=False, dry_run=False, out=None, name=None, storage=None,
+def choose(*, event_only=False, dry_run=False, out=None, name=None, note="", storage=None,
            read_line=input, write=print, probe=None, jazzy=None, mcap=None,
            has_recorder=None) -> list[str] | None:
     """Return explicit record.sh arguments or None on cancel, Ctrl+C or EOF."""
     root = Path(out) if out else Path.home() / "robotarm_bags"
     if jazzy is None:
-        jazzy = Path("/opt/ros/jazzy/setup.bash").is_file()
+        jazzy = os.getenv("ROS_DISTRO") == "jazzy" and Path("/opt/ros/jazzy/setup.bash").is_file()
     if mcap is None:
         mcap = _has_mcap()
     if has_recorder is None:
@@ -463,7 +472,7 @@ def choose(*, event_only=False, dry_run=False, out=None, name=None, storage=None
             writer = storage or ("mcap" if mcap and not event else "sqlite3")
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             default = f"{mode.name}_{selection[0]}_{stamp}"
-            plan = Recording(mode, joints, action, directory, name or default, writer, dry_run)
+            plan = Recording(mode, joints, action, directory, name or default, writer, dry_run, note=note)
             args = _review(ask, write, probe, plan, selection)
             if args:
                 return args
@@ -479,6 +488,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("-o", "--out")
     parser.add_argument("-n", "--name")
+    parser.add_argument("--note", default="")
     parser.add_argument("--storage", choices=("mcap", "sqlite3"))
     options = vars(parser.parse_args(argv))
     script = options.pop("script")

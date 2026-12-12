@@ -6,9 +6,7 @@ from pathlib import Path
 
 from elfin_trajectory_executor.huayan_interface import HuayanInterface
 from elfin_trajectory_executor.record_profiles import (
-    CATALOG,
     HISTORY_SECONDS,
-    MOTION,
     POST_TRIGGER_SECONDS,
     PRE_TRIGGER_SECONDS,
     RobotFault,
@@ -20,63 +18,34 @@ from elfin_trajectory_executor.record_profiles import (
     parse_robot_fault,
     render_recorder_yaml,
     rising_controller_estop,
-    run_menu,
     session_from_ids,
     trigger_payload,
 )
+from elfin_trajectory_executor.record_topics import MOTION
 
 
-def _index(topic_id):
-    return [spec.topic_id for spec in CATALOG].index(topic_id) + 1
-
-
-def _menu(answers):
-    lines = iter(answers)
-    notes = []
-    session = run_menu(lambda: next(lines), notes.append)
-    return session, "\n".join(notes)
-
-
-class RecordMenuTest(unittest.TestCase):
+class RecordSessionTest(unittest.TestCase):
     def test_window_is_ten_before_and_two_after(self):
         self.assertEqual(PRE_TRIGGER_SECONDS, 10.0)
         self.assertEqual(POST_TRIGGER_SECONDS, 2.0)
         self.assertGreaterEqual(HISTORY_SECONDS, PRE_TRIGGER_SECONDS)
 
     def test_pendant_can_skip_the_local_joint_publisher(self):
-        session, notes = _menu(["1", "n", "1", ""])
-        self.assertEqual(session.mode, "pendant")
-        self.assertFalse(session.publish_joint_states)
+        session = session_from_ids("pendant", False, MOTION)
         self.assertEqual(local_joint_source(session.mode, False), "none")
         self.assertIn("publish_joint_states:=false", launch_arguments(session))
-        self.assertIn("/joint_states", notes)
 
     def test_real_without_joint_publisher_still_starts_the_executor(self):
-        session, _notes = _menu(["2", "n", "1", ""])
-        self.assertEqual(
-            local_joint_source(session.mode, session.publish_joint_states),
-            "executor_without_joint_states",
-        )
+        session = session_from_ids("real", False, MOTION)
+        self.assertEqual(local_joint_source(session.mode, False), "executor_without_joint_states")
         self.assertIn("record_mode:=real", launch_arguments(session))
         self.assertIn("publish_joint_states:=false", launch_arguments(session))
 
     def test_attach_refuses_to_start_the_joint_publisher(self):
-        session, notes = _menu(["3", "y", "n", "1", ""])
-        self.assertEqual(session.mode, "attach")
-        self.assertFalse(session.publish_joint_states)
+        with self.assertRaisesRegex(ValueError, "attach"):
+            session_from_ids("attach", True, MOTION)
+        session = session_from_ids("attach", False, MOTION)
         self.assertEqual(launch_arguments(session), ())
-        self.assertIn("attach 不在本机启动关节发布", notes)
-
-    def test_topic_numbers_toggle_and_livox_types_are_exclusive(self):
-        session, _notes = _menu(["1", "y", "1", str(_index("joint_states")), ""])
-        self.assertNotIn("joint_states", session.topic_ids)
-
-        custom = str(_index("livox_custom"))
-        cloud = str(_index("livox_cloud"))
-        session, notes = _menu(["1", "n", "2", cloud, "", custom, ""])
-        self.assertIn("livox_cloud", session.topic_ids)
-        self.assertNotIn("livox_custom", session.topic_ids)
-        self.assertIn("只能留一种", notes)
 
     def test_yaml_uses_the_selected_livox_type_and_the_estop_window(self):
         site = session_from_ids("pendant", True, ("joint_states", "livox_custom", "tf_static"))

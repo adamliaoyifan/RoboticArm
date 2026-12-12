@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Iterable, Mapping, Optional, Sequence, TextIO
 
 from .cps_parse import finite_diff_deg_s
-from .record_topics import BY_ID, CATALOG, MOTION, PERCEPTION, PRESETS, SITE, TopicSpec
+from .record_topics import BY_ID, CATALOG, PRESETS
 
 PRE_TRIGGER_SECONDS = 10.0
 POST_TRIGGER_SECONDS = 2.0
@@ -405,133 +405,6 @@ def render_recorder_yaml(session: RecordSession, output_directory: str,
     return "\n".join(lines) + "\n"
 
 
-def _format_topics(selected: set) -> str:
-    rows = ["当前会录这些 topic。输入序号切换，直接回车开始。"]
-    for index, spec in enumerate(CATALOG, start=1):
-        mark = "x" if spec.topic_id in selected else " "
-        kind = "上下文" if spec.context else spec.msg_type
-        rows.append("  [%s] %2d  %s  (%s)" % (mark, index, spec.name, kind))
-    return "\n".join(rows)
-
-
-def _toggle(selected: set, line: str) -> str:
-    parts = [part for part in line.replace(",", " ").split() if part]
-    if not parts:
-        return "输入序号，或直接回车"
-    for part in parts:
-        if not part.isdigit():
-            return "序号要是数字: %s" % part
-        index = int(part)
-        if index < 1 or index > len(CATALOG):
-            return "序号超出范围: %s" % part
-        topic_id = CATALOG[index - 1].topic_id
-        if topic_id in selected:
-            selected.remove(topic_id)
-        else:
-            selected.add(topic_id)
-    return ""
-
-
-def run_menu(read_line, write) -> RecordSession:
-    write(
-        "\n".join(
-            (
-                "录制",
-                "模式",
-                "  1  pendant   示教器。本机不使能手臂",
-                "  2  real      本机 executor 使能并执行",
-                "  3  attach    不启动驱动，只录已经在跑的 topic",
-            )
-        )
-    )
-    mode = ""
-    while mode == "":
-        answer = read_line().strip().lower()
-        if answer in ("1", "pendant"):
-            mode = "pendant"
-        elif answer in ("2", "real"):
-            mode = "real"
-        elif answer in ("3", "attach"):
-            mode = "attach"
-        else:
-            write("请输入 1、2 或 3")
-
-    write(
-        "\n".join(
-            (
-                "本机是否发布 /joint_states ?",
-                "Orin 和这台录制机器同时发这个 topic 会互相干扰。已经有一边在发时，这里选 n。",
-                "  y  本机发布",
-                "  n  不发布",
-                "     pendant 不启动 cps_telemetry，不占用 CPS",
-                "     real 的 executor 仍接管手臂，但不创建 /joint_states 发布者",
-                "     本机占着 CPS 时仍发布 /elfin/joint_motion：位置、速度、加速度、jerk、指令和限值",
-                "     attach 不能选 y",
-            )
-        )
-    )
-    publish = None
-    while publish is None:
-        answer = read_line().strip().lower()
-        if answer in ("y", "yes", "true", "1"):
-            if mode == "attach":
-                write("attach 不在本机启动关节发布。请输入 n。")
-                continue
-            publish = True
-        elif answer in ("n", "no", "false", "0"):
-            publish = False
-        else:
-            write("请输入 y 或 n")
-
-    write(
-        "\n".join(
-            (
-                "先选一组 topic，之后可以逐个开关。",
-                "  1  motion      关节、CPS、TF、真空",
-                "  2  site        motion，加上压缩相机和 Livox CustomMsg",
-                "  3  perception  原始相机、YOLO、Livox 点云",
-                "  4  native      原始 RGB-D 和 PointCloud2",
-                *(("  5  raw         RGB 和两份内参，深度与雷达用 Orin Zstd",
-                   "  6  pick        raw 加掩码和检测框",
-                   "  7  occ         raw 加滤后点云和地图状态") if mode == "attach" else ()),
-            )
-        )
-    )
-    presets = ("motion", "site", "perception", "native")
-    if mode == "attach":
-        presets += ("raw", "pick", "occ")
-    selected = set()
-    while not selected:
-        answer = read_line().strip().lower()
-        for number, name in enumerate(presets, 1):
-            if answer in (str(number), name):
-                selected = set(PRESETS[name])
-                break
-        if not selected:
-            write("请选择上面列出的序号或名称")
-
-    while True:
-        write(_format_topics(selected))
-        line = read_line()
-        if line.strip() == "":
-            error = selection_error(selected)
-            if error:
-                write(error)
-                continue
-            break
-        error = _toggle(selected, line)
-        if error:
-            write(error)
-
-    session = session_from_ids(mode, publish, selected)
-    source = local_joint_source(session.mode, session.publish_joint_states)
-    write(
-        "模式 %s，本机关节发布 %s，topic 组 %s，急停窗口前 %.0f 秒后 %.0f 秒"
-        % (session.mode, source, preset_name(session.topic_ids), PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS)
-    )
-    return session
-
-
 def _parse_flag_session(argv: Sequence[str]) -> RecordSession:
     mode = ""
     joints = ""
@@ -661,18 +534,7 @@ def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -
             print(json.dumps(session_to_dict(session)))
         return 0
 
-    if kept:
-        session = _parse_flag_session(kept)
-    else:
-        if not sys.stdin.isatty():
-            raise SystemExit("没有终端。请运行 ./scripts/record.sh，或传入 --mode --joints --topics")
-        def _line():
-            line = sys.stdin.readline()
-            if line == "":
-                raise SystemExit("菜单被中断")
-            return line
-
-        session = run_menu(_line, lambda text: print(text, file=sys.stderr))
+    session = _parse_flag_session(kept)
     print(json.dumps(session_to_dict(session)))
     return 0
 
@@ -680,7 +542,5 @@ def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except SystemExit as exc:
-        if exc.code not in (0, None):
-            print(exc.code if isinstance(exc.code, str) else "", file=sys.stderr)
-        raise
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
