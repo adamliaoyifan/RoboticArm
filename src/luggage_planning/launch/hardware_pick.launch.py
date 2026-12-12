@@ -54,6 +54,14 @@ def _external_map(context):
     return LaunchConfiguration('map_owner', default='local').perform(context) == 'external'
 
 
+def _ranker_overrides(context):
+    """Resolve an explicit native reset before the generic profile merge loses its origin."""
+    from luggage_planning.deploy.ranker_launch import ranker_overrides
+    values = context.launch_configurations
+    overrides = ranker_overrides(values.get('operation_position_ranker'), values.get('operation_policy_weights'))
+    return [SetLaunchConfiguration(key, value) for key, value in overrides.items()]
+
+
 def _pipeline_gate(context, *args, **kwargs):
     """Reject mixed owners before any hardware/camera launch action executes."""
     import math
@@ -70,6 +78,9 @@ def _pipeline_gate(context, *args, **kwargs):
                 or LaunchConfiguration('observer_optical_frame', default='').perform(context)):
             raise ValueError('External O cannot be combined with G or a local cloud subscription')
     if not _joint_pipeline(context):
+        if (context.launch_configurations.get('operation_position_ranker', 'native') != 'native'
+                or context.launch_configurations.get('operation_policy_weights')):
+            raise ValueError('position ranking requires joint_operation')
         if (_placement_enabled(context) and
                 LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'grid_g'):
             raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
@@ -83,6 +94,10 @@ def _pipeline_gate(context, *args, **kwargs):
         raise ValueError('joint_operation hardware owns O; disable independent placement/prior/G owners')
     if not _bool_text(LaunchConfiguration('start_planning',default='true').perform(context)):
         raise ValueError('joint_operation requires its single planning/execution owner')
+    # Fail before visiting the executor or camera includes. Composition pins the
+    # release again when constructing the Prepare node's parameters and receipt.
+    from luggage_planning.deploy.ranker_launch import launch_ranker
+    launch_ranker(context.launch_configurations)
     folder = Path(LaunchConfiguration('operation_run_dir',default='').perform(context))
     if not folder.is_absolute() or folder.exists():
         raise ValueError('operation_run_dir must be absolute and fresh')
@@ -189,6 +204,8 @@ def _frame_nodes(context, *args, **kwargs):
             resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
             pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
             placement_policy=LaunchConfiguration('operation_placement_policy',default='legacy').perform(context),
+            position_ranker=LaunchConfiguration('operation_position_ranker', default='native').perform(context),
+            policy_weights=LaunchConfiguration('operation_policy_weights', default='').perform(context),
             search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
             settled_geometry_policy_file=LaunchConfiguration('operation_settled_geometry_policy_file',default='').perform(context),
             settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
@@ -601,6 +618,8 @@ def _launch_description():
             DeclareLaunchArgument('operation_placement_policy',default_value='legacy',choices=['legacy','priority']),
         DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
             DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
+            DeclareLaunchArgument('operation_position_ranker', default_value='native'),
+            DeclareLaunchArgument('operation_policy_weights', default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
             DeclareLaunchArgument('collision_margin_m',default_value='0'),
@@ -831,4 +850,5 @@ def _launch_description():
 
 def generate_launch_description():
     from luggage_description.launch_profile import with_profile
-    return with_profile(_launch_description())
+    profiled = with_profile(_launch_description())
+    return LaunchDescription([OpaqueFunction(function=_ranker_overrides), *profiled.entities])

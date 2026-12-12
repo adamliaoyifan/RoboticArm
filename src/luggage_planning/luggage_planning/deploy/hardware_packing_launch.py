@@ -9,12 +9,14 @@ import json
 from pathlib import Path
 
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from scipy.spatial.transform import Rotation
 
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_mapping.configuration import owner_configuration
 from luggage_mapping.composition import map_observer_nodes
+from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
 
 
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
@@ -22,7 +24,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
-                  external_map=False, resolution_override=''):
+                  external_map=False, resolution_override='', position_ranker='native', policy_weights=''):
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -31,6 +33,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
     PipelineConfiguration(pipeline_mode)
     from luggage_planning.joint_operation.search_configuration import SearchConfiguration
     SearchConfiguration(mode=search_mode,placement_policy=placement_policy)
+    binding = ranker_binding(launch_ranker(dict(scene_tf_config=scene, operation_search_mode=search_mode,
+        operation_position_ranker=position_ranker, operation_policy_weights=policy_weights)))
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
     phase_parameters=phase_geometry_parameters(search_mode,settled_geometry_policy_file,settled_geometry_calibration_file)
     folder = Path(run_dir)
@@ -67,6 +71,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         startup_authorizes_motion=False,initialization='external_explicit_event',
         collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
         independent_pick_services=False,legacy_interfaces=False)
+    if binding:
+        receipt['position_ranking'] = binding
     (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
     map_nodes = [] if external_map else map_observer_nodes(owner,
         use_sim_time=False, sources=map_sources, robot_description=robot_xml,
@@ -82,7 +88,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
             parameters=[common,kinematics,dict(enable_joint_operation=True,
                 operation_state_file=str(folder/'operation_state.json'),operation_evidence_dir=str(folder/'execution'))]),
         Node(package='luggage_planning',executable='joint_operation_prepare_node.py',name='joint_operation_prepare',
-            output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'))])]
+            output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'),
+                **{key: ParameterValue(value, value_type=str) for key, value in binding.items()})])]
     for executable,name in (('grasp_local_check_node','grasp_local_check'),
                             ('snapshot_joint_path_node','snapshot_joint_path'),
                             ('validate_route_node','validate_route_v2')):
