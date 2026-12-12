@@ -63,5 +63,5 @@ INPUT="$R/runtime/n1.json"
 计时含逐步状态读回，不含建模与压缩落盘。详见各次 `result.json` 的
 `init_s`、`wall_s`、`write_s` 及 `console.log` 的编译记录。
 `memory.csv` 记录该进程的显存，采样之间等待 0.1 s，短峰值可能漏采。
-`pool_high_bytes` 单列 Warp 分配池高水位。五轮中位须 ≤ 5 s，峰值须 ≤ 8 GiB。
+`pool_high_bytes` 单列 Warp 分配池高水位。五轮中位须 ≤ 5 s。进程显存采样和分配池高水位都须 ≤ 8 GiB。
 极差超过中位数的 30% 或缺少显存样本时，计时记为 `not_evaluated`。

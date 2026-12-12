@@ -81,5 +81,17 @@ def test_timing_gate(times, peak, verdict):
     from packing_newton.measure import assess
 
     manifest = json.loads(Path(packing_newton.__file__).with_name("n1.json").read_text())
-    samples = [{"batch_s": t, "sampled_process_peak_mib": peak} for t in times]
+    samples = [{"batch_s": t, "sampled_process_peak_mib": peak, "pool_high_bytes": 512} for t in times]
     assert assess(samples, manifest["performance"])["verdict"] == verdict
+
+
+def test_pool_peak_between_samples_cannot_pass():
+    from packing_newton.measure import assess
+
+    limits = json.loads(Path(packing_newton.__file__).with_name("n1.json").read_text())["performance"]
+    samples = [dict(batch_s=1., sampled_process_peak_mib=512, pool_high_bytes=512)
+               for _ in range(limits["samples"])]
+    samples[0]["pool_high_bytes"] = limits["max_gpu_bytes"]
+    assert assess(samples, limits)["verdict"] == "passed"
+    samples[0]["pool_high_bytes"] += 1
+    assert assess(samples, limits)["verdict"] == "failed"

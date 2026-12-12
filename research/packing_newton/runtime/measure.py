@@ -52,10 +52,11 @@ def assess(samples: list[dict], limits: dict) -> dict:
     median = statistics.median(elapsed)
     spread = (max(elapsed) - min(elapsed)) / median
     peak = max(s["sampled_process_peak_mib"] or 0 for s in samples)
-    if len(samples) != limits["samples"] or not all(s["sampled_process_peak_mib"] for s in samples):
-        verdict = "not_evaluated"
-    elif peak * 2**20 > limits["max_gpu_bytes"]:
+    pool_peak = max(s["pool_high_bytes"] for s in samples)
+    if max(peak * 2**20, pool_peak) > limits["max_gpu_bytes"]:
         verdict = "failed"
+    elif len(samples) != limits["samples"] or not all(s["sampled_process_peak_mib"] for s in samples):
+        verdict = "not_evaluated"
     elif spread > limits["max_relative_range"]:
         verdict = "not_evaluated"
     elif median > limits["max_median_s"]:
@@ -63,7 +64,7 @@ def assess(samples: list[dict], limits: dict) -> dict:
     else:
         verdict = "passed"
     return {"median_s": median, "range_s": [min(elapsed), max(elapsed)],
-            "relative_range": spread, "peak_mib": peak, "verdict": verdict}
+            "relative_range": spread, "peak_mib": peak, "pool_high_bytes": pool_peak, "verdict": verdict}
 
 
 def main():
