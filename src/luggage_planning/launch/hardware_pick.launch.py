@@ -85,43 +85,6 @@ def _execution_gate(context, *args, **kwargs):
     return []
 
 
-_RAW_COLOR = "/camera/d555/color/image_raw"
-_RAW_DEPTH = "/camera/d555/aligned_depth_to_color/image_raw"
-
-
-def _preprocessor_node(context, *args, **kwargs):
-    """Subscribe raw images unless use_compressed:=true."""
-    if not _bool_text(LaunchConfiguration("start_perception").perform(context)):
-        return []
-    use_compressed = _bool_text(
-        LaunchConfiguration("use_compressed").perform(context))
-    perc_share = get_package_share_directory("luggage_perception")
-    if use_compressed:
-        color = _RAW_COLOR + "/compressed"
-        depth = _RAW_DEPTH + "/compressed"
-    else:
-        color = _RAW_COLOR
-        depth = _RAW_DEPTH
-    return [
-        Node(
-            package="luggage_perception",
-            executable="sensor_preprocessor_node.py",
-            name="sensor_preprocessor",
-            output="screen",
-            parameters=[
-                os.path.join(perc_share, "config", "sensor_preprocessor.yaml"),
-                LaunchConfiguration("preprocessor_config"),
-                {
-                    "use_sim_time": False,
-                    "input.use_compressed": use_compressed,
-                    "input.color_image": color,
-                    "input.depth_image": depth,
-                },
-            ],
-        )
-    ]
-
-
 def _placement_enabled(context):
     return any(_bool_text(LaunchConfiguration(name, default="false").perform(context))
                for name in ("start_placement", "start_placement_prior"))
@@ -555,7 +518,6 @@ def _launch_description():
     sim_poses = os.path.join(desc_share, "config", "robot_poses.sim_deploy_update.yaml")
     sim_scene = os.path.join(desc_share, "config", "scene_tf_deploy_update.yaml")
     live_pp = os.path.join(perc_share, "config", "preprocessor_d555_live.yaml")
-    semantic = os.path.join(perc_share, "config", "semantic_segmenter.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
     start_perception = IfCondition(LaunchConfiguration("start_perception"))
     start_planning = IfCondition(LaunchConfiguration("start_planning"))
@@ -785,72 +747,19 @@ def _launch_description():
                 }.items(),
                 condition=start_d555,
             ),
-            OpaqueFunction(function=_preprocessor_node),
-            Node(
-                package="luggage_perception",
-                executable="semantic_segmenter_node.py",
-                name="semantic_segmenter",
-                output="screen",
-                parameters=[
-                    semantic,
-                    {
-                        "use_sim_time": False,
-                        "device": LaunchConfiguration("semantic_device"),
-                        "self_body_camera_frame": "d555_color_optical_frame",
-                        "require_backend": "yolo_world",
-                        # yaml default true is a sim FP gate against the
-                        # scene_tf pickup square. Site crop is YOLO bbox
-                        # → depth, not that square.
-                        "workspace_accept_enabled": False,
-                        # After yaml: yaml publish_overlay is false (eval).
-                        "publish_overlay": ParameterValue(
-                            LaunchConfiguration("publish_overlay"),
-                            value_type=bool,
-                        ),
-                        # 0 follows the 15 Hz camera. A 2 Hz cap drops frames
-                        # even when inference is ~64 ms.
-                        "max_rate_hz": ParameterValue(
-                            LaunchConfiguration("max_rate_hz"),
-                            value_type=float,
-                        ),
-                    },
-                ],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="semantic_point_filter_node.py",
-                name="semantic_point_filter",
-                output="screen",
-                parameters=[semantic, {"use_sim_time": False}],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="luggage_detector_node.py",
-                name="luggage_detector",
-                output="screen",
-                parameters=[{
-                    "scene_tf_config": LaunchConfiguration("scene_tf_config"),
-                    "use_semantic": True,
-                    "use_sim_time": False,
-                    "depth_topic": "/luggage/preprocessed/camera/depth/image",
-                    # CPU YOLO + D555 host-stamp lag: 8 s rejected still
-                    # frames (DETECT_STALE_CLOUD). Site pick waits longer.
-                    "cloud_max_age_sec": 30.0,
-                    "estimate_retry_count": 6,
-                    "estimate_retry_period_sec": 2.0,
-                    "support_mode": "auto",
-                    "platform_z": "",
-                    "suitcase_update_timeout_sec": 0.0,
-                    "crop_to_workspace": False,
-                    # DYNAMIC-SUCTION ST-1: hardware top surface comes from
-                    # the YOLO instance ROI + aligned-depth component; the
-                    # cargo-cloud RANSAC/PCA legacy path stays the default
-                    # everywhere else. scene_tf remains TF/collision/safety
-                    # authority only.
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(perc_share, "launch", "pick_observe.launch.py")),
+                launch_arguments={
+                    "use_sim_time": "false",
+                    "cloud_max_age_sec": "30.0",
+                    "estimate_retry_count": "6",
+                    "estimate_retry_period_sec": "2.0",
                     "top_surface_mode": "dynamic",
-                }],
+                    "d555_compressed_override": LaunchConfiguration("use_compressed"),
+                    **{name: LaunchConfiguration(name) for name in (
+                        "scene_tf_config", "preprocessor_config", "semantic_device",
+                        "publish_overlay", "max_rate_hz")},
+                }.items(),
                 condition=start_perception,
             ),
             DeclareLaunchArgument(

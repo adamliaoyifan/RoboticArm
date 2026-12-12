@@ -27,12 +27,6 @@ class PerceptionSiteLaunchTest(unittest.TestCase):
         src = LAUNCH.read_text(encoding="utf-8")
         self.assertIn("d555_rgbd.launch.py", src)
         self.assertIn("mid360.launch.py", src)
-        self.assertIn("require_backend", src)
-        self.assertIn("yolo_world", src)
-        self.assertIn("preprocessor_d555_site.yaml", src)
-        self.assertIn('name="semantic_segmenter"', src)
-        self.assertIn('name="luggage_detector"', src)
-        self.assertIn('depth_topic": "/luggage/preprocessed/camera/depth/image"', src)
         self.assertIn("/luggage/semantic/yolo_detections", src)
         self.assertNotIn('executable="trajectory_executor"', src)
         self.assertNotIn("hardware_pick.launch.py", src)
@@ -63,14 +57,68 @@ class PerceptionSiteScriptTest(unittest.TestCase):
 
     def test_hardware_pick_topic_contract_still_matches(self):
         pick = HARDWARE_PICK.read_text(encoding="utf-8")
-        site = LAUNCH.read_text(encoding="utf-8")
-        self.assertIn("/luggage/preprocessed/camera/depth/image", pick)
-        self.assertIn("/luggage/preprocessed/camera/depth/image", site)
-        self.assertIn("d555_color_optical_frame", pick)
-        self.assertIn("d555_color_optical_frame", site)
         self.assertIn('default_value="waypoint"', pick)
         self.assertNotIn('default_value="servo_j"', pick)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_pickup_launch_matrix(monkeypatch):
+    import runpy
+    import launch_ros.actions
+    from launch import LaunchContext
+    from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+    from launch_ros.utilities import evaluate_parameters, normalize_parameters
+    from launch.utilities import perform_substitutions
+
+    monkeypatch.setattr(launch_ros.actions, 'Node', lambda **kwargs: kwargs)
+    for entry, compressed, rate, mode in (
+            (LAUNCH, None, 5., 'legacy'),
+            (HARDWARE_PICK, 'true', 0., 'dynamic'),
+            (HARDWARE_PICK, 'false', 0., 'dynamic'),
+            (PKG / 'launch/orin_perception.launch.py', None, 0., 'dynamic')):
+        context = LaunchContext()
+        if compressed:
+            context.launch_configurations['use_compressed'] = compressed
+        module = runpy.run_path(str(entry))
+        actions = module.get('_launch_description', module['generate_launch_description'])().entities
+        for action in actions:
+            if isinstance(action, DeclareLaunchArgument):
+                action.execute(context)
+        include, = [item for item in actions if isinstance(item, IncludeLaunchDescription)
+                    and 'preprocessor_config' in dict(item.launch_arguments)]
+        assert include.condition.evaluate(context)
+        context.launch_configurations['start_perception'] = 'false'
+        assert not include.condition.evaluate(context)
+        for key, val in include.launch_arguments:
+            from launch.utilities import normalize_to_list_of_substitutions as normalize
+            context.launch_configurations[perform_substitutions(context, normalize(key))] = (
+                perform_substitutions(context, normalize(val)))
+        graph = runpy.run_path(str(PKG / 'launch/pick_observe.launch.py'))
+        params = {}
+        for action in graph['generate_launch_description']().entities:
+            if isinstance(action, DeclareLaunchArgument):
+                action.execute(context)
+                continue
+            if isinstance(action, OpaqueFunction):
+                action, = action.execute(context)
+            params[action['name']] = evaluate_parameters(
+                context, normalize_parameters(action['parameters']))[-1]
+        assert list(params) == ['sensor_preprocessor', 'semantic_segmenter',
+                                'semantic_point_filter', 'luggage_detector']
+        assert params['semantic_segmenter']['max_rate_hz'] == rate
+        assert params['semantic_segmenter']['require_backend'] == 'yolo_world'
+        assert params['semantic_segmenter']['publish_overlay']
+        assert not params['semantic_segmenter']['workspace_accept_enabled']
+        detector = params['luggage_detector']
+        assert detector['top_surface_mode'] == mode and not detector['crop_to_workspace']
+        assert detector['cloud_max_age_sec'] == (8. if 'orin_' in entry.name else 30.)
+        pp = params['sensor_preprocessor']
+        if compressed:
+            assert pp['input.use_compressed'] == (compressed == 'true')
+            for stream in ('color', 'depth'):
+                assert pp[f'input.{stream}_image'].endswith('/compressed') == (compressed == 'true')
+        else:
+            assert 'input.use_compressed' not in pp

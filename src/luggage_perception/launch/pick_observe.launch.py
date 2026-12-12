@@ -2,10 +2,26 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def _preprocessor(context, base_pp):
+    override = LaunchConfiguration('d555_compressed_override').perform(context)
+    params = {"use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool)}
+    if override != "profile":
+        compressed = override.lower() in ("true", "1", "yes", "on")
+        suffix = "/compressed" if compressed else ""
+        params.update({
+            "input.use_compressed": compressed,
+            "input.color_image": "/camera/d555/color/image_raw" + suffix,
+            "input.depth_image": "/camera/d555/aligned_depth_to_color/image_raw" + suffix,
+        })
+    return [Node(package="luggage_perception", executable="sensor_preprocessor_node.py",
+                 name="sensor_preprocessor", output="screen",
+                 parameters=[base_pp, LaunchConfiguration("preprocessor_config"), params])]
 
 
 def generate_launch_description():
@@ -27,17 +43,8 @@ def generate_launch_description():
         DeclareLaunchArgument('estimate_retry_count', default_value='4'),
         DeclareLaunchArgument('estimate_retry_period_sec', default_value='0.25'),
         DeclareLaunchArgument('top_surface_mode', default_value='dynamic'),
-            Node(
-                package="luggage_perception",
-                executable="sensor_preprocessor_node.py",
-                name="sensor_preprocessor",
-                output="screen",
-                parameters=[
-                    base_pp,
-                    LaunchConfiguration("preprocessor_config"),
-                    {"use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool)},
-                ],
-            ),
+        DeclareLaunchArgument('d555_compressed_override', default_value='profile'),
+        OpaqueFunction(function=_preprocessor, args=[base_pp]),
             Node(
                 package="luggage_perception",
                 executable="semantic_segmenter_node.py",

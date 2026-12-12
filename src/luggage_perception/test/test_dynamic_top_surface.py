@@ -667,13 +667,6 @@ class TestSceneIndependenceStructure(unittest.TestCase):
         self.assertIn("DETECT_CONFIG_WORKSPACE_CENTER_REQUIRED", source,
                       "crop without an explicit center must fail closed")
 
-    def test_hardware_launch_params(self):
-        with open(HARDWARE_LAUNCH) as fh:
-            source = fh.read()
-        self.assertIn('"top_surface_mode": "dynamic"', source)
-        self.assertIn('"crop_to_workspace": False', source)
-        self.assertIn('"workspace_accept_enabled": False', source)
-
     def test_sim_launch_unchanged_defaults(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("sim_defaults", SIM_LAUNCH)

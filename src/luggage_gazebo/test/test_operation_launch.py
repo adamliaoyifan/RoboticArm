@@ -361,7 +361,13 @@ def test_pick_observe_resolves_four_nodes(monkeypatch):
     for entity in description.entities:
         if isinstance(entity, DeclareLaunchArgument):
             entity.execute(context)
-    nodes=[item for item in description.entities if isinstance(item,dict)]
+    from launch.actions import OpaqueFunction
+    nodes=[]
+    for item in description.entities:
+        if isinstance(item, OpaqueFunction):
+            nodes.extend(item.execute(context))
+        elif isinstance(item,dict):
+            nodes.append(item)
     assert [n['name'] for n in nodes]==[
         'sensor_preprocessor','semantic_segmenter','semantic_point_filter','luggage_detector']
     params=evaluate_parameters(context, normalize_parameters(nodes[-1]['parameters']))[0]

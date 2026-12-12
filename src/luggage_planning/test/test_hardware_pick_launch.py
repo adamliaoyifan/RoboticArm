@@ -23,9 +23,6 @@ class HardwarePickLaunchTest(unittest.TestCase):
         self.assertIn('default_value="0.0"', src)
         self.assertNotIn('"max_rate_hz": 2.0', src)
         self.assertIn('default_value="false"', src)
-        self.assertIn("input.use_compressed", src)
-        self.assertIn('"/compressed"', src)
-        self.assertIn('"cloud_max_age_sec": 30.0', src)
         self.assertNotIn(
             'os.path.join(exec_share, "config", "preprocessor_d555_replay.yaml")',
             src,
@@ -35,33 +32,12 @@ class HardwarePickLaunchTest(unittest.TestCase):
         src = LAUNCH.read_text(encoding="utf-8")
         self.assertIn('DeclareLaunchArgument(\n                "publish_overlay"', src)
         self.assertIn('default_value="true"', src)
-        self.assertIn(
-            '"publish_overlay": ParameterValue(',
-            src,
-        )
-        self.assertIn(
-            'LaunchConfiguration("publish_overlay")',
-            src,
-        )
-
     def test_role_switches_gate_perception_and_planning_nodes(self):
         src = LAUNCH.read_text(encoding="utf-8")
         self.assertIn('"start_perception"', src)
         self.assertIn('"start_planning"', src)
         self.assertIn('start_perception = IfCondition(', src)
         self.assertIn('start_planning = IfCondition(', src)
-        for name in (
-            "semantic_segmenter",
-            "semantic_point_filter",
-            "luggage_detector",
-        ):
-            self.assertRegex(
-                src,
-                r'(?s)name="%s".*?condition=start_perception' % name,
-            )
-        self.assertIn('name="sensor_preprocessor"', src)
-        self.assertIn('LaunchConfiguration("start_perception").perform(context)', src)
-        self.assertIn("def _preprocessor_node", src)
         for name in (
             "scene_manager",
             "waypoint_generator",

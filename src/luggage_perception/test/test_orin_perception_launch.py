@@ -27,18 +27,10 @@ def test_orin_launch_wires_d555_adapter_yolo_livox():
     assert '"publish_tf": True' in src
     assert '"tf_publish_rate": 0.0' in src
     assert '"initial_reset": True' in src
-    assert '"max_rate_hz": 0.0' in src
-    assert '"max_rate_hz": 15.0' not in src
     overlay = src.index('"publish_overlay"')
     assert 'default_value="true"' in src[overlay:overlay + 220]
     assert "publish_overlay:=false" in src
     assert "librealsense_dds/lib" in src
-    assert "sensor_preprocessor_node.py" in src
-    assert "semantic_segmenter_node.py" in src
-    assert "semantic_point_filter_node.py" in src
-    assert "luggage_detector_node.py" in src
-    assert "require_backend" in src
-    assert "yolo_world" in src
     assert 'default_value="cuda"' in src
     assert "CUDA-only" in src
     assert "mid360.launch.py" in src

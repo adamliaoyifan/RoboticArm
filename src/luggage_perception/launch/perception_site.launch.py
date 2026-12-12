@@ -46,8 +46,6 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 
 
 def _bool_text(value):
@@ -146,7 +144,6 @@ def generate_launch_description():
     perc_share = get_package_share_directory("luggage_perception")
     default_scene = _default_scene_tf(desc_share)
     live_pp = os.path.join(perc_share, "config", "preprocessor_d555_live.yaml")
-    semantic = os.path.join(perc_share, "config", "semantic_segmenter.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
     start_perception = IfCondition(LaunchConfiguration("start_perception"))
 
@@ -205,69 +202,18 @@ def generate_launch_description():
             ),
             OpaqueFunction(function=_start_d555),
             OpaqueFunction(function=_start_mid360),
-            Node(
-                package="luggage_perception",
-                executable="sensor_preprocessor_node.py",
-                name="sensor_preprocessor",
-                output="screen",
-                parameters=[
-                    os.path.join(perc_share, "config", "sensor_preprocessor.yaml"),
-                    LaunchConfiguration("preprocessor_config"),
-                    {"use_sim_time": False},
-                ],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="semantic_segmenter_node.py",
-                name="semantic_segmenter",
-                output="screen",
-                parameters=[
-                    semantic,
-                    {
-                        "use_sim_time": False,
-                        "device": LaunchConfiguration("semantic_device"),
-                        "self_body_camera_frame": "d555_color_optical_frame",
-                        "require_backend": "yolo_world",
-                        "workspace_accept_enabled": False,
-                        "publish_overlay": ParameterValue(
-                            LaunchConfiguration("publish_overlay"),
-                            value_type=bool,
-                        ),
-                        "max_rate_hz": ParameterValue(
-                            LaunchConfiguration("max_rate_hz"),
-                            value_type=float,
-                        ),
-                    },
-                ],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="semantic_point_filter_node.py",
-                name="semantic_point_filter",
-                output="screen",
-                parameters=[semantic, {"use_sim_time": False}],
-                condition=start_perception,
-            ),
-            Node(
-                package="luggage_perception",
-                executable="luggage_detector_node.py",
-                name="luggage_detector",
-                output="screen",
-                parameters=[{
-                    "scene_tf_config": LaunchConfiguration("scene_tf_config"),
-                    "use_semantic": True,
-                    "use_sim_time": False,
-                    "depth_topic": "/luggage/preprocessed/camera/depth/image",
-                    "cloud_max_age_sec": 30.0,
-                    "estimate_retry_count": 6,
-                    "estimate_retry_period_sec": 2.0,
-                    "support_mode": "auto",
-                    "platform_z": "",
-                    "suitcase_update_timeout_sec": 0.0,
-                    "crop_to_workspace": False,
-                }],
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(perc_share, "launch", "pick_observe.launch.py")),
+                launch_arguments={
+                    "use_sim_time": "false",
+                    "cloud_max_age_sec": "30.0",
+                    "estimate_retry_count": "6",
+                    "estimate_retry_period_sec": "2.0",
+                    "top_surface_mode": "legacy",
+                    **{name: LaunchConfiguration(name) for name in (
+                        "scene_tf_config", "preprocessor_config", "semantic_device",
+                        "publish_overlay", "max_rate_hz")},
+                }.items(),
                 condition=start_perception,
             ),
         ]
