@@ -106,7 +106,7 @@ def test_control_session_requires_once_only_issued_identity(tmp_path):
     calls = []
     def execute(case):
         calls.append(case['plan_digest'])
-        return dict(ok=True, holding=False)
+        return dict(ok=True, holding=False, stopped=False)
     stream = ControlSession('one', SimpleNamespace(execute=execute))
     case = tmp_path / 'arm.json'
     case.write_text(json.dumps(dict(production_approved=True, certificate_id='cert', plan_digest='digest',
@@ -206,3 +206,189 @@ def test_launch_keeps_only_private_prepare_and_check(tmp_path, monkeypatch):
     monkeypatch.setenv('ROS_LOCALHOST_ONLY', '0')
     with pytest.raises(ValueError, match='ISOLATED_LOCAL'):
         launch['_prepare'](context)
+
+
+def test_configured_wheel_survives_clean_path(tmp_path, monkeypatch):
+    from packing_cell import newton_executable
+    wheel = tmp_path/'packing-newton'
+    wheel.write_text('#!/bin/sh\nexit 0\n')
+    wheel.chmod(0o700)
+    monkeypatch.setenv('PATH', '/usr/bin:/bin:/opt/ros/humble/bin')
+    monkeypatch.setenv('PACKING_NEWTON_BIN', str(wheel))
+    assert newton_executable() == str(wheel)
+    for bad in ('', 'packing-newton', str(tmp_path), str(tmp_path/'missing')):
+        monkeypatch.setenv('PACKING_NEWTON_BIN', bad)
+        with pytest.raises(RuntimeError, match='INSTALL_REQUIRED'):
+            newton_executable()
+
+
+def test_checked_cdr_to_arm_preserves_issued_seal():
+    from dataclasses import asdict, replace
+    from luggage_description.container_geometry import descriptor_from_scene_config
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config
+    from luggage_mapping.source import OperationMapSource, map_source_to_message
+    from luggage_msgs.srv import PrepareJointOperationV2, CheckPreparedOperationV2
+    from luggage_perception.frozen_suction_observation import FrozenObservationBinding
+    from luggage_perception.frozen_suction_service import binding_to_message
+    from luggage_planning.joint_operation.adapters import operation_plan_to_message
+    from rclpy.serialization import serialize_message, deserialize_message
+    from test_joint_operation_contracts import example_plan, seal_operation_plan
+    from packing_arm_reference import freeze
+    from packing_release import checked_plan
+
+    scene = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
+    geometry = descriptor_from_scene_config(load_scene_tf_config(str(scene))).geometry_hash
+    draft = example_plan()
+    identity = replace(draft.identity, geometry_hash=geometry)
+    plan = seal_operation_plan(replace(draft, identity=identity))
+    request = PrepareJointOperationV2.Request(request_id='req', observation_id='observation', generation=2,
+        expected_map_epoch='1', expected_map_revision=7, expected_model_sha256='model', geometry_hash=geometry,
+        robot_state_stamp_valid=True, robot_state_stamp_ns=15, start_joints=list(plan.start_joints))
+    binding = FrozenObservationBinding('req', 'observation', 'retained', 'box', 2, 12, 'contact', 'a', 'b', 'c')
+    source = OperationMapSource('scene', geometry, '1', 7, 5, 10, 'a'*64, 'ros', 1, 'b'*64)
+    checked = CheckPreparedOperationV2.Response(current=True, map_source=map_source_to_message(source),
+        frozen_observation=binding_to_message(binding))
+    message = operation_plan_to_message(plan, identity, plan.plan_digest)
+    def cdr(msg):
+        return deserialize_message(serialize_message(msg), type(msg))
+    approved, actual_source, actual_binding = checked_plan(cdr(request), cdr(message), cdr(checked), plan.plan_digest)
+    assert (approved, actual_source, actual_binding) == (plan, source, binding)
+    arm = freeze(dict(production_approved=True, plan=asdict(approved), certified_plan_digest=plan.plan_digest,
+        preset_release=False, measured_attachment=asdict(approved.predicted_attachment),
+        obstacles=[], allowed_contacts=[]), str(scene))
+    assert arm['identity'] == asdict(identity) and arm['plan_digest'] == plan.plan_digest
+    checked.frozen_observation.retention_id = 'swapped'
+    with pytest.raises(ValueError, match='binding digest mismatch'):
+        checked_plan(request, message, checked, plan.plan_digest)
+    checked.frozen_observation = binding_to_message(binding)
+    request.generation += 1
+    with pytest.raises(ValueError, match='IDENTITY'):
+        checked_plan(request, message, checked, plan.plan_digest)
+
+
+def measured_release(name='flat'):
+    from dataclasses import replace
+    from moveit_msgs.msg import PlanningScene
+    from luggage_planning.placement_prior.cargo_scene import collision_object
+    from luggage_planning.placement_prior.contracts import Transform
+    from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
+    from packing_case_export import synthetic_snapshot
+    from packing_release import retained
+    from test_joint_operation_contracts import example_plan
+
+    captured = synthetic_snapshot(name)
+    original = replace(captured.source, map_revision=6, observed_revision=8, last_integrated_stamp_ns=10**9)
+    draft = example_plan()
+    attachment = freeze_geometry((.30, .30, .20), (0., 0., .1), (1., 0., 0., 0.),
+                                 draft.predicted_attachment.conservative.limits)
+    container = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    # T fixture occupies 16 x 16 cells up to its measured top at 0.73 m.
+    target = Transform((0., 0., .63), (0., 0., 0., 1.))
+    plan = replace(draft, plan_digest='f'*64, world_from_settled_box=target, predicted_attachment=attachment,
+                   identity=replace(draft.identity, request_id=name, scene_revision=original.scene_revision,
+                                    map_revision=original.map_revision, geometry_hash=original.geometry_hash))
+    item = retained(plan, container)
+    scene = PlanningScene()
+    scene.world.collision_objects = [collision_object(item.transformed('world', container.translation,
+                                                                     container.quaternion_xyzw))]
+    captured = replace(captured, volume=replace(captured.volume, cargo_geometry_json=(item.state_json(),)))
+    return captured, scene, plan, original, container
+
+
+def test_measured_release_requires_real_top_cargo_and_bound_clock():
+    from packing_release import release_stamp, verify_release
+    captured, scene, plan, original, container = measured_release()
+    control = dict(plan_digest=plan.plan_digest, holding=False, clock_s=2.,
+        events=[dict(t_s=.5, event='attached'), dict(t_s=1., event='released')],
+        feedback=[dict(t_s=1., phase='retreat', holding=False)])
+    stamp = release_stamp(control, plan, original, 10**9)
+    assert stamp == 2*10**9
+    with pytest.raises(ValueError, match='UNBOUND_RELEASE'):
+        release_stamp(dict(control, plan_digest='wrong'), plan, original, 10**9)
+    record = {}
+    receipt, published, _ = verify_release(captured, scene, plan, original, container, stamp+10**9,
+                                           record.__setitem__)
+    assert receipt.cargo == published and len(published) == 1 and record['coverage']['accepted']
+    with pytest.raises(ValueError, match='STALE_RELEASE'):
+        verify_release(captured, scene, plan, original, container, 13*10**9, record.__setitem__)
+    with pytest.raises(ValueError, match='TOP_NOT_OBSERVED'):
+        verify_release(*measured_release('free'), stamp+10**9, record.__setitem__)
+    scene.world.collision_objects.clear()
+    with pytest.raises(ValueError, match='PUBLICATION_INCOMPLETE'):
+        verify_release(captured, scene, plan, original, container, stamp+10**9, record.__setitem__)
+
+
+def test_return_requires_fresh_native_verdict_and_endpoints(tmp_path):
+    import time
+    from luggage_msgs.srv import ValidateRouteV2
+    from luggage_msgs.msg import RouteLegResultV2
+    from packing_cell import pinned
+    from packing_release import verify_release
+    from packing_return import certify_return
+
+    captured, scene, plan, original, container = measured_release()
+    _, _, snapshot = verify_release(captured, scene, plan, original, container, 3*10**9, lambda *_: None)
+    current = []
+    observer = SimpleNamespace(snapshot=snapshot, captured=captured, route=object(), scales=(.2, .1),
+                               require_current=lambda deadline:current.append(True))
+    start = plan.legs[-1].knots[-1].positions
+    target = plan.start_joints
+    path = tmp_path/'pinned.json'
+    path.write_text(json.dumps(dict(joint_names=plan.legs[-1].joint_names,
+        knots=[dict(positions=q, velocities=[0.]*6, accelerations=[0.]*6, effort=[], time_from_start_ns=t)
+               for q, t in ((start, 0), (target, 4*10**9))])))
+    arrival = dict(return_trajectory=pointer(path))
+    ports = SimpleNamespace(folder=tmp_path, observer=observer, arrival=arrival, world='unit',
+                            scenario=dict(pickup_joints_rad=target))
+    result = dict(feedback=[dict(measured_rad=start)], control_sha256='a'*64)
+    def run():
+        return certify_return(ports, plan, result, time.monotonic()+30., pinned)
+    with pytest.raises(ValueError, match='AUTHORIZATION'):
+        run()
+    arrival['authorize_return'] = True
+    result['feedback'][-1]['measured_rad'] = [1.]*6
+    with pytest.raises(ValueError, match='INVALID_EMPTY_RETURN'):
+        run()
+    result['feedback'][-1]['measured_rad'] = start
+    def service(client, request, deadline):
+        assert client is observer.route and len(request.load_state_scenes) == 1
+        [leg] = request.legs
+        assert leg.edge_id == 'return' and not leg.carrying and not leg.support_payload_id
+        n = leg.n_samples
+        verdict = RouteLegResultV2(edge_id=leg.edge_id, valid=True, first_invalid_sample=n, n_samples=n,
+                                    min_distance_m=[.1]*n)
+        return ValidateRouteV2.Response(all_valid=True, request_id=request.request_id, model_sha256='model',
+            scene_digest=request.scene_digest, route_digest=request.route_digest, leg_results=[verdict])
+    def wrong(client, request, deadline):
+        response = service(client, request, deadline)
+        response.scene_digest = 'swapped'
+        return response
+    ports._call = wrong
+    with pytest.raises(ValueError, match='CERTIFICATION_IDENTITY'):
+        run()
+    assert not current
+    ports._call = service
+    route = run()
+    assert current == [True] and route['sample_times_ns'][-1] == 4*10**9
+    assert route['certificate_sha256'] == pointer(tmp_path/'return_response.cdr')['sha256']
+
+
+def test_changed_return_certificate_stops_before_replay(tmp_path):
+    session = ControlSession('session', SimpleNamespace(
+        execute=lambda case: dict(ok=True, holding=False, stopped=False)))
+    path = tmp_path / 'arm.json'
+    path.write_text(json.dumps(dict(production_approved=True, certificate_id='issuer',
+        plan_digest='sealed', identity=dict(request_id='request', model_sha256='model'))))
+    command = dict(world='session', sequence=1, request_id='request', plan_digest='sealed', op='execute',
+                   case=str(path), case_sha256=pointer(path)['sha256'])
+    reply = session.handle(command)
+    cert = tmp_path / 'return_response.cdr'
+    cert.write_bytes(b'original')
+    route = tmp_path / 'return.json'
+    route.write_text(json.dumps(dict(control_sha256=reply['sha256'], world='session', request_id='request',
+        model_sha256='model', plan_digest='sealed', route_digest='frozen', scene_digest='verified',
+        certificate_sha256=pointer(cert)['sha256'])))
+    cert.write_bytes(b'replaced')
+    with pytest.raises(ValueError, match='UNCERTIFIED_OR_STALE_RETURN'):
+        session.handle(dict(command, op='return', sequence=2, case=str(route), case_sha256=pointer(route)['sha256']))
+    assert session.stopped and not (tmp_path/'return_control.json').exists()
