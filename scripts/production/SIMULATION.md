@@ -237,7 +237,39 @@ metadata is transition-time evidence, not the latest map revision. Settled view
 RGB/depth/intrinsics/joints and the initial full PlanningScene are saved at their
 stage boundaries so later motion cannot evict them from the failure sensor ring.
 
-The same owned runner can execute the observed floor/floor/stack workload:
+### Synthetic preplaced cargo in a separate Gazebo world
+
+After the normal readiness check, select `config/preload_f1.json` for the
+floor channel or `config/preload_f2.json` for the upper layer. The empty
+control is `config/preload_f0.json`. Use a fresh evidence folder for every
+run. First survey the layout with no new arrivals.
+
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
+  --evidence "$E/survey-f1" --semantic-deps "$SEM" --build-receipt "$BUILD" \
+  --start --entry-survey-only --preload-case scripts/production/config/preload_f1.json \
+  --map-initialization observed-only --occupancy-backend observer --observation-sources lidar \
+  --entry-survey-config scripts/production/config/entry_survey_v2.json \
+  --capture-physics --case-disk-limit-gib 64
+```
+
+Check `ENTRY_SURVEY_COMPLETE`, the first and final observed map records,
+in-domain sensor counts and remaining unknown cells. For the authorized
+two-box comparison repeat the command with a fresh folder and replace
+`--entry-survey-only` with `--box-count 2 --capture-suction-inputs`. The spawner
+presents inch20 then carryon. The first Prepare receives only the observed
+task layer (`floor` or `stack`). The next Prepare uses ordinary ranking.
+
+The run manifest's `preload_case` and `preload/` preserve the selector,
+frozen C2 JSON, world SDF and hashes. Both runs should have identical
+world hashes. The container and free old boxes enter physics together.
+Only the two new arrivals belong in the driver ledger. Compare their
+map revisions, return observations and commit receipts with the offline
+pose and contact records. `TWO_BOX_PASS` alone does not verify physical
+support. These synthetic cuboids use assumed friction and mass properties.
+Omitting `--preload-case` retains the original world and spawner settings.
+
+### Three-box workload
 
 ```bash
 scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \

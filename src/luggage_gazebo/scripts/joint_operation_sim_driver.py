@@ -603,7 +603,7 @@ class OperationSimDriver(Node):
                     protect_unknown_interior=protected))
                 self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
             box_count=workload_count(self.args)
-            modes=(None,)*box_count
+            modes=(getattr(self.args, 'first_placement_task', None),) + (None,)*(box_count-1)
             epoch=None
             for index,mode in enumerate(modes):
                 from luggage_gazebo.operation_workload import require_capacity_resource_headroom
@@ -740,6 +740,8 @@ def main():
     parser.add_argument('--box-count',type=int,default=1,
         help='Autonomous cycles in one map epoch (1..64), finalizing each placed body before the next spawn.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
+    parser.add_argument('--first-placement-task', choices=('floor', 'stack'),
+                        help='First observed placement layer for the two-box G1 survey workload')
     parser.add_argument('--capture-operation',action='store_true',
         help='Persist source clouds/TF before map initialization, bounded to768MiB; requires failure hold')
     parser.add_argument('--eval-declared-size',action='store_true',
@@ -747,6 +749,10 @@ def main():
              '(the launch argument eval_declared_size must be on); requires start, receipts are labelled '
              'eval_perfect_geometry and the run is never a perception result')
     args = parser.parse_args()
+    if args.first_placement_task and (not args.start or args.three_box or args.box_count != 2
+            or args.map_initialization != 'observed-only' or not args.entry_survey_config
+            or args.entry_survey_only or args.eval_declared_size):
+        parser.error('first-placement-task requires an observed-only two-box survey')
     from luggage_gazebo.skip_diagnostic import require_control_options
     try:
         require_control_options(args.safe_skip_control, start=args.start,
