@@ -51,7 +51,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("probe").add_argument("--device", default="cuda:0")
     check = commands.add_parser("verify")
-    check.add_argument("target", choices=["N1"])
+    check.add_argument("target", choices=["N1", "N2"])
     check.add_argument("--manifest", type=Path, required=True)
     check.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -64,7 +64,11 @@ def main():
         else:
             args.out.mkdir(parents=True)
             output = args.out / "result.json"
-            verify(args, report)
+            if args.target == "N2":
+                from .policy.verify import verify_policy
+                verify_policy(args, report)
+            else:
+                verify(args, report)
         report["passed"] = True
     except Rejection as error:
         report.update(reason=error.reason, detail=str(error))
