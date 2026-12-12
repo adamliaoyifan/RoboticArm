@@ -47,7 +47,8 @@ def scan(path, action, poses, boxes, generation):
     payload = {}
     views = ((1_000_000_000, (.60, -.64, 1.45)), (6_300_000_000, (-.64, -.82, 1.27)),
              (7_300_000_000, (-.48, .46, 1.68)))
-    for i, view in enumerate(render_world(world, views=views)):
+    floor_xy_mm = np.mgrid[-695:700:5, -900:685:5].reshape(2, -1).T
+    for i, view in enumerate(render_world(world, views=views, floor_xy_mm=floor_xy_mm)):
         payload.update({f't{i}': view.stamp_ns + generation*10_000_000_000,
                         f'o{i}': view.origin_container, f'p{i}': view.points_um,
                         f's{i}': view.structure_terminal})
