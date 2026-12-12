@@ -1,0 +1,1530 @@
+{
+  "checks": {
+    "history": true,
+    "pair_coverage": true,
+    "complete_t3": true,
+    "production_lib_unchanged": true
+  },
+  "summary": {
+    "repetitions": 5,
+    "points": 22472,
+    "accepted": 5,
+    "rejected": 9,
+    "exact_pairs": 1207906,
+    "maximum_minimum_error_m": 1.0130785099704553e-15,
+    "tolerance_m": 1e-09,
+    "history_samples": 252977
+  },
+  "runs": [
+    {
+      "inputs03_seed0": {
+        "n": 5130,
+        "max_error_m": 1.0130785099704553e-15,
+        "exact_pairs": 285310,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "31816268d82ba802b60fe0d0d2b93f69f7c5f29b1bb4dfd77895a24b36abb7ae",
+        "poses": "4f606e57ce64cc5331e0e8733ba2c7516afe02640b1317d4eefd726a36dfe4e2",
+        "metrics": {
+          "align/geometry": {
+            "n": 28,
+            "global_s": 0.06586181799999999,
+            "exact_s": 0.23079493699999998,
+            "minimum_m": 0.06434197330476177
+          },
+          "align/timed": {
+            "n": 436,
+            "global_s": 0.972182516,
+            "exact_s": 3.3319030419999973,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.04225731599999999,
+            "exact_s": 0.14853129499999998,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8626592279999996,
+            "exact_s": 3.0233177590000015,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.050026196,
+            "exact_s": 0.285495225,
+            "minimum_m": 0.06434197321333668
+          },
+          "pick_lift/timed": {
+            "n": 428,
+            "global_s": 0.8639842349999995,
+            "exact_s": 5.001828861000001,
+            "minimum_m": 0.06434197321333668
+          },
+          "carry/geometry": {
+            "n": 161,
+            "global_s": 0.2773713630000001,
+            "exact_s": 1.467586088,
+            "minimum_m": 0.04496241614188109
+          },
+          "carry/timed": {
+            "n": 3038,
+            "global_s": 5.134584029999997,
+            "exact_s": 27.55833384700003,
+            "minimum_m": 0.04496146541198858
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.029473835,
+            "exact_s": 0.10952319700000002,
+            "minimum_m": 0.04577818843365318
+          },
+          "place_release/timed": {
+            "n": 244,
+            "global_s": 0.6759357729999997,
+            "exact_s": 2.4593119430000003,
+            "minimum_m": 0.0457759284637988
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.019476789,
+            "exact_s": 0.15435957100000003,
+            "minimum_m": 0.04577672348953124
+          },
+          "place_retreat/timed": {
+            "n": 356,
+            "global_s": 0.38664908099999995,
+            "exact_s": 3.0592204100000036,
+            "minimum_m": 0.045775928663608856
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "A2_seed0": {
+        "n": 9298,
+        "max_error_m": 9.43689570931383e-16,
+        "exact_pairs": 496604,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "f7755cfd3ab18856fecc22988ca6884c87f14c047d1d3cdfe15ffb5d4516ecf9",
+        "poses": "7dd34fb0f51db4ed90b7ae1d5c7d7f236b249e547c7e9b7f05db4181c424f9b8",
+        "metrics": {
+          "align/geometry": {
+            "n": 190,
+            "global_s": 0.5098210850000001,
+            "exact_s": 1.353270146,
+            "minimum_m": 0.06434160282542173
+          },
+          "align/timed": {
+            "n": 3327,
+            "global_s": 8.308099221999992,
+            "exact_s": 23.70417967499998,
+            "minimum_m": 0.06434160270810657
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.042646474999999996,
+            "exact_s": 0.14253508699999998,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_contact/timed": {
+            "n": 374,
+            "global_s": 0.874786956,
+            "exact_s": 2.950591826000003,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.063231903,
+            "exact_s": 0.29942172800000005,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.0821719689999993,
+            "exact_s": 5.148617536999998,
+            "minimum_m": 0.06434196917286283
+          },
+          "carry/geometry": {
+            "n": 206,
+            "global_s": 0.33986719000000004,
+            "exact_s": 1.7763841799999998,
+            "minimum_m": 0.044962946444537445
+          },
+          "carry/timed": {
+            "n": 4118,
+            "global_s": 7.484139208000016,
+            "exact_s": 34.981074332,
+            "minimum_m": 0.04496151631940109
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.030690065,
+            "exact_s": 0.109652421,
+            "minimum_m": 0.04575990786524073
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.6686029680000003,
+            "exact_s": 2.4070747280000004,
+            "minimum_m": 0.045759794672283735
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.020596988000000004,
+            "exact_s": 0.15073787,
+            "minimum_m": 0.04576004520939031
+          },
+          "place_retreat/timed": {
+            "n": 341,
+            "global_s": 0.376759539,
+            "exact_s": 2.837042846999999,
+            "minimum_m": 0.04575979488897002
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "B2_seed0": {
+        "n": 8044,
+        "max_error_m": 9.575673587391975e-16,
+        "exact_pairs": 425992,
+        "nearest_changes": 0,
+        "max_ties": 1,
+        "signature": "63a24e658aff851d0477b5d3ae3e672f071f3f9f8ce1ce94a95c201b34231b60",
+        "poses": "0dbc0ace57a6a077d8dad67dfe8284caf99fb1096be431a845feb81c880812cd",
+        "metrics": {
+          "align/geometry": {
+            "n": 178,
+            "global_s": 0.48066975299999976,
+            "exact_s": 1.251119433,
+            "minimum_m": 0.06434160271272615
+          },
+          "align/timed": {
+            "n": 3133,
+            "global_s": 8.070809349000013,
+            "exact_s": 21.865402221,
+            "minimum_m": 0.06434160270677203
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041343752,
+            "exact_s": 0.14043091400000002,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8464468599999997,
+            "exact_s": 2.8747832119999996,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.06545603300000001,
+            "exact_s": 0.307220109,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1094780319999997,
+            "exact_s": 5.340924171000004,
+            "minimum_m": 0.06434196917259849
+          },
+          "carry/geometry": {
+            "n": 167,
+            "global_s": 0.3471297219999999,
+            "exact_s": 1.5249300760000006,
+            "minimum_m": 0.06434158557668246
+          },
+          "carry/timed": {
+            "n": 3115,
+            "global_s": 9.355291273999992,
+            "exact_s": 28.65247541199996,
+            "minimum_m": 0.06434158556785907
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.017642948,
+            "exact_s": 0.09541479400000001,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.48088377699999996,
+            "exact_s": 2.130162521,
+            "minimum_m": 0.06434158557665365
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.023268815000000005,
+            "exact_s": 0.12479045899999999,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_retreat/timed": {
+            "n": 342,
+            "global_s": 0.5360477920000004,
+            "exact_s": 2.3593654679999996,
+            "minimum_m": 0.06434158557665343
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "n": 5130,
+        "max_error_m": 1.0130785099704553e-15,
+        "exact_pairs": 285310,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "31816268d82ba802b60fe0d0d2b93f69f7c5f29b1bb4dfd77895a24b36abb7ae",
+        "poses": "4f606e57ce64cc5331e0e8733ba2c7516afe02640b1317d4eefd726a36dfe4e2",
+        "metrics": {
+          "align/geometry": {
+            "n": 28,
+            "global_s": 0.06515254699999999,
+            "exact_s": 0.21565796799999998,
+            "minimum_m": 0.06434197330476177
+          },
+          "align/timed": {
+            "n": 436,
+            "global_s": 0.9736600499999998,
+            "exact_s": 3.3287871669999993,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.04216555999999999,
+            "exact_s": 0.14819963900000002,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8615163239999994,
+            "exact_s": 3.0267809319999994,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.049633203,
+            "exact_s": 0.282663424,
+            "minimum_m": 0.06434197321333668
+          },
+          "pick_lift/timed": {
+            "n": 428,
+            "global_s": 0.8489334190000007,
+            "exact_s": 4.851073412000001,
+            "minimum_m": 0.06434197321333668
+          },
+          "carry/geometry": {
+            "n": 161,
+            "global_s": 0.27745999299999996,
+            "exact_s": 1.4686895789999996,
+            "minimum_m": 0.04496241614188109
+          },
+          "carry/timed": {
+            "n": 3038,
+            "global_s": 5.126222302000007,
+            "exact_s": 27.616685867000005,
+            "minimum_m": 0.04496146541198858
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.029361768000000003,
+            "exact_s": 0.108703861,
+            "minimum_m": 0.04577818843365318
+          },
+          "place_release/timed": {
+            "n": 244,
+            "global_s": 0.6752461150000002,
+            "exact_s": 2.4495001120000004,
+            "minimum_m": 0.0457759284637988
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.019314473999999998,
+            "exact_s": 0.154004472,
+            "minimum_m": 0.04577672348953124
+          },
+          "place_retreat/timed": {
+            "n": 356,
+            "global_s": 0.3846527190000005,
+            "exact_s": 3.048453916000002,
+            "minimum_m": 0.045775928663608856
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "A2_seed0": {
+        "n": 9298,
+        "max_error_m": 9.43689570931383e-16,
+        "exact_pairs": 496604,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "f7755cfd3ab18856fecc22988ca6884c87f14c047d1d3cdfe15ffb5d4516ecf9",
+        "poses": "7dd34fb0f51db4ed90b7ae1d5c7d7f236b249e547c7e9b7f05db4181c424f9b8",
+        "metrics": {
+          "align/geometry": {
+            "n": 190,
+            "global_s": 0.5077715400000001,
+            "exact_s": 1.3358096409999989,
+            "minimum_m": 0.06434160282542173
+          },
+          "align/timed": {
+            "n": 3327,
+            "global_s": 8.235277646000002,
+            "exact_s": 23.7254307480001,
+            "minimum_m": 0.06434160270810657
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.044118656000000006,
+            "exact_s": 0.14595784500000003,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_contact/timed": {
+            "n": 374,
+            "global_s": 0.8790741070000002,
+            "exact_s": 2.959987887999995,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.06284541699999999,
+            "exact_s": 0.297237026,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1134894679999991,
+            "exact_s": 5.501044515999995,
+            "minimum_m": 0.06434196917286283
+          },
+          "carry/geometry": {
+            "n": 206,
+            "global_s": 0.3523648039999999,
+            "exact_s": 1.803812493999999,
+            "minimum_m": 0.044962946444537445
+          },
+          "carry/timed": {
+            "n": 4118,
+            "global_s": 7.476628800999991,
+            "exact_s": 34.88083160099997,
+            "minimum_m": 0.04496151631940109
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.030615829,
+            "exact_s": 0.10968137099999999,
+            "minimum_m": 0.04575990786524073
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.6705498889999997,
+            "exact_s": 2.4152521190000003,
+            "minimum_m": 0.045759794672283735
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.020541628999999995,
+            "exact_s": 0.15121457700000002,
+            "minimum_m": 0.04576004520939031
+          },
+          "place_retreat/timed": {
+            "n": 341,
+            "global_s": 0.3752653509999999,
+            "exact_s": 2.8359162849999997,
+            "minimum_m": 0.04575979488897002
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "B2_seed0": {
+        "n": 8044,
+        "max_error_m": 9.575673587391975e-16,
+        "exact_pairs": 425992,
+        "nearest_changes": 0,
+        "max_ties": 1,
+        "signature": "63a24e658aff851d0477b5d3ae3e672f071f3f9f8ce1ce94a95c201b34231b60",
+        "poses": "0dbc0ace57a6a077d8dad67dfe8284caf99fb1096be431a845feb81c880812cd",
+        "metrics": {
+          "align/geometry": {
+            "n": 178,
+            "global_s": 0.4774376670000002,
+            "exact_s": 1.2495478369999997,
+            "minimum_m": 0.06434160271272615
+          },
+          "align/timed": {
+            "n": 3133,
+            "global_s": 8.074854167999991,
+            "exact_s": 21.91535100999998,
+            "minimum_m": 0.06434160270677203
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.04145512500000001,
+            "exact_s": 0.140917575,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8649652410000003,
+            "exact_s": 2.929726423999999,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.067109868,
+            "exact_s": 0.321307848,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.120850420999999,
+            "exact_s": 5.398430218999997,
+            "minimum_m": 0.06434196917259849
+          },
+          "carry/geometry": {
+            "n": 167,
+            "global_s": 0.3463528420000001,
+            "exact_s": 1.5161096109999999,
+            "minimum_m": 0.06434158557668246
+          },
+          "carry/timed": {
+            "n": 3115,
+            "global_s": 9.273334590999964,
+            "exact_s": 28.469898471000032,
+            "minimum_m": 0.06434158556785907
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.01731237,
+            "exact_s": 0.094980911,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.46926515599999996,
+            "exact_s": 2.079152821999999,
+            "minimum_m": 0.06434158557665365
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.023315980999999996,
+            "exact_s": 0.12450937000000002,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_retreat/timed": {
+            "n": 342,
+            "global_s": 0.535151986,
+            "exact_s": 2.3572579040000003,
+            "minimum_m": 0.06434158557665343
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "n": 5130,
+        "max_error_m": 1.0130785099704553e-15,
+        "exact_pairs": 285310,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "31816268d82ba802b60fe0d0d2b93f69f7c5f29b1bb4dfd77895a24b36abb7ae",
+        "poses": "4f606e57ce64cc5331e0e8733ba2c7516afe02640b1317d4eefd726a36dfe4e2",
+        "metrics": {
+          "align/geometry": {
+            "n": 28,
+            "global_s": 0.06550702600000001,
+            "exact_s": 0.21584148300000003,
+            "minimum_m": 0.06434197330476177
+          },
+          "align/timed": {
+            "n": 436,
+            "global_s": 0.976638159999999,
+            "exact_s": 3.3359515720000004,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.042176247,
+            "exact_s": 0.14714302999999998,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8613050010000001,
+            "exact_s": 3.019544636000001,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.050096213,
+            "exact_s": 0.28275627400000003,
+            "minimum_m": 0.06434197321333668
+          },
+          "pick_lift/timed": {
+            "n": 428,
+            "global_s": 0.8528989089999992,
+            "exact_s": 4.868380493000002,
+            "minimum_m": 0.06434197321333668
+          },
+          "carry/geometry": {
+            "n": 161,
+            "global_s": 0.2779948059999999,
+            "exact_s": 1.4677779100000001,
+            "minimum_m": 0.04496241614188109
+          },
+          "carry/timed": {
+            "n": 3038,
+            "global_s": 5.131188968000002,
+            "exact_s": 27.510700001,
+            "minimum_m": 0.04496146541198858
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.029399248,
+            "exact_s": 0.10904111699999998,
+            "minimum_m": 0.04577818843365318
+          },
+          "place_release/timed": {
+            "n": 244,
+            "global_s": 0.6743930680000001,
+            "exact_s": 2.4564183689999983,
+            "minimum_m": 0.0457759284637988
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.019301989,
+            "exact_s": 0.15394415899999997,
+            "minimum_m": 0.04577672348953124
+          },
+          "place_retreat/timed": {
+            "n": 356,
+            "global_s": 0.385996415,
+            "exact_s": 3.0536900830000047,
+            "minimum_m": 0.045775928663608856
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "A2_seed0": {
+        "n": 9298,
+        "max_error_m": 9.43689570931383e-16,
+        "exact_pairs": 496604,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "f7755cfd3ab18856fecc22988ca6884c87f14c047d1d3cdfe15ffb5d4516ecf9",
+        "poses": "7dd34fb0f51db4ed90b7ae1d5c7d7f236b249e547c7e9b7f05db4181c424f9b8",
+        "metrics": {
+          "align/geometry": {
+            "n": 190,
+            "global_s": 0.5076484460000004,
+            "exact_s": 1.3276615739999995,
+            "minimum_m": 0.06434160282542173
+          },
+          "align/timed": {
+            "n": 3327,
+            "global_s": 8.184331622000007,
+            "exact_s": 23.40908192799993,
+            "minimum_m": 0.06434160270810657
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041922408,
+            "exact_s": 0.141131234,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_contact/timed": {
+            "n": 374,
+            "global_s": 0.8699186789999995,
+            "exact_s": 2.933853681000002,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.064162857,
+            "exact_s": 0.296165078,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.115470317,
+            "exact_s": 5.315123547000001,
+            "minimum_m": 0.06434196917286283
+          },
+          "carry/geometry": {
+            "n": 206,
+            "global_s": 0.3450833519999999,
+            "exact_s": 1.8038624539999997,
+            "minimum_m": 0.044962946444537445
+          },
+          "carry/timed": {
+            "n": 4118,
+            "global_s": 7.535063720999997,
+            "exact_s": 35.36092749000008,
+            "minimum_m": 0.04496151631940109
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.031009909999999998,
+            "exact_s": 0.110533209,
+            "minimum_m": 0.04575990786524073
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.6797560219999998,
+            "exact_s": 2.4286413030000005,
+            "minimum_m": 0.045759794672283735
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.020619893000000004,
+            "exact_s": 0.15231207,
+            "minimum_m": 0.04576004520939031
+          },
+          "place_retreat/timed": {
+            "n": 341,
+            "global_s": 0.376313576,
+            "exact_s": 2.8565263529999996,
+            "minimum_m": 0.04575979488897002
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "B2_seed0": {
+        "n": 8044,
+        "max_error_m": 9.575673587391975e-16,
+        "exact_pairs": 425992,
+        "nearest_changes": 0,
+        "max_ties": 1,
+        "signature": "63a24e658aff851d0477b5d3ae3e672f071f3f9f8ce1ce94a95c201b34231b60",
+        "poses": "0dbc0ace57a6a077d8dad67dfe8284caf99fb1096be431a845feb81c880812cd",
+        "metrics": {
+          "align/geometry": {
+            "n": 178,
+            "global_s": 0.4788779859999999,
+            "exact_s": 1.2492262559999996,
+            "minimum_m": 0.06434160271272615
+          },
+          "align/timed": {
+            "n": 3133,
+            "global_s": 8.066934151000003,
+            "exact_s": 21.868089872000017,
+            "minimum_m": 0.06434160270677203
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041337805000000005,
+            "exact_s": 0.14062636599999997,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8444522569999999,
+            "exact_s": 2.8648226950000004,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.068183299,
+            "exact_s": 0.330166231,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1133896210000012,
+            "exact_s": 5.339998493999996,
+            "minimum_m": 0.06434196917259849
+          },
+          "carry/geometry": {
+            "n": 167,
+            "global_s": 0.34546073499999996,
+            "exact_s": 1.515046186,
+            "minimum_m": 0.06434158557668246
+          },
+          "carry/timed": {
+            "n": 3115,
+            "global_s": 9.331810804999996,
+            "exact_s": 28.551338790000003,
+            "minimum_m": 0.06434158556785907
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.017271808,
+            "exact_s": 0.094889483,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.470956987,
+            "exact_s": 2.0841011430000007,
+            "minimum_m": 0.06434158557665365
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.023378997999999998,
+            "exact_s": 0.12426907200000001,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_retreat/timed": {
+            "n": 342,
+            "global_s": 0.5350533229999995,
+            "exact_s": 2.356560682,
+            "minimum_m": 0.06434158557665343
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "n": 5130,
+        "max_error_m": 1.0130785099704553e-15,
+        "exact_pairs": 285310,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "31816268d82ba802b60fe0d0d2b93f69f7c5f29b1bb4dfd77895a24b36abb7ae",
+        "poses": "4f606e57ce64cc5331e0e8733ba2c7516afe02640b1317d4eefd726a36dfe4e2",
+        "metrics": {
+          "align/geometry": {
+            "n": 28,
+            "global_s": 0.065089541,
+            "exact_s": 0.21524901800000001,
+            "minimum_m": 0.06434197330476177
+          },
+          "align/timed": {
+            "n": 436,
+            "global_s": 0.972015100000001,
+            "exact_s": 3.3183277470000005,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.04209774700000001,
+            "exact_s": 0.146531129,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8562646180000001,
+            "exact_s": 2.997402964,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.04969151600000001,
+            "exact_s": 0.2814925560000001,
+            "minimum_m": 0.06434197321333668
+          },
+          "pick_lift/timed": {
+            "n": 428,
+            "global_s": 0.8489107480000002,
+            "exact_s": 4.845384482000002,
+            "minimum_m": 0.06434197321333668
+          },
+          "carry/geometry": {
+            "n": 161,
+            "global_s": 0.27719945700000004,
+            "exact_s": 1.463851315,
+            "minimum_m": 0.04496241614188109
+          },
+          "carry/timed": {
+            "n": 3038,
+            "global_s": 5.1353725469999825,
+            "exact_s": 27.576720713999972,
+            "minimum_m": 0.04496146541198858
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.030537106,
+            "exact_s": 0.11279880899999999,
+            "minimum_m": 0.04577818843365318
+          },
+          "place_release/timed": {
+            "n": 244,
+            "global_s": 0.6833826900000003,
+            "exact_s": 2.4753196010000003,
+            "minimum_m": 0.0457759284637988
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.019625967,
+            "exact_s": 0.15496954699999999,
+            "minimum_m": 0.04577672348953124
+          },
+          "place_retreat/timed": {
+            "n": 356,
+            "global_s": 0.394547318,
+            "exact_s": 3.0851542189999956,
+            "minimum_m": 0.045775928663608856
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "A2_seed0": {
+        "n": 9298,
+        "max_error_m": 9.43689570931383e-16,
+        "exact_pairs": 496604,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "f7755cfd3ab18856fecc22988ca6884c87f14c047d1d3cdfe15ffb5d4516ecf9",
+        "poses": "7dd34fb0f51db4ed90b7ae1d5c7d7f236b249e547c7e9b7f05db4181c424f9b8",
+        "metrics": {
+          "align/geometry": {
+            "n": 190,
+            "global_s": 0.508433225,
+            "exact_s": 1.3291225349999987,
+            "minimum_m": 0.06434160282542173
+          },
+          "align/timed": {
+            "n": 3327,
+            "global_s": 8.204115002000002,
+            "exact_s": 23.446985260999956,
+            "minimum_m": 0.06434160270810657
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041664481,
+            "exact_s": 0.140484443,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_contact/timed": {
+            "n": 374,
+            "global_s": 0.8647105569999999,
+            "exact_s": 2.9214777039999986,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.063172246,
+            "exact_s": 0.297952392,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1035499149999992,
+            "exact_s": 5.2642907969999975,
+            "minimum_m": 0.06434196917286283
+          },
+          "carry/geometry": {
+            "n": 206,
+            "global_s": 0.339884974,
+            "exact_s": 1.7685252780000007,
+            "minimum_m": 0.044962946444537445
+          },
+          "carry/timed": {
+            "n": 4118,
+            "global_s": 7.469429395000027,
+            "exact_s": 34.99611139099996,
+            "minimum_m": 0.04496151631940109
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.030631379,
+            "exact_s": 0.109943242,
+            "minimum_m": 0.04575990786524073
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.6697296620000003,
+            "exact_s": 2.4103121190000008,
+            "minimum_m": 0.045759794672283735
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.020611662000000003,
+            "exact_s": 0.150551545,
+            "minimum_m": 0.04576004520939031
+          },
+          "place_retreat/timed": {
+            "n": 341,
+            "global_s": 0.3762626210000002,
+            "exact_s": 2.8377857060000005,
+            "minimum_m": 0.04575979488897002
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "B2_seed0": {
+        "n": 8044,
+        "max_error_m": 9.575673587391975e-16,
+        "exact_pairs": 425992,
+        "nearest_changes": 0,
+        "max_ties": 1,
+        "signature": "63a24e658aff851d0477b5d3ae3e672f071f3f9f8ce1ce94a95c201b34231b60",
+        "poses": "0dbc0ace57a6a077d8dad67dfe8284caf99fb1096be431a845feb81c880812cd",
+        "metrics": {
+          "align/geometry": {
+            "n": 178,
+            "global_s": 0.4809040180000004,
+            "exact_s": 1.2527465679999994,
+            "minimum_m": 0.06434160271272615
+          },
+          "align/timed": {
+            "n": 3133,
+            "global_s": 8.123622677999975,
+            "exact_s": 22.040796012000005,
+            "minimum_m": 0.06434160270677203
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041540589999999995,
+            "exact_s": 0.14147592700000003,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8508247819999999,
+            "exact_s": 2.8897858179999996,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.064874324,
+            "exact_s": 0.31311105300000003,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1102883800000007,
+            "exact_s": 5.321529262999997,
+            "minimum_m": 0.06434196917259849
+          },
+          "carry/geometry": {
+            "n": 167,
+            "global_s": 0.3479609019999999,
+            "exact_s": 1.5260731580000013,
+            "minimum_m": 0.06434158557668246
+          },
+          "carry/timed": {
+            "n": 3115,
+            "global_s": 9.396119637999982,
+            "exact_s": 28.854963744999964,
+            "minimum_m": 0.06434158556785907
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.017287856,
+            "exact_s": 0.095421241,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.4712086469999999,
+            "exact_s": 2.094188704000002,
+            "minimum_m": 0.06434158557665365
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.023295765999999996,
+            "exact_s": 0.125328359,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_retreat/timed": {
+            "n": 342,
+            "global_s": 0.5381213330000001,
+            "exact_s": 2.3743496709999987,
+            "minimum_m": 0.06434158557665343
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "n": 5130,
+        "max_error_m": 1.0130785099704553e-15,
+        "exact_pairs": 285310,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "31816268d82ba802b60fe0d0d2b93f69f7c5f29b1bb4dfd77895a24b36abb7ae",
+        "poses": "4f606e57ce64cc5331e0e8733ba2c7516afe02640b1317d4eefd726a36dfe4e2",
+        "metrics": {
+          "align/geometry": {
+            "n": 28,
+            "global_s": 0.06596891299999999,
+            "exact_s": 0.21568673800000004,
+            "minimum_m": 0.06434197330476177
+          },
+          "align/timed": {
+            "n": 436,
+            "global_s": 0.9778463519999998,
+            "exact_s": 3.3279742329999995,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.042054458,
+            "exact_s": 0.14645331300000003,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.8576153450000001,
+            "exact_s": 3.0044889049999997,
+            "minimum_m": 0.06434197330476177
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.04985383300000002,
+            "exact_s": 0.28229268299999993,
+            "minimum_m": 0.06434197321333668
+          },
+          "pick_lift/timed": {
+            "n": 428,
+            "global_s": 0.8518448660000005,
+            "exact_s": 4.889780312,
+            "minimum_m": 0.06434197321333668
+          },
+          "carry/geometry": {
+            "n": 161,
+            "global_s": 0.27800720000000007,
+            "exact_s": 1.4774287170000002,
+            "minimum_m": 0.04496241614188109
+          },
+          "carry/timed": {
+            "n": 3038,
+            "global_s": 5.1229721139999915,
+            "exact_s": 27.488361814000005,
+            "minimum_m": 0.04496146541198858
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.029357329000000005,
+            "exact_s": 0.108453407,
+            "minimum_m": 0.04577818843365318
+          },
+          "place_release/timed": {
+            "n": 244,
+            "global_s": 0.6735400300000002,
+            "exact_s": 2.4467845379999997,
+            "minimum_m": 0.0457759284637988
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.019408822000000003,
+            "exact_s": 0.15389158100000003,
+            "minimum_m": 0.04577672348953124
+          },
+          "place_retreat/timed": {
+            "n": 356,
+            "global_s": 0.3847323689999998,
+            "exact_s": 3.038377765000001,
+            "minimum_m": 0.045775928663608856
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "A2_seed0": {
+        "n": 9298,
+        "max_error_m": 9.43689570931383e-16,
+        "exact_pairs": 496604,
+        "nearest_changes": 5,
+        "max_ties": 1,
+        "signature": "f7755cfd3ab18856fecc22988ca6884c87f14c047d1d3cdfe15ffb5d4516ecf9",
+        "poses": "7dd34fb0f51db4ed90b7ae1d5c7d7f236b249e547c7e9b7f05db4181c424f9b8",
+        "metrics": {
+          "align/geometry": {
+            "n": 190,
+            "global_s": 0.507666059,
+            "exact_s": 1.3272690540000003,
+            "minimum_m": 0.06434160282542173
+          },
+          "align/timed": {
+            "n": 3327,
+            "global_s": 8.188604308000016,
+            "exact_s": 23.375038793000005,
+            "minimum_m": 0.06434160270810657
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.0415806,
+            "exact_s": 0.14025336,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_contact/timed": {
+            "n": 374,
+            "global_s": 0.8622402190000005,
+            "exact_s": 2.9275957850000016,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.06277620699999999,
+            "exact_s": 0.29139322,
+            "minimum_m": 0.06434196917286283
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.078637812000001,
+            "exact_s": 5.054409103000002,
+            "minimum_m": 0.06434196917286283
+          },
+          "carry/geometry": {
+            "n": 206,
+            "global_s": 0.33917003799999995,
+            "exact_s": 1.7621668209999997,
+            "minimum_m": 0.044962946444537445
+          },
+          "carry/timed": {
+            "n": 4118,
+            "global_s": 7.435309196999989,
+            "exact_s": 34.74955387099989,
+            "minimum_m": 0.04496151631940109
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.030739005000000003,
+            "exact_s": 0.10978497300000002,
+            "minimum_m": 0.04575990786524073
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.6719529960000005,
+            "exact_s": 2.4186909269999997,
+            "minimum_m": 0.045759794672283735
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.020657546000000002,
+            "exact_s": 0.15069689800000002,
+            "minimum_m": 0.04576004520939031
+          },
+          "place_retreat/timed": {
+            "n": 341,
+            "global_s": 0.3778282110000002,
+            "exact_s": 2.836329938000001,
+            "minimum_m": 0.04575979488897002
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      },
+      "B2_seed0": {
+        "n": 8044,
+        "max_error_m": 9.575673587391975e-16,
+        "exact_pairs": 425992,
+        "nearest_changes": 0,
+        "max_ties": 1,
+        "signature": "63a24e658aff851d0477b5d3ae3e672f071f3f9f8ce1ce94a95c201b34231b60",
+        "poses": "0dbc0ace57a6a077d8dad67dfe8284caf99fb1096be431a845feb81c880812cd",
+        "metrics": {
+          "align/geometry": {
+            "n": 178,
+            "global_s": 0.47741042100000003,
+            "exact_s": 1.2458606089999993,
+            "minimum_m": 0.06434160271272615
+          },
+          "align/timed": {
+            "n": 3133,
+            "global_s": 8.051430136999977,
+            "exact_s": 21.846251221999996,
+            "minimum_m": 0.06434160270677203
+          },
+          "pick_contact/geometry": {
+            "n": 18,
+            "global_s": 0.041605151,
+            "exact_s": 0.141199778,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_contact/timed": {
+            "n": 367,
+            "global_s": 0.855653407,
+            "exact_s": 2.8839978010000014,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/geometry": {
+            "n": 25,
+            "global_s": 0.06599072799999998,
+            "exact_s": 0.30736629499999996,
+            "minimum_m": 0.06434196917259849
+          },
+          "pick_lift/timed": {
+            "n": 429,
+            "global_s": 1.1032155419999987,
+            "exact_s": 5.287704159000001,
+            "minimum_m": 0.06434196917259849
+          },
+          "carry/geometry": {
+            "n": 167,
+            "global_s": 0.3491009299999998,
+            "exact_s": 1.523761342,
+            "minimum_m": 0.06434158557668246
+          },
+          "carry/timed": {
+            "n": 3115,
+            "global_s": 9.274333309000003,
+            "exact_s": 28.413917342999998,
+            "minimum_m": 0.06434158556785907
+          },
+          "place_release/geometry": {
+            "n": 11,
+            "global_s": 0.017496293,
+            "exact_s": 0.09478319300000002,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_release/timed": {
+            "n": 241,
+            "global_s": 0.468682348,
+            "exact_s": 2.0744267790000004,
+            "minimum_m": 0.06434158557665365
+          },
+          "place_retreat/geometry": {
+            "n": 18,
+            "global_s": 0.023243799,
+            "exact_s": 0.124329564,
+            "minimum_m": 0.06434158557665404
+          },
+          "place_retreat/timed": {
+            "n": 342,
+            "global_s": 0.5350112220000006,
+            "exact_s": 2.3538376640000007,
+            "minimum_m": 0.06434158557665343
+          }
+        },
+        "coverage": {
+          "0": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          },
+          "1": {
+            "distance": 58,
+            "boolean_self": 68,
+            "tool_arm": 48
+          },
+          "2": {
+            "distance": 48,
+            "boolean_self": 58,
+            "tool_arm": 48
+          }
+        }
+      }
+    }
+  ]
+}
