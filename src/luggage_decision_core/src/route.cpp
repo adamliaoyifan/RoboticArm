@@ -244,7 +244,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start,const Pose& binding,
                           const std::string& id,DeadlineOwner& deadline,
-                          const std::optional<Pose>& empty_exit) {
+                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -259,11 +259,18 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
   request.distance_stride=1U<<30;
   for (std::size_t i=0;i<6;++i) {
     if (!more()) {result.reason="ROUTE_DEADLINE";return result;}
-    const auto& scene=*scenes[phases[i]];
+    const auto& scene=motion && i==0 ? motion->alignment_scene : *scenes[phases[i]];
     auto& path=result.paths[i];
     const double began=DeadlineOwner::steady_seconds();
-    const bool try_exit=i==0 && empty_exit && targets[i].size()==1;
-    if(try_exit) {
+    const bool external=motion && motion->external && (i==0 || i==3);
+    const bool try_exit=!external && i==0 && empty_exit && targets[i].size()==1;
+    if(external) {
+      const auto& solutions=motion->accepted[i];
+      if(solutions.empty() || solutions.size()!=targets[i].size())
+        throw std::logic_error("MOTION_ENDPOINTS_REQUIRED");
+      path=motion->external->propose({i==0 ? FreeLeg::align : FreeLeg::carry,id,scene,
+          current,solutions.back(),{solutions.begin(),solutions.end()-1},motion->opening,deadline.search_cutoff()});
+    } else if(try_exit) {
       path=constrained_tool_path(scene,current,{*empty_exit,targets[i].front()},binding,false,more);
       if(path.complete)path.reason="EMPTY_ALIGNMENT_VIA_OPENING";
     } else {
@@ -284,6 +291,15 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
         if (!result.tilt[i].certified) {
           result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
           result.reason="ROUTE_TILT_UNPROVEN:"+result.tilt[i].reason;
+          result.failed_leg_index=i;result.failed_timed_leg=std::move(leg);return false;
+        }
+      }
+      if(motion && i==3) {
+        result.crossing=check_opening_crossing(motion->opening,motion->contact,leg.sample_positions_flat,
+            [&](const Joints& q){return scene.tool_pose(q);},more);
+        if(!result.crossing->failure.empty()) {
+          result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
+          result.reason=result.crossing->failure;result.failed_sample_index=result.crossing->failed_sample;
           result.failed_leg_index=i;result.failed_timed_leg=std::move(leg);return false;
         }
       }
@@ -323,7 +339,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     }
     // Previously a rejected linear interval triggered the empty-space alternatives.
     // Preserve that search after final polynomial checking takes over the interval.
-    if (!valid && i==0 && targets[i].size()==1 && more()) {
+    if (!valid && !external && i==0 && targets[i].size()==1 && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
       path=empty_alignment(scene,current,targets[i].front(),more);
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;

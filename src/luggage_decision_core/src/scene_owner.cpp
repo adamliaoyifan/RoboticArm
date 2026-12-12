@@ -362,6 +362,29 @@ std::unique_ptr<SceneOwner> SceneOwner::payload_phase(const moveit_msgs::msg::Co
   result->reset_query_state();
   return result;
 }
+std::unique_ptr<SceneOwner> SceneOwner::alignment_phase(const std::string& pickup_id) const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  if(!scene_ || !scene_->getWorld()->hasObject(pickup_id) || model_->hasLinkModel(pickup_id))
+    throw std::invalid_argument("ALIGNMENT_PICKUP_REQUIRED");
+  auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  result->scene_=scene_->diff();
+  auto& acm=result->scene_->getAllowedCollisionMatrixNonConst();
+  acm.setEntry(pickup_id,"suction_panel",false);
+  acm.setEntry(pickup_id,"suction_contact_frame",false);
+  const auto objects=result->scene_->getWorld()->getObjectIds();
+  for(const auto& id : objects)for(const auto& link : model_->getLinkModelNames()) {
+    if(id=="robot_pedestal" && link=="elfin_base")continue;
+    collision_detection::AllowedCollision::Type permission;
+    if(acm.getAllowedCollision(id,link,permission) && permission!=collision_detection::AllowedCollision::NEVER)
+      throw std::invalid_argument("ALIGNMENT_WORLD_CONTACT_FORBIDDEN");
+  }
+  luggage_planning::requireToolArmSelfCollisionChecked(*result->scene_);
+  result->identity_=sha256(identity_+":align:"+pickup_id);
+  result->observation_identity_=observation_identity_;
+  result->generation_=generation_;
+  result->reset_query_state();
+  return result;
+}
 bool SceneOwner::has_attached_bodies() const {
   std::lock_guard<std::mutex> lock(query_mutex_);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");

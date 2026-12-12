@@ -1,3 +1,4 @@
+#include "motion_socket.hpp"
 #include "luggage_decision_core/json_adapter.hpp"
 #include "luggage_decision_core/placement.hpp"
 #include "luggage_decision_core/motion.hpp"
@@ -143,7 +144,24 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       core::Opening opening;opening.container_from_opening=core::read_pose(request["opening"]["container_from_opening"]);
       for(unsigned i=0;i<2;++i) {opening.lower_uv[i]=request["opening"]["lower_uv"][i].asDouble();opening.upper_uv[i]=request["opening"]["upper_uv"][i].asDouble();}
       const bool replay=operation=="replay_first_attempt";
-      auto decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),request["request_id"].asString(),deadline,replay);
+      const bool explicit_backend=request.isMember("motion_backend");
+      auto port=explicit_backend ? core::configure_motion(request,result) : nullptr;
+      const core::MotionSelection motion{port.get()};
+      core::JointDraft decision;
+      try {
+        decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),
+                              request["request_id"].asString(),deadline,replay,explicit_backend ? &motion : nullptr);
+      } catch(const core::MotionProtocolError& error) {
+        result["status"]="INPUT_INVALID";result["reason"]=error.what();result["complete"]=false;
+        return result;
+      }
+      if(decision.route.crossing) {
+        const auto& crossing=*decision.route.crossing;
+        auto& row=result["opening_crossing"];
+        row["intersecting_samples"]=Json::UInt64(crossing.intersecting_samples);
+        if(std::isfinite(crossing.minimum_clearance_m))row["minimum_clearance_m"]=crossing.minimum_clearance_m;
+        row["valid"]=crossing.failure.empty();row["failure"]=crossing.failure;
+      }
       result["complete"]=decision.complete;result["reason"]=decision.reason;result["attempts"]=Json::arrayValue;
       result["ik_prescreen_s"]=decision.ik_prescreen_s;
       result["synthesis_s"]=decision.synthesis_s;result["sample_validation_s"]=decision.sample_validation_s;

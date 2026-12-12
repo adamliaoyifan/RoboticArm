@@ -77,6 +77,7 @@ class SceneOwner {
   // touch permission is restricted to the two existing target-contact links.
   std::unique_ptr<SceneOwner> payload_phase(const moveit_msgs::msg::CollisionObject&,
       const std::optional<moveit_msgs::msg::AttachedCollisionObject>&, const std::string& identity) const;
+  std::unique_ptr<SceneOwner> alignment_phase(const std::string& pickup_object_id) const;
   bool has_attached_bodies() const;
   std::optional<Bounds> pedestal_bounds_world() const;
   SceneCheckCounters check_counters() const;

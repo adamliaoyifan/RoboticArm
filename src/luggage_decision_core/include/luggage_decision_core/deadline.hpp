@@ -29,6 +29,7 @@ class DeadlineOwner {
   }
   double elapsed() const { return clock_()-start_; }
   double remaining() const { return std::max(0., 10.-elapsed()); }
+  double search_cutoff() const { return start_+10.-certification_reserve_-response_reserve_; }
   bool search_allowed() const {
     return !stop_.load() && remaining() > certification_reserve_+response_reserve_;
   }

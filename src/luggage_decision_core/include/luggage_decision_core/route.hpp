@@ -1,5 +1,5 @@
 #pragma once
-#include "luggage_decision_core/motion.hpp"
+#include "luggage_decision_core/motion_port.hpp"
 #include <luggage_msgs/srv/validate_route_v2.hpp>
 #include <optional>
 
@@ -10,6 +10,7 @@ struct RouteDraft {
   std::array<TiltProof,6> tilt;
   std::array<double,6> synthesis_s{}, sample_validation_s{};
   std::array<std::size_t,6> sampled_states{};
+  std::optional<OpeningWitness> crossing;
   std::optional<luggage_msgs::msg::RouteLegV2> failed_timed_leg;
   std::size_t failed_leg_index=0, failed_sample_index=0;
   double raw_minimum_m=INFINITY;
@@ -28,7 +29,8 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start, const Pose& box_from_tool,
                           const std::string& request_id, DeadlineOwner& deadline,
-                          const std::optional<Pose>& empty_exit=std::nullopt);
+                          const std::optional<Pose>& empty_exit=std::nullopt,
+                          const MotionAttempt* motion=nullptr);
 std::string serialize_route(const luggage_msgs::srv::ValidateRouteV2::Request&);
 luggage_msgs::srv::ValidateRouteV2::Request deserialize_route(const std::string&);
 void write_new_file(const std::string& path, const std::string& raw);

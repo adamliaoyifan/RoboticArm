@@ -1,4 +1,4 @@
-#include "luggage_decision_core/motion.hpp"
+#include "luggage_decision_core/motion_port.hpp"
 #include "luggage_decision_core/deadline.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
 #include <iostream>
@@ -27,9 +27,33 @@ void check_pedestal_guide() {
   outside.translation()=core::Vector3(.15,0.,.8);
   require(!guide(),"no vertical descent onto the pedestal");
 }
+void check_carry_opening() {
+  core::WorldOpening opening{core::Pose::Identity(),{-.3,-.3},{.3,.3}};
+  opening.world_from_opening.translation()=core::Vector3(1.,-1.,2.);
+  opening.world_from_opening.linear()=Eigen::AngleAxisd(.5,core::Vector3::UnitZ()).toRotationMatrix();
+  core::Contact contact;
+  contact.collision_dimensions_wdh={.2,.4,.2};
+  auto fk=[&](const core::Joints& q) {
+    core::Pose tcp=opening.world_from_opening;
+    tcp.translate(core::Vector3(q[0],0.,0.));
+    return tcp;
+  };
+  std::vector<double> samples(18,0.);
+  samples.front()=-.5;samples[12]=.5;
+  auto check=[&]{return core::check_opening_crossing(opening,contact,samples,fk,[]{return true;});};
+  require(check().failure.empty() && check().intersecting_samples==1,"projected box fits");
+  contact.tool_from_collision_box.translation().y()=.1001;
+  require(check().failure=="CARRY_OPENING_PAYLOAD_FIT","offset collision box clips edge");
+  contact.tool_from_collision_box.translation().y()=0.;
+  samples[6]=.4;
+  require(check().failure=="CARRY_OPENING_NOT_TRAVERSED","missing intersecting sample");
+  samples[6]=0.;samples[12]=-.5;
+  require(check().failure=="CARRY_OPENING_NOT_TRAVERSED","returned outside");
+}
 int main() {
   try {
     check_pedestal_guide();
+    check_carry_opening();
     core::Joints zero{};
     for (double degrees : {9.9,10.,10.1}) {
       auto fk=[=](const core::Joints&) {
