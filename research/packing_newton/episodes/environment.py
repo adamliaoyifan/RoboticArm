@@ -4,6 +4,7 @@ from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
+import select
 import subprocess
 import time
 
@@ -69,13 +70,34 @@ class Task:
         self.bodies = spec['bodies']
         self.count = 0
         self.worlds = {}
-        self.measurements = {}
         self._batch = lru_cache(maxsize=12)(self._build)
         self.process = subprocess.Popen([
             'scripts/production/run.sh', '/usr/bin/python3', 'scripts/production/packing_episode_reference.py',
             '--serve', '--out', str(self.out), '--root', str(self.root),
-            '--position-ranker', args.position_ranker, '--policy-weights', args.policy_weights],
+            '--position-ranker', args.position_ranker, '--policy-weights', args.policy_weights,
+            '--weights-sha256', getattr(args, 'weights_sha256', ''),
+            '--manifest-sha256', getattr(args, 'manifest_sha256', '')],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+        try:
+            ready = self._receive()
+            if ready['selection']['position_ranker'] != args.position_ranker:
+                raise ValueError('UNEXPECTED_RANKER')
+            persist(self.out/'ready.json', ready)
+        except BaseException:
+            self.close()
+            raise
+
+    def _receive(self):
+        if not select.select([self.process.stdout], [], [], 120)[0]:
+            raise TimeoutError('OBSERVER_TIMEOUT')
+        line = self.process.stdout.readline()
+        if not line:
+            raise RuntimeError('OBSERVER_DISCONNECTED')
+        result = json.loads(line)
+        if 'error' in result:
+            raise RuntimeError(result['error'])
+        return result
 
     def _build(self, layout, boxes):
         exemplar = next(a for a in self.actions if a.layout == layout)
@@ -96,24 +118,16 @@ class Task:
         dimensions = state['queue'][i].dimensions if i < len(state['queue']) else ()
         step = state['folder']/str(i)
         step.mkdir()
-        key = (state['boxes'], state['poses'], state['template'].hull, dimensions, i)
-        if key in self.measurements:
-            result = self.measurements[key]
-        else:
-            returns = step/'returns.npz'
-            sha = scan(returns, state['template'], state['poses'], state['boxes'], i)
-            req = dict(returns=str(returns), sha256=sha, dimensions=dimensions, generation=i,
-                       after_ns=state.get('stamp_ns', 0), placement_policy=self.args.placement_policy)
-            self.process.stdin.write(json.dumps(req) + '\n')
-            self.process.stdin.flush()
-            line = self.process.stdout.readline()
-            if not line:
-                raise RuntimeError('OBSERVER_DISCONNECTED')
-            result = json.loads(line)
-            if 'error' in result:
-                raise RuntimeError(result['error'])
-            result['source'] = str(step)
-            self.measurements[key] = result
+        returns = step/'returns.npz'
+        sha = scan(returns, state['template'], state['poses'], state['boxes'], i)
+        req = dict(returns=str(returns), sha256=sha, dimensions=dimensions, generation=i,
+                   after_ns=state.get('stamp_ns', 0), placement_policy=self.args.placement_policy)
+        self.process.stdin.write(json.dumps(req) + '\n')
+        self.process.stdin.flush()
+        result = self._receive()
+        result['source'] = str(step)
+        if result['view']['scan_sha256'] != sha:
+            raise ValueError('WRONG_RETURN_SET')
         view = result['view']
         if view['generation'] != i or view['stamp_ns'] <= state.get('stamp_ns', 0):
             raise ValueError('OBSERVATION_NOT_ADVANCED')

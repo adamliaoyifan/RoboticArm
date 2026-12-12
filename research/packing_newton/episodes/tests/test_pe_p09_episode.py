@@ -40,3 +40,18 @@ def test_no_dispatch_after_interruption_or_stale_id():
     task.worlds[0]['terminal'] = 'INTERRUPTED'
     with pytest.raises(ValueError, match='INVALID_OR_REPEATED_ACTION'):
         task.step(0, 'authorized')
+
+
+def test_wrong_observation_input_rejected_before_commit(tmp_path, monkeypatch):
+    import io
+    from types import SimpleNamespace
+    from packing_newton.episodes import environment
+    task = Task.__new__(Task)
+    task.args = SimpleNamespace(placement_policy='legacy')
+    task.process = SimpleNamespace(stdin=io.StringIO())
+    monkeypatch.setattr(environment, 'scan', lambda *args: 'new')
+    task._receive = lambda: dict(view=dict(scan_sha256='stale', generation=0, stamp_ns=100))
+    state = dict(poses=(), boxes=(), folder=tmp_path, template=None, queue=(), actions=[])
+    with pytest.raises(ValueError, match='WRONG_RETURN_SET'):
+        task._observe(state)
+    assert 'observation' not in state
