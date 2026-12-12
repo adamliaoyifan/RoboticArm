@@ -339,3 +339,44 @@ The coordinator preserves failed/incomplete units and names unstarted units.
 Its offline disk reserve is separate from the unchanged148GiB live-simulation
 entry gate. Placement quality uses the retained actual layout policy and score,
 not trajectory duration or a newly invented ranking.
+
+### Site preview and recorded packing sessions
+
+Use the installed Humble environment. The default H4 command reads one H2
+handoff, shows the recorded operator, control status, map identity, current
+arrival and next check, and exits. All three commands are offline. They never
+issue motion, sign a confirmation, or resume an earlier plan.
+
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/packing_site_session.py "$RECORDING/1/handoff"
+scripts/production/run.sh /usr/bin/python3 scripts/production/packing_site_session.py --recording "$RECORDING" --out "$NEW_EXPORT"
+scripts/production/run.sh /usr/bin/python3 scripts/production/packing_site_session.py --inspect "$NEW_EXPORT"
+```
+
+The input contains a session.json with the H2 owner, operator, session, epoch,
+scene, geometry and calibration identities, a process instance_id and the
+recorded box_count. Numbered directories start at 1 for new arrivals. Each
+contains a verified H2 handoff/ and a post-release C1 after/ whose case_id is
+the request ID and tick is the new arrival index. The effects.json binds the
+box, plan, receipt, map, joints, measured world release and settled poses,
+support, old-box review and return. Keep independent scans, layout references
+and physical measurements under a separate reference/ directory. The offline
+export preserves those files without supplying them to planning.
+
+events.jsonl uses H3 event names and data, per-event stamp_ns in the source
+clock, instance_id, session_id and owner_id. The existing H2 operator control
+fields are checked again on a distinct recorded Confirmed event between
+Prepared and Executed. This event must name ExecuteJointOperationV2 and bind
+the handoff digest, new challenge, plan, request, arrival, observation, map
+and expiry. Executed must record the matching dispatch and dispatch_ns.
+The H2 preview challenge cannot substitute for this event. The operator ID
+is checked against the archived handoff. Authenticating a live operator and
+checking the live owner remain the responsibility of the site controls.
+See test_packing_site_session.py for a synthetic two-box recording.
+
+Each successful receipt persists its numbered result.json and before/ C1
+snapshot. A failed export retains the recording and completed prefix. Only
+a complete session with a verified final index.json is replayable. Use a
+fresh output directory for every export. Optional research measurements
+are reported under the N3 criteria separately from the site verdict. Missing
+measurements stay unevaluated. Replay covers the recorded H3 events only.
