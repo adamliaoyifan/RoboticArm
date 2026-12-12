@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools==81.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packing-ml"
+version = "1.0.0"
+requires-python = "==3.12.*"
+dependencies = ["torch==2.11.0", "safetensors==0.8.0", "numpy==2.5.5"]
+
+[project.scripts]
+packing-ml = "packing_ml.cli:main"
+
+[tool.setuptools]
+packages = ["packing_ml", "packing_ml.contract", "packing_ml.fixtures", "packing_ml.export", "packing_ml.serve"]
+package-dir = {packing_ml = "."}
