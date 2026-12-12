@@ -1,0 +1,253 @@
+{
+  "schema": "cpp-joint-mvp-m25-pedestal-evidence-v1",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261211/attempt03",
+  "worktree": "/tmp/elfin-planning-cpp-mvp",
+  "branch": "feat/planning-cpp-joint-mvp-20261211",
+  "created_at": "2026-12-12T10:02:50.168690+08:00",
+  "base_revision": "0ecf636c9c17d59348aff187041162a992a3c906",
+  "tested_source_revision": "ecf220e52cece7a057a43618991cc01cc09ad5db",
+  "dirty": false,
+  "source_commits": [
+    "ec7815928232a993eec5e43927dbd86599c43c62",
+    "08dd4624f39bb0aa8cfc0db10124a502ae3fc8e0",
+    "ef3db6054dcf065565abb50fc7dc6305eb9cc4d1",
+    "ecf220e52cece7a057a43618991cc01cc09ad5db"
+  ],
+  "report": "docs/status/PLANNING_CPP_JOINT_DECISION_MVP_M25_PEDESTAL_REPAIR_20261212.md",
+  "report_sha256": "7cf46a622416c238daec06e4afb67911d03fe2937d0d9474d72451613b4c0fc4",
+  "identity": {
+    "plan_sha256": "6a3e8dd17f96828b685b2eed45f8247556847c279f1f299b3f270ca71a59f003",
+    "matrix_sha256": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+    "config_sha256": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+    "domain": "224",
+    "cpus": [
+      10,
+      11
+    ],
+    "prefixes": {
+      "luggage_description": "/tmp/elfin-planning-demand-v2/install-p0a-closed/luggage_description",
+      "luggage_planning": "/tmp/elfin-planning-demand-v2/install-p0a-closed/luggage_planning",
+      "luggage_decision_core": "/tmp/elfin-planning-cpp-mvp/install-cpp-joint-mvp/luggage_decision_core"
+    },
+    "python": "/usr/bin/python3"
+  },
+  "pinned_validate_route_sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "phase": "readiness",
+  "scoring": false,
+  "WP_M3": "not_evaluated",
+  "G2_M": "not_evaluated",
+  "production_authority": false,
+  "atlas": false,
+  "gazebo": false,
+  "hardware": false,
+  "scene_ceiling_z_container_m": 2.01,
+  "scene_floor_z_container_m": 0.53,
+  "G0_M": "PASS",
+  "G1_M": "PASS",
+  "WP_M25": "PASS_non_scored",
+  "preferred_target_met": false,
+  "controls": {
+    "M1": "PASS",
+    "M2": "PASS",
+    "M3": "PASS",
+    "M4": "PASS",
+    "M5": "PASS",
+    "M6": "PASS",
+    "M7": "PASS",
+    "M8": "PASS",
+    "M9": "PASS",
+    "M10": "PASS"
+  },
+  "pytest": {
+    "passed": 126,
+    "files": {
+      "src.luggage_decision_core.test.test_certificate_audit_controls": 17,
+      "src.luggage_decision_core.test.test_core_exit_capture": 6,
+      "src.luggage_decision_core.test.test_cpp_geometry_controls": 17,
+      "src.luggage_decision_core.test.test_cpp_native_controls": 9,
+      "src.luggage_decision_core.test.test_cpp_scene_fastpath_controls": 1,
+      "src.luggage_decision_core.test.test_deadline_transport": 2,
+      "src.luggage_decision_core.test.test_decision_failure_capture": 8,
+      "src.luggage_decision_core.test.test_direct_certification": 5,
+      "src.luggage_decision_core.test.test_frozen_input_adapter": 5,
+      "src.luggage_decision_core.test.test_frozen_input_restore_parity": 3,
+      "src.luggage_decision_core.test.test_geometry_audit": 8,
+      "src.luggage_decision_core.test.test_input_geometry_adapter": 4,
+      "src.luggage_decision_core.test.test_joint_grasp_controls": 1,
+      "src.luggage_decision_core.test.test_pedestal_carry": 3,
+      "src.luggage_decision_core.test.test_runtime_readiness": 7,
+      "src.luggage_decision_core.test.test_shadow_boundaries": 30
+    }
+  },
+  "ctest_passed": 2,
+  "real_scene_units": [
+    {
+      "unit": "inputs03_seed0",
+      "passed": true,
+      "elapsed_s": 3.725556803867221,
+      "closure_error_s": 0.0,
+      "offline_audit_s": 11.79819306731224,
+      "tilt_bound_deg": 9.958860063082057,
+      "observed_deg": 0.03290387083108626,
+      "checked_samples": 4869,
+      "invalid_samples": 0,
+      "max_sample_dt_ms": 9.999505,
+      "exact_raw_minimum_mm": 44.9614654119886,
+      "online_lower_bound_mm": 2.0401731478445333,
+      "directory": "matrix06/inputs03_seed0",
+      "carry": {
+        "certificate_id": "901ccc727868220b3ae38feff1f485ececc3f78707e055b431ca638368a9bee9",
+        "facts": {
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999505.0
+        },
+        "attempts": 1,
+        "overflight": true,
+        "leg_sample_counts": [
+          436,
+          367,
+          428,
+          3038,
+          244,
+          356
+        ],
+        "nominal_s": 48.246684147,
+        "sampled_min_aabb_separation_m": 0.16325894748645886,
+        "closest_sample": 2727,
+        "xy_overlap_samples": 566,
+        "min_bottom_gap_during_xy_overlap_m": 0.35000247358745606,
+        "last_xy_overlap_sample": 1301,
+        "scope": "World-axis enclosing boxes at actual carry samples only. This is a distance lower bound, not continuous collision certification."
+      }
+    },
+    {
+      "unit": "A2_seed0",
+      "passed": true,
+      "elapsed_s": 5.589330433867872,
+      "closure_error_s": 0.0,
+      "offline_audit_s": 23.146273158490658,
+      "tilt_bound_deg": 9.89819196484806,
+      "observed_deg": 0.026137224050054697,
+      "checked_samples": 8830,
+      "invalid_samples": 0,
+      "max_sample_dt_ms": 9.999743,
+      "exact_raw_minimum_mm": 44.96151631940095,
+      "online_lower_bound_mm": 2.0018181542649076,
+      "directory": "matrix06/A2_seed0",
+      "carry": {
+        "certificate_id": "147076efc81416a1350f2b00d6d6f2f7585d894ecce7fac783a642812825e9d0",
+        "facts": {
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999743.0
+        },
+        "attempts": 1,
+        "overflight": true,
+        "leg_sample_counts": [
+          3327,
+          374,
+          429,
+          4118,
+          241,
+          341
+        ],
+        "nominal_s": 87.530384392,
+        "sampled_min_aabb_separation_m": 0.21876058952674715,
+        "closest_sample": 3719,
+        "xy_overlap_samples": 878,
+        "min_bottom_gap_during_xy_overlap_m": 0.3499579283872918,
+        "last_xy_overlap_sample": 2312,
+        "scope": "World-axis enclosing boxes at actual carry samples only. This is a distance lower bound, not continuous collision certification."
+      }
+    },
+    {
+      "unit": "B2_seed0",
+      "passed": true,
+      "elapsed_s": 5.8183548133820295,
+      "closure_error_s": 0.0,
+      "offline_audit_s": 25.836349341087043,
+      "tilt_bound_deg": 9.963915625107258,
+      "observed_deg": 0.02811776713501327,
+      "checked_samples": 7627,
+      "invalid_samples": 0,
+      "max_sample_dt_ms": 9.999058,
+      "exact_raw_minimum_mm": 64.34158556785907,
+      "online_lower_bound_mm": 2.0034272841509537,
+      "directory": "matrix06/B2_seed0",
+      "carry": {
+        "certificate_id": "eced86e7a596d8101f4a514c539854d3a135b162103a06b39d1d5db08112a544",
+        "facts": {
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999058.0
+        },
+        "attempts": 1,
+        "overflight": true,
+        "leg_sample_counts": [
+          3133,
+          367,
+          429,
+          3115,
+          241,
+          342
+        ],
+        "nominal_s": 75.506745396,
+        "sampled_min_aabb_separation_m": 0.11758172067525308,
+        "closest_sample": 2229,
+        "xy_overlap_samples": 812,
+        "min_bottom_gap_during_xy_overlap_m": 0.34999671159809265,
+        "last_xy_overlap_sample": 1344,
+        "scope": "World-axis enclosing boxes at actual carry samples only. This is a distance lower bound, not continuous collision certification."
+      }
+    }
+  ],
+  "nominal_timing": "t_return minus t0 including native certification and durable response, independent replay excluded",
+  "timing": {
+    "median_s": 5.589330433867872,
+    "nearest_rank_p95_s": 5.8183548133820295,
+    "under_or_equal_5_s": 1
+  },
+  "references": {
+    "verification.json": "1920d786911503a5bbe0fb5ba06b6908214a6914db5ea8ec721e038a510609f6",
+    "matrix_summary.json": "725e061872e6ba572fa8357468d3941c838a97ffd7275774352ab4dd8183d6fe",
+    "install_integrity_audit.json": "d667f843f9a342771cf9c85efccfd8da5ec1057675353c8d827ba4c412304543",
+    "implementation_freeze06.json": "75cb8239bb70c59ff54065808426318cdef548e3a0fbf2a4fa9d6b6f4e924e65",
+    "task_command_ledger.json": "d80ae563445d39bd2b1cb5957d919752419e8e2391432ef145ed79197f0f6e44",
+    "protected_comparison.json": "dc8b7de2823e390e4a6c53df56bd05cf5be440f07b1047d1673921268fa36af1",
+    "final_controls06.xml": "fa48a26e54c8df58b22d9348276c04a35c5b98ca8dd31d4fb572cb4ff175318a",
+    "final_suite06.json": "11c8c9f47a52a81873d7e87f863a69af624f923bede20599eb26c6251b264c4d",
+    "safety_controls/g1r/c4_14_trajectories_audit.json": "d2ee2332cd5094b17144817f0e68efe48873e61949b65492923758ea34e75a1d",
+    "carry_clearance.png": "d8b80f1b911318088892193316504c227a0afe40bac0d32d16d2935ff48a40f7",
+    "../attempt02/manifest.json": "f3024cccbbf35f3b7752ac60a0e6085b48b731c235d982afca1472a175630e13",
+    "../attempt02_state_audit01/manifest.json": "7fdb024f8c6a07417605cc0a680c4c37693d21d72ea00324f0f66dd0e3ad8582"
+  },
+  "preserved_nonzero_commands": {
+    "A2_seed0": 1,
+    "final_A2_seed0": 2,
+    "phase_red": 1,
+    "verified_B2_seed0": 2,
+    "phase_red02": 1,
+    "plot01": 1
+  },
+  "failed_runs": [
+    "A2_seed0",
+    "final/A2_seed0",
+    "verified/B2_seed0"
+  ],
+  "original_binding_unchanged": true,
+  "inventory": {
+    "path": "artifact_inventory.jsonl.gz",
+    "sha256": "c4fd446029b3b9009d40ca61efa398e4b02c8b07531a7f4dcfbf68f1a7987ca6",
+    "files": 11549,
+    "symlinks": 225,
+    "bytes": 1298316421,
+    "excludes": [
+      "artifact_inventory.jsonl.gz",
+      "manifest.json"
+    ]
+  }
+}
