@@ -88,6 +88,25 @@ def test_source_selection_and_missing_intrinsics(tmp_path):
         check_sensors(tmp_path)
 
 
+@pytest.mark.parametrize("key", ["color_raw", "depth_zstd", "color_compressed", "depth_raw"])
+def test_check_warns_when_image_and_info_counts_differ(tmp_path, capsys, key):
+    keys = RAW + ("color_compressed", "depth_raw")
+    write_manifest(tmp_path, keys)
+    check_sensors(tmp_path)
+    assert not capsys.readouterr().err
+    path = tmp_path / "metadata.yaml"
+    manifest = yaml.safe_load(path.read_text())
+    for entry in manifest["rosbag2_bagfile_information"]["topics_with_message_count"]:
+        if entry["topic_metadata"]["name"] == BY_ID[key].name:
+            entry["message_count"] = 3
+    path.write_text(yaml.safe_dump(manifest))
+    check_sensors(tmp_path)
+    warning = capsys.readouterr().err
+    assert BY_ID[key].name in warning and "3" in warning
+    info = "color_info" if key.startswith("color") else "depth_info"
+    assert BY_ID[info].name in warning and "1" in warning
+
+
 def packet(kind, version, meta, raw):
     blob = struct.pack("<4sII", b"LZF1", version, len(meta)) + meta
     msg = CompressedImage(format=kind, data=blob + zstandard.ZstdCompressor().compress(raw))

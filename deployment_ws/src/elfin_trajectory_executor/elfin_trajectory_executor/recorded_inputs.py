@@ -42,8 +42,9 @@ def check_sensors(bag):
     """Check presence and ROS types, not frame completeness or time alignment."""
     streams = read_streams(bag)
     missing = []
-    groups = (("color_raw", "color_compressed"), ("color_info",),
-              ("depth_zstd", "depth_raw", "depth_compressed"), ("depth_info",),
+    colors = ("color_raw", "color_compressed")
+    depths = ("depth_zstd", "depth_raw", "depth_compressed")
+    groups = (colors, ("color_info",), depths, ("depth_info",),
               ("livox_zstd", "livox_cloud", "livox_custom"), ("livox_imu",))
     for group in groups:
         found = [BY_ID[key].name for key in group if _has(streams, key)]
@@ -53,6 +54,13 @@ def check_sensors(bag):
             print(f"{streams[name][1]:8}  {name}")
     if missing:
         raise ValueError("缺失、空话题或类型不符 " + ", ".join(missing))
+    for images, info_id in ((colors, "color_info"), (depths, "depth_info")):
+        info = BY_ID[info_id].name
+        for key in images:
+            name = BY_ID[key].name
+            if _has(streams, key) and streams[name][1] != streams[info][1]:
+                print(f"注意，图像和内参数量不同，需核对时间戳和发布频率 "
+                      f"{name} ({streams[name][1]}) 与 {info} ({streams[info][1]})", file=sys.stderr)
 
 
 if __name__ == "__main__":

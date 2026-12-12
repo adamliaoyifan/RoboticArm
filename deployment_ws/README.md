@@ -44,7 +44,8 @@ simulation stack. Do not treat it as a replacement for
 和 `/livox/lidar/zstd`，彩色与对齐深度均需同目录的 `camera_info`。两路 Zstd 是 Orin 已经发出的
 `CompressedImage`，压缩发生在消息内部，与 MCAP 存储选项相互独立。录制器不配置 DDS。
 `check` 离线检查这六路传感器输入的类型和非零计数，包括 IMU。
-它也识别原生流及旧的 JPEG、PNG 和 CustomMsg。它不检验时间对齐、TF 完整性、触发或丢帧。
+它也识别原生流及旧的 JPEG、PNG 和 CustomMsg。图像与对应内参数量不同时会告警，退出码保持不变。
+两者可能发布频率不同，数量一致也可能同时缺帧。检查不验证时间对齐、TF 完整性、触发或丢帧。
 
 急停窗口由 `event_recorder` 和 `estop_event_trigger` 配合写入，默认 SQLite3，可用
 `--storage mcap`。本机须先构建 `elfin_trajectory_executor`，并加载同一 ROS 发行版的
