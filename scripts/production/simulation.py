@@ -501,7 +501,8 @@ def main():
             manifest['suction_input_capture']['configuration']=configure_capture_limits(env,folder,
                 box_count=3 if args.three_box else args.box_count,
                 extra_views=manifest.get('pickup_recovery_config',{}).get('max_extra_view_motions',0),
-                prepick_replans=args.prepick_replans)
+                prepick_replans=args.prepick_replans,
+                local_pickup=composed and manifest['pickup']['mode'] == 'event')
         except (OSError,ValueError,TypeError,KeyError) as error:
             manifest.update(outcome='INVALID_SUCTION_CAPTURE_CONFIG',nodes_started=0,
                 exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)

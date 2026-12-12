@@ -1102,6 +1102,9 @@ def _launch_setup(context):
         # Simulation readiness, frozen input capture and RGB-D mapping have
         # independent DDS readers. The four pickup stages never read these mirrors.
         camera_nodes = []
+        local_capture = os.environ.get("ELFIN_LOCAL_PICKUP_CAPTURE")
+        if local_capture and cfg["pickup_mode"] == "event":
+            detector_parameters = [*detector_parameters, {"pickup_evidence_dir": local_capture}]
         pickup_nodes = [Node(
             package="luggage_perception", executable="pickup_pipeline_node.py",
             output="screen", arguments=["--mirror"],

@@ -10,6 +10,7 @@ import importlib
 import json
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from luggage_gazebo.acquisition_capture import (
     RGB_TOPIC, RGB_ASSOCIATION_POLICY, SELECTED_INPUT_TOPICS,
@@ -26,7 +27,8 @@ def configure_capture(environment, folder, *, enabled):
                 scope='exact selected detector inputs; no extra observation or motion')
 
 
-def configure_capture_limits(environment, folder, *, box_count, extra_views, prepick_replans):
+def configure_capture_limits(environment, folder, *, box_count, extra_views, prepick_replans,
+                             local_pickup=False):
     """Bound retained selected inputs by the declared arrival/observation work."""
     if (type(box_count) is not int or not 1<=box_count<=64
             or type(extra_views) is not int or not 0<=extra_views<2**32
@@ -41,6 +43,9 @@ def configure_capture_limits(environment, folder, *, box_count, extra_views, pre
     path=Path(folder).resolve()/'input_suction_capture.json'
     record=dict(schema='suction-input-capture-limits-v1',root=environment['ELFIN_SUCTION_INPUT_CAPTURE'],
         box_count=box_count,extra_views=extra_views,prepick_replans=prepick_replans,limits=limits)
+    if local_pickup:
+        record['local_pickup'] = True
+        environment['ELFIN_LOCAL_PICKUP_CAPTURE'] = str(path.parent/'pickup_records')
     raw=json.dumps(record,sort_keys=True,indent=2).encode()
     with path.open('xb') as stream:stream.write(raw)
     environment['ELFIN_SUCTION_INPUT_CAPTURE_CONFIG']=str(path)
@@ -89,7 +94,8 @@ def _expected_selections(folder, invalid):
             stamp = int(domain.header.stamp.sec)*10**9 + int(domain.header.stamp.nanosec)
             key = (domain.instance_id, int(domain.generation), stamp)
             expected.setdefault(key, dict(instance_id=key[0], generation=key[1],
-                                          stamp_ns=stamp, complete=False))
+                                          stamp_ns=stamp, complete=False,
+                                          domain_sha256=domain.domain_sha256))
     except Exception as error:
         invalid.append(dict(file='driver/manifest.json', reason=type(error).__name__+':'+str(error)))
     return expected
@@ -126,7 +132,50 @@ def _check_consumed_inputs(directory, manifest, frame, identity, captured):
                 inputs_bytes=arrays_path.stat().st_size)
 
 
-def _check_acquisition(directory, manifest, *, rgb_policy):
+class LocalRGB(NamedTuple):
+    receipt: dict
+    row: dict
+    image: object
+
+
+def _local_pickup(root, key, domain_sha256, directory, manifest):
+    from luggage_perception.pickup_evidence import CAMERA_TOPICS, RESULT_TOPICS
+    from luggage_perception.pickup_evidence_store import lookup
+
+    matches = []
+    for path in root.glob('*/manifest.json'):
+        record = json.loads(path.read_bytes())
+        if record['success'] and (record['instance_id'], record['generation'], record['depth_stamp_ns']) == key:
+            matches.append((path, record))
+    if len(matches) != 1:
+        raise ValueError('LOCAL_PICKUP_NOT_UNIQUE')
+    path, record = matches[0]
+    verified = lookup(root, record['request_id'])
+    if verified['status'] != 'saved':
+        raise ValueError('LOCAL_PICKUP_' + verified['status'].upper())
+    if Path(verified['directory']) != path.parent or not record['observation_id'] or record['missing']:
+        raise ValueError('LOCAL_PICKUP_IDENTITY')
+    rows = {r['topic']: r for r in record['records']}
+    if len(rows) != len(record['records']) or not set(CAMERA_TOPICS + RESULT_TOPICS) <= rows.keys():
+        raise ValueError('LOCAL_PICKUP_CHANNELS')
+    if record['rgb_stamp_ns'] != key[2] or any(r['stamp_ns'] != key[2] for r in rows.values()):
+        raise ValueError('LOCAL_PICKUP_STAMP_MISMATCH')
+    domain = _read_message(path.parent, rows['top_domain'])
+    if not domain.valid or domain.domain_sha256 != domain_sha256 or (domain.instance_id, domain.generation) != key[:2]:
+        raise ValueError('LOCAL_PICKUP_DOMAIN_MISMATCH')
+    for name, topic in [('depth', SELECTED_INPUT_TOPICS[1]), ('mask', SELECTED_INPUT_TOPICS[3]),
+                        ('instance_mask', SELECTED_INPUT_TOPICS[4])]:
+        if _read_message(path.parent, rows[name]) != _selected_message(directory, manifest, topic):
+            raise ValueError('LOCAL_PICKUP_MIRROR_MISMATCH:' + name)
+    receipt = dict(request_id=record['request_id'], observation_id=record['observation_id'],
+                   manifest=str(path.relative_to(root.parent)), sha256=_hash(path))
+    rgb = dict(rows['rgb'], acquisition_stamp_ns=key[2])
+    image = _read_message(path.parent, rgb)
+    rgb['file'] = str(path.parent.relative_to(root.parent) / rgb['file'])
+    return LocalRGB(receipt, rgb, image)
+
+
+def _check_acquisition(directory, manifest, *, rgb_policy, local=None):
     """Recompute coverage from saved records, including explicitly bounded RGB.
 
     An old exact-only collector flag can be relaxed solely for its declared
@@ -139,15 +188,21 @@ def _check_acquisition(directory, manifest, *, rgb_policy):
     missing = sorted(set(SELECTED_INPUT_TOPICS)-exact)
     if any(topic != RGB_TOPIC for topic in missing):
         raise ValueError('SELECTED_ACQUISITION_INCOMPLETE')
-    row = select_rgb_record(records, stamp, policy=rgb_policy)
-    if row is None:
-        raise ValueError('SELECTED_RGB_OUTSIDE_WINDOW' if any(
-            item['topic'] == RGB_TOPIC for item in records) else 'SELECTED_RGB_MISSING')
-    legacy_rgb_only = (rgb_policy == RGB_ASSOCIATION_POLICY and missing == [RGB_TOPIC]
+    if local:
+        row, image = local.row, local.image
+        if not missing and image != _selected_message(directory, manifest, RGB_TOPIC):
+            raise ValueError('LOCAL_PICKUP_MIRROR_MISMATCH:rgb')
+        rgb_policy = 'exact'
+    else:
+        row = select_rgb_record(records, stamp, policy=rgb_policy)
+        if row is None:
+            raise ValueError('SELECTED_RGB_OUTSIDE_WINDOW' if any(
+                item['topic'] == RGB_TOPIC for item in records) else 'SELECTED_RGB_MISSING')
+        image = _read_message(directory, row)
+    missing_only_passive_rgb = ((local is not None or rgb_policy == RGB_ASSOCIATION_POLICY) and missing == [RGB_TOPIC]
                        and manifest.get('missing_at_acquisition') == [RGB_TOPIC])
-    if manifest['selected_acquisition_complete'] is not True and not legacy_rgb_only:
+    if manifest['selected_acquisition_complete'] is not True and not missing_only_passive_rgb:
         raise ValueError('SELECTED_ACQUISITION_INCOMPLETE')
-    image = _read_message(directory, row)
     depth = _selected_message(directory, manifest, '/luggage/preprocessed/camera/depth/image')
     if (not isinstance(image, Image) or not image.header.frame_id
             or image.header.frame_id != depth.header.frame_id):
@@ -158,6 +213,8 @@ def _check_acquisition(directory, manifest, *, rgb_policy):
     if not image.width or not image.height or not image.step or len(image.data) != image.height*image.step:
         raise ValueError('SELECTED_RGB_PAYLOAD_INVALID')
     association = rgb_association(row, stamp, policy=rgb_policy)
+    if local:
+        association['role'] = 'exact local pickup RGB'
     association.update(frame_id=image.header.frame_id, encoding=image.encoding,
                        sha256=row['sha256'])
     return association
@@ -192,26 +249,13 @@ def audit_selected_inputs(folder, *, rgb_policy=RGB_ASSOCIATION_POLICY):
         except Exception as error:
             invalid.append(dict(file=str(path.relative_to(folder)),
                                 reason=type(error).__name__+':'+str(error)))
-    for key, result in selected.items():
-        windows = acquisitions.get(key, [])
-        try:
-            if not windows:
-                raise ValueError('SELECTED_RAW_ACQUISITION_MISSING')
-            if len(windows) != 1:
-                raise ValueError('SELECTED_ACQUISITION_NOT_UNIQUE')
-            directory, manifest, frame = windows[0]
-            result['acquisition'] = str(directory.relative_to(folder))
-            result['rgb_association'] = _check_acquisition(directory, manifest, rgb_policy=rgb_policy)
-            result.update(_check_consumed_inputs(directory, manifest, frame, key, captured))
-            result['case'] = str(result['case'].relative_to(folder))
-        except Exception as error:
-            # Evidence errors must not escape the owner's teardown finally.
-            result['reason'] = str(error) if isinstance(error, ValueError) else type(error).__name__+':'+str(error)
+    config_path = folder/'input_suction_capture.json'
+    use_local = False
     configuration = dict(status='historical_unconfigured')
-    config_path=folder/'input_suction_capture.json'
     if config_path.is_file():
         try:
             expected=json.loads(config_path.read_bytes())
+            use_local = expected.get('local_pickup', False) if isinstance(expected, dict) else False
             receipt_path=folder/'suction_inputs/configuration.json'
             if selected or captured or receipt_path.is_file():
                 receipt=json.loads(receipt_path.read_bytes())
@@ -223,12 +267,34 @@ def audit_selected_inputs(folder, *, rgb_policy=RGB_ASSOCIATION_POLICY):
         except (OSError,ValueError,KeyError,TypeError) as error:
             invalid.append(dict(file=str(config_path.relative_to(folder)),
                                 reason=type(error).__name__+':'+str(error)))
+    elif (folder/'pickup_records').exists() or (folder/'suction_inputs/configuration.json').exists():
+        invalid.append(dict(file=config_path.name, reason='SUCTION_CAPTURE_CONFIGURATION_MISSING'))
+    for key, result in selected.items():
+        windows = acquisitions.get(key, [])
+        try:
+            if not windows:
+                raise ValueError('SELECTED_RAW_ACQUISITION_MISSING')
+            if len(windows) != 1:
+                raise ValueError('SELECTED_ACQUISITION_NOT_UNIQUE')
+            directory, manifest, frame = windows[0]
+            result['acquisition'] = str(directory.relative_to(folder))
+            local = None
+            if use_local:
+                local = _local_pickup(folder/'pickup_records', key, result['domain_sha256'], directory, manifest)
+                result['local_pickup'] = local.receipt
+            result['rgb_association'] = _check_acquisition(directory, manifest, rgb_policy=rgb_policy, local=local)
+            result.update(_check_consumed_inputs(directory, manifest, frame, key, captured))
+            result['case'] = str(result['case'].relative_to(folder))
+        except Exception as error:
+            # Evidence errors must not escape the owner's teardown finally.
+            result['reason'] = str(error) if isinstance(error, ValueError) else type(error).__name__+':'+str(error)
     rows = list(selected.values())
     complete = not invalid and all(row['complete'] for row in rows)
     status = 'INCOMPLETE' if not complete else ('COMPLETE' if rows else 'NOT_EVALUATED')
-    return dict(status=status, complete=complete, rgb_policy=rgb_policy, selected_count=len(rows),
+    return dict(status=status, complete=complete, rgb_policy='exact' if use_local else rgb_policy, selected_count=len(rows),
                 captured_count=len(captured), selected=rows, invalid=invalid, configuration=configuration,
-                scope='selected identity/depth parity and bounded RGB context; not exact RGB replay or motion qualification')
+                scope='selected identity/depth parity and exact local RGB' if use_local else
+                      'selected identity/depth parity and bounded RGB context; not exact RGB replay or motion qualification')
 
 
 def main(argv=None):
@@ -243,6 +309,7 @@ def main(argv=None):
     if not args.folder.is_dir():
         parser.error('run folder does not exist')
     result = audit_selected_inputs(args.folder, rgb_policy=args.rgb_policy)
+    result['verdict'] = {'COMPLETE': 'PASS', 'INCOMPLETE': 'FAIL'}.get(result['status'], 'NOT_EVALUATED')
     encoded = json.dumps(result, indent=2)+'\n'
     if args.output:
         try:

@@ -198,7 +198,9 @@ def test_real_runner_finally_tears_down_owned_stub_launch_when_audit_raises(tmp_
     node = SimpleNamespace(count_publishers=lambda topic: 0,destroy_node=lambda: calls.append('destroy_node'))
     fake_ros = SimpleNamespace(init=lambda: None, create_node=lambda name: node,
         spin_once=lambda *a,**k: None, shutdown=lambda: calls.append('shutdown'))
-    monkeypatch.setitem(sys.modules, 'rclpy', fake_ros)
+    import rclpy
+    for name, value in vars(fake_ros).items():
+        monkeypatch.setattr(rclpy, name, value)
     monkeypatch.setattr(runner, 'ROOT', root)
     monkeypatch.setattr(runner, 'Path', lambda path: tmp_path/'absent.pid' if str(path)=='/tmp/elfin_humble_sim.pid' else Path(path))
     monkeypatch.setattr(runner, 'get_package_share_directory', lambda package: str(root))
@@ -371,3 +373,72 @@ def test_declared_thirty_arrivals_keep_all_selected_inputs_without_eviction(tmp_
     assert consumed['sha256']==receipt['sha256'] and consumed['limits']==receipt['limits']
     with pytest.raises(ValueError,match='BINDING'):
         SuctionInputCapture.from_environment(tmp_path/'other',env)
+
+def make_local_capture(folder):
+    from rclpy.serialization import deserialize_message
+    from luggage_perception.pickup_evidence_store import PickupStore, case_path
+    from suction_input_evidence import configure_capture_limits
+
+    _, directory = capture_fixture(folder)
+    env = {}
+    configure_capture(env, folder, enabled=True)
+    configure_capture_limits(env, folder, box_count=1, extra_views=0, prepick_replans=0,
+                             local_pickup=True)
+    SuctionInputCapture.from_environment(folder/'suction_inputs', env)
+    path = directory/'manifest.json'
+    window = json.loads(path.read_text())
+
+    def read(index, cls):
+        raw = (directory/window['records'][index]['file']).read_bytes()
+        return deserialize_message(gzip.decompress(raw), cls)
+
+    frame = read(0, DetectionFrame)
+    domain = deserialize_message((directory.parent/'0000_top_domain.cdr').read_bytes(), SuctionTopDomainV2)
+    messages = dict(rgb=read(2, Image), depth=read(1, Image), depth_info=read(3, CameraInfo),
+                    rgb_info=read(3, CameraInfo), mask=read(4, Image), instance_mask=read(5, Image),
+                    cloud=read(6, PointCloud2), detections=frame, pick=frame.box, top_domain=domain)
+    frames = [SimpleNamespace(topic=key, message=msg, stamp_ns=10**9, received_ns=1, frame_id='')
+              for key, msg in messages.items()]
+    root = Path(env['ELFIN_LOCAL_PICKUP_CAPTURE'])
+    PickupStore(root, 16*1024**2).save(dict(request_id='test', observation_id='obs', success=True,
+        instance_id=frame.instance_id, generation=frame.generation, rgb_stamp_ns=10**9,
+        depth_stamp_ns=10**9, missing={}), frames, None)
+    window['records'].pop(2)
+    window.update(selected_acquisition_complete=False, missing_at_acquisition=[RGB_TOPIC])
+    path.write_text(json.dumps(window))
+    return case_path(root, 'test')
+
+
+@pytest.mark.parametrize('fault,expected', [
+    ('none', None),
+    ('wrong_box', 'LOCAL_PICKUP_NOT_UNIQUE'),
+    ('corrupt', 'LOCAL_PICKUP_CORRUPT_CDR'),
+    ('wrong_stamp', 'LOCAL_PICKUP_STAMP_MISMATCH'),
+    ('duplicate', 'LOCAL_PICKUP_NOT_UNIQUE'),
+    ('missing_rgb', 'LOCAL_PICKUP_CHANNELS'),
+])
+def test_exact_local_capture_when_passive_rgb_is_missing(tmp_path, fault, expected):
+    folder = make_local_capture(tmp_path)
+    path = folder/'manifest.json'
+    record = json.loads(path.read_bytes())
+    if fault == 'wrong_box':
+        record['generation'] += 1
+    elif fault == 'wrong_stamp':
+        record['rgb_stamp_ns'] -= 1
+    elif fault == 'corrupt':
+        (folder/'0000.cdr').write_bytes(b'corrupt')
+    elif fault == 'duplicate':
+        import shutil
+        shutil.copytree(folder, folder.parent/'duplicate')
+    elif fault == 'missing_rgb':
+        record['records'].pop(0)
+    path.write_text(json.dumps(record))
+    result = audit_selected_inputs(tmp_path)
+    row, = result['selected']
+    assert result['complete'] == (expected is None), result
+    if expected:
+        assert row['reason'] == expected
+    else:
+        assert row['rgb_association']['exact']
+        assert row['local_pickup']['observation_id'] == 'obs'
+        assert row['depth_equal']
