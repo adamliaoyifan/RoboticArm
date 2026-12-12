@@ -1,15 +1,24 @@
 """N2 controls executed with ROS Humble and production placement owners."""
 import copy
+import gzip
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 from luggage_planning.joint_operation.admission_replay import replay
-from packing_policy_reference import compare_rows, evaluate, specification
+from packing_policy_reference import compare_rows, evaluate, run_schedule, specification
 from research.packing_newton.policy.geometry import cpu
 from research.packing_newton.policy.reference.fixtures import grid_for, schedule, translate
+
+
+def test_decision_digest_excludes_wall_time(tmp_path):
+    rows = run_schedule(SimpleNamespace(out=tmp_path), None, specification(), tuning=True)
+    with gzip.open(tmp_path / 'tune_decisions.json.gz', 'rb') as stream:
+        assert json.loads(stream.read()) == json.loads(json.dumps(rows))
+        assert stream.mtime == 0
 
 
 # Expected labels stay here, outside both decision paths.
