@@ -18,6 +18,7 @@ packages = [
     "packing_newton.policy",
     "packing_newton.physics",
     "packing_newton.sensors",
+    "packing_newton.episodes",
 ]
 
 [tool.setuptools.package-dir]
@@ -25,6 +26,7 @@ packing_newton = "runtime"
 "packing_newton.policy" = "policy"
 "packing_newton.physics" = "physics"
 "packing_newton.sensors" = "sensors"
+"packing_newton.episodes" = "episodes"
 
 [tool.setuptools.package-data]
 packing_newton = ["n1.json"]

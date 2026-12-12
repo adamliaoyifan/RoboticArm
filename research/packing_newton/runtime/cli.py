@@ -54,7 +54,11 @@ def main():
     check.add_argument("target", choices=["N1", "N2", "N3", "N4"])
     check.add_argument("--manifest", type=Path, required=True)
     check.add_argument("--out", type=Path, required=True)
+    from .episodes.cli import add_commands, run
+    add_commands(commands)
     args = parser.parse_args()
+    if args.command in ("episode", "task"):
+        return run(args)
     start = perf_counter()
     report = {"command": sys.argv, "passed": False, "stage": "preflight"}
     output = None
