@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import select
+import shlex
 import socket
 import struct
 from tempfile import TemporaryDirectory
@@ -12,6 +13,8 @@ import yaml
 from .curobo_peer import (ASSETS_SHA, BINDING_SHA, NATIVE_SHA, PEER_REVISION, SOURCE_SHA,
                           VerifiedPeer, binding_sha256, load_motion_binding)
 from .curobo_proposal import ProposalAdapter
+from .curobo_sections import solve_leg
+from .gpu_pair_index import PAIR_MODULE_SHA
 from .evidence import EvidenceStore, atomic_bytes, atomic_json, sha256
 
 __all__ = ['CuroboConfig', 'MotionBroker', 'binding_sha256', 'load_motion_binding']
@@ -58,14 +61,20 @@ class MotionBroker:
                 raise ValueError('CUROBO_NATIVE_MODEL_DRIFT')
             self.adapter = ProposalAdapter(peer)
             self.binding = peer.binding
-            self.client = peer.port.GPUCarryClient(config.gpu_python, log=self.folder / 'worker.log')
+            launcher = Path(self.temp.name) / 'launch'
+            entry = Path(__file__).with_name('gpu_pair_index.py')
+            command = shlex.join([str(config.gpu_python.resolve(strict=True)), '-B', str(entry)])
+            launcher.write_text('#!/bin/sh\nexec ' + command + ' "$@"\n')
+            launcher.chmod(0o700)
+            self.client = peer.port.GPUCarryClient(launcher, log=self.folder / 'worker.log')
             self.client._start()
             self.worker = self.client.process
             atomic_json(self.folder / 'binding.json', dict(
                 binding=self.binding, motion_binding_sha256=BINDING_SHA, model_sha256=NATIVE_SHA,
                 peer_revision=PEER_REVISION, sources_sha256=SOURCE_SHA, assets_sha256=ASSETS_SHA,
                 peer_root=str(config.peer_root), robot_config=str(config.robot_config),
-                gpu_python=str(config.gpu_python), worker_pid=self.worker.pid))
+                gpu_python=str(config.gpu_python), worker_pid=self.worker.pid,
+                pair_module_sha256=PAIR_MODULE_SHA, pair_entry_sha256=sha256(entry.read_bytes())))
         except BaseException:
             self.close()
             raise
@@ -131,13 +140,21 @@ class MotionBroker:
             deadline = min(deadline, request['deadline_monotonic'])
             request['deadline_monotonic'] = deadline
             atomic_bytes(folder / 'request.json', json.dumps(request, allow_nan=False).encode())
-            _remaining(deadline)
-            result = self.client.query(request, deadline=deadline,
-                                       cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
-            if self.client.expired_response is not None:
-                raise TimeoutError('CUROBO_DEADLINE')
-            atomic_bytes(folder / 'worker.json', json.dumps(result, allow_nan=False).encode())
-            response = self.adapter.response(request, result)
+            def solve(part, index):
+                dest = folder
+                if index is not None:
+                    dest = folder / f'section-{index}'
+                    dest.mkdir()
+                    atomic_json(dest / 'request.json', part)
+                _remaining(deadline)
+                result = self.client.query(part, deadline=deadline,
+                                           cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
+                if self.client.expired_response is not None:
+                    raise TimeoutError('CUROBO_DEADLINE')
+                atomic_bytes(dest / 'worker.json', json.dumps(result, allow_nan=False).encode())
+                return self.adapter.response(part, result)
+
+            response = solve_leg(request, solve)
             raw = json.dumps(response, allow_nan=False, separators=(',', ':')).encode()
             if len(raw) > 4 << 20:
                 raise ValueError('CUROBO_RESPONSE_SIZE')

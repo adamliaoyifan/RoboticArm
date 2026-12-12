@@ -21,7 +21,8 @@ from luggage_decision_tools.evidence import read_cdr, sha256
 
 ROOT = Path('/home/adamliao/work/elfin_humble_ws')
 EVIDENCE = ROOT / 'docs/status/evidence'
-PEER = Path(os.environ.get('ELFIN_TEST_CUROBO_SOURCE', ROOT.with_name('elfin_humble_ws_curobo_trajectory')))
+PEER = Path(os.environ.get('ELFIN_TEST_CUROBO_SOURCE',
+            EVIDENCE / 'planning_cpp_joint_decision_mvp/20261212/dual_motion/attempt01/integrated/peer-snapshot'))
 MODEL = EVIDENCE / 'planning_cpp_joint_decision_mvp/20261212/geometry_notes/dual_backend_1095_01/model1095'
 SOURCE = EVIDENCE / 'planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/self_collision'
 URDF = SOURCE / 'model.urdf'
@@ -39,12 +40,13 @@ def archive():
 def frame(archive, phase):
     leg = archive.legs[0 if phase == 'align' else 3]
     scene = archive.load_state_scenes[leg.load_state_index]
-    start, mid, goal = [list(leg.knots.points[i].positions) for i in (0, 1, -1)]
+    start, goal = [list(leg.knots.points[i].positions) for i in (0, -1)]
+    guides = [list(leg.knots.points[i].positions) for i in (1, 2, 3)] if phase == 'carry' else []
     pose = dict(translation=[1., 2., 3.], quaternion_xyzw=[0., 0., 1., 0.])
     raw = serialize_message(scene)
     query = dict(version=1, request_id='offline', query_id=phase, phase=phase, joint_names=JOINTS,
                  model_sha256=NATIVE_SHA, motion_binding_sha256=BINDING_SHA,
-                 start=start, goal=goal, guides=[mid] if phase == 'carry' else [],
+                 start=start, goal=goal, guides=guides,
                  scene_sha256=sha256(raw), deadline_monotonic=time.monotonic()+10,
                  opening=dict(world_from_opening=pose, lower_uv=[-.4, -.6], upper_uv=[.4, .6]))
     return query, raw
@@ -77,7 +79,7 @@ for raw in sys.stdin:
 
 WORKER = """
 import json, os, runpy, sys, time
-attached_model = runpy.run_path(sys.argv[1])['_attached_model']
+attached_model = runpy.run_path(sys.argv[-3])['_attached_model']
 out = os.fdopen(int(sys.argv[-1]), 'w')
 for line in sys.stdin:
     request = json.loads(line)
@@ -130,14 +132,19 @@ def test_real_peer_socket_paths_and_isolation(tmp_path, monkeypatch, archive):
         assert core.motion_binding['sphere_count'] == 1095
         for seq, phase in enumerate(('align', 'carry'), 1):
             response, query = send(core, archive, phase)
-            assert response['success'] and response['positions'] == [query['start'], query['goal']]
+            assert response['success']
+            assert response['positions'] == [query['start'], *query['guides'][::2], query['goal']]
             audit = folder / f'query-{seq:05d}'
             stored = read_cdr(folder / 'scenes', json.loads((audit / 'scene.json').read_text()))
             assert stored == (core.folder / (phase + '.cdr')).read_bytes()
             worker = json.loads((audit / 'request.json').read_text())
             assert response['identity'] == worker['identity']
             assert worker['allowed_world_contacts'] == [['elfin_base', 'robot_pedestal']]
-            ignored = json.loads((audit / 'worker.json').read_text())['ignore']
+            answers = [audit] if phase == 'align' else [audit / f'section-{n}' for n in range(3)]
+            replies = [json.loads((part / 'worker.json').read_text()) for part in answers]
+            assert len({r['identity'] for r in replies}) == len(answers)
+            ignored = replies[0]['ignore']
+            assert all(row['ignore'] == ignored for row in replies)
             for tool in policy.TOOL_COLLISION_LINKS:
                 for arm in policy.MOVING_ARM_COLLISION_LINKS:
                     assert tool not in ignored.get(arm, []) and arm not in ignored.get(tool, [])
