@@ -9,9 +9,9 @@ from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 import numpy as np
 from scipy.spatial.transform import Rotation
-import trimesh
 import yaml
 
+from luggage_description.stl_geometry import stl_arrays_from_bytes
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.xacro_robot_with_scene_base import expand_and_patch
 from luggage_planning.motion.offline_ik import Urdf, _origin_of, default_urdf_xacro
@@ -35,11 +35,15 @@ def bounds(urdf):
             else:
                 package, filename = mesh.attrib["filename"].removeprefix("package://").split("/", 1)
                 path = Path(get_package_share_directory(package)) / filename
-                mesh_digest = sha256(path.read_bytes()).hexdigest()
-                geometry = trimesh.load_mesh(path, process=False)
+                raw = path.read_bytes()
+                mesh_digest = sha256(raw).hexdigest()
+                vertices, _ = stl_arrays_from_bytes(raw, path)
+                if not vertices.size or not np.isfinite(vertices).all():
+                    raise ValueError("invalid collision mesh: " + filename)
+                low, high = vertices.min(axis=0).astype(float), vertices.max(axis=0).astype(float)
                 scale = np.array([float(v) for v in mesh.get("scale", "1 1 1").split()])
-                size = (geometry.extents * scale).tolist()
-                local[:3, 3] += local[:3, :3] @ (geometry.bounds.mean(axis=0) * scale)
+                size = ((high - low) * scale).tolist()
+                local[:3, 3] += local[:3, :3] @ ((low + high) * .5 * scale)
             yield dict(link=link.attrib["name"], size=size, link_from_box=local.tolist(),
                        mesh_sha256=mesh_digest)
 
