@@ -13,6 +13,18 @@
 
 namespace luggage_decision_core {
 namespace {
+bool single_world_box(const moveit_msgs::msg::CollisionObject& object) {
+  return object.header.frame_id=="world" && object.primitives.size()==1 &&
+      object.primitives.front().type==shape_msgs::msg::SolidPrimitive::BOX &&
+      object.primitive_poses.size()==1 && object.meshes.empty() && object.planes.empty() &&
+      object.subframe_names.empty() && object.subframe_poses.empty();
+}
+bool same_box_pose(const geometry_msgs::msg::Pose& a, const geometry_msgs::msg::Pose& b) {
+  if (a.position!=b.position) return false;
+  const auto& q=a.orientation;
+  const auto& r=b.orientation;
+  return q==r || (q.x==-r.x && q.y==-r.y && q.z==-r.z && q.w==-r.w);
+}
 double shape_radius(const std::vector<shapes::ShapeConstPtr>& shapes,
                     const EigenSTL::vector_Isometry3d& poses) {
   double extent=0.;
@@ -201,14 +213,21 @@ bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha
     if(!candidate->setPlanningSceneMsg(message))throw std::invalid_argument("SCENE_LOAD_FAILED");
   }
   luggage_planning::requireToolArmSelfCollisionChecked(*candidate);
+  auto placed=std::make_shared<PlacedBoxPoses>();
+  for (const auto& object : message.world.collision_objects)
+    if (object.id.rfind("joint-operation-placed:",0)==0 && single_world_box(object) &&
+        object.pose==geometry_msgs::msg::Pose{})
+      placed->emplace(object.id,object.primitive_poses.front());
   // Commit only after complete validation. A rejected replacement cannot corrupt the owner.
+  placed_box_poses_=std::move(placed);
   scene_=candidate;message_=std::move(message);raw_=raw;observation_identity_=observation;
   identity_=sha256(model_sha_+":"+observation+":"+expected_sha);++generation_;
   reset_query_state();
   return false;
 }
 SceneOwner::SceneOwner(const SceneOwner& base, int)
-    : model_(base.model_), group_(base.group_), tool_(base.tool_), tool_arm_pairs_(base.tool_arm_pairs_),
+    : model_(base.model_), group_(base.group_), tool_(base.tool_), placed_box_poses_(base.placed_box_poses_),
+      tool_arm_pairs_(base.tool_arm_pairs_),
       model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_),
       pair_motion_bounds_(base.pair_motion_bounds_), maximum_link_motion_(base.maximum_link_motion_),
       motion_bound_available_(base.motion_bound_available_) {}
@@ -230,7 +249,19 @@ std::optional<Bounds> SceneOwner::pedestal_bounds_world() const {
 moveit_msgs::msg::PlanningScene SceneOwner::message() const {
   std::lock_guard<std::mutex> lock(query_mutex_);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
-  moveit_msgs::msg::PlanningScene result;scene_->getPlanningSceneMsg(result);return result;
+  moveit_msgs::msg::PlanningScene result;
+  scene_->getPlanningSceneMsg(result);
+  // MoveIt folds a single primitive's transform into an identity parent.
+  // Keep the input split on the wire only for the exact same pose (q or -q).
+  for (auto& object : result.world.collision_objects) {
+    const auto prior=placed_box_poses_->find(object.id);
+    if (prior==placed_box_poses_->end() || !single_world_box(object) ||
+        object.primitive_poses.front()!=geometry_msgs::msg::Pose{} ||
+        !same_box_pose(object.pose,prior->second)) continue;
+    object.pose=geometry_msgs::msg::Pose{};
+    object.primitive_poses.front()=prior->second;
+  }
+  return result;
 }
 std::unique_ptr<SceneOwner> SceneOwner::phase(const moveit_msgs::msg::PlanningScene& message,
                                             const std::string& identity) const {

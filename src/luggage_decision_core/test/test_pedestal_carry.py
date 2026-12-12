@@ -11,6 +11,7 @@ from rclpy.serialization import deserialize_message, serialize_message
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.evidence import atomic_json, sha256
 from luggage_decision_tools.frozen_inputs import restore_single
+from luggage_decision_tools.geometry_audit import world_equal
 from luggage_decision_tools.input_geometry import geometry_dto, box_dto
 from luggage_decision_tools.inputs import read_matrix
 from luggage_decision_tools.tilt_audit import audit
@@ -88,3 +89,12 @@ def test_return_through_opening_from_previous_retreat(tmp_path):
     assert len(draft.legs) == 6 and not draft.legs[0].carrying
     assert list(draft.legs[0].knots.points[0].positions) == list(source.start_joints)
     assert draft.legs[3].carrying and result['attempts'][0]['pedestal_overflight']
+    original = deserialize_message(fixture['raw_scene'], PlanningScene)
+    prior = next(o for o in original.world.collision_objects if o.id.startswith('joint-operation-placed:'))
+    assert len(draft.load_state_scenes) == 3
+    for phase in draft.load_state_scenes:
+        assert world_equal(phase, original, item['pickup_object_id'])
+        retained = next(o for o in phase.world.collision_objects if o.id == prior.id)
+        assert retained.pose == prior.pose and retained.primitive_poses == prior.primitive_poses
+        retained.primitive_poses[0].position.x += .001
+        assert not world_equal(phase, original, item['pickup_object_id'])

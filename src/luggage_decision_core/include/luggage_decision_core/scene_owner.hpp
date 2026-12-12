@@ -1,6 +1,7 @@
 #pragma once
 #include "luggage_decision_core/types.hpp"
 #include <moveit/planning_scene/planning_scene.h>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -55,6 +56,8 @@ class SceneOwner {
   const moveit::core::LinkModel* tool_ = nullptr;
   planning_scene::PlanningScenePtr scene_;
   moveit_msgs::msg::PlanningScene message_;
+  using PlacedBoxPoses = std::map<std::string,geometry_msgs::msg::Pose>;
+  std::shared_ptr<const PlacedBoxPoses> placed_box_poses_;
   collision_detection::AllowedCollisionMatrix tool_arm_pairs_;
   std::string model_sha_, identity_, raw_, observation_identity_;
   std::size_t generation_ = 0;
