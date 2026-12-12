@@ -4,6 +4,7 @@ N3 uses the [C2 offline export](../fixtures/README.md) and a CUDA device.
 The checks cover free motion in the frozen deployment hull and the effect
 on old boxes. Field accuracy, tool slip, load capacity, arm motion, observed
 occupancy, and policy performance remain unevaluated.
+The [throughput procedure](THROUGHPUT.md) measures fixed-duration releases separately.
 
 ## Run the installed wheel
 
