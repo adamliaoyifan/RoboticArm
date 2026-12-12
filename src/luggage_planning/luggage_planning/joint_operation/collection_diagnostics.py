@@ -120,9 +120,9 @@ class CollectionDiagnostics:
     def close(self):
         if not self.enabled or self.closed:return
         self.closed=True
+        if self.stream is None:
+            return
         try:
-            if self.stream is None:
-                return  # Never overwrite an existing request's health after a collision.
             self.stream.close()
             elapsed=self.clock()-self.started
             health=dict(schema='placement-collection-health-v1',request_id=self.request_id,

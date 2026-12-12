@@ -570,6 +570,12 @@ With `ELFIN_PLACEMENT_COLLECTION` set, each request writes a journal under
 the SHA-256 of its request ID. `decision_window` records every waiting position
 before policy selection, with stable binding IDs, the measured domain reference
 and the admission snapshot digest. The admission store owns the original map.
+`position-decision-v2` includes a SHA-256 over pending cursors in insertion order
+in the window digest. It covers spent time, restarts and each grasp's progress
+and completion. The reader recomputes it and verifies the insertion order.
+Archived `position-decision-v1` windows retain their original digest. The report
+marks them `cursor_digest_bound: false` because only the outer journal checksum
+covers their cursor state.
 `decision_dispatch` records policy order, eligible and selected positions and
 the remainder. Join actual work and certificate decisions by request and
 candidate ID. A selected position can receive no work after an earlier success.

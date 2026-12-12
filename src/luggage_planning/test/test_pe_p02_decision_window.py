@@ -4,11 +4,15 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
+from luggage_planning.joint_operation.admission_replay import digest
 from luggage_planning.joint_operation.decision_window import read_decisions, ranking_window, replay_native
-from luggage_planning.joint_operation.position_ranking import PositionRankingError
+from luggage_planning.joint_operation.position_ranking import (
+    PositionRankingError, ranking_window as freeze_window,
+)
 from decision_window_fixture import collect, observed_source
 from position_ranking_fixture import CONFIGURATIONS, bindings, prepare
 
@@ -16,6 +20,38 @@ from position_ranking_fixture import CONFIGURATIONS, bindings, prepare
 def journal(root):
     path, = root.glob('*/events.jsonl')
     return path.parent
+
+
+def write_rechecksummed_journal(folder, events):
+    raw = ''.join(json.dumps(e) + '\n' for e in events).encode()
+    (folder / 'events.jsonl').write_bytes(raw)
+    health = folder / 'health.json'
+    health.write_text(json.dumps(dict(json.loads(health.read_text()),
+        bytes=len(raw), total_bytes=len(raw), events_sha256=hashlib.sha256(raw).hexdigest())))
+
+
+def test_cursor_state_alone_changes_live_digest_without_changing_positions():
+    source = observed_source('batched', 'legacy', 16)
+    source.next_batch()
+    pending = tuple(source.pending.values())
+    first = pending[0]
+    snapshots = [freeze_window(source, pending)]
+    first.first_spent_s += .5
+    snapshots.append(freeze_window(source, pending))
+    first.retry_spent_s += .25
+    snapshots.append(freeze_window(source, pending))
+    first.restarted_indices.add(0)
+    snapshots.append(freeze_window(source, pending))
+    work = SimpleNamespace(candidate=first.alternatives[0][0], progress=1, finished=False)
+    first.cursors.append(work)
+    snapshots.append(freeze_window(source, pending))
+    work.progress += 1
+    snapshots.append(freeze_window(source, pending))
+    work.finished = True
+    snapshots.append(freeze_window(source, pending))
+    source.close()
+    assert all(window.positions == snapshots[0].positions for window in snapshots)
+    assert len({w.window_sha256 for w in snapshots}) == len(snapshots)
 
 
 @pytest.mark.parametrize('mode,policy', CONFIGURATIONS)
@@ -77,7 +113,8 @@ def test_observation_serialization_failure_never_changes_dispatch(tmp_path):
     assert not json.loads((journal(tmp_path) / 'health.json').read_text())['complete']
 
 
-@pytest.mark.parametrize('damage', ['truncate', 'digest', 'missing_id', 'cross_request', 'dispatch'])
+@pytest.mark.parametrize('damage', ['truncate', 'digest', 'missing_id', 'cross_request', 'dispatch',
+                                    'cursor', 'rehashed_cursor', 'input_order', 'schema', 'downgrade'])
 def test_incomplete_or_misbound_journal_refuses_replay(tmp_path, damage):
     collect(observed_source('batched', 'legacy', 16), tmp_path)
     folder = journal(tmp_path)
@@ -88,19 +125,26 @@ def test_incomplete_or_misbound_journal_refuses_replay(tmp_path, damage):
     elif damage == 'digest':
         path.write_bytes(raw.replace(b'00-b', b'00-x', 1))
     else:
-        # Test the semantic joins even with a newly computed outer checksum.
         events = [json.loads(line) for line in raw.splitlines()]
+        window = next(e for e in events if e['event_type'] == 'decision_window')
         if damage == 'missing_id':
-            next(e for e in events if e['event_type'] == 'decision_window')['positions'].pop()
+            window['positions'].pop()
+        elif damage in ('cursor', 'rehashed_cursor'):
+            window['cursors'][0]['first_spent_s'] += .5
+            if damage == 'rehashed_cursor':
+                window['cursor_sha256'] = digest(window['cursors'])
+        elif damage == 'input_order':
+            window['input_order'].reverse()
+        elif damage == 'schema':
+            window['decision_schema'] = 'position-decision-v3'
+        elif damage == 'downgrade':
+            window['decision_schema'] = 'position-decision-v1'
+            del window['cursor_sha256']
         elif damage == 'cross_request':
             events[-1]['request_id'] = 'other'
         else:
             events[-1]['dispatched'].reverse()
-        raw = ''.join(json.dumps(e) + '\n' for e in events).encode()
-        path.write_bytes(raw)
-        health = folder / 'health.json'
-        health.write_text(json.dumps(dict(json.loads(health.read_text()),
-            bytes=len(raw), total_bytes=len(raw), events_sha256=hashlib.sha256(raw).hexdigest())))
+        write_rechecksummed_journal(folder, events)
     with pytest.raises(ValueError):
         read_decisions(folder)
 
@@ -137,11 +181,30 @@ def test_independent_reader_checks_native_ids_and_refuses_loss(tmp_path):
     result = run()
     assert result.returncode == 0, result.stderr
     first, last = json.loads(result.stdout)['windows']
+    assert first['decision_schema'] == 'position-decision-v2' and first['cursor_digest_bound']
     assert first['native_order'] == first['restored']
     assert first['pending'] == last['restored']
     (folder / 'events.jsonl').write_text('')
     refusal = run()
     assert refusal.returncode == 1 and not json.loads(refusal.stdout)['complete']
+
+
+def test_legacy_digest_remains_readable_and_reports_unbound_cursors(tmp_path):
+    collect(observed_source('batched', 'legacy', 1), tmp_path)
+    folder = journal(tmp_path)
+    events = [json.loads(line) for line in (folder / 'events.jsonl').read_text().splitlines()]
+    window = next(e for e in events if e['event_type'] == 'decision_window')
+    window['decision_schema'] = 'position-decision-v1'
+    del window['cursor_sha256']
+    window['window_sha256'] = '1a816a90b51c639fb8f5e8fe447fe1062bea33eed27da8781708052ff5140949'
+    write_rechecksummed_journal(folder, events)
+    script = Path(__file__).resolve().parents[3] / 'scripts/production/collection_capture.py'
+    result = subprocess.run([sys.executable, str(script), '--decisions', str(folder)],
+                            capture_output=True, text=True, check=True)
+    restored, = json.loads(result.stdout)['windows']
+    assert restored['decision_schema'] == 'position-decision-v1'
+    assert not restored['cursor_digest_bound']
+    assert restored['window_sha256'] == window['window_sha256']
 
 
 def test_failed_policy_is_diagnostic_only(tmp_path):

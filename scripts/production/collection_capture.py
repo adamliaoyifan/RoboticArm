@@ -126,7 +126,8 @@ def decision_report(folder):
     from luggage_planning.joint_operation.decision_window import read_decisions, replay_native
     rows = read_decisions(folder)
     return dict(request_id=rows[0]['request_id'], complete=True, windows=[
-        dict(window_sha256=row['window_sha256'], batch_index=row['batch_index'],
+        dict(decision_schema=row['decision_schema'], cursor_digest_bound='cursor_sha256' in row,
+             window_sha256=row['window_sha256'], batch_index=row['batch_index'],
              native_order=row['native_order'], restored=replay_native(row),
              policy_order=row['policy_order'], dispatched=row['dispatched'],
              pending=row['pending'], exhausted=row['exhausted'],

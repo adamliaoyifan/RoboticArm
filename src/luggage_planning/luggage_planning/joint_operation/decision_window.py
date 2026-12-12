@@ -4,9 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 
-from .admission_replay import read_object
+from .admission_replay import digest, read_object
 from .position_ranking import (
-    PositionObservation, PositionRankingWindow, RankedPosition, RankingBudget, layout_order,
+    CursorBoundRankingWindow, PositionObservation, PositionRankingWindow, RankedPosition,
+    RankingBudget, cursor_records, layout_order,
     ranking_window as snapshot_window,
 )
 from .search_keys import input_key
@@ -23,14 +24,13 @@ def freeze_decision(source, native, window, request_id):
 
     replay = {event[1]: event[2].get('replay_sha256') for event in source.trace
               if event[0] == 'bound_placement_admission'}
-    candidates, bindings, cursors = [], [], []
+    cursors = cursor_records(source, window.positions)
+    if digest(cursors) != window.cursor_sha256:
+        raise ValueError('DECISION_CURSOR_CHANGED')
+    candidates, bindings = [], []
     by_key = {row.key: row.position_id for row in window.positions}
     for p in source.pending.values():
         pid = by_key[p.key]
-        cursors.append(dict(position_id=pid, first_spent_s=p.first_spent_s,
-            retry_spent_s=p.retry_spent_s, restarted_indices=sorted(p.restarted_indices),
-            work=[dict(candidate_id=c.candidate.candidate_id, progress=c.progress,
-                       finished=c.finished) for c in p.cursors]))
         for index, (bound, target) in enumerate(p.alternatives):
             cid = bound.candidate_id
             candidates.append(dict(candidate_id=cid, slot_id=getattr(target, 'slot_id', None),
@@ -38,9 +38,8 @@ def freeze_decision(source, native, window, request_id):
             bindings.append(dict(position_id=pid, candidate_id=cid, binding_key=p.binding_keys[index],
                                  score=p.alternative_scores[index], index=index))
 
-    payload = asdict(window)
-    del payload['request_id']  # The event envelope already carries this field.
-    payload.update(decision_schema='position-decision-v1', window_sha256=window.window_sha256,
+    payload = {key: value for key, value in asdict(window).items() if key != 'request_id'}
+    payload.update(decision_schema=window.decision_schema, window_sha256=window.window_sha256,
                    native_order=window.native_order, candidates=candidates, bindings=bindings,
                    cursors=cursors, input_order=[by_key[key] for key in source.pending])
     return window, payload
@@ -58,14 +57,24 @@ def _fields(data):
 
 def ranking_window(record):
     """Restore the exact immutable public inputs, excluding outcomes and motion work."""
-    window = PositionRankingWindow(
+    inputs = dict(
         request_id=record['request_id'], batch_index=record['batch_index'],
         deadline_s=record['deadline_s'], raw_count=record['raw_count'],
         exhausted=record['exhausted'], observation=PositionObservation(**_fields(record['observation'])),
         budget=RankingBudget(**_fields(record['budget'])),
         positions=tuple(RankedPosition(**_fields(row)) for row in record['positions']))
-    if (record['decision_schema'] != 'position-decision-v1'
-            or record['window_sha256'] != window.window_sha256
+    schema = record['decision_schema']
+    if schema == CursorBoundRankingWindow.decision_schema:
+        cursors = record['cursors']
+        if (digest(cursors) != record['cursor_sha256']
+                or [row['position_id'] for row in cursors] != record['input_order']):
+            raise ValueError('DECISION_CURSOR_MISMATCH')
+        window = CursorBoundRankingWindow(**inputs, cursor_sha256=record['cursor_sha256'])
+    elif schema == PositionRankingWindow.decision_schema and 'cursor_sha256' not in record:
+        window = PositionRankingWindow(**inputs)
+    else:
+        raise ValueError('DECISION_SCHEMA_MISMATCH')
+    if (record['window_sha256'] != window.window_sha256
             or tuple(record['native_order']) != window.native_order
             or any(p.position_id != input_key('placement-position-v1', p.key) for p in window.positions)):
         raise ValueError('DECISION_WINDOW_MISMATCH')

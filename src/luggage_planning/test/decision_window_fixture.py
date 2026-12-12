@@ -10,15 +10,13 @@ from luggage_planning.joint_operation.collection_diagnostics import CollectionDi
 from luggage_planning.joint_operation.position_ranking import PositionObservation
 from position_ranking_fixture import CONFIGURATIONS, SIZES, drain, fixture, policy_for, prepare
 
-# The synthetic D positions use the model's deployment geometry label. No
-# archived map or admission authority is asserted by this fixture.
-GEOMETRY = '840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74'
+SYNTHETIC_GEOMETRY_LABEL = '840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74'
 
 
 def observed_source(mode, policy, count, **kwargs):
     request = f'D-{mode}-{policy}-{count}'
     config = policy_for(mode, policy).configuration
-    observation = PositionObservation(geometry_hash=GEOMETRY, snapshot_id=digest('D-map'),
+    observation = PositionObservation(geometry_hash=SYNTHETIC_GEOMETRY_LABEL, snapshot_id=digest('D-map'),
         map_revision=7, observation_id='D-observation', observation_stamp_ns=12000000000,
         generation=1, box_wdh=(.25, .18, .12), search_mode=mode, placement_policy=policy,
         configuration_id=config.identity)
