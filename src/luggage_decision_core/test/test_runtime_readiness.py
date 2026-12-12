@@ -9,7 +9,7 @@ from luggage_msgs.srv import ValidateRouteV2
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.runtime_identity import verify_runtime
 
-ROOT=Path('/tmp/elfin-planning-cpp-mvp')
+ROOT = Path(__file__).resolve().parents[3]
 BASE=Path('/tmp/elfin-planning-demand-v2/install-p0a-closed')
 PREFIX=ROOT/'install-cpp-joint-mvp'
 

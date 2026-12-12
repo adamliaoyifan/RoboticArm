@@ -6,7 +6,7 @@ from luggage_decision_tools.frozen_inputs import restore_single,dump_input
 from luggage_decision_tools.inputs import read_matrix
 from luggage_decision_tools.evidence import read_cdr
 
-ROOT=Path('/tmp/elfin-planning-cpp-mvp')
+ROOT = Path(__file__).resolve().parents[3]
 MATRIX=ROOT/'docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json'
 RESTORE=Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_line1_diag_self_collision/20261211')
 

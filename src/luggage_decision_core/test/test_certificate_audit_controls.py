@@ -11,7 +11,7 @@ from luggage_msgs.srv import ValidateRouteV2
 from luggage_decision_tools.evidence import EvidenceStore,read_cdr,sha256
 from luggage_decision_tools.evidence import atomic_json
 
-ROOT=Path('/tmp/elfin-planning-cpp-mvp')
+ROOT = Path(__file__).resolve().parents[3]
 BASELINE=Path('/tmp/elfin-planning-demand-v2/install-p0a-closed')
 DEFAULT_SOURCE=Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261211/attempt01/wp_m2/motion06/motion/box01')
 

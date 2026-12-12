@@ -9,8 +9,9 @@ from luggage_decision_tools.buffer import BufferState
 from luggage_decision_tools.evidence import EvidenceStore, read_cdr
 from luggage_decision_tools.inputs import validate_box
 
-MATRIX=Path('/tmp/elfin-planning-cpp-mvp/docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json')
-PREFIX=Path('/tmp/elfin-planning-cpp-mvp/install-cpp-joint-mvp')
+ROOT = Path(__file__).resolve().parents[3]
+MATRIX = ROOT / 'docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json'
+PREFIX = ROOT / 'install-cpp-joint-mvp'
 BASELINE=Path('/tmp/elfin-planning-demand-v2/install-p0a-closed')
 
 

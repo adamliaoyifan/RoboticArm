@@ -30,7 +30,7 @@ def box(box_id='box', dimensions=(.4,.3,.2)):
 @pytest.fixture
 def core(tmp_path):
     prefix=Path(get_package_prefix('luggage_decision_core')).parent
-    assert str(prefix)=='/tmp/elfin-planning-cpp-mvp/install-cpp-joint-mvp'
+    assert prefix == Path(__file__).resolve().parents[3] / 'install-cpp-joint-mvp'
     with CoreClient(prefix,tmp_path/'core') as client:
         yield client
 

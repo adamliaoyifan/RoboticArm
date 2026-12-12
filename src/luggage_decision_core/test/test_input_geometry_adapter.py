@@ -9,7 +9,7 @@ from luggage_decision_tools.frozen_inputs import restore_single
 from luggage_decision_tools.input_geometry import geometry_dto,box_dto,rectangles
 from luggage_decision_tools.core_client import CoreClient
 
-ROOT=Path('/tmp/elfin-planning-cpp-mvp')
+ROOT = Path(__file__).resolve().parents[3]
 RESTORE=Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_line1_diag_self_collision/20261211')
 
 
