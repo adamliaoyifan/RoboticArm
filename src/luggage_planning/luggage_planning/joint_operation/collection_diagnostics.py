@@ -20,11 +20,14 @@ class CollectionDiagnostics:
         self.clock,self.cpu=clock,cpu;self.sequence=self.bytes=self.emit_ns=self.cpu_ns=0
         self.error='';self.stream=None;self.started=clock();self.closed=False
         self.frontier_versions={}
+        self.events_hash = hashlib.sha256()
+        self.object_bytes = 0
+        self.domain_sha256 = None
         if self.enabled:
             try:
                 self.folder=Path(root)/hashlib.sha256(request_id.encode()).hexdigest()
                 self.folder.mkdir(parents=True,exist_ok=False)
-                self.stream=(self.folder/'events.jsonl').open('x',buffering=65536)
+                self.stream=(self.folder/'events.jsonl').open('xb',buffering=65536)
             except Exception as error:self.error=type(error).__name__+':'+str(error)
 
     def emit(self, event_type, **fields):
@@ -33,14 +36,55 @@ class CollectionDiagnostics:
         try:
             row=dict(schema='placement-collection-v1',event_seq=self.sequence+1,event_type=event_type,
                 request_id=self.request_id,pid=os.getpid(),monotonic_ns=began,sim_ns=None,**fields)
-            raw=json.dumps(row,allow_nan=False,separators=(',',':'))+'\n'
-            size=len(raw.encode())
-            if self.bytes+size>self.limit:
+            raw=(json.dumps(row,allow_nan=False,separators=(',',':'))+'\n').encode()
+            size=len(raw)
+            if self.bytes+self.object_bytes+size>self.limit:
                 self.error='T1_BYTE_LIMIT';return
             self.stream.write(raw);self.bytes+=size;self.sequence+=1
+            self.events_hash.update(raw)
         except Exception as error:self.error=type(error).__name__+':'+str(error)
         finally:
             self.emit_ns+=self.clock()-began;self.cpu_ns+=self.cpu()-processor
+
+    def decision(self, source, native, window=None):
+        """Freeze before policy calls. A lost diagnostic never changes dispatch."""
+        if self.error or self.closed:
+            return None
+        began, processor = self.clock(), self.cpu()
+        previous_emit, previous_cpu = self.emit_ns, self.cpu_ns
+        try:
+            from .admission_replay import AdmissionReplayStore
+            from .decision_window import freeze_decision
+            window, data = freeze_decision(source, native, window, self.request_id)
+            if source.observed_domain is not None and self.domain_sha256 is None:
+                store = AdmissionReplayStore(self.folder / 'objects', max_bytes=self.limit - self.bytes,
+                                             request_id=self.request_id)
+                self.domain_sha256 = store.put(source.observed_domain)
+                self.object_bytes = store.bytes_written
+            if window.observation.domain_sha256 != (self.domain_sha256 or ''):
+                raise ValueError('DECISION_DOMAIN_MISMATCH')
+            self.emit('decision_window', **data)
+            return window
+        except Exception as error:
+            self.error = type(error).__name__ + ':' + str(error)
+        finally:
+            self.emit_ns = previous_emit + self.clock() - began
+            self.cpu_ns = previous_cpu + self.cpu() - processor
+
+    def dispatch(self, window, ranked, eligible, selected):
+        if self.error or self.closed:
+            return
+        try:
+            ids = {row.key: row.position_id for row in window.positions}
+            policy_order = [ids[p.key] for p in ranked]
+            ready = [ids[p.key] for p in eligible]
+            dispatched = [ids[p.key] for p in selected]
+            sent = set(dispatched)
+            self.emit('decision_dispatch', batch_index=window.batch_index,
+                policy_order=policy_order, eligible=ready, dispatched=dispatched,
+                pending=[pid for pid in policy_order if pid not in sent])
+        except Exception as error:
+            self.error = type(error).__name__ + ':' + str(error)
 
     def budget(self,schedule,visit_end,requested,granted,work_id,stage,now):
         if not self.enabled:return
@@ -77,11 +121,14 @@ class CollectionDiagnostics:
         if not self.enabled or self.closed:return
         self.closed=True
         try:
-            if self.stream:self.stream.close()
+            if self.stream is None:
+                return  # Never overwrite an existing request's health after a collision.
+            self.stream.close()
             elapsed=self.clock()-self.started
             health=dict(schema='placement-collection-health-v1',request_id=self.request_id,
                 complete=not self.error,error=self.error,events=self.sequence,bytes=self.bytes,
-                byte_limit=self.limit,emit_wall_ns=self.emit_ns,writer_cpu_ns=self.cpu_ns,
+                events_sha256=self.events_hash.hexdigest(),object_bytes=self.object_bytes,
+                total_bytes=self.bytes+self.object_bytes,byte_limit=self.limit,emit_wall_ns=self.emit_ns,writer_cpu_ns=self.cpu_ns,
                 request_wall_ns=elapsed,emit_fraction=self.emit_ns/elapsed if elapsed else None,
                 writer_cpu_fraction=self.cpu_ns/elapsed if elapsed else None,
                 process_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,

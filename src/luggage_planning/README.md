@@ -540,6 +540,21 @@ grasp IDs, remaining credits, configuration identity and Prepare results.
 `wall_ns.json` contains each iteration across the five window sizes per
 configuration.
 
+With `ELFIN_PLACEMENT_COLLECTION` set, each request writes a journal under
+the SHA-256 of its request ID. `decision_window` records every waiting position
+before policy selection, with stable binding IDs, the measured domain reference
+and the admission snapshot digest. The admission store owns the original map.
+`decision_dispatch` records policy order, eligible and selected positions and
+the remainder. Join actual work and certificate decisions by request and
+candidate ID. A selected position can receive no work after an earlier success.
+
+Run `/usr/bin/python3 scripts/production/collection_capture.py --decisions "$REQUEST"`
+on the closed request directory. The reader verifies the journal and replays
+native ranking. It exits nonzero for missing or corrupt records and quota loss.
+Collection errors leave planning in charge. Run
+`/usr/bin/python3 src/luggage_planning/test/decision_window_fixture.py --out "$E/on" --repeat 100 --capture`
+and repeat with a new output directory and no `--capture` for a control.
+
 The shared `CandidateWorkflow` then handles the original native stages
 in rank order:20s per position, followed by up to40s in original order only when
 valid local witnesses exist. Resumable native boundaries survive the first sweep;

@@ -20,6 +20,7 @@ class PositionOptions:
     retry_spent_s: float = 0.
     restarted_indices: set = field(default_factory=set)
     layer: str = "floor"
+    binding_keys: list = field(default_factory=list)
 
     @property
     def ranking_id(self):
@@ -103,6 +104,7 @@ class PositionBatchSource:
                     self.positions[key] = position
                 position.alternatives.append(row)
                 position.alternative_scores.append(row_score)
+                position.binding_keys.append(binding)
                 if self.collection_diagnostics:
                     self.collection_diagnostics.emit('position_ready',candidate_id=bound.candidate_id,
                         position_key=key,score=row_score,order=position.order,layer=position.layer,
@@ -129,21 +131,34 @@ class PositionBatchSource:
             position.score = ranked[0].score
         ordered = layout_order(batch.values(), adjacent_regions=self.adjacent_regions,
                                area_tolerance_cells=self.area_tolerance_cells)
+        diagnostics = self.collection_diagnostics
+        capture = diagnostics is not None and diagnostics.enabled
+        decision = None
         if ordered and self.position_ranker is not None:
             try:
                 window = ranking_window(self, ordered)
+                if capture:
+                    decision = diagnostics.decision(self, ordered, window)
                 ordered = policy_order(window, ordered, self.position_ranker,
                     stopped=lambda: self.cancelled() or self.clock() >= self.deadline)
             except Exception as error:
                 self.ranking_error = str(error) or type(error).__name__
+                if capture:
+                    diagnostics.emit('decision_failure', batch_index=self.batch_count, reason=self.ranking_error)
                 raise PositionRankingError(self.ranking_error) from error
+        elif capture:
+            decision = diagnostics.decision(self, ordered)
         # Screen the bounded raw pool before selecting its best eight. Stopping
         # at eight admissions biases the batch toward producer visitation order.
         # Keep lower-ranked positions: a finite batch is not a rejection scope.
+        ranked = ordered
         select = getattr(self.schedule, "select_positions", None)
         if select is not None:
             ordered = select(ordered, exhausted=self.exhausted)
-        ordered = ordered[:self.batch_size]
+        eligible = ordered
+        ordered = eligible[:self.batch_size]
+        if decision is not None:
+            diagnostics.dispatch(decision, ranked, eligible, ordered)
         for position in ordered:
             self.pending.pop(position.key)
         self.trace.append(('position_batch' ,self.batch_count,dict(raw=raw,
