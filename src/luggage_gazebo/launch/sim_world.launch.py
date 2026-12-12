@@ -94,6 +94,8 @@ def _default_launch_values():
         "operation_search_mode": "legacy",
         "operation_pipeline_mode": "reference",
         "operation_placement_policy": "legacy",
+        "operation_position_ranker": "native",
+        "operation_policy_weights": "",
         "operation_settled_geometry_policy_file": "",
         "operation_settled_geometry_calibration_file": "",
         "operation_path_cache_scope": "shared",
@@ -217,9 +219,12 @@ def _default_launch_values():
 
 def _resolved_launch_config(context):
     from luggage_description.runtime_profile import load_profile, resolve_profile, launch_text
+    from luggage_planning.deploy.ranker_launch import ranker_overrides
     defaults = _default_launch_values()
     profile_path = LaunchConfiguration("profile_config").perform(context)
     overrides = {name: LaunchConfiguration(name).perform(context) for name in defaults}
+    overrides.update(ranker_overrides(overrides['operation_position_ranker'],
+                                      overrides['operation_policy_weights']))
     resolved = resolve_profile(defaults, load_profile(profile_path), overrides)
     return {name: launch_text(value) for name, value in resolved.items()}
 
@@ -1370,8 +1375,10 @@ def generate_launch_description():
             profile_arg('operation_candidate_limit', 'Distinct placement-position budget (1..32); normal default 8.'),
             profile_arg('operation_path_cache_scope', 'Successful-path proposals: shared, run_local (fresh run only), disabled.'),
             profile_arg('operation_placement_policy', 'Placement preference: legacy or priority.'),
+            profile_arg('operation_position_ranker', 'Position ordering: native, learned or hybrid.'),
+            profile_arg('operation_policy_weights', 'Absolute model.safetensors path for learned or hybrid ordering.'),
             profile_arg('operation_pipeline_mode', 'Repeated-work mode: reference, deduplicated, prefetched.'),
-            profile_arg('operation_search_mode', 'Search organization: legacy (default), shared, joint, batched.'),
+            profile_arg('operation_search_mode', 'Search organization: legacy, shared, joint, batched or canonical.'),
             profile_arg('operation_settled_geometry_policy_file', 'Shared explicit engineering spatial-error policy; canonical mode only.'),
             profile_arg('operation_settled_geometry_calibration_file', 'Legacy calibrated spatial-error evidence; mutually exclusive with policy.'),
             profile_arg('operation_search_allowed_orientations', 'Comma-separated supported horizontal subset: wdh,dwh.'),
