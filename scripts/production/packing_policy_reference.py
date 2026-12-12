@@ -98,7 +98,8 @@ def run_schedule(args, pool, spec, *, tuning=False, codes=None):
             expected.append(verdicts)
     prefix = 'tune_' if tuning else ''
     for name, payload in (('decisions', rows), ('times', traces)):
-        with gzip.open(args.out / f'{prefix}{name}.json.gz', 'wb', compresslevel=1) as stream:
+        # Wall time lives in the receipt. The decision digest binds only decisions.
+        with gzip.GzipFile(args.out / f'{prefix}{name}.json.gz', 'wb', compresslevel=1, mtime=0) as stream:
             stream.write(canonical(payload))
     if codes is not None:
         # The detached calls must refer to the exact regenerated fixture, not
