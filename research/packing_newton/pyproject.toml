@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools==81.0.0", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packing-newton"
+version = "0.1.0"
+description = "Isolated Newton CUDA checks for packing research"
+requires-python = "==3.12.*"
+dependencies = ["newton==1.6.1", "warp-lang==1.17.0", "numpy==2.5.5"]
+
+[project.scripts]
+packing-newton = "packing_newton.cli:main"
+
+[tool.setuptools]
+packages = ["packing_newton"]
+package-dir = {packing_newton = "runtime"}
+
+[tool.setuptools.package-data]
+packing_newton = ["n1.json"]
