@@ -178,8 +178,14 @@ int main(int argc,char** argv) try {
     double minimum=INFINITY;
     std::vector<double> distances;
     const auto exact_start=Clock::now();
-    for (const auto& pair:pairs) {
-      double d=distance(request,shapes,pair);
+    std::vector<double> results(pairs.size());
+    #pragma omp parallel for schedule(dynamic,1) num_threads(2)
+    for (std::size_t n=0;n<pairs.size();++n) {
+      results[n]=distance(request,shapes,pairs[n]);
+    }
+    for (std::size_t n=0;n<pairs.size();++n) {
+      const auto& pair=pairs[n];
+      double d=results[n];
       if (pair.raw!=(d<std::numeric_limits<double>::max())) {
         std::cerr<<"shape filter "<<pair.shapes.first<<" "<<pair.shapes.second<<" expected "<<pair.raw<<" got "<<d<<'\n';
         throw std::runtime_error("PAIR_SET_MISMATCH");
