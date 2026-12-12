@@ -1,0 +1,45 @@
+{
+  "schema": "packing_case_export_v1",
+  "cases": [
+    {
+      "kind": "bag",
+      "case_id": "R6",
+      "session": "teleop_jerk6",
+      "tick": 0,
+      "bag": "robotarm_bags/teleop_jerk/teleop_jerk6",
+      "profile": "elfin_humble_ws/docs/status/evidence/fused_branch_eval/20261211_occ_hysteresis_ablation/teleop_jerk6",
+      "sha256": {
+        "recording": "81b50dc6fba869e44eb6a9a6586d8e0290058d157c04f8dd6c51a0ce2b677efb",
+        "metadata": "d22acc303263fdd99f55624bcc9c543f930349cb3aabae9cee6c2cda9a88b162",
+        "scene": "c0d1161db91951157164ff741dd84eb79849952ee05c50dcb08e3a959bc88af5",
+        "mask": "f07ee0162e627dcd607118465abf76bcae9885f0d826c827bba96840370874d2",
+        "observer": "67a679383133b3c3a0b4738ae2e175425d70f64c66ad84528337104378b12a54",
+        "geometry": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+        "config": "98a7a20a6f988055995c3519d5cbf48316a1f8d0e75ef451e6b5c716abf4063f"
+      }
+    },
+    {
+      "kind": "bag",
+      "case_id": "R5",
+      "session": "teleop_jerk5",
+      "tick": 0,
+      "bag": "robotarm_bags/teleop_jerk/teleop_jerk5",
+      "profile": "elfin_humble_ws/docs/status/evidence/fused_branch_eval/20261211_occ_hysteresis_ablation/teleop_jerk5",
+      "sha256": {
+        "recording": "3d1d769cf1767d99d22ffb6fde9e2ea72d21ba3c31fe0da3bdc1d18db359b803",
+        "metadata": "a87a93951331e8bd25ecefcd64195904b7946124912669f610d007d05f875d7e",
+        "scene": "c0d1161db91951157164ff741dd84eb79849952ee05c50dcb08e3a959bc88af5",
+        "mask": "f07ee0162e627dcd607118465abf76bcae9885f0d826c827bba96840370874d2",
+        "observer": "979e939882d67b5aa88774c71ea6f63201d239f042a760d1069a80aee293742b",
+        "geometry": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+        "config": "98a7a20a6f988055995c3519d5cbf48316a1f8d0e75ef451e6b5c716abf4063f"
+      }
+    },
+    {
+      "kind": "admission",
+      "case_id": "T-admission",
+      "session": "T",
+      "tick": 0
+    }
+  ]
+}
