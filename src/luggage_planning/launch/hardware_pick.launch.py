@@ -32,7 +32,7 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import Command, EqualsSubstitution, LaunchConfiguration
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -74,6 +74,9 @@ def _pipeline_gate(context, *args, **kwargs):
                 LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'grid_g'):
             raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
         return []
+    plan_only = LaunchConfiguration('plan_only', default='false').perform(context)
+    if plan_only.strip().lower() not in ('true', 'false', '1', '0', 'yes', 'no', 'on', 'off'):
+        raise ValueError('joint_operation requires a boolean plan_only value')
     if _bool_text(LaunchConfiguration('frame_runtime', default='true').perform(context)):
         raise ValueError('joint_operation cannot compose the isolated frame/driver graph; use hardware_packing.launch.py')
     if _placement_enabled(context) or LaunchConfiguration('occupancy_backend',default='observer').perform(context)!='observer':
@@ -789,6 +792,8 @@ def _launch_description():
                     "estimate_retry_count": "6",
                     "estimate_retry_period_sec": "2.0",
                     "top_surface_mode": "dynamic",
+                    "publish_suction_top_domain": EqualsSubstitution(
+                        LaunchConfiguration("planning_pipeline"), "joint_operation"),
                     "d555_compressed_override": LaunchConfiguration("use_compressed"),
                     **{name: LaunchConfiguration(name) for name in (
                         "scene_tf_config", "preprocessor_config", "pickup_mode",
