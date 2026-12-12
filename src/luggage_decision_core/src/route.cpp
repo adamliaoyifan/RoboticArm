@@ -262,12 +262,13 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     const auto& scene=motion && i==0 ? motion->alignment_scene : *scenes[phases[i]];
     auto& path=result.paths[i];
     const double began=DeadlineOwner::steady_seconds();
-    const bool external=motion && motion->external && (i==0 || i==3);
+    const bool paired=motion && (i==0 || i==3);
+    const bool external=paired && motion->external;
+    if(paired && (motion->accepted[i].empty() || motion->accepted[i].size()!=targets[i].size()))
+      throw std::logic_error("MOTION_ENDPOINTS_REQUIRED");
     const bool try_exit=!external && i==0 && empty_exit && targets[i].size()==1;
     if(external) {
       const auto& solutions=motion->accepted[i];
-      if(solutions.empty() || solutions.size()!=targets[i].size())
-        throw std::logic_error("MOTION_ENDPOINTS_REQUIRED");
       path=motion->external->propose({i==0 ? FreeLeg::align : FreeLeg::carry,id,scene,
           current,solutions.back(),{solutions.begin(),solutions.end()-1},motion->opening,deadline.search_cutoff()});
     } else if(try_exit) {
@@ -277,7 +278,11 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more);
     }
     result.synthesis_s[i]=DeadlineOwner::steady_seconds()-began;
-    auto validate=[&](const MotionPath& proposal) {
+    auto validate=[&](MotionPath& proposal) {
+      if(paired && !external && !bind_raw_endpoints(proposal,current,motion->accepted[i].back())) {
+        result.reason="MOTION_RAW_ENDPOINT_MISMATCH";
+        return false;
+      }
       const double timing=DeadlineOwner::steady_seconds();
       luggage_msgs::msg::RouteLegV2 leg;
       try {leg=time_parameterize(proposal,i,more);}

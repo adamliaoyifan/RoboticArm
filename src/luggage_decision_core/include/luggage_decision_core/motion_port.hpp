@@ -42,8 +42,10 @@ struct OpeningWitness {
   std::size_t failed_sample=0;
   std::string failure;
 };
+bool bind_raw_endpoints(MotionPath&,const Joints& start,const Joints& goal);
+// Opening +X points inward. Test the entire projected payload at each plane intersection sample.
 OpeningWitness check_opening_crossing(const WorldOpening&,const Contact&,
                                       const std::vector<double>& timed_positions,
                                       const std::function<Pose(const Joints&)>& fk,
                                       const std::function<bool()>& more);
-}  // namespace luggage_decision_core
+}

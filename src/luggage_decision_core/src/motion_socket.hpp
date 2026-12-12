@@ -8,4 +8,4 @@ class MotionProtocolError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 std::unique_ptr<MotionPort> configure_motion(const Json::Value& request,Json::Value& result);
-}  // namespace luggage_decision_core
+}

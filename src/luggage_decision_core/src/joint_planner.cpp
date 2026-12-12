@@ -54,10 +54,8 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   Eigen::Vector2d uv=preferred.tail<2>().cwiseMax(low).cwiseMin(high);
   if(position==GuidePosition::centered)uv=(low+high)*.5;
   if(position==GuidePosition::inset) {
-    // Leave 2 mm at each edge for IK and retiming departure. The final
-    // witness remains strict, and the original preferred guide is retained.
-    constexpr double inset_m=.002;
-    const Eigen::Vector2d inner_low=low.array()+inset_m,inner_high=high.array()-inset_m;
+    constexpr double ik_retiming_margin_m=.002;
+    const Eigen::Vector2d inner_low=low.array()+ik_retiming_margin_m,inner_high=high.array()-ik_retiming_margin_m;
     if((inner_low.array()>inner_high.array()).any())return std::nullopt;
     const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
     if(shifted==uv)return std::nullopt;
@@ -198,7 +196,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            motion && motion->external ? &accepted : nullptr);
+            motion ? &accepted : nullptr);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;

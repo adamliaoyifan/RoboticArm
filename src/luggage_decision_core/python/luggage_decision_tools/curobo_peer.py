@@ -1,4 +1,3 @@
-"""Load the audited a5345bf6 cuRobo sources without overlaying P0-A modules."""
 import builtins
 import json
 from pathlib import Path
@@ -8,8 +7,6 @@ from types import ModuleType
 from .evidence import sha256
 
 
-# SHA-256 of canonical {relative filename: file SHA-256} maps. The model
-# export and native binding come from geometry_notes/dual_backend_1095_01.
 PEER_REVISION = 'a5345bf6cfa3bf8120b2e31ac5c856b13fe4a7e7'
 SOURCE_SHA = 'fc48bf7fd769f4d3a7523c26a63bdbbc928d00ba3297753fa224deb75c609004'
 ASSETS_SHA = 'ee1f2faa20d6e6436e51bfaa8ea76565556a3b7f4effd0b81d4ae50c6c967885'
@@ -35,9 +32,7 @@ def _snapshot(files, digest, destination, label):
         raise ValueError('CUROBO_' + label + '_DRIFT')
 
 
-def _host_modules(directory):
-    # Only these modules' own absolute imports see their verified peers.
-    # Other imports (contracts, offline IK, ACM policy) stay on the ROS overlay.
+def _load_host_modules_with_scoped_imports(directory):
     modules = {}
 
     def peer_import(name, *args, **kwargs):
@@ -69,7 +64,7 @@ class VerifiedPeer:
         _snapshot(assets, ASSETS_SHA, directory / 'model1095', 'ASSETS')
         self.robot_config = directory / 'model1095' / config.name
         self.xml = Path(urdf).read_bytes().decode()
-        modules = _host_modules(directory)
+        modules = _load_host_modules_with_scoped_imports(directory)
         self.scene = modules['luggage_planning.joint_operation.curobo_scene_bridge']
         self.port = modules['luggage_planning.joint_operation.curobo_port']
         self.binding = self.scene.bind_carry_model(self.robot_config, self.xml)

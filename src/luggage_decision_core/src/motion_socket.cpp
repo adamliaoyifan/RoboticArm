@@ -15,7 +15,6 @@ namespace luggage_decision_core {
 namespace {
 constexpr std::size_t metadata_cap=2<<20, scene_cap=32<<20, response_cap=4<<20;
 constexpr std::size_t knot_cap=50000;
-constexpr double endpoint_tolerance_rad=.001;
 
 int inherited_socket() {
   const char* value=std::getenv("ELFIN_MOTION_FD");
@@ -125,12 +124,8 @@ MotionPath decode(const std::string& bytes,const std::string& identity,const Leg
     if(!query.scene.in_bounds(q))throw MotionProtocolError("MOTION_RAW_BOUNDS");
     path.knots.push_back(q);
   }
-  for(std::size_t j=0;j<6;++j)
-    if(std::abs(path.knots.front()[j]-query.start[j])>endpoint_tolerance_rad ||
-       std::abs(path.knots.back()[j]-query.goal[j])>endpoint_tolerance_rad)
-      throw MotionProtocolError("MOTION_RAW_ENDPOINT_MISMATCH");
-  path.knots.front()=query.start;
-  path.knots.back()=query.goal;
+  if(!bind_raw_endpoints(path,query.start,query.goal))
+    throw MotionProtocolError("MOTION_RAW_ENDPOINT_MISMATCH");
   path.complete=true;
   return path;
 }
@@ -186,7 +181,7 @@ class SocketMotion final : public MotionPort {
   std::string binding_;
   Json::Value& log_;
 };
-}  // namespace
+}
 
 std::unique_ptr<MotionPort> configure_motion(const Json::Value& request,Json::Value& result) {
   const auto& backend=request["motion_backend"];
@@ -203,4 +198,4 @@ std::unique_ptr<MotionPort> configure_motion(const Json::Value& request,Json::Va
   if(backend=="traditional")return nullptr;
   return std::make_unique<SocketMotion>(value.asString(),result["motion_queries"]);
 }
-}  // namespace luggage_decision_core
+}

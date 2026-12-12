@@ -109,8 +109,11 @@ def test_both_legs_use_exact_scenes_raw_goals_and_common_checks(tmp_path):
     assert requests[0]['query_id'] != requests[1]['query_id']
     assert [row['success'] for row in result['motion_queries']] == [True, True]
     for leg in (0, 3):
+        assert paths[leg]['knots'][-1] == probes[0 if leg == 0 else -3]
         assert result['last_route_diagnostics'][leg]['knots'][-1] == probes[0 if leg == 0 else -3]
         assert result['last_route_diagnostics'][leg]['sampled_states'] > 0
+    for leg in (1, 2, 4, 5):
+        assert result['last_route_diagnostics'][leg]['knots'] == paths[leg]['knots']
 
     def tilted_peer(broker):
         _, _, align = query(broker)
