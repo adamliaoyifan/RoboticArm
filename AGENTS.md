@@ -196,6 +196,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | Newton packing case export and replay | container, ABSOLUTE | v2 surface heights and voxel origin use the archived absolute floor and ceiling. Native arrays are [z,y,x]. Only inner_size[2] is a height. World transforms come from the archived scene. | each captured hull, including historical cases |
 | occupancy hysteresis offline ablation | container ABSOLUTE sensor endpoints, origins and hull bounds | archived floor/ceiling remain absolute; length/width are sizes; native arrays are [z,y,x], indexed from the archived floor; diagnostic inputs grant no online authority | each recording’s frozen hull; cargo support below 2.00 m |
 | C2 offline reconstruction and F fixtures | container ABSOLUTE centres, top surfaces, tool paths and hull bounds, scene transforms via WORLD | dimensions are sizes, recorded grids index from their own origin, synthetic HorizontalContactSupport raster heights floor-relative | F uses active floor .. ceiling, R5/R6 retain the C1 archive datum |
+| Newton fork sensor reference | container ABSOLUTE synthetic XYZ return, LiDAR origin and observer grid bounds | frozen C2 hull, XYZ indices from lower corner and floor, distances and cell sizes in metres | active scene floor .. ceiling |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —
