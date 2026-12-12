@@ -61,15 +61,11 @@ def test_invalid_simulated_range_bound_refuses(resolution):
             '</resolution></range></lidar></sensor></robot>')
 
 
-@pytest.mark.parametrize('backend',[None,'observer','grid_g'])
-def test_every_default_can_actually_resolve_from_declared_launch_arguments(backend):
+def _sim_world_context(backend=None):
     import importlib.util
     from pathlib import Path
     from launch import LaunchContext
     from launch.actions import DeclareLaunchArgument
-    from pathlib import Path
-    from launch import LaunchContext
-    from launch_ros.utilities import evaluate_parameters, normalize_parameters
     import os
     from ament_index_python.packages import get_package_share_directory
     path=(Path(get_package_share_directory('luggage_gazebo'))/'launch/sim_world.launch.py'
@@ -84,6 +80,12 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         context.launch_configurations['occupancy_backend']=backend
     for action in module.generate_launch_description().entities:
         if isinstance(action,DeclareLaunchArgument):action.execute(context)
+    return module, context
+
+
+@pytest.mark.parametrize('backend',[None,'observer','grid_g'])
+def test_every_default_can_actually_resolve_from_declared_launch_arguments(backend):
+    module, context = _sim_world_context(backend)
     resolved=module._resolved_launch_config(context)
     assert set(resolved)==set(module._default_launch_values())
     assert resolved['pickup_mode'] == 'continuous'
@@ -114,6 +116,51 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         assert float(resolved['operation_prepare_budget_s']) == 1200.
         assert float(resolved['operation_execution_budget_s']) == 1200.
         assert int(resolved['operation_search_session_max_bytes']) == 1073741824
+
+
+@pytest.mark.parametrize('in_process', ['false', 'true'])
+@pytest.mark.parametrize('stage', ['semantic_segmenter', 'semantic_point_filter'])
+def test_sim_world_pickup_overrides_reach_ros_nodes(tmp_path, monkeypatch, in_process, stage):
+    from contextlib import ExitStack
+    from pathlib import Path
+    import tempfile
+    from ament_index_python.packages import get_package_share_directory
+    from launch.actions import ExecuteProcess
+    from launch.utilities import perform_substitutions
+    from launch_ros.actions import Node
+    from rclpy.context import Context
+    from rclpy.node import Node as RosNode
+
+    launch, context = _sim_world_context()
+    context.launch_configurations.update(
+        operation_run_dir=str(tmp_path / 'run'), pickup_mode='event', pickup_in_process=in_process)
+    monkeypatch.setattr(launch, '_check_renderer', lambda: None)
+    monkeypatch.setattr(launch, '_require_semantic_assets', lambda *args: None)
+    monkeypatch.setattr(launch, '_semantic_pydeps_env', lambda cfg: ('/deps', []))
+    monkeypatch.setattr(launch, '_spawn_scene_and_robot', lambda *args, **kwargs: [])
+    monkeypatch.setattr(ExecuteProcess, 'execute', lambda self, context: None)
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
+    executable = 'pickup_pipeline_node.py' if in_process == 'true' else stage + '_node.py'
+    action, = (a for a in launch._launch_setup(context)
+               if isinstance(a, Node) and a.node_executable == executable)
+    action.execute(context)
+    args = [perform_substitutions(context, arg) for arg in action.cmd[1:]]
+
+    share = Path(get_package_share_directory('luggage_perception'))
+    expected = {
+        'semantic_segmenter': dict(workspace_center_xy=[.559, .6], workspace_margin_m=.15,
+                                   require_backend='bbox_fill', pickup_mode='event',
+                                   model_name=str(share / 'models/yolov8s-world.pt')),
+        'semantic_point_filter': dict(publish_untracked_cargo=True, untracked_include_obstacle=True),
+    }[stage]
+    # Let ROS resolve named and wildcard parameter files. A dict merge misses their precedence.
+    with ExitStack() as cleanup:
+        ros = Context()
+        ros.init(args=[executable, *args])
+        cleanup.callback(ros.try_shutdown)
+        node = RosNode(stage, context=ros, automatically_declare_parameters_from_overrides=True)
+        cleanup.callback(node.destroy_node)
+        assert {k: node.get_parameter(k).value for k in expected} == expected
 
 
 def config(tmp_path):
