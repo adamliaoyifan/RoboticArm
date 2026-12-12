@@ -51,14 +51,18 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("probe").add_argument("--device", default="cuda:0")
     check = commands.add_parser("verify")
-    check.add_argument("target", choices=["N1", "N2", "N3", "N4"])
+    check.add_argument("target", choices=["N1", "N2", "N3", "N4", "N6"])
     check.add_argument("--manifest", type=Path, required=True)
     check.add_argument("--out", type=Path, required=True)
     from .episodes.cli import add_commands, run
     add_commands(commands)
     from .evaluation.shard import configure, evaluate
     configure(commands)
+    commands.add_parser("cell").add_argument("--world", required=True)
     args = parser.parse_args()
+    if args.command == "cell":
+        from .cell import serve
+        return serve(args.world)
     if args.command == "evaluate":
         return evaluate(args)
     if args.command in ("episode", "task"):
@@ -81,6 +85,9 @@ def main():
             elif args.target == "N4":
                 from .sensors.handoff import verify_n4
                 verify_n4(args, report)
+            elif args.target == "N6":
+                from .arm import verify as verify_arm
+                report.update(verify_arm(args.manifest, args.out))
             else:
                 verify(args, report)
         report["passed"] = True

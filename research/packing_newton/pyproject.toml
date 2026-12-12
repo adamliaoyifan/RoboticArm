@@ -20,6 +20,10 @@ packages = [
     "packing_newton.sensors",
     "packing_newton.episodes",
     "packing_newton.evaluation",
+    "packing_newton.arm",
+    "packing_newton.devices",
+    "packing_newton.sensors.wrist",
+    "packing_newton.cell",
 ]
 
 [tool.setuptools.package-dir]
@@ -29,6 +33,11 @@ packing_newton = "runtime"
 "packing_newton.sensors" = "sensors"
 "packing_newton.episodes" = "episodes"
 "packing_newton.evaluation" = "evaluation"
+
+"packing_newton.arm" = "arm"
+"packing_newton.devices" = "devices"
+"packing_newton.sensors.wrist" = "sensors/wrist"
+"packing_newton.cell" = "cell"
 
 [tool.setuptools.package-data]
 packing_newton = ["n1.json"]
