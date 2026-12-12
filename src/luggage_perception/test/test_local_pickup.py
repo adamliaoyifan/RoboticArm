@@ -56,3 +56,16 @@ def test_mismatched_profile_fails_closed(camera):
         local.output(node, Image, "rgb", qos)
     with pytest.raises(ValueError, match="unconnected"):
         local.connect(node, Image, "depth", print, qos)
+
+
+def test_instance_available_when_label_triggers_depth_join(camera):
+    node, executor = camera
+    local = LocalPickup()
+    qos = QoSProfile(depth=2)
+    order = []
+    for stream in ("depth", "instance", "mask"):
+        output = local.output(node, Image, stream, qos)
+        local.connect(node, Image, stream, lambda msg, s=stream: order.append(s), qos)
+        output.publish(Image())
+    executor.spin_once(timeout_sec=0.2)
+    assert order == ["depth", "instance", "mask"]

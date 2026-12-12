@@ -10,6 +10,7 @@ from luggage_perception.allocator_maintenance import start_malloc_trim_timer
 from luggage_perception.local_pickup import LocalPickup
 from sensor_preprocessor_node import SensorPreprocessorNode, start_publisher
 from semantic_segmenter_node import SemanticSegmenterNode
+from semantic_point_filter_node import SemanticPointFilterNode
 
 
 def main():
@@ -21,7 +22,8 @@ def main():
     local = LocalPickup(compatibility_outputs=options.mirror)
     camera = SensorPreprocessorNode(local)
     segmenter = SemanticSegmenterNode(local)
-    nodes = (camera, segmenter)
+    point_filter = SemanticPointFilterNode(local)
+    nodes = (camera, segmenter, point_filter)
     for node in nodes:
         executor.add_node(node)
     camera._trim_stop = start_malloc_trim_timer()
@@ -36,6 +38,7 @@ def main():
         executor.shutdown()
         for node in reversed(nodes):
             node.destroy_node()
+        point_filter.shutdown_tf()
         rclpy.try_shutdown()
 
 

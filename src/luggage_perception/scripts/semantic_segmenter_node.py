@@ -33,7 +33,7 @@ import time
 import numpy as np
 
 import rclpy
-from luggage_perception.local_pickup import pickup_inputs
+from luggage_perception.local_pickup import pickup_inputs, pickup_outputs
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -248,7 +248,8 @@ class SemanticSegmenterNode(Node):
             depth=10, reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
-        self._mask_pub = self.create_publisher(
+        output = pickup_outputs(self, local)
+        self._mask_pub = output(
             Image, self.get_parameter("output.mask").value, mask_qos)
         self._overlay_pub = self.create_publisher(
             Image, self.get_parameter("output.overlay").value, mask_qos)
@@ -258,7 +259,7 @@ class SemanticSegmenterNode(Node):
             depth=15,
             reliability=ReliabilityPolicy.RELIABLE,
             history=HistoryPolicy.KEEP_LAST)
-        self._instance_pub = self.create_publisher(
+        self._instance_pub = output(
             Image, self.get_parameter("output.instance_mask").value,
             instance_qos)
         self._yolo_pub = self.create_publisher(
@@ -555,6 +556,10 @@ class SemanticSegmenterNode(Node):
         stamp = adapters.acquisition_stamp(out.stamp_key, out.stamp)
         pub_ms = (t_copy - t0) * 1000.0
 
+        # The label triggers the depth join. Queue the matching instance first.
+        if out.instance_map is not None:
+            self._instance_pub.publish(adapters.instance_mask_msg_from_array(
+                out.instance_map, stamp, out.frame_id))
         self._mask_pub.publish(adapters.mask_msg_from_array(
             out.label_map, stamp, out.frame_id))
         t_mask = time.perf_counter()
@@ -565,9 +570,6 @@ class SemanticSegmenterNode(Node):
             "copy_output": round((t_copy - t_upd) * 1000.0, 2),
             "mask_publish": round((t_mask - t_copy) * 1000.0, 2),
         }
-        if out.instance_map is not None:
-            self._instance_pub.publish(adapters.instance_mask_msg_from_array(
-                out.instance_map, stamp, out.frame_id))
         if not self._event_driven or self._mask_trace_pub.get_subscription_count():
             self._publish_mask_trace(out)
         self._publish_yolo(out, stamp)

@@ -34,6 +34,7 @@ import time
 
 import numpy as np
 import rclpy
+from luggage_perception.local_pickup import pickup_inputs
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
@@ -83,7 +84,7 @@ def _stamp_to_tf_time(stamp):
 
 class SemanticPointFilterNode(Node):
 
-    def __init__(self):
+    def __init__(self, local=None):
         super().__init__("semantic_point_filter")
         defaults = {
             "input.depth_image": "/luggage/preprocessed/camera/depth/image",
@@ -244,16 +245,17 @@ class SemanticPointFilterNode(Node):
         self._trace_pub = self.create_publisher(
             String, "~/join_trace", trace_qos)
 
-        self.create_subscription(
+        subscribe = pickup_inputs(self, local)
+        subscribe(
             Image, self.get_parameter("input.depth_image").value,
             self._on_depth, depth_qos, callback_group=self._group)
-        self.create_subscription(
+        subscribe(
             Image, self.get_parameter("input.mask").value, self._on_mask,
             sensor_qos, callback_group=self._group)
-        self.create_subscription(
+        subscribe(
             Image, self.get_parameter("input.instance_mask").value,
             self._on_instance, sensor_qos, callback_group=self._group)
-        self.create_subscription(
+        subscribe(
             CameraInfo, self.get_parameter("input.camera_info").value,
             self._on_camera_info, sensor_qos, callback_group=self._group)
         self.create_subscription(
