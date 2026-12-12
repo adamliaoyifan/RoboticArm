@@ -25,6 +25,20 @@ def digest(raw):
     return sha256(raw).hexdigest()
 
 
+def _observer_digest(source, hull, surface, volume, arrays):
+    """Mirror luggage_mapping.observer.assemble_snapshot without importing ROS."""
+    fields = ('frame_id', 'height_datum', 'origin_xy_container', 'resolution_m',
+              'floor_z_container', 'ceiling_z_container', 'surface_z_container', 'state', 'confidence')
+    content = dict(schema='observer_planning_content_v2', descriptor=hull,
+                   config_digest=source['config_digest'], surface={k: surface[k] for k in fields})
+    if volume['cargo_geometry_json']:
+        content['cargo_geometry'] = volume['cargo_geometry_json']
+        content['evidence_sources'] = arrays['evidence_sources'].ravel().tolist()
+    # The observer hashes inactive cells as 3 before splitting out the active mask.
+    states = np.where(arrays['active'], arrays['states'], 3)
+    return digest(canonical(content) + states.tobytes())
+
+
 @dataclass(frozen=True)
 class PackingCase:
     header_json: bytes
@@ -105,6 +119,10 @@ class PackingCase:
         states, active = arrays['states'], arrays['active']
         if np.any(states > 2) or np.any(active > 1) or np.any((active == 0) & (states != 0)):
             raise ValueError('CASE_INVALID_CELL')
+        if source['producer'] == 'observer':
+            content = _observer_digest(source, hull, surface, volume, arrays)
+            if content != source['content_sha256'] or content != surface.get('content_digest'):
+                raise ValueError('CASE_OBSERVER_CONTENT_MISMATCH')
 
 
 def write_case(path: Path, case: PackingCase):

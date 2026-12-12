@@ -1,10 +1,21 @@
 """Offline archive checks shared by the export verifier and timed re-reads."""
+import json
 from pathlib import Path
 import shutil
 import tempfile
 import time
 
 from .archive import canonical, digest
+
+
+def require_recording_identity(case_id, hashes):
+    """Reserve live coverage IDs for the original MCAPs, independent of profile paths."""
+    if case_id not in ('R5', 'R6'):
+        return
+    manifest = json.loads(Path(__file__).with_name('recordings.json').read_bytes())
+    expected = next(row['sha256']['recording'] for row in manifest['cases'] if row['case_id'] == case_id)
+    if hashes.get('recording') != expected:
+        raise ValueError('CASE_RECORDING_MISMATCH')
 
 
 def summary(case):

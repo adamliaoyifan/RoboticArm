@@ -11,7 +11,7 @@ import time
 import traceback
 
 from luggage_description.container_geometry import normalize_descriptor
-from luggage_description.frame_contracts import validate_surface
+from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_mapping.snapshot import MapSnapshot, MapVolume, require_surface_volume_binding
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.surface import ConfirmedSurface
@@ -26,12 +26,25 @@ from research.packing_newton.cases.fixtures import DIMENSIONS, RESOLUTION, SIZE,
 
 
 def _validate(snapshot):
+    from luggage_description.ros_frame_bindings.surfaces import surface_to_message
+    from luggage_msgs.msg import SurfaceContractV2
+    from rclpy.serialization import deserialize_message
     source = snapshot.source
     if source != snapshot.volume.source:
         raise ValueError('CASE_SOURCE_MISMATCH')
     require_surface_volume_binding(snapshot.surface, snapshot.volume)
-    validate_surface(snapshot.surface.record(), source.scene_revision,
-                     source.geometry_hash, source.map_revision)
+    record = snapshot.surface.record()
+    context = BoundaryContext('PACKING_CASE', source.producer, 'packing_case_export',
+                              record['request_id'], source.scene_revision, 'container_link', '',
+                              record['time_basis'], source.geometry_hash, source.map_revision)
+    expected = surface_to_message(record, context)
+    # Compare all typed fields while preserving the captured CDR and its padding.
+    try:
+        captured = deserialize_message(snapshot.surface.surface_cdr, SurfaceContractV2)
+    except RuntimeError as error:
+        raise ValueError('CASE_SURFACE_CDR_MISMATCH') from error
+    if captured != expected:
+        raise ValueError('CASE_SURFACE_CDR_MISMATCH')
     hull = json.loads(snapshot.surface.confirmation_json)['geometry_descriptor']
     if normalize_descriptor(hull).descriptor() != hull:
         raise ValueError('CASE_GEOMETRY_MISMATCH')
@@ -183,17 +196,21 @@ def _inspect(path, physical_scene=None):
 
 
 def _verify_one(entry, data_root, out, report):
-    from research.packing_newton.cases.verification import check_reread, summary, timed_roundtrips
+    from research.packing_newton.cases.verification import (
+        check_reread, require_recording_identity, summary, timed_roundtrips,
+    )
     params = {key: entry[key] for key in ('case_id', 'session', 'tick')}
     kind = entry['kind']
     started = time.perf_counter()
     if kind == 'bag':
         report['backend'] = 'observer'
+        require_recording_identity(entry['case_id'], entry.get('sha256', {}))
         if data_root is None:
             raise FileNotFoundError('CASE_DATA_ROOT_REQUIRED')
         from packing_case_bag import rebuild_snapshot
         snapshot, evidence = rebuild_snapshot(entry, data_root=data_root, out=out)
         report['capture'] = evidence
+        require_recording_identity(entry['case_id'], evidence['scene'].get('sha256', {}))
         if (type(evidence['integrated_frames']) is not int or evidence['integrated_frames'] < 1
                 or snapshot.source.observed_revision < 1 or snapshot.source.producer != 'observer'):
             raise ValueError('CASE_NO_VALID_INTEGRATION')
