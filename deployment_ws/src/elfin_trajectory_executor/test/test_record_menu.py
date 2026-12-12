@@ -1,4 +1,3 @@
-"""Drive the recorder wizard through its terminal and inspect the shell arguments."""
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 

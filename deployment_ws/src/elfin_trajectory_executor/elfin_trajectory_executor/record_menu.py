@@ -1,4 +1,3 @@
-"""Choose a recording plan at the terminal. Only record.sh starts the recording."""
 from __future__ import annotations
 
 import argparse
@@ -153,13 +152,16 @@ def _catalog(write, mode, selected, *, edit):
         if key in unavailable or (not edit and key not in selected):
             continue
         numbers[str(index)] = key
-        mark = "x" if key in selected else " "
-        short_type = spec.msg_type.rsplit("/", 1)[-1]
-        line = f"  [{mark}] {index:2}  {spec.name}  ({short_type})"
-        if not edit:
+        if edit:
+            mark = "x" if key in selected else " "
+            short_type = spec.msg_type.rsplit("/", 1)[-1]
+            line = f"  [{mark}] {index:2}  {spec.name}  ({short_type})"
+        else:
             line = (f"  {index:2}  {spec.name}\n"
                     f"      {spec.msg_type} · {spec.reliability} · {spec.durability}")
         groups.setdefault(_group(spec), []).append(line)
+    if not edit:
+        write("话题名 · 消息类型 · 探测 QoS（可靠性和持久性）")
     for group, lines in groups.items():
         write("\n".join([group, *lines]))
     return numbers
@@ -251,7 +253,7 @@ def _observe(write, probe, pack, ids, event):
         write("All 仅抽查 Raw 部分话题，无法估算总量")
         ids = PRESETS["raw"]
     keys = ids + ((_TRIGGER,) if event and _TRIGGER not in ids else ())
-    write("正在探测所选话题，约 2 秒…")
+    write("正在探测所选话题，约 2 秒。接收频率仅供参考，录制后请核对帧数。")
     result = probe(keys)
     if result.error:
         write(f"探测失败  {result.error}")

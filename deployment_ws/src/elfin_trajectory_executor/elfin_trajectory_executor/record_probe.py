@@ -1,4 +1,3 @@
-"""Observe receipt of selected recording inputs over one monotonic time window."""
 from contextlib import ExitStack
 from dataclasses import dataclass
 from functools import partial

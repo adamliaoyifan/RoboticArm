@@ -1,4 +1,3 @@
-"""Recorder probe behavior with ROS serialization and no active DDS participants."""
 import json
 import struct
 from types import SimpleNamespace

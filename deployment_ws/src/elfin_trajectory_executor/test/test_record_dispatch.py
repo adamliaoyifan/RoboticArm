@@ -1,4 +1,3 @@
-"""Check the commands a confirmed menu selection sends to the recording backends."""
 import os
 import pty
 import runpy
