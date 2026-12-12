@@ -1763,11 +1763,14 @@ class LuggageDetector(Node):
             from luggage_perception.geometry_window import StationaryGeometryWindow
             if not hasattr(self, '_body_geometry_window'):
                 self._body_geometry_window = StationaryGeometryWindow()
+            identity = (str(self._box_id), int(self._box_generation))
             estimate = self._body_geometry_window.observe(
-                (str(self._box_id), int(self._box_generation)),
+                identity,
                 int(msg.header.stamp.sec)*1_000_000_000+int(msg.header.stamp.nanosec),
                 (msg.pose.position.x,msg.pose.position.y,msg.pose.position.z),
                 float(top.yaw),(msg.width,msg.depth,msg.height))
+            self._support_capture.record_window(
+                identity, msg, top.yaw, estimate, self._pipeline, self._warn_throttled)
             msg.width,msg.depth,msg.height = estimate.dimensions
             msg.pose.position.x,msg.pose.position.y,msg.pose.position.z = estimate.center
             self._timing['body_geometry_window'] = estimate.diagnostic()

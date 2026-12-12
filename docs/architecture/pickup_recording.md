@@ -121,3 +121,16 @@ Rerunning inference also requires matching model weights and configuration.
 Message counts provide a presence check. Use source sequence numbers or
 acquisition times to identify gaps. An accepted gap in a continuous bag
 does not make an absent decision frame reproducible.
+
+## Replaying measurements across frames
+
+A single acquisition identifies the top and the ranked contacts. Reproducing
+the full box also requires the preceding platform samples and stationary
+body measurements. The detector can retain extents beyond its last five
+samples. In a diagnostic run, set `ELFIN_SUPPORT_CAPTURE` to a fresh
+directory. The detector adds up to 1024 measurement rows to
+`body_history.jsonl` alongside the support examples. Each row holds the
+acquisition and window stamps, identity, support samples, input center in
+the named frame, yaw and dimensions before accumulation. An existing
+history file or a full recording produces a warning. Check coverage through
+the selected stamp before claiming exact replay.
