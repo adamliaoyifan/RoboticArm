@@ -103,3 +103,39 @@ and `residual_s`. The residual includes state preparation and query setup.
 `distance_self_s` measures only the native `distanceSelf` call.
 `exact_check_s` measures each whole check that called `distanceSelf`.
 It overlaps the other fields and must stay out of the sum.
+
+## Paired free motion in single-case rehearsals
+
+For `--phase readiness --decision-rehearsal-unit inputs03_seed0` (or another
+supported single), select `--motion-backend traditional` or
+`--motion-backend curobo`. Both require `--motion-source` pointing at the
+audited peer checkout or its eight-file archive and `--robot-config` pointing
+at the exported front-coarsened-1095 `s20.yml`. Only cuRobo takes
+`--curobo-python`, the interpreter for its isolated child. Omitting all four
+options preserves the original rehearsal. The CPU solver uses complete
+MoveIt geometry. It validates the same model receipt without requiring CUDA.
+
+The decision core chooses placement, grasp, six-leg endpoints and exact
+phase scenes. Only align and carry may ask the GPU for a geometric path.
+Both paired modes try 50 mm and 2 mm insets before the original guides,
+keep the pickup in the empty alignment world, and close each free leg on
+the same prescreened raw joints within 1 mrad before retiming. The GPU
+adapter asks for three consecutive carry sections through the outside and
+inside door poses. C++ retimes the assembled leg, checks the projected
+payload on each plane-intersecting controller sample, proves the loaded
+tilt bound and sends the entire route to the pinned P0-A validator.
+Any stale response, timeout or invalid binding fails closed. There is no
+implicit backend substitution.
+
+The child checks the installed cuRobo pair factory source digest and replaces
+that factory only in its own process. It enumerates the same upper triangle
+in order with Torch. The worker freezes the imported Python object graph
+before reading cases. A separate startup probe uses the model default and
+a distant synthetic marker. All case-dependent work remains timed.
+The adapter emits each full leg request and one JSON delta per carry
+section. Overlay each delta on the parent request to reconstruct the
+section request. The phase CDR and native certification CDR are separate
+evidence. Use `ELFIN_TEST_CUROBO_SOURCE` to point installed tests at another
+copy of the pinned archive. See
+[`PLANNING_CPP_DUAL_MOTION_20261212.md`](../../docs/status/PLANNING_CPP_DUAL_MOTION_20261212.md)
+for the recipe, pinned sources and failed cases.
