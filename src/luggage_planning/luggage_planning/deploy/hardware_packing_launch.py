@@ -21,7 +21,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
-                  require_settled=False, deskew_enabled=True, self_mask_padding_m=None):
+                  require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
+                  external_map=False, resolution_override=''):
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -44,7 +45,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
     revision = scene_revision_from_path(scene)
     folder.mkdir(parents=True)
     owner = owner_configuration(backend='observer',scene=scene,observer_config=observer_config,
-        artifact_root=folder/'map_owner')
+        artifact_root=folder/'map_owner', resolution_override=resolution_override)
     common = dict(use_sim_time=False,frame_runtime=False,frame_scene_revision=revision,
         search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,**phase_parameters,
         robot_description=robot_xml,robot_description_semantic=semantic_xml,scene_tf_config=scene,
@@ -58,6 +59,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
         map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
+            location='external' if external_map else 'local',
             geometry_file=owner.geometry_file,config_file=owner.observer_config_file),
         input_sources=map_sources.split('_'),
         observer_inputs=dict(selected=map_sources, lidar_frontend='cpp_direct', lidar_direct_topic=lidar_topic),motion_owners=['motion_planner'],
@@ -66,11 +68,12 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
         independent_pick_services=False,legacy_interfaces=False)
     (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
-    nodes = [*[Node(**kwargs) for kwargs in map_observer_nodes(owner,
+    map_nodes = [] if external_map else map_observer_nodes(owner,
         use_sim_time=False, sources=map_sources, robot_description=robot_xml,
         robot_description_semantic=semantic_xml, lidar_input_topic=lidar_topic,
         lidar_frame=lidar_frame, require_settled=require_settled,
-        deskew_enabled=deskew_enabled, self_mask_padding_m=self_mask_padding_m)],
+        deskew_enabled=deskew_enabled, self_mask_padding_m=self_mask_padding_m)
+    nodes = [*[Node(**kwargs) for kwargs in map_nodes],
         Node(package='luggage_planning',executable='scene_manager_node.py',name='scene_manager',
             output='screen',parameters=[common,dict(world_frame='world',pickup_object_id='pickup_box',auto_sync=True)]),
         Node(package='luggage_planning',executable='vacuum_controller_node.py',name='vacuum_controller',

@@ -50,6 +50,10 @@ def _joint_pipeline(context):
     return LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)=='joint_operation'
 
 
+def _external_map(context):
+    return LaunchConfiguration('map_owner', default='local').perform(context) == 'external'
+
+
 def _pipeline_gate(context, *args, **kwargs):
     """Reject mixed owners before any hardware/camera launch action executes."""
     import math
@@ -57,6 +61,14 @@ def _pipeline_gate(context, *args, **kwargs):
     pipeline = LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)
     if pipeline not in ('isolated_pick','joint_operation'):
         raise ValueError('planning_pipeline must be isolated_pick or joint_operation')
+    if LaunchConfiguration('map_owner', default='local').perform(context) not in ('local', 'external'):
+        raise ValueError('map_owner must be local or external')
+    if _external_map(context):
+        if (LaunchConfiguration('occupancy_backend', default='observer').perform(context) != 'observer'
+                or LaunchConfiguration('observer_input_mode', default='service').perform(context) != 'service'
+                or LaunchConfiguration('observer_cloud_topic', default='').perform(context)
+                or LaunchConfiguration('observer_optical_frame', default='').perform(context)):
+            raise ValueError('External O cannot be combined with G or a local cloud subscription')
     if not _joint_pipeline(context):
         if (_placement_enabled(context) and
                 LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'grid_g'):
@@ -170,6 +182,8 @@ def _frame_nodes(context, *args, **kwargs):
             observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
             vacuum_backend='stub' if _plan_only(context) else 'hardware',
+            external_map=_external_map(context),
+            resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
             pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
             placement_policy=LaunchConfiguration('operation_placement_policy',default='legacy').perform(context),
             search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
@@ -185,7 +199,7 @@ def _frame_nodes(context, *args, **kwargs):
         owner = _observer_owner(context)
         standalone = dict(observer_geometry_file=owner.geometry_file,
             observer_config_file=owner.observer_config_file)
-        if not _placement_enabled(context):
+        if not _placement_enabled(context) and not _external_map(context):
             map_nodes = [_observer_node(context, owner)]
     return [*map_nodes,
         Node(
@@ -253,6 +267,7 @@ def _frame_nodes(context, *args, **kwargs):
                 "use_sim_time": False,
                 "backend": "stub" if _plan_only(context) else "hardware",
                 "seal_timeout_sec": 8.0,
+                "observer_payload_mask_barrier": _external_map(context),
                 "enable_legacy_interfaces": legacy,
                 "follow_rate_hz": 10.0,
                 **frame,
@@ -319,6 +334,7 @@ def _placement_service_nodes(context, *args, **kwargs):
         atlas=LaunchConfiguration("atlas_runtime_config"),
         poses=LaunchConfiguration("robot_poses_config"),
         owner=owner,
+        external_map=_external_map(context),
         model_parameters=(_robot_description(LaunchConfiguration('scene_tf_config')), _semantic_srdf()),
         observer_input_mode=LaunchConfiguration('observer_input_mode', default='service').perform(context),
         observer_cloud_topic=LaunchConfiguration('observer_cloud_topic', default='').perform(context),
@@ -606,6 +622,8 @@ def _launch_description():
             DeclareLaunchArgument("start_placement_prior", default_value="false"),
             DeclareLaunchArgument('occupancy_backend', default_value='observer',
                                   choices=['observer', 'grid_g']),
+            DeclareLaunchArgument('map_owner', default_value='local', choices=['local', 'external'],
+                                  description='Use external with the Orin LiDAR map. Readers still validate local configuration.'),
             DeclareLaunchArgument('observer_config_file', default_value='',
                 description='Empty selects the installed O owner configuration.'),
             DeclareLaunchArgument('observer_input_mode', default_value='service',

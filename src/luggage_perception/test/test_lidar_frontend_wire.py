@@ -18,7 +18,7 @@ def test_direct_raster_keeps_stamp_and_payload_barrier(tmp_path, monkeypatch, sc
     from std_msgs.msg import Header, String
     from luggage_msgs.srv import SetObserverPayloadMask
 
-    monkeypatch.setenv('ROS_DOMAIN_ID', '181')
+    monkeypatch.setenv('ROS_DOMAIN_ID', os.environ.get('LIDAR_TEST_ROS_DOMAIN_ID', '181'))
     monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
     config = {'robot_description': Path(os.environ['LIDAR_TEST_URDF']).read_text(),
               'robot_description_semantic': Path(__file__).parents[2].joinpath(

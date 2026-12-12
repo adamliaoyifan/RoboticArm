@@ -20,7 +20,9 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: record_site.sh [pendant|real] [-o DIR] [-n NAME] [-- LAUNCH_ARGS...]
+       record_site.sh --attach [-o DIR] [-n NAME]
 
+  --attach  record the running Orin map and sensors in the current ROS environment
   pendant   teach pendant, CPS monitor only (default)
   real      jazzy_real FollowJointTrajectory (e-stop person required)
 
@@ -40,12 +42,17 @@ EOF
 }
 
 MODE="pendant"
+ATTACH=false
 OUT_DIR="${HOME}/robotarm_bags"
 BAG_NAME=""
 LAUNCH_EXTRA=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --attach)
+      ATTACH=true
+      shift
+      ;;
     pendant|real)
       MODE="$1"
       shift
@@ -88,6 +95,18 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$ATTACH" == true ]]; then
+  if [[ "$MODE" == real || "${#LAUNCH_EXTRA[@]}" -ne 0 ]]; then
+    echo "--attach records an existing graph and accepts no launch arguments" >&2
+    exit 2
+  fi
+  mkdir -p "$OUT_DIR"
+  exec ros2 bag record -o "${OUT_DIR}/${BAG_NAME:-record_site_orin_$(date +%Y%m%d_%H%M%S)}" \
+    /livox/lidar /livox/imu /joint_states /tf /tf_static /clock_sync/master \
+    /luggage/observation/lidar_points /luggage/observation/self_mask_status \
+    /uld_occ_observer/receipts /uld_occ_observer/validity
+fi
 
 DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$DEPLOY/.." && pwd)"

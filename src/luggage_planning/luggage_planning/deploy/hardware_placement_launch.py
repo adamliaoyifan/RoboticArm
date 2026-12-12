@@ -9,7 +9,7 @@ from luggage_mapping.configuration import MapOwnerConfiguration
 
 def placement_nodes(*, frame, scene, atlas, poses, owner,
                     observer_input_mode='service', observer_cloud_topic='',
-                    observer_optical_frame='', model_parameters=()):
+                    observer_optical_frame='', model_parameters=(), external_map=False):
     if type(owner) is not MapOwnerConfiguration:
         raise ValueError('Explicit map-owner configuration required')
     resolution = owner.resolution_m
@@ -21,12 +21,12 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
             raise ValueError('Optical cloud topic and frame are required for O subscription')
         if not owner.geometry_file or not owner.observer_config_file:
             raise ValueError('O owner requires explicit frozen geometry/configuration')
-        producer = Node(package='uld_occ_observer', executable='observer_node',
+        producers = [] if external_map else [Node(package='uld_occ_observer', executable='observer_node',
             name='uld_occ_observer', output='screen', parameters=[{
                 'use_sim_time': False, 'geometry_file': owner.geometry_file,
                 'config_file': owner.observer_config_file,
                 'input_mode': observer_input_mode, 'cloud_topic': observer_cloud_topic,
-                'optical_frame': observer_optical_frame}])
+                'optical_frame': observer_optical_frame}])]
         consumer = dict(volume_evidence_source='observer', validity_backend='observer_o',
             validity_topic='/uld_occ_observer/validity',
             validity_status_service='/uld_occ_observer/get_validity',
@@ -38,7 +38,7 @@ def placement_nodes(*, frame, scene, atlas, poses, owner,
         raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent selection requires observer; joint-operation simulation still supports grid_g')
     else:
         raise ValueError('Unknown map owner backend')
-    return [producer,
+    return [*producers,
         Node(package="luggage_packing", executable="placement_planner_node.py",
              name="placement_planner", output="screen", parameters=[{
                  **common, "atlas_runtime_config": atlas, "floor_prior_resolution": resolution,

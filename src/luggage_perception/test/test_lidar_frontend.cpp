@@ -159,7 +159,7 @@ TEST(Deskew, PlaneAccuracyAndReleaseLatency) {
   }
   double mean=0.;for(double ms:times)mean+=ms/times.size();std::sort(times.begin(),times.end());const double latency99=times[197];
   std::cout<<"G3A points=20000 duration_ms=100 joints=6 max_velocity_rad_s=0.31 joint1_sensor_lever_m=0.8 plane_distance_m=0.8 samples=200 residual_p99_mm="<<p99
-    <<" exact_origin_shift_mm="<<exact_shift*1000<<" bucket_origin_shift_mm="<<result.max_origin_shift_m*1000<<" slices=4 fk_buckets=100 mean_ms="<<mean<<" p99_ms="<<latency99<<" background_removed="<<20000-retained<<std::endl;
+    <<" exact_origin_shift_mm="<<exact_shift*1000<<" bucket_origin_shift_mm="<<result.max_origin_shift_m*1000<<" slices=4 fk_buckets=100 mean_ms="<<mean<<" p95_ms="<<times[189]<<" p99_ms="<<latency99<<" background_removed="<<20000-retained<<std::endl;
   EXPECT_LE(mean,5.);
   EXPECT_LE(latency99,8.);
 }

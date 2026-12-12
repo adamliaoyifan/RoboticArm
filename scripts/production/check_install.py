@@ -199,7 +199,9 @@ EXECUTABLES = {
                          'validate_route_node', 'trajectory_selector_node.py'),
     'luggage_packing': ('placement_planner_node.py',),
     'luggage_perception': ('cargo_volume_mapper_node.py','observer_depth_node.py','observer_lidar_node.py',
-                           'observer_self_mask_node'),
+                           'observer_self_mask_node', 'd555_transport_adapter_node.py',
+                           'sensor_preprocessor_node.py', 'semantic_segmenter_node.py',
+                           'semantic_point_filter_node.py', 'luggage_detector_node.py'),
     'luggage_gazebo': ('joint_operation_sim_driver.py','wait_controller_manager.py','depth_image_republisher.py', 'mid360_scan_pattern_node.py', 'pickup_box_spawner_node.py', 'rigid_attachment_probe'),
     'uld_occ_observer': ('observer_node',),
 }
@@ -353,13 +355,17 @@ def main():
         from ament_index_python.packages import get_package_prefix, get_package_share_directory
         for package in ('luggage_description', 'luggage_planning', 'luggage_packing',
                         'luggage_perception', 'uld_occ_observer', 'luggage_msgs',
-                        'luggage_gazebo', 'luggage_mapping'):
+                        'luggage_gazebo', 'luggage_mapping', 'luggage_orin_bringup'):
             found = Path(get_package_prefix(package)).resolve()
             checks.append({'name': package, 'path': str(found),
                            'passed': found == prefix/package, 'kind': 'ament_package'})
         for package, relative in (
             ('luggage_mapping', 'launch/map_observer.launch.py'),
+            ('luggage_orin_bringup', 'launch/orin_mapping.launch.py'),
+            ('luggage_perception', 'launch/orin_perception.launch.py'),
+            ('luggage_description', 'launch/mid360.launch.py'),
             ('luggage_perception', 'launch/pick_observe.launch.py'),
+            ('luggage_planning', 'launch/hardware_packing.launch.py'),
             ('luggage_planning', 'launch/hardware_pick.launch.py'),
             ('luggage_planning', 'launch/joint_operation_prepare.launch.py'),
             ('luggage_planning', 'config/planning_contract/resolved_planning_contract.json'),
@@ -372,7 +378,8 @@ def main():
             ('uld_occ_observer', 'config/observer.yaml'),
         ):
             installed = Path(get_package_share_directory(package))/relative
-            source = ROOT/'src'/package/relative
+            workspace = ROOT/'deployment_ws' if package == 'luggage_orin_bringup' else ROOT
+            source = workspace/'src'/package/relative
             checks.append({'name': f'{package}/{relative}', 'kind': 'resource',
                            'passed': installed.is_file() and digest(installed) == digest(source)})
     except Exception as error:

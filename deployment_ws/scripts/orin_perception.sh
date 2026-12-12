@@ -6,6 +6,7 @@
 #
 #   ./scripts/orin_perception.sh
 #   ./scripts/orin_perception.sh start_livox:=false
+#   ./scripts/orin_perception.sh --with-map
 #
 # This host is JetPack / ROS 2 Humble. Do not source Jazzy. Do not run
 # hardware_pick.sh here (x86_64 D555 + Jazzy).
@@ -21,6 +22,11 @@
 set -euo pipefail
 
 DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WITH_MAP=false
+if [[ "${1:-}" == --with-map ]]; then
+  WITH_MAP=true
+  shift
+fi
 REPO="$(cd "$DEPLOY/.." && pwd)"
 LIVOX_ENV="${LIVOX_WS:-$DEPLOY/livox_ws}/env.sh"
 DDS_LIB="/home/hku_reconova/librealsense_dds/lib"
@@ -115,4 +121,7 @@ fi
 echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROBOTICARM_ROOT=${ROBOTICARM_ROOT}"
 echo "Orin perception launch. ThinkPad owns planning/CPS/scene TF."
 
+if [[ "$WITH_MAP" == true ]]; then
+  exec ros2 launch luggage_orin_bringup orin_mapping.launch.py "$@"
+fi
 exec ros2 launch luggage_perception orin_perception.launch.py "$@"

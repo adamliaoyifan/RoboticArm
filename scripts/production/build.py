@@ -14,7 +14,7 @@ from module_layout import prune_relocated_modules
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ('luggage_planning', 'luggage_packing', 'luggage_perception',
            'uld_occ_observer', 'luggage_gazebo', 'elfin_trajectory_executor',
-           'gz_ros2_control')
+           'luggage_orin_bringup', 'gz_ros2_control')
 
 
 def source_hashes(package_paths):
@@ -41,6 +41,7 @@ def main():
     # vendor/site workspaces or sourcing a different ROS distribution.
     selection = ['--base-paths', 'src', '--paths',
                  'deployment_ws/src/elfin_trajectory_executor',
+                 'deployment_ws/src/luggage_orin_bringup',
                  'src/vendor/gz_ros2_control',
                  'src/vendor/ignition_rendering_vendor',
                  'src/vendor/ignition_sensors_vendor', '--packages-up-to', *TARGETS]

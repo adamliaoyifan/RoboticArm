@@ -10,12 +10,15 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from luggage_description.runtime_profile import PROFILE_SENTINEL
 
 
 def generate_launch_description():
     path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
     return LaunchDescription([
         DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
+        DeclareLaunchArgument('map_owner', default_value=PROFILE_SENTINEL,
+                              description='local (default) or external. CLI overrides the hardware profile.'),
         DeclareLaunchArgument('operation_placement_policy',default_value='legacy',choices=['legacy','priority']),
         DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
         DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
@@ -23,6 +26,7 @@ def generate_launch_description():
         DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
             'planning_pipeline':'joint_operation','frame_runtime':'false',
+            'map_owner':LaunchConfiguration('map_owner'),
             'operation_run_dir':LaunchConfiguration('operation_run_dir'),
             'operation_pipeline_mode':LaunchConfiguration('operation_pipeline_mode'),
             'operation_placement_policy':LaunchConfiguration('operation_placement_policy'),

@@ -26,6 +26,35 @@ workspace next to the luggage stack (`src/`). Build it from
 | Path | ROS | Build | Role |
 |---|---|---|---|
 | `src/elfin_trajectory_executor` | Humble or Jazzy | `colcon` | `FollowJointTrajectory` via Huayan CPS |
+| `src/luggage_orin_bringup` | Humble | production build | Orin pickup and LiDAR map owner |
+
+## Use one LiDAR map across two hosts
+
+The default hardware profile starts its local map. For the two-host profile,
+build both installations from the same revision. Use the same ROS domain,
+clock, robot model, `scene_tf_config`, `cargo_map_resolution_m` and
+`observer_config_file`. Match the file contents on both hosts.
+
+1. On Orin, run `./scripts/orin_perception.sh --with-map` from `deployment_ws`.
+   The launch starts the existing Mid-360 PointCloud2 driver. If the driver
+   is already running, pass `start_livox:=false`. For calibrated structure
+   filtering supply both `structure_calibration_file` and
+   `structure_sensor_mount_id`. The launch derives the geometry hash from the scene.
+2. On the planning host, add `map_owner:=external start_d555:=false start_perception:=false`
+   to the hardware packing or pickup launch. Keep scene TF, joint states and
+   the vacuum controller on this host. The controller must confirm the unloaded
+   startup state before the map accepts scans. Readers check the owner identity
+   on queries. Losing the connection never starts a fallback map.
+3. To capture the running sensors and map receipts on Orin, source the same
+   ROS environment. Run `./scripts/record_site.sh --attach -n CASE_NAME`.
+   Ctrl+C stops only the recorder. The standalone `pendant` and `real`
+   recording modes manage their own drivers. Keep them off the live graph.
+   Replay historical Livox CustomMsg bags in a separate domain with
+   `elfin_trajectory_executor replay_site.launch.py`.
+
+For a local scan replay, launch `ros2 launch luggage_orin_bringup orin_mapping.launch.py start_livox:=false start_d555:=false start_perception:=false`.
+Supply TF, joint states, the payload barrier and stamped PointCloud2 scans
+on that domain. The map uses the same native frontend as hardware packing.
 
 The procedure below targets a **Jazzy-only site host** (`/opt/ros/jazzy`),
 not every machine using this repository. The main luggage workspace targets
