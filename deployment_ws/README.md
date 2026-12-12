@@ -28,6 +28,13 @@ workspace next to the luggage stack (`src/`). Build it from
 | `src/elfin_trajectory_executor` | Humble or Jazzy | `colcon` | `FollowJointTrajectory` via Huayan CPS |
 | `src/luggage_orin_bringup` | Humble | production build | Orin pickup and LiDAR map owner |
 
+## Orin 本地 Pick 记录
+
+在 Orin 上用 `./scripts/orin_perception.sh pickup_mode:=event pickup_in_process:=true`
+启动事件驱动感知。这个组合默认在 `~/robotarm_bags/picks/` 按请求保存图像、内参、
+掩码和感知返回的吸附位姿，不依赖常规 rosbag 订阅。加 `pickup_evidence_dir:=disabled`
+可关闭。直接运行原命令仍是连续模式。详见[数据内容和校验方法](../src/luggage_perception/pickup_evidence.md)。
+
 ## Use one LiDAR map across two hosts
 
 The default hardware profile starts its local map. For the two-host profile,

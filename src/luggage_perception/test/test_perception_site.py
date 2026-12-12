@@ -123,7 +123,6 @@ def test_pickup_launch_matrix(monkeypatch):
         else:
             assert 'input.use_compressed' not in pp
 
-
         context.launch_configurations.update({
             'pickup_mode': 'event', 'pickup_in_process': 'true',
             'pickup_compatibility_outputs': 'false'})
@@ -133,6 +132,7 @@ def test_pickup_launch_matrix(monkeypatch):
         assert pipeline['executable'] == 'pickup_pipeline_node.py'
         assert 'name' not in pipeline  # Do not remap all four ROS names.
         assert '--mirror' not in pipeline['arguments']
+
         def record_dir(node):
             return evaluate_parameters(
                 context, normalize_parameters(node['parameters']))[-1]['pickup_evidence_dir']

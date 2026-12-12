@@ -1,10 +1,41 @@
 # Request-scoped pickup evidence
 
+## 在 Orin 上保存每次拾取的输入和结果
+
+在 `deployment_ws` 下启动事件驱动、同进程拾取。此命令启动现场传感器。
+
+```bash
+./scripts/orin_perception.sh pickup_mode:=event pickup_in_process:=true
+```
+
+Orin 的这个组合默认启用 `pickup_evidence_dir:=auto`。每次启动新建
+`~/robotarm_bags/picks/<日期时间>_<随机后缀>/`。用 `pickup_evidence_dir:=disabled`
+关闭，或传入一个独占目录。普通连续模式保持原样。无需启动 rosbag 或打开图像镜像。
+原始传感器、TF 和关节的长时间录制仍由常规录制入口负责。
+
+检测节点的 `pickup_observation` 日志给出 `request_id` 和 `observation_id`。
+服务调用自动生成请求 ID，动作重试复用同一请求时只写一份。目录下每个
+`<请求 ID 的 SHA-256>/manifest.json` 对应一次请求。以 `success=true` 且
+`status=saved` 判断成功记录完整，并用下方命令校验内容。
+
+| 通道 | 本地数据 |
+|---|---|
+| `rgb`、`depth`、`rgb_info`、`depth_info` | 选中采集的预处理图像和两份内参，按各自采集戳匹配 |
+| `mask`、`instance_mask`、`cloud`、`detections` | 语义及实例掩码、货物点云、YOLO 检测框 |
+| `pick` | 服务或动作返回的完整 `DetectedLuggage`。JSON 中也列出箱顶位姿和各吸附候选的编号、排名及接触位姿 |
+| `top_domain` | 检测器已生成有效顶面支持区域时，额外保存对应的 `SuctionTopDomainV2` |
+
+位姿沿用 `pick.frame_id`，位置单位为米，四元数按 x、y、z、w 表示。候选排名由感知给出。
+规划器最终执行的目标需另查规划和执行记录。重新运行模型还需匹配的配置、权重、TF 和关节数据。
+失败请求保留前后窗口的传感器上下文，窗口不继承先前请求的位姿。每个目录的文件和请求数有上限，见下文。
+
+## Collector contract
+
 Use one local directory per run and one writer per directory. A detector that
 enables `pickup_evidence_dir` creates a `PickupEvidence` owner for that path.
-Leave the parameter empty to disable recording. The owner receives existing
-callback references. It creates no subscribers and never supplies an online
-observation.
+An empty directory parameter also disables recording. In the composed
+pipeline each producer supplies its immutable message before mailbox delivery.
+The collector creates no image subscriptions and never supplies an online observation.
 
 Call `begin(request_id, **metadata)` once at admission. Feed immutable ROS
 messages to `note(topic, msg)`. The default required channels are `rgb`,
