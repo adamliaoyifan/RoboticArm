@@ -26,7 +26,7 @@ std::optional<Pose> empty_exit_guide(const SceneOwner& scene,const Pose& world_o
   return via;
 }
 
-enum class GuidePosition { inset, preferred, centered };
+enum class GuidePosition { curve_clearance, inset, preferred, centered };
 std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,const Binding& binding,
                                             const Opening& opening,GuidePosition position) {
   std::array<std::vector<Pose>,6> targets;
@@ -53,9 +53,9 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   const Vector3 preferred=world_opening.inverse()*entry.translation();
   Eigen::Vector2d uv=preferred.tail<2>().cwiseMax(low).cwiseMin(high);
   if(position==GuidePosition::centered)uv=(low+high)*.5;
-  if(position==GuidePosition::inset) {
-    constexpr double ik_retiming_margin_m=.002;
-    const Eigen::Vector2d inner_low=low.array()+ik_retiming_margin_m,inner_high=high.array()-ik_retiming_margin_m;
+  if(position==GuidePosition::curve_clearance || position==GuidePosition::inset) {
+    const double margin_m=position==GuidePosition::curve_clearance ? .05 : .002;
+    const Eigen::Vector2d inner_low=low.array()+margin_m,inner_high=high.array()-margin_m;
     if((inner_low.array()>inner_high.array()).any())return std::nullopt;
     const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
     if(shifted==uv)return std::nullopt;
@@ -164,11 +164,12 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         return seconds;
       };
       struct Guide {GuidePosition position; bool overflight;};
-      constexpr Guide guides[]={{GuidePosition::inset,true},{GuidePosition::inset,false},
+      constexpr Guide guides[]={{GuidePosition::curve_clearance,true},{GuidePosition::curve_clearance,false},
+                                {GuidePosition::inset,true},{GuidePosition::inset,false},
                                 {GuidePosition::preferred,true},{GuidePosition::preferred,false},
                                 {GuidePosition::centered,true},{GuidePosition::centered,false}};
       for(const auto& guide : guides) {
-        if(!motion && guide.position==GuidePosition::inset)continue;
+        if(!motion && (guide.position==GuidePosition::curve_clearance || guide.position==GuidePosition::inset))continue;
         if(!more())break;
         if(guide.overflight && !pedestal)continue;
         std::array<std::vector<Pose>,6> targets;
