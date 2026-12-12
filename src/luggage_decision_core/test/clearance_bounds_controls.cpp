@@ -6,6 +6,8 @@
 #include <chrono>
 #include <fstream>
 #include <iomanip>
+#include <moveit/collision_detection_fcl/collision_env_fcl.h>
+#include <map>
 #include <iostream>
 #include <limits>
 
@@ -98,6 +100,24 @@ void adversarial_shapes() {
     require(whole,"SPLIT_TRIANGLE_CLIPPED");
   }
 }
+void closed_mesh_interior() {
+  shapes::Mesh cube(8,12);
+  const double vertices[]={-1.,-1.,-1.,1.,-1.,-1.,1.,1.,-1.,-1.,1.,-1.,
+                           -1.,-1.,1.,1.,-1.,1.,1.,1.,1.,-1.,1.,1.};
+  const unsigned faces[]={0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,
+                          1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7};
+  std::copy_n(vertices,24,cube.vertices);
+  std::copy_n(faces,36,cube.triangles);
+  auto cover=bounds::enclose(cube,4);
+  require(cover.boxes.size()==12 && cover.triangles==12,"CLOSED_MESH_SPLIT");
+  for (double x:{-.7,0.,.7}) for (double y:{-.6,0.,.6}) for (double z:{-.5,0.,.5}) {
+    bool covered=false;
+    for (const auto& part:cover.boxes)
+      covered|=((Vector3(x,y,z)-part.centre).cwiseAbs().array()<=part.half.array()).all();
+    require(covered,"INTERIOR_NOT_COVERED");
+  }
+}
+
 void motion() {
   auto key=identity();
   bounds::Knot knot{key,{},.1};
@@ -136,6 +156,82 @@ std::string file(const char* path) {
   require(bool(in),"FILE_NOT_READABLE");
   return {std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};
 }
+class UnpaddedObjects : public collision_detection::CollisionEnvFCL {
+ public:
+  using CollisionEnvFCL::CollisionEnvFCL;
+  using CollisionEnvFCL::constructFCLObjectRobot;
+};
+void physical_thresholds(char** argv) {
+  core::SceneOwner owner(file(argv[1]),file(argv[2]));
+  auto model=owner.model();
+  moveit::core::RobotState state(model);
+  state.setToDefaultValues();
+  std::ifstream poses(argv[3]);
+  unsigned phase;
+  require(bool(poses>>phase) && phase==0,"EXPECTED_EMPTY_POSE");
+  Joints q;
+  for (auto& x:q) require(bool(poses>>x) && std::isfinite(x),"BAD_FIXTURE_Q");
+  state.setJointGroupPositions("elfin_arm",q.data());
+  state.update();
+  UnpaddedObjects environment(model);
+  collision_detection::FCLObject objects;
+  environment.constructFCLObjectRobot(state,objects);
+  std::map<std::string,std::vector<fcl::CollisionObjectd*>> shapes;
+  for (const auto& object:objects.collision_objects_) {
+    const auto& body=*static_cast<const collision_detection::CollisionGeometryData*>(
+        object->collisionGeometry()->getUserData());
+    auto& group=shapes[body.getID()];
+    require(std::size_t(body.shape_index)==group.size(),"SHAPE_INDEX");
+    group.push_back(object.get());
+  }
+  unsigned checked=0;
+  std::cout<<std::setprecision(17);
+  for (const auto* tool:luggage_planning::kToolCollisionLinks) {
+    for (const auto* arm:luggage_planning::kMovingArmCollisionLinks) {
+      auto& arms=shapes.at(arm);
+      require(arms.size()==1,"EXPECTED_SINGLE_ARM_MESH");
+      auto* second=arms.at(0);
+      const Pose start=second->getTransform();
+      auto b=bounds::enclose(*model->getLinkModel(arm)->getShapes().at(0));
+      auto split_b=bounds::enclose(*model->getLinkModel(arm)->getShapes().at(0),3);
+      for (std::size_t i=0;i<shapes.at(tool).size();++i) {
+        auto* first=shapes.at(tool)[i];
+        auto a=bounds::enclose(*model->getLinkModel(tool)->getShapes().at(i));
+        auto split_a=bounds::enclose(*model->getLinkModel(tool)->getShapes().at(i),3);
+        fcl::DistanceResultd base;
+        fcl::distance(first,second,fcl::DistanceRequestd(true),base);
+        require(base.min_distance>.003,"INVALID_SEED_DISTANCE");
+        const Vector3 direction=(base.nearest_points[0]-base.nearest_points[1]).normalized();
+        for (double gap:{.02,.0019,.002,.0021,0.,-.001}) {
+          Pose next=start;
+          next.translation()+=direction*(base.min_distance-gap);
+          second->setTransform(next);
+          second->computeAABB();
+          fcl::DistanceResultd result;
+          const double measured=fcl::distance(first,second,fcl::DistanceRequestd(),result);
+          const double lower=bounds::separation(a,first->getTransform(),b,next);
+          const double split_lower=bounds::separation(split_a,first->getTransform(),split_b,next);
+          bool overlap=false;
+          if (gap<=0.) {
+            fcl::CollisionResultd contacts;
+            overlap=fcl::collide(first,second,fcl::CollisionRequestd(),contacts)>0;
+          }
+          std::cout<<tool<<'#'<<i<<' '<<arm<<' '<<gap<<' '<<measured<<' '<<lower<<' '
+                   <<split_lower<<' '<<overlap<<'\n';
+          if (gap>0.) require(std::abs(measured-gap)<1.e-8,"DISTANCE_TARGET_MISSED");
+          if (gap==0.) require(measured<1.e-8,"TOUCH_TARGET_MISSED");
+          if (gap<0.) require(overlap,"PENETRATION_TARGET_MISSED");
+          require(std::max(lower,split_lower)<=measured,"FCL_OVERESTIMATE");
+          ++checked;
+        }
+        second->setTransform(start);
+        second->computeAABB();
+      }
+    }
+  }
+  require(checked==48*6,"THRESHOLD_INVENTORY");
+}
+
 double common_axes(moveit::core::RobotState& state,const Joints& q) {
   auto relative=[&](const Joints& test)->Pose {
     state.setJointGroupPositions("elfin_arm",test.data());
@@ -264,6 +360,10 @@ void replay(char** argv) {
 }
 
 int main(int argc,char** argv) try {
+  if (argc==4) {
+    physical_thresholds(argv);
+    return 0;
+  }
   if (argc==6) {
     replay(argv);
     return 0;
@@ -271,6 +371,7 @@ int main(int argc,char** argv) try {
   require(argc==1,"EXPECTED_URDF_SRDF_REQUEST_POSES_TRACE");
   thresholds();
   adversarial_shapes();
+  closed_mesh_interior();
   motion();
   std::cout<<"PASS synthetic 144 thresholds and adversarial controls\n";
   return 0;

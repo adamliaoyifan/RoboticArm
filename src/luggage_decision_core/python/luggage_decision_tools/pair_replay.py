@@ -57,7 +57,67 @@ def reference(row, keys):
     return minimum
 
 
-def run_unit(target, name, binary):
+
+REFERENCE_SHA = 'd06ade6cdb1fc6a843960aa0088effa0a0df3b641c4581f8dade485d96c44464'
+
+
+def check_proofs(proof, names, exact):
+    require(len(names) == len(set(names)) == len(exact) == proof['pairs'], 'BOUND_INVENTORY')
+    require(set(names) == set(exact), 'BOUND_KEYS')
+    require(len(proof['lower']) == len(proof['sources']) == len(proof['separation']) == len(names),
+            'BOUND_WIDTH')
+    for key, lower, source, separation in zip(names, proof['lower'], proof['sources'], proof['separation']):
+        if separation is not None:
+            require(0. < separation <= exact[key], 'SEPARATION_OVERESTIMATE:'+key)
+        if lower is None:
+            require(source in ('U', 'X'), 'MISSING_SOURCE')
+        else:
+            require(source in ('G', 'M') and 0. < lower <= exact[key], 'MOTION_OR_BOX_OVERESTIMATE:'+key)
+    minimum = None if None in proof['lower'] else min(proof['lower'])
+    require(proof['lower_m'] == minimum, 'AGGREGATION_DRIFT')
+    require(proof['skip'] == (minimum is not None and minimum >= .002), 'THRESHOLD_DRIFT')
+    require(not proof['skip'] or min(exact.values()) >= .002, 'UNSAFE_ACCEPT')
+
+
+def validate_bounds(directory, name, sequence, request, points, detail):
+    manifest = directory/'manifest.json'
+    require(sha256(manifest.read_bytes()) == REFERENCE_SHA, 'T03_REFERENCE_IDENTITY')
+    reference_unit, = [unit for unit in read(manifest)['units'] if unit['unit'] == name]
+    oracle = directory/(name+'.jsonl')
+    for path, field in [(points, 'poses'), (request, 'request'), (oracle, 'trace')]:
+        require(sha256(path.read_bytes()) == reference_unit[field+'_sha256'], 'REFERENCE_'+field)
+    keys = {}
+    totals = {mode: dict(states=0, skip=0, setup_s=0., runtime_s=0., global_s_on_proven_states=0.)
+              for mode in ('plain', 'split')}
+    with detail.open() as sample, oracle.open() as control:
+        for i, (line, original, pose) in enumerate(zip(sample, control, sequence, strict=True)):
+            row, recorded = json.loads(line), json.loads(original)
+            require(i == row['index'] == recorded['index'] and
+                    pose[0] == row['phase'] == recorded['phase'], 'STATE_INDEX')
+            require(abs(row['global']-recorded['native']) <= 1.e-9 and row['global'] >= .002,
+                    'GLOBAL_REFERENCE_DRIFT')
+            inventory = reference_unit['inventory'][str(pose[0])]
+            exact_keys = [p['a']+' / '+p['b'] for p in inventory if p['distance']]
+            exact = dict(zip(exact_keys, recorded['distances'], strict=True))
+            for mode, tally in totals.items():
+                proof = row[mode]
+                if 'keys' in proof:
+                    require((mode, pose[0]) not in keys and row['relative_error'] <= 1.e-10, 'PHASE_CHANGE')
+                    keys[mode, pose[0]] = proof['keys']
+                    tally['setup_s'] += proof['setup_s']
+                check_proofs(proof, keys[mode, pose[0]], exact)
+                tally['states'] += 1
+                tally['runtime_s'] += proof['elapsed_s']
+                if proof['skip']:
+                    tally['skip'] += 1
+                    tally['global_s_on_proven_states'] += row['global_s']
+    require(len(keys) == 6, 'INCOMPLETE_PHASES')
+    return dict(unit=name, checked=len(sequence), strategies=totals, reference_sha256=REFERENCE_SHA,
+                poses_sha256=sha256(points.read_bytes()), request_sha256=sha256(request.read_bytes()),
+                trace_sha256=sha256(detail.read_bytes()))
+
+
+def run_unit(target, name, binary, bounds_reference=None):
     src = ARCHIVE/'matrix06'/name/'decision'
     request = src/'wire/request.cdr'
     raw = request.read_bytes()
@@ -84,6 +144,8 @@ def run_unit(target, name, binary):
         run = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
     atomic_json(target/(name+'.exit.json'), dict(argv=command, code=run.returncode, wall_s=time.monotonic()-start))
     run.check_returncode()
+    if bounds_reference is not None:
+        return validate_bounds(bounds_reference, name, sequence, request, points, detail)
     inventory = {}
     stage = {}
     checked = 0
@@ -118,6 +180,7 @@ def main():
     parser.add_argument('--cpus', nargs=2, type=int, required=True)
     parser.add_argument('--phase', choices=['readiness'], required=True)
     parser.add_argument('--suite', choices=['T3'], required=True)
+    parser.add_argument('--bounds-reference', type=Path, help='T03 frozen exact T3 directory')
     args = parser.parse_args()
     require(args.domain == 224 and args.cpus == [10, 11], 'EXECUTION_PROFILE')
     require(sorted(os.sched_getaffinity(0)) == args.cpus and os.environ.get('ROS_DOMAIN_ID') == '224', 'PROCESS_PROFILE')
@@ -126,11 +189,12 @@ def main():
     read_matrix(args.matrix)
     runtime = verify_runtime(args.baseline_prefix, args.candidate_prefix)
     args.evidence.mkdir(parents=True)
-    binary = args.candidate_prefix/'luggage_decision_core/lib/luggage_decision_core/pair_reference'
+    executable = 'clearance_bounds_controls' if args.bounds_reference is not None else 'pair_reference'
+    binary = args.candidate_prefix/'luggage_decision_core/lib/luggage_decision_core'/executable
     atomic_json(args.evidence/'runtime.json', runtime)
     rows = []
     for name in SIZES:
-        row = run_unit(args.evidence, name, binary)
+        row = run_unit(args.evidence, name, binary, args.bounds_reference)
         rows.append(row)
         print(name, row['checked'], flush=True)
     atomic_json(args.evidence/'manifest.json', dict(units=rows, binary_sha256=sha256(binary.read_bytes()),
