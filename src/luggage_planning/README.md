@@ -525,7 +525,22 @@ stable indices so paused motion cursors and position time budgets survive new
 arrivals. Proven bound-target rejection precedes all phase
 scene materialization; grasp-dependent checks remain explicitly bound checks.
 Batch ranking uses geometric quality and stable identity, with unknown motion
-cost zero. The shared `CandidateWorkflow` then handles the original native stages
+cost zero. For batched and canonical searches, an optional `position_ranker`
+receives an immutable `PositionRankingWindow` in native order after grasp
+ranking. It must return each position ID once. The source applies layer credits
+and the batch limit afterward. A cancelled, late or invalid response prevents
+dispatch and Prepare rejects the result, including any earlier incumbent.
+Native runs keep the existing search identity and skip the extra snapshot.
+
+To compare D with a baseline, source the installed workspace, add both
+planning and perception test directories to `PYTHONPATH`, then run
+`/usr/bin/python3 src/luggage_planning/test/position_ranking_fixture.py --out "$E/D" --repeat 100`.
+Compare `cases.json` byte for byte across revisions. It records dispatch,
+grasp IDs, remaining credits, configuration identity and Prepare results.
+`wall_ns.json` contains each iteration across the five window sizes per
+configuration.
+
+The shared `CandidateWorkflow` then handles the original native stages
 in rank order:20s per position, followed by up to40s in original order only when
 valid local witnesses exist. Resumable native boundaries survive the first sweep;
 finished attempts may get one explicit new allocation without resetting credits.

@@ -1,6 +1,8 @@
 """Bounded exact-position batches. Geometry admission is not motion validity."""
 from dataclasses import dataclass, field, fields
-from luggage_planning.joint_operation.certified_layout import CertifiedLayoutSelection
+from .position_ranking import (
+    PositionObservation, PositionRankingError, layout_order, policy_order, ranking_window,
+)
 from luggage_planning.joint_operation.search_keys import input_key
 from luggage_planning.joint_operation.orientations import horizontal_orientation
 
@@ -19,6 +21,11 @@ class PositionOptions:
     restarted_indices: set = field(default_factory=set)
     layer: str = "floor"
 
+    @property
+    def ranking_id(self):
+        index = self.alternative_order[0] if self.alternative_order else 0
+        return self.alternatives[index][0].candidate_id
+
 
 def placement_position_key(pose, support_identity=()):
     """Exact settled centre and stable cuboid orientation, not grasp heading.
@@ -30,35 +37,16 @@ def placement_position_key(pose, support_identity=()):
     return tuple(pose.translation), horizontal_orientation(pose).value, support_identity
 
 
-def ranking_id(position):
-    index = position.alternative_order[0] if position.alternative_order else 0
-    return position.alternatives[index][0].candidate_id
-
-
-def layout_order(positions, *, adjacent_regions, area_tolerance_cells):
-    """Apply the existing finite-set selector repeatedly, with zero motion cost.
-
-    Motion is unknown here. It cannot outrank layout. Stable candidate identity is
-    the last tie break when all original geometric comparison fields agree.
-    """
-    remaining, result = list(positions), []
-    while remaining:
-        if adjacent_regions:
-            selector = CertifiedLayoutSelection(area_tolerance_cells=area_tolerance_cells)
-            for position in remaining:
-                _, selected = selector.retain((*position.score, 0, ranking_id(position)), position)
-        else:
-            selected = min(remaining, key=lambda row:(row.score,ranking_id(row),row.order))
-        result.append(selected)
-        remaining.remove(selected)
-    return tuple(result)
-
-
 class PositionBatchSource:
     def __init__(self, rows, *, key, score, screen, materialize, clock, deadline,
                  cancelled, trace, schedule=None, allowed=None, batch_size=8,
                  visit_items=64, visit_s=5., adjacent_regions=False, area_tolerance_cells=0,
-                 layer=lambda row: "floor", resumable=False):
+                 layer=lambda row: "floor", resumable=False, position_ranker=None,
+                 request_id='', observation=PositionObservation, observed_domain=None):
+        self.observed_domain = observed_domain
+        self.position_ranker = position_ranker
+        self.request_id, self.observation = request_id, observation
+        self.ranking_error = None
         self.resumable = resumable
         self.rows = iter(rows)
         self.layer = layer
@@ -141,6 +129,14 @@ class PositionBatchSource:
             position.score = ranked[0].score
         ordered = layout_order(batch.values(), adjacent_regions=self.adjacent_regions,
                                area_tolerance_cells=self.area_tolerance_cells)
+        if ordered and self.position_ranker is not None:
+            try:
+                window = ranking_window(self, ordered)
+                ordered = policy_order(window, ordered, self.position_ranker,
+                    stopped=lambda: self.cancelled() or self.clock() >= self.deadline)
+            except Exception as error:
+                self.ranking_error = str(error) or type(error).__name__
+                raise PositionRankingError(self.ranking_error) from error
         # Screen the bounded raw pool before selecting its best eight. Stopping
         # at eight admissions biases the batch toward producer visitation order.
         # Keep lower-ranked positions: a finite batch is not a rejection scope.
