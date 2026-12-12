@@ -170,19 +170,24 @@ void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
   const core::Joints t3_a2_sample_4510{3.379448392870617,-1.5090564271276163,-2.0448118116967904,
                  5.118554613782723,1.5722730706693882,3.379439214061979};
   auto q=t3_a2_sample_4510;
-  bool overlapping=false;
-  for (int i=1;i<=100 && !overlapping;++i) {
-    for (double sign : {-1.,1.}) {
-      q[3]=t3_a2_sample_4510[3]+sign*.005*i;
-      state.setJointGroupPositions(group,q.data());
-      state.update();
-      if (bounds.evaluate(state,key,q)==-INFINITY && owner.check(q).valid) {
-        overlapping=true;
-        break;
+  auto safe_overlap=[&] {
+    for (int i=1;i<=100;++i) {
+      for (int axis : {4,5,3}) for (double sign : {-1.,1.}) {
+        q=t3_a2_sample_4510;
+        q[axis]+=sign*.005*i;
+        if (!owner.in_bounds(q)) continue;
+        state.setJointGroupPositions(group,q.data());
+        state.update();
+        if (bounds.evaluate(state,key,q)==-INFINITY && owner.check(q).valid)
+          return true;
       }
     }
-  }
-  require(overlapping,"SAFE_OVERLAPPING_COVERS_REQUIRED");
+    return false;
+  };
+  require(safe_overlap(),"SAFE_OVERLAPPING_COVERS_REQUIRED");
+  std::cout<<"SAFE_OVERLAP_Q";
+  for (double value:q) std::cout<<' '<<std::setprecision(17)<<value;
+  std::cout<<std::endl;
   const auto exact=owner.check(q);
   const auto parity_before=owner.check_counters();
   require(!owner.check(collision,.002,false).valid,"PENETRATION_REUSED");
