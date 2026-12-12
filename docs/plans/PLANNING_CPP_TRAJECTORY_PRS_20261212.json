@@ -1,0 +1,468 @@
+{
+  "schema": "cpp-trajectory-verification-v1",
+  "plan": "docs/plans/PLANNING_CPP_TRAJECTORY_PRS_20261212.md",
+  "status": "proposed",
+  "scope": "non_scored_readiness_only",
+  "scoring_authorized": false,
+  "deploy_authorized": false,
+  "branch": "feat/cpp-dual-motion-20261212",
+  "base": "c3550c14c4c3970deaaf9bfcb7a76a3ffcc5c92c",
+  "legacy_parent": "2b1f23d4f55383a8c73304f9e379789c4fdb7f2e",
+  "blocked_legacy_candidate": "977d158056c1f71b3b5cef93cbf20475bbae184a",
+  "prerequisites": {
+    "revision": "f773149029acaa0e7d4e8441a71ef2ef2b647fad",
+    "sha256": {
+      "docs/plans/PLANNING_CPP_JOINT_5S_PRS_20261212.md": "087808108c6e0b7267800ce1beae237eedb850e71855c05b096d08edd1cb9b11",
+      "docs/plans/PLANNING_CPP_JOINT_5S_PRS_MATRIX_20261212.json": "9f47e0b2962445e7d45733ccc3f08253420f160f1b2011e39d8cc6bbdd5f7391",
+      "docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+      "src/luggage_decision_core/config/search_config.json": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3"
+    }
+  },
+  "motion": {
+    "peer_revision": "a5345bf6cfa3bf8120b2e31ac5c856b13fe4a7e7",
+    "source_sha256": "fc48bf7fd769f4d3a7523c26a63bdbbc928d00ba3297753fa224deb75c609004",
+    "assets_sha256": "ee1f2faa20d6e6436e51bfaa8ea76565556a3b7f4effd0b81d4ae50c6c967885",
+    "binding_sha256": "82c4f6c77feb2edf5390ce9813163f7e815af76676494c951299910e0e4deb81",
+    "native_model_sha256": "93cb8294fe9d2eb59cb71b159746dc3126edd6e0eb64b2721ec39babd889a903",
+    "validator_sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+    "replaceable_legs": [
+      "align",
+      "carry"
+    ]
+  },
+  "verification": [
+    "Unit",
+    "Live",
+    "Perf"
+  ],
+  "required_for_T18": [
+    "T00",
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T08",
+    "T09",
+    "T10",
+    "T11",
+    "T12",
+    "T13",
+    "T14",
+    "T15",
+    "T16",
+    "T17",
+    "T18"
+  ],
+  "optional_rebase_before": {
+    "T07": "T08",
+    "S01": "T12",
+    "G01": "T18"
+  },
+  "T18": {
+    "backend": "traditional",
+    "standalone": 95,
+    "chain": 20,
+    "required_ready": 115,
+    "per_request_s": 5
+  },
+  "G02": {
+    "backends": [
+      "traditional",
+      "curobo"
+    ],
+    "required_per_backend": 15,
+    "hard_s": 10,
+    "goal_s": 5
+  },
+  "prs": [
+    {
+      "id": "T00",
+      "title": "双后端计时与可比性",
+      "depends_on": [],
+      "baseline": "plan_commit",
+      "work": "双端入口",
+      "operator_review_before_merge": false,
+      "files": [
+        "py/decision_rehearsal.py",
+        "py/curobo_bridge.py",
+        "py/trajectory_ledger.py",
+        "test/test_trajectory_ledger.py"
+      ],
+      "artifact": "ledger.json"
+    },
+    {
+      "id": "T01",
+      "title": "隔离异尺寸夹具并复验",
+      "depends_on": [],
+      "baseline": "legacy_parent",
+      "work": "PR-01 重做",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/size_cases.py",
+        "py/input_geometry.py",
+        "py/decision_rehearsal.py",
+        "test/test_size_cases.py"
+      ],
+      "artifact": "size_receipts.json"
+    },
+    {
+      "id": "T02",
+      "title": "把通过的 D14 夹具接入共同入口",
+      "depends_on": [
+        "T00",
+        "T01"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-01 集成",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/size_cases.py",
+        "py/motion_profile.py",
+        "py/input_geometry.py",
+        "py/decision_rehearsal.py",
+        "test/test_size_profiles.py"
+      ],
+      "artifact": "size_bridge.json"
+    },
+    {
+      "id": "T03",
+      "title": "列全精确查询实际覆盖的物体对",
+      "depends_on": [
+        "T02"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-02a",
+      "operator_review_before_merge": false,
+      "files": [
+        "test/pair_reference.cpp",
+        "test/test_pair_reference.py",
+        "py/pair_replay.py"
+      ],
+      "artifact": "pair_reference.json"
+    },
+    {
+      "id": "T04",
+      "title": "逐对保守下界旁路试算",
+      "depends_on": [
+        "T03"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-02b",
+      "operator_review_before_merge": false,
+      "files": [
+        "inc/clearance_bounds.hpp",
+        "src/clearance_bounds.cpp",
+        "test/clearance_bounds_controls.cpp",
+        "py/pair_replay.py"
+      ],
+      "artifact": "pair_bounds.json"
+    },
+    {
+      "id": "T05",
+      "title": "在线使用距离下界",
+      "depends_on": [
+        "T04"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-03",
+      "operator_review_before_merge": true,
+      "files": [
+        "inc/scene_owner.hpp",
+        "src/scene_owner.cpp",
+        "src/motion.cpp",
+        "src/route.cpp",
+        "test/scene_fastpath_controls.cpp"
+      ],
+      "artifact": "distance_ab.json"
+    },
+    {
+      "id": "T08",
+      "title": "缩短空载出舱对位",
+      "depends_on": [
+        "T05"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-04",
+      "operator_review_before_merge": true,
+      "files": [
+        "src/joint_planner.cpp",
+        "src/motion.cpp",
+        "src/route.cpp",
+        "test/test_empty_return.py"
+      ],
+      "artifact": "empty_return_ab.json"
+    },
+    {
+      "id": "T09",
+      "title": "计算箱体中心的可行走廊",
+      "depends_on": [
+        "T08"
+      ],
+      "baseline": "accepted_parent",
+      "work": "走廊旁路",
+      "operator_review_before_merge": false,
+      "files": [
+        "inc/carry_corridor.hpp",
+        "src/carry_corridor.cpp",
+        "test/corridor_controls.cpp",
+        "py/corridor_replay.py"
+      ],
+      "artifact": "corridor.json"
+    },
+    {
+      "id": "T10",
+      "title": "用联合截面生成带载引导",
+      "depends_on": [
+        "T09"
+      ],
+      "baseline": "accepted_parent",
+      "work": "走廊接入",
+      "operator_review_before_merge": true,
+      "files": [
+        "src/carry_guide.cpp",
+        "src/joint_planner.cpp",
+        "src/route.cpp",
+        "test/test_corridor_guides.py"
+      ],
+      "artifact": "guides_ab.json"
+    },
+    {
+      "id": "T11",
+      "title": "同一箱位内排序抓取和分支",
+      "depends_on": [
+        "T10"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-05",
+      "operator_review_before_merge": true,
+      "files": [
+        "inc/joint_planner.hpp",
+        "src/joint_planner.cpp",
+        "src/motion.cpp",
+        "test/test_branch_order.py"
+      ],
+      "artifact": "branch_ab.json"
+    },
+    {
+      "id": "T12",
+      "title": "独立验证时间律与物理单位",
+      "depends_on": [
+        "T11"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-06a",
+      "operator_review_before_merge": false,
+      "files": [
+        "py/time_law_audit.py",
+        "test/test_time_law.py",
+        "test/fixtures/time_law/"
+      ],
+      "artifact": "time_law_audit.json"
+    },
+    {
+      "id": "T13",
+      "title": "固定路径的速度规划与重定时",
+      "depends_on": [
+        "T12"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-06b",
+      "operator_review_before_merge": true,
+      "files": [
+        "inc/path_timing.hpp",
+        "src/path_timing.cpp",
+        "src/route.cpp",
+        "test/timing_controls.cpp",
+        "test/test_timed_curves.py"
+      ],
+      "artifact": "retiming_ab.json"
+    },
+    {
+      "id": "T14",
+      "title": "五个可见箱的同一次请求",
+      "depends_on": [
+        "T13"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-07",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/visible_rehearsal.py",
+        "py/shadow.py",
+        "py/input_geometry.py",
+        "py/unit_audit.py",
+        "test/test_visible_rehearsal.py"
+      ],
+      "artifact": "visible_request.json"
+    },
+    {
+      "id": "T15",
+      "title": "冻结独立布局对照",
+      "depends_on": [
+        "T14"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-08",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/placement_oracle.py",
+        "test/fixtures/placement_quality/",
+        "test/fixed_first_step.cpp",
+        "test/test_placement_oracle.py"
+      ],
+      "artifact": "quality_reference.json"
+    },
+    {
+      "id": "T16",
+      "title": "返回排序最高的已认证首步",
+      "depends_on": [
+        "T15"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-09",
+      "operator_review_before_merge": true,
+      "files": [
+        "inc/placement.hpp",
+        "src/placement.cpp",
+        "src/joint_planner.cpp",
+        "src/decision_cli.cpp",
+        "test/test_certified_selection.py"
+      ],
+      "artifact": "selection_trace.json"
+    },
+    {
+      "id": "T17",
+      "title": "认证后递推场景与关节起点",
+      "depends_on": [
+        "T16"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-10",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/sequence_rehearsal.py",
+        "py/buffer.py",
+        "py/shadow.py",
+        "test/test_sequence_rehearsal.py"
+      ],
+      "artifact": "state_chain.jsonl"
+    },
+    {
+      "id": "T18",
+      "title": "封版独立验收",
+      "depends_on": [
+        "T17"
+      ],
+      "baseline": "accepted_parent",
+      "work": "PR-11",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/five_second_report.py",
+        "test/test_five_second_report.py",
+        "docs/status/"
+      ],
+      "artifact": "verification.json"
+    },
+    {
+      "id": "T06",
+      "title": "区间下界独立验证",
+      "depends_on": [
+        "T05"
+      ],
+      "baseline": "accepted_parent",
+      "work": "增量试验",
+      "operator_review_before_merge": false,
+      "files": [
+        "inc/interval_clearance.hpp",
+        "src/interval_clearance.cpp",
+        "test/interval_controls.cpp",
+        "py/interval_replay.py"
+      ],
+      "artifact": "interval_proof.json"
+    },
+    {
+      "id": "T07",
+      "title": "按需复用区间距离证明",
+      "depends_on": [
+        "T06"
+      ],
+      "baseline": "accepted_parent",
+      "work": "增量试验",
+      "operator_review_before_merge": true,
+      "files": [
+        "src/route.cpp",
+        "src/scene_owner.cpp",
+        "inc/scene_owner.hpp",
+        "test/test_interval_reuse.py"
+      ],
+      "artifact": "interval_ab.json"
+    },
+    {
+      "id": "S01",
+      "title": "带载路径的局部短接",
+      "depends_on": [
+        "T11"
+      ],
+      "baseline": "accepted_parent",
+      "work": "几何优化试验",
+      "operator_review_before_merge": true,
+      "files": [
+        "inc/path_shortcut.hpp",
+        "src/path_shortcut.cpp",
+        "src/route.cpp",
+        "test/shortcut_controls.cpp"
+      ],
+      "artifact": "shortcut_ab.json"
+    },
+    {
+      "id": "G01",
+      "title": "减少 GPU 同一搬运内的重复传输",
+      "depends_on": [
+        "T00"
+      ],
+      "baseline": "accepted_parent",
+      "work": "GPU 专项",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/curobo_bridge.py",
+        "py/curobo_sections.py",
+        "py/gpu_pair_index.py",
+        "test/test_gpu_scene_binding.py"
+      ],
+      "artifact": "gpu_transport.json"
+    },
+    {
+      "id": "G02",
+      "title": "双端同条件交付复核",
+      "depends_on": [
+        "T18"
+      ],
+      "baseline": "accepted_parent",
+      "work": "双端验收",
+      "operator_review_before_merge": true,
+      "files": [
+        "py/dual_report.py",
+        "test/test_dual_report.py",
+        "docs/status/"
+      ],
+      "artifact": "dual_report.json"
+    },
+    {
+      "id": "D01",
+      "title": "逆动力学模型可信性审计",
+      "depends_on": [
+        "T12"
+      ],
+      "baseline": "accepted_parent",
+      "work": "离线研究",
+      "operator_review_before_merge": false,
+      "files": [
+        "py/dynamics_audit.py",
+        "test/fixtures/dynamics/",
+        "test/test_dynamics_audit.py"
+      ],
+      "artifact": "dynamics.json"
+    }
+  ]
+}
