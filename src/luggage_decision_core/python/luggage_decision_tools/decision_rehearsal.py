@@ -107,15 +107,17 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
             t_core=time.monotonic()
             atomic_json(root/'core_result.json',draft)
             atomic_json(root/'input_timing.json',input_stages)
-            certificate=draft.get('certificate',{})
-            if not draft.get('complete') or not certificate.get('accepted'):
+            raw_certificate=draft.get('certificate')
+            certificate=raw_certificate if isinstance(raw_certificate,dict) else {}
+            if draft.get('complete') is not True or certificate.get('accepted') is not True:
+                dump_input(fixture,root/'failed_input')
                 returned=time.monotonic()
                 result=dict(verdict='BLOCKED',status='NO_CERTIFIED_PLAN_WITHIN_DEADLINE',
-                    reasons=[certificate.get('reason') or draft.get('reason','NO_DRAFT')],elapsed_s=returned-t0,
+                    reasons=[certificate.get('reason') or draft.get('reason') or 'NO_CERTIFICATE'],elapsed_s=returned-t0,
                     input_s=t_input-t0,input_stages=input_stages,core_s=t_core-t_input,
+                    failure_capture_s=returned-t_core,core_response_available=True,
                     timing=exclusive_timing(draft,t0,t_input,t_core,returned,input_stages),
                     certificate=certificate,scoring=False,unit=unit_id)
-                dump_input(fixture,root/'failed_input')
                 atomic_json(root/'result.json',result);return result
             store=EvidenceStore(root/'box01')
             try:

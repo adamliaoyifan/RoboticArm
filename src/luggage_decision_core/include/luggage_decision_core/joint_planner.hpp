@@ -24,6 +24,9 @@ struct JointAttempt {
   std::string reason;
   std::size_t route_legs=0;
   std::vector<EndpointProbe> endpoints;
+  std::size_t failed_leg_index=0;
+  MotionPath failed_motion;
+  std::array<double,6> synthesis_s{}, sample_validation_s{};
 };
 struct JointDraft {
   RouteDraft route;
@@ -37,5 +40,6 @@ struct JointDraft {
   std::string reason;
 };
 JointDraft decide(const SceneOwner&,const SceneGeometry&,const std::vector<Box>&,
-                  const Opening&,const Joints&,const std::string&,DeadlineOwner&);
+                  const Opening&,const Joints&,const std::string&,DeadlineOwner&,
+                  bool replay_first_attempt_only=false);
 }  // namespace luggage_decision_core

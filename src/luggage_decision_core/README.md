@@ -48,3 +48,5 @@ certificate request or response. `retime_route` and `certify_route` are explicit
 offline calibration operations, with no execution authority. The calibrated
 reserve in `search_config.json` generates the C++ constants and is published in
 the CLI readiness reply so Python uses the same remaining deadline.
+`replay_first_attempt` captures one previously attempted binding and its phase
+scenes for offline failure diagnosis; it cannot call the certification adapter.

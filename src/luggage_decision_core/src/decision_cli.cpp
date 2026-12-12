@@ -113,12 +113,13 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       if(core::sha256(raw)!=request["request_sha256"].asString())throw std::invalid_argument("CERTIFICATE_REQUEST_SHA_MISMATCH");
       auto route=core::deserialize_route(raw);
       result["certificate"]=write_certificate(certification->certify(route,deadline,request["capture_folder"].asString(),scene->model_sha()));
-    } else if (operation=="decide") {
+    } else if (operation=="decide" || operation=="replay_first_attempt") {
       const auto geometry=core::read_geometry(request["geometry"]);
       std::vector<core::Box> boxes;for(const auto& box : request["boxes"])boxes.push_back(core::read_box(box));
       core::Opening opening;opening.container_from_opening=core::read_pose(request["opening"]["container_from_opening"]);
       for(unsigned i=0;i<2;++i) {opening.lower_uv[i]=request["opening"]["lower_uv"][i].asDouble();opening.upper_uv[i]=request["opening"]["upper_uv"][i].asDouble();}
-      auto decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),request["request_id"].asString(),deadline);
+      const bool replay=operation=="replay_first_attempt";
+      auto decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),request["request_id"].asString(),deadline,replay);
       result["complete"]=decision.complete;result["reason"]=decision.reason;result["attempts"]=Json::arrayValue;
       result["ik_prescreen_s"]=decision.ik_prescreen_s;
       result["synthesis_s"]=decision.synthesis_s;result["sample_validation_s"]=decision.sample_validation_s;
@@ -127,6 +128,15 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       result["timing"]["online_check_s"]=decision.online_check_s;
       for(const auto& attempt : decision.attempts) {
         auto row=core::write_binding(attempt.binding);row["reason"]=attempt.reason;row["completed_legs"]=Json::UInt64(attempt.route_legs);
+        row["failed_leg_index"]=Json::UInt64(attempt.failed_leg_index);
+        row["motion_failure"]=write_failed_motion(attempt.failed_motion);
+        row["failed_motion_knots"]=Json::arrayValue;
+        for(const auto& q : attempt.failed_motion.knots)row["failed_motion_knots"].append(core::write_joints(q));
+        row["stage_timings"]=Json::arrayValue;
+        for(std::size_t i=0;i<6;++i) {
+          Json::Value stage;stage["leg_index"]=Json::UInt64(i);stage["synthesis_s"]=attempt.synthesis_s[i];
+          stage["sample_validation_s"]=attempt.sample_validation_s[i];row["stage_timings"].append(stage);
+        }
         row["endpoint_probes"]=Json::arrayValue;
         for(const auto& probe : attempt.endpoints) {
           Json::Value entry;entry["endpoint"]=probe.endpoint;entry["reason"]=probe.reason;entry["valid"]=probe.valid;
@@ -140,7 +150,13 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         }
         result["attempts"].append(row);
       }
-      if(decision.complete) {
+      if(replay) {
+        const auto raw=core::serialize_route(decision.route.request);
+        core::write_new_file(request["failure_path"].asString(),raw);
+        result["failure_route_path"]=request["failure_path"];result["failure_route_sha256"]=core::sha256(raw);
+        result["offline_replay_only"]=true;
+      }
+      if(decision.complete && !replay) {
         result["selected"]=core::write_binding(decision.selected);result["predicted_volume_m3"]=decision.predicted_volume_m3;
         if(request.get("direct_certification",false).asBool()) {
           if(!certification)throw std::invalid_argument("DIRECT_CERTIFICATION_NOT_READY");
@@ -311,10 +327,11 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
   result["status"]="DIAGNOSTIC_RESULT_REQUIRES_CERTIFICATION";result["elapsed_s"]=deadline.elapsed();
   result["search_accounted_bytes"]=Json::UInt64(deadline.memory_bytes());
   result["search_peak_reserved_bytes"]=Json::UInt64(deadline.memory_peak());
-  if(operation=="decide") {
+  if(operation=="decide" || operation=="replay_first_attempt") {
     auto& timing=result["timing"];
-    timing["cert_rpc_s"]=result["certificate"].get("rpc_s",0.);
-    timing["cert_capture_s"]=result["certificate"].get("capture_s",0.);
+    const auto certificate=result.get("certificate",Json::Value(Json::objectValue));
+    timing["cert_rpc_s"]=certificate.get("rpc_s",0.);
+    timing["cert_capture_s"]=certificate.get("capture_s",0.);
     const double core_s=core::DeadlineOwner::steady_seconds()-core_start;
     timing["core_dispatch_s"]=core_s;
     timing["core_measured_residual_s"]=core_s-timing["ik_prescreen_s"].asDouble()-timing["synthesis_s"].asDouble()

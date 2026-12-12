@@ -91,7 +91,8 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
 }
 }
 JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std::vector<Box>& boxes,
-                  const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline) {
+                  const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
+                  bool replay_first_attempt_only) {
   require_pose(opening.container_from_opening);
   if(!opening.lower_uv.allFinite() || !opening.upper_uv.allFinite() ||
      (opening.lower_uv.array()>=opening.upper_uv.array()).any()) throw std::invalid_argument("OPENING_BOUNDS");
@@ -111,6 +112,13 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
       if(!more())break;
       auto phases=build_phase_scenes(base,*found,binding,geometry.world_from_container);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
+      auto capture_replay_scenes=[&](RouteDraft& route) {
+        route.request.request_id=id;route.request.scene_revision=base.identity();
+        if(route.request.load_state_scenes.size()!=3) {
+          route.request.load_state_scenes.clear();
+          for(const auto* owner : owners)route.request.load_state_scenes.push_back(owner->message());
+        }
+      };
       auto check_seconds=[&] {
         double seconds=0.;for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;return seconds;
       };
@@ -119,7 +127,12 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         std::array<std::vector<Pose>,6> targets;
         try {targets=guide_targets(geometry,binding,opening,centered);}
         catch(const std::invalid_argument& error) {
-          result.attempts.push_back({binding,error.what(),0,{}});break;
+          JointAttempt attempt;attempt.binding=binding;attempt.reason=error.what();
+          result.attempts.push_back(std::move(attempt));
+          if(replay_first_attempt_only) {
+            capture_replay_scenes(result.route);result.reason="OFFLINE_FIRST_ATTEMPT_GUIDE_FAILURE";return result;
+          }
+          break;
         }
         JointAttempt attempt;attempt.binding=binding;
         const double prescreen_start=DeadlineOwner::steady_seconds();
@@ -132,7 +145,11 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         result.online_check_s+=prescreen_check_s;
         if(!endpoints_valid) {
           attempt.reason="ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY";
-          result.attempts.push_back(std::move(attempt));continue;
+          result.attempts.push_back(std::move(attempt));
+          if(replay_first_attempt_only) {
+            capture_replay_scenes(result.route);result.reason="OFFLINE_FIRST_ATTEMPT_ENDPOINT_FAILURE";return result;
+          }
+          continue;
         }
         const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline);
@@ -141,11 +158,20 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}
         result.synthesis_s-=route_check_s;result.online_check_s+=route_check_s;
         attempt.reason=route.reason;attempt.route_legs=route.request.legs.size();
+        attempt.synthesis_s=route.synthesis_s;attempt.sample_validation_s=route.sample_validation_s;
+        if(!route.complete) {
+          attempt.failed_leg_index=std::min<std::size_t>(5,route.request.legs.size());
+          attempt.failed_motion=route.paths[attempt.failed_leg_index];
+        }
         result.attempts.push_back(std::move(attempt));
         if(route.complete) {
           result.route=std::move(route);result.selected=binding;
           result.predicted_volume_m3=selection.predicted_volume_m3;result.complete=true;
           result.reason="DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE";return result;
+        }
+        if(replay_first_attempt_only) {
+          capture_replay_scenes(route);
+          result.route=std::move(route);result.reason="OFFLINE_FIRST_ATTEMPT:"+result.route.reason;return result;
         }
         result.route=std::move(route);
       }
