@@ -37,6 +37,11 @@ def input_identity(args):
             raise ValueError('SOURCE_SET_CHANGED_SINCE_BUILD')
     paths = set(expected) | {args.build_receipt, args.profile_config,
                              args.semantic_deps / 'DEPLOYED.json'}
+    from luggage_planning.deploy.ranker_launch import simulation_ranker
+    selection = simulation_ranker(args.profile_config, args.position_ranker, args.policy_weights)
+    if selection.policy_weights:
+        weights = Path(selection.policy_weights)
+        paths.update((weights, weights.with_name('model.json')))
     paths.update(Path(__file__).parent.rglob('*.py'))
     paths = {p.resolve() for p in paths if '__pycache__' not in p.parts}
     identity = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -53,6 +58,10 @@ def attempt_command(args, folder):
                '--profile-config', str(args.profile_config), '--domain', str(args.domain),
                '--occupancy-backend', args.occupancy_backend,
                '--observation-sources', args.observation_sources, '--capture-suction-inputs']
+    if args.position_ranker is not None:
+        command.extend(['--position-ranker', args.position_ranker])
+    if args.policy_weights is not None:
+        command.extend(['--policy-weights', args.policy_weights])
     return command
 
 
@@ -113,6 +122,8 @@ def main():
     parser.add_argument('--semantic-deps', required=True, type=Path)
     parser.add_argument('--build-receipt', required=True, type=Path)
     parser.add_argument('--profile-config', required=True, type=Path)
+    parser.add_argument('--position-ranker', choices=('native', 'learned', 'hybrid'))
+    parser.add_argument('--policy-weights', help='Absolute model.safetensors path for learned or hybrid ordering')
     parser.add_argument('--wall-time-s', required=True, type=float)
     parser.add_argument('--cleanup-time-s', default=90., type=float)
     parser.add_argument('--domain', default=7, type=int)

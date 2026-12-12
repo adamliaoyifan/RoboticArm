@@ -329,7 +329,8 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
 
 
 def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
-                              observation_sources=None, eval_declared_size=False):
+                              observation_sources=None, eval_declared_size=False, *,
+                              position_ranker=None, policy_weights=None):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     if observation_sources is not None and observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
@@ -341,6 +342,10 @@ def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend
         command.append('operation_o_sources:='+observation_sources)
     if eval_declared_size:
         command.append('eval_declared_size:=true')
+    if position_ranker is not None:
+        command.append('operation_position_ranker:=' + position_ranker)
+    if policy_weights:
+        command.append('operation_policy_weights:=' + policy_weights)
     return command
 
 
@@ -363,6 +368,8 @@ def main():
     parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
     parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
+    parser.add_argument('--position-ranker', choices=('native', 'learned', 'hybrid'))
+    parser.add_argument('--policy-weights', help='Absolute model.safetensors path for learned or hybrid ordering')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
     parser.add_argument('--prepick-replans',default=0,type=int,choices=(0,1,2))
     parser.add_argument('--capture-physics',action='store_true',help='Separate offline poses/contact ledger')
@@ -465,6 +472,18 @@ def main():
         manifest.update(outcome='CAPTURE_CONTRACT_REFUSED',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
         write();return 2
+    from luggage_planning.deploy.ranker_launch import ranker_binding, simulation_ranker
+    try:
+        selection = simulation_ranker(profile, args.position_ranker, args.policy_weights)
+        binding = ranker_binding(selection)
+        if binding:
+            manifest['position_ranking'] = binding
+    except (OSError, ValueError, TypeError) as error:
+        manifest.update(outcome='POSITION_RANKER_REFUSED', nodes_started=0,
+            exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
+        write()
+        print(manifest['exception'])
+        return 2
     write()
     try:
         manifest['depth_dropout_fixture'] = configure_fixture(env, folder, args.depth_dropout_fixture)
@@ -580,7 +599,8 @@ def main():
     manifest['operation_budgets']=operation_budgets
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources,
-                                     eval_declared_size=args.eval_declared_size)
+                                     eval_declared_size=args.eval_declared_size,
+                                     position_ranker=args.position_ranker, policy_weights=args.policy_weights)
     manifest['launch_command']=command
     write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
@@ -625,6 +645,8 @@ def main():
             manifest['configuration_ready']=config_ready
             write()
             if not config_ready:raise RuntimeError('LAUNCH_CONFIGURATION_NOT_READY')
+            if resolved.get('position_ranking', {}) != binding:
+                raise RuntimeError('POSITION_RANKER_LAUNCH_BINDING_CHANGED')
             if manifest['depth_dropout_fixture'] is not None:
                 validate_fixture_binding(manifest['depth_dropout_fixture'], resolved)
             actual_sources=resolved['observer_inputs']['selected']

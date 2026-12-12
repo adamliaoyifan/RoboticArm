@@ -144,7 +144,9 @@ def operation_o_sources(config):
 
 
 def operation_composition(config, robot_xml, semantic_xml):
+    from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
+    binding = ranker_binding(launch_ranker(config))
     phase_parameters=phase_geometry_parameters(operation_search_parameters(config)['search_mode'],
         str(config.get('operation_settled_geometry_policy_file','')),
         str(config.get('operation_settled_geometry_calibration_file','')))
@@ -230,6 +232,7 @@ def operation_composition(config, robot_xml, semantic_xml):
             evidence_dir=str(folder/'prepare'),
             trajectory_postprocess_backend=str(config.get('trajectory_postprocess_backend','off')),
             **operation_search_parameters(config),
+            **{key: ParameterValue(value, value_type=str) for key, value in binding.items()},
             **connection_config.prepare_parameters,
             connection_guide_repair_enabled=str(config.get('operation_connection_guide_repair_enabled','true')).lower()=='true',
             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
@@ -250,6 +253,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         package_shares={name:get_package_share_directory(name) for name in
                         ('luggage_gazebo','luggage_planning','luggage_perception','luggage_description')},
         startup_authorizes_motion=False)
+    if binding:
+        manifest['position_ranking'] = binding
     manifest['operation_atlas'] = dict(atlas_preflight,parameters=atlas_parameters)
     manifest['perception_policy'] = operation_perception_parameters(config)
     manifest['issued_plan_lifetime_s'] = operation_evidence_lifetime_s(config)

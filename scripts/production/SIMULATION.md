@@ -191,6 +191,20 @@ scripts/production/run.sh /usr/bin/python3 scripts/production/rehearsal.py \
   --domain 7 --occupancy-backend observer --observation-sources rgbd
 ```
 
+Use the same position ranking options in `rehearsal.py` and `simulation.py`.
+For example, pass `--position-ranker learned --policy-weights /absolute/WA/model.safetensors`.
+The adjacent `model.json` must match the file and the active scene geometry.
+Both `learned` and `hybrid` require a `batched` or `canonical` search profile.
+Hybrid reorders at most the first four native positions. Only Prepare receives
+the model path and expected digests. Read the resolved selection in
+`runtime/launch.json` and verify the loaded model in Prepare's receipt.
+
+The equivalent launch and YAML keys are `operation_position_ranker` and
+`operation_policy_weights`. Omitted options inherit the profile and default
+to native ordering without a worker. An explicit `--position-ranker native`
+clears inherited weights. Supplying nonempty weights with native is an error.
+Start a fresh session when changing the selection.
+
 The 600s example bounds startup work; interruption permits up to 90s extra for
 owned-runner cleanup. There is no attempt-count limit. Each attempt uses the
 existing `simulation.py` without motion flags, with exact suction-input capture.
@@ -202,7 +216,8 @@ requires owner review of the retained pidfile before another launch.
 
 The coordinator preserves per-attempt evidence/logs, commands, durations and
 failed-attempt counts in its own `summary.json`. Its identity check covers build
-sources, production Python tools, profile, build receipt and DEPLOYED.json;
+sources, production Python tools, profile, model and manifest when enabled,
+build receipt and DEPLOYED.json;
 the campaign still owns full install/library/dependency identity proof. This
 produces startup observations, never a product pass or reliability estimate.
 After readiness, use a separate frozen scored invocation with its own budget.
