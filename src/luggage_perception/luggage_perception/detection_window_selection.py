@@ -23,7 +23,7 @@ def select_latest(*, latest, evaluate, wait_newer, retryable, retries, period):
             reason = 'DETECT_NO_CLOUD'
         else:
             previous_stamp, frame = hit
-            selected_stamp = float(previous_stamp)
+            selected_stamp = previous_stamp
             detected, confidence, reason = evaluate(frame, selected_stamp)
             if detected is not None:
                 return WindowSelection(detected, confidence, selected_stamp, reason, attempt)

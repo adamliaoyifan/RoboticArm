@@ -54,6 +54,7 @@ from luggage_perception.cargo_instance_tracker import (
 )
 from luggage_perception.luggage_box_estimator import voxel_downsample
 from luggage_perception.cargo_view_integration import untracked_xyz
+from luggage_perception.stamp_ring_buffer import CameraTimeline
 from luggage_perception.join_boundary_trace import (
     JoinBoundaryTrace,
     epochs_match,
@@ -187,6 +188,7 @@ class SemanticPointFilterNode(Node):
         self._depths = {}
         self._masks = {}
         self._instances = {}
+        self._camera = CameraTimeline()
         self._counts = {"depth": 0, "mask": 0, "instance": 0,
                         "joined": 0, "processed": 0, "no_intrinsics": 0,
                         "mask_decode_fail": 0, "depth_decode_fail": 0,
@@ -331,6 +333,7 @@ class SemanticPointFilterNode(Node):
     def _on_depth(self, msg):
         key = _stamp_key(msg)
         with self._lock:
+            self._note_camera_stamp("depth", key)
             self._counts["depth"] += 1
             self._last_depth_stamp = msg.header.stamp
             self._last_depth_frame = msg.header.frame_id or self._last_depth_frame
@@ -348,6 +351,7 @@ class SemanticPointFilterNode(Node):
     def _on_mask(self, msg):
         key = _stamp_key(msg)
         with self._lock:
+            self._note_camera_stamp("mask", key)
             self._counts["mask"] += 1
             self._join_stamps.note_mask(adapters.stamp_to_sec(msg.header.stamp))
             self._store(self._masks, key, msg, "mask_buffer_evicted")
@@ -362,16 +366,30 @@ class SemanticPointFilterNode(Node):
 
     def _on_instance(self, msg):
         with self._lock:
+            self._note_camera_stamp("instance", _stamp_key(msg))
             self._counts["instance"] += 1
             self._store(
                 self._instances, _stamp_key(msg), msg,
                 "instance_buffer_evicted")
+
+    def _clear_joins(self):
+        self._depths.clear()
+        self._masks.clear()
+        self._instances.clear()
+
+    def _note_camera_stamp(self, stream, key):
+        if self._camera.observe(stream, _key_ns(key)):
+            self._clear_joins()
+            self._tracker.reset()
+            self._last_depth_stamp = None
+            self._counts["camera_epoch"] = self._camera.epoch
 
     def _on_current_box(self, msg):
         box_id, generation = parse_current_box_payload(msg.data)
         with self._lock:
             if not self._tracker.set_epoch(generation, box_id):
                 return
+            self._clear_joins()
             self._counts["epoch_reset"] += 1
             self._join_stamps.note_epoch(generation, box_id)
             epoch_event = self._boundary.note_epoch(

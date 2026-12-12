@@ -50,10 +50,11 @@ def test_detection_reads_do_not_select_diagnostic_frames():
         return {'status':'exact_input_missing'}
     warnings=[]
     fake=SimpleNamespace(_stamp_age_sec=lambda stamp:0.,_cloud_max_age=1.,
-        _use_semantic=True,_box_epoch_seen=True,_box_generation=7,
+        _use_semantic=True,_box_epoch_seen=True,_box_generation=7,_box_id='selected-box',
         _acquisition_unsettled=lambda stamp:False,
         _suction_input_capture=SimpleNamespace(pin=pin),_warn_throttled=warnings.append)
     box=object()
+    fake._current_instance=lambda msg:module.LuggageDetector._current_instance(fake,msg)
     frame=SimpleNamespace(header=SimpleNamespace(stamp=SimpleNamespace(sec=123,nanosec=456789123)),
         instance_id='selected-box',generation=7,pca_valid=True,pca_reason='ok',
         pca_confidence=.9,box=box)

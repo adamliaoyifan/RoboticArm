@@ -127,6 +127,13 @@ def stamp_key_ns(stamp):
     return int(stamp.sec) * 1000000000 + int(stamp.nanosec)
 
 
+def acquisition_stamp(key, seconds):
+    """Keep the original ROS key. Only legacy float-only frames need rounding."""
+    if key is None:
+        return sec_to_stamp(seconds)
+    return Time(sec=int(key[0]), nanosec=int(key[1]))
+
+
 def sec_to_stamp(seconds):
     stamp = Time()
     if seconds <= 0.0:
@@ -256,6 +263,7 @@ def camera_info_frame_from_msg(msg):
     k = msg.k
     return CameraInfoFrame(
         stamp=stamp_to_sec(msg.header.stamp),
+        stamp_key=stamp_key(msg.header.stamp),
         frame_id=msg.header.frame_id,
         width=int(msg.width),
         height=int(msg.height),

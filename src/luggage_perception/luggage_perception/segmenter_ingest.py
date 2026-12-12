@@ -12,7 +12,7 @@ from __future__ import division
 
 from dataclasses import dataclass
 
-from luggage_perception.stamp_ring_buffer import StampRingBuffer
+from luggage_perception.stamp_ring_buffer import NS, StampRingBuffer, _ns_from_float
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,7 @@ class FrameObservation(object):
     generation: int
     instance_id: str
     rgb: object = None
+    stamp_key: tuple = None
 
 
 class SegmenterIngest(object):
@@ -64,12 +65,15 @@ class SegmenterIngest(object):
         frame_id = str(getattr(rgb_frame, "frame_id", "") or "")
         obs = FrameObservation(
             stamp=stamp,
+            stamp_key=getattr(rgb_frame, "stamp_key", None),
             frame_id=frame_id,
             generation=int(self._generation),
             instance_id=str(self._instance_id),
             rgb=rgb_frame,
         )
         if stamp > 0.0:
-            self._ring.insert(stamp, obs)
-            self._ring.prune(stamp)
+            key = obs.stamp_key
+            ns = _ns_from_float(stamp) if key is None else key[0] * NS + key[1]
+            self._ring.insert_ns(ns, obs)
+            self._ring.prune_ns(ns)
         return obs

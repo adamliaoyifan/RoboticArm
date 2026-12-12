@@ -361,12 +361,12 @@ class SensorPreprocessorNode(Node):
     # ------------------------------------------------------------------
 
     def _handle(self, observation):
-        if observation is None:
-            return
         if self._core.camera_epoch != self._seen_epoch:
             # Rollback epoch: drop every pending pre-rollback output.
             self._emit_queue.clear()
             self._seen_epoch = self._core.camera_epoch
+        if observation is None:
+            return
         if len(self._emit_queue) >= self._emit_queue.maxlen:
             self._emit_drops += 1
         self._emit_queue.append((_time.monotonic(), observation))
@@ -384,8 +384,8 @@ class SensorPreprocessorNode(Node):
         rejected product is dropped with a throttled diagnostic, never
         re-stamped with ``now()`` or published anyway.
         """
-        color_stamp = adapters.sec_to_stamp(obs.rgb_stamp)
-        depth_stamp = adapters.sec_to_stamp(obs.depth_stamp)
+        color_stamp = adapters.acquisition_stamp(obs.stamp_key, obs.rgb_stamp)
+        depth_stamp = adapters.acquisition_stamp(obs.depth_stamp_key, obs.depth_stamp)
         b0 = _time.monotonic()
         msgs = []
         if obs.rgb is not None and obs.flags.rgb_ok:
@@ -464,11 +464,9 @@ class SensorPreprocessorNode(Node):
         self._publish_status_payload(payload)
 
     def _publish_status(self, obs):
-        payload = self._core.diagnostics(now=obs.primary_stamp)
+        payload = self._core.diagnostics(now=obs.primary_stamp, observation=obs)
         payload["callbacks"] = dict(self._cb_counts)
-        payload["flags"] = obs.flags.as_dict()
         payload["emit_queue_depth"] = len(self._emit_queue)
-        payload["depth_dt"] = obs.depth_dt
         self._publish_status_payload(payload)
 
     def _publish_status_payload(self, payload):
@@ -495,6 +493,8 @@ def main():
                 enqueued_at, observation = node._emit_queue.popleft()
             except IndexError:
                 _time.sleep(0.002)
+                continue
+            if observation.camera_epoch != node._core.camera_epoch:
                 continue
             node._d1_note("queue_wait_ms", _time.monotonic() - enqueued_at)
             node._publish_observation(observation)

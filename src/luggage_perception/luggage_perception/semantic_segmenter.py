@@ -539,10 +539,12 @@ class SegmenterOutput:
     stats: dict
     generation: int = 0
     instance_id: str = ""
+    stamp_key: tuple = None
 
     def copy(self):
         return SegmenterOutput(
             stamp=self.stamp,
+            stamp_key=self.stamp_key,
             frame_id=self.frame_id,
             label_map=np.copy(self.label_map),
             detections=tuple(_copy_detection(d) for d in self.detections),
@@ -955,7 +957,8 @@ class SemanticSegmenter:
         )
         return None if self._instance_map is None else np.copy(self._instance_map)
 
-    def update(self, rgb_uint8, stamp, frame_id, generation=0, instance_id=""):
+    def update(self, rgb_uint8, stamp, frame_id, generation=0, instance_id="",
+               stamp_key=None):
         """Run ``segment()`` and store a deep-copied snapshot.
 
         The backends may reuse internal buffers between calls, so every array
@@ -1089,6 +1092,7 @@ class SemanticSegmenter:
         self._last_stats = dict(stats)
         self._output = SegmenterOutput(
             stamp=float(stamp),
+            stamp_key=stamp_key,
             frame_id=str(frame_id),
             label_map=np.copy(label_map),
             detections=tuple(_copy_detection(d) for d in detections),

@@ -85,6 +85,7 @@ from luggage_perception.detection_frame_join import (
     stamp_key,
 )
 from luggage_perception.locked_stamp_window import LockedStampWindow
+from luggage_perception.stamp_ring_buffer import CameraTimeline
 from luggage_perception.motion_stability_filter import (
     detection_replay_fields,
 )
@@ -329,6 +330,10 @@ class LatestEstimateQueue(object):
             self._record('take', _key, cloud_msg)
             return yolo_msg, cloud_msg
 
+    def clear(self):
+        with self._cond:
+            self._pending = None
+
     def close(self):
         with self._cond:
             self._stop = True
@@ -566,12 +571,14 @@ class LuggageDetector(Node):
         self._box_generation = 0
         self._auth_reads = []
         self._last_selected_stamp = None
+        self._last_selected_stamp_ns = None
         self._join = ExactStampJoin(
             maxlen=max(1, int(self.get_parameter("join_buffer_maxlen").value)))
         self._frame_window = LockedStampWindow(
             maxlen=max(1, int(self.get_parameter("join_buffer_maxlen").value)))
         self._frame_seq = 0
         self._frame_lock = threading.Lock()
+        self._camera = CameraTimeline()
 
         # Transient local replaces the ROS 1 latched diagnostics publisher.
         transient = QoSProfile(
@@ -792,7 +799,33 @@ class LuggageDetector(Node):
                 self.get_logger().error(
                     "luggage_detector estimate failed: %s" % exc)
 
+    def _note_camera_stamp(self, stream, stamp):
+        with self._frame_lock:
+            if not self._camera.observe(stream, adapters.stamp_key_ns(stamp)):
+                return
+            self._join.clear()
+            self._frame_window.clear()
+            self._support_gate_by_key.clear()
+            self._estimates.clear()
+            with self._join_emit_lock:
+                self._pending_joins.clear()
+                self._ready_joins.clear()
+            with self._raw_lock:
+                self._raw_buffer.clear()
+                self._instance_mask_buffer.clear()
+                self._label_mask_buffer = {}
+            with self._view_lock:
+                self._rgb_by_stamp = {}
+                self._latest_rgb = None
+            with self._cloud_lock:
+                self._latest_cloud = None
+                self._latest_stamp = None
+            self._last_selected_stamp_ns = None
+            self._last_selected_stamp = None
+            self._raw_counts["camera_epoch"] = self._camera.epoch
+
     def _cloud_cb(self, msg):
+        self._note_camera_stamp("cloud", msg.header.stamp)
         with self._cloud_lock:
             self._latest_cloud = msg
             self._latest_stamp = msg.header.stamp
@@ -809,8 +842,9 @@ class LuggageDetector(Node):
 
     def _yolo_cb(self, msg):
         key = stamp_key(msg.header.stamp)
-        if key is None:
+        if key is None or not self._current_instance(msg):
             return
+        self._note_camera_stamp("yolo", msg.header.stamp)
         pair = self._join.push_left(key, msg)
         if pair is not None:
             self._maybe_emit_joined(pair[0], pair[1])
@@ -892,6 +926,7 @@ class LuggageDetector(Node):
         key = stamp_key(msg.header.stamp)
         if key is None:
             return
+        self._note_camera_stamp("depth", msg.header.stamp)
         with self._raw_lock:
             self._raw_counts["raw_received"] += 1
             self._raw_buffer[key] = msg
@@ -916,6 +951,7 @@ class LuggageDetector(Node):
         key = stamp_key(msg.header.stamp)
         if key is None:
             return
+        self._note_camera_stamp("instance", msg.header.stamp)
         with self._raw_lock:
             self._instance_mask_counts["instance_mask_received"] += 1
             self._instance_mask_buffer[key] = msg
@@ -1249,6 +1285,7 @@ class LuggageDetector(Node):
         if image is None:
             return
         key = stamp_key(msg.header.stamp)
+        self._note_camera_stamp("rgb", msg.header.stamp)
         with self._view_lock:
             self._latest_rgb = image
             if key is None:
@@ -1300,20 +1337,23 @@ class LuggageDetector(Node):
             self._gc_on_epoch()
             self._gc_post_epoch_deadline = time.monotonic() + 0.9
         self._box_generation = generation
-        if epoch_changed:
+        if identity_changed:
             self._auth_reads = []
             self._last_selected_stamp = None
+            self._last_selected_stamp_ns = None
         self._join.clear()
         self._frame_window.clear()
         with self._raw_lock:
             self._raw_buffer.clear()
             self._instance_mask_buffer.clear()
+            self._label_mask_buffer = {}
         # New luggage instance on the same platform: carry the support-Z
         # window (PF-R10 epoch_carry) — the platform surface is static
         # across spawns and the 0.015 m spread gate still validates every
         # new sample against it.
         self._pipeline.epoch_carry()
         with self._view_lock:
+            self._rgb_by_stamp = {}
             rgb = self._latest_rgb
             changed = self._view_wait.note_box_id(box_id, rgb)
         if changed and box_id:
@@ -1877,6 +1917,7 @@ class LuggageDetector(Node):
         key = stamp_key(msg.header.stamp)
         if key is None:
             return
+        self._note_camera_stamp("label", msg.header.stamp)
         with self._raw_lock:
             buf = getattr(self, "_label_mask_buffer", None)
             if buf is None:
@@ -1922,9 +1963,21 @@ class LuggageDetector(Node):
         except Exception as error:
             self._warn_throttled('frame capture failed: %s' % error)
 
+    def _current_instance(self, msg):
+        if not self._use_semantic or not self._box_epoch_seen:
+            return True
+        return (int(msg.generation) == int(self._box_generation)
+                and str(msg.instance_id) == str(self._box_id))
+
     def _emit_joined(self, yolo_msg, cloud_msg):
+        # An old pair may have been waiting for depth when the box changed.
+        if not self._current_instance(yolo_msg):
+            return
+        camera_epoch = self._camera.epoch
         fields, box, support = self._pca_from_cloud_msg(
             cloud_msg, yolo_msg=yolo_msg)
+        if camera_epoch != self._camera.epoch or not self._current_instance(yolo_msg):
+            return
         from luggage_perception.target_association import (
             association_inputs_aligned, target_association_ambiguous)
         cloud_key = stamp_key(cloud_msg.header.stamp)
@@ -1953,8 +2006,8 @@ class LuggageDetector(Node):
             yolo_msg, cloud_msg, fields, box, support)
         self._frame_pub.publish(frame)
         self._publish_suction_top_domain(frame)
-        self._frame_window.push(
-            adapters.stamp_to_sec(cloud_msg.header.stamp), frame)
+        self._frame_window.push_ns(
+            adapters.stamp_key_ns(cloud_msg.header.stamp), frame)
         self._publish_frame_contracts_v2(frame, cloud_msg)
         self._publish_stream_stats(frame, fields, support, yolo_msg, cloud_msg)
         self._capture_consumed(
@@ -2124,7 +2177,7 @@ class LuggageDetector(Node):
         deadline = time.time() + float(timeout)
         while time.time() < deadline:
             time.sleep(0.02)
-            hit = self._frame_window.latest()
+            hit = self._frame_window.latest_ns()
             if hit is not None and hit[0] != prev_stamp:
                 return True
         return False
@@ -2158,10 +2211,9 @@ class LuggageDetector(Node):
         if age > self._cloud_max_age:
             self._mark_stale_cloud(age)
             return None, 0.0
-        if self._use_semantic and self._box_epoch_seen:
-            if int(frame.generation) != int(self._box_generation):
-                self._last_failure_reason = "DETECT_STALE_INSTANCE"
-                return None, 0.0
+        if not self._current_instance(frame):
+            self._last_failure_reason = "DETECT_STALE_INSTANCE"
+            return None, 0.0
         if not frame.pca_valid:
             self._last_failure_reason = str(
                 frame.pca_reason or "DETECT_ESTIMATION_FAILED")
@@ -2191,16 +2243,17 @@ class LuggageDetector(Node):
     def _detect_from_window_with_retries(self):
         from luggage_perception.detection_window_selection import select_latest
 
-        def evaluate(frame, stamp):
-            self._last_selected_stamp = stamp
+        def evaluate(frame, stamp_ns):
             detected, confidence = self._frame_to_detect(frame)
             return detected, confidence, self._last_failure_reason
 
         selected = select_latest(
-            latest=self._frame_window.latest, evaluate=evaluate,
+            latest=self._frame_window.latest_ns, evaluate=evaluate,
             wait_newer=self._wait_newer_frame, retryable=should_retry_estimate,
             retries=int(self._estimate_retry_count), period=self._estimate_retry_period)
-        self._last_selected_stamp = selected.stamp
+        self._last_selected_stamp_ns = selected.stamp
+        self._last_selected_stamp = (
+            selected.stamp / 1e9 if selected.stamp is not None else None)
         self._last_failure_reason = selected.reason
         if selected.detected is not None and selected.attempt:
             self.get_logger().info('luggage_detector: window ok on retry %d/%d'
@@ -2265,14 +2318,16 @@ class LuggageDetector(Node):
         self._warn_throttled("luggage_detector: %s" % detail)
         return None, fields["pca_confidence"]
 
-    def _frame_window_rows(self, selected_stamp):
+    def _frame_window_rows(self, selected_stamp_ns):
         """Every DetectionFrame currently available to latest()."""
         rows = []
         for stamp, frame in self._frame_window.snapshot():
+            stamp_ns = adapters.stamp_key_ns(frame.header.stamp)
             gate = self._support_gate_by_key.get(
                 stamp_key(frame.header.stamp), "")
             rows.append({
                 "stamp": float(stamp),
+                "stamp_ns": stamp_ns,
                 "generation": int(frame.generation),
                 "instance_id": str(frame.instance_id),
                 "pca_source": str(frame.pca_source),
@@ -2284,9 +2339,7 @@ class LuggageDetector(Node):
                 "support_gate": str(gate or ""),
                 "geometry_level": int(frame.geometry_level),
                 "size_wdh": _detection_frame_size(frame),
-                "selected": (
-                    selected_stamp is not None
-                    and abs(float(stamp) - float(selected_stamp)) < 1e-6),
+                "selected": stamp_ns == selected_stamp_ns,
             })
         return rows
 
@@ -2297,7 +2350,8 @@ class LuggageDetector(Node):
             "selected_stamp": self._last_selected_stamp,
             "success": bool(success),
             "reason": str(reason),
-            "window": self._frame_window_rows(self._last_selected_stamp),
+            "selected_stamp_ns": self._last_selected_stamp_ns,
+            "window": self._frame_window_rows(self._last_selected_stamp_ns),
         })
         if len(self._auth_reads) > 16:
             del self._auth_reads[:-16]

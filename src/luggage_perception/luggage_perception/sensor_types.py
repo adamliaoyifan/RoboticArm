@@ -104,6 +104,7 @@ class CameraInfoFrame(object):
     binning_x: int = 0
     binning_y: int = 0
     encoding_hint: str = ""
+    stamp_key: tuple = None
 
     def copy(self):
         return replace(
@@ -364,6 +365,9 @@ class SyncedObservation(object):
     units: str = "millimetres"
     flags: ObservationFlags = field(default_factory=ObservationFlags)
     rejection_reason: str = ""
+    # stamp_key is the primary (RGB) exposure. Depth may have a distinct key.
+    depth_stamp_key: tuple = None
+    camera_epoch: int = 0
 
     def copy(self):
         """Copy-out boundary: frames share payloads, metadata is fresh."""

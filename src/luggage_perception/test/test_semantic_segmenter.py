@@ -218,7 +218,8 @@ class TestUpdateCopyOutput(unittest.TestCase):
         self.assertIsNone(seg.copy_output())
 
     def test_update_copies_stamp_and_frame(self):
-        seg = build_segmenter({"backend": "stub", "prompts": ["suitcase"]})
+        seg = build_segmenter({"backend": "stub", "prompts": ["suitcase"],
+                               "temporal_window_frames": 0})
         rgb = np.zeros((12, 16, 3), dtype=np.uint8)
         seg.update(rgb, stamp=123.5, frame_id="camera_depth_optical_frame")
         out = seg.copy_output()
@@ -232,6 +233,17 @@ class TestUpdateCopyOutput(unittest.TestCase):
         self.assertEqual(out.instance_id, "")
         self.assertEqual(out.stats.get("generation"), 0)
         self.assertIn("backend", out.stats)
+
+    def test_temporal_stub_copies_exact_stamp_and_empty_instance_map(self):
+        seg = build_segmenter({"backend": "stub", "prompts": ["suitcase"]})
+        rgb = np.zeros((12, 16, 3), dtype=np.uint8)
+        for ns in (123456789, 123456790):
+            key = (1797038500, ns)
+            seg.update(rgb, key[0] + ns / 1e9, "optical", stamp_key=key)
+            out = seg.copy_output()
+            self.assertEqual(out.stamp_key, key)
+            np.testing.assert_array_equal(
+                out.instance_map, np.zeros((12, 16), np.uint16))
 
     def test_second_update_does_not_mutate_first_output(self):
         seg = build_segmenter({"backend": "stub", "prompts": ["suitcase"]})

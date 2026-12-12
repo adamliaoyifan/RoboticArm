@@ -49,6 +49,7 @@ from luggage_msgs.msg import YoloBox, YoloDetections
 from luggage_perception import ros_message_adapters as adapters
 from luggage_perception.cargo_instance_tracker import parse_current_box_payload
 from luggage_perception.detection_frame_join import yolo_box_fields_from_detections
+from luggage_perception.stamp_ring_buffer import CameraTimeline, NS
 from luggage_perception.segmenter_ingest import SegmenterIngest
 from luggage_perception.detect_overlay import (
     draw_timestamp_banner,
@@ -202,7 +203,6 @@ class SemanticSegmenterNode(Node):
         self._max_interval = (
             0.0 if float(self.get_parameter("max_rate_hz").value) <= 0.0
             else 1.0 / float(self.get_parameter("max_rate_hz").value))
-        self._last_process_sec = 0.0
         self._overlay_ok = bool(self.get_parameter("publish_overlay").value)
         stats_hz = float(self.get_parameter("stats_publish_hz").value)
         self._stats_interval_sec = 0.0 if stats_hz <= 0.0 else 1.0 / stats_hz
@@ -221,6 +221,7 @@ class SemanticSegmenterNode(Node):
         self._last_hw = None
         self._last_frame_id = "camera_depth_optical_frame"
         self._last_stamp = None
+        self._camera = CameraTimeline()
         self._yolo_seq = 0
 
         sensor_qos = QoSProfile(
@@ -336,10 +337,15 @@ class SemanticSegmenterNode(Node):
             return
         self._box_id = box_id
         self._box_generation = generation
+        self._reset_temporal_state()
+        self._publish_empty_epoch()
+
+    def _reset_temporal_state(self):
+        self._pending_stats = None
+        self._stats_dirty = False
         gate = getattr(self._segmenter, "temporal_gate", None)
         if gate is not None:
             gate.reset()
-        self._publish_empty_epoch()
 
     def _publish_empty_epoch(self):
         if self._last_hw is None:
@@ -347,8 +353,7 @@ class SemanticSegmenterNode(Node):
         height, width = self._last_hw
         stamp = self._last_stamp
         if stamp is None:
-            stamp = adapters.sec_to_stamp(
-                self.get_clock().now().nanoseconds / 1e9)
+            stamp = self.get_clock().now().to_msg()
         frame_id = self._last_frame_id
         zeros = np.zeros((height, width), dtype=np.uint8)
         self._mask_pub.publish(adapters.mask_msg_from_array(
@@ -436,7 +441,7 @@ class SemanticSegmenterNode(Node):
 
     # ------------------------------------------------------------------
 
-    def _workspace_ctx_for(self, stamp_sec, frame_id):
+    def _workspace_ctx_for(self, stamp_msg, frame_id):
         """WorkspaceAcceptanceContext for one frame, or None.
 
         Uses live camera_info intrinsics and a stamped TF lookup (no
@@ -449,7 +454,6 @@ class SemanticSegmenterNode(Node):
         if info is None or info.width <= 0 or info.height <= 0:
             return None
         try:
-            stamp_msg = adapters.sec_to_stamp(float(stamp_sec))
             tf_msg = self._tf_buffer.lookup_transform(
                 self._workspace_world_frame,
                 frame_id or "camera_depth_optical_frame",
@@ -485,31 +489,36 @@ class SemanticSegmenterNode(Node):
             self._warn_throttled(
                 "dropping color image with encoding %s" % msg.encoding)
             return
-        if (self._max_interval > 0.0
-                and frame.stamp - self._last_process_sec < self._max_interval):
-            self._drop_count += 1
-            return
-        self._last_process_sec = frame.stamp
+        stamp = msg.header.stamp
+        stamp_ns = adapters.stamp_key_ns(stamp)
+        if self._camera.observe("rgb", stamp_ns):
+            self._reset_temporal_state()
+        elif self._max_interval > 0 and self._last_stamp is not None:
+            elapsed_ns = stamp_ns - adapters.stamp_key_ns(self._last_stamp)
+            if elapsed_ns < round(self._max_interval * NS):
+                self._drop_count += 1
+                return
         self._last_hw = (int(frame.image.shape[0]), int(frame.image.shape[1]))
         self._last_frame_id = frame.frame_id or self._last_frame_id
-        self._last_stamp = adapters.sec_to_stamp(frame.stamp)
+        self._last_stamp = stamp
         if self._segmenter.self_body_mask is None:
             self._rebuild_self_body_mask()
 
         t0 = time.perf_counter()
         self._segmenter.workspace_ctx = self._workspace_ctx_for(
-            frame.stamp, frame.frame_id or self._last_frame_id)
+            stamp, frame.frame_id or self._last_frame_id)
         t_ws = time.perf_counter()
         obs = self._ingest.assemble(frame)
         t_asm = time.perf_counter()
         rgb_image = normalize_rgb_image(frame.image, frame.encoding)
         self._segmenter.update(
             rgb_image, frame.stamp, frame.frame_id,
-            generation=obs.generation, instance_id=obs.instance_id)
+            generation=obs.generation, instance_id=obs.instance_id,
+            stamp_key=obs.stamp_key)
         t_upd = time.perf_counter()
         out = self._segmenter.copy_output()
         t_copy = time.perf_counter()
-        stamp = adapters.sec_to_stamp(out.stamp)
+        stamp = adapters.acquisition_stamp(out.stamp_key, out.stamp)
         pub_ms = (t_copy - t0) * 1000.0
 
         self._mask_pub.publish(adapters.mask_msg_from_array(
@@ -552,6 +561,7 @@ class SemanticSegmenterNode(Node):
         instance_map = getattr(out, "instance_map", None)
         record = {
             "kind": "mask",
+            "stamp_key": out.stamp_key,
             "stamp": float(getattr(out, "stamp", 0.0) or 0.0),
             "generation": int(getattr(out, "generation", 0) or 0),
             "instance_id": str(getattr(out, "instance_id", "") or ""),
@@ -631,6 +641,7 @@ class SemanticSegmenterNode(Node):
         stage.update(getattr(self, "_node_stage_ms", {}) or {})
         record["stage_ms"] = stage
         record["stamp"] = out.stamp
+        record["stamp_key"] = getattr(out, "stamp_key", None)
         record["mask_stamp"] = out.stamp
         record["image_stamp"] = out.stamp
         record["frame_id"] = out.frame_id

@@ -45,24 +45,12 @@ from luggage_perception.sensor_types import (
     RgbFrame,
     SyncedObservation,
 )
-from luggage_perception.stamp_ring_buffer import StampRingBuffer, _ns_from_float
-
-NS = 1000000000
+from luggage_perception.stamp_ring_buffer import (
+    DEFAULT_ROLLBACK_SEC, NS, StampRingBuffer, _ns_from_float,
+)
 
 ALLOWED_DEPTH_ENCODINGS = ("16UC1", "mono16")
 ALLOWED_DEPTH_UNITS = ("millimetres", "mm")
-
-
-def _stamp_int_parts(seconds):
-    """Float seconds -> exact (sec, nanosec) for the status payload."""
-    if seconds <= 0.0:
-        return 0, 0
-    whole = int(seconds)
-    nanosec = int(round((seconds - whole) * 1e9))
-    if nanosec >= 1000000000:
-        whole += 1
-        nanosec -= 1000000000
-    return whole, nanosec
 
 
 def _frame_ns(frame):
@@ -101,7 +89,7 @@ class SensorPreprocessor(object):
         motion_gate=None,
         joint_names=None,
         stale_sec=0.15,
-        rollback_sec=0.25,
+        rollback_sec=DEFAULT_ROLLBACK_SEC,
         intrinsics_eps=1e-6,
     ):
         if enable_lidar_output:
@@ -218,27 +206,17 @@ class SensorPreprocessor(object):
             }
         return out
 
-    def diagnostics(self, now=None):
+    def diagnostics(self, now=None, observation=None):
+        # The publisher can be draining an older acquisition from its queue.
+        obs = self._output if observation is None else observation
         occupancy = self.buffer_occupancy()
-        flags = (
-            self._output.flags.as_dict()
-            if self._output is not None
-            else ObservationFlags().as_dict()
-        )
-        primary = (
-            self._output.primary_stamp if self._output is not None else 0.0)
-        primary_sec, primary_nanosec = _stamp_int_parts(primary)
-        rgb_stamp = self._output.rgb_stamp if self._output is not None else 0.0
-        depth_stamp = (
-            self._output.depth_stamp if self._output is not None else 0.0)
-        color_info_stamp = (
-            self._output.color_info_stamp
-            if self._output is not None else 0.0)
-        depth_info_stamp = (
-            self._output.depth_info_stamp
-            if self._output is not None else 0.0)
-        rgb_sec, rgb_nanosec = _stamp_int_parts(rgb_stamp)
-        depth_sec, depth_nanosec = _stamp_int_parts(depth_stamp)
+        flags = (obs.flags if obs else ObservationFlags()).as_dict()
+        rgb_stamp = obs.rgb_stamp if obs else 0.0
+        depth_stamp = obs.depth_stamp if obs else 0.0
+        color_info_stamp = obs.color_info_stamp if obs else 0.0
+        depth_info_stamp = obs.depth_info_stamp if obs else 0.0
+        rgb_sec, rgb_nanosec = divmod(_frame_ns(obs.rgb), NS) if obs else (0, 0)
+        depth_sec, depth_nanosec = divmod(_frame_ns(obs.depth), NS) if obs else (0, 0)
         return {
             "schema": "luggage.preprocessed.status.v2",
             "camera_pair_tolerance_sec": self.camera_pair_tolerance_sec,
@@ -246,7 +224,7 @@ class SensorPreprocessor(object):
                 self.camera_geometry_max_depth_dt_sec),
             "camera_info_shared": self.camera_info_shared,
             "camera_wait_deadline_sec": self.camera_wait_deadline_sec,
-            "camera_epoch": self.camera_epoch,
+            "camera_epoch": obs.camera_epoch if obs else self.camera_epoch,
             "rollback_events": self.rollback_events,
             "depth_wait_skips": self.depth_wait_skips,
             "info_wait_skips": self.info_wait_skips,
@@ -264,9 +242,9 @@ class SensorPreprocessor(object):
             "last_rejection": self._last_rejection,
             "output_cloud_frame": self.output_cloud_frame,
             "motion_gate": self._gate.diagnostics(now=now),
-            "primary_stamp": primary,
-            "primary_stamp_sec": primary_sec,
-            "primary_stamp_nanosec": primary_nanosec,
+            "primary_stamp": rgb_stamp,
+            "primary_stamp_sec": rgb_sec,
+            "primary_stamp_nanosec": rgb_nanosec,
             # Every product keeps its own acquisition stamp; these are the
             # values actually published, not a single relabelled clock.
             "pair_mode": (
@@ -280,12 +258,13 @@ class SensorPreprocessor(object):
             "color_info_stamp": color_info_stamp,
             "depth_info_stamp": depth_info_stamp,
             "color_info_dt": (
-                abs(color_info_stamp - rgb_stamp) if color_info_stamp else -1.0),
+                abs(_frame_ns(obs.color_info) - _frame_ns(obs.rgb)) / NS
+                if obs else -1.0),
             "depth_info_dt": (
-                abs(depth_info_stamp - depth_stamp)
-                if depth_info_stamp else -1.0),
+                abs(_frame_ns(obs.depth_info) - _frame_ns(obs.depth)) / NS
+                if obs else -1.0),
             "last_geometry_ok_stamp": self._last_geometry_ok_stamp,
-            "depth_dt": self._output.depth_dt if self._output is not None else -1.0,
+            "depth_dt": obs.depth_dt if obs else -1.0,
             "units": "millimetres",
         }
 
@@ -547,7 +526,9 @@ class SensorPreprocessor(object):
             depth_stamp=depth.stamp,
             color_info_stamp=color_info.stamp,
             depth_info_stamp=depth_info.stamp,
-            stamp_key=(rgb_ns // NS, rgb_ns % NS),
+            stamp_key=divmod(rgb_ns, NS),
+            depth_stamp_key=divmod(depth_ns, NS),
+            camera_epoch=self.camera_epoch,
             motion_score=motion_score,
             units="millimetres",
             flags=flags,
@@ -587,6 +568,8 @@ class SensorPreprocessor(object):
             # first frame of the new timeline — it is kept.
             self.camera_epoch += 1
             self.rollback_events += 1
+            self._output = None
+            self._last_geometry_ok_stamp = 0.0
             for other_name in ("rgb", "depth", "color_info", "depth_info"):
                 if other_name != name:
                     getattr(self, "_" + other_name).clear()

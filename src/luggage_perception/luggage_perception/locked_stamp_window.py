@@ -29,6 +29,14 @@ class LockedStampWindow(object):
         with self._lock:
             return self._buf.insert(stamp, item)
 
+    def push_ns(self, stamp_ns, item):
+        with self._lock:
+            return self._buf.insert_ns(stamp_ns, item)
+
+    def latest_ns(self):
+        with self._lock:
+            return copy.deepcopy(self._buf.latest_ns())
+
     def latest(self):
         with self._lock:
             hit = self._buf.latest()

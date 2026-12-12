@@ -12,10 +12,30 @@ from __future__ import division
 import bisect
 
 NS = 1000000000
+DEFAULT_ROLLBACK_SEC = 0.25
 
 
 def _ns_from_float(stamp):
     return int(round(float(stamp) * NS))
+
+
+class CameraTimeline:
+    """Detect a rollback within one stream, never from latency between streams."""
+
+    def __init__(self, rollback_sec=DEFAULT_ROLLBACK_SEC):
+        self._rollback_ns = round(rollback_sec * NS)
+        self._latest = {}
+        self.epoch = 0
+
+    def observe(self, stream, stamp_ns):
+        latest = self._latest.get(stream, stamp_ns)
+        if latest - stamp_ns > self._rollback_ns:
+            self._latest.clear()
+            self.epoch += 1
+            self._latest[stream] = stamp_ns
+            return True
+        self._latest[stream] = max(latest, stamp_ns)
+        return False
 
 
 class StampRingBuffer(object):
@@ -29,7 +49,7 @@ class StampRingBuffer(object):
     their epoch handling from it).
     """
 
-    def __init__(self, maxlen, horizon_sec=None, rollback_sec=0.25):
+    def __init__(self, maxlen, horizon_sec=None, rollback_sec=DEFAULT_ROLLBACK_SEC):
         if int(maxlen) < 1:
             raise ValueError("maxlen must be >= 1")
         self.maxlen = int(maxlen)

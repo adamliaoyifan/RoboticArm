@@ -97,6 +97,7 @@ class GeometryStatusGate:
         self._entries = {}     # (sec, nanosec) -> geometry_ok bool
         self._order = []       # receipt order of keys
         self._last_malformed = False
+        self._camera_epoch = None
 
     def update(self, payload, receipt_sec=None):
         """Buffer one status payload by its stamped acquisition.
@@ -110,6 +111,11 @@ class GeometryStatusGate:
         if not isinstance(payload, dict):
             self._last_malformed = True
             return
+        epoch = payload.get("camera_epoch")
+        if epoch is not None and epoch != self._camera_epoch:
+            self._entries.clear()
+            self._order.clear()
+            self._camera_epoch = epoch
         flags = payload.get("flags")
         if not isinstance(flags, dict) or "geometry_ok" not in flags:
             self._last_malformed = True
@@ -120,7 +126,10 @@ class GeometryStatusGate:
             return
         if key not in self._entries:
             self._order.append(key)
-        self._entries[key] = bool(flags["geometry_ok"])
+        # A nearby depth can pass the motion/geometry limits, but it is
+        # never exact-stamp evidence for this detector.
+        self._entries[key] = bool(
+            flags["geometry_ok"] and flags.get("paired_exact", True))
         while len(self._order) > self.maxlen:
             evicted = self._order.pop(0)
             self._entries.pop(evicted, None)

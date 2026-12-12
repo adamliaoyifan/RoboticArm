@@ -460,6 +460,13 @@ Rules:
   (identical stamps). Tolerance-based pairing belongs only in the preprocessor.
   Consumers retrieve the depth selected for an accepted acquisition by exact
   stamp; they never run a second nearest-neighbour search.
+- The acquisition key is the original integer `(sec, nanosec)` pair.
+  `SyncedObservation.stamp_key` identifies RGB and `depth_stamp_key`
+  identifies aligned depth. Queued status describes the same observation as
+  its images. Segmenter TF, masks, overlay and YOLO carry the RGB key.
+  The semantic cloud uses the joined depth key. The detector keeps that key
+  through world-frame output and window selection. Float seconds remain for
+  timing calculations, diagnostics and legacy inputs without a header key.
 
 ## Master clock and pairing
 
