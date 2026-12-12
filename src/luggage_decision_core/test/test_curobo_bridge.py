@@ -121,6 +121,11 @@ def test_real_peer_socket_paths_and_isolation(tmp_path, monkeypatch, archive):
     before = list(sys.path)
     with client(tmp_path, monkeypatch, 'ok') as core:
         folder = core.folder / 'motion'
+        core.motion.check_static_runtime()
+        probe = json.loads((folder / 'startup_query.json').read_text())
+        assert list(probe['world']['cuboid']) == ['warmup_marker']
+        assert probe['payload'] is None and probe['phase'] == 'align'
+        assert 'request_id' not in probe and not list(folder.glob('query-*'))
         assert core.motion_binding_sha256 == BINDING_SHA == binding_sha256(core.motion_binding)
         assert core.motion_binding['sphere_count'] == 1095
         for seq, phase in enumerate(('align', 'carry'), 1):
@@ -155,6 +160,8 @@ def test_worker_refusal_and_retirement(tmp_path, monkeypatch, archive, kind):
     with client(tmp_path, monkeypatch, kind) as core:
         folder = core.folder / 'motion'
         if kind == 'deny':
+            with pytest.raises(RuntimeError, match='CUDA_STATIC_PROBE_FAILED'):
+                core.motion.check_static_runtime()
             reply, _ = send(core, archive, 'align')
             assert not reply['success'] and reply['joint_names'] == JOINTS and reply['positions'] == []
         else:

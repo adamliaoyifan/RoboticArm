@@ -30,6 +30,8 @@ class MotionProfile:
         digest = binding_sha256(model)
         if self.backend == 'curobo' and core.motion_binding_sha256 != digest:
             raise ValueError('MOTION_BRIDGE_BINDING_MISMATCH')
+        if self.backend == 'curobo':
+            core.motion.check_static_runtime()
         request = dict(motion_backend=self.backend, motion_binding_sha256=digest)
         atomic_json(output, dict(**request, model=model, source=str(self.source),
                                  config=str(self.robot_config), native_model_sha256=core.ready['model_sha256']))

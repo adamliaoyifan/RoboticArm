@@ -7,6 +7,7 @@ import socket
 import struct
 from tempfile import TemporaryDirectory
 import time
+import yaml
 
 from .curobo_peer import (ASSETS_SHA, BINDING_SHA, NATIVE_SHA, PEER_REVISION, SOURCE_SHA,
                           VerifiedPeer, binding_sha256, load_motion_binding)
@@ -72,6 +73,30 @@ class MotionBroker:
     def connect(self):
         self.channel, child = socket.socketpair()
         return child
+
+    def check_static_runtime(self):
+        """Probe CUDA with only the pinned robot defaults, before any box is read."""
+        begin = time.monotonic()
+        peer = self.adapter.peer
+        space = yaml.safe_load(peer.robot_config.read_bytes())['robot_cfg']['kinematics']['cspace']
+        start = space['default_joint_position']
+        goal = list(start)
+        goal[0] += .05
+        marker = dict(dims=[.1, .1, .1], pose=[10., 10., 10., 1., 0., 0., 0.])
+        request = dict(phase='align', robot_config=str(peer.robot_config), model=self.binding,
+                       joint_names=space['joint_names'], start=start, goal=goal,
+                       payload=None, base_from_world=[0, 0, 0, 1, 0, 0, 0],
+                       world={'cuboid': {'warmup_marker': marker}}, deadline_monotonic=begin+45.)
+        request['identity'] = binding_sha256(request)
+        atomic_json(self.folder / 'startup_query.json', request)
+        try:
+            result = self.client.query(request, deadline=request['deadline_monotonic'])
+            atomic_json(self.folder / 'startup_response.json', result)
+            if self.client.expired_response is not None or not self.adapter.response(request, result)['success']:
+                raise RuntimeError('CUDA_STATIC_PROBE_FAILED')
+        finally:
+            atomic_json(self.folder / 'startup_time.json', dict(elapsed_s=time.monotonic()-begin,
+                        scope='startup only, synthetic marker and robot default, no decision inputs'))
 
     def close(self):
         if self.channel is not None:
