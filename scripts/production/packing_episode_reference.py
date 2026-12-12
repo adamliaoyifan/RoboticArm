@@ -41,6 +41,12 @@ def export_cases(manifest, out):
     (out/'families.json').write_text(json.dumps(families, indent=2))
     scene = spec['scene']
     (out/'scene.json').write_text(json.dumps(scene, sort_keys=True))
+    training = dict(mode='p09', geometry=scene['geometry_descriptor']['geometry_hash'],
+                    root=str(out.resolve()), reserved_families=['Q', 'site'])
+    for split in ('train', 'calibration'):
+        training[split] = [dict(case=case, family=family['family'], seed=family['seed'])
+                           for case, family in families.items() if case.startswith(split+'-')]
+    (out/'training.json').write_text(json.dumps(training, indent=2))
     print(json.dumps(dict(cases=len(families), input_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest(),
                           scope='C2 synthetic only')))
 
