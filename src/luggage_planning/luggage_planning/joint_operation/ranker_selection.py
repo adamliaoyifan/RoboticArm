@@ -50,3 +50,13 @@ def validate_selection(position_ranker, policy_weights, search_mode, geometry_ha
             raise ValueError('POLICY_MISMATCH_' + key.upper())
     return RankerSelection(position_ranker, str(path), search_mode, digest.hexdigest(),
                            hashlib.sha256(data).hexdigest())
+
+
+def resolve_prepare_selection(param, mode, geometry_hash):
+    selection = validate_selection(param('position_ranker', 'native'), param('policy_weights', ''),
+                                   mode, geometry_hash)
+    for key in ('weights_sha256', 'manifest_sha256'):
+        pinned = param('policy_' + key, '')
+        if pinned and pinned != getattr(selection, key):
+            raise ValueError('POLICY_CHANGED_AFTER_LAUNCH_' + key.upper())
+    return selection

@@ -1,5 +1,5 @@
 """Mode-selection boundary; legacy library fallback, canonical production profile."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 
 from luggage_planning.joint_operation.orientations import allowed_orientations
@@ -12,6 +12,7 @@ class SearchConfiguration:
     session_max_bytes: int = 1024*1024*1024
     pipeline_mode: str = 'reference'
     placement_policy: str = 'legacy'
+    ranker_identity: tuple = field(default=(), repr=False)
 
     def __post_init__(self):
         if self.placement_policy not in ('legacy', 'priority'):
@@ -28,7 +29,8 @@ class SearchConfiguration:
 
     @property
     def identity(self):
-        return hashlib.sha256(repr(self).encode()).hexdigest()
+        key = (self, self.ranker_identity) if self.ranker_identity else self
+        return hashlib.sha256(repr(key).encode()).hexdigest()
 
 
 def create_search(configuration, endpoints, connections, certification, *, phase_factory, **kwargs):
