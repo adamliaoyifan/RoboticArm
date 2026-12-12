@@ -1,0 +1,125 @@
+"""Opt-in synchronous broker for the C++ decision core's two free-motion legs."""
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import select
+import socket
+import struct
+from tempfile import TemporaryDirectory
+import time
+
+from .curobo_peer import (ASSETS_SHA, BINDING_SHA, NATIVE_SHA, PEER_REVISION, SOURCE_SHA,
+                          VerifiedPeer, binding_sha256, load_motion_binding)
+from .curobo_proposal import ProposalAdapter
+from .evidence import EvidenceStore, atomic_bytes, atomic_json, sha256
+
+__all__ = ['CuroboConfig', 'MotionBroker', 'binding_sha256', 'load_motion_binding']
+
+
+@dataclass(frozen=True)
+class CuroboConfig:
+    peer_root: Path
+    robot_config: Path
+    gpu_python: Path
+
+
+def _remaining(deadline):
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError('CUROBO_DEADLINE')
+    return left
+
+
+def _read(channel, count, deadline):
+    data = bytearray()
+    while len(data) < count:
+        channel.settimeout(_remaining(deadline))
+        block = channel.recv(count - len(data))
+        if not block:
+            raise RuntimeError('CUROBO_CHANNEL_CLOSED')
+        data.extend(block)
+    return bytes(data)
+
+
+class MotionBroker:
+    """One owner services each request to completion before reading CLI output."""
+
+    def __init__(self, config, folder, urdf, srdf):
+        self.folder = folder / 'motion'
+        self.folder.mkdir()
+        self.scenes = EvidenceStore(self.folder / 'scenes')
+        self.temp = TemporaryDirectory()
+        self.worker = self.channel = None
+        self.sequence = 0
+        try:
+            peer = VerifiedPeer(config.peer_root, config.robot_config, urdf, Path(self.temp.name))
+            if sha256(peer.xml.encode() + Path(srdf).read_bytes()) != NATIVE_SHA:
+                raise ValueError('CUROBO_NATIVE_MODEL_DRIFT')
+            self.adapter = ProposalAdapter(peer)
+            self.binding = peer.binding
+            self.client = peer.port.GPUCarryClient(config.gpu_python, log=self.folder / 'worker.log')
+            self.client._start()
+            self.worker = self.client.process
+            atomic_json(self.folder / 'binding.json', dict(
+                binding=self.binding, motion_binding_sha256=BINDING_SHA, model_sha256=NATIVE_SHA,
+                peer_revision=PEER_REVISION, sources_sha256=SOURCE_SHA, assets_sha256=ASSETS_SHA,
+                peer_root=str(config.peer_root), robot_config=str(config.robot_config),
+                gpu_python=str(config.gpu_python), worker_pid=self.worker.pid))
+        except BaseException:
+            self.close()
+            raise
+
+    def connect(self):
+        self.channel, child = socket.socketpair()
+        return child
+
+    def close(self):
+        if self.channel is not None:
+            self.channel.close()
+            self.channel = None
+        try:
+            if self.worker is not None:
+                worker, self.worker = self.worker, None
+                self.client.close()
+                atomic_json(self.folder / 'teardown.json', dict(pid=worker.pid, exit_code=worker.returncode))
+        finally:
+            self.temp.cleanup()
+
+    def serve(self, outer, deadline):
+        self.sequence += 1
+        folder = self.folder / f'query-{self.sequence:05d}'
+        folder.mkdir()
+        try:
+            sizes = _read(self.channel, 8, deadline)
+            meta_size, scene_size = struct.unpack('!II', sizes)
+            if not (0 < meta_size <= 2 << 20 and 0 < scene_size <= 32 << 20):
+                raise ValueError('CUROBO_FRAME_SIZE')
+            metadata = _read(self.channel, meta_size, deadline)
+            scene = _read(self.channel, scene_size, deadline)
+            identity = sha256(metadata + scene)
+            atomic_bytes(folder / 'query.json', metadata)
+            scene_name = sha256(scene) + '.cdr'
+            if scene_name not in self.scenes.inventory:
+                self.scenes.cdr(scene_name, scene)
+            atomic_json(folder / 'scene.json', self.scenes.inventory[scene_name])
+            request = self.adapter.request(metadata, scene, identity, outer)
+            deadline = min(deadline, request['deadline_monotonic'])
+            request['deadline_monotonic'] = deadline
+            atomic_bytes(folder / 'request.json', json.dumps(request, allow_nan=False).encode())
+            _remaining(deadline)
+            result = self.client.query(request, deadline=deadline,
+                                       cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
+            if self.client.expired_response is not None:
+                raise TimeoutError('CUROBO_DEADLINE')
+            atomic_bytes(folder / 'worker.json', json.dumps(result, allow_nan=False).encode())
+            response = self.adapter.response(request, result)
+            raw = json.dumps(response, allow_nan=False, separators=(',', ':')).encode()
+            if len(raw) > 4 << 20:
+                raise ValueError('CUROBO_RESPONSE_SIZE')
+            atomic_bytes(folder / 'response.json', raw)
+            self.channel.settimeout(_remaining(deadline))
+            self.channel.sendall(struct.pack('!I', len(raw)) + raw)
+        except Exception as error:
+            self.close()
+            atomic_json(folder / 'failure.json', dict(error=type(error).__name__, reason=str(error)))
+            raise RuntimeError('CUROBO_TRANSPORT:' + str(error)) from error

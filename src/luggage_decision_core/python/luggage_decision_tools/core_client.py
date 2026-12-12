@@ -11,10 +11,12 @@ from .native_runtime import process_snapshot
 
 
 class CoreClient:
-    def __init__(self, prefix, folder, *, urdf=None, srdf=None, startup_timeout_s=20.):
+    def __init__(self, prefix, folder, *, urdf=None, srdf=None, startup_timeout_s=20., curobo=None):
         self.prefix, self.folder = Path(prefix), Path(folder)
         self.urdf, self.srdf = urdf, srdf
         self.process = None
+        self.curobo = curobo
+        self.motion = self.motion_binding = self.motion_binding_sha256 = None
         self.startup_timeout_s = startup_timeout_s
         self.end_boundary_unavailable_reason = ''
 
@@ -27,23 +29,49 @@ class CoreClient:
         self.log = (self.folder/'core.stderr.log').open('w')
         self.pending = bytearray()
         try:
-            self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                            stderr=self.log, start_new_session=True, bufsize=0)
+            env = os.environ.copy()
+            env.pop('ELFIN_MOTION_FD', None)
+            channel = None
+            if self.curobo is not None:
+                from .curobo_bridge import MotionBroker, binding_sha256
+                self.motion = MotionBroker(self.curobo, self.folder, self.urdf, self.srdf)
+                self.motion_binding = self.motion.binding
+                self.motion_binding_sha256 = binding_sha256(self.motion_binding)
+                channel = self.motion.connect()
+                env['ELFIN_MOTION_FD'] = str(channel.fileno())
+            try:
+                self.process = subprocess.Popen(
+                    args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
+                    env=env, pass_fds=(channel.fileno(),) if channel else (),
+                    start_new_session=True, bufsize=0)
+            finally:
+                if channel:
+                    channel.close()
             self.ready = self._read(time.monotonic()+self.startup_timeout_s)
             if self.ready.get('ready') is not True:
                 raise RuntimeError('CORE_NOT_READY')
+            if self.motion:
+                from .curobo_peer import NATIVE_SHA
+                if self.ready.get('model_sha256') != NATIVE_SHA:
+                    raise RuntimeError('CORE_NATIVE_MODEL_DRIFT')
             atomic_json(self.folder/'ready.json',dict(processes=[process_snapshot(os.getpid()),process_snapshot(self.process.pid)]))
             return self
         except BaseException:
             self.__exit__(None, None, None)
             raise
 
-    def _read(self, deadline):
+    def _read(self, deadline, request=None):
         while b'\n' not in self.pending:
             remaining = deadline-time.monotonic()
             if remaining <= 0:
                 raise TimeoutError('CORE_DEADLINE')
-            ready, _, _ = select.select([self.process.stdout], [], [], remaining)
+            readers = [self.process.stdout]
+            if self.motion and request is not None:
+                readers.append(self.motion.channel)
+            ready, _, _ = select.select(readers, [], [], remaining)
+            if self.motion and self.motion.channel in ready:
+                self.motion.serve(request, deadline)
+                continue
             if not ready:
                 raise TimeoutError('CORE_DEADLINE')
             block = os.read(self.process.stdout.fileno(), 65536)
@@ -73,12 +101,19 @@ class CoreClient:
                 if not writable:
                     raise TimeoutError('CORE_DEADLINE')
                 offset += os.write(fd, raw[offset:offset+4096])
-            return self._read(deadline)
+            return self._read(deadline, request)
         except BaseException:
             self.stop(hard=True)
             raise
 
     def stop(self, *, hard=False):
+        try:
+            if self.motion:
+                self.motion.close()
+        finally:
+            self._stop_core(hard)
+
+    def _stop_core(self, hard):
         if self.process is None:
             return
         if self.process.poll() is not None:
