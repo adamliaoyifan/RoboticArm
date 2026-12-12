@@ -18,13 +18,17 @@ def check(weights: Path, vectors: Path, geometry: str, device: str, benchmark: b
             raise ValueError("reference digest mismatch")
         reference = decode(data)
         windows = reference.pop("windows")
-        if reference != dict(**contract(geometry), source=model.receipt["source"]) or len(windows) != 16:
+        if reference != dict(**contract(geometry, model.receipt["architecture"]), source=model.receipt["source"]) or len(windows) != 16:
             raise ValueError("reference schema or count mismatch")
-        x, valid = tensors(windows, device)
-        predictions = model.scores(x, valid).tolist()
+        predictions = []
+        for window in windows:
+            x, valid = tensors([window], device)
+            predictions.append(model.scores(x, valid)[0].tolist())
         report = dict(receipt=model.receipt, comparisons=[])
         for window, scores in zip(windows, predictions):
             report["comparisons"].append(compare(window, scores))
+        if benchmark and model.receipt["architecture"] != "linear-v1":
+            raise ValueError("the W benchmark requires linear-v1")
         if benchmark:
             report["benchmark"] = measure(vectors.with_name("training.json"), windows, model, device)
         return report
