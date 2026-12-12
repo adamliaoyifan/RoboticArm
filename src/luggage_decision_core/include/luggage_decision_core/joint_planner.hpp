@@ -42,5 +42,5 @@ struct JointDraft {
 };
 JointDraft decide(const SceneOwner&,const SceneGeometry&,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
-                  bool replay_first_attempt_only=false,const MotionSelection* motion=nullptr);
+                  bool replay_first_attempt_only,const MotionSelection& motion);
 }  // namespace luggage_decision_core

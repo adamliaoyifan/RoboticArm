@@ -1,5 +1,6 @@
 """Installed regression for the archived carry failure at step 67/91."""
 import json
+import math
 from pathlib import Path
 import time
 
@@ -53,7 +54,17 @@ def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
                 assert attempt[field] == old[field]
             direct = [p['target'] for p in attempt['endpoint_probes']
                       if p['endpoint'] != 'pedestal_overflight']
-            assert direct == [p['target'] for p in old['endpoint_probes']]
+            original_targets = [p['target'] for p in old['endpoint_probes']]
+            assert direct[:3] == original_targets[:3]
+            assert direct[6:] == original_targets[6:]
+            witness = result['opening_crossing']
+            assert witness['valid'] and witness['intersecting_samples'] > 0
+            assert witness['minimum_clearance_m'] > .049
+            for index in (3, 4, 5):
+                previous, guided = original_targets[index], direct[index]
+                assert guided['quaternion_xyzw'] == previous['quaternion_xyzw']
+                assert math.dist(guided['translation'], previous['translation']) == pytest.approx(.05)
+                assert guided['translation'][1] < previous['translation'][1]
             if overflight:
                 via = attempt['endpoint_probes'][3]['target']['translation']
                 assert via[:2] == direct[3]['translation'][:2]

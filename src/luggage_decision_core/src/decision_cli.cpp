@@ -150,7 +150,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       core::JointDraft decision;
       try {
         decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),
-                              request["request_id"].asString(),deadline,replay,explicit_backend ? &motion : nullptr);
+                              request["request_id"].asString(),deadline,replay,motion);
       } catch(const core::MotionProtocolError& error) {
         result["status"]="INPUT_INVALID";result["reason"]=error.what();result["complete"]=false;
         return result;

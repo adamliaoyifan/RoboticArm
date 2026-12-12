@@ -72,7 +72,7 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
 bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          std::array<std::vector<Pose>,6>& targets,const Joints& start,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
-                         const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,AcceptedEndpoints* accepted_by_leg) {
+                         const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,AcceptedEndpoints& accepted_by_leg) {
   const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
@@ -114,7 +114,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
           probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
           probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
           previous=*selected;accepted=true;
-          if(accepted_by_leg)(*accepted_by_leg)[leg].push_back(*selected);
+          accepted_by_leg[leg].push_back(*selected);
         }
         evidence.push_back(std::move(probe));
         if(accepted)break;
@@ -127,7 +127,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
 }
 JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
-                  bool replay_first_attempt_only,const MotionSelection* motion) {
+                  bool replay_first_attempt_only,const MotionSelection& motion) {
   require_pose(opening.container_from_opening);
   if(!opening.lower_uv.allFinite() || !opening.upper_uv.allFinite() ||
      (opening.lower_uv.array()>=opening.upper_uv.array()).any()) throw std::invalid_argument("OPENING_BOUNDS");
@@ -148,9 +148,9 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
       if(!more())break;
       auto phases=build_phase_scenes(base,*found,binding,geometry.world_from_container);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
-      const auto strict_align=motion ? owners[0]->alignment_phase(
-          found->pickup_object_id.empty() ? found->id : found->pickup_object_id) : nullptr;
-      const auto& alignment_scene=strict_align ? *strict_align : *owners[0];
+      const auto strict_align=owners[0]->alignment_phase(
+          found->pickup_object_id.empty() ? found->id : found->pickup_object_id);
+      const auto& alignment_scene=*strict_align;
       auto capture_replay_scenes=[&](RouteDraft& route) {
         route.request.request_id=id;route.request.scene_revision=base.identity();
         if(route.request.load_state_scenes.size()!=3) {
@@ -159,7 +159,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         }
       };
       auto check_seconds=[&] {
-        double seconds=strict_align ? strict_align->check_counters().check_wall_s : 0.;
+        double seconds=strict_align->check_counters().check_wall_s;
         for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;
         return seconds;
       };
@@ -169,7 +169,6 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
                                 {GuidePosition::preferred,true},{GuidePosition::preferred,false},
                                 {GuidePosition::centered,true},{GuidePosition::centered,false}};
       for(const auto& guide : guides) {
-        if(!motion && (guide.position==GuidePosition::curve_clearance || guide.position==GuidePosition::inset))continue;
         if(!more())break;
         if(guide.overflight && !pedestal)continue;
         std::array<std::vector<Pose>,6> targets;
@@ -197,7 +196,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            motion ? &accepted : nullptr);
+            accepted);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;
@@ -211,14 +210,13 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
           continue;
         }
         const Pose world_opening=geometry.world_from_container*opening.container_from_opening;
-        std::optional<MotionAttempt> comparison;
-        if(motion)comparison.emplace(MotionAttempt{motion->external,alignment_scene,accepted,
-            {world_opening,opening.lower_uv,opening.upper_uv},binding.contact});
-        const auto exit=motion && motion->external ? std::nullopt :
+        const MotionAttempt attempt_context{motion.external,alignment_scene,accepted,
+            {world_opening,opening.lower_uv,opening.upper_uv},binding.contact};
+        const auto exit=motion.external ? std::nullopt :
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  comparison ? &*comparison : nullptr);
+                                  &attempt_context);
         const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}

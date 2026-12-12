@@ -112,7 +112,7 @@ supported single), select `--motion-backend traditional` or
 audited peer checkout or its eight-file archive and `--robot-config` pointing
 at the exported front-coarsened-1095 `s20.yml`. Only cuRobo takes
 `--curobo-python`, the interpreter for its isolated child. Omitting all four
-options preserves the original rehearsal. The CPU solver uses complete
+options selects the built-in traditional solver. The CPU solver uses complete
 MoveIt geometry. It validates the same model receipt without requiring CUDA.
 
 The decision core chooses placement, grasp, six-leg endpoints and exact
@@ -139,3 +139,10 @@ evidence. Use `ELFIN_TEST_CUROBO_SOURCE` to point installed tests at another
 copy of the pinned archive. See
 [`PLANNING_CPP_DUAL_MOTION_20261212.md`](../../docs/status/PLANNING_CPP_DUAL_MOTION_20261212.md)
 for the recipe, pinned sources and failed cases.
+
+The default shadow entry uses the same approach scene, guide sequence and
+sampled opening witness as explicit traditional mode. Only the external
+solver port is optional. A complete carry requires an in-bounds crossing of
+the attached payload at the actual controller samples. The archived pedestal
+failure remains a negative fixture. Its three opening guides move inward while
+pick, lift, placement, release and retreat targets remain fixed.
