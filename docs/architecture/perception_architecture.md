@@ -160,12 +160,13 @@ action split, timeouts, cancel semantics, and idempotency are already fixed in
 restate them. Short queries stay services (`DetectLuggage`, `GetCurrentBox`),
 long motions are actions (`PlanMotion`, `GoToRobotPose`).
 
-Internal per-frame structures such as `SyncedObservation` are **plain Python
-objects, not ROS messages**. They exist inside the preprocessor process and
-must not be added to `luggage_msgs`. The preprocessor node publishes a
-synchronised set of standard sensor messages plus a JSON status string.
-Downstream nodes subscribe to those topics; they do not import the snapshot
-class.
+`SyncedObservation` is a private Python object owned by the preprocessor.
+Keep it out of `luggage_msgs` and downstream modules. Pass the selected
+`Image` and `CameraInfo` products with their acquisition identity. Separate
+processes use ROS topics. The optional composed process passes immutable
+references and retains a status channel. Both transports enforce the same
+pairing and identity checks. See [pickup and recording](pickup_recording.md)
+for request windows, failure handling and the local writer's responsibilities.
 
 Backend adapters (for example the Gazebo depth metre-to-millimetre
 republisher) may rewrite a **single** stream. Cross-stream pairing stays in

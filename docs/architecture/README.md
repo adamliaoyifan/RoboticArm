@@ -26,6 +26,9 @@ and are not a current contract. Historical dual-machine hardware notes live in
   classes versus ROS nodes, state ownership, output contracts.
 - [Sensor data pipeline](sensor_data_pipeline.md): per-frame data structures,
   multi-rate alignment, buffering, the `SyncedObservation` snapshot.
+- [Pickup and recording](pickup_recording.md) defines request identity,
+  in-process delivery, continuous and emergency-stop bags, exact local records
+  and the boundary between Orin and the planning host.
 - [EEF sensor frames](eef_sensor_frames.md): canonical D555 + Mid-360S TF
   tree, locked joints, and D555 167×42×48 mm housing.
 - [Motion compensation](motion_compensation.md): eye-in-hand 6DOF deskew for

@@ -1,27 +1,33 @@
 # Sensor data pipeline
 
-Backend drivers and adapters may canonicalize a **single** vendor stream into
-a canonical ROS topic (Gazebo 32FC1 metres to D435-like 16UC1 millimetres and
-D555 raw-to-JPEG/lossless-PNG transport are examples). The preprocessor is the
-only place allowed to **pair**
-streams, keep bounded history, correct frames, and score motion. Algorithm
-nodes do not subscribe to raw multi-rate sensors.
+Pickup uses the camera clock. The camera preprocessor owns RGB-D pairing,
+calibration selection and motion checks. The default occupancy map advances
+on LiDAR scans, independently of the pickup request window. A single selected
+map owner integrates admitted measurements. The optional optical path follows
+the [OCC source policy](#occ-source-modes-and-depth-cadence).
 
 ```mermaid
 flowchart TD
-  gz["Gazebo or D555 driver"] --> adapter["Backend adapter: canonical topics"]
-  adapter --> pre
-  rgb["Colour image"] --> pre
-  depth["Aligned depth 16UC1 mm"] --> pre
-  lidar["Mid-360 ~10 Hz"] --> pre
-  imu["Livox IMU 200 Hz"] --> pre
-  joints["joint_states 50 Hz"] --> pre
-  pre["Preprocessor: payload-reference buffers, RGBD pairing, motion gate"]
-  pre --> topics["Standard ROS topics, identical primary_stamp"]
-  topics --> seg["semantic segmenter"]
-  topics --> box["box estimator / detector"]
-  topics --> map["cargo / scene mapping"]
+  camera["D555 or Gazebo RGB-D"] --> adapter["Backend conversion and acquisition clock"]
+  adapter --> pre["RGB-D pair, intrinsics and motion gate"]
+  joints["Joints and TF"] --> pre
+  pre --> seg["YOLO segmentation"]
+  seg --> filter["Mask and point filter"]
+  pre --> filter
+  filter --> detector["Box top and ranked suction contacts"]
+  pre --> detector
+  seg --> detector
+  lidar["Mid-360 or simulated scan"] --> front["LiDAR frontend and self masking"]
+  joints --> front
+  front --> owner["One occupancy map owner"]
+  pre -.-> optical["Optional optical admission and self masking"]
+  optical -.-> owner
+  detector --> planner["Planning client"]
+  owner --> planner
 ```
+
+The diagram shows data dependencies. [Pickup and recording](pickup_recording.md) defines when a
+dependency uses a ROS topic, a local reference or a stored message.
 
 ## Observed suction support export
 
@@ -227,11 +233,12 @@ One accepted acquisition contains:
    grid);
 5. preprocessor status.
 
-The four image/calibration products of one acquisition share the exact
-primary stamp, width, height, and a truthful colour optical frame. A stamp,
-dimension, frame, or intrinsics mismatch rejects the whole acquisition and
-produces no geometry (fail-closed, named reason counter). Aligned depth is
-the **mandatory** pair gate: an acquisition without it is not emitted.
+An exact acquisition shares a stamp, pixel grid and truthful colour optical
+frame across both images and their calibration products. A tolerance pair
+keeps both original image stamps. Its geometry gate and the consumer's
+exact join are separate checks, described [below](#the-snapshot-internal-and-the-published-topic-set).
+Missing aligned depth blocks emission. Invalid dimensions, frame identity
+or calibration block geometry.
 
 The Fortress Ogre2 simulated RGBD camera reports the projection actually used
 by its renderer, independently of the real D555 calibration. With the current
@@ -255,10 +262,12 @@ Backend bindings are configuration, never algorithm constants:
 | Backend | Colour | Canonical depth | Optical frame |
 |---|---|---|---|
 | Gazebo | `/camera/color/image_raw` | `/camera/depth/image_raw` | configured common optical frame |
-| D555 live | `/camera/d555/color/image_raw/compressed` | `/camera/d555/aligned_depth_to_color/image_raw/compressed` (lossless PNG) | `d555_color_optical_frame` |
+| D555 on Orin | `/camera/d555/color/image_raw` | `/camera/d555/aligned_depth_to_color/image_raw` | `d555_color_optical_frame` |
+| D555 compressed site profile | `/camera/d555/color/image_raw/compressed` | `/camera/d555/aligned_depth_to_color/image_raw/compressed` (lossless PNG) | `d555_color_optical_frame` |
 
-Native D555 depth and `/camera/d555/depth/color/points` are not legal
-canonical inputs.
+Use depth aligned to the colour grid. Reject unaligned D555 depth and
+`/camera/d555/depth/color/points` as canonical RGB-D inputs. Transport-specific
+decoders must preserve the acquisition stamp and optical frame.
 
 ## Payload ownership and copy semantics (PF-R9 g2)
 
@@ -285,7 +294,7 @@ structures. Rules:
   masks, instance maps, sparse results, and post-join working sets are new
   products outside this identity requirement.
 
-The live D555 LAN path is the one explicit full-frame exception. The vendor
+The compressed D555 site profile requires full-frame conversion. The vendor
 driver remains raw-only because compressed image_transport crashed on the
 site D555. A bounded backend adapter encodes colour once as JPEG and aligned
 `16UC1` depth once as lossless PNG. The receiving preprocessor decodes each
@@ -341,7 +350,7 @@ table over message headers where the two disagree.
 | Lidar IMU | `/livox/imu` | `Imu` | `livox_frame` | sensor | 200 Hz | gyro rad/s, **accel in g** |
 | Joints | `/joint_states` | `JointState` | n/a | n/a | 50 Hz | rad |
 
-Three traps encoded above:
+Four details affect how readers interpret the registry.
 
 1. **gz Fortress `rgbd_camera` is self-inconsistent.** Images and `camera_info`
    follow the optical convention and are labelled correctly, but `points` are
@@ -400,10 +409,12 @@ Pairing produces one immutable object **inside** the preprocessor:
 ```python
 SyncedObservation:
     primary_stamp      # the clock this observation is dated by (RGB)
-    primary_source     # "camera" | "lidar"
+    primary_source     # "camera" on the pickup path
     rgb                # RgbFrame or None
     depth              # DepthFrame or None (aligned, mandatory gate)
-    lidar_points       # ndarray or None, already compensated
+    color_info         # calibration for the colour image
+    depth_info         # calibration for aligned depth
+    lidar_points       # None in the Orin pickup profile
     frame_id           # truthful colour optical frame of the acquisition
     lidar_dt           # abs(t_lidar - primary_stamp), seconds
     motion_score       # end-effector translation / rotation over the window
@@ -412,11 +423,14 @@ SyncedObservation:
                        # info_aliased
 ```
 
-The ROS node publishes each product under **its own** acquisition stamp,
-assigning the **original source payloads** to the output `Image` fields (no
-pixel materialisation). For an accepted exact set every stamp equals
-`primary_stamp`, so that is a no-op relabel; the node never overwrites a
-product's stamp to make two exposures look like one:
+The ROS node delivers each product under **its own** acquisition stamp.
+For raw images it assigns the original payloads to the output `Image` fields.
+An exact set shares `primary_stamp`. Never overwrite a stamp to make two
+exposures look like one.
+
+The names below are public topics in the split process graph. In the
+[composed profile](pickup_recording.md#local-delivery), the four camera
+products can stay inside the process.
 
 | Topic | Type |
 |---|---|
@@ -470,29 +484,18 @@ Rules:
 
 ## Master clock and pairing
 
-There is no single correct alignment policy, so the consumer picks the clock:
+Each path uses the acquisition clock of its input sensor.
 
 | Consumer | Primary source | Secondary handling |
 |---|---|---|
-| Pick detection (YOLO + box height) | camera | nearest lidar scan within the window, else `lidar_ok=false` |
-| Container / cargo mapping | lidar | nearest RGB for colour only; geometry stays lidar |
-| Anything during motion | neither | compensate first, or wait for settle |
+| Pick detection | RGB and aligned depth | Validate the camera pair, calibration and motion. No LiDAR scan is required. |
+| Default LiDAR OCC | scan and available point times | Resolve transforms, motion and robot/payload masking before integration. No YOLO request is required. |
+| Optional RGB-D OCC | depth and matching calibration | Apply optical admission and masking independently of the pickup track. |
 
-Pick detection is **camera-triggered**. Box geometry comes from RGB-D; the
-lidar is an optional enhancement. Requiring all three streams before emitting a
-snapshot would throttle a 30 Hz detector down to the 10 Hz lidar, or starve it
-completely when pairing fails.
-
-A secondary stream may be attached only when both hold:
-
-1. `abs(t_secondary - primary_stamp)` is inside the configured window, on the
-   order of 30-50 ms for a wrist-mounted sensor;
-2. `motion_score` over that interval is below threshold.
-
-Otherwise the stream is dropped and flagged. The reason is geometric, not
-philosophical: with the sensor on the flange, 50 ms of wrist rotation at a few
-degrees displaces a point at 2 m by more than the detection tolerance. Static
-extrinsics cannot repair that.
+In the [Orin camera profile](../../src/luggage_perception/config/preprocessor_d555_orin.yaml)
+the pairing tolerance is 50 ms, the wait deadline is 150 ms and the maximum
+geometry time difference is 5 ms. Each limit controls a different decision.
+None permits replacing a selected pickup image with a neighbouring frame.
 
 ## Buffering
 
