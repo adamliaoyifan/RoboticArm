@@ -377,6 +377,18 @@ pickup, use `start_perception:=false` locally and enable the export there.
 Check for one detector and one domain publisher before Prepare. Map ownership
 is independent. Set `map_owner:=external` to suppress the local O writer.
 
+Hardware packing inherits the search and position ranking options from the
+hardware profile unless the launch command overrides them. The defaults are
+`operation_search_mode:=legacy` and `operation_position_ranker:=native`.
+For a plan-only model check, pass `plan_only:=true`, a compatible search
+such as `operation_search_mode:=batched`, `operation_position_ranker:=learned`
+and `operation_policy_weights:=/absolute/WA/model.safetensors`. Hybrid also
+requires a release. Both modes accept batched or canonical searches and
+require a matching scene geometry and adjacent `model.json`. Review the
+model digests in `launch.json` and Prepare's loading receipt. To return to the
+native ordering, start a new session with `operation_position_ranker:=native`
+and omit weights. This clears inherited weights.
+
 The default profile integrates LiDAR occupancy only
 (`operation_o_sources=lidar`). RGB-D remains the pickup sensor. `rgbd` and
 `rgbd_lidar` are explicit overrides. No O cells are erased and all native
