@@ -548,6 +548,7 @@ def _launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("pickup_evidence_dir", default_value=""),
             DeclareLaunchArgument("pickup_mode", default_value="continuous",
                                   choices=["continuous", "request", "event"]),
             DeclareLaunchArgument(
@@ -788,7 +789,7 @@ def _launch_description():
                     "top_surface_mode": "dynamic",
                     "d555_compressed_override": LaunchConfiguration("use_compressed"),
                     **{name: LaunchConfiguration(name) for name in (
-                        "scene_tf_config", "preprocessor_config", "pickup_mode", "semantic_device",
+                        "scene_tf_config", "preprocessor_config", "pickup_mode", "pickup_evidence_dir", "semantic_device",
                         "publish_overlay", "max_rate_hz")},
                 }.items(),
                 condition=start_perception,

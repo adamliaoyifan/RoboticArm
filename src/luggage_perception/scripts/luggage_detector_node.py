@@ -730,6 +730,17 @@ class LuggageDetector(Node):
                 self, self._group,
                 lambda: (self._box_id, self._box_generation, self._camera.epoch),
                 event_driven=mode == "event")
+        self._pickup_evidence = self._observations.evidence if self._observations else None
+        if self._pickup_evidence:
+            from sensor_msgs.msg import JointState
+            from tf2_msgs.msg import TFMessage
+            capture = self._pickup_evidence
+            self.create_subscription(CameraInfo, "/luggage/preprocessed/camera/color/camera_info",
+                                     lambda msg: capture.note("rgb_info", msg), stream_qos)
+            self.create_subscription(JointState, "/joint_states",
+                                     lambda msg: capture.note("joints", msg), stream_qos)
+            self.create_subscription(TFMessage, "/tf",
+                                     lambda msg: capture.note("tf", msg), stream_qos)
         self.create_service(
             DetectLuggage, "/luggage_detector/detect_luggage",
             self._observations.detect if self._observations else self.handle_detect,
@@ -838,6 +849,8 @@ class LuggageDetector(Node):
             self._raw_counts["camera_epoch"] = self._camera.epoch
 
     def _cloud_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("cloud", msg)
         self._note_camera_stamp("cloud", msg.header.stamp)
         with self._cloud_lock:
             self._latest_cloud = msg
@@ -854,6 +867,8 @@ class LuggageDetector(Node):
         self._estimates.submit(self._empty_yolo_for_cloud(msg), msg)
 
     def _yolo_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("detections", msg)
         key = stamp_key(msg.header.stamp)
         if key is None or not self._current_instance(msg):
             return
@@ -930,6 +945,8 @@ class LuggageDetector(Node):
             self._estimates.submit(newest[0], newest[1])
 
     def _raw_depth_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("depth", msg)
         """Buffer the aligned depth image by exact stamp (PF-R9 g2).
 
         15 entries / 1.0 second on the primary camera clock. Decoding and
@@ -956,6 +973,8 @@ class LuggageDetector(Node):
         self._drain_pending_joins(new_key=key)
 
     def _instance_mask_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("instance_mask", msg)
         """Buffer the mono16 instance-id map by exact stamp (ST-1).
 
         Same 15 entries / 1.0 s camera-clock contract as the depth buffer;
@@ -1169,6 +1188,8 @@ class LuggageDetector(Node):
         return text
 
     def _support_info_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("depth_info", msg)
         """Latest aligned-depth camera info (colour-grid intrinsics)."""
         k = msg.k
         from luggage_perception.semantic_point_filter import CameraIntrinsics
@@ -1294,6 +1315,8 @@ class LuggageDetector(Node):
         return msg
 
     def _rgb_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("rgb", msg)
         image = adapters.image_array_from_msg(msg)
         if image is None:
             return
@@ -1927,6 +1950,8 @@ class LuggageDetector(Node):
         return msg
 
     def _label_mask_cb(self, msg):
+        if getattr(self, "_pickup_evidence", None):
+            self._pickup_evidence.note("mask", msg)
         key = stamp_key(msg.header.stamp)
         if key is None:
             return

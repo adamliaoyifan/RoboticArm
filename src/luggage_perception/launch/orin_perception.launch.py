@@ -160,6 +160,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("pickup_evidence_dir", default_value=""),
             DeclareLaunchArgument("pickup_mode", default_value="continuous",
                                   choices=["continuous", "request", "event"]),
             DeclareLaunchArgument("scene_tf_config", default_value=default_scene),
@@ -224,7 +225,7 @@ def generate_launch_description():
                 launch_arguments={
                     "use_sim_time": "false",
                     **{name: LaunchConfiguration(name) for name in (
-                        "scene_tf_config", "preprocessor_config", "pickup_mode", "semantic_device", "publish_overlay")},
+                        "scene_tf_config", "preprocessor_config", "pickup_mode", "pickup_evidence_dir", "semantic_device", "publish_overlay")},
                 }.items(),
                 condition=start_perception,
             ),

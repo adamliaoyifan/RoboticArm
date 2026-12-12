@@ -25,6 +25,11 @@ class PickupObservationServer:
         self.node = node
         self.identity = identity
         self.event_driven = event_driven
+        self.evidence = None
+        root = node.declare_parameter('pickup_evidence_dir', '').value
+        if root:
+            from luggage_perception.pickup_evidence import PickupEvidence
+            self.evidence = PickupEvidence(root)
         self.windows = PickupWindows()
         self.lock = threading.RLock()
         self.future = None
@@ -50,6 +55,8 @@ class PickupObservationServer:
             if status == 'START':
                 self.owner = goal
                 self.future = Future()
+                if self.evidence and not self.evidence.begin(request.request_id):
+                    self.node.get_logger().error('Evidence admission failed for ' + request.request_id)
                 self._signal(value)
             elif status != 'JOIN':
                 ready = Future()
@@ -130,6 +137,8 @@ class PickupObservationServer:
                       camera_epoch=result.camera_epoch, source_lower_bound_ns=window.lower_ns,
                       rgb_stamp_ns=result.rgb_stamp_ns, depth_stamp_ns=result.depth_stamp_ns,
                       success=result.success, reason=result.reason, frames_seen=window.frames)
+        if self.evidence:
+            self.evidence.end(**record, suction_capture=getattr(self.node, '_suction_input_capture', None))
         self.node.get_logger().info('pickup_observation ' + json.dumps(record))
         self.future.set_result(result)
         self.owner = self.future = None
@@ -139,3 +148,7 @@ class PickupObservationServer:
             if self.windows.active:
                 self._finish(ObservePickup.Result(reason='SHUTDOWN'))
         self.server.destroy()
+        if self.evidence:
+            self.evidence.close()
+            if not self.evidence.flush(timeout=5.) or self.evidence.errors:
+                self.node.get_logger().error('Incomplete pickup evidence: ' + str(self.evidence.errors))

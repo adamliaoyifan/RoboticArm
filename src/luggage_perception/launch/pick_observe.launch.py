@@ -34,6 +34,7 @@ def generate_launch_description():
         DeclareLaunchArgument('scene_tf_config', default_value=os.path.join(desc_share, 'config', 'scene_tf_deploy_update.yaml')),
         DeclareLaunchArgument('preprocessor_config', default_value=os.path.join(perc_share, 'config', 'preprocessor_d555_orin.yaml')),
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
+        DeclareLaunchArgument('pickup_evidence_dir', default_value=''),
         DeclareLaunchArgument('pickup_mode', default_value='continuous',
                               choices=['continuous', 'request', 'event']),
         DeclareLaunchArgument('require_backend', default_value='yolo_world'),
@@ -84,6 +85,7 @@ def generate_launch_description():
                 parameters=[{
                     "scene_tf_config": LaunchConfiguration("scene_tf_config"),
                     "use_semantic": True,
+                    "pickup_evidence_dir": ParameterValue(LaunchConfiguration("pickup_evidence_dir"), value_type=str),
                     "pickup_mode": LaunchConfiguration("pickup_mode"),
                     "use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool),
                     "depth_topic": "/luggage/preprocessed/camera/depth/image",
