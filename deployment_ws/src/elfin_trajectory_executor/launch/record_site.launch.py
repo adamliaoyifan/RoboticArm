@@ -273,6 +273,7 @@ def _bag(context, *args, **kwargs):
         os.makedirs(bag_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d_%H%M%S")
         out = os.path.join(bag_dir, "record_site_%s_%s" % (mode, stamp))
+    storage = LaunchConfiguration("bag_storage", default="").perform(context)
     delay = float(LaunchConfiguration("bag_delay_s").perform(context))
     bag_full = _truthy(LaunchConfiguration("bag_full").perform(context))
     compress = _truthy(LaunchConfiguration("compress_rgbd").perform(context))
@@ -295,6 +296,7 @@ def _bag(context, *args, **kwargs):
         "ros2",
         "bag",
         "record",
+        *(["-s", storage] if storage else []),
         "-o",
         out,
         "--qos-profile-overrides-path",
@@ -429,6 +431,7 @@ def generate_launch_description():
                 default_value="",
                 description="Exact ros2 bag -o path. Empty = bag_dir/record_site_<mode>_<stamp>.",
             ),
+            DeclareLaunchArgument("bag_storage", default_value="", choices=["", "sqlite3", "mcap"]),
             DeclareLaunchArgument("bag_delay_s", default_value="5.0"),
             DeclareLaunchArgument("bag_qos", default_value=default_qos),
             DeclareLaunchArgument(

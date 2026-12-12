@@ -234,7 +234,10 @@ class RecordScriptTest(unittest.TestCase):
     def test_dry_run_writes_the_menu_choices(self):
         script = Path(__file__).resolve().parents[3] / "scripts" / "record.sh"
         self.assertTrue(script.is_file())
-        out = Path("/tmp/elfin_record_menu_test")
+        import tempfile
+        destination = tempfile.TemporaryDirectory()
+        self.addCleanup(destination.cleanup)
+        out = Path(destination.name)
         import subprocess
 
         completed = subprocess.run(

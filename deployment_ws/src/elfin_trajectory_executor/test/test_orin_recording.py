@@ -1,0 +1,143 @@
+"""Offline recorder and replay contracts, with no driver startup."""
+from pathlib import Path
+import shlex
+import struct
+import subprocess
+
+import pytest
+from sensor_msgs.msg import CompressedImage
+import yaml
+import zstandard
+
+from elfin_trajectory_executor.orin_zstd import decode_cloud, decode_depth
+from elfin_trajectory_executor.record_topics import BY_ID, PRESETS, RAW
+from elfin_trajectory_executor.recorded_inputs import check_sensors, replay_inputs
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
+
+
+def dry(tmp_path, *args, script="record.sh"):
+    return subprocess.run([str(SCRIPTS / script), *args, "--dry-run", "-o", str(tmp_path),
+                           "-n", "test bag"], capture_output=True, text=True, check=True).stdout
+
+
+def test_continuous_matches_event_and_attach(tmp_path):
+    command = shlex.split(dry(tmp_path, "continuous", "--storage", "mcap"))
+    assert command == shlex.split(dry(tmp_path, "--attach", "--storage", "mcap",
+                                     script="record_site.sh"))
+    assert command[:3] == ["ros2", "bag", "record"]
+    assert command[command.index("-s") + 1] == "mcap"
+    dry(tmp_path, "--mode", "attach", "--joints", "n", "--topics", "raw", "--storage", "mcap")
+    out = tmp_path / "test bag" / "recorder.yaml"
+    cfg = yaml.safe_load(out.read_text())["event_recorder"]["ros__parameters"]
+    assert (cfg["pre_trigger_seconds"], cfg["post_trigger_seconds"]) == (10, 2)
+    assert cfg["storage_id"] == "mcap"
+    names = set(cfg["topics"] + cfg["context_topics"])
+    assert names == {BY_ID[key].name for key in RAW}
+    assert names <= set(command)
+    for name in ("/camera/d555/color/image_raw", "/camera/d555/color/camera_info",
+                 "/camera/d555/aligned_depth_to_color/camera_info",
+                 "/camera/d555/aligned_depth_to_color/image_raw/zstd",
+                 "/livox/lidar/zstd", "/elfin/joint_motion", "/elfin/robot_fault"):
+        assert name in names
+    for key in ("depth_raw", "livox_cloud", "yolo", "mask", "lidar_points"):
+        assert BY_ID[key].name not in names
+    types = dict(zip(cfg["topics"], cfg["types"]))
+    assert types["/livox/lidar/zstd"] == "sensor_msgs/msg/CompressedImage"
+
+
+@pytest.mark.parametrize("preset", ["native", "pick", "occ"])
+def test_opt_in_profiles(tmp_path, preset):
+    cmd = shlex.split(dry(tmp_path, "continuous", "--topics", preset))
+    assert {BY_ID[k].name for k in PRESETS[preset]} <= set(cmd)
+    assert ("/livox/lidar" in cmd) == (preset == "native")
+    assert ("/livox/lidar/zstd" in cmd) == (preset != "native")
+    assert ("/luggage/semantic/mask" in cmd) == (preset == "pick")
+    assert ("/luggage/observation/lidar_points" in cmd) == (preset == "occ")
+
+
+@pytest.mark.parametrize("args", [
+    ["--mode", "real", "--joints", "y", "--topics", "raw"],
+    ["continuous", "--topics", "unknown"],
+    ["continuous", "--mode", "real"],
+    ["continuous", "--storage", "other"],
+    ["continuous", "--topics", "livox_custom,livox_cloud"],
+])
+def test_invalid_arguments_are_rejected(tmp_path, args):
+    with pytest.raises(subprocess.CalledProcessError):
+        dry(tmp_path, *args)
+
+
+def write_manifest(path, keys, empty=()):
+    entries = [{"topic_metadata": {"name": BY_ID[k].name, "type": BY_ID[k].msg_type},
+                "message_count": 0 if k in empty else 1} for k in keys]
+    (path / "metadata.yaml").write_text(yaml.safe_dump({
+        "rosbag2_bagfile_information": {"topics_with_message_count": entries}}))
+
+
+def test_source_selection_and_missing_intrinsics(tmp_path):
+    write_manifest(tmp_path, RAW)
+    check_sensors(tmp_path)
+    assert replay_inputs(tmp_path) == ({"depth_transport": "zstd", "lidar_zstd": True}, False)
+    write_manifest(tmp_path, PRESETS["site"])
+    assert replay_inputs(tmp_path) == ({"color_transport": "jpeg", "depth_transport": "png"}, True)
+    write_manifest(tmp_path, RAW + ("color_compressed", "livox_cloud", "depth_raw"))
+    assert replay_inputs(tmp_path) == ({}, False)
+    write_manifest(tmp_path, RAW, empty=("color_info",))
+    with pytest.raises(ValueError, match="color_info"):
+        check_sensors(tmp_path)
+
+
+def packet(kind, version, meta, raw):
+    blob = struct.pack("<4sII", b"LZF1", version, len(meta)) + meta
+    msg = CompressedImage(format=kind, data=blob + zstandard.ZstdCompressor().compress(raw))
+    msg.header.frame_id = "original"
+    msg.header.stamp.sec = 93
+    return msg
+
+
+def test_depth_delta_wraps_across_rows():
+    meta = struct.pack("<IIIBH", 2, 2, 4, 0, 5) + b"16UC1"
+    msg = packet("16UC1; zstd", 0x10301, meta, struct.pack("<4H", 5, 1, 65534, 3))
+    restored = decode_depth(msg)
+    assert restored.header == msg.header
+    assert (restored.width, restored.height, restored.step, restored.encoding) == (2, 2, 4, "16UC1")
+    assert bytes(restored.data) == struct.pack("<4H", 5, 6, 4, 7)
+    msg.data[4] = 0
+    with pytest.raises(ValueError):
+        decode_depth(msg)
+
+
+def test_cloud_layout_and_size_validation():
+    meta = struct.pack("<IIIIBBH", 1, 2, 4, 8, 0, 1, 1)
+    meta += struct.pack("<HcIBI", 1, b"x", 0, 7, 1)
+    data = struct.pack("<ff", 1.23, -7.8)
+    msg = packet("pointcloud2; zstd", 0x102, meta, data)
+    restored = decode_cloud(msg)
+    assert restored.header == msg.header
+    assert restored.fields[0].name == "x"
+    assert restored.is_dense and restored.point_step == 4 and restored.row_step == 8
+    assert bytes(restored.data) == data
+    for invalid in (meta[:8], meta[:-1], meta + b"x"):
+        with pytest.raises(ValueError):
+            decode_cloud(packet(msg.format, 0x102, invalid, data))
+    with pytest.raises(ValueError):
+        decode_cloud(packet(msg.format, 0x102, meta, b"tiny"))
+
+
+def test_event_dry_run_does_not_overwrite_existing_capture(tmp_path):
+    bag = tmp_path / "test bag"
+    bag.mkdir()
+    config = bag / "recorder.yaml"
+    config.write_text("already captured")
+    with pytest.raises(subprocess.CalledProcessError):
+        dry(tmp_path, "--mode", "attach", "--joints", "n", "--topics", "raw")
+    assert config.read_text() == "already captured"
+
+
+def test_site_native_launch_uses_matching_producers(tmp_path):
+    output = dry(tmp_path, "--mode", "pendant", "--joints", "n", "--topics", "native")
+    assert "xfer_format:=0" in output
+    assert "publish_raw:=true" in output
+    assert "compress_rgbd:=false" in output
+    assert "publish_joint_states:=false" in output

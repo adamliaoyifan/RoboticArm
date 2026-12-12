@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Iterable, Mapping, Optional, Sequence, TextIO
 
 from .cps_parse import finite_diff_deg_s
+from .record_topics import BY_ID, CATALOG, MOTION, PERCEPTION, PRESETS, SITE, TopicSpec
 
 PRE_TRIGGER_SECONDS = 10.0
 POST_TRIGGER_SECONDS = 2.0
@@ -32,16 +33,6 @@ _FAULT_FIELDS = (
     "fsm_desc",
     "error_text",
 )
-
-
-@dataclass(frozen=True)
-class TopicSpec:
-    topic_id: str
-    name: str
-    msg_type: str
-    reliability: str
-    durability: str = "volatile"
-    context: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,154 +66,6 @@ class RecordSession:
     topic_ids: tuple
 
 
-def _topic(
-    topic_id: str,
-    name: str,
-    msg_type: str,
-    reliability: str,
-    durability: str = "volatile",
-    context: bool = False,
-) -> TopicSpec:
-    if reliability not in ("best_effort", "reliable"):
-        raise ValueError(reliability)
-    if durability not in ("volatile", "transient_local"):
-        raise ValueError(durability)
-    return TopicSpec(topic_id, name, msg_type, reliability, durability, context)
-
-
-# Same /livox/lidar name, two message types. A session can keep only one.
-CATALOG = (
-    _topic("joint_states", "/joint_states", "sensor_msgs/msg/JointState", "reliable"),
-    _topic(
-        "joint_kinematics",
-        "/elfin/joint_kinematics",
-        "control_msgs/msg/JointTrajectoryControllerState",
-        "reliable",
-    ),
-    _topic("tcp_pose", "/elfin/tcp_pose", "geometry_msgs/msg/PoseStamped", "reliable"),
-    _topic("cps_telemetry", "/elfin/cps_telemetry", "std_msgs/msg/String", "reliable"),
-    _topic("cps_rate", "/elfin/cps_rate", "std_msgs/msg/Float64MultiArray", "reliable"),
-    _topic("robot_fault", "/elfin/robot_fault", "std_msgs/msg/String", "reliable"),
-    _topic("joint_motion", "/elfin/joint_motion", "std_msgs/msg/String", "reliable"),
-    _topic("executor_status", "/trajectory_executor/status", "std_msgs/msg/String", "reliable"),
-    _topic("executor_events", "/trajectory_executor/events", "std_msgs/msg/String", "reliable"),
-    _topic("tf", "/tf", "tf2_msgs/msg/TFMessage", "reliable"),
-    _topic("vacuum_io", "/vacuum/io", "std_msgs/msg/String", "reliable"),
-    _topic("vacuum_di0", "/vacuum/di0", "std_msgs/msg/Bool", "reliable"),
-    _topic("vacuum_do0", "/vacuum/do0", "std_msgs/msg/Bool", "reliable"),
-    _topic("vacuum_do1", "/vacuum/do1", "std_msgs/msg/Bool", "reliable"),
-    _topic("livox_custom", "/livox/lidar", "livox_ros_driver2/msg/CustomMsg", "best_effort"),
-    _topic("livox_imu", "/livox/imu", "sensor_msgs/msg/Imu", "best_effort"),
-    _topic(
-        "color_compressed",
-        "/camera/d555/color/image_raw/compressed",
-        "sensor_msgs/msg/CompressedImage",
-        "best_effort",
-    ),
-    _topic(
-        "depth_compressed",
-        "/camera/d555/aligned_depth_to_color/image_raw/compressed",
-        "sensor_msgs/msg/CompressedImage",
-        "best_effort",
-    ),
-    _topic(
-        "color_info",
-        "/camera/d555/color/camera_info",
-        "sensor_msgs/msg/CameraInfo",
-        "best_effort",
-    ),
-    _topic(
-        "depth_info",
-        "/camera/d555/aligned_depth_to_color/camera_info",
-        "sensor_msgs/msg/CameraInfo",
-        "best_effort",
-    ),
-    _topic("camera_imu", "/camera/d555/imu", "sensor_msgs/msg/Imu", "best_effort"),
-    _topic("clock_sync", "/clock_sync/master", "std_msgs/msg/String", "reliable"),
-    _topic("color_raw", "/camera/d555/color/image_raw", "sensor_msgs/msg/Image", "best_effort"),
-    _topic(
-        "depth_raw",
-        "/camera/d555/aligned_depth_to_color/image_raw",
-        "sensor_msgs/msg/Image",
-        "reliable",
-    ),
-    _topic(
-        "yolo",
-        "/luggage/semantic/yolo_detections",
-        "luggage_msgs/msg/YoloDetections",
-        "best_effort",
-    ),
-    _topic("mask", "/luggage/semantic/mask", "sensor_msgs/msg/Image", "best_effort"),
-    _topic(
-        "instance_mask",
-        "/luggage/semantic/instance_mask",
-        "sensor_msgs/msg/Image",
-        "reliable",
-    ),
-    _topic(
-        "preprocessed_status",
-        "/luggage/preprocessed/status",
-        "std_msgs/msg/String",
-        "reliable",
-    ),
-    _topic("livox_cloud", "/livox/lidar", "sensor_msgs/msg/PointCloud2", "best_effort"),
-    _topic(
-        "tf_static",
-        "/tf_static",
-        "tf2_msgs/msg/TFMessage",
-        "reliable",
-        "transient_local",
-        True,
-    ),
-)
-
-BY_ID = {spec.topic_id: spec for spec in CATALOG}
-
-MOTION = (
-    "joint_states",
-    "joint_kinematics",
-    "tcp_pose",
-    "cps_telemetry",
-    "cps_rate",
-    "robot_fault",
-    "joint_motion",
-    "executor_status",
-    "executor_events",
-    "tf",
-    "vacuum_io",
-    "vacuum_di0",
-    "vacuum_do0",
-    "vacuum_do1",
-    "tf_static",
-)
-SITE = MOTION + (
-    "livox_custom",
-    "livox_imu",
-    "color_compressed",
-    "depth_compressed",
-    "color_info",
-    "depth_info",
-    "camera_imu",
-    "clock_sync",
-)
-PERCEPTION = (
-    "joint_states",
-    "tf",
-    "robot_fault",
-    "joint_motion",
-    "clock_sync",
-    "color_raw",
-    "depth_raw",
-    "color_info",
-    "depth_info",
-    "yolo",
-    "mask",
-    "instance_mask",
-    "preprocessed_status",
-    "livox_cloud",
-    "tf_static",
-)
-PRESETS = {"motion": MOTION, "site": SITE, "perception": PERCEPTION}
 MODES = ("pendant", "real", "attach")
 
 _HEAVY_RAW = {"sensor_msgs/msg/Image", "sensor_msgs/msg/PointCloud2"}
@@ -334,6 +177,7 @@ def joint_motion_sample(
 
 
 def specs_for(topic_ids: Iterable[str]) -> tuple:
+    topic_ids = tuple(topic_ids)
     unknown = [topic_id for topic_id in topic_ids if topic_id not in BY_ID]
     if unknown:
         raise ValueError("unknown topic id: %s" % ", ".join(unknown))
@@ -390,11 +234,19 @@ def launch_arguments(session: RecordSession) -> tuple:
     if session.mode == "attach":
         return ()
     flag = "true" if session.publish_joint_states else "false"
+    sensors = ()
+    if "livox_cloud" in session.topic_ids:
+        sensors += ("xfer_format:=0",)
+    if {"color_raw", "depth_raw"} & set(session.topic_ids):
+        sensors += ("publish_raw:=true",)
+        if not {"color_compressed", "depth_compressed"} & set(session.topic_ids):
+            sensors += ("compress_rgbd:=false",)
     return (
         "record_mode:=%s" % session.mode,
         "record:=false",
         "use_rviz:=false",
         "publish_joint_states:=%s" % flag,
+        *sensors,
     )
 
 
@@ -403,10 +255,13 @@ def session_from_ids(mode: str, publish_joint_states: bool, topic_ids: Iterable[
         raise ValueError("mode must be pendant, real, or attach")
     if mode == "attach" and publish_joint_states:
         raise ValueError("attach 不在本机启动关节发布")
+    topic_ids = tuple(topic_ids)
     error = selection_error(topic_ids)
     if error:
         raise ValueError(error)
     ordered = tuple(spec.topic_id for spec in specs_for(topic_ids))
+    if mode != "attach" and {"depth_zstd", "livox_zstd"} & set(ordered):
+        raise ValueError("Orin Zstd 话题需要 attach 模式。使用本机驱动请选择 site 或 native")
     return RecordSession(mode, bool(publish_joint_states), ordered)
 
 
@@ -502,7 +357,10 @@ def _flow(values: Sequence[str]) -> str:
     return "[" + ", ".join(values) + "]"
 
 
-def render_recorder_yaml(session: RecordSession, output_directory: str) -> str:
+def render_recorder_yaml(session: RecordSession, output_directory: str,
+                         storage: str = STORAGE_ID) -> str:
+    if storage not in ("mcap", "sqlite3"):
+        raise ValueError("storage must be mcap or sqlite3")
     error = selection_error(session.topic_ids)
     if error:
         raise ValueError(error)
@@ -518,7 +376,7 @@ def render_recorder_yaml(session: RecordSession, output_directory: str) -> str:
         "    history_retention_seconds: %.1f" % HISTORY_SECONDS,
         "    max_event_seconds: 300.0",
         "    output_directory: %s" % _yaml_quote(output_directory),
-        "    storage_id: %s" % STORAGE_ID,
+        "    storage_id: %s" % storage,
         "    history_bytes: %d" % history_bytes(session.topic_ids),
         "    input_bytes: 67108864",
         "    writer_bytes: 536870912",
@@ -628,20 +486,25 @@ def run_menu(read_line, write) -> RecordSession:
                 "  1  motion      关节、CPS、TF、真空",
                 "  2  site        motion，加上压缩相机和 Livox CustomMsg",
                 "  3  perception  原始相机、YOLO、Livox 点云",
+                "  4  native      原始 RGB-D 和 PointCloud2",
+                *(("  5  raw         RGB 和两份内参，深度与雷达用 Orin Zstd",
+                   "  6  pick        raw 加掩码和检测框",
+                   "  7  occ         raw 加滤后点云和地图状态") if mode == "attach" else ()),
             )
         )
     )
+    presets = ("motion", "site", "perception", "native")
+    if mode == "attach":
+        presets += ("raw", "pick", "occ")
     selected = set()
     while not selected:
         answer = read_line().strip().lower()
-        if answer in ("1", "motion"):
-            selected = set(MOTION)
-        elif answer in ("2", "site"):
-            selected = set(SITE)
-        elif answer in ("3", "perception"):
-            selected = set(PERCEPTION)
-        else:
-            write("请输入 1、2 或 3")
+        for number, name in enumerate(presets, 1):
+            if answer in (str(number), name):
+                selected = set(PRESETS[name])
+                break
+        if not selected:
+            write("请选择上面列出的序号或名称")
 
     while True:
         write(_format_topics(selected))
@@ -733,9 +596,15 @@ def _read_session_stdin() -> RecordSession:
 
 def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) == 2 and argv[0] == "--names":
+        session = session_from_ids("attach", False, _topic_ids_from_arg(argv[1]))
+        for spec in specs_for(session.topic_ids):
+            print(spec.name)
+        return 0
     write_yaml = ""
     output_directory = ""
     launch = False
+    storage = STORAGE_ID
     kept = []
     index = 0
     while index < len(argv):
@@ -745,6 +614,9 @@ def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -
             index += 2
         elif arg == "--output-directory" and index + 1 < len(argv):
             output_directory = argv[index + 1]
+            index += 2
+        elif arg == "--storage" and index + 1 < len(argv):
+            storage = argv[index + 1]
             index += 2
         elif arg == "--launch-args":
             launch = True
@@ -765,7 +637,7 @@ def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -
         if write_yaml:
             if not output_directory:
                 raise SystemExit("写 yaml 需要 --output-directory")
-            text = render_recorder_yaml(session, output_directory)
+            text = render_recorder_yaml(session, output_directory, storage)
             with open(write_yaml, "w", encoding="utf-8") as handle:
                 handle.write(text)
         if launch:

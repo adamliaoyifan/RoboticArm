@@ -10,6 +10,8 @@
   durability: volatile
 
 /livox/lidar_custom: *sensor
+/livox/lidar/zstd: *sensor
+/camera/d555/aligned_depth_to_color/image_raw/zstd: *sensor
 
 /livox/imu: *sensor
 

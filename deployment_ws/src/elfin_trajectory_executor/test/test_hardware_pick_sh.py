@@ -1,5 +1,8 @@
 """实机代码 (site / real-cell). Not part of the Gazebo simulation stack."""
 
+import shlex
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -124,34 +127,42 @@ class EnvJazzyRealShTest(unittest.TestCase):
         self.assertLess(livox, deploy)
 
 
-class RecordPerceptionCaseShTest(unittest.TestCase):
-    SCRIPT = ROOT / "scripts" / "record_perception_case.sh"
+class RecorderCompatibilityTest(unittest.TestCase):
+    def dry_run(self, command, *args):
+        with tempfile.TemporaryDirectory() as output:
+            run = subprocess.run(
+                [str(ROOT / "scripts" / command), "--dry-run", "-o", output, *args],
+                capture_output=True, text=True, check=True)
+        return [shlex.split(line) for line in run.stdout.splitlines()]
 
-    def test_starts_raw_perception_graph_and_records_raw_images(self):
-        src = self.SCRIPT.read_text(encoding="utf-8")
-        self.assertTrue(self.SCRIPT.is_file(), self.SCRIPT)
-        self.assertIn("compress:=false", src)
-        self.assertIn("publish_raw:=true", src)
-        self.assertIn("use_compressed:=false", src)
-        self.assertIn("publish_overlay:=false", src)
-        self.assertIn("max_rate_hz:=0.0", src)
-        self.assertIn("start_d555:=false", src)
-        self.assertIn("/camera/d555/color/image_raw$", src)
-        self.assertNotIn("/camera/d555/color/image_raw/compressed$", src)
-        self.assertIn("hardware_pick.sh", src)
-        self.assertNotIn("hardware_pick_driver.py", src)
+    def test_static_case_keeps_graph_and_uncompressed_images(self):
+        camera, lidar, graph, bag = self.dry_run(
+            "record_perception_case.sh", "-n", "sample", "-t", "3", "--note", "case one")
+        self.assertIn("compress:=false", camera)
+        self.assertIn("publish_raw:=true", camera)
+        self.assertIn("xfer_format:=0", lidar)
+        self.assertEqual(Path(graph[0]).name, "hardware_pick.sh")
+        for flag in ("use_compressed:=false", "publish_overlay:=false", "max_rate_hz:=0.0",
+                     "start_d555:=false"):
+            self.assertIn(flag, graph)
+        self.assertIn("/camera/d555/color/image_raw", bag)
+        self.assertNotIn("/camera/d555/color/image_raw/compressed", bag)
+        self.assertNotIn("hardware_pick_driver.py", " ".join(graph))
 
+    def test_site_forwards_execution_backend(self):
+        for extra in (["execution_backend:=servo_j"], ["--", "execution_backend:=servo_j"]):
+            command, = self.dry_run("record_site.sh", "real", "-n", "my bag", *extra)
+            self.assertIn("record_mode:=real", command)
+            self.assertIn("execution_backend:=servo_j", command)
+            self.assertTrue(any(arg.endswith("/my bag") for arg in command))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.dry_run("record_site.sh", "real", "--", "execution_backend:=servo_esj")
 
-class RecordSiteShTest(unittest.TestCase):
-    SCRIPT = ROOT / "scripts" / "record_site.sh"
-
-    def test_forwards_execution_backend(self):
-        src = self.SCRIPT.read_text(encoding="utf-8")
-        self.assertTrue(self.SCRIPT.is_file(), self.SCRIPT)
-        self.assertIn("execution_backend:=servo_j", src)
-        self.assertIn('if [[ "$1" == *:=* ]]; then', src)
-        self.assertIn("LAUNCH_EXTRA+=", src)
-        self.assertIn("servo_esj is rejected", src)
+    def test_all_topics_only_attaches(self):
+        command, = self.dry_run("record_all_topics.sh", "-n", "example")
+        self.assertEqual(command[:3], ["ros2", "bag", "record"])
+        self.assertIn("-a", command)
+        self.assertIn("--include-hidden-topics", command)
 
 
 if __name__ == "__main__":

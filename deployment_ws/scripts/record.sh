@@ -1,228 +1,177 @@
 #!/usr/bin/env bash
-# 实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
-# Interactive recorder. A terminal menu picks the mode, whether this
-# machine publishes /joint_states, and which topics event_recorder keeps.
-# The controller emergency-stop bit saves 10s before and 2s after.
-#
-#   ./scripts/record.sh
-#   ./scripts/record.sh --mode pendant --joints n --topics motion --dry-run
+# One front door for event windows, passive continuous capture and site launches.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: record.sh
-       record.sh --mode pendant|real|attach --joints y|n --topics PRESET|LIST
-                  [-o DIR] [-n NAME] [--dry-run]
+Usage: record.sh [event] [--mode pendant|real|attach --joints y|n --topics SET]
+       record.sh continuous [--topics raw|native|pick|occ|motion|all|LIST]
+       record.sh check BAG_DIR  (sensor counts and types, offline)
+       record.sh site [pendant|real] [-- LAUNCH_ARGS...]
+       record.sh case -n NAME [-t SEC] [--note TEXT]
 
-No arguments opens the terminal menu.
-  pendant   teach pendant. This machine does not enable the arm.
-  real      this machine's executor enables and runs the arm.
-  attach    record only. Do not start cameras, Livox, or CPS.
-
---joints y   this machine publishes /joint_states
---joints n   it does not. Pick n when Orin already publishes that topic.
---topics     motion, site, perception, or a comma-separated topic list
---dry-run    write recorder.yaml and print the launch, then exit
-
-The emergency-stop window is 10s before and 2s after. The first 10s after
-this process starts have a short pre-window.
+Common: [-o DIR] [-n NAME] [--storage mcap|sqlite3] [--dry-run]
+event      Emergency-stop window, 10 s before + 2 s after. No flags opens menu.
+continuous Existing graph only. Default raw uses RGB, both CameraInfo, Zstd depth
+           and Zstd LiDAR. native uses Image and PointCloud2. all includes hidden topics.
+site       Starts the site drivers. real enables the robot. Default pendant.
+case       Starts the static perception graph including the executor. No pick command.
+SET        motion, site, perception, native, raw, pick, occ or comma-separated topic IDs.
+           Orin raw/pick/occ require attach. For example:
+  ./scripts/record.sh continuous --topics raw --storage mcap
+  ./scripts/record.sh --mode attach --joints n --topics motion --storage mcap
 EOF
 }
 
-DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PKG_SRC="${DEPLOY}/src/elfin_trajectory_executor"
-OUT_DIR="${HOME}/robotarm_bags/events"
-NAME=""
-DRY=0
-PY_ARGS=()
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -o|--out) OUT_DIR="$2"; shift 2 ;;
-    -n|--name) NAME="$2"; shift 2 ;;
-    --dry-run) DRY=1; shift ;;
-    -h|--help) usage; exit 0 ;;
-    --mode|--joints|--topics)
-      PY_ARGS+=("$1" "$2")
-      shift 2
-      ;;
-    *)
-      echo "未知参数: $1" >&2
-      usage >&2
-      exit 2
-      ;;
-  esac
-done
-
-export PYTHONPATH="${PKG_SRC}${PYTHONPATH:+:${PYTHONPATH}}"
-
-if [[ ${#PY_ARGS[@]} -eq 0 ]]; then
-  if [[ ! -t 0 ]]; then
-    echo "没有终端。直接运行 ./scripts/record.sh，或传入 --mode --joints --topics。" >&2
-    usage >&2
-    exit 2
-  fi
-  SESSION="$(python3 -m elfin_trajectory_executor.record_profiles)"
-else
-  SESSION="$(python3 -m elfin_trajectory_executor.record_profiles "${PY_ARGS[@]}")"
-fi
-
-field() {
-  python3 -c 'import json,sys; print(json.loads(sys.argv[1])[sys.argv[2]])' "$SESSION" "$1"
+fail() { echo "$*" >&2; exit 2; }
+show_command() { printf '%q ' "$@"; printf '\n'; }
+profile() {
+  PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}" \
+    /usr/bin/python3 -m elfin_trajectory_executor.record_profiles "$@"
 }
 
-MODE="$(field mode)"
-PRESET="$(field preset)"
-JOINT_SOURCE="$(field joint_source)"
-PUBLISH="$(field publish_joint_states)"
-
-OUT_DIR="$(mkdir -p "$OUT_DIR" && cd "$OUT_DIR" && pwd)"
-if [[ -z "$NAME" ]]; then
-  NAME="${MODE}_${PRESET}_$(date +%Y%m%d_%H%M%S)"
-fi
-BAG_DIR="${OUT_DIR}/${NAME}"
-mkdir -p "$BAG_DIR"
-YAML="${BAG_DIR}/recorder.yaml"
-printf '%s\n' "$SESSION" | python3 -m elfin_trajectory_executor.record_profiles \
-  --write-yaml "$YAML" \
-  --output-directory "$BAG_DIR" >/dev/null
-
-mapfile -t LAUNCH_ARGS < <(printf '%s\n' "$SESSION" | python3 -m elfin_trajectory_executor.record_profiles --launch-args)
-
-echo "模式 ${MODE}"
-echo "本机关节发布 ${JOINT_SOURCE} (publish_joint_states=${PUBLISH})"
-echo "topic 组 ${PRESET}"
-echo "急停窗口 前 10 秒，后 2 秒"
-echo "输出 ${BAG_DIR}"
-echo "刚启动的前 10 秒，前置数据不满。"
-if [[ "$JOINT_SOURCE" == "none" ]]; then
-  echo "本机不占 CPS。急停分析要等正在连接控制器的那台机器发布 /elfin/robot_fault 和 /elfin/joint_motion。"
-fi
-
-if [[ "$DRY" -eq 1 ]]; then
-  echo "dry-run"
-  echo "yaml ${YAML}"
-  if [[ ${#LAUNCH_ARGS[@]} -eq 0 ]]; then
-    echo "launch none"
-  else
-    printf 'launch %s\n' "${LAUNCH_ARGS[@]}"
-  fi
-  exit 0
-fi
-
-source_site() {
-  local repo humble_ws livox_env sdk
-  repo="$(cd "$DEPLOY/.." && pwd)"
-  if [[ -d "${repo}/src/luggage_planning" ]]; then
-    humble_ws="$repo"
-  else
-    humble_ws="${repo}/elfin_humble_ws"
-  fi
-  sdk="${repo}/third_party/huayan/python_sdk"
-  if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
-    echo "pendant 和 real 需要 /opt/ros/jazzy" >&2
-    exit 1
-  fi
-  if [[ ! -f "$DEPLOY/install/setup.bash" ]]; then
-    echo "先 colcon build --packages-select elfin_trajectory_executor" >&2
-    exit 1
-  fi
-  if [[ ! -f "$humble_ws/install/setup.bash" ]]; then
-    echo "缺少 ${humble_ws}/install/setup.bash" >&2
-    exit 1
-  fi
-  livox_env="${LIVOX_WS:-$DEPLOY/livox_ws}/env.sh"
-  if [[ ! -f "$livox_env" ]]; then
-    echo "缺少 Livox: $livox_env" >&2
-    exit 1
-  fi
-  unset PYTHONPATH COLCON_PREFIX_PATH AMENT_PREFIX_PATH CMAKE_PREFIX_PATH
-  set +u
-  # shellcheck disable=SC1091
-  source /opt/ros/jazzy/setup.bash
-  # shellcheck disable=SC1091
-  source "$humble_ws/install/local_setup.bash"
-  # shellcheck disable=SC1091
-  source "$DEPLOY/livox_ws/install/local_setup.bash"
-  # shellcheck disable=SC1091
-  source "$DEPLOY/install/local_setup.bash"
-  set -u
-  export PYTHONPATH="${sdk}${PYTHONPATH:+:${PYTHONPATH}}"
-  export LD_LIBRARY_PATH="/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
-  if [[ -d "$DEPLOY/livox_ws/sdk_prefix/lib" ]]; then
-    export LD_LIBRARY_PATH="$DEPLOY/livox_ws/sdk_prefix/lib:${LD_LIBRARY_PATH}"
-  fi
-}
-
-source_attach() {
-  set +u
-  if [[ -f /opt/ros/jazzy/setup.bash ]]; then
-    # shellcheck disable=SC1091
-    source /opt/ros/jazzy/setup.bash
-  elif [[ -f /opt/ros/humble/setup.bash ]]; then
-    # shellcheck disable=SC1091
-    source /opt/ros/humble/setup.bash
-  else
-    echo "需要 ROS Jazzy 或 Humble" >&2
-    exit 1
-  fi
-  if [[ -f "$DEPLOY/install/setup.bash" ]]; then
-    # shellcheck disable=SC1091
-    source "$DEPLOY/install/setup.bash"
-  fi
-  set -u
-}
-
-if [[ "$MODE" == "attach" ]]; then
-  source_attach
-else
-  source_site
-  export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
-  unset ROS_LOCALHOST_ONLY
-fi
-
-if ! ros2 pkg prefix event_recorder >/dev/null 2>&1; then
-  echo "缺少 event_recorder。在和当前 ROS 相同的发行版里编译:" >&2
-  echo "  git clone https://github.com/JINGERGER/event_recorder.git" >&2
-  echo "  colcon build --packages-select event_recorder && source install/setup.bash" >&2
-  exit 1
-fi
-if ! ros2 pkg executables elfin_trajectory_executor | grep -q '^elfin_trajectory_executor estop_event_trigger$'; then
-  echo "estop_event_trigger 还没装进当前 overlay。重新 colcon build elfin_trajectory_executor。" >&2
-  exit 1
-fi
-
-PIDS=()
-cleanup() {
-  local pid
-  if [[ ${#PIDS[@]} -eq 0 ]]; then
-    return
-  fi
-  for pid in "${PIDS[@]}"; do
-    if kill -0 "$pid" 2>/dev/null; then
-      kill -INT "$pid" 2>/dev/null || true
+prepare_ros() {
+  local repo prefix
+  repo="$(dirname "$DEPLOY")"
+  if [[ $1 == attach ]]; then
+    set +u
+    if [[ -z ${ROS_DISTRO:-} ]]; then
+      if [[ -f /opt/ros/jazzy/setup.bash ]]; then
+        source /opt/ros/jazzy/setup.bash
+      else
+        source /opt/ros/humble/setup.bash
+      fi
     fi
-  done
-  for pid in "${PIDS[@]}"; do
-    wait "$pid" 2>/dev/null || true
-  done
+    for prefix in "$repo/install" "$DEPLOY/install"; do
+      if [[ -f "$prefix/local_setup.bash" ]]; then
+        source "$prefix/local_setup.bash"
+      fi
+    done
+    set -u
+  else
+    [[ -f /opt/ros/jazzy/setup.bash ]] || fail "驱动模式需要 ROS Jazzy"
+    [[ -f $DEPLOY/install/local_setup.bash ]] || fail "先构建 deployment_ws"
+    [[ -f $DEPLOY/livox_ws/install/local_setup.bash ]] || fail "缺少 Livox overlay"
+    [[ -f $repo/install/local_setup.bash || -f $repo/elfin_humble_ws/install/local_setup.bash ]] ||
+      fail "缺少主工作区 install"
+    source "$DEPLOY/scripts/env_jazzy_real.sh"
+  fi
+  if [[ $STORAGE == mcap ]]; then
+    source "$DEPLOY/scripts/recording/mcap.bash"
+    /usr/bin/python3 -c 'import rosbag2_py; raise SystemExit("mcap" not in rosbag2_py.get_registered_writers())' ||
+      fail "缺少 ros-${ROS_DISTRO}-rosbag2-storage-mcap，可选择 --storage sqlite3"
+  fi
 }
-trap cleanup EXIT INT TERM
 
-if [[ "$MODE" != "attach" ]]; then
-  ros2 launch elfin_trajectory_executor record_site.launch.py "${LAUNCH_ARGS[@]}" &
-  PIDS+=("$!")
+DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PKG_SRC="$DEPLOY/src/elfin_trajectory_executor"
+ACTION=event
+case ${1:-} in
+  check)
+    [[ $# == 2 ]] || fail "record.sh check BAG_DIR"
+    export PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}"
+    exec /usr/bin/python3 -m elfin_trajectory_executor.recorded_inputs "$2" ;;
+  event|continuous|site|case) ACTION=$1; shift ;;
+esac
+MODE="" JOINTS="" TOPICS="" NAME="" DRY=0 NOTE="" DURATION=15
+STORAGE="" OUT_DIR="$HOME/robotarm_bags"
+EXTRA=()
+case $ACTION in
+  event) OUT_DIR+=/events ;;
+  site) MODE=pendant ;;
+  case) OUT_DIR+=/pickup_cases ;;
+esac
+while (( $# )); do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --dry-run) DRY=1 ;;
+    -o|--out|-n|--name|--storage|--mode|--joints|--topics|-t|--duration|--note)
+      [[ $# -gt 1 && -n $2 ]] || fail "缺少 $1 的值"
+      case "$1" in
+        -o|--out) OUT_DIR=$2 ;;
+        -n|--name) NAME=$2 ;;
+        --storage) STORAGE=$2 ;;
+        --mode) [[ $ACTION == event ]] || fail "仅 event 支持 --mode"; MODE=$2 ;;
+        --joints) [[ $ACTION == event ]] || fail "仅 event 支持 --joints"; JOINTS=$2 ;;
+        --topics) [[ $ACTION == event || $ACTION == continuous ]] || fail "该模式使用固定话题"; TOPICS=$2 ;;
+        -t|--duration) [[ $ACTION == case && $2 =~ ^[0-9]+$ ]] || fail "case 需要非负整数秒"; DURATION=$2 ;;
+        --note) [[ $ACTION == case ]] || fail "仅 case 支持 --note"; NOTE=$2 ;;
+      esac
+      shift ;;
+    --) [[ $ACTION == site ]] || fail "仅 site 接受启动参数"; shift; EXTRA+=("$@"); break ;;
+    -*) fail "未知选项 $1" ;;
+    *)
+      [[ $ACTION == site ]] || fail "未知参数 $1"
+      case "$1" in
+        pendant|real) MODE=$1 ;;
+        *:=*) EXTRA+=("$1") ;;
+        *) OUT_DIR=$1 ;;
+      esac ;;
+  esac
+  shift
+done
+[[ $NAME != */* && $NAME != .* ]] || fail "名称必须是单个目录名"
+[[ -z $STORAGE || $STORAGE == mcap || $STORAGE == sqlite3 ]] || fail "存储格式需要 mcap 或 sqlite3"
+if [[ $ACTION == event ]]; then
+  STORAGE=${STORAGE:-sqlite3}
+  source "$DEPLOY/scripts/recording/event.bash"
+  exit
 fi
 
-ros2 run event_recorder recorder --ros-args \
-  --params-file "$YAML" \
-  -r __node:=event_recorder &
-PIDS+=("$!")
-sleep 1
+STAMP=$(date +%Y%m%d_%H%M%S)
+case $ACTION in
+  case) [[ -n $NAME ]] || fail "case 需要 -n NAME"; TOPICS=perception ;;
+  site) NAME=${NAME:-record_site_${MODE}_${STAMP}} ;;
+  continuous)
+    TOPICS=${TOPICS:-raw}
+    if [[ $TOPICS == all ]]; then
+      NAME=${NAME:-all_topics_$STAMP}
+    else
+      NAME=${NAME:-record_orin_$STAMP}
+    fi ;;
+esac
+OUT_DIR="$(realpath -m "$OUT_DIR")"
+BAG_NAME=$NAME
+BAG_PATH="$OUT_DIR/$NAME"
+[[ ! -e $BAG_PATH ]] || fail "录制目录已存在 $BAG_PATH"
+if [[ $DRY == 0 ]]; then mkdir -p "$OUT_DIR"; fi
 
-ros2 run elfin_trajectory_executor estop_event_trigger --ros-args \
-  -p "profile:=selected" &
-PIDS+=("$!")
+if [[ $ACTION == site ]]; then
+  for arg in "${EXTRA[@]}"; do
+    [[ $arg != --dry-run ]] || fail "--dry-run 请放在 -- 前面"
+    [[ ${arg,,} != execution_backend:=servo_esj ]] || fail "servo_esj is rejected on this S20"
+    [[ $arg != record_mode:=* ]] || fail "请用 site pendant 或 site real 选择模式"
+  done
+  cmd=(ros2 launch elfin_trajectory_executor record_site.launch.py
+    "record_mode:=$MODE" "bag_path:=$BAG_PATH" use_rviz:=false "${EXTRA[@]}")
+  [[ -z $STORAGE ]] || cmd+=("bag_storage:=$STORAGE")
+  if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
+  prepare_ros "$MODE"
+  if pgrep -f '[l]ivox_ros_driver2_node' >/dev/null; then
+    fail "Livox 正在运行。请用 continuous 录制现有话题。"
+  fi
+  if [[ $MODE == real ]]; then echo "REAL 模式将使能机械臂，请安排人员值守急停"; fi
+  exec "${cmd[@]}"
+fi
 
-echo "Ctrl+C 停止"
-wait -n || true
+cmd=(ros2 bag record -o "$BAG_PATH" --max-cache-size 67108864)
+[[ -z $STORAGE ]] || cmd+=(-s "$STORAGE")
+QOS="$PKG_SRC/config/bag_qos_overrides.yaml"
+[[ -f $QOS ]] || QOS="$DEPLOY/install/elfin_trajectory_executor/share/elfin_trajectory_executor/config/bag_qos_overrides.yaml"
+[[ ! -f $QOS ]] || cmd+=(--qos-profile-overrides-path "$QOS")
+if [[ $TOPICS == all ]]; then
+  cmd+=(-a --include-hidden-topics)
+else
+  names="$(profile --names "$TOPICS")"
+  mapfile -t selected <<<"$names"
+  if [[ $ACTION == case ]]; then cmd+=(--disable-keyboard-controls); fi
+  cmd+=("${selected[@]}")
+fi
+if [[ $ACTION == case ]]; then
+  source "$DEPLOY/scripts/recording/case.bash"
+  exit
+fi
+if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
+prepare_ros attach
+echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}  $TOPICS -> $BAG_PATH"
+exec "${cmd[@]}"

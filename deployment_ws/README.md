@@ -4,6 +4,72 @@
 simulation stack. Do not treat it as a replacement for
 `src/luggage_perception` canonical preprocessor configs.
 
+## 录制和回灌
+
+在 `deployment_ws` 里使用 `./scripts/record.sh --help`。不带参数打开原来的急停事件菜单。
+持续录制现有 Orin 话题用 `continuous`，它沿用当前 ROS 域，不启动相机、雷达、CPS 或执行器。
+在 Orin 本机录制可以避免额外的跨机原图订阅。一次只选一个录制入口。
+
+```bash
+./scripts/record.sh continuous --topics raw --storage mcap -n run01
+./scripts/record.sh check ~/robotarm_bags/run01
+```
+
+| 话题组 | 数据 |
+|---|---|
+| `raw` | 持续录制默认组。RGB 原图、两份 CameraInfo、Orin Zstd 深度和 LiDAR、IMU、两路时钟、TF、关节、故障及可用的任务和真空状态 |
+| `native` | 同样的上下文，改录原生 Image 深度和 PointCloud2，适用于没有 Zstd 发布者的本仓 Orin 启动配置 |
+| `pick`、`occ` | 在 raw 上分别增加检测框及掩码，或滤后点云、状态和地图回执。录制器不会自动打开上游可选输出 |
+| `motion`、`site`、`perception` | 保留关节运动、旧现场 JPEG/PNG 与 CustomMsg、原图加分割这三组选择 |
+| `all` | 仅持续录制使用，包括隐藏话题，有重复流量 |
+
+`raw` 订阅 `/camera/d555/color/image_raw`、`/camera/d555/aligned_depth_to_color/image_raw/zstd`
+和 `/livox/lidar/zstd`，彩色与对齐深度均需同目录的 `camera_info`。两路 Zstd 是 Orin 已经发出的
+`CompressedImage`，压缩发生在消息内部，与 MCAP 存储选项相互独立。录制器不配置 DDS。
+`check` 离线检查这六路传感器输入的类型和非零计数，包括 IMU。
+它也识别原生流及旧的 JPEG、PNG 和 CustomMsg。它不检验时间对齐、TF 完整性、触发或丢帧。
+
+急停窗口由 `event_recorder` 和 `estop_event_trigger` 配合写入，默认 SQLite3，可用
+`--storage mcap`。本机须先构建 `elfin_trajectory_executor`，并加载同一 ROS 发行版的
+`event_recorder`。在已有控制器状态发布者的 ROS 域中运行以下命令。
+
+```bash
+./scripts/record.sh event --mode attach --joints n --topics raw --storage mcap
+```
+
+`/elfin/robot_fault` 的急停位上升沿触发前 10 秒和后 2 秒的录制。启动不足 10 秒时历史较短。
+`/elfin/joint_motion` 保留速度、加速度、jerk 和来源。attach 不生成这些信息。事件默认保存在
+`~/robotarm_bags/events`，检查时传入包含 `metadata.yaml` 的具体事件目录。
+
+### 兼容命令和实机边界
+
+| 旧命令 | 统一入口 | 行为 |
+|---|---|---|
+| `record_site.sh [pendant 或 real]` | `record.sh site [pendant 或 real]` | 启动现场驱动，默认 pendant。real 会使能机械臂。已有 Livox 实例时退出 |
+| `record_all_topics.sh` | `record.sh continuous --topics all` | 旧命令保留默认域 11 |
+| `record_perception_case.sh -n NAME` | `record.sh case -n NAME` | 启动静态采集图和执行器，保留时长、备注及索引，不下发拾取命令 |
+
+`record_floor_box_pick.sh` 仍是单独的任务执行入口。用 `--dry-run` 核对录制命令，放在启动参数分隔符
+`--` 前。事件预演会写 `recorder.yaml`。硬件驱动模式仍要求 Jazzy。
+
+### 离线回灌
+
+安装对应 ROS 发行版的 `rosbag2_storage_mcap` 及 Python `zstandard`。
+`record.sh --storage mcap` 也能发现用户目录下的插件。用下面的命令单独回灌时，先加载工作区、
+MCAP 插件与消息依赖。选用与现场隔离的空闲域，不能在实机控制域播放。
+
+```bash
+source install/local_setup.bash
+source scripts/recording/mcap.bash
+ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89 ros2 launch elfin_trajectory_executor replay_site.launch.py bag:="$HOME/robotarm_bags/run01"
+```
+
+回灌按每路有消息的类型选取一个来源，优先使用已有 Image 和 PointCloud2。Zstd 恢复原始数据、时间戳和点字段。
+旧包使用 JPEG/PNG 解码及 CustomMsg 转换。算法消费回灌原图时使用 `use_sim_time:=true`
+和原始图像输入配置。只订阅 JPEG/PNG 的旧配置不能直接消费 Zstd 录制。
+
+## Existing site profiles
+
 The site D555 launch (host-stamp JPEG/PNG) and
 `src/luggage_perception/config/preprocessor_d555_live.yaml` are two
 preprocessor setups. Live pick A/B is:
