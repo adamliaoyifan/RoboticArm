@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Record every topic on the current graph. Does not start drivers.
+# 急停窗口、模式和 topic 菜单用 ./scripts/record.sh。本脚本仍录整段 bag。
 # Ctrl+C stops the bag only.
 #
 #   export ROS_DOMAIN_ID=11

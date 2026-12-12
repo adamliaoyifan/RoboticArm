@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
+# 急停窗口、模式和 topic 菜单用 ./scripts/record.sh。本脚本仍录整段 bag。
 #
 # Start the current live perception graph and record one static case.
 # Does not start hardware_pick_driver. The arm stays where it is.

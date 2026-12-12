@@ -125,8 +125,14 @@ def _want_executor(context) -> bool:
     return _truthy(LaunchConfiguration("start_executor").perform(context))
 
 
+def _publish_joints(context) -> bool:
+    return _truthy(LaunchConfiguration("publish_joint_states").perform(context))
+
+
 def _want_cps(context) -> bool:
     if _want_executor(context):
+        return False
+    if not _publish_joints(context):
         return False
     mode = _record_mode(context)
     if mode == "pendant":
@@ -202,6 +208,7 @@ def _cps_or_executor(context, *args, **kwargs):
                         "command_acceleration_deg": 60.0,
                         "controller_limit_fraction": 0.8,
                         "execution_backend": backend,
+                        "publish_joint_states": _publish_joints(context),
                         "servo_j_servo_time": LaunchConfiguration(
                             "servo_j_servo_time"),
                         "servo_j_lookahead_time": LaunchConfiguration(
@@ -213,7 +220,10 @@ def _cps_or_executor(context, *args, **kwargs):
     if not _want_cps(context):
         return [
             LogInfo(
-                msg="[record_site] CPS off. Provide /joint_states from another node."
+                msg=(
+                    "[record_site] not publishing /joint_states on this machine. "
+                    "Another computer must already publish it."
+                )
             )
         ]
     return [
@@ -354,9 +364,21 @@ def generate_launch_description():
                 description="ServoJ lookahead (s). Used only when backend=servo_j.",
             ),
             DeclareLaunchArgument(
+                "publish_joint_states",
+                default_value="true",
+                description=(
+                    "Publish /joint_states on this machine. Set false when Orin "
+                    "already publishes that topic. Pendant then skips cps_telemetry. "
+                    "Real still starts the executor and does not create the publisher."
+                ),
+            ),
+            DeclareLaunchArgument(
                 "start_cps",
                 default_value="true",
-                description="Read-only CPS telemetry. Ignored when record_mode is set.",
+                description=(
+                    "Read-only CPS telemetry when record_mode is unset. "
+                    "Pendant uses publish_joint_states instead."
+                ),
             ),
             DeclareLaunchArgument(
                 "start_executor",

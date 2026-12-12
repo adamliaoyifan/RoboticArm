@@ -15,6 +15,7 @@ would fight /joint_states.
 
 from __future__ import annotations
 
+import json
 import math
 from typing import List, Optional
 
@@ -93,6 +94,7 @@ class TrajectoryExecutorNode(Node):
         self.declare_parameter('servo_j_servo_time', 0.02)
         self.declare_parameter('servo_j_lookahead_time', 0.1)
         self.declare_parameter('power_off_on_disconnect', False)
+        self.declare_parameter('publish_joint_states', True)
         self.declare_parameter('joint_names', self.JOINT_NAMES)
         self.declare_parameter('action_name', DEFAULT_ACTION_NAME)
         declare_vacuum_io_params(self)
@@ -144,7 +146,11 @@ class TrajectoryExecutorNode(Node):
         # ----------------------------------------------------------------
         # Backend
         # ----------------------------------------------------------------
+        self._publish_joint_states_enabled = (
+            self.get_parameter('publish_joint_states').get_parameter_value().bool_value
+        )
         self._vacuum_pub = None
+        self._fault_pub = None
         if mode == 'real':
             self._iface = HuayanInterface(
                 node=self,
@@ -174,7 +180,18 @@ class TrajectoryExecutorNode(Node):
         # Reentrant callbacks share the server, but never hardware ownership.
         self._goal_owner = SingleGoalOwner()
 
-        self._js_pub = self.create_publisher(JointState, '/joint_states', 10)
+        self._js_pub = None
+        if self._publish_joint_states_enabled:
+            self._js_pub = self.create_publisher(JointState, '/joint_states', 10)
+        elif mode == 'real':
+            self.get_logger().info(
+                '[executor] publish_joint_states:=false, no /joint_states publisher'
+            )
+        if mode == 'real':
+            self._fault_pub = self.create_publisher(String, '/elfin/robot_fault', 10)
+            self._motion_pub = self.create_publisher(String, '/elfin/joint_motion', 10)
+        else:
+            self._motion_pub = None
         self._status_pub = self.create_publisher(String, STATUS_TOPIC, _LATCHED)
         self._events_pub = self.create_publisher(String, EVENTS_TOPIC, _LATCHED)
         if mode == 'real':
@@ -420,11 +437,31 @@ class TrajectoryExecutorNode(Node):
     # Joint state publisher
     # ------------------------------------------------------------------
 
+    def _publish_joint_motion(self) -> None:
+        if self._motion_pub is None or not hasattr(self._iface, "joint_motion_dict"):
+            return
+        motion = self._iface.joint_motion_dict()
+        self._motion_pub.publish(String(data=json.dumps(motion, separators=(",", ":"))))
+
+    def _publish_fault(self) -> None:
+        if self._fault_pub is None or not hasattr(self._iface, "read_robot_fault"):
+            return
+        fault = self._iface.read_robot_fault()
+        if fault is None:
+            return
+        self._fault_pub.publish(String(data=json.dumps(fault, separators=(",", ":"))))
+
     def _publish_joint_states(self) -> None:
         """Publish this tick's CPS actual joints. Skip if the ACS read failed."""
         if callable(getattr(self._iface, "refresh", None)):
             self._iface.refresh()
+        self._publish_fault()
         if hasattr(self._iface, "last_acs_ok") and not self._iface.last_acs_ok:
+            return
+        self._publish_joint_motion()
+        if self._vacuum_pub is not None:
+            self._vacuum_pub.publish(self._iface)
+        if self._js_pub is None:
             return
         positions = self._iface.current_positions
         velocities = list(getattr(self._iface, "current_velocities", []))
@@ -440,8 +477,6 @@ class TrajectoryExecutorNode(Node):
         if len(effort) == 6:
             msg.effort = list(effort)
         self._js_pub.publish(msg)
-        if self._vacuum_pub is not None:
-            self._vacuum_pub.publish(self._iface)
 
     def _handle_set_do(self, which: int, request, response):
         bit = (

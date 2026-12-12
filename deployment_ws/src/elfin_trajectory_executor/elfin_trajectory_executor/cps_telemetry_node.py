@@ -7,6 +7,7 @@ complete CPS snapshot of the real machine (no held-over fields, no padded Hz):
 
 - ``/joint_states`` — actual ACS rad, vel rad/s, effort=ampere (this tick)
 - ``/elfin/joint_kinematics`` — actual + cmd ACS + finite-diff accel
+- ``/elfin/joint_motion`` — q, qd, qdd, jerk, command, controller limits, estop bit
 - ``/elfin/tcp_pose`` — actual TCP from the same ``ReadActPos`` packet
 - ``/elfin/cps_telemetry`` — JSON with CPS raw + sources + actual sample rate
 - ``/elfin/cps_rate`` — ``[rate_hz_set, rate_hz_act, refresh_ms]``
@@ -74,6 +75,8 @@ class CpsTelemetryNode(Node):
             )
 
         self._js_pub = self.create_publisher(JointState, "/joint_states", 10)
+        self._fault_pub = self.create_publisher(String, "/elfin/robot_fault", 10)
+        self._motion_pub = self.create_publisher(String, "/elfin/joint_motion", 10)
         self._kin_pub = self.create_publisher(
             JointTrajectoryControllerState, "/elfin/joint_kinematics", 10
         )
@@ -99,11 +102,19 @@ class CpsTelemetryNode(Node):
         delay = max(0.0, time.monotonic() - sample_mono)
         return (now - Duration(seconds=delay)).to_msg()
 
+    def _publish_fault(self) -> None:
+        fault = self._iface.read_robot_fault()
+        if fault is None:
+            return
+        self._fault_pub.publish(String(data=json.dumps(fault, separators=(",", ":"))))
+
     def _tick(self) -> None:
         try:
             self._iface.refresh()
         except (OSError, ConnectionError):
+            self._publish_fault()
             return
+        self._publish_fault()
         if not self._iface.last_acs_ok:
             return
 
@@ -168,8 +179,11 @@ class CpsTelemetryNode(Node):
             self._tcp_pub.publish(pose)
 
         cps_vel = self._iface.cps_velocities_deg
+        motion = self._iface.joint_motion_dict()
+        self._motion_pub.publish(String(data=json.dumps(motion, separators=(",", ":"))))
         payload = {
-            "schema": "elfin_cps_telemetry/v4",
+            "schema": "elfin_cps_telemetry/v5",
+            "joint_motion": motion,
             "rate_hz_set": self._rate_hz_set,
             "rate_hz_act": round(self._rate_hz_act, 3),
             "refresh_ms": round(1000.0 * float(self._iface.last_refresh_dt_s), 2),

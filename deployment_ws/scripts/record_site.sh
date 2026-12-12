@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
+# 急停窗口、模式和 topic 菜单用 ./scripts/record.sh。本脚本仍录整段 bag。
 # One-shot site recording. Foreground: Ctrl+C stops drivers and the bag.
 #
 #   ./scripts/record_site.sh
