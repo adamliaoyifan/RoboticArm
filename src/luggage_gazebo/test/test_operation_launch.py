@@ -86,6 +86,11 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
         if isinstance(action,DeclareLaunchArgument):action.execute(context)
     resolved=module._resolved_launch_config(context)
     assert set(resolved)==set(module._default_launch_values())
+    assert resolved['pickup_mode'] == 'continuous'
+    assert resolved['pickup_in_process'] == 'false'
+    context.launch_configurations.update({'pickup_mode': 'event', 'pickup_in_process': 'true'})
+    candidate = module._resolved_launch_config(context)
+    assert candidate == {**resolved, 'pickup_mode': 'event', 'pickup_in_process': 'true'}
     assert resolved['planning_pipeline']=='joint_operation'
     assert resolved['occupancy_backend']==(backend or 'observer')
     if backend is None:

@@ -453,6 +453,14 @@ def main():
         if admission['verdict'] != 'PASS':
             raise ValueError(admission['reasons'][0])
         profile_runtime = yaml.safe_load(profile.read_text()).get('runtime',{})
+        composed = str(profile_runtime.get('pickup_in_process', False)).lower() == 'true'
+        manifest['pickup'] = {
+            'mode': profile_runtime.get('pickup_mode', 'continuous'),
+            'executables': (['pickup_pipeline_node.py'] if composed else [
+                'sensor_preprocessor_node.py', 'semantic_segmenter_node.py',
+                'semantic_point_filter_node.py', 'luggage_detector_node.py']),
+            'compatibility_outputs': True,
+        }
     except (OSError,ValueError,TypeError) as error:
         manifest.update(outcome='CAPTURE_CONTRACT_REFUSED',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)

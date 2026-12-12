@@ -58,7 +58,7 @@ from luggage_description.scene_tf_config_utils import (
     pickup_platform_config,
 )
 from luggage_gazebo.platform_model import platform_sdf
-from luggage_gazebo.simulation_pickup_workspace import simulation_segmenter_node
+from luggage_gazebo.simulation_pickup_workspace import segmenter_parameters, simulation_segmenter_node
 from luggage_description.xacro_robot_with_scene_base import expand_and_patch
 
 from luggage_description.cargo_grid_parameters import resolve_resolution
@@ -76,6 +76,7 @@ def _default_launch_values():
     return {
         "planning_pipeline": "joint_operation",
         "pickup_mode": "continuous",
+        "pickup_in_process": "false",
         "occupancy_backend": "observer",
         "operation_lidar_topic": "/livox/lidar",
         "operation_lidar_frame": "livox_frame",
@@ -966,25 +967,17 @@ def _launch_setup(context):
         "MALLOC_TRIM_THRESHOLD_": "262144",
     }
 
-    preprocessor = Node(
-        package="luggage_perception",
-        executable="sensor_preprocessor_node.py",
-        name="sensor_preprocessor",
-        output="screen",
-        condition=use_perception_cond,
-        additional_env=_arena_env,
-        parameters=[
-            os.path.join(
-                get_package_share_directory("luggage_perception"),
-                "config", "sensor_preprocessor.yaml",
-            ),
-            {"use_sim_time": True},
-            # F02 observation admission rides the same scene revision the
-            # runtime chain measured (no-op when frame_runtime is off).
-            {"frame_scene_revision": frame_params.get("frame_scene_revision",
-                                                      "")},
-        ],
-    )
+    preprocessor_parameters = [
+        os.path.join(
+            get_package_share_directory("luggage_perception"),
+            "config", "sensor_preprocessor.yaml",
+        ),
+        {"use_sim_time": True},
+        # F02 observation admission rides the same scene revision the
+        # runtime chain measured (no-op when frame_runtime is off).
+        {"frame_scene_revision": frame_params.get("frame_scene_revision",
+                                                  "")},
+    ]
 
     # Persistent ROS exposure of the gz world services: runtime box spawn
     # (pickup_box_spawner) and the M4 vacuum kinematic follow (set_pose).
@@ -1037,43 +1030,31 @@ def _launch_setup(context):
 
     use_semantic = _as_bool(cfg["use_semantic"])
 
-    detector = Node(
-        package="luggage_perception",
-        executable="luggage_detector_node.py",
-        output="screen",
-        # Place-only / planning-only stacks start with use_perception:=false
-        # so acceptance can assert perception nodes are absent.
-        condition=IfCondition(_bool_text(cfg["use_perception"])),
-        # OPENBLAS 1: the support transform is a small-matrix matmul; the
-        # full-core BLAS spin both burns CPU and fans allocations across
-        # the OpenBLAS pool's threads.
-        additional_env={**_arena_env_mmap, "OPENBLAS_NUM_THREADS": "1"},
-        parameters=[{
-            "scene_tf_config": scene_tf_config,
-            "use_semantic": use_semantic,
-            "top_surface_mode": cfg["top_surface_mode"],
-            "publish_suction_top_domain": complete_operation,
-            "pickup_mode": cfg["pickup_mode"],
-            # Eval fixture only (privilege boundary exception 5): the detector
-            # emits the spawner's declared size; off on the online path.
-            "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
-            **operation_perception_parameters(cfg),
-            "use_sim_time": True,
-            "depth_topic": "/luggage/preprocessed/camera/depth/image",
-            # The semantic chain (preprocessor 4-6 Hz + YOLO + point filter)
-            # adds ~0.3-1.0 s of latency on top of the raw path the 1.0 s
-            # default was sized for; measured stale ages peaked ~1.9 s.
-            "cloud_max_age_sec": 2.5,
-            "estimate_retry_count": 4,
-            "estimate_retry_period_sec": 0.25,
-            # Platform-free height (E3): measured support only; no
-            # configured platform Z (omitted is valid configuration).
-            "support_mode": "auto",
-            "platform_z": "",
-            # SuitcaseViewWait kept but unused (0 = skip).
-            "suitcase_update_timeout_sec": 0.0,
-        }],
-    )
+    detector_parameters = [{
+        "scene_tf_config": scene_tf_config,
+        "use_semantic": use_semantic,
+        "top_surface_mode": cfg["top_surface_mode"],
+        "publish_suction_top_domain": complete_operation,
+        "pickup_mode": cfg["pickup_mode"],
+        # Eval fixture only (privilege boundary exception 5): the detector
+        # emits the spawner's declared size; off on the online path.
+        "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
+        **operation_perception_parameters(cfg),
+        "use_sim_time": True,
+        "depth_topic": "/luggage/preprocessed/camera/depth/image",
+        # The semantic chain (preprocessor 4-6 Hz + YOLO + point filter)
+        # adds ~0.3-1.0 s of latency on top of the raw path the 1.0 s
+        # default was sized for; measured stale ages peaked ~1.9 s.
+        "cloud_max_age_sec": 2.5,
+        "estimate_retry_count": 4,
+        "estimate_retry_period_sec": 0.25,
+        # Platform-free height (E3): measured support only; no
+        # configured platform Z (omitted is valid configuration).
+        "support_mode": "auto",
+        "platform_z": "",
+        # SuitcaseViewWait kept but unused (0 = skip).
+        "suitcase_update_timeout_sec": 0.0,
+    }]
 
     # Semantic chain (Todo 1): preprocessed RGB -> label mask -> cargo cloud.
     # Default off so the accepted raw-depth path stays the daily launch; the
@@ -1109,28 +1090,72 @@ def _launch_setup(context):
                 os.pathsep.join(nvidia_libs), os.pathsep,
                 EnvironmentVariable("LD_LIBRARY_PATH", default_value=""),
             ]
-    segmenter = simulation_segmenter_node(
-        scene_config=scene_tf_config,
-        semantic_config=semantic_config,
-        pickup_mode=cfg["pickup_mode"],
-        model_path=semantic_model_path,
-        require_backend=require_backend,
-        environment=segmenter_env,
-        condition=IfCondition(_bool_text(cfg["use_semantic"])),
-    )
-    point_filter = Node(
-        package="luggage_perception",
-        executable="semantic_point_filter_node.py",
-        name="semantic_point_filter",
-        output="screen",
-        additional_env={**_arena_env_mmap, "OPENBLAS_NUM_THREADS": "1"},
-        condition=IfCondition(_bool_text(cfg["use_semantic"])),
-        parameters=[semantic_config, {
-            "use_sim_time": True,
-            "publish_untracked_cargo": True,
-            "untracked_include_obstacle": True,
-        }],
-    )
+    point_filter_parameters = [semantic_config, {
+        "use_sim_time": True,
+        "publish_untracked_cargo": True,
+        "untracked_include_obstacle": True,
+    }]
+
+    if _as_bool(cfg["pickup_in_process"]):
+        if not use_semantic or not _as_bool(cfg["use_perception"]):
+            raise ValueError("pickup_in_process requires perception and semantic inputs")
+        # Simulation readiness, frozen input capture and RGB-D mapping have
+        # independent DDS readers. The four pickup stages never read these mirrors.
+        camera_nodes = []
+        pickup_nodes = [Node(
+            package="luggage_perception", executable="pickup_pipeline_node.py",
+            output="screen", arguments=["--mirror"],
+            additional_env={**segmenter_env, "OPENBLAS_NUM_THREADS": "1"},
+            parameters=[
+                *preprocessor_parameters, *point_filter_parameters,
+                segmenter_parameters(scene_tf_config, semantic_model_path,
+                                     require_backend, cfg["pickup_mode"]),
+                *detector_parameters,
+            ],
+        )]
+    else:
+        preprocessor = Node(
+            package="luggage_perception",
+            executable="sensor_preprocessor_node.py",
+            name="sensor_preprocessor",
+            output="screen",
+            condition=use_perception_cond,
+            additional_env=_arena_env,
+            parameters=preprocessor_parameters,
+        )
+        detector = Node(
+            package="luggage_perception",
+            executable="luggage_detector_node.py",
+            output="screen",
+            # Place-only / planning-only stacks start with use_perception:=false
+            # so acceptance can assert perception nodes are absent.
+            condition=IfCondition(_bool_text(cfg["use_perception"])),
+            # OPENBLAS 1: the support transform is a small-matrix matmul; the
+            # full-core BLAS spin both burns CPU and fans allocations across
+            # the OpenBLAS pool's threads.
+            additional_env={**_arena_env_mmap, "OPENBLAS_NUM_THREADS": "1"},
+            parameters=detector_parameters,
+        )
+        segmenter = simulation_segmenter_node(
+            scene_config=scene_tf_config,
+            semantic_config=semantic_config,
+            pickup_mode=cfg["pickup_mode"],
+            model_path=semantic_model_path,
+            require_backend=require_backend,
+            environment=segmenter_env,
+            condition=IfCondition(_bool_text(cfg["use_semantic"])),
+        )
+        point_filter = Node(
+            package="luggage_perception",
+            executable="semantic_point_filter_node.py",
+            name="semantic_point_filter",
+            output="screen",
+            additional_env={**_arena_env_mmap, "OPENBLAS_NUM_THREADS": "1"},
+            condition=IfCondition(_bool_text(cfg["use_semantic"])),
+            parameters=point_filter_parameters,
+        )
+        camera_nodes = [preprocessor]
+        pickup_nodes = [detector, segmenter, point_filter]
 
     jsb_spawner = Node(
         package="controller_manager",
@@ -1271,13 +1296,11 @@ def _launch_setup(context):
         depth_republisher,
         camera_info_alias,
         mid360_scan_pattern,
-        preprocessor,
+        *camera_nodes,
         service_bridge,
         box_spawner,
         scene_viz,
-        detector,
-        segmenter,
-        point_filter,
+        *pickup_nodes,
         *motion_chain,
         Node(
             package="luggage_planning",
@@ -1325,6 +1348,7 @@ def generate_launch_description():
                 description="Optional grouped YAML profile. CLI launch args override profile values.",
             ),
             profile_arg('pickup_mode', 'continuous, request or event'),
+            profile_arg('pickup_in_process', 'Share pickup inputs and mirror capture topics'),
             profile_arg('planning_pipeline', 'joint_operation only; segmented packing is retired.'),
             profile_arg('operation_lidar_topic', 'Physical-frame PointCloud2 topic for the single O owner.'),
             profile_arg('operation_lidar_frame', 'Expected physical LiDAR acquisition frame.'),

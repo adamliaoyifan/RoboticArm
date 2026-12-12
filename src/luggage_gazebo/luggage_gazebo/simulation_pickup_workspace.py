@@ -34,16 +34,21 @@ def pickup_workspace_parameters(scene):
     }
 
 
+def segmenter_parameters(scene_config, model_path, require_backend, pickup_mode):
+    workspace = pickup_workspace_parameters(load_scene_tf_config(scene_config))
+    return {
+        'use_sim_time': True, 'require_backend': require_backend, 'pickup_mode': pickup_mode,
+        'model_name': model_path, **workspace,
+    }
+
+
 def simulation_segmenter_node(*, scene_config, semantic_config, model_path,
                               require_backend, environment, condition, pickup_mode='continuous'):
     """Construct the actual segmenter Node with scene overrides after YAML."""
-    workspace = pickup_workspace_parameters(load_scene_tf_config(scene_config))
     return Node(
         package='luggage_perception', executable='semantic_segmenter_node.py',
         name='semantic_segmenter', output='screen',
         additional_env=environment, condition=condition,
-        parameters=[semantic_config, {
-            'use_sim_time': True, 'require_backend': require_backend, 'pickup_mode': pickup_mode,
-            'model_name': model_path, **workspace,
-        }],
+        parameters=[semantic_config, segmenter_parameters(
+            scene_config, model_path, require_backend, pickup_mode)],
     )
