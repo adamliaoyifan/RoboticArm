@@ -60,3 +60,11 @@ waypoint and the original path remain subject to the same deadline, loaded
 collision checks, tilt proof and six-leg certificate. A failed guide leaves
 the original candidate available. No pedestal height or world position is
 copied from a particular scene.
+
+When the previous retreat ends inside the container, the empty arm first
+tries an exit through the measured opening. The orientation comes from FK
+at the midpoint of the raw start and pickup-approach joint vectors. The
+horizontal target stays within the central 60% of the opening. Direct and
+joint-space alignment remain available if this proposal fails. A different
+carry guide for the same binding cannot change the deterministic prefix
+through pick lift, so a failed prefix is not run twice.

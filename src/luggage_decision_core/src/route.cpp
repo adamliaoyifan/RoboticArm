@@ -243,7 +243,8 @@ TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2& leg,const Po
 RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start,const Pose& binding,
-                          const std::string& id,DeadlineOwner& deadline) {
+                          const std::string& id,DeadlineOwner& deadline,
+                          const std::optional<Pose>& empty_exit) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -261,7 +262,13 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     const auto& scene=*scenes[phases[i]];
     auto& path=result.paths[i];
     const double began=DeadlineOwner::steady_seconds();
-    path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more);
+    const bool try_exit=i==0 && empty_exit && targets[i].size()==1;
+    if(try_exit) {
+      path=constrained_tool_path(scene,current,{*empty_exit,targets[i].front()},binding,false,more);
+      if(path.complete)path.reason="EMPTY_ALIGNMENT_VIA_OPENING";
+    } else {
+      path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more);
+    }
     result.synthesis_s[i]=DeadlineOwner::steady_seconds()-began;
     auto validate=[&](const MotionPath& proposal) {
       const double timing=DeadlineOwner::steady_seconds();
@@ -283,6 +290,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
       const double sampling=DeadlineOwner::steady_seconds();
       const double previous_validation_s=result.sample_validation_s[i];
+      double leg_minimum=INFINITY;
       for (std::size_t sample=0;sample<leg.n_samples;++sample) {
         result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
         if (!more()) {
@@ -293,7 +301,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
         const auto check=scene.check(q,.002,false);
         result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
         ++result.sampled_states[i];
-        result.raw_minimum_m=std::min(result.raw_minimum_m,check.tool_arm_raw_minimum_m);
+        leg_minimum=std::min(leg_minimum,check.tool_arm_raw_minimum_m);
         if (!check.valid) {
           result.reason="TIMED_SAMPLE:"+std::string(leg_names[i])+":"+std::to_string(sample)+":"+check.reason;
           result.failed_leg_index=i;result.failed_sample_index=sample;
@@ -301,10 +309,17 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
         }
       }
       result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
+      result.raw_minimum_m=std::min(result.raw_minimum_m,leg_minimum);
       result.failed_timed_leg.reset();
       request.legs.push_back(std::move(leg));return true;
     };
     bool valid=path.complete && validate(path);
+    if(!valid && try_exit && more()) {
+      const double fallback=DeadlineOwner::steady_seconds();
+      path=constrained_tool_path(scene,current,targets[i],binding,false,more);
+      result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
+      valid=path.complete && validate(path);
+    }
     // Previously a rejected linear interval triggered the empty-space alternatives.
     // Preserve that search after final polynomial checking takes over the interval.
     if (!valid && i==0 && targets[i].size()==1 && more()) {

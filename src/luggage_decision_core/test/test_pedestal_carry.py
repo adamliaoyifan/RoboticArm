@@ -10,6 +10,9 @@ from rclpy.serialization import deserialize_message, serialize_message
 
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.evidence import atomic_json, sha256
+from luggage_decision_tools.frozen_inputs import restore_single
+from luggage_decision_tools.input_geometry import geometry_dto, box_dto
+from luggage_decision_tools.inputs import read_matrix
 from luggage_decision_tools.tilt_audit import audit
 
 EVIDENCE = Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence')
@@ -56,3 +59,32 @@ def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
             route = deserialize_message(route_path.read_bytes(), ValidateRouteV2.Request)
             assert len(route.legs) == 6
             assert audit(route, urdf.read_text(), attempt['box_from_tool'])['certified']
+
+
+def test_return_through_opening_from_previous_retreat(tmp_path):
+    root = Path(__file__).resolve().parents[3]
+    matrix = read_matrix(root / 'docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json')
+    fixture = restore_single(matrix, 'A2_seed0', replay_tools=root / 'scripts/production',
+                             restore_tools=EVIDENCE / 'planning_line1_diag_self_collision/20261211')
+    geometry, opening = geometry_dto(fixture)
+    prefix = Path(get_package_prefix('luggage_decision_core')).parent
+    scene = tmp_path / 'scene.cdr'
+    scene.write_bytes(fixture['raw_scene'])
+    source = fixture['request']
+    with CoreClient(prefix, tmp_path / 'core', urdf=MODEL / 'model.urdf', srdf=MODEL / 'model.srdf') as core:
+        item, _ = box_dto(fixture, core, deadline=time.monotonic()+5.)
+        request = dict(operation='replay_first_attempt', request_id=source.request_id,
+                       observation_identity=source.observation_id, model_sha256=source.expected_model_sha256,
+                       start=list(source.start_joints), geometry=geometry, opening=opening, boxes=[item],
+                       scene_cdr_path=str(scene), scene_sha256=sha256(fixture['raw_scene']),
+                       direct_certification=False, failure_path=str(tmp_path / 'draft.cdr'),
+                       capture_folder=str(tmp_path / 'failure'))
+        atomic_json(tmp_path / 'input.json', request)
+        result = core.call(request)
+        atomic_json(tmp_path / 'result.json', result)
+    assert result['complete'] and not result['execution_authority']
+    assert result['last_route_diagnostics'][0]['reason'] == 'EMPTY_ALIGNMENT_VIA_OPENING'
+    draft = deserialize_message((tmp_path / 'draft.cdr').read_bytes(), ValidateRouteV2.Request)
+    assert len(draft.legs) == 6 and not draft.legs[0].carrying
+    assert list(draft.legs[0].knots.points[0].positions) == list(source.start_joints)
+    assert draft.legs[3].carrying and result['attempts'][0]['pedestal_overflight']

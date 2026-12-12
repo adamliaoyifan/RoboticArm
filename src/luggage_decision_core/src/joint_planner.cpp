@@ -5,6 +5,27 @@
 namespace luggage_decision_core {
 namespace {
 constexpr double preferred_retreat_m=.25, minimum_retreat_m=.15;
+
+std::optional<Pose> empty_exit_guide(const SceneOwner& scene,const Pose& world_opening,
+                                     const Opening& opening,const Joints& start,
+                                     const EndpointProbe& approach) {
+  const Pose opening_world=world_opening.inverse();
+  if((opening_world*scene.tool_pose(start).translation()).x()<=0. ||
+     (opening_world*approach.target.translation()).x()>=0.) return std::nullopt;
+
+  // The shortest TCP rotation can run the wrist into its raw joint limit.
+  // Take the heading and preferred side of the door from the physical joint arc.
+  Joints middle{};
+  for(std::size_t j=0;j<middle.size();++j) middle[j]=(start[j]+approach.solution[j])*.5;
+  Pose via=scene.tool_pose(middle);
+  const double preferred_u=(opening_world*via.translation()).y();
+  const Eigen::Vector2d center=(opening.lower_uv+opening.upper_uv)*.5;
+  const double inset=.2*(opening.upper_uv.x()-opening.lower_uv.x());
+  const double u=std::clamp(preferred_u,opening.lower_uv.x()+inset,opening.upper_uv.x()-inset);
+  via.translation()=world_opening*Vector3(0.,u,center.y());
+  return via;
+}
+
 std::array<std::vector<Pose>,6> guide_targets(const SceneGeometry& geometry,const Binding& binding,
                                             const Opening& opening,bool centered) {
   std::array<std::vector<Pose>,6> targets;
@@ -163,8 +184,10 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
           }
           continue;
         }
+        const auto exit=empty_exit_guide(*owners[0],geometry.world_from_container*opening.container_from_opening,
+                                         opening,start,attempt.endpoints.front());
         const double synthesis_checks=check_seconds();
-        auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline);
+        auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit);
         const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}
@@ -186,6 +209,9 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
           result.route=std::move(route);result.reason="OFFLINE_FIRST_ATTEMPT:"+result.route.reason;return result;
         }
         result.route=std::move(route);
+        // Only the carry targets change across guides for this binding. A failed
+        // deterministic prefix cannot improve by repeating it with another guide.
+        if(result.route.request.legs.size()<3)break;
       }
     }
   }

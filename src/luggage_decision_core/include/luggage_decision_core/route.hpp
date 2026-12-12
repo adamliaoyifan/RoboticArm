@@ -27,7 +27,8 @@ TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2&, const Pose&
 RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start, const Pose& box_from_tool,
-                          const std::string& request_id, DeadlineOwner& deadline);
+                          const std::string& request_id, DeadlineOwner& deadline,
+                          const std::optional<Pose>& empty_exit=std::nullopt);
 std::string serialize_route(const luggage_msgs::srv::ValidateRouteV2::Request&);
 luggage_msgs::srv::ValidateRouteV2::Request deserialize_route(const std::string&);
 void write_new_file(const std::string& path, const std::string& raw);
