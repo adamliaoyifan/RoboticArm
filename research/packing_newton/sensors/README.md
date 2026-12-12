@@ -54,3 +54,27 @@ envelope of one fixed pose. Unknown cells remain unknown. No trajectory,
 policy ranking, Execute, field accuracy or automatic scanning claim follows.
 The dense synthetic views were selected during a feasibility study. Held-out
 F1/F2 scans are still required for the site portion of N4.
+
+## Native observation benchmark
+
+In Humble, use a new output directory and the reference manifest above.
+
+```bash
+/usr/bin/python3 -m research.packing_newton.sensors.observer.measure \
+    --manifest "$E/reference/input.json" --out "$E/native-rate"
+```
+
+The CPU-only probe generates three views before the first placement for every
+layout, order and seed. No release offset has been applied yet. All repetitions
+create new O stores. The clock includes decoding, scheduling, rendering,
+integration, writing readable native snapshots and comparing all bytes to the
+four retained controls. It excludes the one-time build, ROS serialization
+and downstream planning. Only duplicate payloads matching the retained
+observation are discarded. Every world keeps a hash receipt and timings.
+
+The 1, 4, 8, 16 and 32 process configurations run three tuning rounds on
+seeds 32–35. Choose the parallel width with the highest median observation
+rate, breaking ties toward fewer processes. Then alternate five serial and
+five chosen-width trials on seeds 0–31, each with 256 worlds × 3 views.
+The reported speedup requires both relative ranges ≤ 30% and a median ratio
+of at least 1.5. The renderer and observer allocate no GPU memory.
