@@ -734,13 +734,15 @@ class LuggageDetector(Node):
                 self, self._group,
                 lambda: (self._box_id, self._box_generation, self._camera.epoch),
                 event_driven=mode == "event")
-        self._pickup_evidence = self._observations.evidence if self._observations else None
-        if self._pickup_evidence:
+        # Local producers record before bounded mailboxes can drop a reference.
+        self._pickup_evidence = self.pickup_evidence if local is None else None
+        if self.pickup_evidence:
             from sensor_msgs.msg import JointState
             from tf2_msgs.msg import TFMessage
-            capture = self._pickup_evidence
-            subscribe(CameraInfo, "/luggage/preprocessed/camera/color/camera_info",
-                      lambda msg: capture.note("rgb_info", msg), stream_qos)
+            capture = self.pickup_evidence
+            if local is None:
+                subscribe(CameraInfo, "/luggage/preprocessed/camera/color/camera_info",
+                          lambda msg: capture.note("rgb_info", msg), stream_qos)
             self.create_subscription(JointState, "/joint_states",
                                      lambda msg: capture.note("joints", msg), stream_qos)
             self.create_subscription(TFMessage, "/tf",
@@ -780,7 +782,7 @@ class LuggageDetector(Node):
 
     @property
     def pickup_evidence(self):
-        return self._pickup_evidence
+        return self._observations.evidence if self._observations else None
 
     def destroy_node(self):
         estimates = getattr(self, "_estimates", None)

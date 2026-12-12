@@ -36,11 +36,17 @@ class _Output:
     def __init__(self, mirror):
         self.mirror = mirror
         self.listeners = []
+        self._record = None
+
+    def record_to(self, evidence, channel):
+        self._record = partial(evidence.note, channel)
 
     def get_subscription_count(self):
         return len(self.listeners) + (self.mirror.get_subscription_count() if self.mirror else 0)
 
     def publish(self, message):
+        if self._record is not None:
+            self._record(message)
         for send in self.listeners:
             send(message)
         if self.mirror is not None:

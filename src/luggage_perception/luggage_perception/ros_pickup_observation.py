@@ -2,6 +2,7 @@
 import json
 import threading
 import time
+from pathlib import Path
 from uuid import uuid4
 
 from rclpy.action import ActionServer, CancelResponse
@@ -27,9 +28,14 @@ class PickupObservationServer:
         self.event_driven = event_driven
         self.evidence = None
         root = node.declare_parameter('pickup_evidence_dir', '').value
-        if root:
+        if root == 'auto':
+            run = time.strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8]
+            root = Path.home() / 'robotarm_bags' / 'picks' / run
+        if root and root != 'disabled':
             from luggage_perception.pickup_evidence import PickupEvidence
-            self.evidence = PickupEvidence(root)
+            path = Path(root).expanduser()
+            self.evidence = PickupEvidence(path)
+            node.get_logger().info(f'Local pickup records: {path}')
         self.windows = PickupWindows()
         self.lock = threading.RLock()
         self.future = None

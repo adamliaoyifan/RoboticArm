@@ -162,7 +162,8 @@ def generate_launch_description():
         [
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
-            DeclareLaunchArgument("pickup_evidence_dir", default_value=""),
+            DeclareLaunchArgument("pickup_evidence_dir", default_value="auto",
+                                  description="Save local event picks per run, a directory, or disabled"),
             DeclareLaunchArgument("pickup_mode", default_value="continuous",
                                   choices=["continuous", "request", "event"]),
             DeclareLaunchArgument("scene_tf_config", default_value=default_scene),

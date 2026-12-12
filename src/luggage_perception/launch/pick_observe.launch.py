@@ -16,6 +16,10 @@ def _value(name, kind):
 def _nodes(context, base_pp, semantic):
     sim_time = _value("use_sim_time", bool)
     mode = LaunchConfiguration("pickup_mode")
+    local = IfCondition(LaunchConfiguration("pickup_in_process")).evaluate(context)
+    evidence = LaunchConfiguration("pickup_evidence_dir").perform(context)
+    if evidence == "auto" and not (local and mode.perform(context) == "event"):
+        evidence = ""
     override = LaunchConfiguration("d555_compressed_override").perform(context)
     compressed = override.lower() in ("true", "1", "yes", "on")
     pp = [base_pp, LaunchConfiguration("preprocessor_config")]
@@ -31,7 +35,7 @@ def _nodes(context, base_pp, semantic):
     detection = {
         "scene_tf_config": LaunchConfiguration("scene_tf_config"),
         "use_semantic": True, "pickup_mode": mode, "use_sim_time": sim_time,
-        "pickup_evidence_dir": _value("pickup_evidence_dir", str),
+        "pickup_evidence_dir": ParameterValue(evidence, value_type=str),
         "depth_topic": "/luggage/preprocessed/camera/depth/image",
         "cloud_max_age_sec": _value("cloud_max_age_sec", float),
         "estimate_retry_count": _value("estimate_retry_count", int),
@@ -39,7 +43,7 @@ def _nodes(context, base_pp, semantic):
         "support_mode": "auto", "platform_z": "", "suitcase_update_timeout_sec": 0.0,
         "crop_to_workspace": False, "top_surface_mode": _value("top_surface_mode", str),
     }
-    if IfCondition(LaunchConfiguration("pickup_in_process")).evaluate(context):
+    if local:
         args = []
         if IfCondition(LaunchConfiguration("pickup_compatibility_outputs")).evaluate(context):
             args.append("--mirror")

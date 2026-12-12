@@ -71,23 +71,50 @@ def test_instance_available_when_label_triggers_depth_join(camera):
     assert order == ["depth", "instance", "mask"]
 
 
-def test_local_pipeline_has_no_intermediate_ros_readers(monkeypatch):
+def test_recording_precedes_mailbox_eviction(camera):
+    from unittest.mock import Mock
+
+    node, executor = camera
+    local = LocalPickup()
+    qos = QoSProfile(depth=1)
+    output = local.output(node, Image, 'rgb', qos)
+    evidence = Mock()
+    output.record_to(evidence, 'rgb')
+    assert output.get_subscription_count() == 0
+    received = []
+    local.connect(node, Image, 'rgb', received.append, qos)
+    first, last = Image(width=1), Image(width=2)
+    output.publish(first)
+    output.publish(last)
+    assert evidence.note.call_args_list[0].args[1] is first
+    executor.spin_once(timeout_sec=0.2)
+    assert received == [last]
+
+
+@pytest.mark.parametrize('recording', ['disabled', 'auto'])
+def test_local_pipeline_has_no_intermediate_ros_readers(monkeypatch, tmp_path, recording):
     from pathlib import Path
 
     monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "scripts"))
     from pickup_pipeline_node import (
-        LuggageDetector, SemanticPointFilterNode, SemanticSegmenterNode, SensorPreprocessorNode)
+        LuggageDetector, SemanticPointFilterNode, SemanticSegmenterNode, SensorPreprocessorNode,
+        connect_recording)
 
     config = Path(__file__).parents[1] / "config/preprocessor_d555_orin.yaml"
+    monkeypatch.setenv("HOME", str(tmp_path))
     rclpy.init(args=["--ros-args", "--params-file", str(config),
                      "-p", "backend:=stub", "-p", "use_semantic:=true",
-                     "-p", "pickup_mode:=event"])
+                     "-p", "pickup_mode:=event", "-p", "pickup_evidence_dir:=" + recording])
     local = LocalPickup()
     stages = []
     try:
         for stage in (SensorPreprocessorNode, SemanticSegmenterNode,
                       SemanticPointFilterNode, LuggageDetector):
             stages.append(stage(local))
+        capture = stages[-1].pickup_evidence
+        connect_recording(capture, *stages[:3])
+        assert (capture is not None) == (recording == 'auto')
+        assert (tmp_path / 'robotarm_bags/picks').exists() == (recording == 'auto')
         products = {
             "/luggage/preprocessed/camera/" + name
             for name in ("color/image", "depth/image", "color/camera_info", "depth/camera_info")

@@ -14,6 +14,20 @@ from semantic_point_filter_node import SemanticPointFilterNode
 from luggage_detector_node import LuggageDetector
 
 
+def connect_recording(evidence, camera, segmenter, point_filter):
+    if evidence is None:
+        return
+    evidence.attach_camera_inputs(camera)
+    camera._pub_color.record_to(evidence, 'rgb')
+    camera._pub_depth.record_to(evidence, 'depth')
+    camera._pub_color_info.record_to(evidence, 'rgb_info')
+    camera._pub_depth_info.record_to(evidence, 'depth_info')
+    segmenter._mask_pub.record_to(evidence, 'mask')
+    segmenter._instance_pub.record_to(evidence, 'instance_mask')
+    segmenter._yolo_pub.record_to(evidence, 'detections')
+    point_filter._cargo_pub.record_to(evidence, 'cloud')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mirror", action="store_true")
@@ -37,8 +51,7 @@ def main():
     segmenter = SemanticSegmenterNode(local)
     point_filter = SemanticPointFilterNode(local)
     detector = LuggageDetector(local)
-    if detector.pickup_evidence is not None:
-        detector.pickup_evidence.attach_camera_inputs(camera)
+    connect_recording(detector.pickup_evidence, camera, segmenter, point_filter)
     nodes = (camera, segmenter, point_filter, detector)
     for node in nodes:
         executor.add_node(node)

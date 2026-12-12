@@ -112,6 +112,7 @@ def test_pickup_launch_matrix(monkeypatch):
         assert params['semantic_segmenter']['publish_overlay']
         assert not params['semantic_segmenter']['workspace_accept_enabled']
         detector = params['luggage_detector']
+        assert detector['pickup_evidence_dir'] == ''
         assert detector['top_surface_mode'] == mode and not detector['crop_to_workspace']
         assert detector['cloud_max_age_sec'] == (8. if 'orin_' in entry.name else 30.)
         pp = params['sensor_preprocessor']
@@ -132,6 +133,14 @@ def test_pickup_launch_matrix(monkeypatch):
         assert pipeline['executable'] == 'pickup_pipeline_node.py'
         assert 'name' not in pipeline  # Do not remap all four ROS names.
         assert '--mirror' not in pipeline['arguments']
+        def record_dir(node):
+            return evaluate_parameters(
+                context, normalize_parameters(node['parameters']))[-1]['pickup_evidence_dir']
+
+        assert record_dir(pipeline) == ('auto' if entry.name == 'orin_perception.launch.py' else '')
+        for root in ('disabled', '/tmp/pick recording'):
+            context.launch_configurations['pickup_evidence_dir'] = root
+            assert record_dir(opaque.execute(context)[0]) == root
         if compressed:
             assert pipeline['arguments'] == ['--d555', 'compressed' if compressed == 'true' else 'raw']
         context.launch_configurations['pickup_compatibility_outputs'] = 'true'
