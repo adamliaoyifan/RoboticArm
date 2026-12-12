@@ -17,7 +17,8 @@ Current ownership is:
 | Admitted plan execution and payload barriers | `JointOperationExecution` / runtime | Calls Execute |
 | Auxiliary map consumer configuration | `map_inputs.operation_consumer_parameters` | `operation_driver_map` translates frozen launch fields |
 | Return-observation collision scene and cleanup | `return_observation` | Supplies read/apply/motion ports and active scene transform |
-| Initial survey, repeated arrivals, retries and full-cycle ledger progression | Outer lifecycle still needs a common product reducer | Currently `OperationSimDriver.run` and `operation_cycle` |
+| Repeated arrivals and full-cycle ledger progression | `joint_operation.cycle.advance` checks verified events | `OperationSimDriver.run` and `operation_cycle` supply receipts and own retry and skip policy |
+| Initial observation and handoff | Adapter-specific authorization and map session | Initial survey or explicitly selected initialization |
 | Simulation spawning, physics finalization, capture and scoring | Simulation only | Gazebo driver / experiment tools |
 
 `return_observation.ReturnObservationPorts` is an internal runtime interface,
@@ -39,11 +40,15 @@ The simulation driver now uses this shared configuration and return runtime.
 `hardware_packing.launch.py` currently starts the complete-operation services,
 not an autonomous multi-box lifecycle. Its declared search default remains
 `legacy`; matching configuration must be explicit when comparing with canonical
-simulation. A future shared outer reducer must own initialization, readiness,
-Prepare/Execute, return, retry/skip and next-box transitions. Hardware adapters
-replace feeder/controller/sensor connections; simulation adapters keep only
-experiment-specific effects. This change does not certify hardware integration
-or claim completion of that outer reducer.
+simulation. The foreground `deploy.hardware_cycle.HardwareCycle` accepts
+verified events after an admitted map handoff. Both adapters require the
+same arrival and request, terminal empty execution, a newer release observation
+in the same epoch, consistent cargo, return and a recorded receipt before
+admitting another arrival. Simulation records these transitions in each
+cycle's manifest. A safe skip requires its own removal receipt and return.
+Cancellation and inconsistent events stop the sequence. The reducer neither
+dispatches commands nor replaces authorization, runtime ports or the ledger.
+The hardware event adapter alone does not qualify a physical session.
 
 ## Startup Boundary
 

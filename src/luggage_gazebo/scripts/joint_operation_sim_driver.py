@@ -58,7 +58,8 @@ from scipy.spatial.transform import Rotation
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
 
 
-from luggage_gazebo.operation_cycle import can_reprepare_before_pick,run_observed_cycle
+from luggage_gazebo.operation_cycle import can_reprepare_before_pick, confirmed_return, run_observed_cycle, transition
+from luggage_planning.joint_operation import cycle
 from luggage_gazebo.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
 
 
@@ -105,6 +106,8 @@ class OperationSimDriver(Node):
         super().__init__('joint_operation_sim_driver', parameter_overrides=[])
         self.set_parameters([rclpy.parameter.Parameter('use_sim_time',value=True)])
         self.args = args
+        self.cycle_state = cycle.CycleState(cycle.Phase.READY, '', 0)
+        self.prepare_epoch = ''
         self.folder = Path(args.evidence)
         self.folder.mkdir(parents=True, exist_ok=False)
         self.launch = json.loads(Path(args.run_dir,'launch.json').read_text())
@@ -356,6 +359,10 @@ class OperationSimDriver(Node):
         if wait <= 0:raise TimeoutError(name+'_TIMEOUT')
         result = self.future(client.call_async(request),wait,name+'_TIMEOUT')
         self.record(name+'_response',result)
+        if isinstance(request, PrepareJointOperationV2.Request):
+            # The wire plan has a revision but no epoch. Retain the pinned
+            # request's epoch, including across pickup-view continuation.
+            self.prepare_epoch = request.expected_map_epoch
         if deadline is not None and time.monotonic()>=deadline:raise TimeoutError(name+'_TIMEOUT')
         return result
 
@@ -615,11 +622,14 @@ class OperationSimDriver(Node):
                 cycle_result=run_observed_cycle(self,task_mode=mode,prefix=prefix)
                 if isinstance(cycle_result,SkippedCycle):
                     receipt=skipped_receipt(self,index+1,cycle_result.result)
+                    transition(self, cycle.ConfirmedSkip(receipt.arrival_id, receipt.removal_receipt))
                     record_receipt(self,current_cycle,receipt)
                     current_cycle.update(status='skipped',placed=False,task_id=self.pickup_task_id,end=time.monotonic())
                     self.flush()
                     self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
                         cycle_result.failed_plan,pickup_present=False))
+                    confirmed_return(self)
+                    transition(self, cycle.Recorded(receipt.arrival_id))
                     current_cycle['end']=time.monotonic();self.flush()
                     continue
                 plan,outcome=cycle_result
@@ -641,12 +651,14 @@ class OperationSimDriver(Node):
                 # A release alone is not readiness to accept the next box.
                 self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
                     plan,pickup_present=False))
+                confirmed_return(self,source)
                 # A return-motion failure needs recent prehistory, not a stream
                 # already frozen at release. Keep this terminal ring rolling
                 # until the full cycle has actually reached next-ready.
                 if self.failure_capture is not None:self.failure_capture.trigger()
-                current_cycle.update(status='complete', end=time.monotonic())
                 record_receipt(self,current_cycle,loaded_receipt(self,index+1,plan))
+                transition(self, cycle.Recorded(self.current_arrival_id))
+                current_cycle.update(status='complete', end=time.monotonic())
                 self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
                     map_epoch=source.epoch,map_revision=source.map_revision,success=True))
                 self.flush()
@@ -660,6 +672,8 @@ class OperationSimDriver(Node):
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
         except Exception as error:
+            if current_cycle is not None:
+                transition(self, cycle.Cancelled(type(error).__name__+':'+str(error)))
             if current_cycle is not None and current_cycle['status'] == 'running':
                 current_cycle.update(status='failed', end=time.monotonic(),
                     task_id=self.pickup_task_id, reason=type(error).__name__+':'+str(error))
