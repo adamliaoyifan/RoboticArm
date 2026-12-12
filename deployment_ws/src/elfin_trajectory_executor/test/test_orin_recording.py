@@ -141,3 +141,63 @@ def test_site_native_launch_uses_matching_producers(tmp_path):
     assert "publish_raw:=true" in output
     assert "compress_rgbd:=false" in output
     assert "publish_joint_states:=false" in output
+
+
+@pytest.mark.parametrize("profile,paused,custom", [
+    ("raw", False, False), ("raw", True, False), ("raw", False, True),
+    ("site", False, False), ("native", True, False),
+])
+def test_replay_launch_selects_decoder_and_player(tmp_path, monkeypatch, profile, paused, custom):
+    import runpy
+    from launch import LaunchContext
+
+    launch = Path(__file__).resolve().parents[1] / "launch/replay_site.launch.py"
+    play = runpy.run_path(str(launch))["_play"]
+    for action in ("Node", "ExecuteProcess"):
+        monkeypatch.setitem(play.__globals__, action, lambda **kwargs: kwargs)
+    monkeypatch.setitem(play.__globals__, "get_package_share_directory", lambda _: str(tmp_path))
+    write_manifest(tmp_path, PRESETS[profile])
+    context = LaunchContext()
+    context.launch_configurations.update(
+        bag=str(tmp_path), start_paused=str(paused).lower(), qos="mine.yaml" if custom else "auto")
+    *nodes, player = play(context)
+    cmd = player["cmd"]
+    assert ("--start-paused" in cmd) == (profile == "raw" or paused)
+    assert ("--remap" in cmd) == (profile == "site")
+    if profile == "native":
+        assert not nodes
+        return
+    config = nodes[0]["parameters"][0]
+    assert config["resume_on_ready"] == (profile == "raw" and not paused)
+    assert config["reliable_zstd"] == (profile == "raw" and not custom)
+    if custom:
+        assert "mine.yaml" in cmd
+    if profile == "site":
+        assert nodes[1]["executable"] == "livox_custom_to_cloud"
+
+
+def test_player_waits_for_both_inputs_and_resume_service(monkeypatch):
+    from types import SimpleNamespace
+    from elfin_trajectory_executor import d555_decompress_node as decoder
+
+    stages = []
+    client = SimpleNamespace(
+        service_is_ready=lambda: len(stages) >= 2,
+    )
+    node = SimpleNamespace(
+        inputs=["depth", "cloud"],
+        count_publishers=lambda name: int(name == "depth" or bool(stages)),
+        create_client=lambda *args: client,
+        destroy_client=lambda client: stages.append("closed"),
+        get_logger=lambda: SimpleNamespace(info=lambda msg: None),
+    )
+
+    def request(_):
+        stages.append("resume")
+        return SimpleNamespace(done=lambda: True, result=lambda: object())
+
+    client.call_async = request
+    monkeypatch.setattr(decoder.rclpy, "spin_once", lambda *a, **kw: stages.append("wait"))
+    monkeypatch.setattr(decoder.rclpy, "spin_until_future_complete", lambda *a, **kw: None)
+    decoder.D555DecompressNode.resume_when_ready(node)
+    assert stages == ["wait", "wait", "resume", "closed"]

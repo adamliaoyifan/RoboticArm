@@ -61,8 +61,20 @@ MCAP 插件与消息依赖。选用与现场隔离的空闲域，不能在实机
 ```bash
 source install/local_setup.bash
 source scripts/recording/mcap.bash
-ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89 ros2 launch elfin_trajectory_executor replay_site.launch.py bag:="$HOME/robotarm_bags/run01"
+export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89
+ros2 launch elfin_trajectory_executor replay_site.launch.py bag:="$HOME/robotarm_bags/run01" start_paused:=true
 ```
+
+需要从第一帧开始对照时，使用上面的暂停启动。在同一个隔离域启动消费者，等 RGB、深度、两路内参、
+LiDAR 的发布端和接收端建立连接，再从另一个已加载相同环境的终端恢复播放。
+
+```bash
+ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89 ros2 service call /rosbag2_player/resume rosbag2_interfaces/srv/Resume '{}'
+```
+
+省略 `start_paused` 时，Zstd 回放自动等待解码器发现输入后恢复。此时其他下游订阅者可能尚未就绪，
+会错过开头数据。默认离线回灌为 Zstd 录制使用 `orin_replay_qos.yaml`，显式指定 `qos` 可覆盖。
+现场采集和订阅继续沿用原有传感器 QoS。仅对同戳消息验证无损还原，传输完整性须单独检查。
 
 回灌按每路有消息的类型选取一个来源，优先使用已有 Image 和 PointCloud2。Zstd 恢复原始数据、时间戳和点字段。
 旧包使用 JPEG/PNG 解码及 CustomMsg 转换。算法消费回灌原图时使用 `use_sim_time:=true`
