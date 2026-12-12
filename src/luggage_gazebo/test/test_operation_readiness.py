@@ -138,3 +138,22 @@ def test_readiness_waits_for_declared_acm_without_ignoring_geometry():
     assert wait_static_scene(read,{'uld'},deadline=1.,clock=lambda:now[0],
         pause=lambda dt:now.__setitem__(0,now[0]+dt),required_acm_pairs=[('link','pedestal')]) is response
     assert calls==[0.,.2]
+
+
+def test_idle_pickup_requests_first_observation_and_joins_late_domain():
+    from luggage_gazebo.operation_readiness import wait_observed_detection
+    response, domain = observation()
+    now, calls = [0.], []
+
+    def request(budget):
+        calls.append(budget)
+        return response
+
+    def read():
+        return domain if calls and now[0] >= .02 else None
+
+    box, joined = wait_observed_detection(
+        request, read, deadline=.5, clock=lambda: now[0],
+        pause=lambda elapsed: now.__setitem__(0, now[0]+elapsed))
+    assert calls == [.5]
+    assert joined is domain and box is response.luggage[0]

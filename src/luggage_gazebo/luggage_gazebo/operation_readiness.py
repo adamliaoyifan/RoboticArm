@@ -59,22 +59,29 @@ def wait_observed_detection(detect, read_domain, *, deadline,
     if after_stamp_ns is not None and (type(after_stamp_ns) is not int or after_stamp_ns < 0):
         raise ValueError('EXPLICIT_ACQUISITION_LOWER_BOUND_REQUIRED')
     while clock() < deadline:
-        domain = read_domain()
-        if domain is not None and domain.valid:
-            response = detect(max(0., deadline-clock()))
-            if response.success and response.luggage:
+        # An idle event-driven detector creates its first domain on this call.
+        response = detect(max(0., deadline-clock()))
+        if response.success and response.luggage:
+            eligible = [box for box in response.luggage if (
+                box.height_valid and box.top_surface_valid
+                and box.height_source == box.HEIGHT_SOURCE_MEASURED_SUPPORT)]
+            # Service and domain use different DDS writers. Allow either to arrive first.
+            until = min(deadline, clock() + .25)
+            while eligible and clock() < until:
                 domain = read_domain()
-                for detection in response.luggage:
-                    if not (detection.height_valid and detection.top_surface_valid
-                        and detection.height_source == detection.HEIGHT_SOURCE_MEASURED_SUPPORT
-                        and domain is not None and domain.valid
-                        and domain.box_id == detection.id
-                        and domain.header == detection.header):
+                for detection in eligible:
+                    if (domain is None or not domain.valid or domain.box_id != detection.id
+                            or domain.header != detection.header):
+                        continue
+                    candidates = getattr(detection, 'suction_candidates', ())
+                    if any((c.instance_id, c.generation) != (domain.instance_id, domain.generation)
+                           for c in candidates):
                         continue
                     if after_stamp_ns is not None:
                         stamp = domain.header.stamp
                         if stamp.sec*10**9+stamp.nanosec <= after_stamp_ns:
                             continue
                     return detection, domain
+                pause(min(.01, max(0., until-clock())))
         pause(min(.1, max(0., deadline-clock())))
     raise TimeoutError('COMPLETE_MATCHING_OBSERVATION_UNAVAILABLE')

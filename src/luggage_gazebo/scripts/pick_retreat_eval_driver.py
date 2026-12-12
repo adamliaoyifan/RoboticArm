@@ -2007,6 +2007,10 @@ class PickRetreatEvalDriver(Node):
         except (TypeError, ValueError):
             stamp0 = 0.0
 
+        # The event profile emits its first YOLO statistics inside authorization.
+        auth = None
+        if self.count_publishers("/luggage/pickup_window"):
+            auth = self.detect_until_authorized()
         yolo_stats = self.wait_yolo_boxes(
             generation, spawn.box.id, spawn_stamp,
             self._args.geometry_timeout)
@@ -2069,7 +2073,8 @@ class PickRetreatEvalDriver(Node):
                 return self.finish_trial(
                     fields, t0, stamp0=stamp0, dump=True, clear=True)
 
-        auth = self.detect_until_authorized()
+        if auth is None:
+            auth = self.detect_until_authorized()
         fields["extras"]["pick_authorization"] = auth.to_dict()
         current = self.call_srv(
             self._current, GetCurrentBox.Request(), timeout=10.0)

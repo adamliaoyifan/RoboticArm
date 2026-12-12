@@ -174,6 +174,7 @@ LIVOX_PID=$!
   use_rviz:=false \
   use_compressed:=false \
   publish_overlay:=false \
+  pickup_mode:="${PICKUP_MODE:-continuous}" \
   max_rate_hz:=0.0 \
   >"${LOG_DIR}/hardware_pick.log" 2>&1 &
 PICK_PID=$!
@@ -209,7 +210,7 @@ else
   echo "recording ${DURATION}s then stop"
 fi
 
-REGEX='(/joint_states$|/tf$|/tf_static$|/camera/d555/color/image_raw$|/camera/d555/aligned_depth_to_color/image_raw$|/camera/d555/color/camera_info$|/camera/d555/aligned_depth_to_color/camera_info$|/luggage/semantic/yolo_detections$|/luggage/semantic/mask$|/luggage/semantic/instance_mask$|/luggage/preprocessed/status$|/livox/lidar$|/clock_sync/master$)'
+REGEX='(/joint_states$|/tf$|/tf_static$|/camera/d555/color/image_raw$|/camera/d555/aligned_depth_to_color/image_raw$|/camera/d555/color/camera_info$|/camera/d555/aligned_depth_to_color/camera_info$|/luggage/semantic/yolo_detections$|/luggage/semantic/mask$|/luggage/semantic/instance_mask$|/luggage/preprocessed/status$|/livox/lidar$|/clock_sync/master$|/luggage/pickup_window$|/luggage/perception/detection_frame$)'
 EXCLUDE='(/parameter_events|/diagnostics|/rosout|/luggage/semantic/overlay|compressed$|_hw$)'
 
 cmd=(
@@ -224,18 +225,21 @@ if [[ -f "$QOS" ]]; then
   cmd+=(--qos-profile-overrides-path "$QOS")
 fi
 
-set +e
 if [[ "$DURATION" == "0" ]]; then
   "${cmd[@]}" &
-  REC_PID=$!
-  wait "$REC_PID"
-  rec_rc=$?
 else
   timeout --signal=INT --kill-after=8 "${DURATION}" "${cmd[@]}" &
-  REC_PID=$!
-  wait "$REC_PID"
-  rec_rc=$?
 fi
+REC_PID=$!
+if [[ "${PICKUP_MODE:-continuous}" == event ]]; then
+  # Wait for the recorder to match the event writer before making the request.
+  timeout 30 bash -c 'until ros2 topic info /luggage/pickup_window | grep -Eq "Subscription count: ([2-9]|[1-9][0-9]+)"; do sleep 0.2; done'
+  timeout 30 ros2 service call /luggage_detector/detect_luggage luggage_msgs/srv/DetectLuggage '{}' >"${LOG_DIR}/observation.log"
+  grep -Eq 'success=True|success: true' "${LOG_DIR}/observation.log"
+fi
+set +e
+wait "$REC_PID"
+rec_rc=$?
 set -e
 REC_PID=""
 # timeout SIGINT -> 124; a clean Ctrl+C is 130.
