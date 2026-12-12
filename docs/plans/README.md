@@ -8,6 +8,7 @@ an archived plan.
 
 | Plan | Why it remains |
 |---|---|
+| [规则与学习策略切换和闭环回放](../../research/packing_newton/POLICY_PLAN.md) | PE-v1，新 master 分阶段验收 |
 | [CALL_ROUTE_CONSOLIDATION_20261116.md](CALL_ROUTE_CONSOLIDATION_20261116.md) | Current development line |
 | [CALL_ROUTE_SCHEMA_DIFF_20261116.md](CALL_ROUTE_SCHEMA_DIFF_20261116.md) | Schema diff for that line |
 | [2026-11-26_development-line-integration.md](2026-11-26_development-line-integration.md) | Integration record for this branch |
