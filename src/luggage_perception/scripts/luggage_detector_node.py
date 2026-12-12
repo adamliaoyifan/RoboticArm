@@ -2060,7 +2060,8 @@ class LuggageDetector(Node):
         self._frame_pub.publish(frame)
         domain = self._publish_suction_top_domain(frame)
         if observations:
-            observations.observe(frame, lambda item: self._pickup_rejection(item, domain))
+            observations.observe(frame, lambda item: self._pickup_rejection(item, domain),
+                                 domain=domain)
         self._frame_window.push_ns(
             adapters.stamp_key_ns(cloud_msg.header.stamp), frame)
         self._publish_frame_contracts_v2(frame, cloud_msg)

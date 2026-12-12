@@ -44,6 +44,20 @@ def revoke(root, request_id):
     return True
 
 
+def _pose(pose):
+    p, q = pose.position, pose.orientation
+    return dict(position=dict(x=p.x, y=p.y, z=p.z),
+                orientation=dict(x=q.x, y=q.y, z=q.z, w=q.w))
+
+
+def _pick_summary(box):
+    return dict(
+        frame_id=box.header.frame_id,
+        top_surface_pose=_pose(box.top_surface_pose) if box.top_surface_valid else None,
+        candidates=[dict(candidate_id=c.candidate_id, rank=c.rank,
+                         contact_pose=_pose(c.contact_pose)) for c in box.suction_candidates])
+
+
 class PickupStore:
     """The root belongs to one capture process. A published manifest is immutable."""
 
@@ -70,6 +84,8 @@ class PickupStore:
                 records.append(dict(file=name, topic=frame.topic, received_ns=frame.received_ns,
                     stamp_ns=frame.stamp_ns, frame_id=frame.frame_id, bytes=len(raw),
                     sha256=hashlib.sha256(raw).hexdigest(), ros_type=cls.__module__ + '.' + cls.__name__))
+                if frame.topic == 'pick':
+                    record['pick'] = _pick_summary(frame.message)
             except Exception as error:
                 missing[frame.topic] = 'cdr_write_failed: ' + str(error)
         if suction_capture is not None and record['success']:

@@ -105,7 +105,7 @@ class PickupObservationServer:
             # The detector accepts only a co-stamped YoloDetections/depth join.
             return window.accepts(yolo.instance_id, yolo.generation, stamp_ns, stamp_ns)
 
-    def observe(self, frame, evaluate):
+    def observe(self, frame, evaluate, *, domain=None):
         with self.lock:
             self.expire()
             window = self.windows.active
@@ -123,9 +123,10 @@ class PickupObservationServer:
                 return
             self._finish(ObservePickup.Result(
                 success=True, reason='ok', observation_id=uuid4().hex,
-                rgb_stamp_ns=stamp_ns, depth_stamp_ns=stamp_ns, luggage=[frame.box]))
+                rgb_stamp_ns=stamp_ns, depth_stamp_ns=stamp_ns, luggage=[frame.box]),
+                domain=domain)
 
-    def _finish(self, result):
+    def _finish(self, result, *, domain=None):
         window = self.windows.active
         result.request_id = window.request.request_id
         result.camera_epoch = window.identity[2]
@@ -138,7 +139,13 @@ class PickupObservationServer:
                       rgb_stamp_ns=result.rgb_stamp_ns, depth_stamp_ns=result.depth_stamp_ns,
                       success=result.success, reason=result.reason, frames_seen=window.frames)
         if self.evidence:
-            self.evidence.end(**record, suction_capture=getattr(self.node, '_suction_input_capture', None))
+            selected = {}
+            if result.success:
+                selected['pick'] = result.luggage[0]
+                if domain is not None and domain.valid:
+                    selected['top_domain'] = domain
+            self.evidence.end(**record, selected=selected,
+                              suction_capture=getattr(self.node, '_suction_input_capture', None))
         self.node.get_logger().info('pickup_observation ' + json.dumps(record))
         self.future.set_result(result)
         self.owner = self.future = None

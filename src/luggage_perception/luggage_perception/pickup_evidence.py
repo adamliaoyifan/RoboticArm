@@ -145,12 +145,20 @@ class PickupEvidence:
                     record['missing'][topic] = 'ambiguous' if exact else 'exact_input_missing'
                     continue
                 frame = exact[0]
-            if topic in CAMERA_TOPICS and (not stamp or frame.stamp_ns != stamp):
+            if topic in CAMERA_TOPICS + ('pick', 'top_domain') and (
+                    not stamp or frame.stamp_ns != stamp):
                 record['missing'][topic] = 'stamp_mismatch'
                 continue
             if any(name in record and getattr(frame.message, name, record[name]) != record[name]
                    for name in ('instance_id', 'generation')):
                 record['missing'][topic] = 'identity_mismatch'
+                continue
+            if topic == 'pick' and any(
+                    candidate.header != frame.message.header
+                    or candidate.instance_id != record['instance_id']
+                    or candidate.generation != record['generation']
+                    for candidate in frame.message.suction_candidates):
+                record['missing'][topic] = 'candidate_identity_mismatch'
                 continue
             job.pin(frame)
 
