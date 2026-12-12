@@ -56,7 +56,11 @@ def main():
     check.add_argument("--out", type=Path, required=True)
     from .episodes.cli import add_commands, run
     add_commands(commands)
+    from .evaluation.shard import configure, evaluate
+    configure(commands)
     args = parser.parse_args()
+    if args.command == "evaluate":
+        return evaluate(args)
     if args.command in ("episode", "task"):
         return run(args)
     start = perf_counter()
