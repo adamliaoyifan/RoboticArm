@@ -50,3 +50,13 @@ reserve in `search_config.json` generates the C++ constants and is published in
 the CLI readiness reply so Python uses the same remaining deadline.
 `replay_first_attempt` captures one previously attempted binding and its phase
 scenes for offline failure diagnosis; it cannot call the certification adapter.
+
+For a descending carry toward the outside opening, the core checks the swept
+payload envelope against the current scene's `robot_pedestal` boxes in world
+coordinates. If they might intersect and the outside footprint clears the
+pedestal, it first tries carrying at lift height to the point directly above
+that outside target. It then descends to the original target. Both the added
+waypoint and the original path remain subject to the same deadline, loaded
+collision checks, tilt proof and six-leg certificate. A failed guide leaves
+the original candidate available. No pedestal height or world position is
+copied from a particular scene.

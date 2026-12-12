@@ -132,6 +132,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         row["motion_failure"]=write_failed_motion(attempt.failed_motion);
         row["failed_motion_knots"]=Json::arrayValue;
         for(const auto& q : attempt.failed_motion.knots)row["failed_motion_knots"].append(core::write_joints(q));
+        row["pedestal_overflight"]=attempt.pedestal_overflight;
         row["stage_timings"]=Json::arrayValue;
         for(std::size_t i=0;i<6;++i) {
           Json::Value stage;stage["leg_index"]=Json::UInt64(i);stage["synthesis_s"]=attempt.synthesis_s[i];

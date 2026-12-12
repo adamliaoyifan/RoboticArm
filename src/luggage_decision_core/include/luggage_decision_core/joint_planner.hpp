@@ -21,6 +21,7 @@ struct EndpointProbe {
 };
 struct JointAttempt {
   Binding binding;
+  bool pedestal_overflight=false;
   std::string reason;
   std::size_t route_legs=0;
   std::vector<EndpointProbe> endpoints;

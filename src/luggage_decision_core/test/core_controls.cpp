@@ -1,13 +1,35 @@
 #include "luggage_decision_core/motion.hpp"
 #include "luggage_decision_core/deadline.hpp"
+#include "luggage_decision_core/carry_guide.hpp"
 #include <iostream>
 #include <atomic>
 #include <thread>
 
 namespace core=luggage_decision_core;
 void require(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
+void check_pedestal_guide() {
+  core::Bounds base{{-.2,-.2,0.},{.2,.2,1.}};
+  core::Contact contact;
+  contact.collision_dimensions_wdh={.4,.2,.2};
+  contact.tool_from_collision_box.translation().z()=-.1;
+  auto lift=core::Pose::Identity(),outside=core::Pose::Identity();
+  lift.translation()=core::Vector3(-.7,.37,1.5);
+  outside.translation()=core::Vector3(.7,.37,.8);
+  auto guide=[&]{return core::pedestal_overflight(base,contact,lift,outside);};
+  require(!guide(),"clear footprint should keep straight guide");
+  contact.tool_from_collision_box.translation().y()=-.1;
+  require(guide().has_value(),"off-centre attachment hits pedestal despite clear TCP");
+  contact.tool_from_collision_box.translation().y()=0.;
+  outside.linear()=Eigen::AngleAxisd(core::pi,core::Vector3::UnitZ()).toRotationMatrix();
+  require(guide().has_value(),"turning payload sweeps pedestal between clear endpoints");
+  outside.translation().z()=1.4;
+  require(!guide(),"high direct passage");
+  outside.translation()=core::Vector3(.15,0.,.8);
+  require(!guide(),"no vertical descent onto the pedestal");
+}
 int main() {
   try {
+    check_pedestal_guide();
     core::Joints zero{};
     for (double degrees : {9.9,10.,10.1}) {
       auto fk=[=](const core::Joints&) {

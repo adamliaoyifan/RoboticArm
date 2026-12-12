@@ -26,7 +26,7 @@ get_filename_component(P0A_PLANNING_PREFIX "${luggage_planning_DIR}/../../.." AB
 find_path(P0A_POLICY_INCLUDE luggage_planning/tool_arm_acm_policy.hpp
   PATHS "${P0A_PLANNING_PREFIX}/include" NO_DEFAULT_PATH REQUIRED)
 
-add_library(decision_core SHARED src/types.cpp src/placement.cpp src/scene_owner.cpp src/motion.cpp src/phase_scenes.cpp src/route.cpp src/joint_planner.cpp src/certification_adapter.cpp)
+add_library(decision_core SHARED src/types.cpp src/placement.cpp src/scene_owner.cpp src/motion.cpp src/phase_scenes.cpp src/route.cpp src/carry_guide.cpp src/joint_planner.cpp src/certification_adapter.cpp)
 target_compile_features(decision_core PUBLIC cxx_std_17)
 target_compile_options(decision_core PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(decision_core PUBLIC

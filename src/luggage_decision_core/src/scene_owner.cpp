@@ -212,6 +212,21 @@ SceneOwner::SceneOwner(const SceneOwner& base, int)
       model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_),
       pair_motion_bounds_(base.pair_motion_bounds_), maximum_link_motion_(base.maximum_link_motion_),
       motion_bound_available_(base.motion_bound_available_) {}
+std::optional<Bounds> SceneOwner::pedestal_bounds_world() const {
+  if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
+  const auto object=scene_->getWorld()->getObject("robot_pedestal");
+  if (!object || object->shapes_.empty()) return std::nullopt;
+  Bounds bounds{Vector3::Constant(INFINITY),Vector3::Constant(-INFINITY)};
+  for (std::size_t i=0;i<object->shapes_.size();++i) {
+    const auto* box=dynamic_cast<const shapes::Box*>(object->shapes_[i].get());
+    if (!box) return std::nullopt;
+    const auto part=oriented_bounds(object->global_shape_poses_.at(i),
+                                   Vector3(box->size[0],box->size[1],box->size[2]));
+    bounds.lower=bounds.lower.cwiseMin(part.lower);
+    bounds.upper=bounds.upper.cwiseMax(part.upper);
+  }
+  return bounds;
+}
 moveit_msgs::msg::PlanningScene SceneOwner::message() const {
   std::lock_guard<std::mutex> lock(query_mutex_);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");

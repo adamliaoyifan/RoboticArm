@@ -1,4 +1,5 @@
 #include "luggage_decision_core/joint_planner.hpp"
+#include "luggage_decision_core/carry_guide.hpp"
 #include <algorithm>
 
 namespace luggage_decision_core {
@@ -40,7 +41,7 @@ std::array<std::vector<Pose>,6> guide_targets(const SceneGeometry& geometry,cons
 
 bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          std::array<std::vector<Pose>,6>& targets,const Joints& start,
-                         const Vector3& up,const std::function<bool()>& more,
+                         const Vector3& up,bool overflight,const std::function<bool()>& more,
                          std::vector<EndpointProbe>& evidence) {
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
@@ -54,6 +55,8 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
         target=preferred;
         if(fallback)target.translation()-=(preferred_retreat_m-minimum_retreat_m)*up;
         EndpointProbe probe;probe.endpoint=names[leg];probe.target=target;probe.seed=previous;
+        if(leg==3 && overflight && &target==&targets[leg].front())
+          probe.endpoint="pedestal_overflight";
         probe.seeds={previous};
         auto result=deterministic_ik(scene,target,{previous},more);
         probe.iterations=result.iterations;
@@ -98,6 +101,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
      (opening.lower_uv.array()>=opening.upper_uv.array()).any()) throw std::invalid_argument("OPENING_BOUNDS");
   auto more=[&]{return deadline.search_allowed();};
   JointDraft result;
+  const auto pedestal=base.pedestal_bounds_world();
   const auto selections=select_lookahead(geometry,boxes,SearchConfig{},more);
   std::vector<std::pair<std::string,Pose>> tried;
   for(const auto& selection : selections) {
@@ -122,10 +126,13 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
       auto check_seconds=[&] {
         double seconds=0.;for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;return seconds;
       };
-      for(bool centered : {false,true}) {
+      struct Guide {bool centered; bool overflight;};
+      constexpr Guide guides[]={{false,true},{false,false},{true,true},{true,false}};
+      for(const auto& guide : guides) {
         if(!more())break;
+        if(guide.overflight && !pedestal)continue;
         std::array<std::vector<Pose>,6> targets;
-        try {targets=guide_targets(geometry,binding,opening,centered);}
+        try {targets=guide_targets(geometry,binding,opening,guide.centered);}
         catch(const std::invalid_argument& error) {
           JointAttempt attempt;attempt.binding=binding;attempt.reason=error.what();
           result.attempts.push_back(std::move(attempt));
@@ -134,11 +141,16 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
           }
           break;
         }
-        JointAttempt attempt;attempt.binding=binding;
+        if(guide.overflight) {
+          const auto via=pedestal_overflight(*pedestal,binding.contact,targets[2].front(),targets[3].front());
+          if(!via)continue;
+          targets[3].insert(targets[3].begin(),*via);
+        }
+        JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
         const double prescreen_start=DeadlineOwner::steady_seconds();
         const double prescreen_checks=check_seconds();
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
-            geometry.world_from_container.linear().col(2),more,attempt.endpoints);
+            geometry.world_from_container.linear().col(2),guide.overflight,more,attempt.endpoints);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;

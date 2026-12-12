@@ -43,6 +43,7 @@ class SceneOwner {
   std::unique_ptr<SceneOwner> payload_phase(const moveit_msgs::msg::CollisionObject&,
       const std::optional<moveit_msgs::msg::AttachedCollisionObject>&, const std::string& identity) const;
   bool has_attached_bodies() const;
+  std::optional<Bounds> pedestal_bounds_world() const;
   SceneCheckCounters check_counters() const;
  private:
   explicit SceneOwner(const SceneOwner&, int);
