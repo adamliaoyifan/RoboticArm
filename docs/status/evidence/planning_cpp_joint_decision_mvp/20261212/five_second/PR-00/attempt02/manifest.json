@@ -1,0 +1,310 @@
+{
+  "schema": "planning-five-second-shadow-local-v1",
+  "attempt": "attempt02",
+  "pr": "PR-00",
+  "created_at": "2026-12-12T11:39:43.376878+08:00",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/PR-00/attempt02",
+  "scoring": false,
+  "deployment": false,
+  "domain": 224,
+  "cpus": [
+    10,
+    11
+  ],
+  "atlas": false,
+  "pinned_validator": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "plan_revision": "f773149029acaa0e7d4e8441a71ef2ef2b647fad",
+  "sides": {
+    "parent": {
+      "head": "e18ecd7c8dda65b5fd975360b2c4d0bcb71db71f",
+      "root": "/tmp/elfin-p5-PR-00-parent",
+      "dirty": false,
+      "freeze_sha": "b8e956fca85cae3a4851dcb957cc0ba9be4221e0b45002e36e8a3d7892503a68"
+    },
+    "candidate": {
+      "head": "956926ecbf1299545d30af103c5c42650487250a",
+      "root": "/tmp/elfin-p5-PR-00-candidate",
+      "dirty": false,
+      "freeze_sha": "1c23f889c94b19c0cfe6f2e7e65798c72607fc94b96a1da9221bcbca2d4f2c54"
+    }
+  },
+  "config_sha": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+  "input_sha": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "files": 10638,
+  "inventory": {
+    "sha256": "2555277158eff3acc5b37ad5b64ac57480ffc8b707024e439a91fd7fd736e124",
+    "bytes": 1774589
+  },
+  "verification": {
+    "checks": {
+      "isolation": true,
+      "installed_controls": true,
+      "safety_and_clock": true,
+      "semantic_identity": true,
+      "performance": true,
+      "T3": true,
+      "attribution": true
+    },
+    "verdict": "PASS",
+    "scoring": false,
+    "unit_counts": {
+      "parent": 126,
+      "candidate": 129
+    },
+    "maximum_closure_error_s": 0.0,
+    "minimum_raw_m": 0.044961465411988595,
+    "maximum_tilt_deg": 9.963915625107258,
+    "maximum_sample_dt_ms": 9.999743
+  },
+  "metric_summary": {
+    "inputs03_seed0": {
+      "parent": {
+        "n": 5,
+        "raw_s": [
+          3.7878363877534866,
+          3.479635985568166,
+          3.456566941924393,
+          3.444222003221512,
+          3.5073375441133976
+        ],
+        "under5": 5,
+        "median_s": 3.479635985568166,
+        "range_s": [
+          3.444222003221512,
+          3.7878363877534866
+        ],
+        "nearest_rank_p95_s": 3.7878363877534866,
+        "peak_parent_rss_kib": 170332,
+        "peak_child_rss_kib": 156056,
+        "failures": 0
+      },
+      "candidate": {
+        "n": 5,
+        "raw_s": [
+          3.5255662398412824,
+          3.543053708039224,
+          3.467159716412425,
+          3.4506422774866223,
+          3.545502462424338
+        ],
+        "under5": 5,
+        "median_s": 3.5255662398412824,
+        "range_s": [
+          3.4506422774866223,
+          3.545502462424338
+        ],
+        "nearest_rank_p95_s": 3.545502462424338,
+        "peak_parent_rss_kib": 170360,
+        "peak_child_rss_kib": 156280,
+        "failures": 0
+      },
+      "median_ratio": 1.0131997296451736,
+      "improvement": -0.013199729645173575,
+      "paired_difference_s": [
+        0.26227014791220427,
+        -0.06341772247105837,
+        -0.010592774488031864,
+        -0.006420274265110493,
+        -0.038164918310940266
+      ],
+      "number_faster": 1,
+      "paired_median_s": -0.010592774488031864,
+      "paired_mad_s": 0.0275721438229084,
+      "pass_perf": true,
+      "pass_semantic": true,
+      "semantic_differences": {
+        "online_input": [],
+        "endpoint": [],
+        "chosen": [],
+        "geometric_paths": [],
+        "request": [],
+        "samples": [],
+        "native_verdict": [],
+        "independent_distance": [],
+        "independent_tilt": []
+      },
+      "pass_cases": true
+    },
+    "A2_seed0": {
+      "parent": {
+        "n": 5,
+        "raw_s": [
+          5.091003934852779,
+          5.120664522051811,
+          5.1096862172707915,
+          5.103410524316132,
+          5.146460895426571
+        ],
+        "under5": 0,
+        "median_s": 5.1096862172707915,
+        "range_s": [
+          5.091003934852779,
+          5.146460895426571
+        ],
+        "nearest_rank_p95_s": 5.146460895426571,
+        "peak_parent_rss_kib": 166176,
+        "peak_child_rss_kib": 153872,
+        "failures": 0
+      },
+      "candidate": {
+        "n": 5,
+        "raw_s": [
+          5.032017186284065,
+          5.170670701190829,
+          5.15934675000608,
+          5.100864730775356,
+          6.125940064899623
+        ],
+        "under5": 0,
+        "median_s": 5.15934675000608,
+        "range_s": [
+          5.032017186284065,
+          6.125940064899623
+        ],
+        "nearest_rank_p95_s": 6.125940064899623,
+        "peak_parent_rss_kib": 166168,
+        "peak_child_rss_kib": 154392,
+        "failures": 0
+      },
+      "median_ratio": 1.0097189006572331,
+      "improvement": -0.009718900657233132,
+      "paired_difference_s": [
+        0.058986748568713665,
+        -0.05000617913901806,
+        -0.04966053273528814,
+        0.002545793540775776,
+        -0.979479169473052
+      ],
+      "number_faster": 2,
+      "paired_median_s": -0.04966053273528814,
+      "paired_mad_s": 0.05220632627606392,
+      "pass_perf": true,
+      "pass_semantic": true,
+      "semantic_differences": {
+        "online_input": [],
+        "endpoint": [],
+        "chosen": [],
+        "geometric_paths": [],
+        "request": [],
+        "samples": [],
+        "native_verdict": [],
+        "independent_distance": [],
+        "independent_tilt": []
+      },
+      "pass_cases": true
+    },
+    "B2_seed0": {
+      "parent": {
+        "n": 5,
+        "raw_s": [
+          5.351385535672307,
+          5.3061396181583405,
+          5.232924255542457,
+          5.307549363002181,
+          5.219244863837957
+        ],
+        "under5": 0,
+        "median_s": 5.3061396181583405,
+        "range_s": [
+          5.219244863837957,
+          5.351385535672307
+        ],
+        "nearest_rank_p95_s": 5.351385535672307,
+        "peak_parent_rss_kib": 166676,
+        "peak_child_rss_kib": 154900,
+        "failures": 0
+      },
+      "candidate": {
+        "n": 5,
+        "raw_s": [
+          5.312217042781413,
+          5.235063916072249,
+          5.355004423297942,
+          5.310720286332071,
+          5.3652777364477515
+        ],
+        "under5": 0,
+        "median_s": 5.312217042781413,
+        "range_s": [
+          5.235063916072249,
+          5.3652777364477515
+        ],
+        "nearest_rank_p95_s": 5.3652777364477515,
+        "peak_parent_rss_kib": 166844,
+        "peak_child_rss_kib": 154832,
+        "failures": 0
+      },
+      "median_ratio": 1.001145357088282,
+      "improvement": -0.0011453570882820063,
+      "paired_difference_s": [
+        0.03916849289089441,
+        0.07107570208609104,
+        -0.12208016775548458,
+        -0.0031709233298897743,
+        -0.14603287260979414
+      ],
+      "number_faster": 2,
+      "paired_median_s": -0.0031709233298897743,
+      "paired_mad_s": 0.07424662541598082,
+      "pass_perf": true,
+      "pass_semantic": true,
+      "semantic_differences": {
+        "online_input": [],
+        "endpoint": [],
+        "chosen": [],
+        "geometric_paths": [],
+        "request": [],
+        "samples": [],
+        "native_verdict": [],
+        "independent_distance": [],
+        "independent_tilt": []
+      },
+      "pass_cases": true
+    }
+  },
+  "receipts": {
+    "paired_metrics.json": {
+      "sha256": "61aee5b5f32b30dee968200f3c273fbe8cc1ca5993cd6d14a652163d5b74c41c",
+      "bytes": 211322
+    },
+    "identity.json": {
+      "sha256": "f0396b413adc00eff5aa393d4bab0a5cdeff1b3ea8db0a065cc2f58e5a86f7b3",
+      "bytes": 43161
+    },
+    "verification.json": {
+      "sha256": "b3b9b61b1bd22aab53fd545ba9e5802f5e259c2c7efd3ba018868b6ef362f0b5",
+      "bytes": 460
+    },
+    "install_integrity_audit.json": {
+      "sha256": "7068a07a55b8e4141f807575e2a364d00fc002c47cb5a102b215a20498d634ba",
+      "bytes": 44239
+    },
+    "ab_ledger.jsonl": {
+      "sha256": "aeb481b8e35424341b02af52621d52f3412484753dc472ff71b4555af3491a2f",
+      "bytes": 29887
+    },
+    "protected_comparison.json": {
+      "sha256": "e39b08331a6bb66cb615dfa32d7e935790b53a895ec0fc959cd2ba87474c28cd",
+      "bytes": 1411
+    },
+    "check_breakdown.json": {
+      "sha256": "928768714be02a7f145425a3b388d94857386456864d5f9cf3aaee574b6aee2d",
+      "bytes": 24961
+    },
+    "T3_comparison.json": {
+      "sha256": "779ca8f87efd186908713161bce758bde2965f3a61e0b0bbe44c363346d768a5",
+      "bytes": 5789
+    },
+    "profile_ledger.jsonl": {
+      "sha256": "accd325a605d394df9cb4ae7d0a9e110cec3f008f9e382b25aa03ca966f9e286",
+      "bytes": 3013
+    },
+    "T3_ledger.jsonl": {
+      "sha256": "fd4965aa617c6c615da537ecd427a586ba576fe9c21f3c49e785edbd23ca0ba6",
+      "bytes": 16720
+    }
+  },
+  "previous_attempts": [
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/PR-00/attempt01"
+  ]
+}
