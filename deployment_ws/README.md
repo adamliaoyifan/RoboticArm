@@ -121,7 +121,7 @@ Do not pass `preprocessor_d555_replay.yaml` into a live pick graph
 ## Orin 感知与录制入口
 
 先按[版本和验证清单](../docs/status/perception_recording_20261212.md)核对当前检出的功能。
-事件驱动 Pick 与统一录制菜单分别在两个分支上。默认的 Orin 相机配置使用原生图像。
+默认的 Orin 相机配置使用原生图像。单次拾取的本地记录与录制菜单可以独立使用。
 录制已有传感器时，先核对深度和点云实际发布的类型，再选择 `native` 或 `raw`。
 要复核某一次拾取，按请求 ID 查[本地 Pick 记录](../docs/architecture/pickup_recording.md#local-pick-record)。
 常规录包、急停窗口和 Pick 选帧各有独立的触发条件。

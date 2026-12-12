@@ -44,8 +44,14 @@ shows where pairing, segmentation and map integration happen.
 |---|---|
 | Run the current cell | [Deployment guide](deployment_ws/README.md) and [project guide](docs/README.md) |
 | Recover the frame and contact poses used for a pick | [Local Pick record](docs/architecture/pickup_recording.md#local-pick-record) |
-| Choose a recording format or check what has passed | [Branch capabilities, tests and open work](docs/status/perception_recording_20261212.md) |
+| Choose a recording format or check what has passed | [Profiles, tests and open work](docs/status/perception_recording_20261212.md) |
 
-The reviewed `master` revision `cf86dbb7` uses continuous pickup. Event-driven
-pickup with local records and the unified recorder are on separate branches.
-Check the revision table before using either set of commands.
+Pickup defaults to continuous operation. For on-demand YOLO and exact local
+records on Orin, use `pickup_mode:=event pickup_in_process:=true`. Start
+`deployment_ws/scripts/record.sh` to record sensor streams independently.
+The recorder's Event option saves an emergency-stop window.
+
+Integration `58256892` passed the three-box Gazebo run and replay with
+measurement history in an explicit 5 ms world. Two runs at the default
+10 ms step stopped during post-placement checks. See the
+[results and limitations](docs/status/perception_recording_20261212.md).

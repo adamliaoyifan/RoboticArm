@@ -4,7 +4,7 @@ Current validation records, progress digests, and evidence pointers.
 
 - [自动日报与周报](progress/README.md) — Git、agent Result、评审决策、当前卡点
 - [进度轮询使用说明](progress_polling.md)
-- [Orin 感知、录制与回灌验收（2026-12-12）](perception_recording_20261212.md) 记录各分支已验证的能力、启动条件和未完成项。
+- [Orin 感知、录制与回灌验收（2026-12-12）](perception_recording_20261212.md) 记录整合版本的启动条件、验证范围和未完成项。
 - [部署场景可达性采样结论](../archive/status/20260929_deploy_reachability.md) — archived 2026-09 record
 - [现场 ros2 bag 录制现状与问题](ros2_bag_site_recording.md)
 - [两种现场 bag 标准（示教器 / 真机，可回灌）](bag_recording_replay.md)

@@ -97,6 +97,24 @@ messages, 4 GiB of CDRs and 256 request IDs per directory. Budget exhaustion
 can reject a request for recording or leave an incomplete manifest. Check
 the recorder's status separately from the detector's success.
 
+## Simulation capture
+
+The production simulation enables local records in `pickup_records/` when
+the profile selects in-process event pickup and the operator requests
+`--capture-suction-inputs`. The frozen capture configuration declares this
+requirement. Keep the launch and recorder on the same filesystem.
+
+The offline audit joins the driver's selected top domain to one successful
+local record by instance, generation and acquisition time. It checks the
+domain digest, payload hashes, serialized timestamps and mirrored depth,
+calibration, masks and cloud. Local RGB must be exact. A passive RGB gap
+stays visible in the driver window. If both copies have that timestamp,
+they must agree. A nearby image cannot replace a missing local record.
+
+Older passive-only recordings retain their original RGB policy. Their
+completeness flag covers fewer integrity checks. For example, the legacy
+audit can accept a cloud row whose payload file is missing.
+
 ## Continuous and triggered bags
 
 | Purpose | Trigger | Scope |
