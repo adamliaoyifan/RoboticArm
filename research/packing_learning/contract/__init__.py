@@ -15,10 +15,12 @@ MAX_POSITIONS = 4096
 VARIANTS = {"WA": (17, -1), "WB": (29, 1)}
 
 
-def contract(geometry: str) -> dict:
+def contract(geometry: str, architecture: str = "linear-v1") -> dict:
     if not isinstance(geometry, str) or not re.fullmatch("[0-9a-f]{64}", geometry):
         raise ValueError("invalid geometry hash")
-    return dict(geometry=geometry, architecture="linear-v1", features="position-v1",
+    if architecture not in {"linear-v1", "candidate-mlp-v1"}:
+        raise ValueError("model architecture mismatch")
+    return dict(geometry=geometry, architecture=architecture, features="position-v1",
                 columns=COLUMNS, normalization="identity-v1", dtype="float32")
 
 

@@ -1,0 +1,132 @@
+{
+  "mode": "control",
+  "geometry": "840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74",
+  "reserved_families": [
+    "Q",
+    "site"
+  ],
+  "train": [
+    {
+      "case": "train-100",
+      "family": "control-100",
+      "seed": 100
+    },
+    {
+      "case": "train-101",
+      "family": "control-101",
+      "seed": 101
+    },
+    {
+      "case": "train-102",
+      "family": "control-102",
+      "seed": 102
+    },
+    {
+      "case": "train-103",
+      "family": "control-103",
+      "seed": 103
+    },
+    {
+      "case": "train-104",
+      "family": "control-104",
+      "seed": 104
+    },
+    {
+      "case": "train-105",
+      "family": "control-105",
+      "seed": 105
+    },
+    {
+      "case": "train-106",
+      "family": "control-106",
+      "seed": 106
+    },
+    {
+      "case": "train-107",
+      "family": "control-107",
+      "seed": 107
+    }
+  ],
+  "calibration": [
+    {
+      "case": "calibration-200",
+      "family": "control-200",
+      "seed": 200
+    },
+    {
+      "case": "calibration-201",
+      "family": "control-201",
+      "seed": 201
+    },
+    {
+      "case": "calibration-202",
+      "family": "control-202",
+      "seed": 202
+    },
+    {
+      "case": "calibration-203",
+      "family": "control-203",
+      "seed": 203
+    },
+    {
+      "case": "calibration-204",
+      "family": "control-204",
+      "seed": 204
+    },
+    {
+      "case": "calibration-205",
+      "family": "control-205",
+      "seed": 205
+    },
+    {
+      "case": "calibration-206",
+      "family": "control-206",
+      "seed": 206
+    },
+    {
+      "case": "calibration-207",
+      "family": "control-207",
+      "seed": 207
+    },
+    {
+      "case": "calibration-208",
+      "family": "control-208",
+      "seed": 208
+    },
+    {
+      "case": "calibration-209",
+      "family": "control-209",
+      "seed": 209
+    },
+    {
+      "case": "calibration-210",
+      "family": "control-210",
+      "seed": 210
+    },
+    {
+      "case": "calibration-211",
+      "family": "control-211",
+      "seed": 211
+    },
+    {
+      "case": "calibration-212",
+      "family": "control-212",
+      "seed": 212
+    },
+    {
+      "case": "calibration-213",
+      "family": "control-213",
+      "seed": 213
+    },
+    {
+      "case": "calibration-214",
+      "family": "control-214",
+      "seed": 214
+    },
+    {
+      "case": "calibration-215",
+      "family": "control-215",
+      "seed": 215
+    }
+  ]
+}

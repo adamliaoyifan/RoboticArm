@@ -37,6 +37,12 @@ def commands():
     worker.add_argument("--weights", type=Path, required=True)
     worker.add_argument("--geometry", required=True)
     worker.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
+    training = sub.add_parser("train", help="run the first two PPO updates")
+    training.add_argument("--config", type=Path, required=True)
+    training.add_argument("--out", type=Path, required=True)
+    resume = sub.add_parser("resume", help="restore PPO and complete updates 3 and 4")
+    resume.add_argument("--checkpoint", type=Path, required=True)
+    resume.add_argument("--out", type=Path)
     return parser.parse_args()
 
 
@@ -50,12 +56,15 @@ def main():
             serve(**args)
             return 0
         action = {"fixture": train, "export": export, "check": check, "inspect-h": inspect_h}
+        if command in {"train", "resume"}:
+            from packing_ml import training
+            action.update(train=training.train, resume=training.resume)
         result = action[command](**args)
         print(encode(result).decode())
         if result.get("status") == "incompatible":
             return 3
         return 0 if result.get("benchmark", {}).get("passed", True) else 1
-    except (OSError, ValueError, TypeError, RuntimeError, LookupError, OverflowError, SafetensorError) as exc:
+    except (ImportError, ArithmeticError, OSError, ValueError, TypeError, RuntimeError, LookupError, OverflowError, SafetensorError) as exc:
         stream = sys.stdout if command == "serve" else sys.stderr
         print(encode(dict(type="error", error=str(exc)[:512])).decode(), file=stream, flush=True)
         return 2
