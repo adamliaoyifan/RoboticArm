@@ -149,6 +149,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("pickup_mode", default_value="continuous",
+                                  choices=["continuous", "request", "event"]),
             DeclareLaunchArgument("scene_tf_config", default_value=default_scene),
             DeclareLaunchArgument(
                 "user_config_path",
@@ -211,7 +213,7 @@ def generate_launch_description():
                     "estimate_retry_period_sec": "2.0",
                     "top_surface_mode": "legacy",
                     **{name: LaunchConfiguration(name) for name in (
-                        "scene_tf_config", "preprocessor_config", "semantic_device",
+                        "scene_tf_config", "preprocessor_config", "pickup_mode", "semantic_device",
                         "publish_overlay", "max_rate_hz")},
                 }.items(),
                 condition=start_perception,

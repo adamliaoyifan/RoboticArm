@@ -78,6 +78,7 @@ class SemanticSegmenterNode(Node):
         super().__init__("semantic_segmenter")
         defaults = {
             "backend": "stub",
+            "pickup_mode": "continuous",
             "model_name": "yolov8s-world.pt",
             "device": "cuda",
             "confidence_threshold": 0.2,
@@ -223,6 +224,12 @@ class SemanticSegmenterNode(Node):
         self._last_stamp = None
         self._camera = CameraTimeline()
         self._yolo_seq = 0
+        self._inference_count = 0
+        self._request = None
+        self._event_driven = self.get_parameter("pickup_mode").value == "event"
+        if self._event_driven:
+            from luggage_perception.ros_pickup_observation import WINDOW_TOPIC, window_qos
+            self.create_subscription(String, WINDOW_TOPIC, self._on_window, window_qos())
 
         sensor_qos = QoSProfile(
             depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
@@ -338,7 +345,8 @@ class SemanticSegmenterNode(Node):
         self._box_id = box_id
         self._box_generation = generation
         self._reset_temporal_state()
-        self._publish_empty_epoch()
+        if not self._event_driven:
+            self._publish_empty_epoch()
 
     def _reset_temporal_state(self):
         self._pending_stats = None
@@ -482,7 +490,30 @@ class SemanticSegmenterNode(Node):
             optical_to_world=optical_to_world,
         )
 
+    def _on_window(self, message):
+        self._request = None
+        try:
+            window = json.loads(message.data)
+            if not window:
+                return
+            identity = (str(window['instance_id']), int(window['generation']))
+            self._request = (str(window['request_id']), identity,
+                             int(window['after_ns']), int(window['deadline_ns']))
+        except (ValueError, KeyError, TypeError):
+            self._warn_throttled("Invalid pickup window")
+            return
+        self._reset_temporal_state()
+        self._last_stamp = None
+
     def _on_image(self, msg):
+        if self._event_driven:
+            if self._request is None:
+                return
+            _, identity, after_ns, deadline_ns = self._request
+            if (time.monotonic_ns() >= deadline_ns
+                    or identity != (self._box_id, self._box_generation)
+                    or adapters.stamp_key_ns(msg.header.stamp) <= after_ns):
+                return
         recv_wall = time.time()
         frame = adapters.rgb_frame_from_msg(msg)
         if frame is None:
@@ -511,6 +542,7 @@ class SemanticSegmenterNode(Node):
         obs = self._ingest.assemble(frame)
         t_asm = time.perf_counter()
         rgb_image = normalize_rgb_image(frame.image, frame.encoding)
+        self._inference_count += 1
         self._segmenter.update(
             rgb_image, frame.stamp, frame.frame_id,
             generation=obs.generation, instance_id=obs.instance_id,
@@ -534,11 +566,13 @@ class SemanticSegmenterNode(Node):
         if out.instance_map is not None:
             self._instance_pub.publish(adapters.instance_mask_msg_from_array(
                 out.instance_map, stamp, out.frame_id))
-        self._publish_mask_trace(out)
+        if not self._event_driven or self._mask_trace_pub.get_subscription_count():
+            self._publish_mask_trace(out)
         self._publish_yolo(out, stamp)
         t_yolo = time.perf_counter()
         self._node_stage_ms["yolo_publish"] = round((t_yolo - t_mask) * 1000.0, 2)
-        self._publish_overlay(rgb_image, out, stamp, pub_ms=pub_ms)
+        if not self._event_driven or self._overlay_pub.get_subscription_count():
+            self._publish_overlay(rgb_image, out, stamp, pub_ms=pub_ms)
         self._publish_stats(out, recv_wall=recv_wall)
 
     def _on_stats_timer(self):
@@ -637,6 +671,9 @@ class SemanticSegmenterNode(Node):
         latency from the detect stamps, so every publish path must carry them.
         """
         record = dict(out.stats)
+        record["inference_count"] = getattr(self, "_inference_count", 0)
+        if getattr(self, "_request", None):
+            record["request_id"] = self._request[0]
         stage = dict(record.get("stage_ms") or {})
         stage.update(getattr(self, "_node_stage_ms", {}) or {})
         record["stage_ms"] = stage

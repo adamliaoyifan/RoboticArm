@@ -75,6 +75,7 @@ _FALLBACK_OBSERVE = [3.5702, -1.3263, -1.0965, 3.9564, 1.6234, 0.4522]
 def _default_launch_values():
     return {
         "planning_pipeline": "joint_operation",
+        "pickup_mode": "continuous",
         "occupancy_backend": "observer",
         "operation_lidar_topic": "/livox/lidar",
         "operation_lidar_frame": "livox_frame",
@@ -1052,6 +1053,7 @@ def _launch_setup(context):
             "use_semantic": use_semantic,
             "top_surface_mode": cfg["top_surface_mode"],
             "publish_suction_top_domain": complete_operation,
+            "pickup_mode": cfg["pickup_mode"],
             # Eval fixture only (privilege boundary exception 5): the detector
             # emits the spawner's declared size; off on the online path.
             "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
@@ -1110,6 +1112,7 @@ def _launch_setup(context):
     segmenter = simulation_segmenter_node(
         scene_config=scene_tf_config,
         semantic_config=semantic_config,
+        pickup_mode=cfg["pickup_mode"],
         model_path=semantic_model_path,
         require_backend=require_backend,
         environment=segmenter_env,
@@ -1321,6 +1324,7 @@ def generate_launch_description():
                                            'config', 'joint_operation.profile.yaml'),
                 description="Optional grouped YAML profile. CLI launch args override profile values.",
             ),
+            profile_arg('pickup_mode', 'continuous, request or event'),
             profile_arg('planning_pipeline', 'joint_operation only; segmented packing is retired.'),
             profile_arg('operation_lidar_topic', 'Physical-frame PointCloud2 topic for the single O owner.'),
             profile_arg('operation_lidar_frame', 'Expected physical LiDAR acquisition frame.'),

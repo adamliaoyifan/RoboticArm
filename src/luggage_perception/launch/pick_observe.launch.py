@@ -34,6 +34,8 @@ def generate_launch_description():
         DeclareLaunchArgument('scene_tf_config', default_value=os.path.join(desc_share, 'config', 'scene_tf_deploy_update.yaml')),
         DeclareLaunchArgument('preprocessor_config', default_value=os.path.join(perc_share, 'config', 'preprocessor_d555_orin.yaml')),
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
+        DeclareLaunchArgument('pickup_mode', default_value='continuous',
+                              choices=['continuous', 'request', 'event']),
         DeclareLaunchArgument('require_backend', default_value='yolo_world'),
         DeclareLaunchArgument('workspace_accept_enabled', default_value='false'),
         DeclareLaunchArgument('self_body_camera_frame', default_value='d555_color_optical_frame'),
@@ -54,6 +56,7 @@ def generate_launch_description():
                     semantic,
                     {
                         "use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool),
+                        "pickup_mode": LaunchConfiguration("pickup_mode"),
                         "device": LaunchConfiguration("semantic_device"),
                         "self_body_camera_frame": ParameterValue(LaunchConfiguration("self_body_camera_frame"), value_type=str),
                         "require_backend": ParameterValue(LaunchConfiguration("require_backend"), value_type=str),
@@ -81,6 +84,7 @@ def generate_launch_description():
                 parameters=[{
                     "scene_tf_config": LaunchConfiguration("scene_tf_config"),
                     "use_semantic": True,
+                    "pickup_mode": LaunchConfiguration("pickup_mode"),
                     "use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool),
                     "depth_topic": "/luggage/preprocessed/camera/depth/image",
                     "cloud_max_age_sec": ParameterValue(LaunchConfiguration("cloud_max_age_sec"), value_type=float),
