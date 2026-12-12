@@ -27,8 +27,8 @@ from ..sensors.render import Frame
 
 def candidates(ranking, dimensions):
     """Bounded synthetic proposal lattice, including measured upper surfaces."""
-    for x in (-.43, -.34, -.28, -.18, -.08, .04, .17, .29, .40):
-        for y in (-.52, -.36, -.2, .0, .18):
+    for x in (-.45, -.38, -.34, -.28, -.18, -.08, .04, .17, .29, .40):
+        for y in (-.54, -.48, -.36, -.2, -.06, .0, .08, .12, .18):
             i, j = np.floor((np.array([x, y])-ranking.origin)/ranking.resolution).astype(int)
             z = ranking.hull.floor_z + dimensions[2]/2
             yield Transform((x, y, z), (0., 0., 0., 1.))
