@@ -16,6 +16,7 @@ class CoreClient:
         self.urdf, self.srdf = urdf, srdf
         self.process = None
         self.startup_timeout_s = startup_timeout_s
+        self.end_boundary_unavailable_reason = ''
 
     def __enter__(self):
         self.folder.mkdir(parents=True, exist_ok=False)
@@ -78,25 +79,59 @@ class CoreClient:
             raise
 
     def stop(self, *, hard=False):
-        if self.process is not None and self.process.poll() is None:
+        if self.process is None:
+            return
+        if self.process.poll() is not None:
+            if not (self.folder/'end.json').exists() and not self.end_boundary_unavailable_reason:
+                self.end_boundary_unavailable_reason = 'PROCESS_EXITED_BEFORE_END_CAPTURE'
+            return
+        try:
             # SIGTERM/SIGKILL do not run a child's atexit observer. Its owner
             # captures the live end boundary before signalling, including hangs.
             if not (self.folder/'end.json').exists():
-                atomic_json(self.folder/'end.json',dict(hard_stop=hard,processes=[process_snapshot(os.getpid()),process_snapshot(self.process.pid)]))
-            os.killpg(self.process.pid, signal.SIGKILL if hard else signal.SIGTERM)
-            try:
-                self.process.wait(timeout=.5)
-            except subprocess.TimeoutExpired:
-                os.killpg(self.process.pid, signal.SIGKILL)
-                self.process.wait()
+                parent = process_snapshot(os.getpid())
+                try:
+                    child = process_snapshot(self.process.pid)
+                except (FileNotFoundError,ProcessLookupError,PermissionError) as error:
+                    # /proc can disappear or refuse environ while the child
+                    # exits. Only waitpid confirmation permits an absent record.
+                    try:
+                        self.process.wait(timeout=.05)
+                    except subprocess.TimeoutExpired:
+                        raise error
+                    self.end_boundary_unavailable_reason = (
+                        'PROCESS_EXITED_DURING_END_CAPTURE:'+type(error).__name__+':'+str(error))
+                else:
+                    atomic_json(self.folder/'end.json',dict(hard_stop=hard,processes=[parent,child]))
+        except BaseException as error:
+            self.end_boundary_unavailable_reason = 'END_CAPTURE_FAILED:'+type(error).__name__+':'+str(error)
+            raise
+        finally:
+            # A path audit error still propagates, after owned work is reaped.
+            if self.process.poll() is None:
+                try:
+                    os.killpg(self.process.pid, signal.SIGKILL if hard else signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                try:
+                    self.process.wait(timeout=.5)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(self.process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    self.process.wait()
 
     def __exit__(self, *args):
-        self.stop()
-        if self.process is not None:
-            self.process.stdin.close()
-            self.process.stdout.close()
-        self.log.close()
-        atomic_json(self.folder/'teardown.json',dict(pid=self.process.pid if self.process else None,
-            exit_code=self.process.returncode if self.process else None,
-            all_exited=self.process is None or self.process.poll() is not None,
-            end_boundary_available=(self.folder/'end.json').exists()))
+        try:
+            self.stop()
+        finally:
+            if self.process is not None:
+                self.process.stdin.close()
+                self.process.stdout.close()
+            self.log.close()
+            atomic_json(self.folder/'teardown.json',dict(pid=self.process.pid if self.process else None,
+                exit_code=self.process.returncode if self.process else None,
+                all_exited=self.process is None or self.process.poll() is not None,
+                end_boundary_available=(self.folder/'end.json').exists(),
+                end_boundary_unavailable_reason=self.end_boundary_unavailable_reason))
