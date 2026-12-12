@@ -292,6 +292,15 @@ def _bag(context, *args, **kwargs):
     else:
         regex = pendant
         kind = "pendant"
+    topics = LaunchConfiguration("bag_topics", default="").perform(context)
+    if topics == "all":
+        selection = ["-a", "--include-hidden-topics"]
+        kind = "all"
+    elif topics:
+        selection = topics.split(",")
+        kind = "selected"
+    else:
+        selection = ["--regex", regex, "--exclude-regex", BAG_EXCLUDE]
     cmd = [
         "ros2",
         "bag",
@@ -301,13 +310,10 @@ def _bag(context, *args, **kwargs):
         out,
         "--qos-profile-overrides-path",
         qos,
-        "--regex",
-        regex,
-        "--exclude-regex",
-        BAG_EXCLUDE,
         "--disable-keyboard-controls",
         "--max-cache-size",
         str(64 * 1024 * 1024),
+        *selection,
     ]
     return [
         LogInfo(msg="[record_site] %s bag in %.1fs -> %s" % (kind, delay, out)),
@@ -432,6 +438,8 @@ def generate_launch_description():
                 description="Exact ros2 bag -o path. Empty = bag_dir/record_site_<mode>_<stamp>.",
             ),
             DeclareLaunchArgument("bag_storage", default_value="", choices=["", "sqlite3", "mcap"]),
+            DeclareLaunchArgument("bag_topics", default_value="",
+                                  description="Comma-separated topic names, all, or empty for site defaults."),
             DeclareLaunchArgument("bag_delay_s", default_value="5.0"),
             DeclareLaunchArgument("bag_qos", default_value=default_qos),
             DeclareLaunchArgument(

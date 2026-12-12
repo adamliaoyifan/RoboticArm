@@ -66,6 +66,7 @@ if [[ "$DRY" -eq 1 ]]; then
 fi
 
 prepare_ros "$MODE"
+save_note "$BAG_DIR/note.txt"
 if ! ros2 pkg prefix event_recorder >/dev/null 2>&1; then
   echo "缺少 event_recorder。在和当前 ROS 相同的发行版里编译:" >&2
   echo "  git clone https://github.com/JINGERGER/event_recorder.git" >&2

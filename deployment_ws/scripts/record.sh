@@ -7,10 +7,10 @@ usage() {
 Usage: record.sh [event] [--mode pendant|real|attach --joints y|n --topics SET]
        record.sh continuous [--topics raw|native|pick|occ|motion|all|LIST]
        record.sh check BAG_DIR  (sensor counts and types, offline)
-       record.sh site [pendant|real] [-- LAUNCH_ARGS...]
-       record.sh case -n NAME [-t SEC] [--note TEXT]
+       record.sh site [pendant|real] [--joints y|n] [-- LAUNCH_ARGS...]
+       record.sh case -n NAME [-t SEC]
 
-Common: [-o DIR] [-n NAME] [--storage mcap|sqlite3] [--dry-run]
+Common: [-o DIR] [-n NAME] [--storage mcap|sqlite3] [--topics SET] [--note TEXT] [--dry-run]
 event      Emergency-stop window, 10 s before + 2 s after. No flags opens menu.
 continuous Existing graph only. Default raw uses RGB, both CameraInfo, Zstd depth
            and Zstd LiDAR. native uses Image and PointCloud2. all includes hidden topics.
@@ -25,6 +25,11 @@ EOF
 
 fail() { echo "$*" >&2; exit 2; }
 show_command() { printf '%q ' "$@"; printf '\n'; }
+save_note() {
+  if [[ -n $NOTE ]]; then
+    (set -C; printf '%s\n' "$NOTE" > "$1") || fail "备注文件无法写入或已存在 $1"
+  fi
+}
 profile() {
   PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}" \
     /usr/bin/python3 -m elfin_trajectory_executor.record_profiles "$@"
@@ -92,10 +97,10 @@ while (( $# )); do
         -n|--name) NAME=$2 ;;
         --storage) STORAGE=$2 ;;
         --mode) [[ $ACTION == event ]] || fail "仅 event 支持 --mode"; MODE=$2 ;;
-        --joints) [[ $ACTION == event ]] || fail "仅 event 支持 --joints"; JOINTS=$2 ;;
-        --topics) [[ $ACTION == event || $ACTION == continuous ]] || fail "该模式使用固定话题"; TOPICS=$2 ;;
+        --joints) [[ $ACTION == event || $ACTION == site ]] || fail "仅 event 和 site 支持 --joints"; JOINTS=$2 ;;
+        --topics) TOPICS=$2 ;;
         -t|--duration) [[ $ACTION == case && $2 =~ ^[0-9]+$ ]] || fail "case 需要非负整数秒"; DURATION=$2 ;;
-        --note) [[ $ACTION == case ]] || fail "仅 case 支持 --note"; NOTE=$2 ;;
+        --note) NOTE=$2 ;;
       esac
       shift ;;
     --) [[ $ACTION == site ]] || fail "仅 site 接受启动参数"; shift; EXTRA+=("$@"); break ;;
@@ -120,7 +125,7 @@ fi
 
 STAMP=$(date +%Y%m%d_%H%M%S)
 case $ACTION in
-  case) [[ -n $NAME ]] || fail "case 需要 -n NAME"; TOPICS=perception ;;
+  case) [[ -n $NAME ]] || fail "case 需要 -n NAME"; TOPICS=${TOPICS:-perception} ;;
   site) NAME=${NAME:-record_site_${MODE}_${STAMP}} ;;
   continuous)
     TOPICS=${TOPICS:-raw}
@@ -144,6 +149,22 @@ if [[ $ACTION == site ]]; then
   done
   cmd=(ros2 launch elfin_trajectory_executor record_site.launch.py
     "record_mode:=$MODE" "bag_path:=$BAG_PATH" use_rviz:=false "${EXTRA[@]}")
+  if [[ -n $JOINTS ]]; then
+    case "$JOINTS" in
+      y) cmd+=(publish_joint_states:=true) ;;
+      n) cmd+=(publish_joint_states:=false) ;;
+      *) fail "--joints 需要 y 或 n" ;;
+    esac
+  fi
+  if [[ -n $TOPICS ]]; then
+    if [[ $TOPICS == all ]]; then
+      cmd+=(bag_topics:=all)
+    else
+      topic_args="$(profile --site-topics "$MODE" "$TOPICS")"
+      mapfile -t selected <<<"$topic_args"
+      cmd+=("${selected[@]}")
+    fi
+  fi
   [[ -z $STORAGE ]] || cmd+=("bag_storage:=$STORAGE")
   if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
   prepare_ros "$MODE"
@@ -151,6 +172,7 @@ if [[ $ACTION == site ]]; then
     fail "Livox 正在运行。请用 continuous 录制现有话题。"
   fi
   if [[ $MODE == real ]]; then echo "REAL 模式将使能机械臂，请安排人员值守急停"; fi
+  save_note "$BAG_PATH.note.txt"
   exec "${cmd[@]}"
 fi
 
@@ -162,7 +184,7 @@ QOS="$PKG_SRC/config/bag_qos_overrides.yaml"
 if [[ $TOPICS == all ]]; then
   cmd+=(-a --include-hidden-topics)
 else
-  names="$(profile --names "$TOPICS")"
+  names="$(profile --names "$TOPICS" "$ACTION")"
   mapfile -t selected <<<"$names"
   if [[ $ACTION == case ]]; then cmd+=(--disable-keyboard-controls); fi
   cmd+=("${selected[@]}")
@@ -173,5 +195,6 @@ if [[ $ACTION == case ]]; then
 fi
 if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
 prepare_ros attach
+save_note "$BAG_PATH.note.txt"
 echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}  $TOPICS -> $BAG_PATH"
 exec "${cmd[@]}"

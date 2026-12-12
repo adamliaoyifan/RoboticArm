@@ -230,10 +230,7 @@ def local_joint_source(mode: str, publish_joint_states: bool) -> str:
     return "executor_without_joint_states"
 
 
-def launch_arguments(session: RecordSession) -> tuple:
-    if session.mode == "attach":
-        return ()
-    flag = "true" if session.publish_joint_states else "false"
+def _sensor_arguments(session: RecordSession) -> tuple:
     sensors = ()
     if "livox_cloud" in session.topic_ids:
         sensors += ("xfer_format:=0",)
@@ -241,12 +238,19 @@ def launch_arguments(session: RecordSession) -> tuple:
         sensors += ("publish_raw:=true",)
         if not {"color_compressed", "depth_compressed"} & set(session.topic_ids):
             sensors += ("compress_rgbd:=false",)
+    return sensors
+
+
+def launch_arguments(session: RecordSession) -> tuple:
+    if session.mode == "attach":
+        return ()
+    flag = "true" if session.publish_joint_states else "false"
     return (
         "record_mode:=%s" % session.mode,
         "record:=false",
         "use_rviz:=false",
         "publish_joint_states:=%s" % flag,
-        *sensors,
+        *_sensor_arguments(session),
     )
 
 
@@ -596,8 +600,18 @@ def _read_session_stdin() -> RecordSession:
 
 def main(argv: Optional[Sequence[str]] = None, stdin: Optional[TextIO] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if len(argv) == 2 and argv[0] == "--names":
+    if len(argv) == 3 and argv[0] == "--site-topics":
+        session = session_from_ids(argv[1], False, _topic_ids_from_arg(argv[2]))
+        print("bag_topics:=" + ",".join(spec.name for spec in specs_for(session.topic_ids)))
+        for arg in _sensor_arguments(session):
+            print(arg)
+        return 0
+    if len(argv) in (2, 3) and argv[0] == "--names":
         session = session_from_ids("attach", False, _topic_ids_from_arg(argv[1]))
+        if argv[2:] == ["case"] and set(session.topic_ids).intersection({
+            "depth_zstd", "livox_zstd", "livox_custom", "color_compressed", "depth_compressed",
+        }):
+            raise ValueError("case 仅使用原始图像和 PointCloud2")
         for spec in specs_for(session.topic_ids):
             print(spec.name)
         return 0
