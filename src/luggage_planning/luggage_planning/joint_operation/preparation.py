@@ -47,7 +47,7 @@ class JointOperationPreparation:
                  max_center_checks, max_contact_proposals_per_direction=2,
                  atlas=None, atlas_unavailable_reason='ATLAS_UNAVAILABLE_ONLINE_IK',
                  placement_batch_size=4,
-                 budget=None, search_policy=None, clock=time.monotonic):
+                 budget=None, search_policy=None, clock=time.monotonic, position_ranker=None):
         if type(max_center_checks) is not int or not 1 <= max_center_checks <= 4096:
             raise ValueError('bounded geometric centre checks required')
         if (type(max_contact_proposals_per_direction) is not int
@@ -62,6 +62,9 @@ class JointOperationPreparation:
         self.placement_batch_size = placement_batch_size
         from luggage_planning.joint_operation.preparation_search_policy import LegacyPreparationSearch
         self.search_policy = search_policy or LegacyPreparationSearch()
+        if position_ranker is not None and self.search_policy.configuration.mode not in ('batched', 'canonical'):
+            raise ValueError('POSITION_RANKER_REQUIRES_BATCHED_SEARCH')
+        self.position_ranker = position_ranker
         self.atlas = atlas
         self.atlas_unavailable_reason = atlas_unavailable_reason
         self.budget = budget if budget is not None else PreparationBudget()
@@ -168,7 +171,23 @@ class JointOperationPreparation:
             from luggage_planning.joint_operation.search_keys import input_key
             from luggage_planning.joint_operation.position_batches import placement_position_key
             support_context_key = input_key("batch-support-context", snapshot.identity)
+
+            def observe_positions():
+                from .admission_replay import digest
+                from .position_ranking import PositionObservation
+                config = self.search_policy.configuration
+                return PositionObservation(
+                    geometry_hash=identity.geometry_hash, snapshot_id=identity.snapshot_id,
+                    map_revision=identity.map_revision, observation_id=identity.observation_id,
+                    observation_stamp_ns=identity.observation_stamp_ns, generation=identity.generation,
+                    box_wdh=domain.box_wdh, domain_sha256=digest(domain),
+                    admission_snapshot_sha256=getattr(inputs.placement_admission, '_snapshot_sha256', None) or '',
+                    search_mode=config.mode, placement_policy=config.placement_policy,
+                    configuration_id=config.identity)
+
             source = self.search_policy.candidate_source(candidates.raw_candidates(),
+                position_ranker=self.position_ranker, request_id=identity.request_id,
+                observation=observe_positions, observed_domain=domain,
                 key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
                 score=lambda row:candidates.solution_score(row[0], stage='proposal') if frontier_ranking is not None else (),
                 screen=candidates.screen_position, materialize=candidates.materialize_position, clock=self.clock,
@@ -187,6 +206,8 @@ class JointOperationPreparation:
                    if frontier_ranking is not None else {}))
             trace.extend(result.trace)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
+            if self.position_ranker is not None and source.ranking_error is not None:
+                return finish('POSITION_RANKING_FAILED:' + source.ranking_error)
             if result.status != 'PLAN_READY' or result.plan is None:
                 return finish(result.status)
             final_plan = result.plan

@@ -119,3 +119,28 @@ class ReleaseSnapshots:
     def finish(self):
         self.poll();self._save()
         return json.loads((self.run/'release_snapshots.json').read_text())
+
+
+def decision_report(folder):
+    """Audit one closed request without loading a ROS node or running planning."""
+    from luggage_planning.joint_operation.decision_window import read_decisions, replay_native
+    rows = read_decisions(folder)
+    return dict(request_id=rows[0]['request_id'], complete=True, windows=[
+        dict(window_sha256=row['window_sha256'], batch_index=row['batch_index'],
+             native_order=row['native_order'], restored=replay_native(row),
+             policy_order=row['policy_order'], dispatched=row['dispatched'],
+             pending=row['pending'], exhausted=row['exhausted'],
+             certificates=row['certificate_decisions']) for row in rows])
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='Verify a closed position collection.')
+    parser.add_argument('--decisions', required=True, type=Path,
+                        help='request folder with events.jsonl and health.json')
+    args = parser.parse_args()
+    try:
+        print(json.dumps(decision_report(args.decisions), allow_nan=False))
+    except ValueError as error:
+        print(json.dumps(dict(complete=False, error=str(error))))
+        raise SystemExit(1)
