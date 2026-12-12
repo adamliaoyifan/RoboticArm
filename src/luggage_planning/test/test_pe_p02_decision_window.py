@@ -150,13 +150,22 @@ def test_incomplete_or_misbound_journal_refuses_replay(tmp_path, damage):
 
 
 @pytest.mark.parametrize('mode,policy', CONFIGURATIONS)
-def test_prepare_domain_and_actual_certificate_rejoin(tmp_path, monkeypatch, mode, policy):
+@pytest.mark.parametrize('destination', ['ELFIN_PLACEMENT_COLLECTION', 'ELFIN_POSITION_DECISIONS'])
+def test_prepare_domain_and_actual_certificate_rejoin(tmp_path, monkeypatch, mode, policy, destination):
     monkeypatch.delenv('ELFIN_PLACEMENT_COLLECTION', raising=False)
+    monkeypatch.delenv('ELFIN_POSITION_DECISIONS', raising=False)
     control = prepare(mode, policy)
-    monkeypatch.setenv('ELFIN_PLACEMENT_COLLECTION', str(tmp_path))
+    monkeypatch.setenv(destination, str(tmp_path))
     assert prepare(mode, policy) == control
     folder = journal(tmp_path)
     rows = read_decisions(folder)
+    events = {json.loads(line)['event_type'] for line in (folder / 'events.jsonl').read_text().splitlines()}
+    assert {'decision_window', 'decision_dispatch', 'work_dispatch', 'work_finish',
+            'certificate_decision', 'search_exit'} <= events
+    if destination == 'ELFIN_POSITION_DECISIONS':
+        assert events.isdisjoint({'budget', 'frontier', 'search_begin', 'position_ready', 'batch_selection'})
+    else:
+        assert {'budget', 'frontier', 'search_begin', 'position_ready', 'batch_selection'} <= events
     assert any(row['work_dispatch'] for row in rows)
     assert any(cert['candidate_id'] == control['candidate_id']
                and cert['certificate_id'] == control['certificate_id']
@@ -167,6 +176,32 @@ def test_prepare_domain_and_actual_certificate_rejoin(tmp_path, monkeypatch, mod
     domain.unlink()
     with pytest.raises(ValueError):
         read_decisions(folder)
+
+
+def test_conflicting_destinations_refuse_startup_before_ros_or_simulation(tmp_path, monkeypatch):
+    from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
+    monkeypatch.setenv('ELFIN_PLACEMENT_COLLECTION', str(tmp_path / 'campaign'))
+    monkeypatch.setenv('ELFIN_POSITION_DECISIONS', str(tmp_path / 'decisions'))
+    with pytest.raises(ValueError, match='ELFIN_POSITION_DECISIONS'):
+        JointOperationPrepareNode()
+    script = Path(__file__).resolve().parents[3] / 'scripts/production/simulation.py'
+    refused = subprocess.run([sys.executable, str(script), '--evidence', str(tmp_path / 'run'),
+                              '--build-receipt', 'missing', '--semantic-deps', 'missing',
+                              '--entry-survey-only', '--observation-sources', 'rgbd_lidar'],
+                             capture_output=True, text=True)
+    assert refused.returncode == 2 and 'ELFIN_POSITION_DECISIONS' in refused.stderr
+    assert not list(tmp_path.iterdir())
+
+
+def test_journal_destination_error_keeps_prepare_result(tmp_path, monkeypatch):
+    monkeypatch.delenv('ELFIN_PLACEMENT_COLLECTION', raising=False)
+    monkeypatch.delenv('ELFIN_POSITION_DECISIONS', raising=False)
+    control = prepare('batched', 'priority')
+    blocked = tmp_path / 'unwritable'
+    blocked.write_text('occupied')
+    monkeypatch.setenv('ELFIN_POSITION_DECISIONS', str(blocked))
+    assert prepare('batched', 'priority') == control
+    assert blocked.read_text() == 'occupied'
 
 
 def test_independent_reader_checks_native_ids_and_refuses_loss(tmp_path):

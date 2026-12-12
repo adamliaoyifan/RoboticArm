@@ -566,7 +566,14 @@ grasp IDs, remaining credits, configuration identity and Prepare results.
 `wall_ns.json` contains each iteration across the five window sizes per
 configuration.
 
-With `ELFIN_PLACEMENT_COLLECTION` set, each request writes a journal under
+Set `ELFIN_POSITION_DECISIONS` to an absolute output directory before launching
+Gazebo or hardware Prepare for a batched or canonical search. This opt-in
+journal records positions, dispatch, work, certificates and search exit. It
+leaves sensor recording, entry survey, planning budgets and execution checks
+unchanged. Both the journal and the full `ELFIN_PLACEMENT_COLLECTION` campaign
+are off by default. Enabling both is a startup error.
+
+With either destination set, each request writes a journal under
 the SHA-256 of its request ID. `decision_window` records every waiting position
 before policy selection, with stable binding IDs, the measured domain reference
 and the admission snapshot digest. The admission store owns the original map.

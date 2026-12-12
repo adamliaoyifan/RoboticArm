@@ -28,6 +28,7 @@ from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.scene_tf_config_utils import load_scene_tf_config
 from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
 from luggage_planning.joint_operation.certification import EndpointModel, NativeOperationCertificationPort
+from luggage_planning.joint_operation.collection_diagnostics import diagnostic_roots
 from luggage_planning.joint_operation.connection_repair import BoundedConnectionRepair
 from luggage_planning.joint_operation.geometric_check import NativeGeometricPathCheck
 from luggage_planning.joint_operation.contacts import DirectedContactPort
@@ -64,6 +65,7 @@ from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAU
 
 class JointOperationPrepareNode(Node):
     def __init__(self, **kwargs):
+        diagnostic_roots()
         super().__init__('joint_operation_prepare',**kwargs)
         def param(name,default): return self.declare_parameter(name,default).value
         self.budget = PreparationBudget(float(param('max_preparation_budget_s',
