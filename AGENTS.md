@@ -215,6 +215,7 @@ height datum.
 | Consumer | Frame | Height semantics | Range |
 |---|---|---|---|
 | upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+| packing ranking, Newton episodes and simulated sensing | container, ABSOLUTE | settled centre, support and points from the active scene. Rank features use XYZ in metres. Box sizes are lengths. Convert floor-relative heights once and transform tools through scene TF | active floor .. ceiling |
 
 Native world poses convert through the active scene transform; world/base do
 not coincide. Research fixtures use their declared scene, not a copied deploy
