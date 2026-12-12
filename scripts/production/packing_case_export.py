@@ -315,7 +315,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     verify = commands.add_parser('verify')
-    verify.add_argument('pr', choices=['C1'])
+    verify.add_argument('pr', choices=['C1', 'C2'])
     verify.add_argument('--manifest', type=Path, required=True)
     verify.add_argument('--out', type=Path, required=True)
     verify.add_argument('--data-root', type=Path)
@@ -325,6 +325,9 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == 'verify':
+            if args.pr == 'C2':
+                from research.packing_newton.reconstruction.verify import verify as verify_reconstruction
+                return verify_reconstruction(args, _restore)
             return _verify(args)
         print(canonical(_inspect(args.case, args.physical_scene)).decode())
         return 0
