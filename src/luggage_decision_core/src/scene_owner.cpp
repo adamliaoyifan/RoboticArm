@@ -161,7 +161,6 @@ void SceneOwner::reset_query_state() {
   counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
   std::vector<const moveit::core::AttachedBody*> bodies;
   scratch_->getAttachedBodies(bodies);
-  // The immutable phase identity includes its entire wire snapshot or a unique local diff.
   proof_identity_={identity_,model_sha_,observation_identity_,identity_,identity_,{},.002};
   std::copy_n(group_->getVariableNames().begin(),6,proof_identity_.variables.begin());
   path_bounds_available_=bodies.size()<=1;
@@ -447,7 +446,7 @@ double SceneOwner::path_lower_bound(const Joints& q, const moveit::core::RobotSt
   if (!path_bounds_available_) return -INFINITY;
   if (!path_bounds_) {
     path_bounds_.emplace(state,proof_identity_);
-    return -INFINITY;  // Establish the first distance of every phase with FCL.
+    return -INFINITY;
   }
   return path_bounds_->evaluate(state,proof_identity_,q);
 }

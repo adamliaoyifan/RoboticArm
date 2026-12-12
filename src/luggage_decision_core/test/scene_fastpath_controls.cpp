@@ -167,13 +167,13 @@ void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
   std::copy_n(group->getVariableNames().begin(),6,key.variables.begin());
   proof::StateBounds bounds(state,key);
 
-  // Perturb the wrist at T3 A2 sample 4510 until an enclosing box overlaps.
-  core::Joints q{3.379448392870617,-1.5090564271276163,-2.0448118116967904,
+  const core::Joints t3_a2_sample_4510{3.379448392870617,-1.5090564271276163,-2.0448118116967904,
                  5.118554613782723,1.5722730706693882,3.379439214061979};
+  auto q=t3_a2_sample_4510;
   bool overlapping=false;
   for (int i=1;i<=100 && !overlapping;++i) {
     for (double sign : {-1.,1.}) {
-      q[3]=5.118554613782723+sign*.005*i;
+      q[3]=t3_a2_sample_4510[3]+sign*.005*i;
       state.setJointGroupPositions(group,q.data());
       state.update();
       if (bounds.evaluate(state,key,q)==-INFINITY && owner.check(q).valid) {
