@@ -86,3 +86,37 @@ deserializing either checkpoint. Missing or changed files exit 2.
 | Dimensions, poses, yaw, placed mask | channel_space_observation.py lines 39 to 48 | Candidate poses only |
 | Seven-channel heightmap | channel_space_observation.py lines 58 and 247 | No layout tensor |
 | Training extents in metres | plan.json task.size_m | Different axes and height |
+
+## Private worker protocol
+
+Start one worker before accepting a decision. Supply the active normalized
+scene hash. Use a clean environment without ROS or the training repository
+on the module path.
+
+```bash
+"$V/bin/packing-ml" serve --weights "$E/WA/model.safetensors" --geometry "$GEOMETRY"
+```
+
+The process defaults to CPU. It reads both model files once. After a
+successful inference probe it writes a JSON object with `type=ready` and
+the full model `receipt`. Replacing either file has no effect until the
+next process. The client must compare the receipt to the selected artifact
+before sending the first decision.
+
+Use UTF-8 JSON Lines on private stdin and stdout pipes. Each packet,
+including the newline, has a 1 MiB limit. Send one request at a time.
+Filter the window to 1 through 4096 eligible, unique string IDs. A client
+that has no eligible positions must handle the empty window locally.
+For example, a rank request can contain two positions.
+
+```json
+{"type":"rank","request_id":"run-1","window":"w1","ids":["a","b"],"features":[[-0.2,0,0.65,0],[0.2,0,0.65,1]],"valid":[true,true]}
+```
+
+The response has `type=scores`, the same `request_id`, `window`, and
+`ids`, and one finite score per ID in request order. The controller checks
+the response identity and applies the selected ranking policy. Invalid
+input yields `type=error` and exit 2. EOF between requests exits 0.
+The parent enforces the smaller of 250 ms and the remaining decision time,
+including transport and queuing. On cancellation, timeout, or protocol
+failure it must terminate and reap the process and refuse dispatch.

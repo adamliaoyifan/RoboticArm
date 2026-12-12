@@ -12,6 +12,7 @@ from packing_ml.export import export
 from packing_ml.export.check import check
 from packing_ml.fixtures import train
 from packing_ml.fixtures.legacy import inspect_h
+from packing_ml.serve import serve
 
 
 def commands():
@@ -32,6 +33,10 @@ def commands():
     verify.add_argument("--benchmark", action="store_true")
     legacy = sub.add_parser("inspect-h", help="check frozen H compatibility without loading a model")
     legacy.add_argument("--plan", dest="path", type=Path, required=True)
+    worker = sub.add_parser("serve", help="run one private ranking session on stdin and stdout")
+    worker.add_argument("--weights", type=Path, required=True)
+    worker.add_argument("--geometry", required=True)
+    worker.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
     return parser.parse_args()
 
 
@@ -41,6 +46,9 @@ def main():
     torch.set_num_threads(1)
     torch.set_float32_matmul_precision("highest")
     try:
+        if command == "serve":
+            serve(**args)
+            return 0
         action = {"fixture": train, "export": export, "check": check, "inspect-h": inspect_h}
         result = action[command](**args)
         print(encode(result).decode())
@@ -48,5 +56,6 @@ def main():
             return 3
         return 0 if result.get("benchmark", {}).get("passed", True) else 1
     except (OSError, ValueError, TypeError, RuntimeError, LookupError, OverflowError, SafetensorError) as exc:
-        print(encode(dict(type="error", error=str(exc))).decode(), file=sys.stderr)
+        stream = sys.stdout if command == "serve" else sys.stderr
+        print(encode(dict(type="error", error=str(exc)[:512])).decode(), file=stream, flush=True)
         return 2
