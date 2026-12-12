@@ -1,5 +1,7 @@
 """GPU subprocess entry point. The verified peer owns the planner and world."""
 import hashlib
+import gc
+import importlib
 from pathlib import Path
 import runpy
 import sys
@@ -26,6 +28,10 @@ def launch():
     factory.create_from_sphere_pair_distances = staticmethod(vectorized_pairs)
     sys.argv = sys.argv[1:]
     sys.path.insert(0, str(Path(sys.argv[0]).parent))
+    importlib.import_module('curobo.motion_planner')
+    importlib.import_module('curobo_gpu_roadmap')
+    gc.collect()
+    gc.freeze()
     runpy.run_path(sys.argv[0], run_name='__main__')
 
 

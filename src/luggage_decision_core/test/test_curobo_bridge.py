@@ -143,6 +143,12 @@ def test_real_peer_socket_paths_and_isolation(tmp_path, monkeypatch, archive):
             answers = [audit] if phase == 'align' else [audit / f'section-{n}' for n in range(3)]
             replies = [json.loads((part / 'worker.json').read_text()) for part in answers]
             assert len({r['identity'] for r in replies}) == len(answers)
+            if phase == 'carry':
+                parts = [dict(worker, **json.loads((part / 'request_delta.json').read_text())) for part in answers]
+                assert [p['identity'] for p in parts] == [r['identity'] for r in replies]
+                assert [parts[0]['start'], *(p['goal'] for p in parts)] == response['positions']
+                assert parts[1]['guide_seeds'] == [query['guides']]
+                assert all(p['world'] == worker['world'] for p in parts)
             ignored = replies[0]['ignore']
             assert all(row['ignore'] == ignored for row in replies)
             for tool in policy.TOOL_COLLISION_LINKS:

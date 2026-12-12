@@ -145,7 +145,8 @@ class MotionBroker:
                 if index is not None:
                     dest = folder / f'section-{index}'
                     dest.mkdir()
-                    atomic_json(dest / 'request.json', part)
+                    changes = {key: value for key, value in part.items() if value is not request[key]}
+                    atomic_json(dest / 'request_delta.json', changes)
                 _remaining(deadline)
                 result = self.client.query(part, deadline=deadline,
                                            cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
