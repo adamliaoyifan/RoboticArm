@@ -166,8 +166,14 @@ class JointOperationPrepareNode(Node):
         path_cache = SuccessfulPathCache(cache_directory) if cache_directory else None
         from luggage_planning.joint_operation.search_configuration import SearchConfiguration, create_search
         from luggage_planning.joint_operation.phase_endpoints import NativeOperationPhasePort
+        from .ranker_selection import resolve_prepare_selection
+        search_mode = str(param('search_mode', 'legacy'))
+        geometry_hash = descriptor_from_scene_config(scene_config).geometry_hash
+        selection = resolve_prepare_selection(param, search_mode, geometry_hash)
+        ranker_identity = () if selection.position_ranker == 'native' else (
+            selection.position_ranker, selection.weights_sha256, selection.manifest_sha256)
         search_configuration = SearchConfiguration(
-            mode=str(param('search_mode','legacy')),
+            mode=search_mode, ranker_identity=ranker_identity,
             allowed_orientation_ids=tuple(param('search_allowed_orientations',['wdh','dwh'])),
             session_max_bytes=result_bytes, pipeline_mode=str(param('pipeline_mode','reference')),
             placement_policy=str(param('placement_policy','legacy')))
@@ -240,6 +246,20 @@ class JointOperationPrepareNode(Node):
         sensor_qos = QoSProfile(depth=10,reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',self._domain,sensor_qos)
         self.create_subscription(JointState,'/joint_states',self._joints,10)
+        self._position_ranker = None
+        if ranker_identity:
+            from .ranker_client import RankerClient
+            def record_decision(decision):
+                self._record('position_ranking', json.dumps(decision, sort_keys=True).encode())
+
+            ranker = RankerClient(selection, geometry_hash, recorder=record_decision)
+            self._position_ranker = ranker
+            self.context.on_shutdown(ranker.close)
+            self.preparation.position_ranker = ranker
+            receipt = json.dumps(dict(mode=selection.position_ranker, receipt=ranker.receipt,
+                                      configuration=search_configuration.identity), sort_keys=True)
+            self._record('ranker_ready', receipt.encode())
+            self.get_logger().info('ranker_ready ' + receipt)
         self.create_service(PrepareJointOperationV2,'/joint_operation/prepare',self._prepare,
                             callback_group=ReentrantCallbackGroup())
         self.create_service(CheckPreparedOperationV2,'/joint_operation/check_prepared',self._check_prepared,
@@ -264,6 +284,12 @@ class JointOperationPrepareNode(Node):
         except Exception as error:
             response.reason = 'ISSUANCE_CHECK_REFUSED:'+type(error).__name__
         return response
+
+    def destroy_node(self):
+        ranker = getattr(self, '_position_ranker', None)
+        if ranker is not None:
+            ranker.close()
+        return super().destroy_node()
 
     def _record(self,boundary,value):
         if not self._evidence: return
