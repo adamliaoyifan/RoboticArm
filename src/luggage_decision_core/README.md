@@ -75,3 +75,31 @@ the input, the exporter keeps the original pose fields if translation is
 identical and the unit quaternion agrees up to sign and floating-point
 roundoff. The independent audit still checks every previous object and
 fixed transform against the source scene in all three phases.
+
+## State check timing
+
+Set `LUGGAGE_DECISION_CHECK_TIMING=1` before starting `decision_core_cli` or
+`cpp_joint_shadow`. The CLI adds `check_breakdown` to each `decide`,
+`replay_first_attempt` and `scene` response, including failed searches and
+search deadlines. The decision rehearsal saves the response in
+`core_result.json`. Leave the variable unset for performance comparisons.
+
+Each request starts with zero counts. The three rows cover all attempts
+and load phases on the dispatch thread. `endpoint` covers IK prescreening,
+`geometry` covers path construction and standalone `scene` queries, and
+`timed` covers controller samples. The existing `scene.check_counters`
+still accumulate across requests for the current scene generation.
+
+Each row counts calls to `SceneOwner::check` in `checks`. A raw joint limit
+failure increments `bounds_rejects` and skips collision and distance checks.
+`boolean_queries` counts collision queries. Each completed distance decision
+in `distance_queries` adds either a `distance_bound_hits` proof or an
+`exact_distance_queries` call. `proof_attempts` includes inconclusive proofs
+that need an exact query. `tolerant_queries` counts separate contact rechecks.
+
+`check_wall_s` sums elapsed seconds inside the query lock. Its exclusive
+parts are `bounds_s`, `boolean_s`, `proof_s`, `distance_self_s`, `tolerant_s`
+and `residual_s`. The residual includes state preparation and query setup.
+`distance_self_s` measures only the native `distanceSelf` call.
+`exact_check_s` measures each whole check that called `distanceSelf`.
+It overlaps the other fields and must stay out of the sum.

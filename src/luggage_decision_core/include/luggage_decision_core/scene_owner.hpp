@@ -21,6 +21,40 @@ struct SceneCheckCounters {
   std::size_t exact_distance_queries = 0;
   std::size_t distance_bound_hits = 0;
 };
+
+// A diagnostic request spans many phase owners. Keep its timing separate from
+// the scene generation's counters and distance knot. Checks run synchronously
+// on the dispatch thread, with geometry as the default stage.
+class CheckBreakdown {
+ public:
+  struct Stage : SceneCheckCounters {
+    std::size_t checks = 0, bounds_rejects = 0, distance_queries = 0, proof_attempts = 0;
+    double bounds_s = 0., boolean_s = 0., proof_s = 0., distance_self_s = 0., tolerant_s = 0.;
+    double exact_check_s = 0.;  // Whole checks that issued a distanceSelf query.
+  };
+  Stage endpoint, geometry, timed;
+  CheckBreakdown();
+  ~CheckBreakdown();
+  CheckBreakdown(const CheckBreakdown&) = delete;
+  CheckBreakdown& operator=(const CheckBreakdown&) = delete;
+
+  class Scope {
+   public:
+    explicit Scope(Stage CheckBreakdown::* stage);
+    ~Scope();
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
+   private:
+    Stage* previous_;
+  };
+
+ private:
+  friend class SceneOwner;
+  static thread_local CheckBreakdown* active_;
+  CheckBreakdown* previous_;
+  Stage* current_ = &geometry;
+};
+
 class SceneOwner {
  public:
   SceneOwner(const std::string& urdf, const std::string& srdf);

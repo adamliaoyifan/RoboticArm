@@ -64,6 +64,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          std::array<std::vector<Pose>,6>& targets,const Joints& start,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
                          std::vector<EndpointProbe>& evidence) {
+  const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
   Joints previous=start;

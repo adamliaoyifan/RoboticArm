@@ -291,6 +291,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       const double sampling=DeadlineOwner::steady_seconds();
       const double previous_validation_s=result.sample_validation_s[i];
       double leg_minimum=INFINITY;
+      const CheckBreakdown::Scope stage(&CheckBreakdown::timed);
       for (std::size_t sample=0;sample<leg.n_samples;++sample) {
         result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
         if (!more()) {

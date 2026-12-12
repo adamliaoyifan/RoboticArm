@@ -8,10 +8,34 @@
 #include "luggage_decision_core/runtime_limits.hpp"
 #include <cstdlib>
 #include <iostream>
+#include <optional>
 #include <sstream>
+#include <string_view>
 
 namespace core=luggage_decision_core;
 namespace {
+Json::Value write_check_stage(const core::CheckBreakdown::Stage& stage) {
+  Json::Value row;
+  row["checks"]=Json::UInt64(stage.checks);
+  row["bounds_rejects"]=Json::UInt64(stage.bounds_rejects);
+  row["boolean_queries"]=Json::UInt64(stage.boolean_queries);
+  row["distance_queries"]=Json::UInt64(stage.distance_queries);
+  row["proof_attempts"]=Json::UInt64(stage.proof_attempts);
+  row["distance_bound_hits"]=Json::UInt64(stage.distance_bound_hits);
+  row["exact_distance_queries"]=Json::UInt64(stage.exact_distance_queries);
+  row["tolerant_queries"]=Json::UInt64(stage.tolerant_queries);
+  row["check_wall_s"]=stage.check_wall_s;
+  row["bounds_s"]=stage.bounds_s;
+  row["boolean_s"]=stage.boolean_s;
+  row["proof_s"]=stage.proof_s;
+  row["distance_self_s"]=stage.distance_self_s;
+  row["tolerant_s"]=stage.tolerant_s;
+  row["residual_s"]=stage.check_wall_s-stage.bounds_s-stage.boolean_s-stage.proof_s
+      -stage.distance_self_s-stage.tolerant_s;
+  row["exact_check_s"]=stage.exact_check_s;
+  return row;
+}
+
 Json::Value write_certificate(const core::CertificationResult& certificate) {
   Json::Value result;
   result["accepted"]=certificate.accepted;result["native_all_valid"]=certificate.native_all_valid;
@@ -356,16 +380,30 @@ int main(int argc, char** argv) {
     ready["certification_reserve_s"]=core::certification_reserve_s;
     ready["response_reserve_s"]=core::response_reserve_s;
     std::cout<<Json::writeString(writer,ready)<<std::endl;
+    const auto* timing=std::getenv("LUGGAGE_DECISION_CHECK_TIMING");
+    const bool measure_checks=timing && std::string_view(timing)=="1";
     std::string line;
     while (std::getline(std::cin,line)) {
       Json::Value result;
+      std::optional<core::CheckBreakdown> breakdown;
       try {
         if (line.size()>40*1024*1024) throw std::invalid_argument("REQUEST_SIZE_LIMIT");
         Json::CharReaderBuilder reader;reader["rejectDupKeys"]=true;reader["failIfExtra"]=true;
         std::istringstream input(line);Json::Value request;std::string errors;
         if (!Json::parseFromStream(reader,input,&request,&errors)) throw std::invalid_argument("INVALID_JSON");
+        if (measure_checks) {
+          const auto operation=request["operation"].asString();
+          if (operation=="decide" || operation=="replay_first_attempt" || operation=="scene")
+            breakdown.emplace();
+        }
         result=dispatch(request,scene.get(),certification.get());
       } catch (const std::exception& e) {result["status"]="INPUT_INVALID";result["reason"]=e.what();}
+      if (breakdown) {
+        auto& rows=result["check_breakdown"];
+        rows["endpoint"]=write_check_stage(breakdown->endpoint);
+        rows["geometry"]=write_check_stage(breakdown->geometry);
+        rows["timed"]=write_check_stage(breakdown->timed);
+      }
       std::string response=Json::writeString(writer,result);
       if (response.size()>40*1024*1024) response="{\"status\":\"NO_CERTIFIED_PLAN_WITHIN_DEADLINE\",\"reason\":\"RESPONSE_SIZE_LIMIT\"}";
       std::cout<<response<<std::endl;

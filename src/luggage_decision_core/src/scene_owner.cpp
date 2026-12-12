@@ -13,7 +13,49 @@
 #include <geometric_shapes/shape_operations.h>
 
 namespace luggage_decision_core {
+thread_local CheckBreakdown* CheckBreakdown::active_ = nullptr;
+CheckBreakdown::CheckBreakdown() : previous_(active_) { active_ = this; }
+CheckBreakdown::~CheckBreakdown() { active_ = previous_; }
+CheckBreakdown::Scope::Scope(Stage CheckBreakdown::* stage)
+    : previous_(active_ ? active_->current_ : nullptr) {
+  if (active_) active_->current_ = &(active_->*stage);
+}
+CheckBreakdown::Scope::~Scope() {
+  if (active_) active_->current_ = previous_;
+}
+
 namespace {
+using Clock = std::chrono::steady_clock;
+
+struct CheckWallTimer {
+  SceneCheckCounters& counters;
+  CheckBreakdown::Stage* stage;
+  Clock::time_point start = Clock::now();
+  std::size_t exact_before = counters.exact_distance_queries;
+  ~CheckWallTimer() {
+    const double wall = std::chrono::duration<double>(Clock::now() - start).count();
+    counters.check_wall_s += wall;
+    if (!stage) return;
+    ++stage->checks;
+    stage->check_wall_s += wall;
+    if (counters.exact_distance_queries != exact_before) {
+      ++stage->exact_distance_queries;
+      stage->exact_check_s += wall;
+    }
+  }
+};
+
+struct QueryTimer {
+  double* seconds;
+  Clock::time_point start;
+  explicit QueryTimer(double* total) : seconds(total) {
+    if (seconds) start = Clock::now();
+  }
+  ~QueryTimer() {
+    if (seconds) *seconds += std::chrono::duration<double>(Clock::now() - start).count();
+  }
+};
+
 bool single_world_box(const moveit_msgs::msg::CollisionObject& object) {
   return object.header.frame_id=="world" && object.primitives.size()==1 &&
       object.primitives.front().type==shape_msgs::msg::SolidPrimitive::BOX &&
@@ -358,22 +400,31 @@ Eigen::MatrixXd SceneOwner::jacobian(const Joints& q) const {
 }
 StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
-  struct CheckWallTimer {
-    double& total;
-    std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
-    ~CheckWallTimer() {
-      total+=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-    }
-  } timer{counters_.check_wall_s};
+  auto* stage = CheckBreakdown::active_ ? CheckBreakdown::active_->current_ : nullptr;
+  const CheckWallTimer wall{counters_,stage};
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   if (!std::isfinite(margin) || margin<0.) throw std::invalid_argument("NEGATIVE_SAFETY_MARGIN");
-  if (!in_bounds(q)) return {false,-INFINITY,"RAW_JOINT_BOUNDS"};
+  {
+    const QueryTimer timer(stage ? &stage->bounds_s : nullptr);
+    if (!in_bounds(q)) {
+      if (stage) ++stage->bounds_rejects;
+      return {false,-INFINITY,"RAW_JOINT_BOUNDS"};
+    }
+  }
   auto& state=set_scratch(q);
   collision_detection::CollisionRequest request;request.group_name="elfin_arm";
   collision_detection::CollisionResult result;
-  ++counters_.boolean_queries;scene_->checkCollision(request,result,state);
+  ++counters_.boolean_queries;
+  if (stage) ++stage->boolean_queries;
+  {
+    const QueryTimer timer(stage ? &stage->boolean_s : nullptr);
+    scene_->checkCollision(request,result,state);
+  }
+  if (stage) ++stage->distance_queries;
   double minimum=-INFINITY;
   if (!exact_distance && motion_bound_available_ && attachment_bound_available_ && distance_knot_) {
+    if (stage) ++stage->proof_attempts;
+    const QueryTimer timer(stage ? &stage->proof_s : nullptr);
     const auto& [knot,distance]=*distance_knot_;
     double maximum_motion=0.;
     for (const auto& pair : pair_motion_bounds_) {
@@ -387,7 +438,11 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     for (std::size_t j=0;j<6;++j) attachment_motion+=attachment_motion_bound_[j]*std::abs(q[j]-knot[j]);
     maximum_motion=std::max(maximum_motion,attachment_motion);
     const double lower=distance-maximum_motion*(1.+1e-12)-1e-12;
-    if (std::isfinite(lower) && lower>=margin) {minimum=lower;++counters_.distance_bound_hits;}
+    if (std::isfinite(lower) && lower>=margin) {
+      minimum=lower;
+      ++counters_.distance_bound_hits;
+      if (stage) ++stage->distance_bound_hits;
+    }
   }
   if (!std::isfinite(minimum)) {
     collision_detection::DistanceRequest distance_request;
@@ -395,8 +450,12 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     distance_request.acm=&tool_arm_pairs_;distance_request.enable_signed_distance=true;
     distance_request.group_name="elfin_arm";distance_request.enableGroup(model_);
     collision_detection::DistanceResult distance;
+    const auto& environment=scene_->getCollisionEnvUnpadded();
     ++counters_.exact_distance_queries;
-    scene_->getCollisionEnvUnpadded()->distanceSelf(distance_request,distance,state);
+    {
+      const QueryTimer timer(stage ? &stage->distance_self_s : nullptr);
+      environment->distanceSelf(distance_request,distance,state);
+    }
     minimum=distance.minimum_distance.distance;
     // Only a separated knot may prove subsequent positive clearance. A signed
     // penetration depth is not used as a Hausdorff-distance certificate.
@@ -406,6 +465,8 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     return {false,minimum,"TOOL_ARM_RAW_MARGIN"};
   if (result.collision) {
     ++counters_.tolerant_queries;
+    if (stage) ++stage->tolerant_queries;
+    const QueryTimer timer(stage ? &stage->tolerant_s : nullptr);
     luggage_planning::checkCollisionWithTolerance(*scene_,request,result,state);
   }
   return {!result.collision,minimum,result.collision?"SCENE_COLLISION":"VALID"};
