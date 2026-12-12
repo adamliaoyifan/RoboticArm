@@ -45,7 +45,9 @@ def scan(path, action, poses, boxes, generation):
     dimensions = np.array([b.dimensions for b in boxes]).reshape(-1, 3)
     world = World(action.layout, np.asarray(action.hull.planes), dimensions, state, state)
     payload = {}
-    for i, view in enumerate(render_world(world)):
+    views = ((1_000_000_000, (.60, -.64, 1.45)), (6_300_000_000, (-.64, -.82, 1.27)),
+             (7_300_000_000, (-.48, .46, 1.68)))
+    for i, view in enumerate(render_world(world, views=views)):
         payload.update({f't{i}': view.stamp_ns + generation*10_000_000_000,
                         f'o{i}': view.origin_container, f'p{i}': view.points_um,
                         f's{i}': view.structure_terminal})
