@@ -35,6 +35,7 @@ def _nodes(context, base_pp, semantic):
     detection = {
         "scene_tf_config": LaunchConfiguration("scene_tf_config"),
         "use_semantic": True, "pickup_mode": mode, "use_sim_time": sim_time,
+        "publish_suction_top_domain": _value("publish_suction_top_domain", bool),
         "pickup_evidence_dir": ParameterValue(evidence, value_type=str),
         "depth_topic": "/luggage/preprocessed/camera/depth/image",
         "cloud_max_age_sec": _value("cloud_max_age_sec", float),
@@ -85,6 +86,7 @@ def generate_launch_description():
         DeclareLaunchArgument('preprocessor_config', default_value=os.path.join(perc_share, 'config', 'preprocessor_d555_orin.yaml')),
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
         DeclareLaunchArgument('pickup_in_process', default_value='false'),
+        DeclareLaunchArgument('publish_suction_top_domain', default_value='false'),
         DeclareLaunchArgument('pickup_compatibility_outputs', default_value='false'),
         DeclareLaunchArgument('pickup_evidence_dir', default_value=''),
         DeclareLaunchArgument('pickup_mode', default_value='continuous',

@@ -363,6 +363,20 @@ The simulation profile `joint_operation.profile.yaml` selects `canonical`,
 `builtin_1cm`, `top_fresh`, and EIT* on the V2 connection service with graph
 reuse off. `batched` and `canonical` stay opt-in until their named gates pass.
 
+For hardware checks without motion, pass `plan_only:=true` to
+`hardware_packing.launch.py`. This disables CPS startup and MoveIt trajectory
+execution and selects stub vacuum. Supply measured joint states separately.
+Omitting the argument inherits the hardware profile, which defaults to
+`false`. Deployment asset checks still apply.
+
+The joint packing detector publishes `/luggage/suction_top_domain_v2` and
+provides frozen observation services in both the separate and in-process
+pickup graphs. Event pickup keeps the original request and local recording
+path. Independent pickup leaves this export disabled. If another host owns
+pickup, use `start_perception:=false` locally and enable the export there.
+Check for one detector and one domain publisher before Prepare. Map ownership
+is independent. Set `map_owner:=external` to suppress the local O writer.
+
 The default profile integrates LiDAR occupancy only
 (`operation_o_sources=lidar`). RGB-D remains the pickup sensor. `rgbd` and
 `rgbd_lidar` are explicit overrides. No O cells are erased and all native
