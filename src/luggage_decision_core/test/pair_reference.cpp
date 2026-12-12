@@ -148,6 +148,7 @@ int main(int argc,char** argv) try {
     bool reset=next!=phase;
     if (reset) {
       phase=next;
+      owner.phase(route.load_state_scenes.at(phase),"pair-replay-"+std::to_string(phase));
       scene=std::make_unique<planning_scene::PlanningScene>(model);
       require(scene->setPlanningSceneMsg(route.load_state_scenes.at(phase)),"SCENE_LOAD");
       luggage_planning::requireToolArmSelfCollisionChecked(*scene);
