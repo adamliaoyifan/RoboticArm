@@ -13,8 +13,8 @@ dependencies = ["newton==1.6.1", "warp-lang==1.17.0", "numpy==2.5.5"]
 packing-newton = "packing_newton.cli:main"
 
 [tool.setuptools]
-packages = ["packing_newton", "packing_newton.policy"]
-package-dir = {packing_newton = "runtime", "packing_newton.policy" = "policy"}
+packages = ["packing_newton", "packing_newton.policy", "packing_newton.physics"]
+package-dir = {packing_newton = "runtime", "packing_newton.policy" = "policy", "packing_newton.physics" = "physics"}
 
 [tool.setuptools.package-data]
 packing_newton = ["n1.json"]

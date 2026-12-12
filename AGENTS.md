@@ -218,6 +218,7 @@ height datum.
 | Consumer | Frame | Height semantics | Range |
 |---|---|---|---|
 | upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+| Newton N3 synthetic release and support | container, ABSOLUTE | C2 frozen scene floor, ceiling and chamfer, tool positions and body centres. Collision half-extents remain lengths. | fixture floor .. ceiling |
 
 Native world poses convert through the active scene transform; world/base do
 not coincide. Research fixtures use their declared scene, not a copied deploy
