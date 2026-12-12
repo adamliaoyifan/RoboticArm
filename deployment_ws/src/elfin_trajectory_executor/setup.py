@@ -35,6 +35,7 @@ setup(
             'd555_host_stamp = elfin_trajectory_executor.d555_host_stamp_node:main',
             'd555_decompress = elfin_trajectory_executor.d555_decompress_node:main',
             'livox_custom_to_cloud = elfin_trajectory_executor.livox_custom_to_cloud_node:main',
+            'estop_event_trigger = elfin_trajectory_executor.estop_event_trigger:main',
         ],
     },
 )

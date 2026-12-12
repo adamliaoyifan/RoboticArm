@@ -125,8 +125,14 @@ def _want_executor(context) -> bool:
     return _truthy(LaunchConfiguration("start_executor").perform(context))
 
 
+def _publish_joints(context) -> bool:
+    return _truthy(LaunchConfiguration("publish_joint_states").perform(context))
+
+
 def _want_cps(context) -> bool:
     if _want_executor(context):
+        return False
+    if not _publish_joints(context):
         return False
     mode = _record_mode(context)
     if mode == "pendant":
@@ -202,6 +208,7 @@ def _cps_or_executor(context, *args, **kwargs):
                         "command_acceleration_deg": 60.0,
                         "controller_limit_fraction": 0.8,
                         "execution_backend": backend,
+                        "publish_joint_states": _publish_joints(context),
                         "servo_j_servo_time": LaunchConfiguration(
                             "servo_j_servo_time"),
                         "servo_j_lookahead_time": LaunchConfiguration(
@@ -213,7 +220,10 @@ def _cps_or_executor(context, *args, **kwargs):
     if not _want_cps(context):
         return [
             LogInfo(
-                msg="[record_site] CPS off. Provide /joint_states from another node."
+                msg=(
+                    "[record_site] not publishing /joint_states on this machine. "
+                    "Another computer must already publish it."
+                )
             )
         ]
     return [
@@ -263,6 +273,7 @@ def _bag(context, *args, **kwargs):
         os.makedirs(bag_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d_%H%M%S")
         out = os.path.join(bag_dir, "record_site_%s_%s" % (mode, stamp))
+    storage = LaunchConfiguration("bag_storage", default="").perform(context)
     delay = float(LaunchConfiguration("bag_delay_s").perform(context))
     bag_full = _truthy(LaunchConfiguration("bag_full").perform(context))
     compress = _truthy(LaunchConfiguration("compress_rgbd").perform(context))
@@ -281,21 +292,28 @@ def _bag(context, *args, **kwargs):
     else:
         regex = pendant
         kind = "pendant"
+    topics = LaunchConfiguration("bag_topics", default="").perform(context)
+    if topics == "all":
+        selection = ["-a", "--include-hidden-topics"]
+        kind = "all"
+    elif topics:
+        selection = topics.split(",")
+        kind = "selected"
+    else:
+        selection = ["--regex", regex, "--exclude-regex", BAG_EXCLUDE]
     cmd = [
         "ros2",
         "bag",
         "record",
+        *(["-s", storage] if storage else []),
         "-o",
         out,
         "--qos-profile-overrides-path",
         qos,
-        "--regex",
-        regex,
-        "--exclude-regex",
-        BAG_EXCLUDE,
         "--disable-keyboard-controls",
         "--max-cache-size",
         str(64 * 1024 * 1024),
+        *selection,
     ]
     return [
         LogInfo(msg="[record_site] %s bag in %.1fs -> %s" % (kind, delay, out)),
@@ -354,9 +372,21 @@ def generate_launch_description():
                 description="ServoJ lookahead (s). Used only when backend=servo_j.",
             ),
             DeclareLaunchArgument(
+                "publish_joint_states",
+                default_value="true",
+                description=(
+                    "Publish /joint_states on this machine. Set false when Orin "
+                    "already publishes that topic. Pendant then skips cps_telemetry. "
+                    "Real still starts the executor and does not create the publisher."
+                ),
+            ),
+            DeclareLaunchArgument(
                 "start_cps",
                 default_value="true",
-                description="Read-only CPS telemetry. Ignored when record_mode is set.",
+                description=(
+                    "Read-only CPS telemetry when record_mode is unset. "
+                    "Pendant uses publish_joint_states instead."
+                ),
             ),
             DeclareLaunchArgument(
                 "start_executor",
@@ -407,6 +437,9 @@ def generate_launch_description():
                 default_value="",
                 description="Exact ros2 bag -o path. Empty = bag_dir/record_site_<mode>_<stamp>.",
             ),
+            DeclareLaunchArgument("bag_storage", default_value="", choices=["", "sqlite3", "mcap"]),
+            DeclareLaunchArgument("bag_topics", default_value="",
+                                  description="Comma-separated topic names, all, or empty for site defaults."),
             DeclareLaunchArgument("bag_delay_s", default_value="5.0"),
             DeclareLaunchArgument("bag_qos", default_value=default_qos),
             DeclareLaunchArgument(

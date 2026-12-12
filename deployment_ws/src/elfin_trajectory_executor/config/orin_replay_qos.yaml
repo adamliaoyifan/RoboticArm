@@ -1,0 +1,10 @@
+# Only rosbag2 playback on an isolated domain. Live publishers and capture stay unchanged.
+/livox/lidar/zstd: &replay
+  history: keep_last
+  depth: 20
+  reliability: reliable
+  durability: volatile
+/camera/d555/aligned_depth_to_color/image_raw/zstd: *replay
+/camera/d555/color/image_raw: *replay
+/camera/d555/color/camera_info: *replay
+/camera/d555/aligned_depth_to_color/camera_info: *replay

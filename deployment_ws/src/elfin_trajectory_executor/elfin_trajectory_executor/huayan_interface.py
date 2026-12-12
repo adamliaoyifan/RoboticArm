@@ -48,6 +48,7 @@ import time
 from enum import Enum, auto
 from typing import Callable, List, Optional, Tuple
 
+from .record_profiles import fault_dict_from_reads, joint_motion_sample, next_acc_and_jerk
 from .cps_parse import (
     acs_from_read_act_pos,
     as_bit,
@@ -441,12 +442,15 @@ class HuayanInterface:
         self._current_positions_deg: List[float] = [0.0] * 6
         self._current_velocities_deg: List[float] = [0.0] * 6
         self._current_accelerations_deg: List[float] = [0.0] * 6
+        self._current_jerk_deg: List[float] = [0.0] * 6
         self._current_currents_a: List[float] = []
         self._command_positions_deg: List[float] = []
         self._cps_velocities_deg: Optional[List[float]] = None
         self._current_tcp_mm_deg: List[float] = [0.0] * 6
         self._vel_source: str = "none"
         self._acc_source: str = "none"
+        self._jerk_source: str = "none"
+        self.last_derivative_dt_s: float = 0.0
         self._last_refresh_mono: float = 0.0
         self.last_refresh_dt_s: float = 0.0
         self.last_sample_mono: float = 0.0
@@ -464,6 +468,10 @@ class HuayanInterface:
         self._vacuum_do0: Optional[int] = None
         self._vacuum_do1: Optional[int] = None
         self._refresh_n: int = 0
+        self._fault_mono: float = 0.0
+        self._fault_cache = None
+        self._fault_error_code = None
+        self._fault_error_text = ""
         self._controller_max_velocity_deg: Optional[List[float]] = None
         self._controller_max_acceleration_deg: Optional[List[float]] = None
         self._controller_max_jerk_deg: Optional[List[float]] = None
@@ -603,6 +611,35 @@ class HuayanInterface:
         return self._acc_source
 
     @property
+    def current_jerk_deg(self) -> List[float]:
+        """Joint jerk in deg/s^3. Finite difference of acceleration."""
+        return list(self._current_jerk_deg)
+
+    @property
+    def jerk_source(self) -> str:
+        """``finite_diff`` or ``none``. CPS has no joint-jerk read."""
+        return self._jerk_source
+
+    def joint_motion_dict(self) -> dict:
+        """Position, velocity, acceleration, jerk, command, and controller limits."""
+        fault = self.read_robot_fault()
+        return joint_motion_sample(
+            self.current_positions_deg,
+            self.current_velocities_deg,
+            self.current_accelerations_deg,
+            self.current_jerk_deg,
+            self.command_positions_deg,
+            self.vel_source,
+            self.acc_source,
+            self.jerk_source,
+            self.last_derivative_dt_s,
+            self._controller_max_velocity_deg,
+            self._controller_max_acceleration_deg,
+            self._controller_max_jerk_deg,
+            fault,
+        )
+
+    @property
     def current_tcp_mm_deg(self) -> List[float]:
         """Actual TCP pose: x,y,z mm then Rx,Ry,Rz deg (Huayan Base)."""
         return list(self._current_tcp_mm_deg)
@@ -662,6 +699,48 @@ class HuayanInterface:
         except (OSError, ConnectionError):
             self.last_acs_ok = False
             return
+
+    def read_robot_fault(self):
+        """Controller emergency-stop bit and error code, at most 10 Hz.
+
+        ``HRIF_ReadRobotState`` index 7 is ``nEmergencyStop``. A cached
+        sample can be up to 100 ms old. That is inside the 10 s / 2 s
+        event window. ``GetErrorCodeStr`` runs only when the code is
+        non-zero and has changed.
+        """
+        now = time.monotonic()
+        if now - self._fault_mono < 0.1:
+            return self._fault_cache
+        self._fault_mono = now
+        if self._cps is None:
+            self._fault_cache = None
+            return None
+        result = []
+        try:
+            n_ret = self._cps.HRIF_ReadRobotState(BOX_ID, RBT_ID, result)
+        except Exception:
+            self._fault_cache = None
+            return None
+        if n_ret != 0:
+            self._fault_cache = None
+            return None
+        error_code = 0
+        if len(result) > 3:
+            try:
+                error_code = int(float(result[3]))
+            except (TypeError, ValueError):
+                error_code = 0
+        if error_code == 0:
+            text = ""
+        elif error_code == self._fault_error_code:
+            text = self._fault_error_text
+        else:
+            text = self._get_error_str(error_code)
+            self._fault_error_code = error_code
+            self._fault_error_text = text
+        fsm_id, fsm_desc = self._read_fsm()
+        self._fault_cache = fault_dict_from_reads(result, fsm_id, fsm_desc, text)
+        return self._fault_cache
 
     def validate_trajectory(self, trajectory) -> Optional[str]:
         """Return error string or None if trajectory is valid."""
@@ -1388,8 +1467,11 @@ class HuayanInterface:
         """
         t0 = time.monotonic()
         dt = t0 - self._last_refresh_mono if self._last_refresh_mono else 0.0
+        self.last_derivative_dt_s = dt
         prev = list(self._current_positions_deg)
         prev_vel = list(self._current_velocities_deg)
+        prev_acc = list(self._current_accelerations_deg)
+        prev_acc_valid = self._acc_source == "finite_diff"
         self._refresh_n += 1
         self.last_acs_ok = False
         self.last_tcp_ok = False
@@ -1437,13 +1519,17 @@ class HuayanInterface:
             self._current_velocities_deg = [0.0] * 6
             self._vel_source = "none"
 
-        acc = finite_diff_deg_s(prev_vel, self._current_velocities_deg, dt)
-        if acc is not None:
-            self._current_accelerations_deg = acc
-            self._acc_source = "finite_diff"
-        else:
-            self._current_accelerations_deg = [0.0] * 6
-            self._acc_source = "none"
+        acc, jerk, acc_source, jerk_source = next_acc_and_jerk(
+            prev_vel,
+            self._current_velocities_deg,
+            prev_acc,
+            prev_acc_valid,
+            dt,
+        )
+        self._current_accelerations_deg = acc
+        self._current_jerk_deg = jerk
+        self._acc_source = acc_source
+        self._jerk_source = jerk_source
 
         cur = []
         nRet = self._cps.HRIF_ReadActJointCur(BOX_ID, RBT_ID, cur)

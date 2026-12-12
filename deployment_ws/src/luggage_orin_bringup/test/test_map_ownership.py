@@ -114,8 +114,10 @@ def test_record_attach_starts_only_bag(tmp_path):
     fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
     fake.chmod(0o755)
     args = subprocess.check_output(
-        ['bash', str(recorder), '--attach', '-o', str(tmp_path), '-n', 'case'],
-        env=dict(os.environ, PATH=str(tmp_path) + os.pathsep + os.environ['PATH']),
+        ['bash', str(recorder), '-o', str(tmp_path), '--attach', '-n', 'case'],
+        env=dict(os.environ, PICKUP_MODE='event', PATH=str(tmp_path) + os.pathsep + os.environ['PATH']),
         text=True).splitlines()
     assert args[:4] == ['bag', 'record', '-o', str(tmp_path / 'case')]
-    assert {'/livox/lidar', '/joint_states', '/tf', '/uld_occ_observer/receipts'} <= set(args)
+    assert {'/livox/lidar', '/joint_states', '/tf', '/uld_occ_observer/receipts',
+            '/uld_occ_observer/validity', '/camera/d555/color/camera_info',
+            '/camera/d555/aligned_depth_to_color/camera_info'} <= set(args)

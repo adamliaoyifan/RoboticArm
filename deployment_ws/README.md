@@ -4,6 +4,110 @@
 simulation stack. Do not treat it as a replacement for
 `src/luggage_perception` canonical preprocessor configs.
 
+## 录制和回灌
+
+在 `deployment_ws` 运行 `./scripts/record.sh` 打开中文菜单，`./scripts/record.sh event` 直接选用急停窗口。
+想先熟悉流程可用 `./scripts/record.sh --dry-run`。每一步都能按 `q` 取消，按 `b` 返回上一步。
+
+1. 选择现场模式。默认 Attach 沿用当前 ROS 域，只订阅已有话题。Humble 下只能选 Attach。
+   Jazzy 的 Pendant 和 Real 会询问本机是否发布关节状态。Real 会使能机械臂，Case 会启动执行器。
+   这两种模式需要分别输入 `REAL` 或 `CASE` 确认。
+2. 默认连续录制，按 Ctrl+C 停止。选 Event 保留急停前 10 秒和后 2 秒。Case 仅定时录制，默认 15 秒。
+3. 默认选 Raw。输入 `d 3` 展开 Pick 的话题名、类型与 QoS，`e 3` 从 Pick 增减话题。
+   Custom 从空白开始，输入空格分隔的编号切换，再按回车完成。按 `a` 查看高级包。
+   驱动模式的 Raw、Pick、OCC 使用原生深度和点云。Event 只允许明确的话题列表。
+4. Attach 实录前采样约 2 秒，显示接收频率和按消息大小估计的写入量。All 只抽查 Raw。
+   缺少所选核心传感器数据或 Event 触发源时按 `r` 重试。仅缺可选话题时须按 `y` 确认。
+   按 `n` 改名、`m` 写备注、`d` 查详情。Case 可按 `t` 改时长。预演和待启动的驱动不做实时探测。
+
+菜单连续录制优先用 MCAP，插件不可用时用 SQLite3。可通过 `--storage` 指定格式。
+连续录制的备注保存在 bag 旁的 `<名称>.note.txt`，事件备注在会话目录的 `note.txt`，Case 沿用 `notes.yaml`。
+预检只反映采样时段。录完仍需检查 bag，尤其是大图像和两路内参的计数。
+
+自动化脚本可用 `./scripts/record.sh --help` 查看参数。显式命令跳过菜单和预检。
+在 Orin 本机用 `continuous` 录制已有话题可以避免额外的跨机原图订阅。一次只选一个录制入口。
+
+```bash
+./scripts/record.sh continuous --topics raw --storage mcap -n run01
+./scripts/record.sh check ~/robotarm_bags/run01
+```
+
+| 话题组 | 数据 |
+|---|---|
+| `raw` | 持续录制默认组。RGB 原图、两份 CameraInfo、Orin Zstd 深度和 LiDAR、IMU、两路时钟、TF、关节、故障及可用的任务和真空状态 |
+| `native` | 同样的上下文，改录原生 Image 深度和 PointCloud2，适用于没有 Zstd 发布者的本仓 Orin 启动配置 |
+| `native_occ` | 在 native 上增加滤后点云、状态、地图回执和有效性。用于 Orin 的 `--with-map` |
+| `pick`、`occ` | 在 raw 上分别增加检测框及掩码，或滤后点云、状态和地图回执。录制器不会自动打开上游可选输出 |
+| `motion`、`site`、`perception` | 保留关节运动、旧现场 JPEG/PNG 与 CustomMsg、原图加分割这三组选择 |
+| `all` | 仅持续录制使用，包括隐藏话题，有重复流量 |
+
+`raw` 订阅 `/camera/d555/color/image_raw`、`/camera/d555/aligned_depth_to_color/image_raw/zstd`
+和 `/livox/lidar/zstd`，彩色与对齐深度均需同目录的 `camera_info`。两路 Zstd 是 Orin 已经发出的
+`CompressedImage`，压缩发生在消息内部，与 MCAP 存储选项相互独立。录制器不配置 DDS。
+`check` 离线检查这六路传感器输入的类型和非零计数，包括 IMU。
+它也识别原生流及旧的 JPEG、PNG 和 CustomMsg。图像与对应内参数量不同时会告警，退出码保持不变。
+两者可能发布频率不同，数量一致也可能同时缺帧。检查不验证时间对齐、TF 完整性、触发或丢帧。
+
+急停窗口由 `event_recorder` 和 `estop_event_trigger` 配合写入，默认 SQLite3，可用
+`--storage mcap`。本机须先构建 `elfin_trajectory_executor`，并加载同一 ROS 发行版的
+`event_recorder`。在已有控制器状态发布者的 ROS 域中运行以下命令。
+
+```bash
+./scripts/record.sh event --mode attach --joints n --topics raw --storage mcap
+```
+
+`/elfin/robot_fault` 的急停位上升沿触发前 10 秒和后 2 秒的录制。启动不足 10 秒时历史较短。
+`/elfin/joint_motion` 保留速度、加速度、jerk 和来源。attach 不生成这些信息。事件默认保存在
+`~/robotarm_bags/events`，检查时传入包含 `metadata.yaml` 的具体事件目录。
+
+### 兼容命令和实机边界
+
+| 旧命令 | 统一入口 | 行为 |
+|---|---|---|
+| `record_site.sh [pendant 或 real]` | `record.sh site [pendant 或 real]` | 启动现场驱动，默认 pendant。real 会使能机械臂。已有 Livox 实例时退出 |
+| `record_site.sh --attach` | `record.sh site --attach` | 只录制已有话题，默认 `native_occ`。可用 `--topics raw` 选择 Zstd |
+| `record_all_topics.sh` | `record.sh continuous --topics all` | 旧命令保留默认域 11 |
+| `record_perception_case.sh -n NAME` | `record.sh case -n NAME` | 启动静态采集图和执行器，保留时长、备注及索引，不下发拾取命令 |
+
+静态采集默认使用 `PICKUP_MODE=continuous` 和 `perception` 话题组。
+运行 `PICKUP_MODE=event ./scripts/record.sh case -n sample` 时，脚本会补录拾取窗口和检测帧，
+等录制器订阅这两个话题和所选的核心输入后，请求一次 `/luggage_detector/detect_luggage`。
+若录制结束时请求尚未成功，命令返回失败。到 `sample_logs` 查看订阅状态和请求日志。
+此选项只用于 Case，和急停窗口录制相互独立。
+
+`record_floor_box_pick.sh` 仍是单独的任务执行入口。用 `--dry-run` 核对录制命令，放在启动参数分隔符
+`--` 前。事件预演会写 `recorder.yaml`。硬件驱动模式仍要求 Jazzy。
+
+### 离线回灌
+
+安装对应 ROS 发行版的 `rosbag2_storage_mcap` 及 Python `zstandard`。
+`record.sh --storage mcap` 也能发现用户目录下的插件。用下面的命令单独回灌时，先加载工作区、
+MCAP 插件与消息依赖。选用与现场隔离的空闲域，不能在实机控制域播放。
+
+```bash
+source install/local_setup.bash
+source scripts/recording/mcap.bash
+export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89
+ros2 launch elfin_trajectory_executor replay_site.launch.py bag:="$HOME/robotarm_bags/run01" start_paused:=true
+```
+
+需要从第一帧开始对照时，使用上面的暂停启动。在同一个隔离域启动消费者，等 RGB、深度、两路内参、
+LiDAR 的发布端和接收端建立连接，再从另一个已加载相同环境的终端恢复播放。
+
+```bash
+ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=89 ros2 service call /rosbag2_player/resume rosbag2_interfaces/srv/Resume '{}'
+```
+
+省略 `start_paused` 时，Zstd 回放自动等待解码器发现输入后恢复。此时其他下游订阅者可能尚未就绪，
+会错过开头数据。默认离线回灌为 Zstd 录制使用 `orin_replay_qos.yaml`，显式指定 `qos` 可覆盖。
+现场采集和订阅继续沿用原有传感器 QoS。仅对同戳消息验证无损还原，传输完整性须单独检查。
+
+回灌按每路有消息的类型选取一个来源，优先使用已有 Image 和 PointCloud2。Zstd 恢复原始数据、时间戳和点字段。
+旧包使用 JPEG/PNG 解码及 CustomMsg 转换。算法消费回灌原图时使用 `use_sim_time:=true`
+和原始图像输入配置。只订阅 JPEG/PNG 的旧配置不能直接消费 Zstd 录制。
+
+## Existing site profiles
+
 The site D555 launch (host-stamp JPEG/PNG) and
 `src/luggage_perception/config/preprocessor_d555_live.yaml` are two
 preprocessor setups. Live pick A/B is:
