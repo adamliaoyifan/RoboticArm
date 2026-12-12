@@ -201,7 +201,10 @@ void physical_thresholds(char** argv) {
         fcl::DistanceResultd base;
         fcl::distance(first,second,fcl::DistanceRequestd(true),base);
         require(base.min_distance>.003,"INVALID_SEED_DISTANCE");
-        const Vector3 direction=(base.nearest_points[0]-base.nearest_points[1]).normalized();
+        const auto* moving=second->collisionGeometry().get();
+        require(moving==base.o1 || moving==base.o2,"NEAREST_GEOMETRY");
+        const unsigned side=moving==base.o1 ? 0u : 1u;
+        const Vector3 direction=(base.nearest_points[1-side]-base.nearest_points[side]).normalized();
         for (double gap:{.02,.0019,.002,.0021,0.,-.001}) {
           Pose next=start;
           next.translation()+=direction*(base.min_distance-gap);
