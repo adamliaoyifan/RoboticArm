@@ -69,3 +69,37 @@ def test_instance_available_when_label_triggers_depth_join(camera):
         output.publish(Image())
     executor.spin_once(timeout_sec=0.2)
     assert order == ["depth", "instance", "mask"]
+
+
+def test_local_pipeline_has_no_intermediate_ros_readers(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "scripts"))
+    from pickup_pipeline_node import (
+        LuggageDetector, SemanticPointFilterNode, SemanticSegmenterNode, SensorPreprocessorNode)
+
+    config = Path(__file__).parents[1] / "config/preprocessor_d555_orin.yaml"
+    rclpy.init(args=["--ros-args", "--params-file", str(config),
+                     "-p", "backend:=stub", "-p", "use_semantic:=true",
+                     "-p", "pickup_mode:=event"])
+    local = LocalPickup()
+    stages = []
+    try:
+        for stage in (SensorPreprocessorNode, SemanticSegmenterNode,
+                      SemanticPointFilterNode, LuggageDetector):
+            stages.append(stage(local))
+        products = {
+            "/luggage/preprocessed/camera/" + name
+            for name in ("color/image", "depth/image", "color/camera_info", "depth/camera_info")
+        } | {"/luggage/semantic/" + name
+             for name in ("mask", "instance_mask", "cargo_points", "yolo_detections")}
+        assert not products.intersection(
+            sub.topic_name for stage in stages for sub in stage.subscriptions)
+        assert not products.intersection(
+            pub.topic_name for stage in stages for pub in stage.publishers)
+    finally:
+        for stage in reversed(stages):
+            stage.destroy_node()
+            if isinstance(stage, SemanticPointFilterNode):
+                stage.shutdown_tf()
+        rclpy.try_shutdown()

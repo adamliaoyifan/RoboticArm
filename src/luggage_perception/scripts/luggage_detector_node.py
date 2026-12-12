@@ -700,9 +700,9 @@ class LuggageDetector(Node):
             reliability=ReliabilityPolicy.BEST_EFFORT,
             durability=DurabilityPolicy.VOLATILE,
             history=HistoryPolicy.KEEP_LAST)
-        self.create_subscription(
+        subscribe(
             Image, self.get_parameter("color_topic").value,
-            self._rgb_cb, image_qos, callback_group=self._group)
+            self._rgb_cb, image_qos, callback_group=inputs_group)
         self.create_subscription(
             String, self.get_parameter("current_box_topic").value,
             self._on_current_box, transient, callback_group=self._group)
