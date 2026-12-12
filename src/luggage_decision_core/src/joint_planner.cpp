@@ -3,6 +3,7 @@
 
 namespace luggage_decision_core {
 namespace {
+constexpr double preferred_retreat_m=.25, minimum_retreat_m=.15;
 std::array<std::vector<Pose>,6> guide_targets(const SceneGeometry& geometry,const Binding& binding,
                                             const Opening& opening,bool centered) {
   std::array<std::vector<Pose>,6> targets;
@@ -13,7 +14,7 @@ std::array<std::vector<Pose>,6> guide_targets(const SceneGeometry& geometry,cons
   const Vector3 up=geometry.world_from_container.linear().col(2);
   release.translation()+=.05*up;
   Pose entry=release;entry.translation()+=.15*up;
-  Pose retreat=release;retreat.translation()+=.25*up;
+  Pose retreat=release;retreat.translation()+=preferred_retreat_m*up;
   targets[0]={approach};targets[1]={pick};targets[2]={lift};targets[4]={release};targets[5]={retreat};
   const Pose world_opening=geometry.world_from_container*opening.container_from_opening;
   const Eigen::Matrix3d opening_from_tool=world_opening.linear().transpose()*entry.linear();
@@ -35,6 +36,58 @@ std::array<std::vector<Pose>,6> guide_targets(const SceneGeometry& geometry,cons
     Pose target=entry;target.translation()=world_opening*Vector3(n,uv.x(),uv.y());targets[3].push_back(target);
   }
   targets[3].push_back(entry);return targets;
+}
+
+bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
+                         std::array<std::vector<Pose>,6>& targets,const Joints& start,
+                         const Vector3& up,const std::function<bool()>& more,
+                         std::vector<EndpointProbe>& evidence) {
+  constexpr std::size_t phases[]={0,0,1,1,1,2};
+  constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
+  Joints previous=start;
+  for(std::size_t leg=0;leg<targets.size();++leg) {
+    const auto& scene=*scenes[phases[leg]];
+    for(auto& target : targets[leg]) {
+      bool accepted=false;
+      const Pose preferred=target;
+      for(std::size_t fallback=0;fallback<(leg==5?2U:1U) && more();++fallback) {
+        target=preferred;
+        if(fallback)target.translation()-=(preferred_retreat_m-minimum_retreat_m)*up;
+        EndpointProbe probe;probe.endpoint=names[leg];probe.target=target;probe.seed=previous;
+        probe.seeds={previous};
+        auto result=deterministic_ik(scene,target,{previous},more);
+        probe.iterations=result.iterations;
+        if(result.solutions.empty() && more()) {
+          std::vector<Joints> seeds{start};
+          for(std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
+            for(double delta : {-.7,.7}) {
+              auto alternative=previous;alternative[joint]+=delta;
+              if(scene.in_bounds(alternative))seeds.push_back(alternative);
+            }
+          result=deterministic_ik(scene,target,seeds,more);
+          probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
+          probe.iterations+=result.iterations;
+        }
+        probe.reason=result.interrupted?"ENDPOINT_DEADLINE":result.last_reason;
+        probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
+        probe.orientation_error_rad=result.orientation_error_rad;
+        if(!result.solutions.empty()) {
+          auto distance=[&](const Joints& q) {
+            double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
+          };
+          const auto selected=std::min_element(result.solutions.begin(),result.solutions.end(),
+              [&](const Joints& a,const Joints& b){return distance(a)<distance(b);});
+          probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
+          probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
+          previous=*selected;accepted=true;
+        }
+        evidence.push_back(std::move(probe));
+        if(accepted)break;
+      }
+      if(!accepted)return false;
+    }
+  }
+  return true;
 }
 }
 JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std::vector<Box>& boxes,
@@ -58,15 +111,37 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
       if(!more())break;
       auto phases=build_phase_scenes(base,*found,binding,geometry.world_from_container);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
+      auto check_seconds=[&] {
+        double seconds=0.;for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;return seconds;
+      };
       for(bool centered : {false,true}) {
         if(!more())break;
         std::array<std::vector<Pose>,6> targets;
         try {targets=guide_targets(geometry,binding,opening,centered);}
         catch(const std::invalid_argument& error) {
-          result.attempts.push_back({binding,error.what(),0});break;
+          result.attempts.push_back({binding,error.what(),0,{}});break;
         }
+        JointAttempt attempt;attempt.binding=binding;
+        const double prescreen_start=DeadlineOwner::steady_seconds();
+        const double prescreen_checks=check_seconds();
+        const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
+            geometry.world_from_container.linear().col(2),more,attempt.endpoints);
+        const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
+        const double prescreen_check_s=check_seconds()-prescreen_checks;
+        result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;
+        result.online_check_s+=prescreen_check_s;
+        if(!endpoints_valid) {
+          attempt.reason="ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY";
+          result.attempts.push_back(std::move(attempt));continue;
+        }
+        const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline);
-        result.attempts.push_back({binding,route.reason,route.request.legs.size()});
+        const double route_check_s=check_seconds()-synthesis_checks;
+        for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
+        for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}
+        result.synthesis_s-=route_check_s;result.online_check_s+=route_check_s;
+        attempt.reason=route.reason;attempt.route_legs=route.request.legs.size();
+        result.attempts.push_back(std::move(attempt));
         if(route.complete) {
           result.route=std::move(route);result.selected=binding;
           result.predicted_volume_m3=selection.predicted_volume_m3;result.complete=true;

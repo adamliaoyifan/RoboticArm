@@ -7,8 +7,46 @@
 #include <cstring>
 #include <set>
 #include <map>
+#include <algorithm>
+#include <chrono>
+#include <geometric_shapes/shape_operations.h>
 
 namespace luggage_decision_core {
+namespace {
+double shape_radius(const std::vector<shapes::ShapeConstPtr>& shapes,
+                    const EigenSTL::vector_Isometry3d& poses) {
+  double extent=0.;
+  for (std::size_t i=0;i<shapes.size();++i) {
+    // Infinite/unsupported geometry must disable reuse, not supply a guessed radius.
+    if (shapes[i]->type==shapes::PLANE || shapes[i]->type==shapes::OCTREE) return INFINITY;
+    Eigen::Vector3d center;double radius=INFINITY;
+    shapes::computeShapeBoundingSphere(shapes[i].get(),center,radius);
+    if (!center.allFinite() || !std::isfinite(radius) || radius<0.) return INFINITY;
+    extent=std::max(extent,(poses.at(i)*center).norm()+radius);
+  }
+  return extent;
+}
+// A point on a descendant link moves at most radius * abs(delta angle).
+// The radius is the shape's enclosing sphere plus every downstream joint
+// origin translation. Triangle inequality makes it independent of posture.
+Joints link_motion(const moveit::core::LinkModel* link, double radius,
+                   const std::vector<std::string>& variables) {
+  Joints result{};
+  while (link) {
+    const auto* joint=link->getParentJointModel();
+    if (!joint) break;
+    if (joint->getType()!=moveit::core::JointModel::FIXED) {
+      if (joint->getType()!=moveit::core::JointModel::REVOLUTE || joint->getVariableCount()!=1 || joint->getMimic())
+        return {INFINITY,INFINITY,INFINITY,INFINITY,INFINITY,INFINITY};
+      auto found=std::find(variables.begin(),variables.end(),joint->getVariableNames().front());
+      if (found!=variables.end()) result[std::distance(variables.begin(),found)]=radius;
+    }
+    radius+=link->getJointOriginTransform().translation().norm();
+    link=joint->getParentLinkModel();
+  }
+  return result;
+}
+}
 SceneOwner::SceneOwner(const std::string& xml, const std::string& semantic)
     : model_sha_(sha256(xml+semantic)) {
   auto urdf=urdf::parseURDF(xml);
@@ -26,9 +64,66 @@ SceneOwner::SceneOwner(const std::string& xml, const std::string& semantic)
         throw std::invalid_argument("ALL_24_TOOL_ARM_PAIRS_REQUIRED");
       tool_arm_pairs_.setEntry(tool,arm,false);
     }
+  initialize_model_queries();
+}
+void SceneOwner::initialize_model_queries() {
+  const auto& variables=group_->getVariableNames();
+  for (std::size_t i=0;i<6;++i) {
+    const auto& bounds=model_->getVariableBounds(variables[i]);
+    lower_bounds_[i]=bounds.position_bounded_?bounds.min_position_:-INFINITY;
+    upper_bounds_[i]=bounds.position_bounded_?bounds.max_position_:INFINITY;
+  }
+  std::map<std::string,Joints> radii;
+  motion_bound_available_=true;
+  for (const auto* link : model_->getLinkModelsWithCollisionGeometry()) {
+    const auto radius=shape_radius(link->getShapes(),link->getCollisionOriginTransforms());
+    auto bound=link_motion(link,radius,variables);
+    radii.emplace(link->getName(),bound);
+    for (std::size_t j=0;j<6;++j) {
+      motion_bound_available_ &= std::isfinite(bound[j]);
+      maximum_link_motion_[j]=std::max(maximum_link_motion_[j],bound[j]);
+    }
+  }
+  std::size_t pair=0;
+  for (const auto* tool : luggage_planning::kToolCollisionLinks)
+    for (const auto* arm : luggage_planning::kMovingArmCollisionLinks) {
+      if (!radii.count(tool) || !radii.count(arm)) {motion_bound_available_=false;continue;}
+      for (std::size_t j=0;j<6;++j) {
+        const double a=radii.at(tool)[j],b=radii.at(arm)[j];
+        // A shared ancestor moves both bodies rigidly and preserves their distance.
+        pair_motion_bounds_[pair][j]=(a>0. && b>0.)?0.:a+b;
+      }
+      ++pair;
+    }
+}
+void SceneOwner::reset_query_state() {
+  scratch_=std::make_unique<moveit::core::RobotState>(scene_->getCurrentState());
+  distance_knot_.reset();counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
+  std::vector<const moveit::core::AttachedBody*> bodies;
+  scratch_->getAttachedBodies(bodies);
+  Joints maximum_attachment_motion{};
+  for (const auto* body : bodies) {
+    const auto radius=shape_radius(body->getShapes(),body->getShapePosesInLinkFrame());
+    const auto bound=link_motion(body->getAttachedLink(),radius,group_->getVariableNames());
+    for (std::size_t j=0;j<6;++j) {
+      attachment_bound_available_ &= std::isfinite(bound[j]);
+      maximum_attachment_motion[j]=std::max(maximum_attachment_motion[j],bound[j]);
+    }
+  }
+  if (!bodies.empty()) for (std::size_t j=0;j<6;++j)
+    attachment_motion_bound_[j]=maximum_attachment_motion[j]+
+        std::max(maximum_attachment_motion[j],maximum_link_motion_[j]);
+}
+moveit::core::RobotState& SceneOwner::set_scratch(const Joints& q) const {
+  if (!scratch_) {
+    scratch_=std::make_unique<moveit::core::RobotState>(model_);
+    scratch_->setToDefaultValues();
+  }
+  scratch_->setJointGroupPositions(group_,q.data());scratch_->update();return *scratch_;
 }
 bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha,
                          const std::string& model_sha, const std::string& observation) {
+  std::lock_guard<std::mutex> lock(query_mutex_);
   if (raw.empty() || raw.size()>64*1024*1024 || sha256(raw)!=expected_sha ||
       model_sha!=model_sha_ || observation.empty())
     throw std::invalid_argument("SCENE_IDENTITY_MISMATCH");
@@ -109,26 +204,23 @@ bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha
   // Commit only after complete validation. A rejected replacement cannot corrupt the owner.
   scene_=candidate;message_=std::move(message);raw_=raw;observation_identity_=observation;
   identity_=sha256(model_sha_+":"+observation+":"+expected_sha);++generation_;
+  reset_query_state();
   return false;
 }
-SceneOwner::SceneOwner(moveit::core::RobotModelConstPtr model, std::string identity)
-    : model_(std::move(model)), model_sha_(std::move(identity)) {
-  group_=model_->getJointModelGroup("elfin_arm");tool_=model_->getLinkModel("suction_contact_frame");
-  tool_arm_pairs_=collision_detection::AllowedCollisionMatrix(model_->getLinkModelNamesWithCollisionGeometry(),true);
-  for (const auto* tool : luggage_planning::kToolCollisionLinks)
-    for (const auto* arm : luggage_planning::kMovingArmCollisionLinks) tool_arm_pairs_.setEntry(tool,arm,false);
-}
+SceneOwner::SceneOwner(const SceneOwner& base, int)
+    : model_(base.model_), group_(base.group_), tool_(base.tool_), tool_arm_pairs_(base.tool_arm_pairs_),
+      model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_),
+      pair_motion_bounds_(base.pair_motion_bounds_), maximum_link_motion_(base.maximum_link_motion_),
+      motion_bound_available_(base.motion_bound_available_) {}
 moveit_msgs::msg::PlanningScene SceneOwner::message() const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   moveit_msgs::msg::PlanningScene result;scene_->getPlanningSceneMsg(result);return result;
 }
 std::unique_ptr<SceneOwner> SceneOwner::phase(const moveit_msgs::msg::PlanningScene& message,
                                             const std::string& identity) const {
-  auto result=std::unique_ptr<SceneOwner>(new SceneOwner(model_,model_sha_));
-  if(scene_) {
-    result->scene_=scene_->diff();result->scene_->decoupleParent();result->message_=message_;
-    result->raw_=raw_;result->observation_identity_=observation_identity_;result->identity_=identity_;
-  }
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
   rclcpp::SerializedMessage serialized;
   rclcpp::Serialization<moveit_msgs::msg::PlanningScene>().serialize_message(&message,&serialized);
   const auto& wire=serialized.get_rcl_serialized_message();
@@ -136,21 +228,70 @@ std::unique_ptr<SceneOwner> SceneOwner::phase(const moveit_msgs::msg::PlanningSc
   result->acquire(raw,sha256(raw),model_sha_,identity);
   return result;
 }
+std::unique_ptr<SceneOwner> SceneOwner::payload_phase(const moveit_msgs::msg::CollisionObject& payload,
+    const std::optional<moveit_msgs::msg::AttachedCollisionObject>& attached, const std::string& identity) const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
+  if (payload.id.empty() || identity.empty() || payload.operation!=moveit_msgs::msg::CollisionObject::ADD)
+    throw std::invalid_argument("PAYLOAD_PHASE_INVALID");
+  // A payload name cannot overwrite a robot link or weaken a protected pair.
+  if (model_->hasLinkModel(payload.id)) throw std::invalid_argument("PAYLOAD_ID_IS_ROBOT_LINK");
+  if (attached && (attached->object.id!=payload.id || attached->link_name!="suction_contact_frame" ||
+      attached->touch_links!=std::vector<std::string>{"suction_panel","suction_contact_frame"}))
+    throw std::invalid_argument("PAYLOAD_TOUCH_LINKS_INVALID");
+  std::vector<const moveit::core::AttachedBody*> bodies;
+  scene_->getCurrentState().getAttachedBodies(bodies);
+  if (!bodies.empty()) throw std::invalid_argument("UNLOADED_REQUEST_REQUIRED");
+  auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  result->scene_=scene_->diff();
+  // Remove before attach: MoveIt's state-first combined diff otherwise tries
+  // to remove a world object already consumed by attachment processing.
+  if (result->scene_->getWorld()->hasObject(payload.id))
+    result->scene_->getWorldNonConst()->removeObject(payload.id);
+  if (attached) {
+    if (!result->scene_->processAttachedCollisionObjectMsg(*attached))
+      throw std::invalid_argument("PAYLOAD_ATTACH_FAILED");
+  } else if (!result->scene_->processCollisionObjectMsg(payload))
+    throw std::invalid_argument("PAYLOAD_WORLD_FAILED");
+  auto& acm=result->scene_->getAllowedCollisionMatrixNonConst();
+  acm.setEntry(payload.id,false);
+  acm.setDefaultEntry(payload.id,false);
+  acm.setEntry(payload.id,"suction_panel",true);
+  acm.setEntry(payload.id,"suction_contact_frame",true);
+  luggage_planning::requireToolArmSelfCollisionChecked(*result->scene_);
+  // Scene diff owns changed bodies/ACM and retains an immutable parent scene.
+  // No caller message or mutable PlanningScene pointer escapes this boundary.
+  result->identity_=sha256(identity_+":"+std::to_string(generation_)+":"+
+      std::to_string(++next_phase_id_)+":"+identity);
+  result->observation_identity_=observation_identity_;
+  result->generation_=generation_;
+  result->reset_query_state();
+  return result;
+}
+bool SceneOwner::has_attached_bodies() const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
+  std::vector<const moveit::core::AttachedBody*> bodies;
+  scene_->getCurrentState().getAttachedBodies(bodies);return !bodies.empty();
+}
+SceneCheckCounters SceneOwner::check_counters() const {
+  std::lock_guard<std::mutex> lock(query_mutex_);return counters_;
+}
 bool SceneOwner::in_bounds(const Joints& q) const {
-  for (double value : q) if (!std::isfinite(value)) return false;
-  moveit::core::RobotState state(model_);state.setToDefaultValues();
-  state.setJointGroupPositions(group_,q.data());state.update();
-  return state.satisfiesBounds(group_,0.);
+  for (std::size_t i=0;i<6;++i)
+    if (!std::isfinite(q[i]) || q[i]<lower_bounds_[i] || q[i]>upper_bounds_[i]) return false;
+  return true;
 }
 Pose SceneOwner::tool_pose(const Joints& q) const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
   if (!in_bounds(q)) throw std::invalid_argument("RAW_JOINT_BOUNDS");
-  moveit::core::RobotState state(model_);state.setToDefaultValues();
-  state.setJointGroupPositions(group_,q.data());state.update();
+  auto& state=set_scratch(q);
   return state.getGlobalLinkTransform(tool_);
 }
 Eigen::MatrixXd SceneOwner::jacobian(const Joints& q) const {
-  moveit::core::RobotState state(model_);state.setToDefaultValues();
-  state.setJointGroupPositions(group_,q.data());state.update();
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  if (!in_bounds(q)) throw std::invalid_argument("RAW_JOINT_BOUNDS");
+  auto& state=set_scratch(q);
   Eigen::MatrixXd result;
   if (!state.getJacobian(group_,tool_,Vector3::Zero(),result)) throw std::runtime_error("JACOBIAN_FAILED");
   // MoveIt expresses this Jacobian in the parent frame of the group's root
@@ -164,26 +305,57 @@ Eigen::MatrixXd SceneOwner::jacobian(const Joints& q) const {
   return result;
 }
 StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance) const {
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  struct CheckWallTimer {
+    double& total;
+    std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
+    ~CheckWallTimer() {
+      total+=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
+    }
+  } timer{counters_.check_wall_s};
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   if (!std::isfinite(margin) || margin<0.) throw std::invalid_argument("NEGATIVE_SAFETY_MARGIN");
   if (!in_bounds(q)) return {false,-INFINITY,"RAW_JOINT_BOUNDS"};
-  moveit::core::RobotState state(scene_->getCurrentState());
-  state.setJointGroupPositions(group_,q.data());state.update();
-  collision_detection::DistanceRequest distance_request;
-  distance_request.type=collision_detection::DistanceRequestTypes::GLOBAL;
-  distance_request.acm=&tool_arm_pairs_;distance_request.enable_signed_distance=true;
-  const double threshold=std::max(.002,margin)+1e-12;
-  if(!exact_distance)distance_request.distance_threshold=threshold;
-  distance_request.group_name="elfin_arm";distance_request.enableGroup(model_);
-  collision_detection::DistanceResult distance;
-  scene_->getCollisionEnvUnpadded()->distanceSelf(distance_request,distance,state);
-  const double minimum=exact_distance?distance.minimum_distance.distance:
-      std::min(threshold,distance.minimum_distance.distance);
-  if (!std::isfinite(minimum) || minimum < margin)
-    return {false,minimum,"TOOL_ARM_RAW_MARGIN"};
+  auto& state=set_scratch(q);
   collision_detection::CollisionRequest request;request.group_name="elfin_arm";
   collision_detection::CollisionResult result;
-  luggage_planning::checkCollisionWithTolerance(*scene_,request,result,state);
+  ++counters_.boolean_queries;scene_->checkCollision(request,result,state);
+  double minimum=-INFINITY;
+  if (!exact_distance && motion_bound_available_ && attachment_bound_available_ && distance_knot_) {
+    const auto& [knot,distance]=*distance_knot_;
+    double maximum_motion=0.;
+    for (const auto& pair : pair_motion_bounds_) {
+      double motion=0.;
+      for (std::size_t j=0;j<6;++j) motion+=pair[j]*std::abs(q[j]-knot[j]);
+      maximum_motion=std::max(maximum_motion,motion);
+    }
+    // FCL's raw query may also include attached bodies absent from the private
+    // all-model-link ACM. Cover those pairs as well without changing audit semantics.
+    double attachment_motion=0.;
+    for (std::size_t j=0;j<6;++j) attachment_motion+=attachment_motion_bound_[j]*std::abs(q[j]-knot[j]);
+    maximum_motion=std::max(maximum_motion,attachment_motion);
+    const double lower=distance-maximum_motion*(1.+1e-12)-1e-12;
+    if (std::isfinite(lower) && lower>=margin) {minimum=lower;++counters_.distance_bound_hits;}
+  }
+  if (!std::isfinite(minimum)) {
+    collision_detection::DistanceRequest distance_request;
+    distance_request.type=collision_detection::DistanceRequestTypes::GLOBAL;
+    distance_request.acm=&tool_arm_pairs_;distance_request.enable_signed_distance=true;
+    distance_request.group_name="elfin_arm";distance_request.enableGroup(model_);
+    collision_detection::DistanceResult distance;
+    ++counters_.exact_distance_queries;
+    scene_->getCollisionEnvUnpadded()->distanceSelf(distance_request,distance,state);
+    minimum=distance.minimum_distance.distance;
+    // Only a separated knot may prove subsequent positive clearance. A signed
+    // penetration depth is not used as a Hausdorff-distance certificate.
+    if (std::isfinite(minimum) && minimum>0.) distance_knot_=std::make_pair(q,minimum);
+  }
+  if (!std::isfinite(minimum) || minimum < margin)
+    return {false,minimum,"TOOL_ARM_RAW_MARGIN"};
+  if (result.collision) {
+    ++counters_.tolerant_queries;
+    luggage_planning::checkCollisionWithTolerance(*scene_,request,result,state);
+  }
   return {!result.collision,minimum,result.collision?"SCENE_COLLISION":"VALID"};
 }
 }  // namespace luggage_decision_core

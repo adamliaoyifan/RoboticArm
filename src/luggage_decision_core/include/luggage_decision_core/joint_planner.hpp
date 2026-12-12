@@ -9,11 +9,29 @@ struct Opening {
   Eigen::Vector2d lower_uv=Eigen::Vector2d::Zero();
   Eigen::Vector2d upper_uv=Eigen::Vector2d::Zero();
 };
-struct JointAttempt { Binding binding; std::string reason; std::size_t route_legs=0; };
+struct EndpointProbe {
+  std::string endpoint, reason;
+  Pose target=Pose::Identity();
+  Joints seed{}, solution{};
+  std::vector<Joints> seeds;
+  double position_error_m=0., orientation_error_rad=0.;
+  std::size_t iterations=0;
+  bool valid=false;
+  double raw_branch_distance_rad=0.;
+};
+struct JointAttempt {
+  Binding binding;
+  std::string reason;
+  std::size_t route_legs=0;
+  std::vector<EndpointProbe> endpoints;
+};
 struct JointDraft {
   RouteDraft route;
   Binding selected;
   double predicted_volume_m3=0.;
+  double ik_prescreen_s=0.;
+  double synthesis_s=0., sample_validation_s=0.;
+  double online_check_s=0.;
   std::vector<JointAttempt> attempts;
   bool complete=false;
   std::string reason;

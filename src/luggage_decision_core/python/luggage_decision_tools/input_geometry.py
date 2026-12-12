@@ -83,19 +83,26 @@ def geometry_dto(fixture):
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
 
-def box_dto(fixture,core,*,deadline):
+def box_dto(fixture,core,*,deadline,timings=None):
     from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
     from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
+    began=time.monotonic()
     domain=fixture['context'].domain;context=fixture['context'];record=asdict(domain);record.pop('support')
     proposals=core.call(dict(operation='contact_proposals',domain=record),deadline=deadline)['queries']
+    proposals_done=time.monotonic()
     pick=np.eye(4);pick[:3,:3]=Rotation.from_quat(domain.box_quaternion_xyzw).as_matrix();pick[:3,3]=domain.box_xyz_world
     limits=load_attachment_geometry_policy(fixture['launch']['resolved'].get('attachment_geometry_config',''))
-    contacts=[];receipts=[]
+    contacts=[];receipts=[];quality_s=0.;binding_s=0.
     for query in proposals:
         if time.monotonic()>=deadline:break
+        quality_start=time.monotonic()
         quality=context.evaluate(tuple(query['center_uv_top_m']),query['yaw_rad'],deadline=deadline,max_refinements=3)
+        quality_s+=time.monotonic()-quality_start
+        binding_start=time.monotonic()
         receipts.append(asdict(quality))
-        if not quality.accepted:continue
+        if not quality.accepted:
+            binding_s+=time.monotonic()-binding_start
+            continue
         if quality.evidence_sha256!=quality.evidence_digest():raise ValueError('QUALITY_RECEIPT_SHA_MISMATCH')
         world_tool=np.asarray(quality.world_from_contact_frame).reshape(4,4)
         binding=np.linalg.inv(pick)@world_tool;inverse=np.linalg.inv(binding)
@@ -104,6 +111,11 @@ def box_dto(fixture,core,*,deadline):
         contacts.append(dict(offset_box_m=binding[:3,3].tolist(),box_from_tool=pose(binding),
                              observation_id=quality.evidence_sha256,collision_dimensions_wdh=list(envelope.dimensions_wdh),
                              tool_from_collision_box=pose(tool_box)))
+        binding_s+=time.monotonic()-binding_start
+    if timings is not None:
+        timings.update(proposals_s=proposals_done-began,quality_s=quality_s,binding_s=binding_s,
+                       proposal_count=len(proposals),evaluated_count=len(receipts),accepted_count=len(contacts),
+                       elapsed_s=time.monotonic()-began)
     # The owned pickup object is identified by the archived input's association,
     # never by deleting every object with a pickup-looking prefix.
     from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID

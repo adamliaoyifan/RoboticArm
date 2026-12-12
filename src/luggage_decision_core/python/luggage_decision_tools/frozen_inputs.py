@@ -13,6 +13,45 @@ import sys
 from .evidence import EvidenceStore, atomic_json, sha256
 
 
+def _required_report(report):
+    """Retain acquisition/map inputs, excluding archived decisions and scenes.
+
+    The selected derived scene is independently hashed and decoded below. The
+    replay helpers use the first lease, retention and acquisition only; every
+    map page request/response remains for their unchanged cursor/handle checks.
+    """
+    first_only={'prepare_request','domain_admission_input','observation_retain_response',
+                'observer_get_snapshot_response'}
+    page_stems={'observer_read_surface','observer_read_cells','read_cargo_geometry'}
+    cases=[]
+    for original in report['cases']:
+        seen=set();rows=[]
+        for row in original['boundaries']:
+            kind=row['boundary']
+            if kind in first_only:
+                if kind in seen:continue
+                seen.add(kind);rows.append(row)
+            elif kind.rsplit('_',1)[0] in page_stems:
+                rows.append(row)
+        cases.append(dict(original,boundaries=rows))
+    return dict(report,cases=cases)
+
+
+def _restore_observed(module,folder,report):
+    """Use the existing input owners without constructing a discarded scene."""
+    from luggage_mapping.observer import ObserverConfiguration
+    module.require_configurations(folder,report)
+    launch=json.loads(module.payload(folder,report['launch']))
+    case=report['cases'][0]
+    messages=list(module.boundary_messages(folder,case))
+    context,request,binding=module.measured_context(folder,case,messages)
+    configuration=ObserverConfiguration.load(launch['map_owner']['geometry_file'],
+                                             launch['map_owner']['config_file'])
+    snapshot=module.frozen_map(configuration,messages,request,launch['scene_revision'])
+    return dict(launch=launch,case=case,request=request,context=context,snapshot=snapshot,
+                original_binding=binding)
+
+
 def restore_single(matrix, unit_id, *, replay_tools, restore_tools):
     from rclpy.serialization import deserialize_message
     from moveit_msgs.msg import PlanningScene
@@ -24,16 +63,18 @@ def restore_single(matrix, unit_id, *, replay_tools, restore_tools):
     archived=Path(row['folder'])
     inputs=archived.parent.parent/'frozen_inputs/inputs03'
     report=json.loads((inputs/'manifest.json').read_text())
+    required=_required_report(report)
     # Only explicitly supplied, hashed offline input adapters may be imported.
     for directory in [replay_tools,restore_tools]:
         path=str(Path(directory).resolve())
         if path not in sys.path:sys.path.insert(0,path)
     if unit_id.startswith('inputs03'):
         module=importlib.import_module('preparation_replay_fixture')
-        fixture=module.build_fixture(inputs,report,0)
+        fixture=_restore_observed(module,inputs,required)
     else:
         module=importlib.import_module('restore_fixture')
-        fixture=module.restore(inputs,report,0,source=archived)
+        fixture=module.restore(inputs,required,0,source=archived)
+    fixture['case']=report['cases'][0]
     raw_scene=gzip.decompress((archived/'derived_scene.cdr.gz').read_bytes())
     raw_request=gzip.decompress((archived/'prepare_request.cdr.gz').read_bytes())
     scene=deserialize_message(raw_scene,PlanningScene)

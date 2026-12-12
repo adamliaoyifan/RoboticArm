@@ -30,6 +30,10 @@ struct MotionPath {
   bool complete=false;
   std::string reason;
   std::size_t ik_iterations=0;
+  bool failure_recorded=false;
+  Pose failure_target=Pose::Identity();
+  Joints failure_seed{}, failure_state{};
+  std::size_t failure_waypoint_index=0, failure_segment_index=0, failure_segment_count=0;
 };
 MotionPath constrained_tool_path(const SceneOwner&, const Joints& start,
                                  const std::vector<Pose>& world_tool_waypoints,

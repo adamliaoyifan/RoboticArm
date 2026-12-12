@@ -22,7 +22,7 @@ IkResult deterministic_ik(const SceneOwner& scene, const Pose& target,
       result.last_joints=q;result.position_error_m=error.head<3>().norm();
       result.orientation_error_rad=error.tail<3>().norm();result.last_reason="ITERATION_LIMIT";
       if (error.head<3>().norm()<1e-5 && error.tail<3>().norm()<1e-4) {
-        const auto check=scene.check(q,margin);result.last_reason=check.reason;
+        const auto check=scene.check(q,margin,false);result.last_reason=check.reason;
         if (check.valid) {
           bool duplicate=false;
           for (const auto& old : result.solutions) {
@@ -89,8 +89,11 @@ MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
                                  const std::vector<Pose>& waypoints, const Pose& binding,
                                  bool loaded, const std::function<bool()>& more) {
   MotionPath result;result.knots.push_back(start);
-  if (!scene.check(start).valid) {result.reason="START_INVALID";return result;}
-  for (const Pose& goal : waypoints) {
+  require_pose(binding);
+  (void)loaded;  // Tilt is proved on the final timed curve, not this geometric proposal.
+  if (!scene.check(start,.002,false).valid) {result.reason="START_INVALID";return result;}
+  for (std::size_t waypoint=0;waypoint<waypoints.size();++waypoint) {
+    const Pose& goal=waypoints[waypoint];
     require_pose(goal);
     const Pose from=scene.tool_pose(result.knots.back());
     const double translation=(goal.translation()-from.translation()).norm();
@@ -103,20 +106,16 @@ MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
       target.linear()=Eigen::Quaterniond(from.linear()).slerp(alpha,Eigen::Quaterniond(goal.linear())).toRotationMatrix();
       auto ik=deterministic_ik(scene,target,{result.knots.back()},more);
       result.ik_iterations+=ik.iterations;
-      if (ik.solutions.empty()) {result.reason=ik.interrupted?"IK_DEADLINE":"IK_LOCAL_ATTEMPT_FAILED:"+ik.last_reason;return result;}
-      const auto& next=ik.solutions.front();const auto previous=result.knots.back();
-      double maximum=0.;for (std::size_t j=0;j<6;++j) maximum=std::max(maximum,std::abs(next[j]-previous[j]));
-      const auto checks=std::max<std::size_t>(1,std::ceil(maximum/.01));
-      for (std::size_t k=1;k<=checks;++k) {
-        if (!more()) {result.reason="MOTION_DEADLINE";return result;}
-        Joints q;for (std::size_t j=0;j<6;++j) q[j]=previous[j]+double(k)/checks*(next[j]-previous[j]);
-        if (!scene.check(q).valid) {result.reason="INTERVAL_COLLISION";return result;}
+      if (ik.solutions.empty()) {
+        result.reason=ik.interrupted?"IK_DEADLINE":"IK_LOCAL_ATTEMPT_FAILED:"+ik.last_reason;
+        result.failure_recorded=true;result.failure_target=target;
+        result.failure_seed=result.knots.back();result.failure_state=ik.last_joints;
+        result.failure_waypoint_index=waypoint;result.failure_segment_index=i;result.failure_segment_count=count;
+        return result;
       }
-      if (loaded && !prove_tilt_interval(previous,next,binding,
-          [&](const Joints& q){return scene.tool_pose(q);},more).certified) {
-        result.reason="TILT_INTERVAL_REJECTED";return result;
-      }
-      result.knots.push_back(next);
+      // Final polynomial samples own collision checks. Linear interpolation here
+      // would duplicate work and would not certify the subsequently timed curve.
+      result.knots.push_back(ik.solutions.front());
     }
   }
   result.complete=true;result.reason="GENERATED_REQUIRES_NATIVE_CERTIFICATION";return result;
@@ -134,7 +133,7 @@ MotionPath empty_alignment(const SceneOwner& scene,const Joints& start,const Pos
     for(std::size_t i=1;i<=count;++i) {
       if(!more())return false;
       Joints q;for(std::size_t j=0;j<6;++j)q[j]=a[j]+double(i)/count*(b[j]-a[j]);
-      if(!scene.check(q).valid)return false;
+      if(!scene.check(q,.002,false).valid)return false;
     }
     path.push_back(b);return true;
   };

@@ -7,6 +7,8 @@ from .evidence import atomic_bytes,atomic_json,read_cdr,sha256
 from .judge import certificate_facts,evaluate
 from .core_client import CoreClient
 from .tilt_audit import audit as tilt_audit
+from .quintic_audit import controls as polynomial_controls, evaluate as polynomial_value
+from .geometry_audit import world_equal
 
 
 def verify_selected_binding(request,record,xml):
@@ -37,9 +39,8 @@ def verify_selected_binding(request,record,xml):
     source=Path(record['source_scene']['path']).read_bytes()
     if sha256(source)!=record['source_scene']['sha256']:raise ValueError('SOURCE_SCENE_SHA_MISMATCH')
     original=deserialize_message(source,PlanningScene)
-    unchanged=lambda scene:{obj.id:obj for obj in scene.world.collision_objects if obj.id!=item['pickup_object_id']}
     for phase in request.load_state_scenes:
-        if unchanged(phase)!=unchanged(original) or phase.fixed_frame_transforms!=original.fixed_frame_transforms:
+        if not world_equal(phase,original,item['pickup_object_id']) or phase.fixed_frame_transforms!=original.fixed_frame_transforms:
             raise ValueError('PREVIOUS_WORLD_OR_TRANSFORM_MODIFIED')
     model=Urdf(xml);path=model.path_to('suction_contact_frame')
     for index,target in [(1,pick@binding),(4,settled@binding)]:
@@ -58,17 +59,14 @@ def interpolation_matches(request):
         if len(points)<2 or times[0]!=0 or any(b<=a for a,b in zip(times,times[1:])):
             raise ValueError('KNOT_TIME_ORDER')
         if leg.sample_times_ns[-1]!=times[-1]:raise ValueError('INCOMPLETE_KNOT_COVERAGE')
+        segments=[polynomial_controls(a,b) for a,b in zip(points,points[1:])]
         cursor=0
         for index,t in enumerate(leg.sample_times_ns):
             while cursor+2<len(points) and t>times[cursor+1]:cursor+=1
             a,b=points[cursor],points[cursor+1]
-            if (len(a.positions)!=6 or len(b.positions)!=6 or
-                any(len(v)!=6 or any(x!=0. for x in v) for p in [a,b] for v in [p.velocities,p.accelerations])):
-                raise ValueError('UNSUPPORTED_CONTROLLER_INTERPOLATION')
             fraction=(t-times[cursor])/(times[cursor+1]-times[cursor])
             if not 0.<=fraction<=1.:raise ValueError('SAMPLE_OUTSIDE_KNOT_INTERVAL')
-            blend=10*fraction**3-15*fraction**4+6*fraction**5
-            expected=np.asarray(a.positions)+blend*(np.asarray(b.positions)-a.positions)
+            expected=polynomial_value(segments[cursor],fraction)
             actual=leg.sample_positions_flat[6*index:6*index+6]
             if not np.allclose(expected,actual,atol=1e-10,rtol=0.):raise ValueError('CONTROLLER_SAMPLE_MISMATCH')
         for knot,t in zip(points,times):
@@ -100,7 +98,7 @@ def audit_unit(folder,evidence,candidate_prefix,baseline_prefix):
         verify_selected_binding(request,record,xml.decode())
     elif not record.get('scope','').startswith('motion fixture'):
         raise ValueError('SELECTED_BINDING_MISSING')
-    tilt=tilt_audit(request,xml.decode(),record['box_from_tool'])
+    tilt=tilt_audit(request,xml.decode(),record['box_from_tool'],record.get('tilt_proof_method','monotone_quintic_v0'))
     atomic_json(evidence/'independent_tilt.json',tilt)
     if not tilt['certified']:return dict(verdict='BLOCKED',reasons=['INDEPENDENT_TILT_AUDIT'])
     if abs(tilt['tilt_upper_deg']-observation['tilt_upper_deg'])>1e-7:

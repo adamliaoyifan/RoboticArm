@@ -108,6 +108,7 @@ def run(matrix,root,baseline_prefix,candidate_prefix):
                 support_valid=True,tilt_interval_verified=all(p['certified'] for p in draft['tilt'][2:5]),
                 sample_dt_ns=1e7,closure_error_s=0.)
             record=dict(certificate_id=sha256(sent+received),model_sha256=query['model_sha256'],
+                        tilt_proof_method='quintic_bernstein_v1',
                         observation=observation,scope='motion fixture, support is not a ULD placement claim',
                         box_from_tool=pose(binding),native_executable_sha256=native.executable_sha,
                         source_draft_sha256=sha256(raw),draft=draft)

@@ -1,0 +1,5 @@
+#pragma once
+namespace luggage_decision_core {
+inline constexpr double certification_reserve_s=@CERTIFICATION_RESERVE@;
+inline constexpr double response_reserve_s=@RESPONSE_RESERVE@;
+}

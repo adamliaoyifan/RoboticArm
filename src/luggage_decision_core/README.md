@@ -34,3 +34,17 @@ build-cpp-joint-mvp/luggage_decision_core` covers C++ interval/deadline controls
 `--decision-rehearsal-unit inputs03_seed0` runs one non-scored real-input
 diagnostic. These are different workloads. Neither substitutes for the frozen
 WP-M3 paired campaign. See the status report for failures and unqualified scope.
+
+WP-M2.5 uses continuous quintic timing with bounded velocity, acceleration and
+joint-chord departure. Tilt proof covers that same polynomial. Online clearance
+queries may reuse a conservative model-derived distance bound; final 10 ms
+samples and the pinned validator still check the complete route. Each phase
+owns a local payload diff; full scene messages are built after six-leg synthesis.
+
+The real-input rehearsal calls the validator from C++. The direct adapter
+requires `rmw_fastrtps_cpp` and captures its actual serialization/deserialization
+buffers before Python losslessly stores them. Python never reserializes the
+certificate request or response. `retime_route` and `certify_route` are explicit
+offline calibration operations, with no execution authority. The calibrated
+reserve in `search_config.json` generates the C++ constants and is published in
+the CLI readiness reply so Python uses the same remaining deadline.

@@ -2,12 +2,23 @@
 #include "luggage_decision_core/types.hpp"
 #include <moveit/planning_scene/planning_scene.h>
 #include <memory>
+#include <mutex>
+#include <optional>
 
 namespace luggage_decision_core {
 struct StateCheck {
   bool valid = false;
   double tool_arm_raw_minimum_m = -INFINITY;
   std::string reason;
+};
+struct SceneCheckCounters {
+  // Sum of check() body wall time, including early rejects and exceptions;
+  // excludes mutex wait and separate FK/Jacobian queries.
+  double check_wall_s = 0.;
+  std::size_t boolean_queries = 0;
+  std::size_t tolerant_queries = 0;
+  std::size_t exact_distance_queries = 0;
+  std::size_t distance_bound_hits = 0;
 };
 class SceneOwner {
  public:
@@ -27,8 +38,17 @@ class SceneOwner {
   std::size_t retained_wire_bytes() const { return raw_.size(); }
   moveit_msgs::msg::PlanningScene message() const;
   std::unique_ptr<SceneOwner> phase(const moveit_msgs::msg::PlanningScene&, const std::string& identity) const;
+  // Search-only local mutation. Payload and attachment must have the same ID;
+  // touch permission is restricted to the two existing target-contact links.
+  std::unique_ptr<SceneOwner> payload_phase(const moveit_msgs::msg::CollisionObject&,
+      const std::optional<moveit_msgs::msg::AttachedCollisionObject>&, const std::string& identity) const;
+  bool has_attached_bodies() const;
+  SceneCheckCounters check_counters() const;
  private:
-  SceneOwner(moveit::core::RobotModelConstPtr, std::string model_sha);
+  explicit SceneOwner(const SceneOwner&, int);
+  void initialize_model_queries();
+  void reset_query_state();
+  moveit::core::RobotState& set_scratch(const Joints&) const;
   moveit::core::RobotModelConstPtr model_;
   const moveit::core::JointModelGroup* group_ = nullptr;
   const moveit::core::LinkModel* tool_ = nullptr;
@@ -37,5 +57,19 @@ class SceneOwner {
   collision_detection::AllowedCollisionMatrix tool_arm_pairs_;
   std::string model_sha_, identity_, raw_, observation_identity_;
   std::size_t generation_ = 0;
+  mutable std::size_t next_phase_id_ = 0;
+  Joints lower_bounds_, upper_bounds_;
+  // Per protected pair, per joint point-motion coefficients in m/radian.
+  std::array<Joints,24> pair_motion_bounds_{};
+  Joints maximum_link_motion_{};
+  mutable Joints attachment_motion_bound_{};
+  bool motion_bound_available_ = false;
+  bool attachment_bound_available_ = true;
+  // Public state/FK/Jacobian queries serialize access to this owner's scratch
+  // and knot. Phase owners have independent scratch, counters and certificates.
+  mutable std::mutex query_mutex_;
+  mutable std::unique_ptr<moveit::core::RobotState> scratch_;
+  mutable std::optional<std::pair<Joints,double>> distance_knot_;
+  mutable SceneCheckCounters counters_;
 };
 }  // namespace luggage_decision_core
