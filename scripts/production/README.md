@@ -1,5 +1,8 @@
 # Production build and runtime boundary
 
+Use the [Orin perception probe](orin_perception_probe.md) to inspect retained
+three-box inputs, compare pickup events and count passive DDS traffic.
+
 `postprocess_matrix.py` and `postprocess_budget_sweep.py` share
 `postprocess_certification.OfflineTrajectoryCertifier`. It binds replacement
 trajectories to the original ordered anchors, records native requests/responses,
