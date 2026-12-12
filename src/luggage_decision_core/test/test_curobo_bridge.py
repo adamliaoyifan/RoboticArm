@@ -1,4 +1,3 @@
-"""CPU-only sockets, real peer conversion and archived P0-A phase scenes."""
 import gzip
 import json
 import os
@@ -11,6 +10,7 @@ import numpy as np
 import pytest
 from luggage_msgs.srv import ValidateRouteV2
 from rclpy.serialization import deserialize_message, serialize_message
+from moveit_msgs.msg import PlanningScene
 
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.curobo_bridge import CuroboConfig, binding_sha256, load_motion_binding
@@ -21,7 +21,7 @@ from luggage_decision_tools.evidence import read_cdr, sha256
 
 ROOT = Path('/home/adamliao/work/elfin_humble_ws')
 EVIDENCE = ROOT / 'docs/status/evidence'
-PEER = ROOT.with_name('elfin_humble_ws_curobo_trajectory')
+PEER = Path(os.environ.get('ELFIN_TEST_CUROBO_SOURCE', ROOT.with_name('elfin_humble_ws_curobo_trajectory')))
 MODEL = EVIDENCE / 'planning_cpp_joint_decision_mvp/20261212/geometry_notes/dual_backend_1095_01/model1095'
 SOURCE = EVIDENCE / 'planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/self_collision'
 URDF = SOURCE / 'model.urdf'
@@ -41,12 +41,13 @@ def frame(archive, phase):
     scene = archive.load_state_scenes[leg.load_state_index]
     start, mid, goal = [list(leg.knots.points[i].positions) for i in (0, 1, -1)]
     pose = dict(translation=[1., 2., 3.], quaternion_xyzw=[0., 0., 1., 0.])
+    raw = serialize_message(scene)
     query = dict(version=1, request_id='offline', query_id=phase, phase=phase, joint_names=JOINTS,
                  model_sha256=NATIVE_SHA, motion_binding_sha256=BINDING_SHA,
                  start=start, goal=goal, guides=[mid] if phase == 'carry' else [],
-                 scene_sha256=sha256(serialize_message(scene)), deadline_monotonic=time.monotonic()+10,
+                 scene_sha256=sha256(raw), deadline_monotonic=time.monotonic()+10,
                  opening=dict(world_from_opening=pose, lower_uv=[-.4, -.6], upper_uv=[.4, .6]))
-    return query, scene
+    return query, raw
 
 
 def executable(path, source):
@@ -102,10 +103,10 @@ def client(tmp_path, monkeypatch, kind):
 
 
 def send(core, archive, phase, seconds=5.):
-    query, scene = frame(archive, phase)
+    query, raw = frame(archive, phase)
     query['deadline_monotonic'] = time.monotonic() + seconds
     path = core.folder / (phase + '.cdr')
-    path.write_bytes(serialize_message(scene))
+    path.write_bytes(raw)
     return core.call(dict(**OUTER, query=query, scene=str(path))), query
 
 
@@ -187,8 +188,7 @@ def adapter(tmp_path_factory):
 
 
 def test_query_rejects_wrong_binding_limits_and_replay(archive, adapter):
-    query, scene = frame(archive, 'align')
-    raw = serialize_message(scene)
+    query, raw = frame(archive, 'align')
     changes = [dict(model_sha256='0'*64), dict(motion_binding_sha256='1'*64),
                dict(scene_sha256=''), dict(phase='lift'), dict(version=True),
                dict(start=[True]*6), dict(goal=[7.]*6), dict(joint_names=JOINTS[::-1])]
@@ -201,10 +201,9 @@ def test_query_rejects_wrong_binding_limits_and_replay(archive, adapter):
 
 
 def test_scene_rejects_forbidden_contacts_and_touch(archive, adapter):
-    from copy import deepcopy
     query, source = frame(archive, 'carry')
     for kind in ('acm', 'touch'):
-        scene = deepcopy(source)
+        scene = deserialize_message(source, PlanningScene)
         if kind == 'acm':
             acm = scene.allowed_collision_matrix
             acm.entry_values[acm.entry_names.index('suction_panel')].enabled[

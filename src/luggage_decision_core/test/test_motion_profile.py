@@ -1,4 +1,3 @@
-"""The paired profile must never silently select a different solver."""
 import pytest
 
 from luggage_decision_tools.motion_profile import paired_profile, validate_adoption

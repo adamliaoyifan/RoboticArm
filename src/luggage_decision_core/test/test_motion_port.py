@@ -1,4 +1,3 @@
-"""Exercise the installed offline process with a socket peer and no GPU."""
 import hashlib
 import json
 import os
