@@ -20,6 +20,8 @@ for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS",
     _os.environ.setdefault(_var, "1")
 
 import collections as _collections
+import threading
+from luggage_perception.local_pickup import pickup_outputs
 import json
 from luggage_perception.allocator_maintenance import start_malloc_trim_timer as _start_malloc_trim_timer
 import time as _time
@@ -40,8 +42,8 @@ from luggage_description.frame_diagnostics import BoundaryContractError
 
 class SensorPreprocessorNode(Node):
 
-    def __init__(self):
-        super().__init__("sensor_preprocessor")
+    def __init__(self, local=None, **options):
+        super().__init__("sensor_preprocessor", **options)
         self._declare_params()
         if bool(self.get_parameter("enable_lidar_output").value):
             raise RuntimeError(
@@ -150,9 +152,10 @@ class SensorPreprocessorNode(Node):
             durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
 
-        self._pub_color = self.create_publisher(
+        output = pickup_outputs(self, local)
+        self._pub_color = output(
             Image, self.get_parameter("output.color_image").value, sensor_qos)
-        self._pub_color_info = self.create_publisher(
+        self._pub_color_info = output(
             CameraInfo, self.get_parameter("output.color_info").value, sensor_qos)
         # Aligned depth is the mandatory geometry input: publish RELIABLE
         # so exact-stamp consumers (detector) never lose a frame. BEST_
@@ -160,10 +163,10 @@ class SensorPreprocessorNode(Node):
         depth_pub_qos = QoSProfile(
             depth=15, reliability=ReliabilityPolicy.RELIABLE,
             history=HistoryPolicy.KEEP_LAST)
-        self._pub_depth = self.create_publisher(
+        self._pub_depth = output(
             Image, self.get_parameter("output.depth_image").value,
             depth_pub_qos)
-        self._pub_depth_info = self.create_publisher(
+        self._pub_depth_info = output(
             CameraInfo, self.get_parameter("output.depth_info").value, sensor_qos)
         self._pub_status = self.create_publisher(
             String, self.get_parameter("output.status").value, status_qos)
@@ -477,13 +480,9 @@ class SensorPreprocessorNode(Node):
 
 
 
-def main():
-    rclpy.init()
-    node = SensorPreprocessorNode()
-    node._trim_stop = _start_malloc_trim_timer()
+def start_publisher(node):
     # Single-threaded spin + daemon publisher thread (PF-R9 measured form:
     # a MultiThreadedExecutor starved timers/services on this stack).
-    import threading
     stop = threading.Event()
 
     def publisher_loop():
@@ -509,6 +508,14 @@ def main():
 
     thread = threading.Thread(target=publisher_loop, daemon=True)
     thread.start()
+    return stop, thread
+
+
+def main():
+    rclpy.init()
+    node = SensorPreprocessorNode()
+    node._trim_stop = _start_malloc_trim_timer()
+    stop, thread = start_publisher(node)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

@@ -33,6 +33,7 @@ import time
 import numpy as np
 
 import rclpy
+from luggage_perception.local_pickup import pickup_inputs
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -74,7 +75,7 @@ from luggage_perception.wrist_self_body import (
 
 class SemanticSegmenterNode(Node):
 
-    def __init__(self):
+    def __init__(self, local=None):
         super().__init__("semantic_segmenter")
         defaults = {
             "backend": "stub",
@@ -272,10 +273,11 @@ class SemanticSegmenterNode(Node):
             String, "~/mask_trace", QoSProfile(
                 depth=50, reliability=ReliabilityPolicy.RELIABLE))
 
-        self.create_subscription(
+        subscribe = pickup_inputs(self, local)
+        subscribe(
             Image, self.get_parameter("input.color_image").value,
             self._on_image, colour_qos)
-        self.create_subscription(
+        subscribe(
             CameraInfo, self.get_parameter("input.camera_info").value,
             self._on_camera_info, sensor_qos)
         self.create_subscription(
