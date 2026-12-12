@@ -720,9 +720,20 @@ class LuggageDetector(Node):
             String, self.get_parameter("filter_stats_topic").value,
             self._on_filter_stats, transient, callback_group=self._group)
 
+        self._observations = None
+        mode = self.declare_parameter("pickup_mode", "continuous").value
+        if mode not in ("continuous", "request", "event"):
+            raise ValueError("pickup_mode must be continuous, request or event")
+        if mode != "continuous":
+            from luggage_perception.ros_pickup_observation import PickupObservationServer
+            self._observations = PickupObservationServer(
+                self, self._group,
+                lambda: (self._box_id, self._box_generation, self._camera.epoch),
+                event_driven=mode == "event")
         self.create_service(
             DetectLuggage, "/luggage_detector/detect_luggage",
-            self.handle_detect, callback_group=self._group)
+            self._observations.detect if self._observations else self.handle_detect,
+            callback_group=self._group)
         if not self._use_semantic:
             # PF-R2 fail-closed: an unsegmented raw depth cloud is not a
             # luggage observation. The node stays up (motion/vacuum
@@ -759,6 +770,8 @@ class LuggageDetector(Node):
             estimates.close()
         if thread is not None and thread.is_alive():
             thread.join(timeout=3.0)
+        if getattr(self, "_observations", None):
+            self._observations.destroy()
         return super().destroy_node()
 
     def _retain_measured_estimate(self, pending, incoming):
@@ -1973,6 +1986,10 @@ class LuggageDetector(Node):
         # An old pair may have been waiting for depth when the box changed.
         if not self._current_instance(yolo_msg):
             return
+        observations = getattr(self, "_observations", None)
+        if observations and not observations.accepts(
+                yolo_msg, adapters.stamp_key_ns(cloud_msg.header.stamp)):
+            return
         camera_epoch = self._camera.epoch
         fields, box, support = self._pca_from_cloud_msg(
             cloud_msg, yolo_msg=yolo_msg)
@@ -2004,8 +2021,13 @@ class LuggageDetector(Node):
                     reason, fields["n_cargo_points"]))
         frame = self._make_detection_frame(
             yolo_msg, cloud_msg, fields, box, support)
+        if observations and not observations.accepts(
+                yolo_msg, adapters.stamp_key_ns(cloud_msg.header.stamp)):
+            return
         self._frame_pub.publish(frame)
-        self._publish_suction_top_domain(frame)
+        domain = self._publish_suction_top_domain(frame)
+        if observations:
+            observations.observe(frame, lambda item: self._pickup_rejection(item, domain))
         self._frame_window.push_ns(
             adapters.stamp_key_ns(cloud_msg.header.stamp), frame)
         self._publish_frame_contracts_v2(frame, cloud_msg)
@@ -2064,6 +2086,31 @@ class LuggageDetector(Node):
         # construction. Replace it only with a complete matching acquisition or
         # the explicit invalid result above; never expose an unpublished gap.
         publisher.publish(output)
+        return output
+
+    def _pickup_rejection(self, frame, domain):
+        if self._suitcase_update_timeout > 0:
+            with self._view_lock:
+                if not self._view_wait.observe(self._latest_rgb):
+                    return "DETECT_SUITCASE_NOT_UPDATED"
+        reason = self._instance_gate_reason()
+        if reason:
+            return reason
+        detected, confidence = self._frame_to_detect(frame)
+        if detected is None:
+            return self._last_failure_reason
+        if self._top_surface_mode == "dynamic":
+            if not detected.top_surface_valid:
+                return "DETECT_INVALID_TOP"
+            if not detected.suction_candidates:
+                return "DETECT_NO_SEALABLE_PATCH"
+        if self._publish_observed_suction_domain:
+            if not detected.height_valid or detected.height_source != detected.HEIGHT_SOURCE_MEASURED_SUPPORT:
+                return "DETECT_SUPPORT_UNOBSERVABLE"
+            if domain is None or not domain.valid or domain.header != detected.header:
+                return "DETECT_DOMAIN_UNAVAILABLE"
+        self._publish_diagnostics("perception", True, confidence, "ok", detected)
+        return None
 
     def _publish_frame_contracts_v2(self, frame, cloud_msg):
         """Emit detection/contact v2 records beside the v1 frame (F03/F04).

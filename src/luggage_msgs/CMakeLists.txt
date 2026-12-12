@@ -28,6 +28,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/StationaryPickupPolicyV2.msg"
   "srv/ReprepareAfterPickupViewV2.srv"
   "msg/PreparePickupViewRequestV2.msg"
+  "action/ObservePickup.action"
   "action/ExecutePickupViewV2.action"
   "action/RecoverOrSkipBoxV1.action"
   "srv/RemovePickupBoxV1.srv"

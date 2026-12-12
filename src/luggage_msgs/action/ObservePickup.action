@@ -1,0 +1,18 @@
+# A nonempty ID is stable across retries. Empty instance_id uses the current task.
+string<=128 request_id
+string instance_id
+uint64 generation
+# Optional strict lower bound in the mapped ROS acquisition clock.
+uint64 after_stamp_ns
+float64 timeout_sec
+---
+bool success
+string reason
+string request_id
+string observation_id
+uint64 camera_epoch
+uint64 rgb_stamp_ns
+uint64 depth_stamp_ns
+DetectedLuggage[] luggage
+---
+uint32 frames_seen
