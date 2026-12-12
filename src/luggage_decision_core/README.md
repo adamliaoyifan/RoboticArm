@@ -68,3 +68,10 @@ horizontal target stays within the central 60% of the opening. Direct and
 joint-space alignment remain available if this proposal fails. A different
 carry guide for the same binding cannot change the deterministic prefix
 through pick lift, so a failed prefix is not run twice.
+
+MoveIt may fold a previously placed box's primitive pose into its parent
+when exporting a phase. For a single world box with an identity parent in
+the input, the exporter keeps the original pose fields if translation is
+identical and the unit quaternion agrees up to sign and floating-point
+roundoff. The independent audit still checks every previous object and
+fixed transform against the source scene in all three phases.

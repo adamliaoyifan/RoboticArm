@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import time
 
+import pytest
 from ament_index_python.packages import get_package_prefix
 from luggage_msgs.srv import ValidateRouteV2
 from moveit_msgs.msg import PlanningScene
@@ -62,10 +63,11 @@ def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
             assert audit(route, urdf.read_text(), attempt['box_from_tool'])['certified']
 
 
-def test_return_through_opening_from_previous_retreat(tmp_path):
+@pytest.mark.parametrize('unit', ['A2_seed0', 'B2_seed0'])
+def test_return_through_opening_from_previous_retreat(tmp_path, unit):
     root = Path(__file__).resolve().parents[3]
     matrix = read_matrix(root / 'docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json')
-    fixture = restore_single(matrix, 'A2_seed0', replay_tools=root / 'scripts/production',
+    fixture = restore_single(matrix, unit, replay_tools=root / 'scripts/production',
                              restore_tools=EVIDENCE / 'planning_line1_diag_self_collision/20261211')
     geometry, opening = geometry_dto(fixture)
     prefix = Path(get_package_prefix('luggage_decision_core')).parent
@@ -97,4 +99,7 @@ def test_return_through_opening_from_previous_retreat(tmp_path):
         retained = next(o for o in phase.world.collision_objects if o.id == prior.id)
         assert retained.pose == prior.pose and retained.primitive_poses == prior.primitive_poses
         retained.primitive_poses[0].position.x += .001
+        assert not world_equal(phase, original, item['pickup_object_id'])
+        retained.primitive_poses[0].position.x = prior.primitive_poses[0].position.x
+        retained.primitive_poses[0].orientation.x += 1e-6
         assert not world_equal(phase, original, item['pickup_object_id'])

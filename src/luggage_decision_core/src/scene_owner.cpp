@@ -5,6 +5,7 @@
 #include <urdf_parser/urdf_parser.h>
 #include <srdfdom/model.h>
 #include <cstring>
+#include <limits>
 #include <set>
 #include <map>
 #include <algorithm>
@@ -23,7 +24,12 @@ bool same_box_pose(const geometry_msgs::msg::Pose& a, const geometry_msgs::msg::
   if (a.position!=b.position) return false;
   const auto& q=a.orientation;
   const auto& r=b.orientation;
-  return q==r || (q.x==-r.x && q.y==-r.y && q.z==-r.z && q.w==-r.w);
+  // MoveIt's quaternion -> rotation matrix -> quaternion conversion can
+  // reverse the sign and round individual components of a unit quaternion.
+  constexpr double roundoff=8.*std::numeric_limits<double>::epsilon();
+  const Eigen::Vector4d u(q.x,q.y,q.z,q.w),v(r.x,r.y,r.z,r.w);
+  return std::abs(u.squaredNorm()-1.)<=roundoff && std::abs(v.squaredNorm()-1.)<=roundoff &&
+      std::min((u-v).norm(),(u+v).norm())<=roundoff;
 }
 double shape_radius(const std::vector<shapes::ShapeConstPtr>& shapes,
                     const EigenSTL::vector_Isometry3d& poses) {
@@ -252,7 +258,7 @@ moveit_msgs::msg::PlanningScene SceneOwner::message() const {
   moveit_msgs::msg::PlanningScene result;
   scene_->getPlanningSceneMsg(result);
   // MoveIt folds a single primitive's transform into an identity parent.
-  // Keep the input split on the wire only for the exact same pose (q or -q).
+  // Restore the split only for identical positions and rotation up to roundoff.
   for (auto& object : result.world.collision_objects) {
     const auto prior=placed_box_poses_->find(object.id);
     if (prior==placed_box_poses_->end() || !single_world_box(object) ||
