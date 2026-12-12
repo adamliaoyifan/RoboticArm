@@ -1,0 +1,314 @@
+{
+  "schema": "packing.fixtures.v1",
+  "frame_id": "container_link",
+  "units": "SI",
+  "scene": {
+    "path": "src/luggage_description/config/scene_tf_deploy_update.yaml",
+    "sha256": "e4915dba2d4572750a8f622772e32497e2974952cf2ead8f027bb993d6a7773f",
+    "geometry_descriptor": {
+      "schema_version": 1,
+      "frame_id": "container_link",
+      "length": 1.49,
+      "width": 1.97,
+      "floor_z": 0.53,
+      "ceiling_z": 2.117,
+      "chamfer": {
+        "side": "positive_y",
+        "floor_y": 0.55,
+        "wall_y": 0.985,
+        "wall_z": 0.9
+      },
+      "geometry_hash": "840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74"
+    },
+    "world_from_container": {
+      "translation": [-1.5, 0.6, 0.0],
+      "quaternion_xyzw": [0.0, 0.0, 0.9999999999932537, -3.673205103346574e-06]
+    }
+  },
+  "catalog": {
+    "path": "src/luggage_description/config/box_catalog.yaml.example",
+    "sha256": "759beb4f09a12edfe9b74a15377cba5d3254ecf01478305db7d13b946d19d07c"
+  },
+  "bodies": {
+    "inch20": {
+      "dimensions": [0.35, 0.53, 0.22],
+      "mass_kg": 5.67,
+      "source": "box_catalog.yaml.example#inch20 size and nominal mass, other properties assumed",
+      "center_of_mass_body": [0, 0, 0],
+      "inertia_body": [0.15559425, 0, 0, 0, 0.08075025, 0, 0, 0, 0.1906065],
+      "friction": 0.45,
+      "contact_geometry": "box"
+    },
+    "carryon": {
+      "dimensions": [0.55, 0.4, 0.25],
+      "mass_kg": 8.0,
+      "source": "box_catalog.yaml.example#carryon size and nominal mass, other properties assumed",
+      "center_of_mass_body": [0, 0, 0],
+      "inertia_body": [0.148333333333, 0, 0, 0, 0.243333333333, 0, 0, 0, 0.308333333333],
+      "friction": 0.45,
+      "contact_geometry": "box"
+    },
+    "inch28": {
+      "dimensions": [0.45, 0.73, 0.3],
+      "mass_kg": 16.35,
+      "source": "box_catalog.yaml.example#inch28 size and nominal mass, other properties assumed",
+      "center_of_mass_body": [0, 0, 0],
+      "inertia_body": [0.84870125, 0, 0, 0, 0.39853125, 0, 0, 0, 1.0019825],
+      "friction": 0.45,
+      "contact_geometry": "box"
+    }
+  },
+  "assumptions": "Synthetic uniform rigid boxes, ideal top attachment, geometric centre of mass, box inertia, Coulomb friction. No measured strength or real robot release.",
+  "survey": {
+    "source": "synthetic labelled faces, scan axes follow body +X,+Y on top and +Y,+Z on minus_x",
+    "samples_per_edge": 81,
+    "gauge_sha256": "131790f724eb3950de4d54f4a5f7f044d6668885b18319e6c0a8295c0f474427",
+    "point_error_bound_m": 0.0
+  },
+  "schedule": {
+    "backend": "Humble CPU",
+    "clock": "perf_counter",
+    "cold": 1,
+    "warmup": 1,
+    "samples": 5,
+    "limit_s": 30,
+    "spread_fraction": 0.3
+  },
+  "recordings": ["R5", "R6"],
+  "fixtures": {
+    "F0": {
+      "old_boxes": [],
+      "new_body": "inch20",
+      "tool_offset_body": [0, 0, 0.11],
+      "actions": [
+        {
+          "id": "floor",
+          "target_center_container": [0, -0.22, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [0, -0.22, 0.81]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [0, -0.22, 0.76]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [0, -0.22, 0.76]
+            }
+          ],
+          "expected": "stable_floor"
+        }
+      ]
+    },
+    "F1": {
+      "old_boxes": [
+        {
+          "id": "left",
+          "body": "carryon",
+          "center_container": [-0.48, -0.22, 0.655],
+          "quaternion_xyzw_container": [0, 0, 0.7071067811865476, 0.7071067811865476],
+          "visible_faces": ["top", "minus_x"]
+        },
+        {
+          "id": "right",
+          "body": "carryon",
+          "center_container": [0.48, -0.22, 0.655],
+          "quaternion_xyzw_container": [0, 0, 0.7071067811865476, 0.7071067811865476],
+          "visible_faces": ["top", "minus_x"]
+        }
+      ],
+      "new_body": "inch20",
+      "tool_offset_body": [0, 0, 0.11],
+      "actions": [
+        {
+          "id": "channel",
+          "target_center_container": [0, -0.22, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [0, -0.22, 0.81]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [0, -0.22, 0.76]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [0, -0.22, 0.76]
+            }
+          ],
+          "expected": "stable_floor"
+        }
+      ]
+    },
+    "F2": {
+      "old_boxes": [
+        {
+          "id": "near",
+          "body": "carryon",
+          "center_container": [0.04, -0.4, 0.655],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "visible_faces": ["top", "minus_x"]
+        },
+        {
+          "id": "far",
+          "body": "carryon",
+          "center_container": [0.04, 0, 0.655],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "visible_faces": ["top", "minus_x"]
+        }
+      ],
+      "new_body": "inch20",
+      "tool_offset_body": [0, 0, 0.11],
+      "actions": [
+        {
+          "id": "bridge",
+          "target_center_container": [0.04, -0.2, 0.89],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [0.04, -0.2, 1.06]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [0.04, -0.2, 1.01]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [0.04, -0.2, 1.01]
+            }
+          ],
+          "expected": "stable_stack"
+        }
+      ]
+    },
+    "F3": {
+      "old_boxes": [
+        {
+          "id": "tall",
+          "body": "inch28",
+          "center_container": [0.41, -0.48, 0.68],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "visible_faces": ["top", "minus_x"]
+        },
+        {
+          "id": "short",
+          "body": "inch20",
+          "center_container": [0.4, 0.185, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "visible_faces": ["top"]
+        }
+      ],
+      "new_body": "inch20",
+      "tool_offset_body": [0, 0, 0.11],
+      "actions": [
+        {
+          "id": "open",
+          "target_center_container": [-0.28, 0.18, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [-0.28, 0.18, 0.81]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [-0.28, 0.18, 0.76]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [-0.28, 0.18, 0.76]
+            }
+          ],
+          "expected": "stable_floor_next_open"
+        },
+        {
+          "id": "blocked",
+          "target_center_container": [-0.28, -0.5, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [-0.28, -0.5, 0.81]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [-0.28, -0.5, 0.76]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [-0.28, -0.5, 0.76]
+            }
+          ],
+          "expected": "stable_floor_next_blocked"
+        }
+      ],
+      "next_target_center_container": [-0.28, -0.48, 0.655],
+      "next_body": "carryon",
+      "next_quaternion_xyzw_container": [0, 0, 0, 1]
+    },
+    "F4": {
+      "old_boxes": [],
+      "new_body": "inch20",
+      "tool_offset_body": [0, 0, 0.11],
+      "actions": [
+        {
+          "id": "unsupported",
+          "target_center_container": [0, -0.22, 0.84],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [0, -0.22, 1.01]
+            },
+            {
+              "t_s": 0.25,
+              "center_container": [0, -0.22, 0.96]
+            },
+            {
+              "t_s": 0.3,
+              "center_container": [0, -0.22, 0.96]
+            }
+          ],
+          "expected": "target_failure_drop_ge_50mm"
+        }
+      ]
+    },
+    "F5": {
+      "old_boxes": [
+        {
+          "id": "neighbour",
+          "body": "inch20",
+          "center_container": [0.23, -0.3, 0.64],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "visible_faces": ["top", "minus_x"]
+        }
+      ],
+      "new_body": "carryon",
+      "tool_offset_body": [0, 0, 0.125],
+      "actions": [
+        {
+          "id": "push",
+          "target_center_container": [-0.225, -0.18, 0.655],
+          "quaternion_xyzw_container": [0, 0, 0, 1],
+          "tool_path": [
+            {
+              "t_s": 0.0,
+              "center_container": [-0.405, -0.18, 0.79]
+            },
+            {
+              "t_s": 0.15,
+              "center_container": [-0.225, -0.18, 0.79]
+            }
+          ],
+          "expected": "neighbour_failure_shift_gt_10mm"
+        }
+      ]
+    }
+  }
+}

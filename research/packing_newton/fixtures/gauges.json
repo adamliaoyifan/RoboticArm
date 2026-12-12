@@ -1,0 +1,10 @@
+{
+  "source": "Independent synthetic caliper readings, metres. Exact in the noiseless fixture.",
+  "error_bound_m": 0.0,
+  "measurements": {
+    "F0": {},
+    "F1": {"left": [0.55, 0.40, 0.25], "right": [0.55, 0.40, 0.25]},
+    "F2": {"near": [0.55, 0.40, 0.25], "far": [0.55, 0.40, 0.25]},
+    "F3": {"tall": [0.45, 0.73, 0.30], "short": [0.35, 0.53, 0.22]}
+  }
+}
