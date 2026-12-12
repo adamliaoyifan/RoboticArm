@@ -56,7 +56,6 @@ def fixture(mode, policy, count, *, rows=None, visit_items=64, **kwargs):
         return 'upper' if row[0].index % 4 == 3 else 'floor'
 
     def score(row):
-        # Adjacent depth regions and equal quality use the native ID tie-break.
         i = row[0].index
         return (int(layer(row) == 'upper'), 0., i // 4, -(i // 2))
 

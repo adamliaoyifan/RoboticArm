@@ -43,7 +43,6 @@ def expand(entry='packing', **settings):
                 enabled = action.condition is None or action.condition.evaluate(context)
                 arguments = dict(action.launch_arguments)
                 if 'planning_pipeline' in arguments:
-                    # The wrapper must forward this explicitly even with a shared context.
                     assert 'plan_only' in arguments
                 if 'execution_backend' in arguments:
                     executor.append(enabled)
@@ -53,14 +52,12 @@ def expand(entry='packing', **settings):
                         override.execute(context)
                     visit(child)
 
-    # Asset admission requires a calibrated cell. Exercise the graph after admission.
     def admit(scene, atlas, **kwargs):
         return dict(scene_tf_path=scene, atlas_runtime_config=atlas)
 
     with patch.object(deploy_profile, 'resolve_deploy_profile', admit), patch.object(Node, '__init__', capture):
         visit(PythonLaunchDescriptionSource(str(path)).get_launch_description(context))
     [enabled] = executor
-    # Evaluate the actual parameter maps without invoking the separate MoveIt xacro command.
     for name in ('luggage_detector', 'pickup_pipeline_node.py', 'move_group', 'vacuum_controller'):
         if name in nodes:
             [nodes[name]] = evaluate_parameters(context, normalize_parameters([nodes[name][-1]]))

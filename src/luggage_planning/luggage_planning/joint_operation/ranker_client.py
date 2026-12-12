@@ -89,7 +89,7 @@ class RankerClient:
             self._worker = subprocess.Popen(
                 [_worker_command(), 'serve', '--weights', selection.policy_weights,
                  '--geometry', geometry_hash], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                bufsize=0, env=env)
+                bufsize=0, env=env, start_new_session=True)
         except OSError as error:
             raise PositionRankingError('POLICY_WORKER_START_FAILED') from error
         try:
