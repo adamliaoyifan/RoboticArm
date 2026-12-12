@@ -126,14 +126,18 @@ class Task:
                     view=state['observation']['view'], terminal=state.get('terminal'))
         target = state['folder']/str(len(state['actions']))/'snapshot.json'
         pointer = dict(path=persist(target, snap), sha256=digest(snap))
+        persist(target.with_name('restore.json'), pointer)
         state['snapshot'] = pointer
         return pointer
 
     def reset(self, world, case, seed, order='A'):
-        if Path(case).name != case or order not in ('A', 'B') or type(seed) is not int:
+        if type(world) is not int or world < 0 or Path(case).name != case or order not in ('A', 'B') or type(seed) is not int:
             raise ValueError('INVALID_RESET')
+        families = json.loads((self.root/'families.json').read_bytes())
+        if case not in families:
+            raise ValueError('UNKNOWN_CASE')
         family = json.loads((self.root/case/'case.json').read_bytes())
-        if family != json.loads((self.root/'families.json').read_bytes())[case]:
+        if family != families[case]:
             raise ValueError('FAMILY_MISMATCH')
         template = next(a for a in self.actions if a.layout == family['layout'])
         names = ['inch20', 'carryon', 'inch28']
@@ -154,17 +158,23 @@ class Task:
                      poses=poses, actions=[], velocities=[[0.]*6 for _ in poses])
         self.worlds.pop(world, None)
         self._observe(state)
+        pointer = self._snapshot(state)
         self.worlds[world] = state
-        return dict(window=state['observation']['window'], snapshot=self._snapshot(state))
+        return dict(window=state['observation']['window'], snapshot=pointer)
 
     def restore(self, world, snapshot):
+        self.worlds.pop(world, None)
         data = json.loads(Path(snapshot['path']).read_bytes())
         if (digest(data) != snapshot['sha256'] or data.get('holding') is not False
                 or data.get('terminal') or len(data['velocities']) != len(data['poses'])):
             raise ValueError('INVALID_STABLE_SNAPSHOT')
         self.reset(world, data['case'], data['seed'], data['order'])
-        for item in data['actions']:
-            self.step(world, item['id'])
+        try:
+            for item in data['actions']:
+                self.step(world, item['id'])
+        except Exception:
+            self.worlds.pop(world, None)
+            raise
         state = self.worlds[world]
         if state['snapshot']['sha256'] != snapshot['sha256']:
             del self.worlds[world]
@@ -199,6 +209,11 @@ class Task:
         reason = (outcome['failures'][0] if outcome['failures'] else
                   'COMPLETE' if i+1 == len(state['queue']) else 'NO_POSITION' if not result['order'] else None)
         state['terminal'] = reason
+        try:
+            pointer = self._snapshot(state)
+        except Exception:
+            state['terminal'] = 'INTERRUPTED'
+            raise
         return dict(window=None if reason else result['window'], reward=1. if outcome['success'] else -1.,
                     terminated=bool(reason), truncated=False, final_observation=result['view'], reason=reason,
-                    solver='Newton SolverXPBD', physics_steps=STEPS, snapshot=self._snapshot(state))
+                    solver='Newton SolverXPBD', physics_steps=STEPS, snapshot=pointer)

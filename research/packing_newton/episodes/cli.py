@@ -1,5 +1,4 @@
 """Independent episode and training ports."""
-import argparse
 import contextlib
 import json
 from pathlib import Path
@@ -25,6 +24,10 @@ def add_commands(commands):
 
 def episode(task, case, seed, order, snapshot=None, world=0):
     if snapshot:
+        frozen = json.loads(Path(snapshot['path']).read_bytes())
+        if frozen['case'] != case:
+            raise ValueError('RESTORE_CASE_MISMATCH')
+        order, seed = frozen['order'], frozen['seed']
         task.restore(world, snapshot)
     else:
         task.reset(world, case, seed, order)
