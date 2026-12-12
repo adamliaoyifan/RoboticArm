@@ -21,6 +21,11 @@ def parser():
     p.add_argument('--cert-latency',action='store_true')
     p.add_argument('--motion-rehearsal',action='store_true')
     p.add_argument('--decision-rehearsal-unit',choices=['inputs03_seed0','inputs03_seed1','inputs03_seed2','A2_seed0','B2_seed0'])
+    p.add_argument('--motion-backend', choices=('traditional', 'curobo'),
+                   help='Use paired free-motion inputs for a single decision rehearsal')
+    p.add_argument('--motion-source', type=Path, help='Checkout with the pinned cuRobo adapters')
+    p.add_argument('--robot-config', type=Path, help='Frozen front-coarsened-1095 s20.yml')
+    p.add_argument('--curobo-python', type=Path, help='Python of the dedicated CUDA worker')
     return p
 
 
@@ -39,6 +44,8 @@ def main(argv=None):
         atomic_json(args.evidence/'baseline_tilt_diagnostic.json',baseline_tilt_diagnostic(matrix))
         if args.phase=='score':
             raise ValueError('SCORING_NOT_AUTHORIZED_WP_M0_M2')
+        from .motion_profile import paired_profile
+        profile = paired_profile(args)
         if args.phase=='controls':
             if args.control_input is None:
                 raise ValueError('CONTROL_INPUT_REQUIRED')
@@ -53,7 +60,7 @@ def main(argv=None):
         elif args.phase=='readiness' and args.decision_rehearsal_unit:
             from .decision_rehearsal import run
             result=run(matrix,args.decision_rehearsal_unit,args.evidence/'decision',args.baseline_prefix,args.candidate_prefix,
-                replay_tools=args.matrix.resolve().parents[2]/'scripts/production',
+                replay_tools=args.matrix.resolve().parents[2]/'scripts/production', profile=profile,
                 restore_tools=Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_line1_diag_self_collision/20261211'))
         elif args.phase=='readiness' and args.motion_rehearsal:
             from .motion_rehearsal import run
