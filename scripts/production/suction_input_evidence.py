@@ -160,19 +160,23 @@ def _local_pickup(root, key, domain_sha256, directory, manifest):
         raise ValueError('LOCAL_PICKUP_CHANNELS')
     if record['rgb_stamp_ns'] != key[2] or any(r['stamp_ns'] != key[2] for r in rows.values()):
         raise ValueError('LOCAL_PICKUP_STAMP_MISMATCH')
-    domain = _read_message(path.parent, rows['top_domain'])
+    messages = {name: _read_message(path.parent, row) for name, row in rows.items()}
+    for name, message in messages.items():
+        stamp = message.header.stamp
+        if stamp.sec * 10**9 + stamp.nanosec != key[2]:
+            raise ValueError('LOCAL_PICKUP_STAMP_MISMATCH:' + name)
+    domain = messages['top_domain']
     if not domain.valid or domain.domain_sha256 != domain_sha256 or (domain.instance_id, domain.generation) != key[:2]:
         raise ValueError('LOCAL_PICKUP_DOMAIN_MISMATCH')
-    for name, topic in [('depth', SELECTED_INPUT_TOPICS[1]), ('mask', SELECTED_INPUT_TOPICS[3]),
-                        ('instance_mask', SELECTED_INPUT_TOPICS[4])]:
-        if _read_message(path.parent, rows[name]) != _selected_message(directory, manifest, topic):
+    mirrors = ('depth', 'depth_info', 'mask', 'instance_mask', 'cloud')
+    for name, topic in zip(mirrors, SELECTED_INPUT_TOPICS[1:], strict=True):
+        if messages[name] != _selected_message(directory, manifest, topic):
             raise ValueError('LOCAL_PICKUP_MIRROR_MISMATCH:' + name)
     receipt = dict(request_id=record['request_id'], observation_id=record['observation_id'],
                    manifest=str(path.relative_to(root.parent)), sha256=_hash(path))
     rgb = dict(rows['rgb'], acquisition_stamp_ns=key[2])
-    image = _read_message(path.parent, rgb)
     rgb['file'] = str(path.parent.relative_to(root.parent) / rgb['file'])
-    return LocalRGB(receipt, rgb, image)
+    return LocalRGB(receipt, rgb, messages['rgb'])
 
 
 def _check_acquisition(directory, manifest, *, rgb_policy, local=None):

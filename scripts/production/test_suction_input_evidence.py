@@ -393,6 +393,7 @@ def make_local_capture(folder):
         return deserialize_message(gzip.decompress(raw), cls)
 
     frame = read(0, DetectionFrame)
+    frame.box.header = frame.header
     domain = deserialize_message((directory.parent/'0000_top_domain.cdr').read_bytes(), SuctionTopDomainV2)
     messages = dict(rgb=read(2, Image), depth=read(1, Image), depth_info=read(3, CameraInfo),
                     rgb_info=read(3, CameraInfo), mask=read(4, Image), instance_mask=read(5, Image),
@@ -416,6 +417,8 @@ def make_local_capture(folder):
     ('wrong_stamp', 'LOCAL_PICKUP_STAMP_MISMATCH'),
     ('duplicate', 'LOCAL_PICKUP_NOT_UNIQUE'),
     ('missing_rgb', 'LOCAL_PICKUP_CHANNELS'),
+    ('domain_timestamp', 'LOCAL_PICKUP_STAMP_MISMATCH:top_domain'),
+    ('passive_cloud', 'SELECTED_CDR_HASH_MISMATCH:/luggage/semantic/cargo_points'),
 ])
 def test_exact_local_capture_when_passive_rgb_is_missing(tmp_path, fault, expected):
     folder = make_local_capture(tmp_path)
@@ -432,6 +435,19 @@ def test_exact_local_capture_when_passive_rgb_is_missing(tmp_path, fault, expect
         shutil.copytree(folder, folder.parent/'duplicate')
     elif fault == 'missing_rgb':
         record['records'].pop(0)
+    elif fault == 'domain_timestamp':
+        from rclpy.serialization import deserialize_message
+        row = next(r for r in record['records'] if r['topic'] == 'top_domain')
+        cdr = folder/row['file']
+        message = deserialize_message(cdr.read_bytes(), SuctionTopDomainV2)
+        message.header.stamp.nanosec += 1
+        cdr.write_bytes(serialize_message(message))
+        row['sha256'] = hashlib.sha256(cdr.read_bytes()).hexdigest()
+    elif fault == 'passive_cloud':
+        window = tmp_path/'driver/pickup_acquisition_1'
+        rows = json.loads((window/'manifest.json').read_bytes())['records']
+        row = next(r for r in rows if r['topic'] == '/luggage/semantic/cargo_points')
+        (window/row['file']).write_bytes(gzip.compress(b'corrupt'))
     path.write_text(json.dumps(record))
     result = audit_selected_inputs(tmp_path)
     row, = result['selected']
