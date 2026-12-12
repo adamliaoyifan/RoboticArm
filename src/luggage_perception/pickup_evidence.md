@@ -24,6 +24,11 @@ staged evaluator input by instance, generation and depth stamp. Failures
 preserve arrivals within two seconds before and after the terminal event
 on the local monotonic clock. Missing channels, incomplete windows and
 write errors appear in the manifest or the owner's `errors` dictionary.
+The in-process launcher also retains `input_rgb` and `input_depth` before
+decoding and pairing when recording is enabled. These failure-only channels
+can isolate a missing sensor even if the preprocessor emits no pair.
+Older acquisitions and late arrivals remain available for context and are
+marked `not_received_during_request` if no fresh sample reached that stage.
 
 The worker writes serialized CDRs and publishes each manifest last. Call
 `flush(timeout=5.0)` outside callbacks to wait for pending writes. Check the

@@ -778,6 +778,10 @@ class LuggageDetector(Node):
                self._estimate_retry_count,
                self._estimate_retry_period, self._suitcase_update_timeout))
 
+    @property
+    def pickup_evidence(self):
+        return self._pickup_evidence
+
     def destroy_node(self):
         estimates = getattr(self, "_estimates", None)
         thread = getattr(self, "_estimate_thread", None)

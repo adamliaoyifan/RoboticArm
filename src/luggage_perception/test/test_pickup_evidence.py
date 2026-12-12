@@ -187,3 +187,26 @@ def test_ros_image_callback_and_local_request_lookup(tmp_path, monkeypatch):
         executor.shutdown()
         node.destroy_node()
         context.shutdown()
+
+
+def test_previous_or_late_depth_cannot_hide_a_failure(tmp_path):
+    now = [0]
+    capture = PickupEvidence(tmp_path, clock_ns=lambda: now[0], required_topics=('rgb', 'depth'))
+    now[0] = 3 * NS
+    capture.note('depth', image(1))
+    now[0] += 1
+    capture.begin('unpaired')
+    capture.note('rgb', image(4))
+    capture.note('depth', image(2))  # a stale acquisition received inside the window
+    now[0] += NS
+    capture.end('unpaired', success=False, reason='no_cloud', source_lower_bound_ns=STAMP+3)
+    now[0] += 1
+    capture.note('depth', image(5))
+    now[0] += 2 * NS
+    capture.note('depth', image(6))
+    assert capture.flush()
+    capture.close()
+    row = lookup(tmp_path, 'unpaired')
+    assert row['status'] == 'incomplete'
+    assert row['missing'] == {'depth': 'not_received_during_request'}
+    assert [r['stamp_ns']-STAMP for r in row['records']] == [1, 4, 2, 5]

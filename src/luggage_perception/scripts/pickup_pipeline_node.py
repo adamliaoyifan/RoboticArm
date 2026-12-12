@@ -37,6 +37,8 @@ def main():
     segmenter = SemanticSegmenterNode(local)
     point_filter = SemanticPointFilterNode(local)
     detector = LuggageDetector(local)
+    if detector.pickup_evidence is not None:
+        detector.pickup_evidence.attach_camera_inputs(camera)
     nodes = (camera, segmenter, point_filter, detector)
     for node in nodes:
         executor.add_node(node)

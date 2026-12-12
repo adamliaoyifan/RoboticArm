@@ -42,6 +42,8 @@ from luggage_description.frame_diagnostics import BoundaryContractError
 
 class SensorPreprocessorNode(Node):
 
+    input_evidence = None
+
     def __init__(self, local=None, **options):
         super().__init__("sensor_preprocessor", **options)
         self._declare_params()
@@ -284,6 +286,8 @@ class SensorPreprocessorNode(Node):
         self._d1[label].append(dt_sec * 1000.0)
 
     def _on_color(self, msg):
+        if self.input_evidence is not None:
+            self.input_evidence("input_rgb", msg)
         t0 = _time.monotonic()
         self._cb_counts["rgb"] += 1
         if self._use_compressed:
@@ -306,6 +310,8 @@ class SensorPreprocessorNode(Node):
         self._handle(observation)
 
     def _on_depth(self, msg):
+        if self.input_evidence is not None:
+            self.input_evidence("input_depth", msg)
         t0 = _time.monotonic()
         self._cb_counts["depth"] += 1
         if self._use_compressed:

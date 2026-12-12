@@ -57,6 +57,7 @@ class PickupEvidence:
         self._max_bytes = max_bytes
         self._max_requests = max_requests
         self._required = tuple(required_topics)
+        self._failure_inputs = ()
         self._clock = clock_ns
         self._coverage_start = clock_ns()
         self._frames = []
@@ -69,6 +70,11 @@ class PickupEvidence:
         self.errors = {}
         self._thread = threading.Thread(target=self._run, name='pickup-evidence', daemon=True)
         self._thread.start()
+
+    def attach_camera_inputs(self, camera):
+        """Attach before spinning. Success records still pin only the consumed pair."""
+        self._failure_inputs = ('input_rgb', 'input_depth')
+        camera.input_evidence = self.note
 
     def begin(self, request_id, **metadata):
         key = case_path(self._store.root, request_id).name
@@ -191,8 +197,18 @@ class PickupEvidence:
                     job.record['missing']['post_window'] = 'closed_early'
             try:
                 if not job.record['success']:
-                    for topic in set(self._required) - {f.topic for f in job.frames}:
-                        job.record['missing'].setdefault(topic, 'not_received')
+                    # Preserve pre/post context without counting it as an arrival.
+                    begin, end = job.record['begin_ns'], job.record['end_ns']
+                    lower = job.record.get('source_lower_bound_ns')
+                    arrivals = {
+                        f.topic for f in job.frames
+                        if begin <= f.received_ns <= end and (
+                            lower is None or (f.stamp_ns is not None and f.stamp_ns > lower))
+                    }
+                    seen = {f.topic for f in job.frames}
+                    for topic in set(self._required + self._failure_inputs) - arrivals:
+                        reason = 'not_received_during_request' if topic in seen else 'not_received'
+                        job.record['missing'].setdefault(topic, reason)
                 self._store.save(job.record, job.frames, job.suction_capture)
             except Exception as error:
                 self.errors[job.record['request_id']] = str(error)
