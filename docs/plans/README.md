@@ -8,6 +8,7 @@ an archived plan.
 
 | Plan | Why it remains |
 |---|---|
+| [Preloaded packing and Newton policy evaluation](../../research/packing_newton/PLAN.md) | Proposed NP-v1 with per-PR verification, dispatch_ready=no |
 | [CALL_ROUTE_CONSOLIDATION_20261116.md](CALL_ROUTE_CONSOLIDATION_20261116.md) | Current development line |
 | [CALL_ROUTE_SCHEMA_DIFF_20261116.md](CALL_ROUTE_SCHEMA_DIFF_20261116.md) | Schema diff for that line |
 | [2026-11-26_development-line-integration.md](2026-11-26_development-line-integration.md) | Integration record for this branch |
