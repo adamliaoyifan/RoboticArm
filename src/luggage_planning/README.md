@@ -334,6 +334,21 @@ remain mandatory. Phase diagnostics distinguish direct checking from pipeline
 wall time; the library's reported planning time is only a subset. This changes
 no edge allowance or candidate scheduling and adds no result cache.
 
+## External pickup evidence
+
+For isolated pickup with perception on another host, enable its
+[request-indexed capture](../luggage_perception/pickup_evidence.md) and use
+`start_perception:=false remote_pickup_evidence:=true` in
+`hardware_pick.launch.py` on the planner. This omits the planner's continuous
+debug readers for depth images and untracked semantic clouds. Occupancy,
+current box, joint state and motion failure diagnostics remain available.
+The failure sidecar records which inputs are absent locally. Retrieve the
+exact pickup request on the perception host. The launch switch does not
+verify capture on that host.
+
+For explicit debug runs, `remote_pickup_debug:=true` restores both readers.
+The default, local perception and joint operation keep their existing behavior.
+
 ## Selecting the route
 
 `planning_pipeline=joint_operation` is the only packing route. Explicit

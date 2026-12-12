@@ -109,7 +109,7 @@ def _capture_depth(dump_root, tag, msg):
 
 
 def write_failure_capture(dump_root, tag, surface=None, surface_age_s=None,
-                          cloud_msg=None, depth_msg=None):
+                          cloud_msg=None, depth_msg=None, remote_pickup_evidence=False):
     """Write ``fail_<tag>_{surface_2d.json,cloud.ply,depth.npy}`` + sidecar.
 
     Returns a JSON-friendly dict for the boundary record:
@@ -149,6 +149,8 @@ def write_failure_capture(dump_root, tag, surface=None, surface_age_s=None,
             capture["geometry_hash"] = surface.get("geometry_hash")
         except (OSError, TypeError, ValueError) as exc:
             capture["missing"].append("surface_2d: %s" % exc)
+    if remote_pickup_evidence:
+        capture["sensor_inputs"] = "remote_pickup_evidence"
     cloud, why = _capture_cloud(dump_root, tag, cloud_msg)
     capture["cloud"] = cloud
     if why:

@@ -191,6 +191,10 @@ def _frame_nodes(context, *args, **kwargs):
             settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
             collision_margin_m=float(LaunchConfiguration('collision_margin_m').perform(context)),
             vertical_collision_margin_m=float(LaunchConfiguration('vertical_collision_margin_m').perform(context)))
+    remote_evidence = (
+        _bool_text(LaunchConfiguration('remote_pickup_evidence', default='false').perform(context))
+        and not _bool_text(LaunchConfiguration('start_perception', default='true').perform(context))
+        and not _bool_text(LaunchConfiguration('remote_pickup_debug', default='false').perform(context)))
     frame = _frame_runtime_params(context)
     legacy = not bool(frame.get('frame_runtime', False))
     standalone = {}
@@ -249,6 +253,7 @@ def _frame_nodes(context, *args, **kwargs):
                 "default_observe_pose": LaunchConfiguration("observe_pose_name"),
                 "named_pose_duration": 8.0,
                 "named_pose_max_vel": 1.0,
+                "remote_pickup_evidence": remote_evidence,
                 "velocity_scaling": 0.6,
                 "acceleration_scaling": 0.6,
                 "fjt_action": "/elfin_arm_controller/follow_joint_trajectory",
@@ -604,6 +609,12 @@ def _launch_description():
                     "segmenter, semantic point filter, and luggage detector."
                 ),
             ),
+            DeclareLaunchArgument(
+                "remote_pickup_evidence", default_value="false",
+                description="Use request-indexed evidence on the external perception host."),
+            DeclareLaunchArgument(
+                "remote_pickup_debug", default_value="false",
+                description="Restore continuous planner depth and semantic cloud debug readers."),
             DeclareLaunchArgument(
                 "start_planning",
                 default_value="true",

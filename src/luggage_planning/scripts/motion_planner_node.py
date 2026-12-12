@@ -190,6 +190,8 @@ class MotionPlannerNode(Node):
         self.declare_parameter("occupancy_exempt_margin_m", 0.0)
         # Failure-time occ/cloud/depth capture (never blocks motion).
         self.declare_parameter("debug_capture", True)
+        self._remote_pickup_evidence = self.declare_parameter(
+            "remote_pickup_evidence", False).value
         # Reachability-atlas IK seed chain (shared yaml; overridable).
         self.declare_parameter("atlas_runtime_config", "")
         scene_path = str(self.get_parameter("scene_tf_config").value or "")
@@ -236,7 +238,7 @@ class MotionPlannerNode(Node):
         self._cap_cloud_recv = None
         self._cap_depth = None
         self._cap_depth_recv = None
-        if bool(self.get_parameter("debug_capture").value):
+        if bool(self.get_parameter("debug_capture").value) and not self._remote_pickup_evidence:
             cloud_qos = QoSProfile(
                 depth=2, reliability=ReliabilityPolicy.BEST_EFFORT,
                 durability=DurabilityPolicy.VOLATILE)
@@ -1023,7 +1025,8 @@ class MotionPlannerNode(Node):
                                else round(time.time() - self._surface_recv,
                                           3)),
                 cloud_msg=self._cap_cloud,
-                depth_msg=self._cap_depth)
+                depth_msg=self._cap_depth,
+                remote_pickup_evidence=self._remote_pickup_evidence)
         except Exception as exc:  # noqa: BLE001 - dump path must not fail
             return {"error": str(exc)}
 
