@@ -11,7 +11,7 @@ import time
 from .core_client import CoreClient
 from .native_runtime import NativeCertificateRuntime
 from .frozen_inputs import restore_single,dump_input
-from .input_geometry import geometry_dto,box_dto
+from .input_geometry import geometry_dto,box_dto,ContactProposalTimeout
 from .evidence import EvidenceStore,atomic_json,sha256
 from .judge import certificate_facts,evaluate
 
@@ -62,7 +62,50 @@ def exclusive_timing(draft,t0,t_input,t_core,t_return,input_stages):
     return result
 
 
-def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,restore_tools,profile=None):
+def _failed_decision(root, fixture, unit_id, input_stages, t0, t_input, t_core, *,
+                     size_receipt, draft=None, certificate=None, error=None, proposal=None):
+    """Retain the same replay boundary for transport failure and an empty decision."""
+    atomic_json(root/'input_timing.json', input_stages)
+    dump_input(fixture, root/'failed_input')
+    result = dict(verdict='BLOCKED', status='NO_CERTIFIED_PLAN_WITHIN_DEADLINE',
+                  unit=unit_id, scoring=False, core_response_available=draft is not None,
+                  input_s=t_input-t0, input_stages=input_stages, core_s=t_core-t_input)
+    if error is not None:
+        result.update(error_type=type(error).__name__, reasons=[str(error)])
+    else:
+        reason = certificate.get('reason') or draft.get('reason') or 'NO_CERTIFICATE'
+        result.update(certificate=certificate, reasons=[reason])
+    if proposal is not None:
+        result.update(status='CONTACT_PROPOSAL_TIMEOUT', failure_stage='contact_proposals',
+                      decision_started=False, certificate_rpc_started=False,
+                      reasons=['CONTACT_PROPOSAL_TIMEOUT', str(error)], proposal=proposal)
+    if size_receipt is not None or proposal is not None:
+        from .completion import publish
+
+        # Separate transport and malformed fixture failures from real
+        # no-solution decisions. None can enter the success audit path.
+        if error is not None and proposal is None:
+            result['status'] = 'CORE_TRANSPORT_FAILURE'
+        elif draft and draft.get('status') == 'INPUT_INVALID':
+            result['status'] = 'INPUT_INVALID'
+        store = EvidenceStore(root/'box01')
+        if certificate and certificate.get('capture_complete') is True:
+            result['rejected_wire_sha256'] = preserve_certificate(certificate, root/'wire', store)
+        record = dict(result, size_case=size_receipt,
+                      observation=dict(status=result['status']))
+        _, completion = publish(store, record, t0)
+        result['completion'] = completion
+        returned = completion['t_return']
+    else:
+        returned = time.monotonic()
+    result.update(elapsed_s=returned-t0, failure_capture_s=returned-t_core,
+                  timing=exclusive_timing(draft or {}, t0, t_input, t_core, returned, input_stages))
+    atomic_json(root/'result.json', result)
+    return result
+
+
+def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,restore_tools,profile=None,
+        size_restore=None):
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
     source=Path(matrix['singles'][0]['folder'])/'self_collision'
     xml=(source/'model.urdf').read_text();srdf=(source/'model.srdf').read_text()
@@ -71,15 +114,41 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
         with direct_core(candidate_prefix,root/'core',urdf=source/'model.urdf',srdf=source/'model.srdf',curobo=worker) as core:
             motion = profile.bind(core, source/'model.urdf', root/'motion_profile.json') if profile else {}
             t0=time.monotonic();deadline=t0+10.
-            fixture=restore_single(matrix,unit_id,replay_tools=replay_tools,restore_tools=restore_tools)
+            if size_restore is None:
+                fixture=restore_single(matrix,unit_id,replay_tools=replay_tools,restore_tools=restore_tools)
+                size_receipt=None
+            else:
+                fixture=size_restore(matrix,unit_id,replay_tools=replay_tools,restore_tools=restore_tools)
+                size_receipt=fixture['size_receipt']
             restored=time.monotonic()
             geometry,opening=geometry_dto(fixture)
             geometry_done=time.monotonic()
             contact_timing={}
-            item,contacts=box_dto(fixture,core,
-                deadline=deadline-core.ready['certification_reserve_s']-core.ready['response_reserve_s'],timings=contact_timing)
+            contact_deadline = deadline - core.ready['certification_reserve_s'] - core.ready['response_reserve_s']
+            try:
+                item,contacts=box_dto(fixture,core,deadline=contact_deadline,timings=contact_timing)
+            except ContactProposalTimeout as error:
+                stopped = time.monotonic()
+                stages = dict(restore_s=restored-t0, geometry_s=geometry_done-restored,
+                              contact_s=stopped-geometry_done, file_and_request_s=0.,
+                              contacts=contact_timing)
+                proposal = dict(request=error.request, deadline=contact_deadline, stopped=stopped,
+                                observation_id=fixture['request'].observation_id,
+                                request_id=fixture['request'].request_id, motion=motion,
+                                scene_sha256=sha256(fixture['raw_scene']))
+                atomic_json(root/'contact_proposal_failure.json', proposal)
+                if size_receipt is not None:
+                    atomic_json(root/'size_receipt.json',dict(size_receipt,contacts=contact_timing))
+                return _failed_decision(root, fixture, unit_id, stages, t0, stopped, stopped,
+                                        size_receipt=size_receipt, error=error, proposal=proposal)
             contacts_done=time.monotonic()
-            scene_path=root/'request_scene.cdr';scene_path.write_bytes(fixture['raw_scene'])
+            scene_path=root/'request_scene.cdr'
+            if size_receipt is None:
+                scene_path.write_bytes(fixture['raw_scene'])
+            else:
+                from .evidence import atomic_bytes
+                atomic_bytes(scene_path,fixture['raw_scene'])
+                atomic_json(root/'size_receipt.json',dict(size_receipt,contacts=contact_timing))
             request=dict(operation='decide',request_start_steady_s=t0,request_id=fixture['request'].request_id,
                 scene_cdr_path=str(scene_path),scene_sha256=sha256(fixture['raw_scene']),
                 model_sha256=fixture['request'].expected_model_sha256,observation_identity=fixture['request'].observation_id,
@@ -89,6 +158,9 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
             # hung core before it can return a JSON response.
             atomic_json(root/'core_input.json',request)
             atomic_json(root/'contact_quality_receipts.json',contacts)
+            if size_receipt is not None:
+                from .size_cases import write_size_identity
+                write_size_identity(root, request, size_receipt, contacts)
             t_input=time.monotonic()
             input_stages=dict(restore_s=restored-t0,geometry_s=geometry_done-restored,
                               contact_s=contacts_done-geometry_done,file_and_request_s=t_input-contacts_done,
@@ -96,33 +168,16 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
             try:
                 draft=core.call(request,deadline=deadline)
             except (TimeoutError,RuntimeError) as error:
-                t_core=time.monotonic()
-                atomic_json(root/'input_timing.json',input_stages)
-                dump_input(fixture,root/'failed_input')
-                returned=time.monotonic()
-                result=dict(verdict='BLOCKED',status='NO_CERTIFIED_PLAN_WITHIN_DEADLINE',
-                    reasons=[str(error)],error_type=type(error).__name__,elapsed_s=returned-t0,
-                    input_s=t_input-t0,input_stages=input_stages,core_s=t_core-t_input,
-                    failure_capture_s=returned-t_core,core_response_available=False,
-                    timing=exclusive_timing({},t0,t_input,t_core,returned,input_stages),
-                    scoring=False,unit=unit_id)
-                atomic_json(root/'result.json',result)
-                return result
+                return _failed_decision(root,fixture,unit_id,input_stages,t0,t_input,time.monotonic(),
+                                        size_receipt=size_receipt,error=error)
             t_core=time.monotonic()
             atomic_json(root/'core_result.json',draft)
-            atomic_json(root/'input_timing.json',input_stages)
             raw_certificate=draft.get('certificate')
             certificate=raw_certificate if isinstance(raw_certificate,dict) else {}
             if draft.get('complete') is not True or certificate.get('accepted') is not True:
-                dump_input(fixture,root/'failed_input')
-                returned=time.monotonic()
-                result=dict(verdict='BLOCKED',status='NO_CERTIFIED_PLAN_WITHIN_DEADLINE',
-                    reasons=[certificate.get('reason') or draft.get('reason') or 'NO_CERTIFICATE'],elapsed_s=returned-t0,
-                    input_s=t_input-t0,input_stages=input_stages,core_s=t_core-t_input,
-                    failure_capture_s=returned-t_core,core_response_available=True,
-                    timing=exclusive_timing(draft,t0,t_input,t_core,returned,input_stages),
-                    certificate=certificate,scoring=False,unit=unit_id)
-                atomic_json(root/'result.json',result);return result
+                return _failed_decision(root,fixture,unit_id,input_stages,t0,t_input,t_core,
+                                        size_receipt=size_receipt,draft=draft,certificate=certificate)
+            atomic_json(root/'input_timing.json',input_stages)
             store=EvidenceStore(root/'box01')
             try:
                 certificate_id=preserve_certificate(certificate,root/'wire',store)
@@ -155,6 +210,12 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
                 envelope_policy_file=fixture['launch']['resolved'].get('attachment_geometry_config',''),
                 scope='single frozen-input joint decision, non-scored')
             observation.update(certificate_facts(store.root,dict(payload_inventory=store.inventory,result=record)))
+            if size_receipt is not None:
+                observation['unique_box']=record['box_id']==item['id']
+                record['size_case']=size_receipt
+                capture_start=time.monotonic()
+                dump_input(fixture,root/'input')
+                record['online_input_capture_s']=time.monotonic()-capture_start
             serialized=json.dumps(record,allow_nan=False).encode();t_return=time.monotonic()
             observation['elapsed_s']=t_return-t0
             if t_return>deadline:observation['status']='NO_CERTIFIED_PLAN_WITHIN_DEADLINE'
@@ -164,9 +225,10 @@ def run(matrix,unit_id,root,baseline_prefix,candidate_prefix,*,replay_tools,rest
             from .completion import publish
             observation,completion=publish(store,record,t0)
             final_timing=exclusive_timing(draft,t0,t_input,t_core,completion['t_return'],input_stages)
-            capture_start=time.monotonic();dump_input(fixture,root/'input')
+            if size_receipt is None:
+                capture_start=time.monotonic();dump_input(fixture,root/'input')
             result=evaluate(observation);result.update(unit=unit_id,scoring=False,elapsed_s=completion['elapsed_s'],completion=completion,
-                timing=final_timing,post_response_input_capture_s=time.monotonic()-capture_start)
+                timing=final_timing,post_response_input_capture_s=time.monotonic()-capture_start if size_receipt is None else 0.)
             if result['verdict']=='PASS':
                 from .unit_audit import audit_unit
                 audit_folder=root/'independent_audit';audit_folder.mkdir()

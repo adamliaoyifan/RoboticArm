@@ -83,13 +83,32 @@ def geometry_dto(fixture):
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
 
+class ContactProposalTimeout(TimeoutError):
+    """The proposal RPC has no usable response. Preserve its exact input."""
+
+    def __init__(self, request, reason):
+        super().__init__(reason)
+        self.request = request
+
+
 def box_dto(fixture,core,*,deadline,timings=None):
     from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
     from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
     began=time.monotonic()
     domain=fixture['context'].domain;context=fixture['context'];record=asdict(domain);record.pop('support')
-    proposals=core.call(dict(operation='contact_proposals',domain=record),deadline=deadline)['queries']
-    proposals_done=time.monotonic()
+    request = dict(operation='contact_proposals', domain=record)
+    try:
+        proposals = core.call(request, deadline=deadline)['queries']
+        proposals_done = time.monotonic()
+        if proposals_done >= deadline:
+            raise TimeoutError('LATE_PROPOSAL_RESPONSE')
+    except TimeoutError as exc:
+        elapsed = time.monotonic() - began
+        if timings is not None:
+            timings.update(proposals_s=elapsed, elapsed_s=elapsed, quality_s=0., binding_s=0.,
+                           proposal_count=None, evaluated_count=0, accepted_count=0,
+                           status='CONTACT_PROPOSAL_TIMEOUT')
+        raise ContactProposalTimeout(request, str(exc)) from exc
     pick=np.eye(4);pick[:3,:3]=Rotation.from_quat(domain.box_quaternion_xyzw).as_matrix();pick[:3,3]=domain.box_xyz_world
     limits=load_attachment_geometry_policy(fixture['launch']['resolved'].get('attachment_geometry_config',''))
     contacts=[];receipts=[];quality_s=0.;binding_s=0.

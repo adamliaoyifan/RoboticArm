@@ -38,13 +38,14 @@ class MotionProfile:
         return request
 
 
-def paired_profile(args):
+def paired_profile(args, *, size_case=False):
     if args.motion_backend is None:
         if any((args.motion_source, args.robot_config, args.curobo_python)):
             raise ValueError('EXPLICIT_MOTION_BACKEND_REQUIRED')
         return None
-    if (args.phase != 'readiness' or not args.decision_rehearsal_unit
-            or args.motion_rehearsal or args.cert_latency):
+    decision = (bool(args.item) if size_case else
+                args.decision_rehearsal_unit and not args.motion_rehearsal and not args.cert_latency)
+    if args.phase != 'readiness' or not decision:
         raise ValueError('MOTION_BACKEND_REQUIRES_DECISION_REHEARSAL')
     if not args.motion_source or not args.robot_config:
         raise ValueError('SHARED_MOTION_MODEL_REQUIRED')
