@@ -14,15 +14,13 @@
 
 namespace luggage_decision_core {
 thread_local CheckBreakdown* CheckBreakdown::active_ = nullptr;
+thread_local CheckBreakdown::StageMember CheckBreakdown::current_ = &CheckBreakdown::geometry;
 CheckBreakdown::CheckBreakdown() : previous_(active_) { active_ = this; }
 CheckBreakdown::~CheckBreakdown() { active_ = previous_; }
-CheckBreakdown::Scope::Scope(Stage CheckBreakdown::* stage)
-    : previous_(active_ ? active_->current_ : nullptr) {
-  if (active_) active_->current_ = &(active_->*stage);
+CheckBreakdown::Scope::Scope(StageMember stage) : previous_(current_) {
+  current_ = stage;
 }
-CheckBreakdown::Scope::~Scope() {
-  if (active_) active_->current_ = previous_;
-}
+CheckBreakdown::Scope::~Scope() { current_ = previous_; }
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -157,10 +155,16 @@ void SceneOwner::initialize_model_queries() {
     }
 }
 void SceneOwner::reset_query_state() {
+  path_bounds_.reset();
+  endpoint_knot_.reset();
   scratch_=std::make_unique<moveit::core::RobotState>(scene_->getCurrentState());
-  distance_knot_.reset();counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
+  counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
   std::vector<const moveit::core::AttachedBody*> bodies;
   scratch_->getAttachedBodies(bodies);
+  // The immutable phase identity includes its entire wire snapshot or a unique local diff.
+  proof_identity_={identity_,model_sha_,observation_identity_,identity_,identity_,{},.002};
+  std::copy_n(group_->getVariableNames().begin(),6,proof_identity_.variables.begin());
+  path_bounds_available_=bodies.size()<=1;
   Joints maximum_attachment_motion{};
   for (const auto* body : bodies) {
     const auto radius=shape_radius(body->getShapes(),body->getShapePosesInLinkFrame());
@@ -421,9 +425,37 @@ Eigen::MatrixXd SceneOwner::jacobian(const Joints& q) const {
   }
   return result;
 }
+double SceneOwner::endpoint_lower_bound(const Joints& q) const {
+  if (!motion_bound_available_ || !attachment_bound_available_ || !endpoint_knot_)
+    return -INFINITY;
+  const auto& [knot,distance]=*endpoint_knot_;
+  double maximum_motion=0.;
+  for (const auto& pair : pair_motion_bounds_) {
+    double motion=0.;
+    for (std::size_t j=0;j<6;++j) motion+=pair[j]*std::abs(q[j]-knot[j]);
+    maximum_motion=std::max(maximum_motion,motion);
+  }
+  // FCL's raw query may also include attached bodies absent from the private
+  // all-model-link ACM. Cover those pairs as well without changing audit semantics.
+  double attachment_motion=0.;
+  for (std::size_t j=0;j<6;++j) attachment_motion+=attachment_motion_bound_[j]*std::abs(q[j]-knot[j]);
+  maximum_motion=std::max(maximum_motion,attachment_motion);
+  return distance-maximum_motion*(1.+1e-12)-1e-12;
+}
+
+double SceneOwner::path_lower_bound(const Joints& q, const moveit::core::RobotState& state) const {
+  if (!path_bounds_available_) return -INFINITY;
+  if (!path_bounds_) {
+    path_bounds_.emplace(state,proof_identity_);
+    return -INFINITY;  // Establish the first distance of every phase with FCL.
+  }
+  return path_bounds_->evaluate(state,proof_identity_,q);
+}
+
 StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
-  auto* stage = CheckBreakdown::active_ ? CheckBreakdown::active_->current_ : nullptr;
+  const auto kind=CheckBreakdown::current_;
+  auto* stage=CheckBreakdown::active_ ? &(CheckBreakdown::active_->*kind) : nullptr;
   const CheckWallTimer wall{counters_,stage};
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   if (!std::isfinite(margin) || margin<0.) throw std::invalid_argument("NEGATIVE_SAFETY_MARGIN");
@@ -445,22 +477,16 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
   }
   if (stage) ++stage->distance_queries;
   double minimum=-INFINITY;
-  if (!exact_distance && motion_bound_available_ && attachment_bound_available_ && distance_knot_) {
+  const bool endpoint=kind==&CheckBreakdown::endpoint;
+  if (!exact_distance && margin!=proof_identity_.margin) {
+    path_bounds_.reset();
+    endpoint_knot_.reset();
+  }
+  const bool bounded=!exact_distance && margin==proof_identity_.margin;
+  if (bounded) {
     if (stage) ++stage->proof_attempts;
     const QueryTimer timer(stage ? &stage->proof_s : nullptr);
-    const auto& [knot,distance]=*distance_knot_;
-    double maximum_motion=0.;
-    for (const auto& pair : pair_motion_bounds_) {
-      double motion=0.;
-      for (std::size_t j=0;j<6;++j) motion+=pair[j]*std::abs(q[j]-knot[j]);
-      maximum_motion=std::max(maximum_motion,motion);
-    }
-    // FCL's raw query may also include attached bodies absent from the private
-    // all-model-link ACM. Cover those pairs as well without changing audit semantics.
-    double attachment_motion=0.;
-    for (std::size_t j=0;j<6;++j) attachment_motion+=attachment_motion_bound_[j]*std::abs(q[j]-knot[j]);
-    maximum_motion=std::max(maximum_motion,attachment_motion);
-    const double lower=distance-maximum_motion*(1.+1e-12)-1e-12;
+    const double lower=endpoint ? endpoint_lower_bound(q) : path_lower_bound(q,state);
     if (std::isfinite(lower) && lower>=margin) {
       minimum=lower;
       ++counters_.distance_bound_hits;
@@ -482,7 +508,13 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     minimum=distance.minimum_distance.distance;
     // Only a separated knot may prove subsequent positive clearance. A signed
     // penetration depth is not used as a Hausdorff-distance certificate.
-    if (std::isfinite(minimum) && minimum>0.) distance_knot_=std::make_pair(q,minimum);
+    if (bounded && endpoint) {
+      endpoint_knot_.reset();
+      if (std::isfinite(minimum) && minimum>0. && minimum<std::numeric_limits<double>::max())
+        endpoint_knot_=std::make_pair(q,minimum);
+    } else if (bounded && path_bounds_) {
+      path_bounds_->remember_exact(q,minimum);
+    }
   }
   if (!std::isfinite(minimum) || minimum < margin)
     return {false,minimum,"TOOL_ARM_RAW_MARGIN"};

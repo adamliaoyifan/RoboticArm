@@ -1,5 +1,5 @@
 #pragma once
-#include "luggage_decision_core/types.hpp"
+#include "luggage_decision_core/clearance_bounds.hpp"
 #include <moveit/planning_scene/planning_scene.h>
 #include <map>
 #include <memory>
@@ -38,21 +38,22 @@ class CheckBreakdown {
   CheckBreakdown(const CheckBreakdown&) = delete;
   CheckBreakdown& operator=(const CheckBreakdown&) = delete;
 
+  using StageMember = Stage CheckBreakdown::*;
   class Scope {
    public:
-    explicit Scope(Stage CheckBreakdown::* stage);
+    explicit Scope(StageMember stage);
     ~Scope();
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
    private:
-    Stage* previous_;
+    StageMember previous_;
   };
 
  private:
   friend class SceneOwner;
   static thread_local CheckBreakdown* active_;
   CheckBreakdown* previous_;
-  Stage* current_ = &geometry;
+  static thread_local StageMember current_;
 };
 
 class SceneOwner {
@@ -85,6 +86,8 @@ class SceneOwner {
   explicit SceneOwner(const SceneOwner&, int);
   void initialize_model_queries();
   void reset_query_state();
+  double endpoint_lower_bound(const Joints&) const;
+  double path_lower_bound(const Joints&, const moveit::core::RobotState&) const;
   moveit::core::RobotState& set_scratch(const Joints&) const;
   moveit::core::RobotModelConstPtr model_;
   const moveit::core::JointModelGroup* group_ = nullptr;
@@ -108,7 +111,10 @@ class SceneOwner {
   // and knot. Phase owners have independent scratch, counters and certificates.
   mutable std::mutex query_mutex_;
   mutable std::unique_ptr<moveit::core::RobotState> scratch_;
-  mutable std::optional<std::pair<Joints,double>> distance_knot_;
+  mutable std::optional<std::pair<Joints,double>> endpoint_knot_;
+  clearance::Identity proof_identity_;
+  bool path_bounds_available_ = false;
+  mutable std::optional<clearance::StateBounds> path_bounds_;
   mutable SceneCheckCounters counters_;
 };
 }  // namespace luggage_decision_core

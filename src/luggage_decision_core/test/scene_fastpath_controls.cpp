@@ -157,6 +157,86 @@ void preserve_phase_mismatch(const std::filesystem::path& folder,std::size_t pha
   core::write_new_file(prefix.string()+"_mismatch.txt",detail.str());
   std::cerr<<detail.str();
 }
+void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
+                         const core::Joints& collision) {
+  namespace proof=core::clearance;
+  moveit::core::RobotState state(owner.model());
+  state.setToDefaultValues();
+  const auto* group=owner.model()->getJointModelGroup("elfin_arm");
+  proof::Identity key{owner.identity(),owner.model_sha(),"empty","none","protected",{},.002};
+  std::copy_n(group->getVariableNames().begin(),6,key.variables.begin());
+  proof::StateBounds bounds(state,key);
+
+  // Perturb the wrist at T3 A2 sample 4510 until an enclosing box overlaps.
+  core::Joints q{3.379448392870617,-1.5090564271276163,-2.0448118116967904,
+                 5.118554613782723,1.5722730706693882,3.379439214061979};
+  bool overlapping=false;
+  for (int i=1;i<=100 && !overlapping;++i) {
+    for (double sign : {-1.,1.}) {
+      q[3]=5.118554613782723+sign*.005*i;
+      state.setJointGroupPositions(group,q.data());
+      state.update();
+      if (bounds.evaluate(state,key,q)==-INFINITY && owner.check(q).valid) {
+        overlapping=true;
+        break;
+      }
+    }
+  }
+  require(overlapping,"SAFE_OVERLAPPING_COVERS_REQUIRED");
+  const auto exact=owner.check(q);
+  const auto parity_before=owner.check_counters();
+  require(!owner.check(collision,.002,false).valid,"PENETRATION_REUSED");
+  const auto fallback=owner.check(q,.002,false);
+  require(fallback.valid && fallback.tool_arm_raw_minimum_m==exact.tool_arm_raw_minimum_m,
+          "OVERLAP_FALSE_REJECTION");
+  require(owner.check_counters().exact_distance_queries==parity_before.exact_distance_queries+2,
+          "OVERLAP_REQUIRES_EXACT");
+
+  auto stale=[&](proof::Identity changed) {
+    bounds.remember_exact(q,exact.tool_arm_raw_minimum_m);
+    require(bounds.evaluate(state,key,q)>=.002,"EXPECTED_MOTION_PROOF");
+    require(bounds.evaluate(state,changed,q)==-INFINITY,"WRONG_IDENTITY_REUSED");
+    require(bounds.evaluate(state,key,q)==-INFINITY,"KNOT_RESTORED_AFTER_MISS");
+  };
+  for (auto field:{&proof::Identity::model,&proof::Identity::scene,&proof::Identity::phase,
+                   &proof::Identity::attachment,&proof::Identity::acm}) {
+    auto changed=key;
+    changed.*field+="x";
+    stale(changed);
+  }
+  auto reordered=key;
+  std::swap(reordered.variables[0],reordered.variables[1]);
+  stale(reordered);
+  auto stricter=key;
+  stricter.margin=.003;
+  stale(stricter);
+  for (double bad:{0.,-1.,std::numeric_limits<double>::infinity(),
+                   std::numeric_limits<double>::quiet_NaN(),std::numeric_limits<double>::max()}) {
+    bounds.remember_exact(q,exact.tool_arm_raw_minimum_m);
+    bounds.remember_exact(q,bad);
+    require(bounds.evaluate(state,key,q)==-INFINITY,"CORRUPT_PROOF_REUSED");
+  }
+
+  const auto before=owner.check_counters();
+  require(owner.check(q,.002,false).valid,"BOUNDED_REPEAT");
+  require(!owner.check(collision).valid,"EXACT_BYPASS");
+  require(owner.check(q,.002,false).valid,"EXACT_CHANGED_PATH_CACHE");
+  {
+    core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
+    require(owner.check(healthy,.002,false).valid,"ENDPOINT_COLD");
+  }
+  {
+    core::CheckBreakdown::Scope timed(&core::CheckBreakdown::timed);
+    require(owner.check(q,.002,false).valid,"TIMED_REPEAT");
+  }
+  owner.check(q,.003,false);
+  owner.check(q,.002,false);
+  const auto after=owner.check_counters();
+  require(after.distance_bound_hits-before.distance_bound_hits==3 &&
+          after.exact_distance_queries-before.exact_distance_queries==4 &&
+          after.boolean_queries-before.boolean_queries==7,"STAGE_OR_MARGIN_DRIFT");
+}
+
 int main(int argc,char** argv) {
   try {
     require(argc==5,"USAGE: scene_fastpath_controls URDF SRDF REQUEST_CDR WITNESSES_TXT");
@@ -205,6 +285,7 @@ int main(int argc,char** argv) {
     core::Joints healthy{};bool found=false;
     for (const auto& q : samples) if (owner.check(q,.002,true).valid) {healthy=q;found=true;break;}
     require(found,"HEALTHY_KNOT_REQUIRED");
+    path_proof_controls(owner,healthy,collisions.front());
     const auto before=owner.check_counters();
     for (int i=0;i<20;++i) {auto q=healthy;q[5]+=i*1e-7;require(owner.check(q,.002,false).valid,"LOCAL_BOUND_VALIDITY");}
     const auto after=owner.check_counters();

@@ -23,10 +23,33 @@ ARCHIVE = EVIDENCE / 'planning_cpp_joint_decision_mvp/20261211/attempt02/offline
 MODEL = EVIDENCE / 'planning_p0a_self_collision_repair/20261211/gen2/g2r/inputs03_seed0/self_collision'
 
 
+def replay_pedestal_contact(core, folder, scene, failure, expected_valid):
+    folder.mkdir(exist_ok=True)
+    raw = serialize_message(scene)
+    path = folder / 'loaded.cdr'
+    path.write_bytes(raw)
+    request = dict(operation='scene', margin_m=.002, scene_cdr_path=str(path),
+                   scene_sha256=sha256(raw), observation_identity='pedestal-step-67',
+                   model_sha256=core.ready['model_sha256'])
+    rows = []
+    for key, exact in [('seed', False), ('state', False), ('state', True)]:
+        rows.append(core.call(dict(request, q=failure[key], exact_distance=exact)))
+    atomic_json(folder / 'step67.json', dict(witness=failure, responses=rows))
+    assert rows[0]['valid']
+    for row in rows[1:]:
+        assert row['valid'] is expected_valid
+        assert row['reason'] == ('VALID' if expected_valid else 'SCENE_COLLISION')
+        assert row['tool_arm_raw_minimum_m'] >= .002
+    assert rows[1]['tool_arm_raw_minimum_m'] <= rows[2]['tool_arm_raw_minimum_m'] + 1.e-10
+    counts = rows[2]['check_counters']
+    assert counts['exact_distance_queries'] + counts['distance_bound_hits'] == counts['boolean_queries'] == 3
+
+
 def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
     replay = json.loads((ARCHIVE / 'replay_input.json').read_text())
     old = json.loads((ARCHIVE / 'core_result.json').read_text())['attempts'][0]
     assert old['motion_failure']['segment_index'] == 67
+    assert old['motion_failure']['segment_count'] == 91
     original = Path(replay['scene_cdr_path']).read_bytes()
     assert sha256(original) == replay['scene_sha256']
     moved = deserialize_message(original, PlanningScene)
@@ -72,6 +95,8 @@ def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
             route = deserialize_message(route_path.read_bytes(), ValidateRouteV2.Request)
             assert len(route.legs) == 6
             assert audit(route, urdf.read_text(), attempt['box_from_tool'])['certified']
+            replay_pedestal_contact(core, tmp_path / name, route.load_state_scenes[1],
+                                    old['motion_failure'], expected_valid=not overflight)
 
 
 @pytest.mark.parametrize('unit', ['A2_seed0', 'B2_seed0'])

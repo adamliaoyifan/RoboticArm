@@ -176,3 +176,19 @@ The standalone `clearance_bounds_controls` executable runs synthetic checks
 without arguments. With URDF, SRDF and a T3 poses file it translates the
 unmodified collision shapes through six separation and overlap fixtures per
 shape pair. These translations serve only as diagnostic geometry.
+
+### Path distance queries in shadow planning
+
+The first bounded path query in each phase obtains an exact distance.
+Later geometry and controller samples may reuse that positive distance
+or prove separation from the unsplit shape covers. Every required pair
+must clear 2 mm. Inconclusive bounds fall back to the same signed global
+FCL query. Multiple attachments always take that exact path. Endpoint
+prescreening keeps its own motion-only proof. The stage selection is
+independent of timing collection.
+
+An explicit exact query bypasses both caches. A different bounded margin
+invalidates both and requires an exact query. Each new scene or phase owns
+fresh state, including its attachment and collision permissions. Boolean
+collision, contact tolerance and independent certification still run under
+their existing rules.
