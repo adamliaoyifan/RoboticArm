@@ -114,3 +114,20 @@ def test_return_through_opening_from_previous_retreat(tmp_path, unit):
         retained.primitive_poses[0].position.x = prior.primitive_poses[0].position.x
         retained.primitive_poses[0].orientation.x += 1e-6
         assert not world_equal(phase, original, item['pickup_object_id'])
+
+
+def test_default_rejects_sampled_crossing_in_narrow_opening(tmp_path):
+    replay = json.loads((ARCHIVE / 'replay_input.json').read_text())
+    width = replay['boxes'][0]['contacts'][0]['collision_dimensions_wdh'][1]
+    opening = replay['opening']
+    opening['upper_uv'][0] = opening['lower_uv'][0] + width + .0005
+    prefix = Path(get_package_prefix('luggage_decision_core')).parent
+    with CoreClient(prefix, tmp_path / 'core', urdf=MODEL / 'model.urdf', srdf=MODEL / 'model.srdf') as core:
+        result = core.call(dict(replay, operation='replay_first_attempt', direct_certification=False,
+                                capture_folder=str(tmp_path / 'capture'), failure_path=str(tmp_path / 'draft.cdr'),
+                                request_start_steady_s=time.monotonic()))
+    atomic_json(tmp_path / 'rejection.json', result)
+    assert not result['complete'] and not result['execution_authority'] and not result.get('certificate')
+    crossing = result['opening_crossing']
+    assert not crossing['valid'] and crossing['failure'] == 'CARRY_OPENING_PAYLOAD_FIT'
+    assert crossing['intersecting_samples'] > 0 and crossing['minimum_clearance_m'] < 0.

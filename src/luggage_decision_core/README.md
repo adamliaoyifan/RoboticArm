@@ -113,7 +113,8 @@ audited peer checkout or its eight-file archive and `--robot-config` pointing
 at the exported front-coarsened-1095 `s20.yml`. Only cuRobo takes
 `--curobo-python`, the interpreter for its isolated child. Omitting all four
 options selects the built-in traditional solver. The CPU solver uses complete
-MoveIt geometry. It validates the same model receipt without requiring CUDA.
+MoveIt geometry. Only an explicit
+backend checks the paired model receipt. The traditional solver needs no CUDA.
 
 The decision core chooses placement, grasp, six-leg endpoints and exact
 phase scenes. Only align and carry may ask the GPU for a geometric path.
