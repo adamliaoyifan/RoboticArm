@@ -1,6 +1,7 @@
 """Opt-in synchronous broker for the C++ decision core's two free-motion legs."""
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import select
 import shlex
@@ -55,6 +56,7 @@ class MotionBroker:
         self.temp = TemporaryDirectory()
         self.worker = self.channel = None
         self.sequence = 0
+        self.probe = os.environ.get('LUGGAGE_TRAJECTORY_PROBE') == '1'
         try:
             peer = VerifiedPeer(config.peer_root, config.robot_config, urdf, Path(self.temp.name))
             if sha256(peer.xml.encode() + Path(srdf).read_bytes()) != NATIVE_SHA:
@@ -63,7 +65,11 @@ class MotionBroker:
             self.binding = peer.binding
             launcher = Path(self.temp.name) / 'launch'
             entry = Path(__file__).with_name('gpu_pair_index.py')
-            command = shlex.join([str(config.gpu_python.resolve(strict=True)), '-B', str(entry)])
+            args = [str(config.gpu_python.resolve(strict=True)), '-B']
+            if self.probe:
+                args.extend([str(entry.with_name('trajectory_ledger.py')), '--trace-worker',
+                             str((self.folder / 'worker_events.jsonl').resolve())])
+            command = shlex.join([*args, str(entry)])
             launcher.write_text('#!/bin/sh\nexec ' + command + ' "$@"\n')
             launcher.chmod(0o700)
             self.client = peer.port.GPUCarryClient(launcher, log=self.folder / 'worker.log')
@@ -83,6 +89,12 @@ class MotionBroker:
         self.channel, child = socket.socketpair()
         return child
 
+    def _query(self, folder, request, **options):
+        if self.probe:
+            from .trajectory_ledger import trace_query
+            return trace_query(self.adapter.peer.port, self.client, folder, request, **options)
+        return self.client.query(request, **options)
+
     def check_static_runtime(self):
         """Probe CUDA with only the pinned robot defaults, before any box is read."""
         begin = time.monotonic()
@@ -99,7 +111,7 @@ class MotionBroker:
         request['identity'] = binding_sha256(request)
         atomic_json(self.folder / 'startup_query.json', request)
         try:
-            result = self.client.query(request, deadline=request['deadline_monotonic'])
+            result = self._query(self.folder, request, deadline=request['deadline_monotonic'])
             atomic_json(self.folder / 'startup_response.json', result)
             if self.client.expired_response is not None or not self.adapter.response(request, result)['success']:
                 raise RuntimeError('CUDA_STATIC_PROBE_FAILED')
@@ -148,8 +160,8 @@ class MotionBroker:
                     changes = {key: value for key, value in part.items() if value is not request[key]}
                     atomic_json(dest / 'request_delta.json', changes)
                 _remaining(deadline)
-                result = self.client.query(part, deadline=deadline,
-                                           cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
+                result = self._query(dest, part, deadline=deadline,
+                                     cancelled=lambda: bool(select.select([self.channel], [], [], 0)[0]))
                 if self.client.expired_response is not None:
                     raise TimeoutError('CUROBO_DEADLINE')
                 atomic_bytes(dest / 'worker.json', json.dumps(result, allow_nan=False).encode())

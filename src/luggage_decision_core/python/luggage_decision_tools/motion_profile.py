@@ -19,8 +19,8 @@ class MotionProfile:
         return CuroboConfig(self.source, self.robot_config, self.gpu_python)
 
     def bind(self, core, urdf, output):
-        from .curobo_bridge import binding_sha256, load_motion_binding
-        from .curobo_peer import NATIVE_SHA
+        # Shared asset verification is CPU-only. Only worker() may load the broker.
+        from .curobo_peer import NATIVE_SHA, binding_sha256, load_motion_binding
         if core.ready['model_sha256'] != NATIVE_SHA:
             raise ValueError('MOTION_NATIVE_MODEL_MISMATCH')
         if self.backend == 'traditional':

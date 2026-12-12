@@ -57,6 +57,8 @@ def exclusive_timing(draft,t0,t_input,t_core,t_return,input_stages):
     result['closure_error_s']=result['elapsed_s']-sum(result[name] for name in
         ('input_s',*names,'response_s','residual_s'))
     result.update(input_stages=input_stages,core_stages=stages)
+    if os.environ.get('LUGGAGE_TRAJECTORY_PROBE') == '1':
+        result['trajectory_clock'] = dict(t0=t0, t_input=t_input, t_core=t_core, t_return=t_return)
     return result
 
 
