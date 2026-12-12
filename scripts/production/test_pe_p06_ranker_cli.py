@@ -46,3 +46,29 @@ def test_one_shot_rejects_model_before_discovery(tmp_path, flags, reason):
     assert result.returncode == 2 and reason in result.stdout
     receipt = json.loads((tmp_path / 'run/manifest.json').read_text())
     assert receipt['outcome'] == 'POSITION_RANKER_REFUSED' and receipt['nodes_started'] == 0
+
+
+def test_active_position_log_survives_campaign_poll(tmp_path, monkeypatch):
+    from luggage_planning.joint_operation.collection_diagnostics import CollectionDiagnostics
+    from runtime_metrics import CampaignStorage
+    runner = module('simulation')
+    run = tmp_path/'live'
+    run.mkdir()
+    storage = CampaignStorage(run)
+    with pytest.raises(ValueError, match='CAMPAIGN_SIBLING'):
+        runner.decision_destination(run, str(tmp_path/'new-log'), '', False)
+    with pytest.raises(ValueError, match='AMBIGUOUS'):
+        runner.decision_destination(run, '', 'collection', True)
+    root = runner.decision_destination(run, '', '', True)
+    monkeypatch.delenv('ELFIN_PLACEMENT_COLLECTION', raising=False)
+    monkeypatch.setenv('ELFIN_POSITION_DECISIONS', str(root))
+    sink = CollectionDiagnostics('interrupted')
+    try:
+        sink.emit('decision_dispatch', batch_index=1)
+        record = (sink.folder/'events.jsonl').read_text()
+        assert json.loads(record)['event_type'] == 'decision_dispatch'
+        assert storage.sample()[0] >= len(record)
+        assert not (sink.folder/'health.json').exists()
+    finally:
+        sink.close()
+    assert json.loads((sink.folder/'health.json').read_text())['complete']

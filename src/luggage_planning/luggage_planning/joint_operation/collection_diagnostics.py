@@ -61,7 +61,11 @@ class CollectionDiagnostics:
             size=len(raw)
             if self.bytes+self.object_bytes+size>self.limit:
                 self.error='T1_BYTE_LIMIT';return
-            self.stream.write(raw);self.bytes+=size;self.sequence+=1
+            self.stream.write(raw)
+            if self.positions_only:
+                self.stream.flush()
+            self.bytes += size
+            self.sequence += 1
             self.events_hash.update(raw)
         except Exception as error:self.error=type(error).__name__+':'+str(error)
         finally:

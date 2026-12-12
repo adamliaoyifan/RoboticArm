@@ -58,6 +58,8 @@ def attempt_command(args, folder):
                '--profile-config', str(args.profile_config), '--domain', str(args.domain),
                '--occupancy-backend', args.occupancy_backend,
                '--observation-sources', args.observation_sources, '--capture-suction-inputs']
+    if getattr(args, 'record_position_decisions', False):
+        command.append('--record-position-decisions')
     if args.position_ranker is not None:
         command.extend(['--position-ranker', args.position_ranker])
     if args.policy_weights is not None:
@@ -122,6 +124,8 @@ def main():
     parser.add_argument('--semantic-deps', required=True, type=Path)
     parser.add_argument('--build-receipt', required=True, type=Path)
     parser.add_argument('--profile-config', required=True, type=Path)
+    parser.add_argument('--record-position-decisions', action='store_true',
+                        help='Keep a bounded decision journal inside this simulation run')
     parser.add_argument('--position-ranker', choices=('native', 'learned', 'hybrid'))
     parser.add_argument('--policy-weights', help='Absolute model.safetensors path for learned or hybrid ordering')
     parser.add_argument('--wall-time-s', required=True, type=float)

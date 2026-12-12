@@ -349,6 +349,21 @@ def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend
     return command
 
 
+def decision_destination(run, configured, campaign, enabled):
+    """CampaignStorage forbids an active writer in a sibling directory."""
+    run = run.resolve()
+    if enabled:
+        if configured or campaign:
+            raise ValueError('AMBIGUOUS_POSITION_RECORDING_DESTINATION')
+        return run/'position_decisions'
+    if not configured:
+        return None
+    target = Path(configured).resolve()
+    if target == run or (target.is_relative_to(run.parent) and not target.is_relative_to(run)):
+        raise ValueError('POSITION_DECISIONS_WOULD_WRITE_CAMPAIGN_SIBLING')
+    return target
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence',required=True,type=Path)
@@ -368,6 +383,8 @@ def main():
     parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
     parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
+    parser.add_argument('--record-position-decisions', action='store_true',
+                        help='Keep a bounded decision journal inside this simulation run')
     parser.add_argument('--position-ranker', choices=('native', 'learned', 'hybrid'))
     parser.add_argument('--policy-weights', help='Absolute model.safetensors path for learned or hybrid ordering')
     parser.add_argument('--failure-hold-s',default=25.,type=float)
@@ -398,7 +415,8 @@ def main():
     from luggage_gazebo.skip_diagnostic import require_control_options
     from luggage_planning.joint_operation.collection_diagnostics import diagnostic_roots
     try:
-        diagnostic_roots()
+        campaign, configured = diagnostic_roots()
+        decisions = decision_destination(args.evidence, configured, campaign, args.record_position_decisions)
     except ValueError as error:
         parser.error(str(error))
     try:require_control_options(args.safe_skip_control,start=args.start,safe_skip=args.safe_skip,box_count=args.box_count,three_box=args.three_box)
@@ -433,6 +451,8 @@ def main():
     env = dict(os.environ,ROS_DOMAIN_ID=str(args.domain),ROS_LOCALHOST_ONLY='1',
                ELFIN_STARTUP_EVIDENCE_DIR=str(folder/'startup'),
                IGN_PARTITION='loading_'+str(os.getpid())+'_'+str(time.time_ns()))
+    if decisions:
+        env['ELFIN_POSITION_DECISIONS'] = str(decisions)
     if args.capture_physics:env['ELFIN_BOX_CONTACT_TOPIC']='/loading/eval_contacts'
     suction_capture = configure_capture(env, folder, enabled=args.capture_suction_inputs)
     manifest = dict(started_at=datetime.now().astimezone().isoformat(),start_authorized=args.start,
@@ -442,6 +462,8 @@ def main():
         environment={key:env.get(key) for key in ('ROS_DOMAIN_ID','AMENT_PREFIX_PATH','PYTHONPATH')},
         capture_complete=False,replay_possible=False,stages=[],missing=[],
         suction_input_capture=suction_capture)
+    if decisions:
+        manifest['position_decisions'] = str(decisions)
     manifest['observation_sources_override'] = args.observation_sources
     manifest['size_source'] = 'eval_perfect_geometry' if args.eval_declared_size else 'measured'
     def write():
