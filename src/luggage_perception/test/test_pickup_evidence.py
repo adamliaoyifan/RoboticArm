@@ -51,6 +51,21 @@ def test_success_pins_actual_message_instead_of_last_or_same_stamp(tmp_path):
     assert lookup(tmp_path, request)['status'] == 'revoked'
 
 
+def test_slow_observation_keeps_exact_rgb_past_the_failure_window(tmp_path):
+    now = [0]
+    capture = PickupEvidence(tmp_path, clock_ns=lambda: now[0], required_topics=('rgb',))
+    capture.begin('slow')
+    capture.note('rgb', image(pixel=10))
+    now[0] = 3 * NS
+    capture.note('rgb', image(offset=1, pixel=11))
+    capture.end('slow', success=True, reason='ok', rgb_stamp_ns=STAMP)
+    capture.close()
+    assert capture.flush()
+    record = lookup(tmp_path, 'slow')
+    assert record['status'] == 'saved'
+    assert load(record)['rgb'].data[0] == 10
+
+
 def test_two_second_failure_window_includes_late_and_marks_missing_depth(tmp_path):
     now = [0]
     capture = PickupEvidence(tmp_path, clock_ns=lambda: now[0], required_topics=('rgb', 'depth'))

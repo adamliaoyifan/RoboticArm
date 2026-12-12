@@ -10,6 +10,7 @@ from luggage_perception.ros_message_adapters import stamp_key_ns
 
 WINDOW_NS = 2_000_000_000
 CAMERA_TOPICS = ('rgb', 'depth', 'rgb_info', 'depth_info', 'mask', 'instance_mask', 'cloud', 'detections')
+RESULT_TOPICS = ('pick', 'top_domain')
 
 
 def _size(value):
@@ -92,7 +93,10 @@ class PickupEvidence:
             oldest = next((frame for frame in self._frames if not frame.pins), None)
             if oldest is None:
                 break
-            expired = oldest.received_ns < now - WINDOW_NS
+            # A cold first inference can outlast the two-second failure window.
+            needed = oldest.topic in CAMERA_TOPICS and any(
+                oldest.received_ns >= record['begin_ns'] for record in self._active.values())
+            expired = oldest.received_ns < now - WINDOW_NS and not needed
             if not expired and self.retained_bytes + size <= self._max_bytes:
                 break
             if not expired:
@@ -145,7 +149,7 @@ class PickupEvidence:
                     record['missing'][topic] = 'ambiguous' if exact else 'exact_input_missing'
                     continue
                 frame = exact[0]
-            if topic in CAMERA_TOPICS + ('pick', 'top_domain') and (
+            if topic in CAMERA_TOPICS + RESULT_TOPICS and (
                     not stamp or frame.stamp_ns != stamp):
                 record['missing'][topic] = 'stamp_mismatch'
                 continue
@@ -165,7 +169,7 @@ class PickupEvidence:
     def end(self, request_id, *, success, reason, observation_id='', rgb_stamp_ns=0,
             depth_stamp_ns=0, selected=None, suction_capture=None, **metadata):
         with self._cv:
-            record = self._active.pop(request_id, None)
+            record = self._active.get(request_id)
             if record is None:
                 return False
             now = self._clock()
@@ -181,8 +185,9 @@ class PickupEvidence:
                 if self._coverage_start > now - WINDOW_NS:
                     record['missing']['pre_window'] = 'short_history_or_eviction'
                 for frame in self._frames:
-                    if frame.received_ns >= now - WINDOW_NS:
+                    if frame.topic not in RESULT_TOPICS and frame.received_ns >= now - WINDOW_NS:
                         job.pin(frame)
+            del self._active[request_id]
             self._jobs.append(job)
             self._cv.notify_all()
             return True

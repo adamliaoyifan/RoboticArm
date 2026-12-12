@@ -79,3 +79,15 @@ def test_stale_candidate_cannot_make_a_complete_record(tmp_path, server):
     assert manifest['status'] == 'incomplete'
     assert manifest['missing']['pick'] == 'candidate_identity_mismatch'
     assert 'pick' not in manifest
+
+
+def test_failed_request_does_not_inherit_previous_pick(tmp_path, server):
+    observe(server)
+    capture = server.evidence
+    assert capture.begin('missing-depth')
+    capture.end('missing-depth', success=False, reason='DETECT_NO_CLOUD')
+    capture.close()
+    assert capture.flush()
+    manifest = lookup(tmp_path, 'missing-depth')
+    assert not manifest['success'] and 'pick' not in manifest
+    assert all(row['topic'] not in ('pick', 'top_domain') for row in manifest['records'])
