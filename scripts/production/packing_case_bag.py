@@ -17,7 +17,6 @@ from ament_index_python.packages import get_package_prefix
 from builtin_interfaces.msg import Time
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import JointState, PointCloud2
@@ -133,8 +132,8 @@ class BagPlayer(Node):
             Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.trace = trace
         self.pub = {'/tf': self.create_publisher(TFMessage, '/tf', 100),
-                    '/joint_states': self.create_publisher(JointState, '/joint_states', qos_profile_sensor_data),
-                    '/livox/lidar': self.create_publisher(PointCloud2, '/livox/lidar', qos_profile_sensor_data)}
+                    '/joint_states': self.create_publisher(JointState, '/joint_states', 100),
+                    '/livox/lidar': self.create_publisher(PointCloud2, '/livox/lidar', 10)}
         self.clock_pub = self.create_publisher(Clock, '/clock', 10)
         self.static = StaticTransformBroadcaster(self)
         self.mask = self.create_client(SetObserverPayloadMask, '/luggage/observation/set_payload_mask')
@@ -227,6 +226,9 @@ class BagPlayer(Node):
             else:
                 self._advance_time(stamp)
                 self.pub[topic].publish(record.message)
+                # SensorDataQoS readers keep only five samples. Avoid flooding them
+                # with a full scan of joint history in one MCAP read burst.
+                time.sleep(.003)
                 progress[topic] = max(progress[topic], stamp)
                 self._release(pending, min(progress.values()))
             rclpy.spin_once(self, timeout_sec=0.)
