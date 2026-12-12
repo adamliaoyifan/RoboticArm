@@ -147,3 +147,14 @@ solver port is optional. A complete carry requires an in-bounds crossing of
 the attached payload at the actual controller samples. The archived pedestal
 failure remains a negative fixture. Its three opening guides move inward while
 pick, lift, placement, release and retreat targets remain fixed.
+
+### Offline shape-pair reference
+
+A testing build installs `pair_reference` and the read-only
+`luggage_decision_tools.pair_replay` driver. Use the frozen readiness arguments
+with `--suite T3` and a fresh evidence directory. Each JSONL row binds its
+joint vector by index to the corresponding poses file. At each load change,
+the inventory records the global self-distance filter, the scene's boolean
+self-collision filter and the tool-arm policy separately. Shape indices belong
+to that phase. Attached bodies can participate in distance queries beyond
+the 24 policy pairs. The production decision entry does no additional work.
