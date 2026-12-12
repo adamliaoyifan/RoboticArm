@@ -1,0 +1,14 @@
+{
+  "schema": "packing_case_export_v1",
+  "clock_domain": "ros",
+  "device": "cpu",
+  "schedule": "serial",
+  "cases": [
+    {"kind": "fixture", "case_id": "T-flat", "name": "flat", "session": "T", "tick": 0, "probe": true},
+    {"kind": "fixture", "case_id": "T-below", "name": "below", "session": "T", "tick": 1},
+    {"kind": "fixture", "case_id": "T-above", "name": "above", "session": "T", "tick": 2},
+    {"kind": "fixture", "case_id": "T-free", "name": "free", "session": "T", "tick": 3},
+    {"kind": "fixture", "case_id": "T-unknown", "name": "unknown", "session": "T", "tick": 4},
+    {"kind": "admission", "case_id": "T-admission", "session": "T", "tick": 5}
+  ]
+}
