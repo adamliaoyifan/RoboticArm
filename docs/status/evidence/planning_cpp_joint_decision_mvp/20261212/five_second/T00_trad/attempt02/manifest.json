@@ -1,0 +1,459 @@
+{
+  "schema": "planning-five-second-shadow-local-v1",
+  "attempt": "attempt02",
+  "pr": "T00_trad",
+  "created_at": "2026-12-12T23:27:02.769419+08:00",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/T00_trad/attempt02",
+  "scoring": false,
+  "deployment": false,
+  "domain": 224,
+  "cpus": [
+    10,
+    11
+  ],
+  "atlas": false,
+  "pinned_validator": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "plan_revision": "266e2429ff1c354d9f83eef87ac73c2f09efda7b",
+  "sides": {
+    "parent": {
+      "head": "266e2429ff1c354d9f83eef87ac73c2f09efda7b",
+      "root": "/tmp/elfin-traj-T00_trad-02-parent",
+      "dirty": false,
+      "freeze_sha": "0aaa9be7726174b8f110512ddc5ffc1af3cc47bb3964dedabc2590cff31025ee"
+    },
+    "candidate": {
+      "head": "372d702edcba3abff546580c2ec3246c7585eb57",
+      "root": "/tmp/elfin-traj-T00_trad-02-candidate",
+      "dirty": false,
+      "freeze_sha": "e7fc2b34a360da8c83745edc4f5059c6a9c39b8d0820491bfc04a53de3f7abc5"
+    }
+  },
+  "config_sha": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+  "input_sha": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "files": 10515,
+  "inventory": {
+    "sha256": "b9371282287249eeec837ccbbb0775e91d64674e968633ab8a8bec5148bd2411",
+    "bytes": 1793480
+  },
+  "verification": {
+    "pr": "T00_trad",
+    "verdict": "PASS",
+    "checks": {
+      "no_gpu_child_or_conda_import": true,
+      "primary_path_guard_and_isolation": true,
+      "installed_controls_retained": true,
+      "all_stops_clean": true,
+      "core_available": true,
+      "timing": true,
+      "certified_safety": true,
+      "paired_guard": true,
+      "matrix_complete": true,
+      "history": true,
+      "probe_complete": true,
+      "ledger_complete": true,
+      "legacy_regression": true,
+      "resource_telemetry": true
+    },
+    "installed": {
+      "parent": {
+        "ctest": 2,
+        "pytest": 155
+      },
+      "candidate": {
+        "ctest": 2,
+        "pytest": 181
+      }
+    },
+    "counts": {
+      "baseline": [
+        3,
+        3
+      ],
+      "probe": [
+        3,
+        3
+      ],
+      "ab": [
+        30,
+        30
+      ]
+    },
+    "live_task_pids": [],
+    "sigkill": 0,
+    "missing_core": 0,
+    "stops": 118,
+    "certified_S3_including_first_and_probe": 36,
+    "max_tilt_deg": 9.885684131173107,
+    "min_raw_mm": 44.96146034801509,
+    "max_dt_ms": 9.999855,
+    "max_clock_error_s": 0.0
+  },
+  "metric_summary": {
+    "traditional/inputs03_seed0": {
+      "parent": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          3.658356578089297,
+          3.619516445323825,
+          3.734947224147618,
+          3.6257363045588136,
+          3.5997532764449716
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 178532,
+        "successful_s": [
+          3.658356578089297,
+          3.619516445323825,
+          3.734947224147618,
+          3.6257363045588136,
+          3.5997532764449716
+        ],
+        "under5": 5,
+        "median_s": 3.6257363045588136,
+        "range_s": [
+          3.5997532764449716,
+          3.734947224147618
+        ],
+        "p95_s": 3.734947224147618
+      },
+      "candidate": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          3.6592202000319958,
+          3.7518929233774543,
+          3.714887857437134,
+          3.564780320972204,
+          3.597396422177553
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 178808,
+        "successful_s": [
+          3.6592202000319958,
+          3.7518929233774543,
+          3.714887857437134,
+          3.564780320972204,
+          3.597396422177553
+        ],
+        "under5": 5,
+        "median_s": 3.6592202000319958,
+        "range_s": [
+          3.564780320972204,
+          3.7518929233774543
+        ],
+        "p95_s": 3.7518929233774543
+      },
+      "ratio": 1.0092350608705551,
+      "latency_verdict": "PASS",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": true,
+      "bindings": {
+        "n": 12,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    },
+    "traditional/A2_seed0": {
+      "parent": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          5.314618245698512,
+          5.268457972444594,
+          5.249319026246667,
+          5.277347961440682,
+          5.291541618295014
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 179376,
+        "successful_s": [
+          5.314618245698512,
+          5.268457972444594,
+          5.249319026246667,
+          5.277347961440682,
+          5.291541618295014
+        ],
+        "under5": 0,
+        "median_s": 5.277347961440682,
+        "range_s": [
+          5.249319026246667,
+          5.314618245698512
+        ],
+        "p95_s": 5.314618245698512
+      },
+      "candidate": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          5.447737476788461,
+          5.284759663045406,
+          5.238785065710545,
+          5.309794755652547,
+          5.327014639042318
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 179048,
+        "successful_s": [
+          5.447737476788461,
+          5.284759663045406,
+          5.238785065710545,
+          5.309794755652547,
+          5.327014639042318
+        ],
+        "under5": 0,
+        "median_s": 5.309794755652547,
+        "range_s": [
+          5.238785065710545,
+          5.447737476788461
+        ],
+        "p95_s": 5.447737476788461
+      },
+      "ratio": 1.0061483143520078,
+      "latency_verdict": "PASS",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": true,
+      "bindings": {
+        "n": 12,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    },
+    "traditional/B2_seed0": {
+      "parent": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          5.32361909840256,
+          5.357858792878687,
+          5.3426399724558,
+          5.405474051833153,
+          5.30370531603694
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 179556,
+        "successful_s": [
+          5.32361909840256,
+          5.357858792878687,
+          5.3426399724558,
+          5.405474051833153,
+          5.30370531603694
+        ],
+        "under5": 0,
+        "median_s": 5.3426399724558,
+        "range_s": [
+          5.30370531603694,
+          5.405474051833153
+        ],
+        "p95_s": 5.405474051833153
+      },
+      "candidate": {
+        "n": 5,
+        "ok": 5,
+        "failed": 0,
+        "raw_s": [
+          5.53116871509701,
+          5.419635669328272,
+          5.532238809391856,
+          5.337778463028371,
+          5.48337574955076
+        ],
+        "exits": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_process_rss_kib": 179552,
+        "successful_s": [
+          5.53116871509701,
+          5.419635669328272,
+          5.532238809391856,
+          5.337778463028371,
+          5.48337574955076
+        ],
+        "under5": 0,
+        "median_s": 5.48337574955076,
+        "range_s": [
+          5.337778463028371,
+          5.532238809391856
+        ],
+        "p95_s": 5.532238809391856
+      },
+      "ratio": 1.0263419915660665,
+      "latency_verdict": "PASS",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": true,
+      "bindings": {
+        "n": 12,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    }
+  },
+  "receipts": {
+    "paired_metrics.json": {
+      "sha256": "e31751a65db2563569b353e81547f9cd4a8ab8b764295e8c328a8da6d77f0a30",
+      "bytes": 66452
+    },
+    "identity.json": {
+      "sha256": "6637020c4f0cd963e68255b706d03150210d3a46197425d910a162b279c4431c",
+      "bytes": 50411
+    },
+    "verification.json": {
+      "sha256": "5fcb3662b0f47803ea5a14ceca3add3cc97d38d78123a96335550bd5bcd15bcf",
+      "bytes": 1027
+    },
+    "install_integrity_audit.json": {
+      "sha256": "72ce6b53d19cd103d1b1c7d713d617ff201da3eef214584f05b867e27250dd41",
+      "bytes": 39162
+    },
+    "ab_ledger.jsonl": {
+      "sha256": "448b3cb6f37b0992970fad1223147fd205ba3823743c2fce82a40720082e5d43",
+      "bytes": 38959
+    },
+    "protected_comparison.json": {
+      "sha256": "f4d99c81a6899a20d8114a1de0942133261164bac50a688b27092a337e7db5af",
+      "bytes": 2102
+    },
+    "probe_ledger.json": {
+      "sha256": "408b39befbb022edc03f4530a12e2319d94b56e0f488e0dfb27deb07de3055b9",
+      "bytes": 20579
+    },
+    "probe_attribution.json": {
+      "sha256": "c5d14f3b360a79112abd94b8af1401ae44686b6d99ee1dd99203b35b56d12489",
+      "bytes": 7370
+    },
+    "operator_ruling.json": {
+      "sha256": "afadef323f6bea73eb29528872ac45a365f4d1d4a5cd6084277509fb6348e436",
+      "bytes": 381
+    },
+    "gpu_coverage.json": {
+      "sha256": "cef96bfdd6e2fa855f5a8a3deee745078b97c3634655bd6fc9a426fa4a0497f0",
+      "bytes": 358
+    },
+    "ledger.json": {
+      "sha256": "3c8339f1355fff001173bcdf9b402518a680c2ba51ef1117d12e3b60c335c4eb",
+      "bytes": 99572
+    },
+    "history_ledger.json": {
+      "sha256": "2757538e8a18cfb2dc8dbdd9635c55e0aa5899a495397a81948f75fd955557c5",
+      "bytes": 9857
+    },
+    "legacy_regression.json": {
+      "sha256": "5901aed08dad319aa0f9f1107f131a5fd367a7535479f71e9cd85240043eae48",
+      "bytes": 1600
+    },
+    "reliability.json": {
+      "sha256": "dcc9eb30adf7ccbb8ddcff3e7686584444a73f56bc490629e3856685bf7fbecf",
+      "bytes": 5303
+    },
+    "overhead.json": {
+      "sha256": "1f5a9ad777e21697789ae5e5a7a2e4247bf05256a90daca531a3529a4bf59dc4",
+      "bytes": 5679
+    },
+    "audit_details.json": {
+      "sha256": "cd11989bd05508ec561e5e8114b4fc7e1474c5a6a299681ccb4d29f793e98e3e",
+      "bytes": 215315
+    },
+    "resource_windows.jsonl": {
+      "sha256": "d4c1d41f0c0cf1a75034a7cd90e5ffa16087c26731dc929c3280d46673d34ae5",
+      "bytes": 29728
+    },
+    "probe_identity.json": {
+      "sha256": "81e353b81c05fc0a1ebada4e78bd06a52a4a651982cd00379702f3284fc2398e",
+      "bytes": 48353
+    },
+    "baseline_identity.json": {
+      "sha256": "bf6570d148b11322fbda15dea3994a9f38fc069701a7428e79989ce6faf4d36f",
+      "bytes": 24854
+    }
+  },
+  "previous_attempts": [
+    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/T00_trad/attempt01"
+  ]
+}
