@@ -11,7 +11,7 @@ The last Humble command is required for full decision parity.
 Use separate shells for Humble and the [isolated N1 installation](../runtime/README.md).
 Set `E` in both shells to a fresh absolute directory under the primary workspace's
 `docs/status/evidence/newton_policy/N2/<full revision>/`. Use the same source
-revision and rebuild the wheel with both `runtime/` and `policy/` present.
+revision and rebuild the wheel with `runtime/`, `policy/`, `physics/` and `sensors/` present.
 Run the following from the workspace root in the Humble shell. A single
 worker runs the original predicate in the current process.
 
