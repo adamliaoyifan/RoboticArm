@@ -14,6 +14,16 @@ preprocessor setups. Live pick A/B is:
 Do not pass `preprocessor_d555_replay.yaml` into a live pick graph
 (`use_sim_time` is true; bag replay only).
 
+## Orin 感知与录制入口
+
+先按[版本和验证清单](../docs/status/perception_recording_20261212.md)核对当前检出的功能。
+事件驱动 Pick 与统一录制菜单分别在两个分支上。默认的 Orin 相机配置使用原生图像。
+录制已有传感器时，先核对深度和点云实际发布的类型，再选择 `native` 或 `raw`。
+要复核某一次拾取，按请求 ID 查[本地 Pick 记录](../docs/architecture/pickup_recording.md#local-pick-record)。
+常规录包、急停窗口和 Pick 选帧各有独立的触发条件。
+
+## Site runtime setup
+
 No-GPU cell procedure: [`docs/status/site_no_gpu_verify.md`](../docs/status/site_no_gpu_verify.md).
 `hardware_pick.sh` defaults `semantic_device:=cpu` when `nvidia-smi` fails.
 Mid-360 overlay is required: `./scripts/setup_livox_driver.sh` then `source livox_ws/env.sh`

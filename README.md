@@ -32,3 +32,20 @@ Optional [container observation and spatial priors](docs/architecture/observatio
 keep targeted pre-pick observation, partial entry surveys and immutable deployed
 structure in separate owners. They require explicit configuration and real
 deployment evidence; implementation controls do not establish live capacity.
+
+## Perception and recording
+
+The D555 supplies RGB-D for pickup. The Mid-360 updates the default occupancy
+map independently. A pickup request can gate YOLO while sensor acquisition
+and mapping continue. The [data flow](docs/architecture/sensor_data_pipeline.md)
+shows where pairing, segmentation and map integration happen.
+
+| Need | Where to start |
+|---|---|
+| Run the current cell | [Deployment guide](deployment_ws/README.md) and [project guide](docs/README.md) |
+| Recover the frame and contact poses used for a pick | [Local Pick record](docs/architecture/pickup_recording.md#local-pick-record) |
+| Choose a recording format or check what has passed | [Branch capabilities, tests and open work](docs/status/perception_recording_20261212.md) |
+
+The reviewed `master` revision `cf86dbb7` uses continuous pickup. Event-driven
+pickup with local records and the unified recorder are on separate branches.
+Check the revision table before using either set of commands.
