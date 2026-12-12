@@ -12,10 +12,29 @@ import resource
 import time
 
 
+_POSITION_EVENTS = frozenset({
+    'decision_window', 'decision_dispatch', 'decision_failure',
+    'work_dispatch', 'work_finish', 'certificate_decision', 'search_exit',
+})
+
+
+def diagnostic_roots():
+    """Return the exclusive campaign or position journal destination."""
+    campaign = os.environ.get('ELFIN_PLACEMENT_COLLECTION', '')
+    positions = os.environ.get('ELFIN_POSITION_DECISIONS', '')
+    if campaign and positions:
+        raise ValueError('ELFIN_POSITION_DECISIONS conflicts with ELFIN_PLACEMENT_COLLECTION')
+    return campaign, positions
+
+
 class CollectionDiagnostics:
     def __init__(self, request_id, *, root=None, limit=64*1024*1024,
                  clock=time.monotonic_ns, cpu=time.process_time_ns):
-        root = os.environ.get('ELFIN_PLACEMENT_COLLECTION', '') if root is None else root
+        self.positions_only = False
+        if root is None:
+            campaign, positions = diagnostic_roots()
+            root = campaign or positions
+            self.positions_only = bool(positions)
         self.enabled=bool(root);self.request_id=request_id;self.limit=limit
         self.clock,self.cpu=clock,cpu;self.sequence=self.bytes=self.emit_ns=self.cpu_ns=0
         self.error='';self.stream=None;self.started=clock();self.closed=False
@@ -32,6 +51,8 @@ class CollectionDiagnostics:
 
     def emit(self, event_type, **fields):
         if not self.enabled or self.error or self.closed:return
+        if self.positions_only and event_type not in _POSITION_EVENTS:
+            return
         began,processor=self.clock(),self.cpu()
         try:
             row=dict(schema='placement-collection-v1',event_seq=self.sequence+1,event_type=event_type,
@@ -87,7 +108,7 @@ class CollectionDiagnostics:
             self.error = type(error).__name__ + ':' + str(error)
 
     def budget(self,schedule,visit_end,requested,granted,work_id,stage,now):
-        if not self.enabled:return
+        if not self.enabled or self.positions_only:return
         self.emit('budget',work_id=work_id,stage=stage,requested_s=requested,granted=granted,
             granted_s=requested if granted else 0.,global_remaining_s=max(0.,schedule.certification_deadline-now),
             layer_remaining_s=max(0.,schedule.active_deadline-now),visit_remaining_s=max(0.,visit_end-now),
@@ -96,7 +117,7 @@ class CollectionDiagnostics:
             inflight_reserved_s=0.,used=dict(schedule.used),limits=dict(schedule.limits))
 
     def frontier(self,source,deferred,incumbent,reason):
-        if not self.enabled:return
+        if not self.enabled or self.positions_only:return
         began,processor=self.clock(),self.cpu()
         previous_emit,previous_cpu=self.emit_ns,self.cpu_ns
         rows=[]
@@ -120,9 +141,9 @@ class CollectionDiagnostics:
     def close(self):
         if not self.enabled or self.closed:return
         self.closed=True
+        if self.stream is None:
+            return
         try:
-            if self.stream is None:
-                return  # Never overwrite an existing request's health after a collision.
             self.stream.close()
             elapsed=self.clock()-self.started
             health=dict(schema='placement-collection-health-v1',request_id=self.request_id,

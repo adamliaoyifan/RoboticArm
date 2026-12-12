@@ -396,6 +396,11 @@ def main():
              '_DECLARED_SIZE')
     args = parser.parse_args()
     from luggage_gazebo.skip_diagnostic import require_control_options
+    from luggage_planning.joint_operation.collection_diagnostics import diagnostic_roots
+    try:
+        diagnostic_roots()
+    except ValueError as error:
+        parser.error(str(error))
     try:require_control_options(args.safe_skip_control,start=args.start,safe_skip=args.safe_skip,box_count=args.box_count,three_box=args.three_box)
     except ValueError as error:parser.error(str(error))
     if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):

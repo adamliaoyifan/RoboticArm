@@ -1,6 +1,7 @@
 """One immutable position view. Only the batch source owns live bindings and cursors."""
 from dataclasses import dataclass
 
+from .admission_replay import digest
 from .certified_layout import CertifiedLayoutSelection
 from .search_keys import input_key
 
@@ -57,6 +58,8 @@ class RankingBudget:
 @dataclass(frozen=True, slots=True)
 class PositionRankingWindow:
     """Immutable rows in native order. The key uses container-absolute XYZ."""
+    decision_schema = 'position-decision-v1'
+
     request_id: str
     batch_index: int
     deadline_s: float
@@ -73,6 +76,26 @@ class PositionRankingWindow:
     @property
     def window_sha256(self):
         return input_key('position-ranking-window-v1', self)
+
+
+@dataclass(frozen=True, slots=True)
+class CursorBoundRankingWindow(PositionRankingWindow):
+    """Live searches commit to the pending cursor state without exposing motion work."""
+    decision_schema = 'position-decision-v2'
+    cursor_sha256: str
+
+    @property
+    def window_sha256(self):
+        return input_key('position-ranking-window-v2', self)
+
+
+def cursor_records(source, positions):
+    by_key = {row.key: row.position_id for row in positions}
+    return [dict(position_id=by_key[p.key], first_spent_s=p.first_spent_s,
+                 retry_spent_s=p.retry_spent_s, restarted_indices=sorted(p.restarted_indices),
+                 work=[dict(candidate_id=c.candidate.candidate_id, progress=c.progress,
+                            finished=c.finished) for c in p.cursors])
+            for p in source.pending.values()]
 
 
 def ranking_window(source, ordered):
@@ -92,9 +115,10 @@ def ranking_window(source, ordered):
         input_key('placement-position-v1', p.key), p.key, p.score, p.order, p.layer,
         tuple(p.alternatives[i][0].candidate_id for i in p.alternative_order),
     ) for p in ordered)
-    return PositionRankingWindow(source.request_id, source.batch_count, source.deadline,
-                                 source.observation(), positions, budget,
-                                 source.raw_count, source.exhausted)
+    return CursorBoundRankingWindow(source.request_id, source.batch_count, source.deadline,
+                                    source.observation(), positions, budget,
+                                    source.raw_count, source.exhausted,
+                                    digest(cursor_records(source, positions)))
 
 
 def policy_order(window, native, ranker, *, stopped):
