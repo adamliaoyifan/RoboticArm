@@ -1,0 +1,321 @@
+{
+  "date": "2026-11-28",
+  "scope": "Offline two-round recorded-input replay; first and second box routes differ. CPU/planning wall time, not reference motion duration.",
+  "status_line": "Preflighting complete stacked14 pick/flip/place/return",
+  "timing_boundary": "Status line to preflight reply; recipe export is shown separately before execution.",
+  "hardware_motion": false,
+  "io_written": false,
+  "tests_passed": 21,
+  "rounds": [
+    {
+      "preflight_wall_s": 30.382059162016958,
+      "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+      "top_level": {
+        "total_s": 30.382059162016958,
+        "parts": [
+          {
+            "name": "grasp_preparation",
+            "seconds": 0.6097235240158625,
+            "percent": 2.0068538500449193
+          },
+          {
+            "name": "pick_initialization",
+            "seconds": 5.904422995983623,
+            "percent": 19.433913167298464
+          },
+          {
+            "name": "pick_compute",
+            "seconds": 2.1013366980478168,
+            "percent": 6.916373530977999
+          },
+          {
+            "name": "place_initialization",
+            "seconds": 4.5828279669512995,
+            "percent": 15.083993953512733
+          },
+          {
+            "name": "place_compute",
+            "seconds": 13.530172112979926,
+            "percent": 44.53342691760365
+          },
+          {
+            "name": "imports_exports",
+            "seconds": 3.4903756080311723,
+            "percent": 11.488278623309279
+          },
+          {
+            "name": "startup_dispatch_other",
+            "seconds": 0.16320025600725785,
+            "percent": 0.5371599572529552
+          }
+        ]
+      },
+      "selected_place_compute": {
+        "algorithm": {
+          "total_s": 13.530172112979926,
+          "parts": [
+            {
+              "name": "candidates_and_routes",
+              "seconds": 0.06896864000009373,
+              "percent": 0.5097395615088289
+            },
+            {
+              "name": "endpoint_ik",
+              "seconds": 0.05381718999706209,
+              "percent": 0.3977568766138129
+            },
+            {
+              "name": "path_ik",
+              "seconds": 6.9290715570678,
+              "percent": 51.21199862949652
+            },
+            {
+              "name": "fk_and_collision",
+              "seconds": 4.3541481659631245,
+              "percent": 32.18102570761869
+            },
+            {
+              "name": "interpolation_retiming",
+              "seconds": 0.019150786858517677,
+              "percent": 0.14154133959719342
+            },
+            {
+              "name": "geometry_constraints",
+              "seconds": 1.2256669957423583,
+              "percent": 9.058768694941707
+            },
+            {
+              "name": "other",
+              "seconds": 0.8793487773509696,
+              "percent": 6.499169190223251
+            }
+          ]
+        },
+        "actions": {
+          "total_s": 13.530172112979926,
+          "parts": [
+            {
+              "name": "outside_flip",
+              "seconds": 1.3986660410300829,
+              "percent": 10.337385432727038
+            },
+            {
+              "name": "entry_alignment",
+              "seconds": 1.3338249209919013,
+              "percent": 9.858151913029403
+            },
+            {
+              "name": "inside_place",
+              "seconds": 4.183412922953721,
+              "percent": 30.919140481150563
+            },
+            {
+              "name": "empty_return",
+              "seconds": 5.636819599953014,
+              "percent": 41.66110787715282
+            },
+            {
+              "name": "other",
+              "seconds": 0.9774486280512065,
+              "percent": 7.224214295940174
+            }
+          ]
+        },
+        "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+      },
+      "selected_pick_compute_actions": {
+        "total_s": 2.1013366980478168,
+        "parts": [
+          {
+            "name": "observation",
+            "seconds": 0.011492646008264273,
+            "percent": 0.5469207299782642
+          },
+          {
+            "name": "precontact",
+            "seconds": 1.3366501319687814,
+            "percent": 63.60951737104081
+          },
+          {
+            "name": "contact",
+            "seconds": 0.2052290390129201,
+            "percent": 9.766594720569147
+          },
+          {
+            "name": "vertical_lift",
+            "seconds": 0.3784676089999266,
+            "percent": 18.010802807162243
+          },
+          {
+            "name": "taught_lift",
+            "seconds": 0.1527581219561398,
+            "percent": 7.269569036606799
+          },
+          {
+            "name": "other",
+            "seconds": 0.016739150101784617,
+            "percent": 0.7965953346427356
+          }
+        ]
+      },
+      "round": 1,
+      "recipe_preparation_s": 1.1500371809815988,
+      "joint_references_unchanged": true
+    },
+    {
+      "preflight_wall_s": 9.370395138976164,
+      "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+      "top_level": {
+        "total_s": 9.370395138976164,
+        "parts": [
+          {
+            "name": "grasp_preparation",
+            "seconds": 0.062241211999207735,
+            "percent": 0.6642325224932658
+          },
+          {
+            "name": "pick_initialization",
+            "seconds": 0.003339299000799656,
+            "percent": 0.03563669355745565
+          },
+          {
+            "name": "pick_compute",
+            "seconds": 1.8128209700225852,
+            "percent": 19.346259609503075
+          },
+          {
+            "name": "place_initialization",
+            "seconds": 0.0036069669877178967,
+            "percent": 0.03849322183559491
+          },
+          {
+            "name": "place_compute",
+            "seconds": 7.274797787016723,
+            "percent": 77.63597670238256
+          },
+          {
+            "name": "imports_exports",
+            "seconds": 0.20281251292908564,
+            "percent": 2.1643965907636793
+          },
+          {
+            "name": "startup_dispatch_other",
+            "seconds": 0.010776391020044684,
+            "percent": 0.11500465946436217
+          }
+        ]
+      },
+      "selected_place_compute": {
+        "algorithm": {
+          "total_s": 7.274797787016723,
+          "parts": [
+            {
+              "name": "candidates_and_routes",
+              "seconds": 0.041885395999997854,
+              "percent": 0.5757602785159253
+            },
+            {
+              "name": "endpoint_ik",
+              "seconds": 0.05037088698009029,
+              "percent": 0.6924025719310966
+            },
+            {
+              "name": "path_ik",
+              "seconds": 1.6107143779518083,
+              "percent": 22.141019243537436
+            },
+            {
+              "name": "fk_and_collision",
+              "seconds": 3.713945292169228,
+              "percent": 51.05221342093492
+            },
+            {
+              "name": "interpolation_retiming",
+              "seconds": 0.015507527918089181,
+              "percent": 0.21316782090858044
+            },
+            {
+              "name": "geometry_constraints",
+              "seconds": 1.2436516346642748,
+              "percent": 17.095343005737018
+            },
+            {
+              "name": "other",
+              "seconds": 0.5987226713332348,
+              "percent": 8.230093658435024
+            }
+          ]
+        },
+        "actions": {
+          "total_s": 7.274797787016723,
+          "parts": [
+            {
+              "name": "outside_flip",
+              "seconds": 1.3391256320173852,
+              "percent": 18.407736836442556
+            },
+            {
+              "name": "entry_alignment",
+              "seconds": 0.7487012030323967,
+              "percent": 10.291711535523339
+            },
+            {
+              "name": "inside_place",
+              "seconds": 1.0331873599789105,
+              "percent": 14.20228287063638
+            },
+            {
+              "name": "empty_return",
+              "seconds": 3.4903783269692212,
+              "percent": 47.9790425680075
+            },
+            {
+              "name": "other",
+              "seconds": 0.6634052650188096,
+              "percent": 9.119226189390226
+            }
+          ]
+        },
+        "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+      },
+      "selected_pick_compute_actions": {
+        "total_s": 1.8128209700225852,
+        "parts": [
+          {
+            "name": "observation",
+            "seconds": 0.009417831024620682,
+            "percent": 0.5195124714661343
+          },
+          {
+            "name": "precontact",
+            "seconds": 1.0386242259992287,
+            "percent": 57.29325968610617
+          },
+          {
+            "name": "contact",
+            "seconds": 0.21133608097443357,
+            "percent": 11.657857255027263
+          },
+          {
+            "name": "vertical_lift",
+            "seconds": 0.3853780690114945,
+            "percent": 21.258473692892753
+          },
+          {
+            "name": "taught_lift",
+            "seconds": 0.15324456297094002,
+            "percent": 8.453375457645484
+          },
+          {
+            "name": "other",
+            "seconds": 0.014820200041867793,
+            "percent": 0.8175214368621935
+          }
+        ]
+      },
+      "round": 2,
+      "recipe_preparation_s": 1.047202990972437,
+      "joint_references_unchanged": true
+    }
+  ]
+}
