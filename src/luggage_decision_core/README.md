@@ -158,3 +158,21 @@ the inventory records the distance filter and derives the scene’s boolean
 self-collision filter and the tool-arm policy separately. Shape indices belong
 to that phase. Attached bodies can participate in distance queries beyond
 the 24 policy pairs. The production decision entry does no additional work.
+
+### Offline clearance bounds
+
+The testing build can replay T3 with `pair_replay --bounds-reference` pointing
+to the frozen T03 first complete trace. The driver checks its manifest, every
+input pose, the request and the shape distances. It measures the unsplit cover
+and an eight-part cover for the adapter and link 3 against a fresh global
+query at each state. Records preserve the individual lower bounds in metres
+and their sources. G denotes strict separation, M denotes propagation from
+a previous separated exact minimum, U denotes inconclusive geometry and
+motion, and X denotes missing shape or motion support. Null means no
+positive certificate. The 2 mm margin applies to every required pair. The
+probe times the queries separately and never skips its reference call.
+
+The standalone `clearance_bounds_controls` executable runs synthetic checks
+without arguments. With URDF, SRDF and a T3 poses file it translates the
+unmodified collision shapes through six separation and overlap fixtures per
+shape pair. These translations serve only as diagnostic geometry.

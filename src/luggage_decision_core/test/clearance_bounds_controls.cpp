@@ -8,8 +8,8 @@
 #include <iomanip>
 #include <moveit/collision_detection_fcl/collision_env_fcl.h>
 #include <map>
-#include <iostream>
 #include <limits>
+#include <iostream>
 
 namespace core=luggage_decision_core;
 namespace bounds=core::clearance;
