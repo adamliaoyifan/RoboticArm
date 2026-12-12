@@ -44,7 +44,11 @@ with simulated time. Each bag must be an unloaded survey. The verifier
 publishes recorded joints, dynamic and static TF, and native Livox clouds.
 It waits for both TF and joints to cover each scan, then drains the tail.
 Compare the published count with the integrated count and inspect the
-receipts before interpreting the final snapshot.
+receipts before interpreting the final snapshot. `frontend.log` records
+the filter verdict per scan. One accepted scan can emit several slices.
+`receipts.jsonl` records the observer outcome per slice. Nonzero
+`missing_frontend_status` or `slices_without_receipt` indicates a gap.
+An input scan is not a unit of integration.
 
 Supply a manifest like `recordings.json`. Paths resolve under the chosen
 data root. Each profile directory must have the recorded `scene_tf.yaml`,
@@ -77,7 +81,11 @@ a case ID, session, tick, and the recording's input bindings. The adapter
 calls `packing_case_bag.rebuild_snapshot(entry, data_root=..., out=...)`.
 It requires an observer `MapSnapshot` plus JSON metadata with
 `integrated_frames >= 1` and the recorded `scene`. A cached map cannot
-replace a recording.
+replace a recording. The two reserved coverage IDs must match the MCAP
+digests in `recordings.json`, both before and after replay. Other recordings
+use distinct IDs. The neutral reader recomputes the observer planning hash
+from the captured content. The Humble reader also checks the decoded surface
+message against the record without comparing transport padding.
 
 Each bag and each fixture marked `probe` runs one initial check, one warmup
 and 20 serial exports. Each timed event includes writing the case, reading

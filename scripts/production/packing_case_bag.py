@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import time
 
@@ -16,10 +17,10 @@ from ament_index_python.packages import get_package_prefix
 from builtin_interfaces.msg import Time
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import JointState, PointCloud2
+from std_msgs.msg import String
 from tf2_msgs.msg import TFMessage
 from tf2_ros import StaticTransformBroadcaster
 import yaml
@@ -31,8 +32,29 @@ from uld_occ_observer.msg import UpdateReceipt
 
 
 TOPICS = ('/joint_states', '/tf', '/tf_static', '/livox/lidar')
-# Release only after the recorded joint/TF stream has passed the scan.
 LOOKAHEAD_NS = 50_000_000
+
+
+@contextmanager
+def _reserve_domain(domain):
+    with socket.socket(socket.AF_UNIX) as lock:
+        try:
+            lock.bind(f'\0elfin-packing-replay-{domain}')
+        except OSError as error:
+            raise RuntimeError('BAG_DOMAIN_ALREADY_IN_USE') from error
+        yield
+
+
+def _front_end_status(text):
+    prefix, reason = text.split(' reason=', 1)
+    stamp = dict(item.split('=', 1) for item in prefix.split())['stamp']
+    sec, ns = map(int, stamp.split('.'))
+    # The front end writes integer nanoseconds without zero padding.
+    if reason.startswith('REFUSED'):
+        return sec * 10**9 + ns, 0
+    if not reason.startswith('FILTERED slices='):
+        raise ValueError('BAG_UNKNOWN_LIDAR_STATUS')
+    return sec * 10**9 + ns, int(reason.split()[1].split('=')[1])
 
 
 def _digest(path):
@@ -105,25 +127,33 @@ def _process(package, executable, params, out):
 
 
 class BagPlayer(Node):
-    def __init__(self, config, trace):
+    def __init__(self, config, trace, frontend):
         super().__init__('packing_case_reader', parameter_overrides=[
             Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.trace = trace
         self.pub = {'/tf': self.create_publisher(TFMessage, '/tf', 100),
-                    '/joint_states': self.create_publisher(JointState, '/joint_states', qos_profile_sensor_data),
-                    '/livox/lidar': self.create_publisher(PointCloud2, '/livox/lidar', qos_profile_sensor_data)}
+                    '/joint_states': self.create_publisher(JointState, '/joint_states', 100),
+                    '/livox/lidar': self.create_publisher(PointCloud2, '/livox/lidar', 10)}
         self.clock_pub = self.create_publisher(Clock, '/clock', 10)
         self.static = StaticTransformBroadcaster(self)
         self.mask = self.create_client(SetObserverPayloadMask, '/luggage/observation/set_payload_mask')
         self.last_ns = 0
         self.last_receipt = None
-        self.received = set()
+        self.frontend = frontend
+        self.outputs = {}
         self.status = Counter()
+        self.create_subscription(String, '/luggage/observation/lidar_status', self._filtered, 512)
         self.create_subscription(UpdateReceipt, '/uld_occ_observer/receipts', self._receipt, 512)
         self.port = ObserverSnapshotPort(self, configuration=config, call=self._call, static_environment=True)
 
+    def _filtered(self, message):
+        self.frontend.write(message.data + '\n')
+        stamp, count = _front_end_status(message.data)
+        if stamp in self.outputs:
+            raise ValueError('BAG_DUPLICATE_LIDAR_STAMP')
+        self.outputs[stamp] = count
+
     def _receipt(self, receipt):
-        self.received.add(receipt.input_stamp_ns)
         self.status[receipt.status.split('.  Requested time', 1)[0]] += 1
         if receipt.status == 'INTEGRATED':
             self.last_receipt = receipt
@@ -171,9 +201,11 @@ class BagPlayer(Node):
             release, record = pending.popleft()
             self._advance_time(release)
             self.pub[record.topic].publish(record.message)
-            end = time.monotonic() + .35
-            while record.header_stamp_ns not in self.received and time.monotonic() < end:
+            end = time.monotonic() + 1.
+            while time.monotonic() < end:
                 rclpy.spin_once(self, timeout_sec=.01)
+                if record.header_stamp_ns in self.outputs and self.status.total() >= sum(self.outputs.values()):
+                    break
 
     def replay(self, bag, scene, children, counts, start, revision):
         self._start(start, children)
@@ -194,6 +226,9 @@ class BagPlayer(Node):
             else:
                 self._advance_time(stamp)
                 self.pub[topic].publish(record.message)
+                # SensorDataQoS readers keep only five samples. Avoid flooding them
+                # with a full scan of joint history in one MCAP read burst.
+                time.sleep(.003)
                 progress[topic] = max(progress[topic], stamp)
                 self._release(pending, min(progress.values()))
             rclpy.spin_once(self, timeout_sec=0.)
@@ -212,7 +247,10 @@ class BagPlayer(Node):
                                      expected_revision=identity.map_revision,
                                      deadline=time.monotonic() + 120.)
         return snapshot, dict(integrated_frames=self.status['INTEGRATED'], receipts=dict(self.status),
-                              without_receipt=seen['/livox/lidar'] - sum(self.status.values()),
+                              refused_scans=sum(count == 0 for count in self.outputs.values()),
+                              missing_frontend_status=seen['/livox/lidar'] - len(self.outputs),
+                              emitted_slices=sum(self.outputs.values()),
+                              slices_without_receipt=sum(self.outputs.values()) - self.status.total(),
                               published=dict(seen), last_stamp_ns=identity.last_integrated_stamp_ns)
 
 
@@ -241,15 +279,17 @@ def rebuild_snapshot(case, *, data_root, out):
     if any(inner[key] != config.descriptor()[key] for key in ('floor_z', 'ceiling_z', 'length', 'width')):
         raise ValueError('BAG_HULL_MISMATCH')
     with ExitStack() as stack:
+        stack.enter_context(_reserve_domain(domain))
         rclpy.init(args=[])
         stack.callback(rclpy.shutdown)
         trace = stack.enter_context((out / 'receipts.jsonl').open('x', buffering=1))
-        player = BagPlayer(config, trace)
+        frontend = stack.enter_context((out / 'frontend.log').open('x', buffering=1))
+        player = BagPlayer(config, trace, frontend)
         stack.callback(player.destroy_node)
         discovery = time.monotonic() + 1.
         while time.monotonic() < discovery:
             rclpy.spin_once(player, timeout_sec=.05)
-        if any(name != player.get_name() for name in player.get_node_names()):
+        if player.get_node_names() != [player.get_name()]:
             raise RuntimeError('BAG_DOMAIN_ALREADY_IN_USE')
         children = [stack.enter_context(_process(package, exe, params, out)) for package, exe, params in (
             ('luggage_perception', 'observer_self_mask_node', files[0]),

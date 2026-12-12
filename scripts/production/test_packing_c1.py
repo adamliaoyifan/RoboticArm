@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from luggage_planning.placement_prior.task_slots import observed_placement_slots
 from test_joint_operation_observer import columns_for, configuration, identity, snapshot
 from test_canonical_cargo_geometry import authority
 from packing_case_export import (
-    _capture_admission, _inspect, read_snapshot, synthetic_snapshot, write_snapshot,
+    _capture_admission, _inspect, _verify, read_snapshot, synthetic_snapshot, write_snapshot,
 )
 from research.packing_newton.cases import read_case
 from research.packing_newton.cases.archive import canonical, digest
@@ -75,6 +76,9 @@ def test_historical_descriptor_and_inactive_cell(tmp_path):
     assert captured.surface.record()['ceiling_z_container'] == pytest.approx(2.01)
     assert not captured.volume.active[-1] and captured.volume.states[-1] == 0
     assert json.loads(captured.surface.confirmation_json)['inner_size'][2] == pytest.approx(1.48)
+    archived = read_case(tmp_path / 'case')
+    with pytest.raises(ValueError, match='CASE_OBSERVER_CONTENT_MISMATCH'):
+        replace(archived, active=archived.active[:-1] + b'\x01')
 
 
 def test_keep_cargo_sensor_provenance_and_request_bytes(tmp_path):
@@ -100,9 +104,48 @@ def test_keep_cargo_sensor_provenance_and_request_bytes(tmp_path):
     assert read_case(case).prepare_request_cdr == request_bytes
     assert read_case(case).metadata['inputs'] == inputs
     assert _inspect(case)['prepare'] == 'not_evaluated'
+    archived = read_case(case)
+    with pytest.raises(ValueError, match='CASE_OBSERVER_CONTENT_MISMATCH'):
+        replace(archived, evidence_sources=b'\x01' + archived.evidence_sources[1:])
     request.expected_map_epoch = '999'
     with pytest.raises(ValueError, match='CASE_PREPARE_MAP_MISMATCH'):
         write_snapshot(tmp_path / 'mixed', original, **BASE, prepare_request_cdr=serialize_message(request))
+
+
+def test_observer_rejects_mixed_volume_and_surface_content(tmp_path):
+    flat = synthetic_snapshot('flat')
+    free = synthetic_snapshot('free')
+    mixed = replace(flat, volume=replace(flat.volume, states=free.volume.states))
+    with pytest.raises(ValueError, match='CASE_OBSERVER_CONTENT_MISMATCH'):
+        write_snapshot(tmp_path / 'mixed', mixed, **BASE)
+    assert not (tmp_path / 'mixed').exists()
+    write_snapshot(tmp_path / 'case', flat, **BASE)
+    archived = read_case(tmp_path / 'case')
+    record = flat.surface.record()
+    record['confidence'][0][0] = 'verified_geometry'
+    with pytest.raises(ValueError, match='CASE_OBSERVER_CONTENT_MISMATCH'):
+        replace(archived, record_json=canonical(record))
+
+
+def test_surface_binding_checks_decoded_message_but_preserves_padding(tmp_path):
+    from luggage_msgs.msg import SurfaceContractV2
+    from rclpy.serialization import deserialize_message, serialize_message
+    flat = synthetic_snapshot('flat')
+    changed = deserialize_message(flat.surface.surface_cdr, SurfaceContractV2)
+    changed.confidence[0] = 'verified_geometry'
+    for cdr in (serialize_message(changed), synthetic_snapshot('free').surface.surface_cdr, b'bad'):
+        mixed = replace(flat, surface=replace(flat.surface, surface_cdr=cdr))
+        with pytest.raises(ValueError, match='CASE_SURFACE_CDR_MISMATCH'):
+            write_snapshot(tmp_path / 'mixed', mixed, **BASE)
+        assert not (tmp_path / 'mixed').exists()
+    # FrameIdentityV2 aligns length_unit to four bytes after the frame string.
+    padded = bytearray(flat.surface.surface_cdr)
+    end = padded.index(b'container_link\0') + len(b'container_link\0')
+    assert end % 4
+    padded[end] ^= 0xff
+    snapshot = replace(flat, surface=replace(flat.surface, surface_cdr=bytes(padded)))
+    write_snapshot(tmp_path / 'padded', snapshot, **BASE)
+    assert read_snapshot(tmp_path / 'padded') == snapshot
 
 
 @pytest.mark.parametrize('control,reason', [
@@ -175,3 +218,35 @@ def test_cli_fresh_process_and_admission_parity(tmp_path):
     assert case['expected'] == {'accepted': False, 'reason': 'edge_occupied_overlap'}
     assert case['replay']['parity'] is True
     assert subprocess.run(command, capture_output=True).returncode != 0
+
+
+@pytest.mark.parametrize('swap', ['manifest', 'capture', None])
+def test_live_coverage_requires_original_recordings(tmp_path, monkeypatch, swap):
+    recordings = CLI.parents[2] / 'research/packing_newton/cases/recordings.json'
+    manifest = json.loads(recordings.read_bytes())
+    by_id = {row['case_id']: row for row in manifest['cases']}
+    if swap == 'manifest':
+        by_id['R6'].update(by_id['R5'], case_id='R6')
+    custom = dict(by_id['R5']['sha256'], recording=digest(b'custom bag'))
+    manifest['cases'].append(dict(by_id['R5'], case_id='custom-bag', sha256=custom))
+    path = tmp_path / 'input.json'
+    path.write_bytes(canonical(manifest))
+    out = tmp_path / 'run'
+    original = synthetic_snapshot('flat')
+
+    def capture(entry, **kwargs):
+        if swap == 'capture' and entry['case_id'] == 'R6':
+            entry = by_id['R5']
+        return original, dict(integrated_frames=1, scene=dict(sha256=entry['sha256']))
+
+    monkeypatch.setattr('packing_case_bag.rebuild_snapshot', capture)
+    result = _verify(SimpleNamespace(manifest=path, data_root=tmp_path, out=out))
+    report = json.loads((out / 'result.json').read_bytes())
+    expected = 'fail' if swap else 'pass'
+    assert report['live_status'] == expected
+    assert report['coverage'] == {'R5': 'pass', 'R6': expected, 'T-admission': 'pass'}
+    assert report['cases'][-1]['status'] == 'pass'
+    assert result == (2 if swap else 0)
+    if swap:
+        failed, = [case for case in report['cases'] if case['status'] == 'fail']
+        assert failed['reason'] == 'CASE_RECORDING_MISMATCH'
