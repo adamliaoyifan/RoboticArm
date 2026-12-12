@@ -32,7 +32,9 @@ def main():
     selection = validate_selection(args.position_ranker, args.policy_weights, 'batched',
                                    scene['geometry_descriptor']['geometry_hash'])
     policies = dict(legacy=[], priority=['--placement-policy','priority'],
-                    candidate=['--position-ranker',args.position_ranker,'--policy-weights',args.policy_weights])
+                    candidate=['--position-ranker',args.position_ranker,'--policy-weights',args.policy_weights,
+                               '--weights-sha256', selection.weights_sha256,
+                               '--manifest-sha256', selection.manifest_sha256])
     jobs = workload(args.seeds)
     args.out.mkdir(parents=True)
     (args.out/'manifest.json').write_text(json.dumps(dict(jobs=jobs, model=vars(selection),
@@ -51,6 +53,9 @@ def main():
         results = target/'results.jsonl'
         if process.returncode or not results.is_file():
             raise ValueError(f'WORKER_EXIT {job_file} {process.returncode}')
+        receipt = json.loads((target/'ready.json').read_bytes())
+        if name == 'candidate' and receipt['selection'] != vars(selection):
+            raise ValueError('UNEXPECTED_SHARD_MODEL')
         return name, [json.loads(line) for line in results.read_text().splitlines()]
 
     results = {k: [] for k in policies}

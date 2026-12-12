@@ -12,6 +12,8 @@ def configure(commands):
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--position-ranker', choices=['native', 'hybrid', 'learned'], default='native')
     parser.add_argument('--policy-weights', default='')
+    parser.add_argument('--weights-sha256', default='')
+    parser.add_argument('--manifest-sha256', default='')
     parser.add_argument('--placement-policy', choices=['legacy', 'priority'], default='legacy')
 
 

@@ -50,9 +50,15 @@ def serve(args):
     from luggage_planning.joint_operation.ranker_client import open_ranker
     scene = json.loads((args.root/'scene.json').read_bytes())
     geometry = scene['geometry_descriptor']['geometry_hash']
-    context = prepare(scene, args.out/'observer-build')
     selection = validate_selection(args.position_ranker, args.policy_weights, 'batched', geometry)
+    for key in ('weights_sha256', 'manifest_sha256'):
+        expected = getattr(args, key)
+        if expected and expected != getattr(selection, key):
+            raise ValueError('POLICY_CHANGED_BEFORE_SHARD_START:' + key)
+    context = prepare(scene, args.out/'observer-build')
     with open_ranker(selection, geometry) as ranker:
+        print(json.dumps(dict(selection=vars(selection), receipt=ranker.receipt if ranker else None)),
+              flush=True)
         for line in sys.stdin:
             try:
                 req = json.loads(line)
@@ -73,6 +79,8 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--position-ranker', default='native')
     parser.add_argument('--policy-weights', default='')
+    parser.add_argument('--weights-sha256', default='')
+    parser.add_argument('--manifest-sha256', default='')
     args = parser.parse_args()
     if args.serve:
         serve(args)
