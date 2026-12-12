@@ -91,12 +91,20 @@ def drain(source):
 
 def prepare(mode, policy, *, setup=None):
     from luggage_msgs.srv import PrepareJointOperationV2
+    from moveit_msgs.msg import PlanningScene
+    from rclpy.serialization import deserialize_message
+    from luggage_planning.joint_operation.search_keys import input_key
     from test_search_coverage import coverage_case
     from test_joint_search import Phases
     from test_joint_operation_planner import Connections, Certification
     from luggage_planning.joint_operation.batched_planner import BatchedSearchPlanner
 
     request, _, inputs, owner, _ = coverage_case(native_cap=8)
+    # CDR padding varies across serializations of this fixture. Bind the decoded
+    # scene fields, preserving the candidate ID and all actual planner inputs.
+    scene = deserialize_message(inputs.snapshot.scene_cdr, PlanningScene)
+    inputs = replace(inputs, snapshot=replace(inputs.snapshot,
+        scene_content_hash=input_key('D-scene', scene)))
     phases = Phases(SimpleNamespace(now=10.))
     connections = Connections()
     connections.max_edge_s = 2.
