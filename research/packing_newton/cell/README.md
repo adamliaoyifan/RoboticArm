@@ -11,9 +11,15 @@ trajectory or vacuum service.
 Run a frozen scenario from the workspace after sourcing the installation.
 
 ```bash
+export PACKING_NEWTON_BIN="$NEWTON_ENV/bin/packing-newton"
 scripts/production/run.sh /usr/bin/python3 scripts/production/packing_cell.py \
   --scenario "$SCENARIO" --position-ranker native --out "$FRESH"
 ```
+
+Set `NEWTON_ENV` to the absolute wheel environment directory. The production
+launcher resets PATH. An explicitly configured binary must be an executable
+absolute path. The wheel receives only the private JSON pipe and local paths
+to sealed files, with ROS and Python environment overrides removed.
 
 For learned or hybrid positions, supply `--policy-weights` and use the same
 selection and release on the Prepare owner. The coordinator checks the
@@ -47,34 +53,60 @@ The recorded ranking binding must match the selection.
 ## Isolated Newton execution
 
 Use `mode=newton`, a private `world` identifier, the active `geometry_hash`
-and six `pickup_joints_rad`. The independent graph needs an isolated,
-nonzero ROS domain with `ROS_LOCALHOST_ONLY=1`. Provide the normal measured
-perception, frozen contact, O, placement, native connection, certification
-and MoveIt services on that isolated graph. The read-only Prepare entry is
-`newton_prepare.launch.py`. Supply `world`, `scene_tf_config` and a complete
-absolute `prepare_parameters` ROS file addressed to that namespaced owner.
-Set `operation_search_mode`, `operation_position_ranker` and
-`operation_policy_weights` consistently. Only Prepare and CheckPrepared
-are remapped under `/simulation/newton/ID/joint_operation/`.
+and six `pickup_joints_rad`. Use `search_mode=canonical` so the next Prepare
+can consume O's retained cargo. Pin `observer_geometry` and `observer_config`
+to the same files as the observer owner. Set `clock_origin_ns` to the ROS
+nanosecond stamp at P13 simulation time zero. Supply a positive `settle_ns`
+for the post-release acquisition delay. The clock continues across actions.
 
-Each arrival needs pinned `prepare` (measured PrepareJointOperationV2
-request CDR with no caller slots) and `collision` (P12 `obstacles` and
-`allowed_contacts`). The current O receipt, request and geometry must match.
-After independent CheckPrepared, the coordinator freezes the admitted plan
-through P12 and dispatches an explicit simulation-only execute command to
-the private wheel. It preserves the P13 feedback in `control.json`.
+The graph needs an isolated, nonzero ROS domain with `ROS_LOCALHOST_ONLY=1`.
+Provide measured perception, frozen contacts, O at `/uld_occ_observer`,
+placement, native connections, `/validate_route_v2` and `/get_planning_scene`
+on that graph. Launch the read-only owner with `newton_prepare.launch.py`,
+a private `world`, `scene_tf_config` and an absolute `prepare_parameters` file
+addressed to the namespaced owner. Set `operation_search_mode`,
+`operation_position_ranker` and `operation_policy_weights` consistently. Only
+Prepare and CheckPrepared are remapped under
+`/simulation/newton/ID/joint_operation/`.
 
-An independent post-release observer must atomically publish
-`<out>/<request_id>/observed.json` with the current `request_id`, `plan_digest`,
-`settled`, `release_stamp_ns`, `observed` map, `published_cargo` from MoveIt
-and `returned`. Each new object uses `joint-operation-placed:<plan_digest>`
-and its geometry digest. Earlier cargo must remain unchanged. Setting
-`<out>/cancel` stops the coordinator at the next boundary or wait check.
+Each arrival needs pinned `prepare` (measured PrepareJointOperationV2 request
+CDR with no caller slots) and `collision` (P12 `obstacles` and
+`allowed_contacts`). After CheckPrepared the coordinator decodes the issued
+plan against the request, original O source and retained perception binding.
+It preserves the two independent check responses, exports the sealed operation
+through P12 and dispatches an explicit simulation-only command. P13 records
+its complete feedback in `control.json`.
 
-P13 supplies ideal attachment with a kinematic retreat. This entry checks
-whether its final measured joints already equal the pickup observation pose.
-A separate return trajectory is unavailable. A missing or inconsistent
-return, independent settling observation, service, model or controller
-receipt stops the session. P14's standalone wrist experiment does not yet
-publish these closed-loop receipts. This implementation has no autonomous
-F0–F2 acceptance result.
+## Release and return
+
+The controller's release barrier and simulation clock determine the earliest
+acceptable sensor acquisition. The independent simulation owner must feed the
+actual action into its wrist observation and publication pipeline. The
+coordinator reads one fresh O lease and a full MoveIt scene. It requires
+measured top coverage, a retained conservative envelope for
+`joint-operation-placed:<plan_digest>` and exact agreement between published
+world boxes and O. Initial and retained cargo entries use container-frame
+`PlacedGeometry.state_digest()`, which includes pose and version. No JSON
+acknowledgement can substitute for the service reads.
+
+If retreat ends away from the observation pose, the arrival must supply
+`authorize_return=true` and a pinned `return_trajectory` JSON file with
+`joint_names` and `knots` in the same format as a production OperationLeg.
+Use all six ordered joints, finite position, velocity and acceleration
+vectors, empty effort and strictly increasing `time_from_start_ns` from zero.
+The path must start and end at rest. No unverified interpolation or jump
+is permitted between actions.
+
+The coordinator submits the original knots and their controller samples to
+the native route validator using the measured post-release scene and active
+Prepare limits. It requires a current model, complete per-sample collision
+verdicts and a fresh scene check. Newton then replays exactly those samples,
+checking empty-tool control, tracking, timing, terminal pose and continuity.
+The CDRs, simulation feedback and action-bound observations remain in the
+request directory. Setting `<out>/cancel` interrupts the next wait or boundary.
+Missing or inconsistent evidence stops the session before ledger commit.
+
+P13 is kinematic with ideal attachment. P14's standalone sensor experiment
+does not drive the action-bound O and MoveIt publishers. This entry needs
+those owners and a pinned return trajectory for each applicable action.
+Offline port tests establish no autonomous F0–F2 acceptance result.
