@@ -71,6 +71,9 @@ install(TARGETS snapshot_joint_path_node DESTINATION lib/${PROJECT_NAME})
 
 ament_python_install_package(${PROJECT_NAME})
 
+install(FILES luggage_planning/deploy/manual_handoff.md
+  DESTINATION share/${PROJECT_NAME}/deploy)
+
 # Preserve the exact shared geometric policy as an inspectable native artifact.
 install(FILES include/luggage_planning/pickup_departure.hpp
   include/luggage_planning/collision_policy.hpp
@@ -100,6 +103,7 @@ install(PROGRAMS
   scripts/hardware_pick_driver.py
   scripts/place_prior_node.py
   scripts/joint_operation_prepare_node.py
+  scripts/manual_handoff.py
   scripts/static_joint_state_publisher.py
   DESTINATION lib/${PROJECT_NAME}
 )
