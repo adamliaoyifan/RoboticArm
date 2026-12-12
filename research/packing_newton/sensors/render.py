@@ -98,12 +98,12 @@ def first_returns(origin_container, beams, planes, poses, dimensions, *, max_ran
     return xyz.astype(np.int32), terminal.astype(np.uint8)
 
 
-def render_world(world: World) -> tuple[Frame, ...]:
+def render_world(world: World, *, views=VIEWS, floor_xy_mm=FLOOR_XY_MM) -> tuple[Frame, ...]:
     """Emit the fixed pre-placement, post-settle and return scans."""
     floor_z_container = -world.planes[0, 3]
-    targets = np.column_stack((FLOOR_XY_MM / 1000., np.full(len(FLOOR_XY_MM), floor_z_container)))
+    targets = np.column_stack((floor_xy_mm / 1000., np.full(len(floor_xy_mm), floor_z_container)))
     frames = []
-    for index, (stamp_ns, origin) in enumerate(VIEWS):
+    for index, (stamp_ns, origin) in enumerate(views):
         poses = world.before if index == 0 else world.settled
         xyz, labels = first_returns(origin, targets - origin, world.planes,
                                     poses, world.dimensions[:len(poses)])
