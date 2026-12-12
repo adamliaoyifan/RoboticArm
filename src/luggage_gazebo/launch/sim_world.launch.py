@@ -967,11 +967,11 @@ def _launch_setup(context):
         "MALLOC_TRIM_THRESHOLD_": "262144",
     }
 
-    preprocessor_parameters = [
-        os.path.join(
-            get_package_share_directory("luggage_perception"),
-            "config", "sensor_preprocessor.yaml",
-        ),
+    preprocessor_config = os.path.join(
+        get_package_share_directory("luggage_perception"),
+        "config", "sensor_preprocessor.yaml",
+    )
+    preprocessor_overrides = [
         {"use_sim_time": True},
         # F02 observation admission rides the same scene revision the
         # runtime chain measured (no-op when frame_runtime is off).
@@ -1090,11 +1090,11 @@ def _launch_setup(context):
                 os.pathsep.join(nvidia_libs), os.pathsep,
                 EnvironmentVariable("LD_LIBRARY_PATH", default_value=""),
             ]
-    point_filter_parameters = [semantic_config, {
+    point_filter_overrides = {
         "use_sim_time": True,
         "publish_untracked_cargo": True,
         "untracked_include_obstacle": True,
-    }]
+    }
 
     if _as_bool(cfg["pickup_in_process"]):
         if not use_semantic or not _as_bool(cfg["use_perception"]):
@@ -1107,7 +1107,10 @@ def _launch_setup(context):
             output="screen", arguments=["--mirror"],
             additional_env={**segmenter_env, "OPENBLAS_NUM_THREADS": "1"},
             parameters=[
-                *preprocessor_parameters, *point_filter_parameters,
+                # Humble groups parameters by node selector in first-seen order.
+                # Load both named YAMLs before any wildcard overrides from this unnamed action.
+                preprocessor_config, semantic_config,
+                *preprocessor_overrides, point_filter_overrides,
                 segmenter_parameters(scene_tf_config, semantic_model_path,
                                      require_backend, cfg["pickup_mode"]),
                 *detector_parameters,
@@ -1121,7 +1124,7 @@ def _launch_setup(context):
             output="screen",
             condition=use_perception_cond,
             additional_env=_arena_env,
-            parameters=preprocessor_parameters,
+            parameters=[preprocessor_config, *preprocessor_overrides],
         )
         detector = Node(
             package="luggage_perception",
@@ -1152,7 +1155,7 @@ def _launch_setup(context):
             output="screen",
             additional_env={**_arena_env_mmap, "OPENBLAS_NUM_THREADS": "1"},
             condition=IfCondition(_bool_text(cfg["use_semantic"])),
-            parameters=point_filter_parameters,
+            parameters=[semantic_config, point_filter_overrides],
         )
         camera_nodes = [preprocessor]
         pickup_nodes = [detector, segmenter, point_filter]

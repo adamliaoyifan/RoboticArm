@@ -88,6 +88,14 @@ above a shorter stock platform will not settle onto it. Measured top-minus-
 support height then includes the air gap. Do not compensate by feeding scene
 height or reference box dimensions into perception.
 
+With `pickup_in_process:=true`, the segmenter must use the same workspace,
+model and required backend as the separate nodes. Load both node-specific
+YAML files before the shared launch overrides. On ROS 2 Humble, putting a
+wildcard override first can let the YAML defaults replace the scene centre
+and disable the point filter's untracked cloud. The regression in
+`test/test_operation_launch.py` checks the parameters that ROS resolves in
+both modes.
+
 Behavioural regression: `test/test_platform_model.py` checks visual/collision
 top agreement with platform TF at two sizes, invalid dimensions, and the actual
 launch action's generated model arguments. Live depth acquisition is still
