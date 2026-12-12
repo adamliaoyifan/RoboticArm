@@ -4,7 +4,26 @@ import pytest
 from geometry_msgs.msg import TransformStamped
 from tf2_msgs.msg import TFMessage
 
-from packing_case_bag import _check_transform, _stream_stamp, rebuild_snapshot
+from packing_case_bag import (
+    _check_transform, _front_end_status, _reserve_domain, _stream_stamp, rebuild_snapshot,
+)
+
+
+def test_bag_reader_owns_one_domain_until_teardown():
+    with _reserve_domain(177):
+        with pytest.raises(RuntimeError, match='BAG_DOMAIN_ALREADY_IN_USE'):
+            with _reserve_domain(177):
+                pytest.fail('two readers acquired the same domain')
+    with _reserve_domain(177):
+        pass
+
+
+def test_front_end_reports_raw_stamp_and_multiple_output_slices():
+    message = 'sensor=lidar stamp=42.75 input=123 reason='
+    assert _front_end_status(message + 'FILTERED slices=3 deskewed=1') == (42000000075, 3)
+    assert _front_end_status(message + 'REFUSED: transform missing') == (42000000075, 0)
+    with pytest.raises(ValueError, match='BAG_UNKNOWN_LIDAR_STATUS'):
+        _front_end_status(message + 'unknown')
 
 
 def test_transform_progress_uses_measurement_instead_of_mcap_log_time():
