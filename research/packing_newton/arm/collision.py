@@ -33,6 +33,9 @@ class CollisionScene:
                       for item in case["link_bounds"]]
         if not self.links or not self.obstacles:
             raise ValueError("missing collision bounds")
+        self.centres = np.stack([tf[:3, 3] for _, (tf, _) in self.obstacles])
+        self.radii = np.array([np.linalg.norm(np.abs(tf[:3, :3]) @ size / 2)
+                               for _, (tf, size) in self.obstacles])
         self.allowed = {tuple(pair) for pair in case["allowed_contacts"]}
         self.payload = box(case["tool_from_payload"], case["payload_size"])
         self.static_payload = {
@@ -41,16 +44,30 @@ class CollisionScene:
         }
         self.minimum_gap = None
 
+    def _candidates(self, bound, phase):
+        """A face-axis lower bound can exclude only pairs above the running minimum."""
+        if self.minimum_gap is None:
+            yield from self.obstacles
+        else:
+            transform, size = bound
+            axes = transform[:3, :3].T
+            axes = axes / np.linalg.norm(axes, axis=1)[:, None]
+            extents = np.abs(axes @ transform[:3, :3]) @ size / 2
+            distances = np.abs((self.centres - transform[:3, 3]) @ axes.T)
+            lower = np.max(distances - extents, axis=1) - self.radii
+            excluded = lower > max(0., self.minimum_gap) + 1e-9
+            for index in np.flatnonzero(~excluded):
+                yield self.obstacles[index]
+        if phase in self.static_payload:
+            yield "payload", self.static_payload[phase]
+
     def inspect(self, poses, phase):
         moving = [(name, (poses[name] @ offset, size)) for name, (offset, size) in self.links]
         if phase == "carry":
             offset, size = self.payload
             moving.append(("payload", (poses["suction_contact_frame"] @ offset, size)))
-        obstacles = self.obstacles
-        if phase in self.static_payload:
-            obstacles = [*obstacles, ("payload", self.static_payload[phase])]
         for link, bound in moving:
-            for name, obstacle in obstacles:
+            for name, obstacle in self._candidates(bound, phase):
                 if (phase, link, name) in self.allowed:
                     continue
                 separation = gap(bound, obstacle)

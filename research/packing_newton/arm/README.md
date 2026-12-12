@@ -36,3 +36,12 @@ reject a disjoint pair. This check has no authority to certify a motion.
 Continuous collision, self-collision, scene completeness and certificate
 liveness remain production responsibilities. This replay does not
 simulate settling, joint dynamics, or suction forces.
+
+For dense measured scenes, the replay first evaluates the three face
+normals of the moving box. The half diagonal of each obstacle's world
+axis-aligned bounds covers its projection onto any unit axis. Subtracting
+that radius gives a lower bound on the full separating-axis gap. Only
+pairs above both zero and the current minimum by more than 1 nm are
+excluded. The remaining pairs keep the original order, contact allowances
+and full separating-axis check. A missing mesh still limits the scope of
+the replay. Record such omissions with the exported case.
