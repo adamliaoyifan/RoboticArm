@@ -262,7 +262,7 @@ class SemanticSegmenterNode(Node):
         self._instance_pub = output(
             Image, self.get_parameter("output.instance_mask").value,
             instance_qos)
-        self._yolo_pub = self.create_publisher(
+        self._yolo_pub = output(
             YoloDetections,
             self.get_parameter("output.yolo_detections").value,
             stream_qos)

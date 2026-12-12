@@ -149,6 +149,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("pickup_in_process", default_value="false"),
+            DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value=""),
             DeclareLaunchArgument("pickup_mode", default_value="continuous",
                                   choices=["continuous", "request", "event"]),
@@ -214,7 +216,8 @@ def generate_launch_description():
                     "estimate_retry_period_sec": "2.0",
                     "top_surface_mode": "legacy",
                     **{name: LaunchConfiguration(name) for name in (
-                        "scene_tf_config", "preprocessor_config", "pickup_mode", "pickup_evidence_dir", "semantic_device",
+                        "scene_tf_config", "preprocessor_config", "pickup_mode",
+                        "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
                         "publish_overlay", "max_rate_hz")},
                 }.items(),
                 condition=start_perception,

@@ -283,3 +283,16 @@ body history never fills support cells or updates acquisition time. Whole-operat
 preparation freezes one matching detection/domain and its attachment. New sensor
 frames do not overwrite that operation. Selected placement is admitted at its
 actual pose; changed collision geometry requires native trajectory recertification.
+
+## Optional event-driven pickup
+
+The shared pick_observe launch keeps four node names and parameter scopes.
+`pickup_mode:=continuous` preserves the existing launch. In `request` mode
+the detector selects a fresh observation while inference continues. In
+`event` mode ObservePickup or DetectLuggage opens one bounded window and
+a resident segmenter runs only on admitted frames. The window deadline uses
+the local monotonic clock. Its internal notification must stay on the
+perception host. Clients use the action result and its acquisition identity.
+The in-process executable shares immutable inputs without changing the
+estimator or the exact frozen-view service. It shares a failure boundary too,
+so a failed stage requires restarting the whole pickup process.

@@ -11,19 +11,33 @@ from luggage_perception.local_pickup import LocalPickup
 from sensor_preprocessor_node import SensorPreprocessorNode, start_publisher
 from semantic_segmenter_node import SemanticSegmenterNode
 from semantic_point_filter_node import SemanticPointFilterNode
+from luggage_detector_node import LuggageDetector
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mirror", action="store_true")
+    parser.add_argument("--d555", choices=["raw", "compressed"])
     options = parser.parse_args(remove_ros_args()[1:])
     rclpy.init()
     executor = MultiThreadedExecutor(num_threads=6)
     local = LocalPickup(compatibility_outputs=options.mirror)
-    camera = SensorPreprocessorNode(local)
+    overrides = []
+    if options.d555:
+        # Only the preprocessor sees raw sensor names, even with wildcard YAML.
+        from rclpy.parameter import Parameter
+        compressed = options.d555 == "compressed"
+        suffix = "/compressed" if compressed else ""
+        overrides = [
+            Parameter("input.use_compressed", value=compressed),
+            Parameter("input.color_image", value="/camera/d555/color/image_raw" + suffix),
+            Parameter("input.depth_image", value="/camera/d555/aligned_depth_to_color/image_raw" + suffix),
+        ]
+    camera = SensorPreprocessorNode(local, parameter_overrides=overrides)
     segmenter = SemanticSegmenterNode(local)
     point_filter = SemanticPointFilterNode(local)
-    nodes = (camera, segmenter, point_filter)
+    detector = LuggageDetector(local)
+    nodes = (camera, segmenter, point_filter, detector)
     for node in nodes:
         executor.add_node(node)
     camera._trim_stop = start_malloc_trim_timer()

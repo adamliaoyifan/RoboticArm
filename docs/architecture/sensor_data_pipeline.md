@@ -626,3 +626,14 @@ on `/luggage/observation/optical_points_measured` are separate from stationary
 admission and are never subscribed by a map owner. The admitted stream still
 passes acquisition-time full-body/payload self masking. Motion refusal does not
 mean conversion failure; conversion, admission and integration rates are separate.
+
+## Local pickup transport
+
+`pickup_in_process:=true` keeps pairing in sensor_preprocessor. Each paired
+product retains its original acquisition stamp and frame. The segmenter,
+point filter and detector receive read-only message references via bounded
+KEEP_LAST mailboxes on their own callback groups. These links do not create
+DDS readers. Set `pickup_compatibility_outputs:=true` for a local recorder,
+RGB-D or fused mapping, or the simulation capture clients. This mirrors the
+same products onto the existing topics without feeding them back into pickup.
+The LiDAR map has a separate owner and does not depend on pickup requests.

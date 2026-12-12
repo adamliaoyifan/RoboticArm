@@ -34,7 +34,7 @@ import time
 
 import numpy as np
 import rclpy
-from luggage_perception.local_pickup import pickup_inputs
+from luggage_perception.local_pickup import pickup_inputs, pickup_outputs
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
@@ -223,7 +223,8 @@ class SemanticPointFilterNode(Node):
             depth=10, reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
-        self._cargo_pub = self.create_publisher(
+        output = pickup_outputs(self, local)
+        self._cargo_pub = output(
             PointCloud2, self.get_parameter("output.cargo_points").value,
             sensor_qos)
         self._obstacle_pub = self.create_publisher(

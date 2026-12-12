@@ -44,6 +44,7 @@ import numpy as np
 
 import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
+from luggage_perception.local_pickup import pickup_inputs
 from rclpy.exceptions import ParameterUninitializedException
 from rclpy.parameter import Parameter
 from rclpy.executors import MultiThreadedExecutor
@@ -342,7 +343,7 @@ class LatestEstimateQueue(object):
 
 class LuggageDetector(Node):
 
-    def __init__(self):
+    def __init__(self, local=None):
         super().__init__("luggage_detector")
         self._group = ReentrantCallbackGroup()
         self._gc_on_epoch = None
@@ -608,12 +609,15 @@ class LuggageDetector(Node):
             if self._use_semantic
             else self.get_parameter("depth_topic").value
         )
-        self.create_subscription(
+        subscribe = pickup_inputs(self, local)
+        # Direct inputs drain in order, separate from reentrant action and TF work.
+        inputs_group = self._group if local is None else self.default_callback_group
+        subscribe(
             PointCloud2, topic, self._cloud_cb, stream_qos,
-            callback_group=self._group)
-        self.create_subscription(
+            callback_group=inputs_group)
+        subscribe(
             YoloDetections, self.get_parameter("yolo_topic").value,
-            self._yolo_cb, stream_qos, callback_group=self._group)
+            self._yolo_cb, stream_qos, callback_group=inputs_group)
         # Aligned depth image feeds the local support fit (PF-R9 g2:
         # exact-stamp keyed, 15 entries / 1.0 s, deprojected locally with
         # a deterministic stride — the transported camera cloud is gone).
@@ -623,24 +627,24 @@ class LuggageDetector(Node):
         support_qos = QoSProfile(
             depth=30, reliability=ReliabilityPolicy.RELIABLE,
             history=HistoryPolicy.KEEP_LAST)
-        self.create_subscription(
+        subscribe(
             Image, self.get_parameter("depth_topic").value,
-            self._raw_depth_cb, support_qos, callback_group=self._group)
-        self.create_subscription(
+            self._raw_depth_cb, support_qos, callback_group=inputs_group)
+        subscribe(
             CameraInfo, self.get_parameter("support_camera_info_topic").value,
-            self._support_info_cb, stream_qos, callback_group=self._group)
+            self._support_info_cb, stream_qos, callback_group=inputs_group)
         if self._use_instance_mask:
             # Pixel instance masks (SAM2-class backends) join the dynamic
             # top path by the exact acquisition stamp, same contract as the
             # depth buffer.
-            self.create_subscription(
+            subscribe(
                 Image, self.get_parameter("instance_mask_topic").value,
                 self._instance_mask_cb, support_qos,
-                callback_group=self._group)
+                callback_group=inputs_group)
         # Capture only. Authorization does not read this buffer.
-        self.create_subscription(
+        subscribe(
             Image, "/luggage/semantic/mask",
-            self._label_mask_cb, support_qos, callback_group=self._group)
+            self._label_mask_cb, support_qos, callback_group=inputs_group)
         self._frame_pub = self.create_publisher(
             DetectionFrame,
             self.get_parameter("detection_frame_topic").value,
@@ -735,8 +739,8 @@ class LuggageDetector(Node):
             from sensor_msgs.msg import JointState
             from tf2_msgs.msg import TFMessage
             capture = self._pickup_evidence
-            self.create_subscription(CameraInfo, "/luggage/preprocessed/camera/color/camera_info",
-                                     lambda msg: capture.note("rgb_info", msg), stream_qos)
+            subscribe(CameraInfo, "/luggage/preprocessed/camera/color/camera_info",
+                      lambda msg: capture.note("rgb_info", msg), stream_qos)
             self.create_subscription(JointState, "/joint_states",
                                      lambda msg: capture.note("joints", msg), stream_qos)
             self.create_subscription(TFMessage, "/tf",

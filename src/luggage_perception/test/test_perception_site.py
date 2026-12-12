@@ -102,10 +102,9 @@ def test_pickup_launch_matrix(monkeypatch):
             if isinstance(action, DeclareLaunchArgument):
                 action.execute(context)
                 continue
-            if isinstance(action, OpaqueFunction):
-                action, = action.execute(context)
-            params[action['name']] = evaluate_parameters(
-                context, normalize_parameters(action['parameters']))[-1]
+            for node in action.execute(context) if isinstance(action, OpaqueFunction) else [action]:
+                params[node['name']] = evaluate_parameters(
+                    context, normalize_parameters(node['parameters']))[-1]
         assert list(params) == ['sensor_preprocessor', 'semantic_segmenter',
                                 'semantic_point_filter', 'luggage_detector']
         assert params['semantic_segmenter']['max_rate_hz'] == rate
@@ -122,3 +121,18 @@ def test_pickup_launch_matrix(monkeypatch):
                 assert pp[f'input.{stream}_image'].endswith('/compressed') == (compressed == 'true')
         else:
             assert 'input.use_compressed' not in pp
+
+
+        context.launch_configurations.update({
+            'pickup_mode': 'event', 'pickup_in_process': 'true',
+            'pickup_compatibility_outputs': 'false'})
+        actions = graph['generate_launch_description']().entities
+        opaque, = [item for item in actions if isinstance(item, OpaqueFunction)]
+        pipeline, = opaque.execute(context)
+        assert pipeline['executable'] == 'pickup_pipeline_node.py'
+        assert 'name' not in pipeline  # Do not remap all four ROS names.
+        assert '--mirror' not in pipeline['arguments']
+        if compressed:
+            assert pipeline['arguments'] == ['--d555', 'compressed' if compressed == 'true' else 'raw']
+        context.launch_configurations['pickup_compatibility_outputs'] = 'true'
+        assert '--mirror' in opaque.execute(context)[0]['arguments']
