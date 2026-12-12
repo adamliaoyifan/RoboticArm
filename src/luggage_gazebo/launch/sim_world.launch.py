@@ -20,6 +20,7 @@ goals still use FollowJointTrajectory; Cartesian / pose targets go through
 """
 
 import os
+import shlex
 import xml.etree.ElementTree as ET
 import subprocess
 
@@ -553,7 +554,7 @@ def _create_node(model_name: str, sdf_path: str, spawn: dict, *, sdf_xml=None):
     )
 
 
-def _scene_model_actions(scene_tf_config: str):
+def _scene_model_actions(scene_tf_config: str, *, container_in_world=False):
     """Spawn pedestal / pickup platform / container from scene_tf.yaml."""
     config = load_scene_tf_config(scene_tf_config)
     gz_share = get_package_share_directory("luggage_gazebo")
@@ -562,8 +563,8 @@ def _scene_model_actions(scene_tf_config: str):
         spawns.append(("robot_pedestal", gazebo_pedestal_spawn_pose(config)))
     if pickup_platform_enabled(config):
         spawns.append(("pickup_platform", gazebo_pickup_platform_spawn_pose(config)))
-    container_model = gazebo_container_model(config)
-    spawns.append((container_model, gazebo_container_spawn_pose(config)))
+    if not container_in_world:
+        spawns.append((gazebo_container_model(config), gazebo_container_spawn_pose(config)))
     actions = []
     for model, spawn in spawns:
         sdf_path = os.path.join(gz_share, "models", model, "model.sdf")
@@ -683,9 +684,9 @@ def _controller_manager_watchdog(timeout_sec):
 
 
 def _spawn_scene_and_robot(scene_tf_config, initial_joint_args,
-                           watchdog_sec=0.0):
+                           watchdog_sec=0.0, *, container_in_world=False):
     """Spawn pedestal/platform/container first, then the welded arm (Noetic order)."""
-    scene_nodes = _scene_model_actions(scene_tf_config)
+    scene_nodes = _scene_model_actions(scene_tf_config, container_in_world=container_in_world)
     robot = _robot_create_node(scene_tf_config, initial_joint_args)
     spawn_actions = [LogInfo(msg=SPAWN_ROBOT_MARKER), robot]
 
@@ -865,7 +866,13 @@ def _launch_setup(context):
             _gazebo_semantic_description()['robot_description_semantic'])
         frame_params = {'frame_scene_revision': operation_runtime['frame_scene_revision']}
 
-    world_path = cfg["world_sdf"] or os.path.join(
+    preload_world = LaunchConfiguration("preload_world", default="").perform(context)
+    sequence = _csv_strings(cfg["sequence_ids"])
+    if preload_world:
+        from luggage_gazebo.preload import ARRIVALS, verify_preload_world
+        verify_preload_world(preload_world, cfg)
+        sequence = list(ARRIVALS)
+    world_path = preload_world or cfg["world_sdf"] or os.path.join(
         get_package_share_directory("luggage_gazebo"), "worlds", "airport_loading.sdf"
     )
     if not os.path.isfile(world_path):
@@ -874,7 +881,8 @@ def _launch_setup(context):
     # nonzero sim period; a paused world times out JSB/arm activation.
     # Moving-link gravity is off in the URDF so observe does not collapse
     # before the arm controller claims the joints.
-    gz_args = (("-r -v 3 " if gui else "-s -r -v 3 ") + world_path
+    world_arg = shlex.quote(world_path) if preload_world else world_path
+    gz_args = (("-r -v 3 " if gui else "-s -r -v 3 ") + world_arg
                + " --render-engine-server " + render_engine)
 
     gz_sim = IncludeLaunchDescription(
@@ -1028,7 +1036,7 @@ def _launch_setup(context):
             "yaw_range": _csv_floats(cfg["yaw_range"], (0.0, 0.0)),
             "xy_jitter_range": _csv_floats(
                 cfg["xy_jitter_range"], (0.0, 0.0)),
-            "sequence_ids": _csv_strings(cfg["sequence_ids"]),
+            "sequence_ids": sequence,
             "random_seed": int(float(cfg["random_seed"])),
         }],
     )
@@ -1334,6 +1342,7 @@ def _launch_setup(context):
         *_spawn_scene_and_robot(
             scene_tf_config, initial_joint_args,
             watchdog_sec=float(cfg["startup_watchdog_sec"]),
+            container_in_world=bool(preload_world),
         ),
         *controller_actions,
         rviz,
@@ -1414,6 +1423,8 @@ def generate_launch_description():
                 "Scene TF YAML path.",
             ),
             profile_arg("world_sdf", "Optional airport_loading world SDF fixture."),
+            DeclareLaunchArgument("preload_world", default_value="",
+                                  description="Isolated G1 SDF created by simulation.py"),
             profile_arg(
                 "use_moveit",
                 "Start move_group after the arm controller (needed for IK / pose targets).",

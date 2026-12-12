@@ -220,6 +220,7 @@ height datum.
 | Consumer | Frame | Height semantics | Range |
 |---|---|---|---|
 | upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+| G1 Gazebo initial world | container ABSOLUTE to WORLD via the active scene | C2 body centres and floor use the scene datum. Collision dimensions are lengths. Old poses stay in the environment and offline evidence. | active floor .. ceiling |
 | Newton N3 synthetic release and support | container, ABSOLUTE | C2 frozen scene floor, ceiling and chamfer, tool positions and body centres. Collision half-extents remain lengths. | fixture floor .. ceiling |
 | PE-v1 single-box ranker and W fixtures | container, ABSOLUTE | settled box-centre Z in metres, never a surface or size. Unknown and padded rows cannot propose placements | active scene floor .. ceiling |
 | packing ranking, Newton episodes and simulated sensing | container, ABSOLUTE | settled centre, support and points from the active scene. Rank features use XYZ in metres. Box sizes are lengths. Convert floor-relative heights once and transform tools through scene TF | active floor .. ceiling |

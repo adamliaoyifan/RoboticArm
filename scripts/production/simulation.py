@@ -67,7 +67,7 @@ def client_command(run_dir, evidence, *, start=False, three_box=False,
                    failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
                    box_count=1, map_initialization='declared-empty', verified_empty_record=None,
                    entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None,
-                   eval_declared_size=False):
+                   eval_declared_size=False, first_placement_task=None):
     """One actual installed driver, with motion authorized only by start."""
     command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
              '--run-dir',str(run_dir),'--evidence',str(evidence)]
@@ -92,6 +92,8 @@ def client_command(run_dir, evidence, *, start=False, three_box=False,
         if safe_skip_control:command.extend(['--safe-skip-control',safe_skip_control])
         if three_box:command.append('--three-box')
         elif box_count != 1:command.extend(['--box-count',str(box_count)])
+        if first_placement_task and not entry_survey_only:
+            command.extend(['--first-placement-task', first_placement_task])
         if eval_declared_size:command.append('--eval-declared-size')
         if pickup_recovery_config:
             command.extend(['--pickup-recovery-config',str(pickup_recovery_config)])
@@ -330,7 +332,7 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
 
 def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
                               observation_sources=None, eval_declared_size=False, *,
-                              position_ranker=None, policy_weights=None):
+                              position_ranker=None, policy_weights=None, preload_world=None):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     if observation_sources is not None and observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
@@ -346,6 +348,8 @@ def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend
         command.append('operation_position_ranker:=' + position_ranker)
     if policy_weights:
         command.append('operation_policy_weights:=' + policy_weights)
+    if preload_world:
+        command.append('preload_world:=' + str(preload_world))
     return command
 
 
@@ -374,6 +378,8 @@ def main():
                         default='observed-only', help='Explicit installed-driver map initialization policy')
     parser.add_argument('--verified-empty-record', type=Path, help='Deployment-sourced partial survey record; requires verified-empty mode')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
+    parser.add_argument('--preload-case', type=Path,
+                        help='G1 C2 layout selector for observed-only V2 survey or two-box run')
     parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'))
     parser.add_argument('--safe-skip',action='store_true',help='Shared safe removal/recovery protocol; faults retain ownership and stop.')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
@@ -568,6 +574,25 @@ def main():
                 exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
             write();return 2
         write()
+    preload = {}
+    if args.preload_case:
+        from luggage_gazebo.preload import freeze_preload
+        try:
+            if (args.map_initialization != 'observed-only' or args.occupancy_backend != 'observer'
+                    or args.eval_declared_size or args.three_box or not args.start
+                    or (not args.entry_survey_only and args.box_count != 2)
+                    or not survey_input or json.loads(survey_input.read_bytes())['schema'] != 'uld_entry_survey_v2'):
+                raise ValueError('PRELOAD_REQUIRES_OBSERVED_V2_SURVEY_OR_TWO_BOX')
+            preload = freeze_preload(args.preload_case, ROOT/'research/packing_newton/fixtures/manifest.json',
+                                     profile, folder/'preload')
+        except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+            manifest.update(outcome='PRELOAD_REFUSED', nodes_started=0,
+                            exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
+            write()
+            print(manifest['exception'])
+            return 2
+        manifest['preload_case'] = preload
+        write()
     view_input=None
     if args.view_poses:
         view_input=folder/'input_view_poses.json'
@@ -627,7 +652,8 @@ def main():
     command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
                                      args.occupancy_backend,args.observation_sources,
                                      eval_declared_size=args.eval_declared_size,
-                                     position_ranker=args.position_ranker, policy_weights=args.policy_weights)
+                                     position_ranker=args.position_ranker, policy_weights=args.policy_weights,
+                                     preload_world=preload.get('world'))
     manifest['launch_command']=command
     write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
@@ -715,7 +741,7 @@ def main():
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
                         box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input,
                         entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control,
-                        eval_declared_size=args.eval_declared_size)
+                        eval_declared_size=args.eval_declared_size, first_placement_task=preload.get('first_task'))
                     row=dict(stage=name,command=command,begin=time.monotonic())
                     manifest['stages'].append(row)
                     write()
