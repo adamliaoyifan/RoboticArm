@@ -1,3 +1,4 @@
+#include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/binding_rounds.hpp"
 #include "luggage_decision_core/selection_key.hpp"
 #include <limits>
@@ -29,6 +30,21 @@ void check_pedestal_guide() {
   require(!guide(),"high direct passage");
   outside.translation()=core::Vector3(.15,0.,.8);
   require(!guide(),"no vertical descent onto the pedestal");
+}
+void check_branch_graph() {
+  core::Joints a{},b{},c{},d{};
+  a[5]=6.; b[5]=6.1; c[5]=6.1-2.*core::pi; d[5]=5.9;
+  const std::vector<core::BranchLayer> layers{{c,b},{d}};
+  const auto free=[](const auto&,const auto&){return true;};
+  const auto more=[]{return true;};
+  auto route=core::continuous_branches(a,layers,free,more);
+  require(route==core::BranchLayer{a,b,d},"respect raw winding");
+  route=core::continuous_branches(a,layers,[&](const auto& x,const auto& y){
+    return !(x==b && y==d);
+  },more);
+  require(route==core::BranchLayer{a,c,d},"backtrack blocked branch");
+  require(core::continuous_branches(a,layers,free,[]{return false;}).empty(),"graph deadline");
+  require(core::continuous_branches(a,{{b},{}},free,more).empty(),"disconnected layer");
 }
 void check_height_bands() {
   core::SceneGeometry scene;
@@ -170,6 +186,7 @@ int main() {
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();
+    check_branch_graph();
     check_height_bands();
     check_side_passage();
     require(core::vertical_alternatives(.30).empty(),"normal headroom keeps defaults");

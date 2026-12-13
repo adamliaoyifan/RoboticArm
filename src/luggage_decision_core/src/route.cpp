@@ -1,3 +1,4 @@
+#include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/route.hpp"
 #include <rclcpp/serialization.hpp>
 #include <fcntl.h>
@@ -9,6 +10,45 @@
 
 namespace luggage_decision_core {
 namespace {
+MotionPath branch_fallback(const SceneOwner& scene,const Joints& start,const std::vector<Pose>& goals,
+                           const BranchLayer& accepted,const Pose& binding,const std::function<bool()>& more) {
+  std::vector<BranchLayer> layers;
+  MotionPath proposal;
+  for(std::size_t i=0;i<goals.size() && more();++i) {
+    BranchLayer layer{accepted[i]};
+    if(i+1<goals.size()) {
+      BranchLayer seeds{start,accepted.back()};
+      for(std::size_t j:{0u,3u,5u}) for(double delta:{-2.*pi,2.*pi}) {
+        auto q=accepted[i];
+        q[j]+=delta;
+        if(scene.in_bounds(q)) seeds.push_back(q);
+      }
+      auto alternatives=deterministic_ik(scene,goals[i],seeds,more);
+      proposal.ik_iterations+=alternatives.iterations;
+      for(const auto& q:alternatives.solutions)
+        if(raw_travel(accepted[i],q)>1e-3) layer.push_back(q);
+    }
+    layers.push_back(std::move(layer));
+  }
+  if(layers.size()!=goals.size()) return proposal;
+  const Vector3 up=binding.linear().transpose()*Vector3::UnitZ();
+  const auto connects=[&](const Joints& a,const Joints& b) {
+    const auto count=std::max(1,int(std::ceil(raw_travel(a,b)/.05)));
+    for(int t=1;t<count;++t) {
+      if(!more()) return false;
+      Joints q;
+      for(std::size_t j=0;j<6;++j) q[j]=a[j]+(b[j]-a[j])*double(t)/count;
+      if((scene.tool_pose(q).linear()*up).z()<std::cos(10.*pi/180.) ||
+         !scene.check(q,.002,false).valid) return false;
+    }
+    return true;
+  };
+  proposal.knots=continuous_branches(start,layers,connects,more);
+  proposal.complete=proposal.knots.size()==goals.size()+1 && more();
+  proposal.reason="RAW_BRANCH_GRAPH_REQUIRES_TIMED_VALIDATION";
+  return proposal;
+}
+
 constexpr const char* leg_names[]={"align","pick_contact","pick_lift","carry","place_release","place_retreat"};
 constexpr std::size_t phases[]={0,0,1,1,1,2};
 using Quintic = std::array<Joints,6>;
@@ -336,6 +376,15 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       request.legs.push_back(std::move(leg));return true;
     };
     bool valid=path.complete && validate(path);
+    if(!valid && paired && !external && i==3 && more()) {
+      const double fallback=DeadlineOwner::steady_seconds();
+      auto alternative=branch_fallback(scene,current,targets[i],motion->accepted[i],binding,more);
+      result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
+      if(alternative.complete) {
+        path=std::move(alternative);
+        valid=validate(path);
+      }
+    }
     if(!valid && try_exit && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
       path=constrained_tool_path(scene,current,targets[i],binding,false,more);
