@@ -464,13 +464,44 @@ cells on its Z layer span both sides of both axes. Without those hits normal
 clearing resumes immediately. This never adds a hit or qualifies support.
 The factor is experimental. It delays clearing around a persistent small hole.
 
-### Offline LiDAR miss ablations
+### Enable BoundedSurface in a standalone observer
+
+Copy `config/observer.yaml` to a separate file and add the following key.
+
+```yaml
+lidar_ray_policy: bounded_surface
+```
+
+Use measured LiDAR endpoints. Leave `discretize_endpoints` and
+`lidar_local_surface` false. Supply a LiDAR topic and leave `optical_frame`
+empty. Service input and mixed depth subscriptions fail at startup.
+
+```sh
+ros2 launch uld_occ_observer standalone.launch.py \
+  geometry_file:=/absolute/path/geometry.yaml config_file:=/absolute/path/bounded.yaml \
+  input_mode:=subscription lidar_cloud_topic:=/luggage/observation/lidar_points \
+  lidar_frame:=livox_frame
+```
+
+The health topic reports `lidar_ray_policy` and `config_digest`. The policy
+line contributes to the configuration bytes hashed for receipts and snapshots.
+Omitting the key keeps the original Recorded behavior and digest. Explicit
+`recorded` adds file bytes and therefore changes the digest. Reset clears
+evidence and keeps the policy. Restart to change it.
+
+Read-only snapshot leases remain available. Checkpoint and restore return
+`RAY_POLICY_CHECKPOINT_UNSUPPORTED` because checkpoints omit measured heights.
+For native CLI replay set `lidar_xyz: true` on every observation.
+The joint-operation Python snapshot reader rejects the new key. Keep it
+out of shared production profiles.
+
+### LiDAR miss ablations
 
 Use a fresh OccupancyGrid for each RayPolicy. Set the last member of
 OccupancyScanOptions when replaying measured LiDAR endpoints in container_link.
 The default Recorded policy keeps the existing configuration and checkpoint
 contract. None of the following experiments use its four-sided stencil or
-one-eighth factor. They have no launch flag or execution authority.
+one-eighth factor. Only BoundedSurface has the standalone opt-in above.
 
 | RayPolicy | Negative evidence |
 |---|---|

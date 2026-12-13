@@ -86,6 +86,8 @@ int main(int argc, char** argv) {
       throw uld_occ_observer::Error("INVALID_OP");
     uld_occ_observer::interface_trace_configure_from_env();
     const auto config = uld_occ_observer::load_configuration(options.at("--geometry"), options.at("--config"));
+    if (config.lidar_ray_policy != uld_occ_observer::RayPolicy::Recorded)
+      throw uld_occ_observer::Error("RECORDED_RAY_POLICY_REQUIRED");
     const auto points = read_points(options.at("--points"));
     uld_occ_observer::ObservationStore store(config.geometry, config.resolution, config.depth,
                                             config.clock_domain, config.digest, config.discretize_endpoints);

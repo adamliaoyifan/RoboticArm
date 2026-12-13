@@ -9,8 +9,7 @@
 
 namespace uld_occ_observer {
 
-// Experimental policies are selected by offline callers only. An unset policy
-// preserves the recorded observer's local_surface behaviour for the control.
+// Only Recorded and BoundedSurface can own a live map. Other policies are replay controls.
 enum class RayPolicy { Recorded, Surface, Repeat, SurfaceRepeat, ConfirmedSurface, BoundedSurface };
 
 namespace ray_evidence {
@@ -32,7 +31,7 @@ inline bool repeat(RayPolicy policy) {
 
 constexpr double same_surface_m = .008;
 
-// A stricter offline control for clutter. Never extrapolate a horizontal
+// Never extrapolate a horizontal
 // patch from one saturated return or a line of returns at a vertical edge.
 inline bool corroborated(const Cells<double>& heights, const octomap::OcTreeKey& key,
                          double height) {

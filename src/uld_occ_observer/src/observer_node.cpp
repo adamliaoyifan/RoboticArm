@@ -142,6 +142,9 @@ class ObserverNode : public rclcpp::Node {
     }
     if (lidar_sensor_id_ == sensor_id_ || lidar_frame_.empty()) throw Error("INVALID_LIDAR_SOURCE");
     if (mode_ != "service" && mode_ != "subscription") throw Error("INVALID_INPUT_MODE");
+    if (config_.lidar_ray_policy == RayPolicy::BoundedSurface &&
+        (mode_ != "subscription" || lidar_topic.empty() || !optical_frame_.empty()))
+      throw Error("BOUNDED_SURFACE_REQUIRES_LIDAR_ONLY_SUBSCRIPTION");
     if (mode_ == "subscription" && optical_frame_.empty() && lidar_topic.empty())
       throw Error("OPTICAL_FRAME_REQUIRED");
     if (config_.clock_domain != "ros") throw Error("ROS_CLOCK_DOMAIN_REQUIRED");
@@ -152,7 +155,7 @@ class ObserverNode : public rclcpp::Node {
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
         config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
         config_.structure,config_.free_ray_pullback_m,lidar_pullback_m,model_cfg,
-        config_.cargo_support_z_max_m, config_.lidar_local_surface);
+        config_.cargo_support_z_max_m, config_.lidar_local_surface, config_.lidar_ray_policy);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });
@@ -1071,6 +1074,8 @@ class ObserverNode : public rclcpp::Node {
             if (data.identity.epoch != request->expected_epoch) throw Error("EPOCH_MISMATCH");
             write_checkpoint(data,request->path); response->epoch = data.identity.epoch;
           } else if (request->operation == "restore") {
+            if (config_.lidar_ray_policy != RayPolicy::Recorded)
+              throw Error("RAY_POLICY_CHECKPOINT_UNSUPPORTED");
             response->epoch = store_->restore(read_checkpoint(request->path),request->expected_epoch);
             // A verified restore publishes VALID for the restored epoch: the
             // payload integrity is proven by the restore's fingerprint check,
@@ -1394,8 +1399,13 @@ class ObserverNode : public rclcpp::Node {
     health["max_queue_ms"] = d.max_queue_ms; health["tree_nodes"] = d.store.tree_nodes;
     health["known_cells"] = d.store.known_cells; health["integrated"] = d.store.integrated;
     health["rejected"] = d.store.rejected; health["duplicates"] = d.store.duplicates;
-    health["capabilities"] = std::vector<std::string>{
-        "OBSERVE","RESET","QUERY","FREESPACE","CHECKPOINT","RESTORE","STATUS","WAIT","RESOURCE"};
+    std::vector<std::string> capabilities{"OBSERVE","RESET","QUERY","FREESPACE"};
+    if (config_.lidar_ray_policy == RayPolicy::Recorded)
+      capabilities.insert(capabilities.end(), {"CHECKPOINT","RESTORE"});
+    else
+      health["lidar_ray_policy"] = "bounded_surface";
+    capabilities.insert(capabilities.end(), {"STATUS","WAIT","RESOURCE"});
+    health["capabilities"] = capabilities;
     std_msgs::msg::String message; message.data = YAML::Dump(health); health_pub_->publish(message);
   }
   ObserverConfiguration config_;

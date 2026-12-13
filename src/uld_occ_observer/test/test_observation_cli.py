@@ -36,7 +36,7 @@ def run_controls(cli, root):
         value.update(updates)
         return value
 
-    def case(name, commands):
+    def case(name, commands, config_error=None):
         folder = root / name
         folder.mkdir()
         command_file, response_file = folder/'commands.yaml', folder/'responses.yaml'
@@ -46,6 +46,9 @@ def run_controls(cli, root):
         process = subprocess.run(argv, capture_output=True, text=True)
         (folder/'execution.json').write_text(json.dumps(dict(argv=argv, exit=process.returncode,
             stdout=process.stdout, stderr=process.stderr), indent=2))
+        if config_error:
+            assert process.returncode == 3 and process.stderr.strip() == config_error, process.stderr
+            return
         assert process.returncode == 0, (name, process.stderr,
                                         response_file.read_text() if response_file.exists() else '')
         return yaml.safe_load(response_file.read_text())
@@ -94,6 +97,59 @@ def run_controls(cli, root):
         assert abs(column['top_z']-(.53+(iz+1)*.02)) < 1e-12
         results[name] = dict(measured_height_m=height, voxel_z=iz,
                              surface_height_m=column['top_z']-.53)
+    def scan(stamp, points, epoch=1):
+        return frame(lidar_xyz=True, epoch=epoch, observation_id=str(stamp), stamp_ns=stamp,
+                     transform=dict(stamp_ns=stamp, translation=[.01, .01, 1.38],
+                                    rotation=[1, 0, 0, 0, 1, 0, 0, 0, 1]), points_m=points)
+
+    hit = [[0., 0., -.34]]
+    contested = [[0., 0., -.65], [.04, 0., -.34], [-.04, 0., -.34],
+                 [0., .04, -.34], [0., -.04, -.34]]
+    cells = dict(op='cells', begin=[20, 20, 25], end=[21, 21, 26])
+
+    def sequence(epoch):
+        return [scan(1, hit, epoch), *(scan(i, contested, epoch) for i in range(2, 6)),
+                dict(op='acquire', now_ns=5), cells, scan(6, contested, epoch),
+                dict(op='acquire', now_ns=6), cells]
+
+    baseline = yaml.safe_load(config.read_text())
+    checkpoint = dict(op='checkpoint', path=str(root/'recorded.checkpoint'))
+    recorded = case('recorded', sequence(1) + [checkpoint])
+    def states(rows):
+        return [row['data']['cells'][0]['state'] for row in rows if row['op'] == 'cells']
+
+    assert states(recorded) == ['free', 'free']
+
+    def digest():
+        return hashlib.sha256(geometry.read_bytes() + b'\n' + config.read_bytes() +
+                              b'\nprobability-profile-v1').hexdigest()
+
+    assert recorded[0]['config_digest'] == digest()
+
+    bounded = dict(baseline, lidar_ray_policy='bounded_surface')
+    config.write_text(yaml.safe_dump(bounded))
+    refusal = 'RAY_POLICY_CHECKPOINT_UNSUPPORTED'
+    save = dict(op='checkpoint', path=str(root/'bounded.checkpoint'), expect_status=refusal)
+    restore = dict(op='restore', path=checkpoint['path'], expected_epoch=1, expect_status=refusal)
+    data = case('bounded', [save, restore, frame(expect_status='BOUNDED_SURFACE_REQUIRES_LIDAR'),
+                *sequence(1), save, dict(op='reset', expected_epoch=1), *sequence(2)])
+    assert not Path(save['path']).exists()
+    assert recorded[0]['config_digest'] != digest()
+    assert states(data) == ['occupied', 'free', 'occupied', 'free']
+    for row in data:
+        if row['status'] == 'INTEGRATED':
+            assert row['config_digest'] == digest()
+        if row['op'] == 'acquire':
+            assert row['identity']['config_digest'] == digest()
+    for key, value, error in [
+            ('discretize_endpoints', True, 'RAY_POLICY_REQUIRES_MEASURED_ENDPOINTS'),
+            ('lidar_local_surface', True, 'CONFLICTING_LIDAR_SURFACE_POLICIES'),
+            ('lidar_ray_policy', 'repeat', 'INVALID_LIDAR_RAY_POLICY')]:
+        config.write_text(yaml.safe_dump({**bounded, key: value}))
+        case('reject_' + key, [], error)
+    config.write_text(yaml.safe_dump(bounded) + 'lidar_ray_policy: recorded\n')
+    case('duplicate_policy', [], 'DUPLICATE_CONFIG_FIELD')
+    results['bounded_surface'] = 'pass'
     (root/'summary.json').write_text(json.dumps(results, indent=2)+'\n')
     return results
 
