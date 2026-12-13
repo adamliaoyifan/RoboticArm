@@ -216,3 +216,13 @@ one binding for each remaining first step, with the existing guides and
 fallbacks for that binding. Only a complete draft can reach the native
 validator. A timeout or a failed binding says nothing about untried ones.
 The first certified result carries no claim of global optimality.
+
+### Release-distance experiment
+
+Run `scripts/diagnostics/s20_release_coverage.py` with the D01_D04 attempt
+directory, a fresh output directory and the two station YAML files. The sweep
+uses the fixed S20 chain, each D14 contact set, four headings and virtual
+horizontal support levels spaced 100 mm apart. Each level uses 21 depth and
+31 lateral samples. CSV counts give the number of contacts inside a necessary
+J1 to J6 distance bound at release. Support, scene collisions and IK still
+need separate checks. No grid is read by the planner.
