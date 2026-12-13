@@ -2,6 +2,7 @@
 
 #include "uld_occ_observer/profiling.hpp"
 #include "uld_occ_observer/types.hpp"
+#include "uld_occ_observer/ray_evidence.hpp"
 #include <octomap/OcTree.h>
 #include <functional>
 #include <memory>
@@ -32,6 +33,8 @@ struct OccupancyScanOptions {
   bool discretize_endpoints = false;
   const std::vector<std::uint8_t>* structure_terminal = nullptr;
   double free_ray_pullback_m = 0.0;
+  bool local_surface = false;
+  RayPolicy ray_policy = RayPolicy::Recorded;
 };
 
 struct OccupancyScan {
@@ -44,6 +47,11 @@ struct OccupancyScan {
  private:
   friend class OccupancyGrid;
   bool complete_{false};
+  bool local_surface_ = false;
+  RayPolicy policy_ = RayPolicy::Recorded;
+  Vec3 origin_{};
+  ray_evidence::Cells<double> hit_z_;
+  ray_evidence::Cells<ray_evidence::Evidence> misses_;
 };
 
 struct OccupancyMutation {
@@ -91,11 +99,19 @@ class OccupancyGrid {
   // never reconstruct it with OcTree::isNodeOccupied inside the hysteresis band.
   std::set<CellIndex> retained_occupied_;
   enum class Visit { Inactive, FirstActive, RepeatedActive };
+  std::optional<RayPolicy> applied_policy_;
+  ray_evidence::Cells<double> measured_z_;
+  ray_evidence::Cells<ray_evidence::Signature> last_miss_;
+  void recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key, const UldDomain& domain,
+                 Vec3 delta, Vec3 endpoint, bool cargo_return,
+                 const ray_evidence::Signature& signature) const;
+  void integrateMiss(octomap::OcTreeNode& node, const octomap::OcTreeKey& key,
+                     const OccupancyScan& scan, bool old_occupied);
   void beginFrame(const UldDomain& domain);
   Visit visitCell(CellIndex index, const UldDomain& domain);
   void configure();
   // Copies the old state before any write: a search may return a coarse leaf.
-  void applyKey(const octomap::OcTreeKey& key, bool hit,
+  void applyKey(const octomap::OcTreeKey& key, bool hit, const OccupancyScan& scan,
                 std::vector<OccupancyMutation>& mutations);
   void castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic, const UldDomain& domain,
                    const octomap::point3d& origin, octomap::KeyRay& ray, const Vec3& endpoint_uld,

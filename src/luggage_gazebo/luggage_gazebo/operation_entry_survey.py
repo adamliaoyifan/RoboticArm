@@ -3,13 +3,27 @@
 Uses existing map leases, verified-empty owner and guarded observation motion.
 The survey holds no second map and creates no geometric or free-space prior.
 """
+from collections import OrderedDict
 from dataclasses import asdict
 import json
+import threading
 import time
 
-from luggage_gazebo.entry_survey import EntrySurveySettings, run_entry_survey
+from luggage_gazebo.entry_survey import (EntrySurveySettings, EntryViewEvidence,
+    require_fresh_view_evidence, run_entry_survey)
 from luggage_gazebo.operation_initialization import begin_initialization
 from luggage_gazebo.startup_observation import APERTURE_VIEW
+
+
+RECEIPT_IDENTITY_FIELDS = ('epoch', 'map_revision', 'observed_revision',
+    'last_integrated_stamp_ns', 'geometry_hash', 'config_digest', 'clock_domain',
+    'initialization_id', 'declared_by', 'initialization_stamp_ns',
+    'verified_empty_sha256')
+
+
+def receipt_fingerprint(receipt):
+    return ((receipt.sensor_id, receipt.observation_id, receipt.input_stamp_ns),
+            tuple(getattr(receipt.identity, field) for field in RECEIPT_IDENTITY_FIELDS))
 
 
 def validate_entry_survey_options(host):
@@ -30,11 +44,53 @@ def validate_entry_survey_options(host):
 
 
 class EntrySurveyPorts:
-    def __init__(self, host):
+    def __init__(self, host, *, strict_per_view_evidence=False):
         self.host = host
+        self.strict_per_view_evidence = strict_per_view_evidence
         self.context = None
         self.epoch = None
         self.verification_applied = False
+        if strict_per_view_evidence:
+            from rclpy.qos import qos_profile_sensor_data
+            from uld_occ_observer.msg import UpdateReceipt
+            self._receipts = OrderedDict()
+            self._receipt_lock = threading.Lock()
+            self._receipt_ready = threading.Event()
+            self._receipt_subscription = host.create_subscription(UpdateReceipt,
+                '/uld_occ_observer/receipts', self._remember_receipt, qos_profile_sensor_data)
+
+    def _remember_receipt(self, receipt):
+        if receipt.status != 'INTEGRATED':
+            return
+        key = (receipt.identity.epoch, receipt.identity.observed_revision)
+        with self._receipt_lock:
+            previous = self._receipts.get(key)
+            if previous is None and key not in self._receipts:
+                self._receipts[key] = receipt
+            elif previous is not None and receipt_fingerprint(previous) != receipt_fingerprint(receipt):
+                self._receipts[key] = None
+            while len(self._receipts) > 4096:
+                self._receipts.popitem(last=False)
+        self._receipt_ready.set()
+
+    def _receipt_for_revision(self, revision):
+        with self._receipt_lock:
+            return self._receipts.get((self.epoch, revision))
+
+    def _wait_for_receipt(self, context, deadline):
+        if type(context.arrival_stamp_ns) is not int or context.arrival_stamp_ns <= 0:
+            raise RuntimeError('ENTRY_SURVEY_VIEW_ARRIVAL_STAMP_MISSING')
+        baseline = 0 if context.snapshot is None else context.snapshot.source.observed_revision
+        while time.monotonic() < deadline:
+            with self._receipt_lock:
+                matches = [revision for (epoch, revision), receipt in self._receipts.items()
+                    if epoch == self.epoch and revision > baseline and receipt is not None
+                    and receipt.input_stamp_ns > context.arrival_stamp_ns]
+            if matches:
+                return
+            self._receipt_ready.wait(min(.05, max(0., deadline-time.monotonic())))
+            self._receipt_ready.clear()
+        raise TimeoutError('ENTRY_SURVEY_DEADLINE')
 
     def begin(self, deadline):
         self.context = self.host.stage('map_initialization',
@@ -88,8 +144,38 @@ class EntrySurveyPorts:
         return snapshot
 
     def observe(self, context, deadline):
-        self.host.stage('entry_survey_view', lambda: self.host.observe_pose(APERTURE_VIEW,
-            protect_unknown_interior=True, initialization=context, deadline=deadline))
+        def observe_and_capture():
+            self.host.observe_pose(APERTURE_VIEW, protect_unknown_interior=True,
+                initialization=context, deadline=deadline)
+            if self.strict_per_view_evidence:
+                context.arrival_stamp_ns = self.host.get_clock().now().nanoseconds
+                evidence = self._acquire_integrated_view(context, deadline)
+                self.host.record('entry_survey_integrated_receipt', evidence.receipt)
+                context.integrated_evidence = evidence
+        self.host.stage('entry_survey_view', observe_and_capture)
+
+    def capture_integrated_view(self, context, deadline):
+        if getattr(context, 'integrated_evidence', None) is not None:
+            return context.integrated_evidence
+        return self._acquire_integrated_view(context, deadline)
+
+    def _acquire_integrated_view(self, context, deadline):
+        self._wait_for_receipt(context, deadline)
+        for read in range(2):
+            snapshot = self.capture(deadline)
+            if snapshot is None:
+                if read == 0:
+                    continue
+                raise RuntimeError('ENTRY_SURVEY_VIEW_SNAPSHOT_MISSING')
+            receipt = self._receipt_for_revision(snapshot.source.observed_revision)
+            if receipt is not None:
+                evidence = EntryViewEvidence(snapshot, receipt)
+                require_fresh_view_evidence(context.snapshot, evidence,
+                    context.arrival_stamp_ns, context.epoch)
+                return evidence
+            if read == 0:
+                continue
+        raise RuntimeError('ENTRY_SURVEY_VIEW_RECEIPT_MISSING')
 
     def return_to_pick(self, deadline):
         self.host.stage('entry_survey_return_pick', lambda: self.host.observe_pose(
@@ -101,4 +187,5 @@ def initialize_with_entry_survey(host):
     validate_entry_survey_options(host)
     settings = EntrySurveySettings.load(host.args.entry_survey_config)
     host.record('entry_survey_config.json', json.dumps(asdict(settings), sort_keys=True).encode())
-    return run_entry_survey(EntrySurveyPorts(host), settings)
+    return run_entry_survey(EntrySurveyPorts(host,
+        strict_per_view_evidence=settings.strict_per_view_evidence), settings)

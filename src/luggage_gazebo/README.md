@@ -13,6 +13,32 @@ An empty profile path exposes the built-in `legacy_segments` fallback.
 and the [production build/run guide](../../scripts/production/README.md).
 Launch starts the graph; a cycle still requires explicit operator/client start.
 
+The opt-in `scripts/production/config/entry_survey_discrete.json` keeps the
+`uld_entry_survey_v2` partial-map policy. For each successful view move, the
+driver records a ROS clock bound after `observe_pose` returns. It requires a
+later sensor acquisition with an `INTEGRATED` O receipt, a higher
+`observed_revision`, and a matching snapshot from the same owner before it
+counts the view. A bounded receipt history joins the exact owner epoch and
+revision even when a newer callback arrives during the snapshot read. The
+driver reads at most two full snapshots per view within its view deadline.
+The join record includes the sensor and observation IDs,
+acquisition stamp, owner epoch, map versions, content digest, and newly
+confirmed cell count. A valid integrated view can have zero cell gain.
+Missing or stale evidence consumes the existing survey deadline and stops
+the survey. The default V2 config retains its existing policy.
+
+`scripts/production/config/entry_survey_surface.json` adds the opt-in
+`prefer_surface_views` ranking to that strict V2 policy. The first view uses
+the usual unknown-volume ranking. Later views sample active unknown O cells
+at or above nearby sensor-observed occupied cells above the floor grid layer.
+These are native container grid indices, with `iz=0` at the configured inner
+floor; no cargo height or pose is inferred. The selector favors untried
+central eyes above the aperture center when their RGB-D or LiDAR prediction
+sees those targets from above. If none does, it uses the existing ranking.
+`surface_roi` records the measured ROI count, sampled target count and selected
+downward-visible count. This ranking never changes the four-attempt limit,
+snapshot authority, full-arm unknown guard, native IK or deadlines.
+
 The production build includes the pinned
 [`ignition_rendering_vendor`](../vendor/ignition_rendering_vendor/PROVENANCE.md)
 core and Ogre1 plugin. It repairs the GPU LiDAR final ray's range/direction
@@ -221,3 +247,29 @@ override retains its own physics settings, including historical experiment fixtu
 This setting does not change controller tolerances or planning budgets.
 Historical 1/5/10 ms single cycles passed; current multi-box qualification remains
 separate. Changing the default does not retrospectively change frozen evidence.
+
+In the LiDAR-only entry ranking, the selector prefers less
+joint travel among collision-equivalent views reaching at least 98% of the
+highest predicted gain. This trial band lets the shorter of the two close
+F2 second-view proposals compete. It has no effect on measured coverage,
+motion validity, or the number of permitted attempts.
+
+`entry_survey_grazing.json` trials a 15 degree minimum grazing angle in
+the first LiDAR-only view ranking. For each sampled unknown cell, FK gives
+the world position of livox_frame. The elevation of that origin above
+the cell's horizontal plane must reach the configured angle to earn gain.
+The approach uses no prior cargo geometry. Actual surface coverage must
+still be measured. Later views, RGB-D fusion, and baseline V2 keep the
+ordinary gain. The threshold grants no clearance or support.
+
+For an opt-in single moving LiDAR view, strict V2 with max_views=1 accepts
+lidar_sweep_views. Each proposal gives outside distance and lateral shift
+as fractions of aperture width, then elevation above centre as a fraction
+of height. The optical pose looks toward the opening with inverted roll.
+The driver requires a measured initial snapshot and LiDAR as sole source.
+These are proposals only. Normal native IK, movement checks, new integration
+at arrival and return remain mandatory. The two-view audit remains separate.
+For these proposals the ranking clips predicted lines of sight to the current
+O grid and rejects rays through measured occupied voxels before the target.
+It leaves UNKNOWN unchanged. The trial is configured in
+`scripts/production/config/entry_survey_single_sweep.json`.

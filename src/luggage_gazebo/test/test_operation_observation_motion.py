@@ -65,6 +65,23 @@ def test_all_invalid_observation_candidates_stop_at_original_attempt_count(motio
     assert len(f.goals)==3 and f.modes==['invalid']
 
 
+def test_terminal_unexecuted_invalid_plan_raises_skipable_typed_failure(motion_case):
+    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=['invalid']
+    with pytest.raises(ObservationPlanInvalid,match='OBSERVE_MOVEIT:-2:ACTION_STATUS:6') as raised:
+        invoke(f)
+    assert isinstance(raised.value,RuntimeError) and len(f.goals)==1
+
+
+@pytest.mark.parametrize('mode',['partial','execution','nonterminal','uncertain','late'])
+def test_dispatched_uncertain_or_expired_failure_stays_plain_runtime_error(motion_case,mode):
+    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=[mode]
+    with pytest.raises((RuntimeError,TimeoutError)) as raised:
+        invoke(f)
+    assert not isinstance(raised.value,ObservationPlanInvalid) and len(f.goals)==1
+
+
 @pytest.mark.parametrize('mode',['execution','partial','multidof','nonterminal','uncertain','late'])
 def test_execution_partial_uncertain_or_expired_observation_never_retries(motion_case,mode):
     f=motion_case;f.modes=[mode,'success']

@@ -10,6 +10,9 @@ struct ObserverConfiguration {
   double resolution{.01};
   bool discretize_endpoints{false};
   double free_ray_pullback_m{0.0};
+  // LiDAR-only grazing anti-clearing margin; the optical (depth) path never
+  // pulls back. Empty file key keeps the ROS-node parameter authoritative.
+  std::optional<double> lidar_free_ray_pullback_m;
   OccupancyModelConfig model;
   std::string clock_domain;
   std::string digest;
@@ -17,6 +20,9 @@ struct ObserverConfiguration {
   std::string verification_history_file;
   // Empty keeps every in-hull lidar hit occupied. A value is container_link Z.
   std::optional<double> cargo_support_z_max_m;
+  // Opt-in lidar-only local anti-clearing of grazing misses on supported
+  // horizontal surface voxels. Default false.
+  bool lidar_local_surface{false};
 };
 ObserverConfiguration load_configuration(const std::string& geometry_file,
                                          const std::string& config_file);

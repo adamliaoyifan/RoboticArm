@@ -100,3 +100,22 @@ def test_owner_and_adapter_refuse_bad_structure(inputs, tmp_path, mutation):
     expected = dict(corrupt='STRUCTURE_ARTIFACT_CORRUPT', wrong_resolution='STRUCTURE_IDENTITY_MISMATCH',
                     missing_file='CONFIG_FILE_UNAVAILABLE', unknown_source='UNSUPPORTED_STRUCTURE_SOURCE')
     assert expected[mutation] in result.stderr
+
+
+@pytest.mark.parametrize('margin', [-.01, True, float('inf'), float('nan'), None])
+def test_reject_invalid_lidar_pullback(inputs, margin):
+    geometry, config_path, _, config = inputs
+    config_path.write_text(yaml.safe_dump(dict(config, lidar_free_ray_pullback_m=margin)))
+    with pytest.raises(ValueError, match='INVALID_FREE_RAY_PULLBACK'):
+        ObserverConfiguration.load(geometry, config_path)
+
+
+def test_lidar_pullback_binds_owner_and_adapter(inputs, tmp_path):
+    geometry, config_path, _, config = inputs
+    baseline = ObserverConfiguration.load(geometry, config_path)
+    config_path.write_text(yaml.safe_dump(dict(config, lidar_free_ray_pullback_m=.08)))
+    adapter = ObserverConfiguration.load(geometry, config_path)
+    assert adapter.config_digest != baseline.config_digest
+    result, rows = _run(tmp_path, geometry, config_path)
+    assert result.returncode == 0, result.stderr
+    assert rows[1]['identity']['config_digest'] == adapter.config_digest

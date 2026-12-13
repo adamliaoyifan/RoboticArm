@@ -10,6 +10,8 @@ import time
 from action_msgs.msg import GoalStatus
 from moveit_msgs.msg import MoveItErrorCodes
 
+from luggage_gazebo.entry_survey import ObservationPlanInvalid
+
 
 def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic):
     attempts=goal.request.num_planning_attempts
@@ -35,4 +37,8 @@ def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic)
         if wrapped.status==GoalStatus.STATUS_SUCCEEDED and code==MoveItErrorCodes.SUCCESS:
             return wrapped
         if not retry or index+1==attempts:
-            raise RuntimeError('OBSERVE_MOVEIT:'+str(code)+':ACTION_STATUS:'+str(wrapped.status))
+            failure='OBSERVE_MOVEIT:'+str(code)+':ACTION_STATUS:'+str(wrapped.status)
+            # The retryable class provably never executed a point, so a caller
+            # may rank another intent; every other terminal failure is motion
+            # state a consumer must treat as hard.
+            raise (ObservationPlanInvalid if retry else RuntimeError)(failure)

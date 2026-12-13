@@ -61,7 +61,8 @@ class ObservationStore {
                    double free_ray_pullback_m = 0.0,
                    double lidar_free_ray_pullback_m = 0.0,
                    OccupancyModelConfig model = {},
-                   std::optional<double> cargo_support_z_max_m = std::nullopt);
+                   std::optional<double> cargo_support_z_max_m = std::nullopt,
+                   bool lidar_local_surface = false);
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.
@@ -116,6 +117,8 @@ class ObservationStore {
   const double free_ray_pullback_m_;
   const double lidar_free_ray_pullback_m_;
   const std::optional<double> cargo_support_z_max_m_;
+  // Opt-in lidar-only local anti-clearing; the depth path never retains.
+  const bool lidar_local_surface_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   std::set<CellIndex> evidence_cells_;

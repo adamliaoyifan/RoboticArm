@@ -31,7 +31,7 @@ def _write_immutable(path, content):
 
 
 def owner_configuration(*, backend, scene, resolution_override='',
-                        observer_config='', artifact_root=None):
+                        observer_config='', artifact_root=None, lidar_local_surface=False):
     if backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     resolution = resolve_resolution(resolution_override)
@@ -43,6 +43,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
         descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest()), sort_keys=True).encode()
     configuration = yaml.safe_load(Path(observer_config).read_bytes())
     configuration['resolution_m'] = resolution
+    if lidar_local_surface:
+        configuration['lidar_local_surface'] = True
     encoded = yaml.safe_dump(configuration, sort_keys=True).encode()
     identity = hashlib.sha256(geometry+b'\n'+encoded).hexdigest()
     root = (Path(artifact_root) if artifact_root is not None else

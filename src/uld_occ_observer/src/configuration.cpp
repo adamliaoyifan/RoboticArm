@@ -45,11 +45,12 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     const auto config = YAML::Load(config_bytes);
     const std::set<std::string> allowed{"resolution_m", "depth_z_min_m", "depth_z_max_m",
                                        "clock_domain", "discretize_endpoints", "free_ray_pullback_m",
+                                       "lidar_free_ray_pullback_m",
                                        "prob_hit", "prob_miss", "occupancy_threshold", "occupancy_free_threshold",
                                        "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file",
-                                       "cargo_support_z_max_m"};
+                                       "cargo_support_z_max_m", "lidar_local_surface"};
     for (const auto& item : config)
       if (!allowed.count(item.first.as<std::string>())) throw Error("UNKNOWN_CONFIG_FIELD");
     result.resolution = config["resolution_m"].as<double>();
@@ -59,6 +60,11 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     if (config["free_ray_pullback_m"]) {
       result.free_ray_pullback_m = config["free_ray_pullback_m"].as<double>();
       if (!std::isfinite(result.free_ray_pullback_m) || result.free_ray_pullback_m < 0.0)
+        throw Error("INVALID_FREE_RAY_PULLBACK");
+    }
+    if (config["lidar_free_ray_pullback_m"]) {
+      result.lidar_free_ray_pullback_m = config["lidar_free_ray_pullback_m"].as<double>();
+      if (!std::isfinite(*result.lidar_free_ray_pullback_m) || *result.lidar_free_ray_pullback_m < 0.0)
         throw Error("INVALID_FREE_RAY_PULLBACK");
     }
     if (config["prob_hit"]) result.model.prob_hit = config["prob_hit"].as<double>();
@@ -75,6 +81,8 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
       if (!std::isfinite(*result.cargo_support_z_max_m))
         throw Error("INVALID_CARGO_SUPPORT_Z_MAX");
     }
+    if (config["lidar_local_surface"])
+      result.lidar_local_surface = config["lidar_local_surface"].as<bool>();
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");
     auto identity_bytes = config_bytes;

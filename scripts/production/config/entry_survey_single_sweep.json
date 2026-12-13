@@ -1,0 +1,10 @@
+{
+  "schema": "uld_entry_survey_v2",
+  "max_views": 1,
+  "total_budget_s": 600.0,
+  "return_reserve_s": 120.0,
+  "view_budget_s": 120.0,
+  "strict_per_view_evidence": true,
+  "min_grazing_deg": 15.0,
+  "lidar_sweep_views": [[0.22, 0.05, 0.32], [0.25, 0, 0.25], [0.30, 0.04, 0.27]]
+}

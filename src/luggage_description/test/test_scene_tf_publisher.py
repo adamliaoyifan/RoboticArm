@@ -72,7 +72,7 @@ class TestRpyToQuaternion(unittest.TestCase):
             },
         )
         container = [p for p in payloads if p["child"] == "container_link"][0]
-        self.assertEqual(container["translation"], [-1.5, 0.6, 0.0])
+        self.assertEqual(container["translation"], [-1.659, -0.044, 0.001])
         # update cell: container yaw 3.1416 (rounded pi) -> qw ~ -3.7e-6
         for actual, expected in zip(
                 container["rotation_xyzw"], [-0.0, 0.0, 1.0, -3.673e-06]):
