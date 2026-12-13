@@ -103,50 +103,73 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   for (const auto& patch : scene.supports) if (patch.observed) layers.insert(patch.z_container);
   const std::size_t region_cap=std::max<std::size_t>(1,limit/std::max<std::size_t>(1,layers.size()*4));
   // Enumerate independently by actual support height. An upper source can never hide floor candidates.
-  for (double z : layers) for (int yaw : {0,90,180,270}) {
-    Vector3 size=box.dimensions_wdh;
-    if (yaw==90 || yaw==270) std::swap(size.x(),size.y());
-    std::set<double> xs{scene.hull.lower.x()+size.x()/2., scene.hull.upper.x()-size.x()/2.};
-    std::set<double> ys{scene.hull.lower.y()+size.y()/2., scene.hull.upper.y()-size.y()/2.};
-    // Include interior representatives for the frozen conservative envelope.
-    // Nominal hull equality is not evidence that the padded payload clears a wall.
-    double padding_x=std::max(.002,scene.hull_margin_m),padding_y=padding_x;
-    for(const auto& contact : box.contacts) if((contact.collision_dimensions_wdh.array()>0.).all()) {
-      auto envelope=oriented_bounds(contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
-      const double px=std::max(-envelope.lower.x(),envelope.upper.x())-box.dimensions_wdh.x()/2.+.002;
-      const double py=std::max(-envelope.lower.y(),envelope.upper.y())-box.dimensions_wdh.y()/2.+.002;
-      padding_x=std::max(padding_x,(yaw==90 || yaw==270)?py:px);
-      padding_y=std::max(padding_y,(yaw==90 || yaw==270)?px:py);
+  SceneGeometry layer=scene;
+  for (double z : layers) {
+    layer.supports.clear();
+    layer.blocked.clear();
+    const double half_height=box.dimensions_wdh.z()/2.;
+    const double bottom=(z+half_height)-half_height;
+    const double top=(z+half_height)+half_height+.05;
+    double support_upper_area=0.;
+    for (const auto& patch : scene.supports) {
+      if (!patch.observed || patch.authority.empty() || std::abs(patch.z_container-bottom)>1e-10) continue;
+      layer.supports.push_back(patch);
+      const Vector3 size=patch.bounds.upper-patch.bounds.lower;
+      support_upper_area+=std::max(0.,size.x())*std::max(0.,size.y());
     }
-    xs.insert(scene.hull.lower.x()+size.x()/2.+padding_x);xs.insert(scene.hull.upper.x()-size.x()/2.-padding_x);
-    ys.insert(scene.hull.lower.y()+size.y()/2.+padding_y);ys.insert(scene.hull.upper.y()-size.y()/2.-padding_y);
-    auto add_edges=[&](const Bounds& b) {
-      for (double x : {b.lower.x(),b.upper.x()}) {xs.insert(x-size.x()/2.);xs.insert(x+size.x()/2.);}
-      for (double y : {b.lower.y(),b.upper.y()}) {ys.insert(y-size.y()/2.);ys.insert(y+size.y()/2.);}
-    };
-    for (const auto& old : scene.placed) add_edges(old.bounds);
-    for (const auto& support : scene.supports)
-      if (support.observed && support.z_container==z) add_edges(support.bounds);
-    std::size_t region_emitted=0;
-    for (double x : xs) for (double y : ys) {
-      if(region_emitted>=region_cap) {result.truncated=true;break;}
-      if (!more()) {result.truncated=true;return result;}
-      Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
-      // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
-      const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
-      p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
-      p.container_from_box.translation()=Vector3(x,y,z+size.z()/2.);
-      p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
-                  Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
-      ++result.considered;
-      if (!admit(scene,p)) {++result.rejected;continue;}
-      // Capacity belongs to usable (placement, contact) combinations. Nominal
-      // wall-flush boxes whose conservative payload envelopes all collide must
-      // not consume the region quota and hide the interior representatives.
-      if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
-      if (result.placements.size()==limit) {result.truncated=true;return result;}
-      result.placements.push_back(std::move(p));
-      ++region_emitted;
+    for (const auto& obstacle : scene.blocked)
+      if (obstacle.upper.z()>bottom && obstacle.lower.z()<top) layer.blocked.push_back(obstacle);
+    const bool supported=support_upper_area>=box.dimensions_wdh.x()*box.dimensions_wdh.y()*(1.-1e-9);
+    for (int yaw : {0,90,180,270}) {
+      Vector3 size=box.dimensions_wdh;
+      if (yaw==90 || yaw==270) std::swap(size.x(),size.y());
+      std::set<double> xs{scene.hull.lower.x()+size.x()/2., scene.hull.upper.x()-size.x()/2.};
+      std::set<double> ys{scene.hull.lower.y()+size.y()/2., scene.hull.upper.y()-size.y()/2.};
+      // Include interior representatives for the frozen conservative envelope.
+      // Nominal hull equality is not evidence that the padded payload clears a wall.
+      double padding_x=std::max(.002,scene.hull_margin_m),padding_y=padding_x;
+      for(const auto& contact : box.contacts) if((contact.collision_dimensions_wdh.array()>0.).all()) {
+        auto envelope=oriented_bounds(contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
+        const double px=std::max(-envelope.lower.x(),envelope.upper.x())-box.dimensions_wdh.x()/2.+.002;
+        const double py=std::max(-envelope.lower.y(),envelope.upper.y())-box.dimensions_wdh.y()/2.+.002;
+        padding_x=std::max(padding_x,(yaw==90 || yaw==270)?py:px);
+        padding_y=std::max(padding_y,(yaw==90 || yaw==270)?px:py);
+      }
+      xs.insert(scene.hull.lower.x()+size.x()/2.+padding_x);xs.insert(scene.hull.upper.x()-size.x()/2.-padding_x);
+      ys.insert(scene.hull.lower.y()+size.y()/2.+padding_y);ys.insert(scene.hull.upper.y()-size.y()/2.-padding_y);
+      auto add_edges=[&](const Bounds& b) {
+        for (double x : {b.lower.x(),b.upper.x()}) {xs.insert(x-size.x()/2.);xs.insert(x+size.x()/2.);}
+        for (double y : {b.lower.y(),b.upper.y()}) {ys.insert(y-size.y()/2.);ys.insert(y+size.y()/2.);}
+      };
+      for (const auto& old : scene.placed) add_edges(old.bounds);
+      for (const auto& support : scene.supports)
+        if (support.observed && support.z_container==z) add_edges(support.bounds);
+      if (!supported) {
+        result.considered+=xs.size()*ys.size();
+        result.rejected+=xs.size()*ys.size();
+        continue;
+      }
+      std::size_t region_emitted=0;
+      for (double x : xs) for (double y : ys) {
+        if(region_emitted>=region_cap) {result.truncated=true;break;}
+        if (!more()) {result.truncated=true;return result;}
+        Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
+        // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
+        const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
+        p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
+        p.container_from_box.translation()=Vector3(x,y,z+size.z()/2.);
+        p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
+                    Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
+        ++result.considered;
+        if (!admit(layer,p)) {++result.rejected;continue;}
+        // Capacity belongs to usable (placement, contact) combinations. Nominal
+        // wall-flush boxes whose conservative payload envelopes all collide must
+        // not consume the region quota and hide the interior representatives.
+        if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
+        if (result.placements.size()==limit) {result.truncated=true;return result;}
+        result.placements.push_back(std::move(p));
+        ++region_emitted;
+      }
     }
   }
   return result;

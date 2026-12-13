@@ -242,3 +242,8 @@ from the pedestal. It accounts for the offset of the actual carried envelope.
 The path moves over the entry before descending. A low lintel can rule out
 this proposal. Direct and vertical alternatives still use the original
 endpoint, motion, aperture, tilt and certification checks.
+
+Support search indexes only coplanar observed patches for the candidate
+height. The sum of patch areas is an upper bound on supported area, even
+with overlap. Exact union and both settled and release collision checks
+still decide admission. Grasp-specific envelopes use the full obstacle set.

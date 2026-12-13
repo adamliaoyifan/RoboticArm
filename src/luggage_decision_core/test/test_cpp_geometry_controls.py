@@ -177,3 +177,24 @@ def test_d03_spare_slots_preserve_distinct_footprints(core):
     assert rows == core.call(request)['selections']
     single = core.call(dict(request, boxes=request['boxes'][:1]))['selections']
     assert {r['placement']['directed_yaw_deg'] for r in single} == {0, 90, 180, 270}
+
+
+def test_coplanar_union_and_blocked_layer_at_release(core):
+    g = scene()
+    g['supports'] = [
+        dict(lower=[0., 0., .53], upper=[.2, .3, .53], z_container=.53,
+             observed=True, authority='left'),
+        dict(lower=[.2, 0., .53], upper=[.4, .3, .53], z_container=.53,
+             observed=True, authority='right'),
+        dict(lower=[0., 0., .95], upper=[.1, .1, .95], z_container=.95,
+             observed=True, authority='small')]
+    g['blocked'] = [dict(lower=[0., 0., .79], upper=[1., 1., .95])]
+    candidates = placements(core, g)['placements']
+    assert candidates and all(p['support_authority'] == 'left;right;' for p in candidates)
+    g['blocked'][0]['lower'][2] = .779
+    assert placements(core, g)['placements'] == []
+    g['blocked'][0] = dict(lower=[0., 0., .53], upper=[1., 1., .531])
+    assert placements(core, g)['placements'] == []
+    g['blocked'] = []
+    g['supports'][1]['lower'][0] += .001
+    assert placements(core, g)['placements'] == []
