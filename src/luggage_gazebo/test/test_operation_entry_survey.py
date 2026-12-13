@@ -351,3 +351,48 @@ def test_discrete_adapter_rechecks_one_old_lease_then_stops(tmp_path):
     with pytest.raises(RuntimeError, match='ENTRY_SURVEY_VIEW_RECEIPT_MISSING'):
         ports.capture_integrated_view(context, time.monotonic()+1)
     assert len(reads) == 2
+
+
+@pytest.mark.parametrize('failure', ['expired', 'twice', 'identity', 'epoch'])
+def test_strict_view_reacquires_only_a_lost_page_handle(tmp_path, failure):
+    import time
+    from luggage_mapping.observer import ObservationPageHandleLost
+    from luggage_gazebo.entry_survey import EntryViewContext
+
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
+    reads = []
+
+    def capture(**kw):
+        reads.append(kw)
+        if failure == 'identity':
+            raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+        if len(reads) == 1 or failure == 'twice':
+            raise ObservationPageHandleLost('INVALID_OR_EXPIRED_HANDLE')
+        return after
+
+    host.map_port.capture = capture
+    host.map_session.validity = lambda **kw: NS(state='VALID', generation=1,
+        epoch=2 if reads and failure == 'epoch' else 1, observed_revision=2,
+        last_integrated_stamp_ns=200)
+    callbacks = []
+    host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    callbacks[0](integrated_receipt(after))
+    view = EntryViewContext(1, before, frozenset(), selected='view0', arrival_stamp_ns=100)
+    deadline = time.monotonic()+1
+    if failure == 'expired':
+        evidence = ports.capture_integrated_view(view, deadline)
+        assert evidence.snapshot is after and evidence.receipt.observation_id == 'cloud-2'
+    else:
+        error, reason = {'twice': (ObservationPageHandleLost, 'INVALID_OR_EXPIRED_HANDLE'),
+                         'identity': (ValueError, 'MISMATCH'),
+                         'epoch': (RuntimeError, 'ENTRY_SURVEY_EPOCH_CHANGED')}[failure]
+        with pytest.raises(error, match=reason):
+            ports.capture_integrated_view(view, deadline)
+    assert len(reads) == (2 if failure in ('twice','expired') else 1)
+    assert all(row['deadline'] <= deadline for row in reads)
