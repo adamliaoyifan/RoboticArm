@@ -1,14 +1,27 @@
 cmake_minimum_required(VERSION 3.16)
 project(step0_ikfast_audit)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_test(NAME step0_ikfast_build COMMAND /usr/bin/python3 -m pytest -q
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../test_step0_ikfast_build.py")
+endif()
+
+if(NOT DEFINED IKFAST_HEADER AND NOT DEFINED IKFAST_SOURCE)
+  message(STATUS "Skipping Step 0 audit. Set IKFAST_HEADER and IKFAST_SOURCE to build it.")
+  return()
+endif()
+if(NOT EXISTS "${IKFAST_HEADER}/ikfast.h" OR IS_DIRECTORY "${IKFAST_HEADER}/ikfast.h"
+    OR NOT EXISTS "${IKFAST_SOURCE}" OR IS_DIRECTORY "${IKFAST_SOURCE}")
+  message(FATAL_ERROR "Explicit original IKFast source/header required")
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 find_package(ament_cmake REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(urdf REQUIRED)
 find_package(srdfdom REQUIRED)
 find_package(LAPACK REQUIRED)
-if(NOT EXISTS "${IKFAST_HEADER}/ikfast.h" OR NOT EXISTS "${IKFAST_SOURCE}")
-  message(FATAL_ERROR "Explicit original IKFast source/header required")
-endif()
 add_executable(step0_ikfast_audit probe.cpp "${IKFAST_SOURCE}")
 target_compile_definitions(step0_ikfast_audit PRIVATE IKFAST_NO_MAIN)
 target_include_directories(step0_ikfast_audit PRIVATE "${IKFAST_HEADER}")
