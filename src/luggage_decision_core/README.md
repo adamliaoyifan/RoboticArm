@@ -198,9 +198,10 @@ Volume/entrance bins are 1e-7 m³, top area 1e-6 m², heights/XY
 1e-9 m. Nearest rounding uses ties away from zero. Nonfinite or int64
 overflow scores are refused. The TCP distance uses a 1e-9 m bin. For the same box
 and otherwise tied scores, prefer the tool X axis pointing toward the
-entrance (container −X) before comparing directed yaw. This deterministic
-preference retains the A2 approach without depending on roundoff. It does
-not prove wrist clearance. Equal keys retain insertion order.
+entrance (container −X) before comparing directed yaw. Rounding distance
+alone had previously ranked a colliding wrist first on the A2 replay.
+The tool axis resolves that tie. Only motion checks establish clearance.
+Equal keys retain insertion order.
 
 D02 retains the best continuation per first box at every depth. When the
 beam overflows, the worst duplicate yields its slot. Remaining sequences
@@ -220,13 +221,14 @@ The first certified result carries no claim of global optimality.
 
 ### Release-distance experiment
 
-Run `scripts/diagnostics/s20_release_coverage.py` with the D01_D04 attempt
+The D05 study ran `scripts/diagnostics/s20_release_coverage.py` from
+`5ebceac2` with the D01_D04 attempt
 directory, a fresh output directory and the two station YAML files. The sweep
 uses the fixed S20 chain, each D14 contact set, four headings and virtual
 horizontal support levels spaced 100 mm apart. Each level uses 21 depth and
 31 lateral samples. CSV counts give the number of contacts inside a necessary
 J1 to J6 distance bound at release. Support, scene collisions and IK still
-need separate checks. No grid is read by the planner.
+need separate checks. The planner does not load the reach sweep.
 
 When the native model is loaded, the binder checks the wrist at the 50 mm
 release gap before applying the contact and placement limits. For a serial
@@ -244,13 +246,14 @@ The path moves over the entry before descending. A low lintel can rule out
 this proposal. Direct and vertical alternatives still use the original
 endpoint, motion, aperture, tilt and certification checks.
 
-Support search indexes only coplanar observed patches for the candidate
-height. The sum of patch areas is an upper bound on supported area, even
+The first placement needs observed coplanar support. Deeper lookahead
+can use predicted full cells from earlier placements in the same branch.
+The sum of patch areas is an upper bound on supported area, even
 with overlap. Exact union and both settled and release collision checks
 still decide admission. Grasp-specific envelopes use the full obstacle set.
 
 For equal predicted loaded volumes, even with one visible box, the
-selector first prefers a placement that leaves the upper half of the
-entrance clear. It compares the top in the entrance quarter to the measured
-opening centre. A higher stack remains admissible and can still win on
+selector ranks a nominal top above the opening centre lower if the box
+extends into the first quarter of the container. This proxy uses the
+opening frame from the scene configuration. A higher stack remains admissible and can still win on
 volume. Beam capacity can drop a lower-ranked feasible continuation.

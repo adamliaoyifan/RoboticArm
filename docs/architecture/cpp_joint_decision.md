@@ -38,8 +38,8 @@ synthetic cumulative fixtures never publish observations or cargo commits.
 
 The nominal settled footprint determines support. The adapter checks the
 surface and volume identity, then binds each versioned retained box to the
-original MoveIt scene. Only source 5 voxels explained by those boxes leave
-the raster blocker list. The same input carries their exact oriented collision
+original MoveIt scene. Only voxels with evidence source 5 (cargo model)
+explained by those boxes leave the raster blocker list. The same input carries their exact oriented collision
 boxes. Settling and release check these independently of sensor obstacles,
 inactive cells and unknown space. Carry guides use enclosing bounds. The
 native scene and the captured CDR stay unchanged. The frozen 50 mm
@@ -58,12 +58,14 @@ uses at most 1e-12 m comparison slack, stricter than the existing hull kernel's
 
 Only the current observation can authorize the next placement. Deeper
 branches predict nominal top heights with the surface XY origin and pitch.
-They remove the old surface on touched cells and add only complete top
-cells below no higher surface. Each prediction retains its grasp-specific
-collision box. The D08 support preference compares those complete XY
-extents to the next box footprint in both orientations. It grants no
-support based on a top landing on a voxel Z boundary. A fresh snapshot
-replaces every prediction on the next request.
+They remove the old surface on touched cells, preserve higher surfaces
+and add only complete cells inside the nominal box top. Forecasts use
+the first admissible contact's collision shape when supplied. Geometry-only
+inputs without a payload shape use nominal bounds. A different winning
+grasp can change the actual retained envelope. D08 compares complete XY
+extents with the next footprint in both orientations. Voxel Z alignment
+plays no role in that preference. A fresh snapshot replaces every
+prediction on the next request.
 
 ## Safety and certificates
 
