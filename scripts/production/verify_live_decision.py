@@ -1,0 +1,144 @@
+"""Audit one measured simulation cycle against its C++ draft and controller records."""
+import argparse
+from dataclasses import asdict
+import gzip
+import json
+from pathlib import Path
+
+from rclpy.serialization import deserialize_message
+from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+from luggage_mapping.source import OperationMapSource, map_source_from_message
+from luggage_planning.joint_operation.preparation_refresh import require_source_progress
+from luggage_planning.placement_prior.contracts import Transform
+from luggage_msgs.action import ExecuteJointOperationV2
+from luggage_msgs.srv import PrepareJointOperationV2
+from luggage_decision_tools.live import checked_route, same_pose
+from luggage_decision_tools.evidence import sha256
+from luggage_planning.joint_operation.adapters import operation_plan_from_message
+from luggage_planning.joint_operation.contracts import OperationIdentity
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def single(folder, pattern):
+    files = list(folder.glob(pattern))
+    require(len(files) == 1, f'Expected one {pattern}, found {len(files)}')
+    return files[0]
+
+
+def audit(root):
+    driver = root/'driver'
+    runtime = root/'runtime'
+    def read(folder, name):
+        return json.loads((folder/name).read_bytes())
+
+    def message(name, schema):
+        path = single(driver, '*_'+name+'.cdr')
+        raw = path.read_bytes()
+        record, = [x for x in report['records'] if x['file'] == path.name]
+        require(sha256(raw) == record['sha256'], 'CDR_DIGEST_'+name)
+        return deserialize_message(raw, schema)
+
+    report = read(driver, 'manifest.json')
+    launch = read(runtime, 'launch.json')
+    config = launch['resolved']
+    require(str(config['operation_cpp_decision']).lower() == 'true' and
+            config['occupancy_backend'] == 'observer', 'PROFILE')
+    request = message('prepare_request', PrepareJointOperationV2.Request)
+    response = message('prepare_response', PrepareJointOperationV2.Response)
+    require(response.success, response.reason)
+    plan = response.plan
+    folder = runtime/'prepare'/'cpp'/sha256(request.request_id.encode())
+    ids = read(folder, 'identity.json')
+    original = OperationIdentity(**ids['operation'])
+    source = ids['source']
+    require(original.request_id == plan.request_id == request.request_id and
+            original.observation_id == plan.observation_id == request.observation_id and
+            original.model_sha256 == launch['model_sha256'] == plan.model_sha256 and
+            original.scene_revision == launch['scene_revision'] == source['scene_revision'] == plan.scene_revision and
+            original.geometry_hash == plan.geometry_hash == request.geometry_hash == source['geometry_hash'] and
+            original.map_revision == source['map_revision'] == request.expected_map_revision and
+            source['producer'] == 'observer' and source['epoch'] == request.expected_map_epoch, 'WORLD_BINDING')
+    current = OperationIdentity(**{k:getattr(plan,k) for k in asdict(original)})
+    issued = operation_plan_from_message(plan, current, plan.plan_digest)
+    result = read(folder, 'result.json')
+    scene = sha256((folder/'scene.cdr').read_bytes())
+    legs = checked_route((folder/'draft.cdr').read_bytes(), result, original, scene)
+    require(legs == issued.legs and result['complete'] and
+            issued.candidate_id and issued.certificate_id, 'ISSUED_ROUTE_MISMATCH')
+    goal = message('execute_goal', ExecuteJointOperationV2.Goal)
+    require(goal.plan == plan, 'EXECUTION_HANDOFF')
+    execution = single(runtime/'execution', '*_'+plan.plan_digest[:16])
+    def events(name):
+        return [json.loads(gzip.decompress(f.read_bytes())) for f in sorted(execution.glob('*_'+name+'.json.gz'))]
+    stages = events('stage')
+    require(stages and stages[0]['stage'] == 'ADMITTING_PREPARED_PLAN' and
+            all(s['plan_digest'] == plan.plan_digest for s in stages[1:]), 'FOREIGN_PLAN')
+    outcomes = events('strict_motion_outcome')
+    require([s['index'] for s in outcomes if s['success'] and s['terminal']] == list(range(6)), 'MOTION')
+    action = message('execute_result', ExecuteJointOperationV2.Impl.GetResultService.Response)
+    result = action.result
+    require(action.status == 4 and result.success and result.motion_terminal and
+            not result.may_have_payload and result.outcome == 'COMPLETE', 'EXECUTION_RESULT')
+    final = map_source_from_message(result.final_map_source)
+    journal = read(runtime, 'operation_state.json')
+    transaction = journal['cargo_transaction']
+    cargo = PlacedGeometry.from_record(transaction['authority'])
+    acquired = OperationMapSource(**source)
+    published = OperationMapSource(**transaction['source'])
+    require_source_progress(acquired, published)
+    require_source_progress(published, final)
+    require(journal['active'] is None and transaction['stage'] == 'scene_verified' and
+            transaction['outcome'] == 'matched' and transaction['controller_terminal'] and
+            transaction['operation_id'] == plan.plan_digest and
+            cargo.state_digest() == transaction['state_digest'] and
+            cargo.geometry.object_id == 'joint-operation-placed:'+plan.plan_digest and
+            cargo.geometry.measurement_id == plan.observation_id and
+            cargo.geometry.phase in ('placed_retained','settled') and
+            cargo.frame_id == 'container_link' and final.map_revision > plan.map_revision, 'CARGO_COMMIT')
+    container = Transform(transaction['container_translation'], transaction['container_quaternion_xyzw'])
+    target = Transform(cargo.nominal_translation, cargo.nominal_quaternion_xyzw)
+    # After contact the executor binds a measured attachment. Its FK at release
+    # can differ from the nominal target used before pickup.
+    admission = events('settled_box_admission')[-1]
+    verdict = admission['verdict']
+    require(verdict['accepted'] and verdict['nominal_target_matches'] and
+            same_pose(Transform(**verdict['requested_slot']), issued.world_from_settled_box) and
+            same_pose(container.compose(target), Transform(**verdict['bound_released_target'])) and
+            admission['geometry_digest'] == cargo.geometry.measurement_geometry_digest, 'CARGO_POSE')
+    transition = events('cargo_geometry_transition')[-1]
+    require(transition['state_digest'] == cargo.state_digest() and
+            plan.map_revision < transition['map_revision'] <= final.map_revision, 'MAP_COMMIT')
+    coverage = events('explore_coverage') or events('observed_release')
+    top = coverage[-1]
+    require(top['accepted'] and top['observed_ratio'] >= top['min_observed_ratio'] and
+            final.last_integrated_stamp_ns > events('observed_release')[-1]['release_stamp_ns'], 'FRESH_TOP')
+    completed, = report['completed_boxes']
+    require(completed['success'] and completed['plan_digest'] == plan.plan_digest and
+            completed['map_revision'] == final.map_revision and completed['map_epoch'] == final.epoch, 'FINAL_MAP')
+    cycle, = report['cycles']
+    receipt = cycle['box_receipt']
+    require(cycle['request_id'] == plan.request_id and receipt['receipt_id'] == plan.plan_digest and
+            receipt['disposition'] == 'LOADED' and receipt['reason'] == 'FULL_CYCLE_CONFIRMED' and
+            all(receipt[k] for k in ('physical_placed', 'withdrawal_confirmed', 'observation_confirmed',
+                                     'motion_terminal', 'empty_confirmed')) and
+            tuple(receipt['measured_dimensions']) == cargo.geometry.nominal_dimensions_wdh, 'BOX_RECEIPT')
+    manifest = read(root, 'manifest.json')
+    require(report['size_source'] == 'measured' and len(report['completed_boxes']) == 1 and
+            manifest['capture_complete'] and not manifest['residuals_after'] and
+            manifest['outcome'] == report['outcome'] == 'FULL_CYCLE_PASS' and
+            any(s['stage']=='return_pick_ready' and s['outcome']=='pass' for s in report['stages']), 'FULL_CYCLE')
+    return dict(request=plan.request_id, plan=plan.plan_digest, revision=plan.map_revision,
+                top_ratio=top['observed_ratio'], commit_revision=transition['map_revision'],
+                final_revision=final.map_revision, cargo_phase=cargo.geometry.phase,
+                certificate=plan.certificate_id, elapsed_s=response.elapsed_s,
+                stages=[s['stage'] for s in stages], legs=[leg.name for leg in legs])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    print(json.dumps(audit(parser.parse_args().root), indent=2))

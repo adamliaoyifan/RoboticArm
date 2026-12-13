@@ -55,18 +55,24 @@ def compose_cargo(scene, volume, world_from_container, *, active_alias=None):
     Every other object requires matching published MoveIt geometry/version.
     """
     records = getattr(volume, 'cargo_geometry_json', ())
+    by_id = {obj.id:obj for obj in scene.world.collision_objects}
+    if len(by_id) != len(scene.world.collision_objects):
+        raise ValueError('DUPLICATE_WORLD_OBJECT_ID')
     if not records:
         if any(obj.type.db == AUTHORITY_DB for obj in scene.world.collision_objects):
             raise ValueError('CARGO_SCENE_WITHOUT_MAP_AUTHORITY')
         return False
     authorities = [PlacedGeometry.from_record(json.loads(row)).transformed('world',
         world_from_container.translation, world_from_container.quaternion_xyzw) for row in records]
-    by_id = {obj.id:obj for obj in scene.world.collision_objects}
+    if len({a.geometry.object_id for a in authorities}) != len(authorities):
+        raise ValueError('DUPLICATE_CARGO_AUTHORITY')
     expected_ids = set()
     for authority in authorities:
         identifier = authority.geometry.object_id
         active = active_alias is not None and active_alias[0] == identifier
         alias = active_alias[1] if active else identifier
+        if alias in expected_ids:
+            raise ValueError('DUPLICATE_CARGO_ALIAS')
         if authority.geometry.phase == 'release_pending' and not active:
             raise ValueError('CARGO_RELEASE_TRANSITION_PENDING')
         if authority.geometry.phase not in ('release_pending', 'placed_retained', 'settled'):

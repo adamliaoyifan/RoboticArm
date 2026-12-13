@@ -50,7 +50,7 @@ def reconcile(transaction, *, capture, read_scene, apply_scene, container,
     """Callbacks are bounded by the caller. No actuator callback exists here."""
     from moveit_msgs.msg import PlanningScene, CollisionObject
     from luggage_planning.placement_prior.cargo_scene import collision_object, validate_object, AUTHORITY_DB
-    from luggage_mapping.source import OperationMapSource
+    from luggage_mapping.source import OperationMapSource, source_lifecycle_progress
     import json
     t=copy.deepcopy(transaction)
     if t.get('schema')!='cargo-publication-v2':raise ValueError('CARGO_JOURNAL_SCHEMA')
@@ -61,8 +61,8 @@ def reconcile(transaction, *, capture, read_scene, apply_scene, container,
     if not (t['controller_terminal'] and controller_terminal and no_payload):
         raise ValueError('CARGO_RECONCILE_PHYSICAL_STATE_UNRESOLVED')
     source=OperationMapSource(**t['source']);observed=capture(source)
-    for key in ('epoch','geometry_hash','config_digest','clock_domain','scene_revision'):
-        if getattr(observed.source,key)!=getattr(source,key):raise ValueError('CARGO_RECONCILE_SOURCE_CHANGED')
+    if not source_lifecycle_progress(source, observed.source):
+        raise ValueError('CARGO_RECONCILE_SOURCE_CHANGED')
     records=[PlacedGeometry.from_record(json.loads(row)) for row in observed.volume.cargo_geometry_json]
     matching=[row for row in records if row.geometry.object_id==authority.geometry.object_id]
     if len(matching)!=1 or matching[0].state_digest()!=authority.state_digest():
@@ -114,12 +114,19 @@ def reconcile(transaction, *, capture, read_scene, apply_scene, container,
     # A MoveIt restart can restore ALL committed cargo projections, but never a
     # conflicting third-party object or an uncommitted pending release.
     fresh=capture(source)
-    for key in ('epoch','geometry_hash','config_digest','clock_domain','scene_revision'):
-        if getattr(fresh.source,key)!=getattr(source,key):raise ValueError('CARGO_RECONCILE_SOURCE_CHANGED')
+    if not source_lifecycle_progress(observed.source, fresh.source):
+        raise ValueError('CARGO_RECONCILE_SOURCE_CHANGED')
     now=[PlacedGeometry.from_record(json.loads(row)) for row in fresh.volume.cargo_geometry_json]
-    if {row.geometry.object_id:row.state_digest() for row in now}!={key:row.state_digest() for key,row in expected.items()}:
+    if (len(now) != len(expected) or
+            {row.geometry.object_id:row.state_digest() for row in now} !=
+            {key:row.state_digest() for key,row in expected.items()}):
         raise ValueError('CARGO_RECONCILE_OWNER_CHANGED')
     checked=read_scene()
+    final_ids = [obj.id for obj in checked.world.collision_objects]
+    if len(final_ids) != len(set(final_ids)):
+        raise ValueError('CARGO_RECONCILE_DUPLICATE_OBJECT')
+    if any(obj.type.db == AUTHORITY_DB and obj.id not in expected for obj in checked.world.collision_objects):
+        raise ValueError('CARGO_RECONCILE_UNREGISTERED_OBJECT')
     if checked.robot_state.attached_collision_objects or any(obj.id==t['pickup_id'] for obj in checked.world.collision_objects):
         raise ValueError('CARGO_RECONCILE_FINAL_STATE_CONFLICT')
     for identifier,row in expected.items():

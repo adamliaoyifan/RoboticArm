@@ -299,7 +299,8 @@ def test_latest_capture_preserves_epoch_but_does_not_request_old_revision():
 
 @pytest.mark.parametrize('mode', ['pass', 'native_refuses', 'observation_revoked', 'capture_failure'])
 @pytest.mark.parametrize('latest_map', [False, True])
-def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, latest_map, case_archive):
+@pytest.mark.parametrize('cpp', [False, True])
+def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, latest_map, case_archive, cpp):
     import threading
     import numpy as np
     from luggage_msgs.srv import PrepareJointOperationV2
@@ -358,7 +359,12 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
         return response
     if mode == 'native_refuses':f.certifier.alter = lambda receipt:replace(receipt, passed=False)
     from luggage_planning.joint_operation.connection_session import NoConnectionSession
+    def run_cpp(query, response, inputs, measured, started, deadline, finalize, trace):
+        assert measured.source == f.old.source and measured.volume is f.old.volume
+        assert not inputs.placements and started < deadline
+        return run(query, response, inputs, deadline=deadline, finalize=finalize)
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(60.),
+        cpp_decision=SimpleNamespace(prepare=run_cpp) if cpp else None,
         postprocess_backend="off",
         connection_sessions=NoConnectionSession(),
         model=SimpleNamespace(model_sha256='model', urdf=SimpleNamespace(tcp=lambda *args:np.eye(4)), path='fixture'),

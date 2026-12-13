@@ -153,3 +153,16 @@ def test_same_lease_model_projection_never_creates_observed_top_and_binds_versio
     second=assemble_snapshot(config,identity,1,columns,[2]*8,cargo_geometry_json=(json.dumps(changed.record()),),**kwargs)
     assert first.source.content_sha256!=second.source.content_sha256
     assert not same_native_collision_content(first,second)
+
+
+@pytest.mark.parametrize('duplicate', ['scene', 'map'])
+def test_private_scene_refuses_duplicate_owners(duplicate):
+    from moveit_msgs.msg import PlanningScene
+    item = authority()
+    pose = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    obj = collision_object(item.transformed('world', pose.translation, pose.quaternion_xyzw))
+    scene = PlanningScene()
+    scene.world.collision_objects = [obj] * (2 if duplicate == 'scene' else 1)
+    volume = SimpleNamespace(cargo_geometry_json=(json.dumps(item.record()),) * (2 if duplicate == 'map' else 1))
+    with pytest.raises(ValueError, match='DUPLICATE'):
+        compose_cargo(scene, volume, pose)

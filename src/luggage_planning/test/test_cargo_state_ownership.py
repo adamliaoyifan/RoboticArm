@@ -178,3 +178,26 @@ def test_already_matching_scene_still_checks_owner_again(tmp_path):
     options['capture']=capture
     with pytest.raises(ValueError,match='OWNER_CHANGED'):reconcile(journal.value['cargo_transaction'],**options)
     assert calls==[]
+
+
+@pytest.mark.parametrize('fault', ['generation', 'rewind', 'duplicate_map', 'extra_scene'])
+def test_restart_rejects_drift_between_matching_reads(tmp_path, fault):
+    journal, state, live, observed, calls, options = fixture(tmp_path)
+    obj = collision_object(state.transformed('world', (0., 0., 0.), (0., 0., 0., 1.)))
+    live.world.collision_objects = [obj]
+    fresh, checked = copy.deepcopy(observed), copy.deepcopy(live)
+    if fault == 'generation':
+        fresh.source = replace(fresh.source, validity_generation=2)
+    elif fault == 'rewind':
+        fresh.source = replace(fresh.source, observed_revision=1)
+    elif fault == 'duplicate_map':
+        fresh.volume.cargo_geometry_json *= 2
+    else:
+        stale = copy.deepcopy(obj)
+        stale.id = 'foreign-cargo'
+        checked.world.collision_objects.append(stale)
+    reads, scenes = iter([observed, fresh]), iter([live, checked])
+    options.update(capture=lambda _: next(reads), read_scene=lambda: next(scenes))
+    with pytest.raises(ValueError, match='CARGO_RECONCILE_'):
+        reconcile(journal.value['cargo_transaction'], **options)
+    assert calls == []
