@@ -85,3 +85,16 @@ def test_hypothetical_keeps_collision_box_above_nominal_top(core):
             contact['tool_from_collision_box'] = pose(-contact['box_from_tool']['translation'][0],0.,-.17)
     rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
     assert rows and {row['predicted_count'] for row in rows} == {1}
+
+
+@pytest.mark.parametrize('noise', [-2.22e-16, 0., 2.22e-16])
+@pytest.mark.parametrize('wrist,expected', [(0., 180), (math.pi, 0)])
+def test_rotation_tie_uses_tool_axis_in_opening_frame(core, noise, wrist, expected):
+    data = scene()
+    data['hull']['upper'][:2] = [.4, .3]
+    data['supports'][0]['upper'][:2] = [.4, .3]
+    item = box()
+    item['contacts'] = [dict(item['contacts'][0], offset_box_m=[noise, 0., .1],
+                             box_from_tool=pose(noise, 0., .17, wrist))]
+    rows = core.call(dict(operation='select', scene=data, boxes=[item]))['selections']
+    assert [p['placement']['directed_yaw_deg'] for p in rows] == [expected, 180-expected]
