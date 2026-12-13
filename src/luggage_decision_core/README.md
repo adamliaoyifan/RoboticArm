@@ -235,3 +235,10 @@ is at most the sum of the four projected lengths. Add the last link length
 and the position and rotation error accepted by endpoint IK. Other chains
 and geometry-only requests leave this filter disabled. A pass only admits
 the binding to search. It grants no collision or execution permission.
+
+When a descending outside target overlaps the pedestal in plan view, the
+traditional guide can turn at lift height on the side of the aperture farther
+from the pedestal. It accounts for the offset of the actual carried envelope.
+The path moves over the entry before descending. A low lintel can rule out
+this proposal. Direct and vertical alternatives still use the original
+endpoint, motion, aperture, tilt and certification checks.

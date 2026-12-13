@@ -185,8 +185,11 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         }
         if(guide.overflight) {
           const auto via=pedestal_overflight(*pedestal,binding.contact,targets[2].front(),targets[3].front());
-          if(!via)continue;
-          targets[3].insert(targets[3].begin(),*via);
+          if (via) {
+            targets[3].insert(targets[3].begin(),*via);
+          } else if (!try_side_passage(*pedestal,binding.contact,
+                      geometry.world_from_container*opening.container_from_opening,
+                      opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
         }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
         const double prescreen_start=DeadlineOwner::steady_seconds();

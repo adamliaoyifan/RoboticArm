@@ -40,4 +40,28 @@ std::optional<Pose> pedestal_overflight(const Bounds& pedestal, const Contact& c
   }
   return std::nullopt;
 }
+bool try_side_passage(const Bounds& pedestal, const Contact& contact, const Pose& world_from_opening,
+                      const Eigen::Vector2d& low, const Eigen::Vector2d& high,
+                      const Pose& lift, std::vector<Pose>& carry) {
+  if (carry.size()!=4 || lift.translation().z()<=carry.front().translation().z()) return false;
+  const auto& offset=contact.tool_from_collision_box;
+  const auto& size=contact.collision_dimensions_wdh;
+  const Bounds outside=oriented_bounds(carry.front()*offset,size);
+  if ((outside.lower.head<2>().array()>pedestal.upper.head<2>().array()).any() ||
+      (outside.upper.head<2>().array()<pedestal.lower.head<2>().array()).any()) return false;
+
+  Pose turn=carry.front(), plane=carry[1], above=carry.back();
+  turn.translation().z()=plane.translation().z()=above.translation().z()=lift.translation().z();
+  const Pose local=world_from_opening.inverse();
+  const auto bounds=oriented_bounds(local*turn*offset,size);
+  constexpr double inset=.05;
+  if (bounds.lower.z()<low.y() || bounds.upper.z()>high.y() ||
+      bounds.upper.y()-bounds.lower.y()+2.*inset>high.x()-low.x()) return false;
+  const Vector3 center=local*((pedestal.lower+pedestal.upper)*.5);
+  const double shift=center.y()>=(low.x()+high.x())*.5
+      ? low.x()+inset-bounds.lower.y() : high.x()-inset-bounds.upper.y();
+  turn.translation()+=shift*world_from_opening.linear().col(1);
+  carry={turn,plane,above,carry.back()};
+  return true;
+}
 }  // namespace luggage_decision_core

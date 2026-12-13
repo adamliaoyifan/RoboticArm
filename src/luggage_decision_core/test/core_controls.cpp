@@ -30,6 +30,33 @@ void check_pedestal_guide() {
   outside.translation()=core::Vector3(.15,0.,.8);
   require(!guide(),"no vertical descent onto the pedestal");
 }
+void check_side_passage() {
+  const core::Pose gate=core::Pose::Identity();
+  core::Contact contact;
+  contact.collision_dimensions_wdh={.4,.25,.2};
+  contact.tool_from_collision_box.translation().y()=.1;
+  core::Pose lift=gate;
+  lift.translation().z()=1.1;
+  std::vector<core::Pose> path(4,gate);
+  path.front().translation()=core::Vector3(-.3,0.,.6);
+  path.back().translation()=core::Vector3(.8,.1,.5);
+  const auto original=path;
+  auto propose=[&](double side,double top) {
+    path=original;
+    core::Bounds pedestal{{-.6,side-.45,0.},{-.1,side+.45,.86}};
+    return core::try_side_passage(pedestal,contact,gate,{-.65,.4},{.65,top},lift,path);
+  };
+  for (double side : {-.15,.15}) {
+    require(propose(side,1.5),"side passage available");
+    const auto center=path.front()*contact.tool_from_collision_box.translation();
+    require(center.y()*side<0. && std::abs(std::abs(center.y())-.475)<1e-10,
+            "payload keeps the opening inset opposite the pedestal");
+    require(path.back().matrix()==original.back().matrix() && path[2].translation().z()==1.1,
+            "descend above entry without moving entry");
+  }
+  require(!propose(.15,1.15) && path.front().matrix()==original.front().matrix(),"low lintel");
+  require(!propose(2.,1.5),"unobstructed direct guide");
+}
 void check_carry_opening() {
   core::WorldOpening opening{core::Pose::Identity(),{-.3,-.3},{.3,.3}};
   opening.world_from_opening.translation()=core::Vector3(1.,-1.,2.);
@@ -132,6 +159,7 @@ int main() {
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();
+    check_side_passage();
     core::Joints zero{};
     for (double degrees : {9.9,10.,10.1}) {
       auto fk=[=](const core::Joints&) {
