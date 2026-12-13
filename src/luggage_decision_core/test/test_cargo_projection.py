@@ -119,3 +119,20 @@ def test_equal_volume_does_not_reward_stacking_across_opening_center(core, cente
     data['supports'] = data['supports'][:1]
     high = core.call(dict(operation='select', scene=data, boxes=items))['selections']
     assert high and high[0]['placement']['lower'][2] == pytest.approx(1.10)
+
+
+def test_last_box_does_not_exhaust_guides_on_high_entrance_first(core):
+    data = scene()
+    data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.], opening_center_z=1.303)
+    data['supports'] = [
+        dict(lower=[0.,0.,1.10], upper=[.4,.3,1.10], z_container=1.10,
+             observed=True, authority='upper'),
+        dict(lower=[.70,0.,.83], upper=[1.20,.4,.83], z_container=.83,
+             observed=True, authority='lower')]
+    data['placed'] = [
+        dict(id='front',lower=[0.,0.,.53],upper=[.4,.3,1.10]),
+        dict(id='rear',lower=[.70,0.,.53],upper=[1.20,.4,.83])]
+    item = box('last', (.4,.3,.25))
+    rows = core.call(dict(operation='select', scene=data, boxes=[item]))['selections']
+    assert rows[0]['placement']['lower'][2] == pytest.approx(.83)
+    assert {p['lower'][2] for p in placements(core, data, item)['placements']} == {.83, 1.10}
