@@ -106,6 +106,14 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
               auto alternative=previous;alternative[joint]+=delta;
               if(scene.in_bounds(alternative))seeds.push_back(alternative);
             }
+          if(leg==0) {
+            for(double turn : {-pi,pi}) {
+              auto q=previous;
+              q[0]+=turn;
+              q[5]+=turn;
+              if(scene.in_bounds(q)) seeds.push_back(q);
+            }
+          }
           result=deterministic_ik(scene,target,seeds,more);
           probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
           probe.iterations+=result.iterations;
