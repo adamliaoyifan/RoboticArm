@@ -11,8 +11,8 @@ from luggage_mapping.source import OperationMapSource, map_source_from_message
 from luggage_planning.joint_operation.preparation_refresh import require_source_progress
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_msgs.action import ExecuteJointOperationV2
-from luggage_msgs.srv import PrepareJointOperationV2
-from luggage_decision_tools.live import checked_route, same_pose
+from luggage_msgs.srv import PrepareJointOperationV2, ValidateRouteV2
+from luggage_decision_tools.live import checked_route, same_pose, route_legs, check_binding
 from luggage_decision_tools.evidence import sha256
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.contracts import OperationIdentity
@@ -27,6 +27,43 @@ def single(folder, pattern):
     files = list(folder.glob(pattern))
     require(len(files) == 1, f'Expected one {pattern}, found {len(files)}')
     return files[0]
+
+
+def verify_certificate(folder, issued):
+    """The certificate binds original CDR bytes, including middleware padding."""
+    pending = None
+    for line in (folder/'boundaries.jsonl').read_text().splitlines():
+        entry = json.loads(line)
+        kind = entry['boundary']
+        if kind not in ('certification_request', 'certification_response'):
+            continue
+        stored = (folder/entry['file']).read_bytes()
+        raw = gzip.decompress(stored) if entry['encoding'] == 'gzip' else stored
+        require(sha256(stored) == entry['stored_sha256'] and sha256(raw) == entry['sha256'],
+                'CERTIFICATE_CAPTURE')
+        if kind == 'certification_request':
+            pending = raw
+            continue
+        require(pending is not None, 'MISSING_CERTIFICATION_REQUEST')
+        if sha256(pending + raw) != issued.certificate_id:
+            pending = None
+            continue
+        query = deserialize_message(pending, ValidateRouteV2.Request)
+        receipt = deserialize_message(raw, ValidateRouteV2.Response)
+        identity = issued.identity
+        require(query.request_id.startswith(identity.request_id + ':cert:rpc:') and
+                receipt.request_id == query.request_id and query.scene_revision == identity.scene_revision and
+                receipt.model_sha256 == identity.model_sha256 and receipt.scene_digest == query.scene_digest and
+                receipt.route_digest == query.route_digest and receipt.result == 0 and receipt.all_valid and
+                len(receipt.leg_results) == len(issued.legs), 'CERTIFICATE_IDENTITY')
+        query.request_id = identity.request_id
+        require(route_legs(query, identity) == issued.legs, 'CERTIFIED_KNOTS')
+        for leg, result in zip(query.legs, receipt.leg_results):
+            require(leg.edge_id == result.edge_id and result.valid and not result.reason and
+                    result.first_invalid_sample == result.n_samples == leg.n_samples and leg.n_samples > 0,
+                    'CERTIFIED_SAMPLES')
+        return sum(leg.n_samples for leg in query.legs)
+    raise ValueError('MISSING_NATIVE_CERTIFICATE')
 
 
 def audit(root):
@@ -69,6 +106,8 @@ def audit(root):
     legs = checked_route((folder/'draft.cdr').read_bytes(), result, original, scene)
     require(legs == issued.legs and result['complete'] and
             issued.candidate_id and issued.certificate_id, 'ISSUED_ROUTE_MISMATCH')
+    check_binding(issued, result['selected'])
+    samples = verify_certificate(runtime/'prepare', issued)
     goal = message('execute_goal', ExecuteJointOperationV2.Goal)
     require(goal.plan == plan, 'EXECUTION_HANDOFF')
     execution = single(runtime/'execution', '*_'+plan.plan_digest[:16])
@@ -134,7 +173,7 @@ def audit(root):
     return dict(request=plan.request_id, plan=plan.plan_digest, revision=plan.map_revision,
                 top_ratio=top['observed_ratio'], commit_revision=transition['map_revision'],
                 final_revision=final.map_revision, cargo_phase=cargo.geometry.phase,
-                certificate=plan.certificate_id, elapsed_s=response.elapsed_s,
+                certificate=plan.certificate_id, certified_samples=samples, elapsed_s=response.elapsed_s,
                 stages=[s['stage'] for s in stages], legs=[leg.name for leg in legs])
 
 
