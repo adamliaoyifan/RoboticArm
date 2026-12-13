@@ -12,7 +12,7 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config, orig
 from packing_case_export import synthetic_snapshot, write_snapshot
 from research.packing_newton.cases import read_case
 from research.packing_newton.cases.archive import canonical, digest
-from research.packing_newton.reconstruction.geometry import ROOT, check_targets, checked_hull, measure_errors
+from research.packing_newton.reconstruction.geometry import check_targets, checked_hull, measure_errors
 from research.packing_newton.reconstruction.survey import (
     diagnose_recording, fit_faces, reconstruct, sample_fixture,
 )
@@ -62,7 +62,7 @@ def test_roundtrip_world_to_measured_bodies(tmp_path, manifest, name):
         # Assert a known WORLD corner independently of the inverse transform.
         with np.load(raw) as scan:
             xyz = scan['left/top'][0, 0]
-        xyz_world, rpy = origin_in_world(load_scene_tf_config(ROOT / manifest['scene']['path']))
+        xyz_world, rpy = origin_in_world(load_scene_tf_config(FIXTURES / 'scene_tf_c2.yaml'))
         world = Rotation.from_euler('xyz', rpy).apply([-.28, -.495, .78]) + xyz_world
         np.testing.assert_allclose(xyz, world, rtol=0, atol=1e-10)
     if name == 'F3':

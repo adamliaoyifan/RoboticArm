@@ -1,4 +1,5 @@
 """Preflight reaches the production queue boundary without starting a server."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,14 +9,16 @@ import xml.etree.ElementTree as ET
 
 import pytest
 from ament_index_python.packages import get_package_share_directory
+from scipy.spatial.transform import Rotation
 
-from luggage_description.scene_tf_config_utils import default_scene_tf_config_path, load_scene_tf_config
+from luggage_description.scene_tf_config_utils import default_scene_tf_config_path, load_scene_tf_config, origin_in_world
 from luggage_gazebo.preload import freeze_preload, initial_world, verify_preload_world
 import simulation
 
 
 CONFIG = Path(__file__).parent / 'config'
 C2 = CONFIG.parents[2] / 'research/packing_newton/fixtures/manifest.json'
+FROZEN_SCENE = C2.with_name('scene_tf_c2.yaml')
 SHARE = Path(get_package_share_directory('luggage_gazebo'))
 PROFILE = SHARE / 'config/joint_operation.profile.yaml'
 
@@ -53,11 +56,15 @@ def test_production_preflight_builds_resettable_world(tmp_path, monkeypatch, lay
         assert len(sdf.findall("./world/model[@name='airport_container_real']")) == 1
         models = [m for m in sdf.findall('./world/model') if m.get('name').startswith('g1_fixture_')]
         assert len(models) == count
-        expected = {'f0': [], 'f1': [(-1.02, .82), (-1.98, .82)], 'f2': [(-1.54, 1.), (-1.54, .6)]}
+        assert case['scene_sha256'] == hashlib.sha256(Path(default_scene_tf_config_path()).read_bytes()).hexdigest()
+        assert (world.parent / 'manifest.json').read_bytes() == C2.read_bytes()
+        translation, rpy = origin_in_world(load_scene_tf_config())
+        expected = {'f0': [], 'f1': [(-.48, -.22), (.48, -.22)], 'f2': [(.04, -.4), (.04, 0.)]}
         for model, (x, y) in zip(models, expected[layout]):
             assert model.findtext('static') == 'false'
             pose = [float(v) for v in model.findtext('pose').split()]
-            assert pose[:3] == pytest.approx([x, y, .655], abs=1e-5)
+            center_world = Rotation.from_euler('xyz', rpy).apply([x, y, .655]) + translation
+            assert pose[:3] == pytest.approx(center_world, abs=1e-9)
             assert float(model.findtext('link/inertial/mass')) == 8.
             for shape in ('visual', 'collision'):
                 assert model.findtext(f'link/{shape}/geometry/box/size') == '0.55 0.4 0.25'
@@ -77,16 +84,38 @@ def test_empty_default_stages_no_models(tmp_path, monkeypatch):
                        'operation_run_dir:=/runtime', 'semantic_pydeps_dir:=/deps', 'occupancy_backend:=observer']
 
 
-@pytest.mark.parametrize('damage', ['overlap', 'scene'])
+def test_frozen_selector_requires_its_original_scene(tmp_path):
+    spec = json.loads((CONFIG / 'preload_f1.json').read_bytes())
+    selector = tmp_path / 'historical.json'
+    selector.write_text(json.dumps(dict(schema='gazebo-preload-v1', layout='F1', first_task='floor',
+                                        arrivals=['inch20', 'carryon'], c2_sha256=spec['c2_sha256'])))
+    profile = tmp_path / 'historical.yaml'
+    profile.write_text(PROFILE.read_text() + '\nscene_tf_config: ' + str(FROZEN_SCENE) + '\n')
+    case = freeze_preload(selector, C2, profile, tmp_path / 'reset')
+    assert case['scene_sha256'] == json.loads(C2.read_bytes())['scene']['sha256']
+    verify_preload_world(case['world'], {'world_sdf': '', 'scene_tf_config': str(FROZEN_SCENE)})
+    first = ET.parse(case['world']).findtext("./world/model[@name='g1_fixture_1']/pose")
+    assert list(map(float, first.split()[:3])) == pytest.approx([-1.02, .82, .655], abs=1e-5)
+    with pytest.raises(ValueError, match='PRELOAD_SCENE_MISMATCH'):
+        freeze_preload(selector, C2, PROFILE, tmp_path / 'wrong_default')
+    with pytest.raises(ValueError, match='PRELOAD_SCENE_MISMATCH'):
+        freeze_preload(CONFIG / 'preload_f1.json', C2, profile, tmp_path / 'wrong_archive')
+
+
+@pytest.mark.parametrize('damage', ['overlap', 'scene', 'rotation', 'hull'])
 def test_invalid_physical_initial_state_refused(damage):
     data = json.loads(C2.read_bytes())
     if damage == 'overlap':
         a, b = data['fixtures']['F2']['old_boxes']
         b['center_container'] = a['center_container']
+    elif damage == 'rotation':
+        data['scene']['world_from_container']['quaternion_xyzw'][2] -= .001
+    elif damage == 'hull':
+        data['scene']['geometry_descriptor']['ceiling_z'] -= .001
     else:
         data['scene']['world_from_container']['translation'][0] += .001
     with pytest.raises(ValueError, match='PRELOAD_OVERLAP' if damage == 'overlap' else 'PRELOAD_SCENE'):
-        initial_world(data, 'F2', load_scene_tf_config())
+        initial_world(data, 'F2', load_scene_tf_config(FROZEN_SCENE))
 
 
 @pytest.mark.parametrize('fault', ['observation', 'wrong_task', 'digest', 'scene', 'declared'])
@@ -101,7 +130,7 @@ def test_invalid_selector_and_truth_injection_precede_discovery(tmp_path, monkey
         spec['c2_sha256'] = '0'*64
     elif fault == 'scene':
         scene = tmp_path / 'scene.yaml'
-        scene.write_text('different: true')
+        scene.write_bytes(Path(default_scene_tf_config_path()).read_bytes() + b'\n# changed\n')
         profile = tmp_path / 'profile.yaml'
         profile.write_text(PROFILE.read_text() + '\nscene_tf_config: ' + str(scene) + '\n')
         flags = ['--profile-config', str(profile)]
