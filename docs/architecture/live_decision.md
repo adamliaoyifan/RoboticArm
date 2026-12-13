@@ -44,3 +44,98 @@ separately before any performance claim.
 | Execute and commit | plan, barriers, release and map identity | controller or verification refusal | one cycle with physics recording and driver log | compare recorded events and resulting map |
 
 A missing join, incomplete replay or failed cleanup blocks acceptance.
+
+## Run the review units
+
+Use a fresh evidence directory, outside the build prefix. Source the workspace
+first. The semantic dependency directory must match the local inventory.
+Keep logs and build outputs outside the simulation campaign directory. A
+sibling writer during capture invalidates the resource accounting.
+
+```bash
+set -eo pipefail
+source scripts/setup/env.sh
+export ROS_DOMAIN_ID=183 ROS_LOCALHOST_ONLY=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+out="$PWD/docs/status/evidence/live_decision/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$out/cases"
+bash scripts/production/build.sh --evidence "$out/build"
+run=(scripts/production/run.sh /usr/bin/python3)
+"${run[@]}" scripts/production/check_install.py --output "$out/install.json"
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "${run[@]}" -m pytest -q -p no:cacheprovider \
+  src/luggage_decision_core/test/test_live_decision.py
+common=(--build-receipt "$out/build/manifest.json" --domain "$ROS_DOMAIN_ID"
+  --semantic-deps "$HOME/.cache/elfin-semantic/20261112-operation-g1"
+  --profile-config "$PWD/scripts/production/config/observed_cpp.yaml"
+  --occupancy-backend observer --observation-sources lidar)
+```
+
+Before **each** launch apply the exclusive stack and clean-room checks in
+[the simulation lifecycle](../../.cursor/rules/sim-lifecycle.mdc). Stop
+the previous owned launch and inspect the teardown result. The production
+runner uses the owned process group. An existing foreign stack must finish
+before taking the slot. Run startup first.
+
+```bash
+"${run[@]}" scripts/production/rehearsal.py --evidence "$out/ready" \
+  --wall-time-s 350 --cleanup-time-s 90 "${common[@]}"
+```
+
+After startup passes and the slot is clean, run one box. A successful
+control requires both the simulation result and the audit.
+
+```bash
+case_dir="$out/cases/carryon"
+export ELFIN_SUPPORT_CAPTURE="$case_dir/support_inputs"
+survey=(--start --map-initialization observed-only
+  --entry-survey-config scripts/production/config/entry_survey_single_sweep.json
+  --case-disk-limit-gib 32 --campaign-disk-limit-gib 64)
+"${run[@]}" scripts/production/simulation.py --evidence "$case_dir" \
+  --box-count 1 --capture-physics --capture-suction-inputs "${survey[@]}" "${common[@]}"
+"${run[@]}" scripts/production/verify_live_decision.py "$case_dir"
+```
+
+For the G survey repeat separately with a fresh case name per launch. Use
+`--entry-survey-only --stack14-case G` in place of the box and capture flags.
+Run `scripts/production/uld_scan_audit.py --run "$case_dir" --output "$out/scan"`
+with the same production runner. The whole-operation audit reports
+`not_evaluated` for survey-only runs. Score only the frozen return map,
+using the fixture after execution. Report the highest measured occupied
+cell within one 20 mm layer of the reference top on the 1,612 interior
+columns, and the fraction of 570,825 active cells which are known.
+
+The experimental profile selects `operation_lidar_ray_policy: bounded_surface`
+with measured endpoints and LiDAR only. Local surface attenuation and
+discretized endpoints conflict with this policy. The owner and readers hash
+the same frozen configuration. Checkpoint and restore are unavailable with
+this policy because they omit its ray history. Ordinary launches continue
+to use the recorded policy.
+
+## Local review ledger for 2026-12-14
+
+| Review unit | Local revisions | Evidence or remaining gate |
+|---|---|---|
+| 01 and 02 | `00cc9eaa`, `af04f5b4`, `b2543e27`, `c05be52f` | The binding uses the active certifier limits. Ten route and contact tests include altered knots, transforms, phases and requests. |
+| 03 | `4a15e46d`, `3a1b1f01`, `d63826fb`, `f2622491`, `5794313c`, `4f746d53` | Rebuild with BUILD_TESTING both ON and OFF. Run CTest in luggage_decision_core, luggage_gazebo and uld_occ_observer. The observer defaults to Release when no configuration is supplied. |
+| 04 | `a901651d`, `be188eaf` | Confirm source generation and revision continuity, unique cargo ownership, measured release pose, committed geometry, native certificate and return. Six negative replays rejected. |
+| 05 | `85b5f0ed`, `dcb3a2bf`, `450c4257` | G still misses both coverage thresholds. Modification and removal under a changed viewpoint, steady-state windows and A–F remain open. |
+| 06 | `8c49eb1a` | A7–A9 certified on the resumed A path. A10 reached 144 attempts with no certificate. B fixed-input selections stayed identical. Full B recertification, G404 and A08 performance remain open. |
+| 07 | `b2543e27` and `144941b9` | Both one-box engineering runs passed. The latter includes the survey, observer, planning and world changes. Hardware and scored multi-box acceptance remain separate. |
+
+Local evidence lives under `docs/status/evidence/live_decision/20261214`.
+The two cases use different revisions. They establish functional execution,
+without establishing a speedup. The native certificate uses the original
+request and response bytes. The settled target follows measured attachment
+FK. A retained envelope stays in the world until a separate proof qualifies
+a reduction.
+
+| Case | Prepare wall seconds | Native samples | Map at prepare / commit / completion | Released top matched |
+|---|---:|---:|---|---:|
+| cases/run08 | 5.396 | 7,006 | 208 / 1098 / 1233 | 90.11% |
+| cases/run09 | 6.279 | 4,876 | 207 / 734 / 1067 | 91.79% |
+
+The five G01–G05 return maps gave median correct top 86.85% and known
+volume 70.69%. The historical single-sweep medians were 85.73% and
+72.02%. One separate two-view run G21 gave 86.17% and 64.29%. The
+single-box top ratio measures only the released payload and cannot qualify
+the ten-box scene. Retain the opt-in profile while coverage is unresolved.
