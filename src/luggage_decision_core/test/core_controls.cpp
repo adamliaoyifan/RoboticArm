@@ -1,3 +1,5 @@
+#include "luggage_decision_core/selection_key.hpp"
+#include <limits>
 #include "luggage_decision_core/motion_port.hpp"
 #include "luggage_decision_core/deadline.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
@@ -50,8 +52,28 @@ void check_carry_opening() {
   samples[6]=0.;samples[12]=-.5;
   require(check().failure=="CARRY_OPENING_NOT_TRAVERSED","returned outside");
 }
+void check_score_order() {
+  core::Selection a;
+  a.exposed_support_proxy_m2=.2856;
+  auto b=a;
+  b.exposed_support_proxy_m2=std::nextafter(.2856,0.);
+  require(core::selection_key(a)==core::selection_key(b),"area roundoff tie");
+  b.entrance_volume_m3=.01;
+  auto c=b;
+  c.peak_z_container=.02;
+  const auto x=core::selection_key(a), y=core::selection_key(b), z=core::selection_key(c);
+  require(x<y && y<z && x<z && !(x<x),"score order");
+  require(core::score_bin(-.5,1.)==-1 && core::score_bin(.5,1.)==1,"score halfway");
+  for (double value : {std::numeric_limits<double>::quiet_NaN(),
+                       std::numeric_limits<double>::infinity(),0x1p63,-0x1p63}) {
+    try { core::score_bin(value,1.); }
+    catch (const std::invalid_argument&) { continue; }
+    throw std::runtime_error("bad score admitted");
+  }
+}
 int main() {
   try {
+    check_score_order();
     check_pedestal_guide();
     check_carry_opening();
     core::Joints zero{};

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <set>
 #include <tuple>
+#include "luggage_decision_core/selection_key.hpp"
 
 namespace luggage_decision_core {
 namespace {
@@ -143,20 +144,10 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
   if (boxes.empty() || boxes.size()>5) throw std::invalid_argument("VISIBLE_BUFFER_REQUIRED");
   std::set<std::string> ids;
   for (const auto& b : boxes) {require_box(b);if (!ids.insert(b.id).second) throw std::invalid_argument("DUPLICATE_BOX");}
-  struct State { SceneGeometry scene; std::vector<std::size_t> used; Selection selection; };
+  struct State { SceneGeometry scene; std::vector<std::size_t> used; Selection selection; SelectionKey key{}; };
   std::vector<State> beam{{scene,{}, {}}};
   auto less=[](const State& a,const State& b) {
-    const auto& ap=a.selection.first.placement;const auto& bp=b.selection.first.placement;
-    // All secondary quantities are deterministic geometric estimates, not
-    // future feasibility certificates or measured final capacity.
-    return std::make_tuple(-a.selection.predicted_volume_m3,-a.selection.exposed_support_proxy_m2,
-                          a.selection.peak_z_container,a.selection.entrance_volume_m3,
-                          a.selection.first_motion_proxy_m,ap.box_id,ap.directed_yaw_deg,
-                          ap.envelope.lower.x(),ap.envelope.lower.y()) <
-           std::make_tuple(-b.selection.predicted_volume_m3,-b.selection.exposed_support_proxy_m2,
-                          b.selection.peak_z_container,b.selection.entrance_volume_m3,
-                          b.selection.first_motion_proxy_m,bp.box_id,bp.directed_yaw_deg,
-                          bp.envelope.lower.x(),bp.envelope.lower.y());
+    return a.key < b.key;
   };
   std::size_t expanded=0;
   for (std::size_t depth=0; depth<config.lookahead_depth && more(); ++depth) {
@@ -194,6 +185,7 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
                other.bounds.lower.y()<bounds.upper.y() && other.bounds.upper.y()>bounds.lower.y())covered=true;
           if(!covered)child.selection.exposed_support_proxy_m2+=(bounds.upper.x()-bounds.lower.x())*(bounds.upper.y()-bounds.lower.y());
         }
+        child.key=selection_key(child.selection);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);

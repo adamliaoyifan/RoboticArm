@@ -129,3 +129,24 @@ def test_m8_lookahead_can_select_non_fifo_without_mutating_input(core):
 @pytest.mark.parametrize('items', [[box(str(i)) for i in range(6)],[box('same'),box('same')]])
 def test_m8_buffer_count_and_duplicate_refusal(core,items):
     assert core.call(dict(operation='select',scene=scene(),boxes=items))['status']=='INPUT_INVALID'
+
+
+def five_box_scene():
+    geometry = scene()
+    geometry['hull'] = dict(lower=[-.745, -.985, .53], upper=[.745, .985, 2.01])
+    geometry['hull_margin_m'] = .02
+    geometry['supports'] = [
+        dict(lower=[-.745, -.985, z], upper=[.745, .985, z],
+             z_container=z, observed=True, authority='observed')
+        for z in [.53] + [1.9 + i * .01 for i in range(10)]
+    ]
+    return geometry
+
+
+@pytest.mark.parametrize('dimensions', [(.42, .68, .27), (.37, .58, .24)])
+def test_d01_equal_top_area_defers_to_entrance_occupancy(core, dimensions):
+    request = dict(operation='select', scene=five_box_scene(), boxes=[box(dimensions=dimensions)])
+    rows = core.call(request)['selections']
+    assert [s['placement']['directed_yaw_deg'] for s in rows] == [90, 270, 0, 180]
+    assert all(s['predicted_volume_m3'] == pytest.approx(math.prod(dimensions)) for s in rows)
+    assert core.call(request)['selections'] == rows
