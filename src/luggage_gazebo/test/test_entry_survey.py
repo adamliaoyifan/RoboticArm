@@ -5,14 +5,17 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.entry_survey import EntrySurveySettings, run_entry_survey, NoRemainingEntryView
+from luggage_gazebo.entry_survey import (EntrySurveySettings, EntryViewEvidence,
+    NoRemainingEntryView, run_entry_survey)
 from luggage_mapping.snapshot import MapSnapshot, MapVolume
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.surface import ConfirmedSurface
 
 
-def snapshot(unknown=(), *, revision=1, epoch=1, authority=''):
-    source = OperationMapSource('scene', 'hull', epoch, revision, revision, revision,
+def snapshot(unknown=(), *, revision=1, epoch=1, authority='', observed_revision=None, stamp_ns=None):
+    source = OperationMapSource('scene', 'hull', epoch, revision,
+        revision if observed_revision is None else observed_revision,
+        revision if stamp_ns is None else stamp_ns,
         'a'*64, 'ros', 1, 'b'*64, verified_empty_sha256=authority)
     states = bytes(0 if i in unknown else 1 for i in range(8))
     evidence = bytes(0 if i in unknown else (4 if authority else 1) for i in range(8))
@@ -123,6 +126,43 @@ def test_explicit_ik_refusal_consumes_intent_without_hidden_motion_retry():
     assert sum(e[0]=='observe' for e in ports.events) == 4
 
 
+def test_unexecuted_invalid_plan_skips_to_next_ranked_intent():
+    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    ports = Ports([snapshot((0, 1)), snapshot((1,), revision=2), snapshot(revision=3), snapshot(revision=4)])
+    original = ports.observe
+    calls = []
+    def observe(context, deadline):
+        calls.append(context.selected)
+        if len(calls) == 1:
+            context.selected = 'skipped_invalid'
+            raise ObservationPlanInvalid('OBSERVE_MOVEIT:-2:ACTION_STATUS:6')
+        return original(context, deadline)
+    ports.observe = observe
+    assert ports.run().source.map_revision == 4
+    assert len(calls) == 2
+    results = [r['result'] for r in ports.records if r['stage']=='view_result']
+    assert results == ['OBSERVE_MOVEIT:-2:ACTION_STATUS:6', 'observed']
+    assert 'skipped_invalid' in ports.records[-1]['tried']
+    assert [e[0] for e in ports.events] == ['begin','capture','capture','observe','capture','return','capture']
+
+
+def test_unexecuted_invalid_plans_stay_bounded_by_max_views():
+    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    ports = Ports([snapshot((7,), revision=i+1) for i in range(6)])
+    calls = []
+    def observe(context, deadline):
+        context.selected = 'invalid'+str(len(context.tried))
+        calls.append(context.selected)
+        raise ObservationPlanInvalid('OBSERVE_MOVEIT:-2:ACTION_STATUS:6')
+    ports.observe = observe
+    with pytest.raises(RuntimeError, match='ENTRY_SURVEY_INCOMPLETE'):
+        ports.run()
+    assert len(calls) == 4 and len(set(calls)) == 4
+    assert [e[0] for e in ports.events][-2:] == ['return', 'capture']
+    assert all(r['result']=='OBSERVE_MOVEIT:-2:ACTION_STATUS:6'
+               for r in ports.records if r['stage']=='view_result')
+
+
 def test_return_failure_cannot_be_covered_by_previous_complete_snapshot():
     ports = Ports([snapshot()])
     def fail(deadline):
@@ -156,7 +196,8 @@ def test_late_callback_cannot_report_success():
 
 
 @pytest.mark.parametrize('field,value', [('max_views',5),('max_views',True),('total_budget_s',float('nan')),
-    ('return_reserve_s',119),('total_budget_s',601),('view_budget_s',121),('schema','old')])
+    ('return_reserve_s',119),('total_budget_s',601),('view_budget_s',121),('schema','old'),
+    ('strict_per_view_evidence',1)])
 def test_invalid_policy_refuses(field,value):
     raw=asdict(EntrySurveySettings());raw[field]=value
     with pytest.raises(ValueError):
@@ -200,3 +241,93 @@ def test_v2_identity_failure_is_not_partial_coverage_success():
     ports = Ports([snapshot((7,)), snapshot((7,), epoch=2)])
     with pytest.raises(RuntimeError, match='ENTRY_SURVEY_IDENTITY_CHANGED'):
         run_entry_survey(ports, EntrySurveySettings(schema='uld_entry_survey_v2'), clock=lambda: ports.now)
+
+
+def integrated_receipt(sample, *, stamp_ns=200, status='INTEGRATED', observed_revision=None):
+    source = sample.source
+    identity = NS(epoch=int(source.epoch), observed_revision=(source.observed_revision
+        if observed_revision is None else observed_revision), map_revision=source.map_revision,
+        last_integrated_stamp_ns=source.last_integrated_stamp_ns,
+        geometry_hash=source.geometry_hash, config_digest=source.config_digest,
+        clock_domain=source.clock_domain, initialization_id=source.initialization_id,
+        declared_by=source.declared_by, initialization_stamp_ns=source.initialization_stamp_ns,
+        verified_empty_sha256=source.verified_empty_sha256)
+    return NS(status=status, sensor_id='lidar', observation_id='cloud-2',
+        input_stamp_ns=stamp_ns, identity=identity)
+
+
+class StrictPorts(Ports):
+    def __init__(self, snapshots, receipt):
+        super().__init__(snapshots)
+        self.receipt = receipt
+
+    def observe(self, context, deadline):
+        super().observe(context, deadline)
+        context.arrival_stamp_ns = 100
+
+    def capture_integrated_view(self, context, deadline):
+        return EntryViewEvidence(self.capture(deadline), self.receipt)
+
+
+def strict_settings():
+    return EntrySurveySettings.from_record({**asdict(EntrySurveySettings()),
+        'schema': 'uld_entry_survey_v2', 'max_views': 1,
+        'strict_per_view_evidence': True})
+
+
+def test_discrete_view_records_exact_receipt_and_zero_gain():
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    ports = StrictPorts([before, after, after], integrated_receipt(after))
+    assert run_entry_survey(ports, strict_settings(), clock=lambda: ports.now) is after
+    view = next(row for row in ports.records if row['stage'] == 'view_result')
+    assert view['actual_newly_confirmed'] == 0
+    assert view['integration'] == dict(arrival_stamp_ns=100, receipt_status='INTEGRATED',
+        sensor_id='lidar', observation_id='cloud-2', input_stamp_ns=200,
+        epoch=after.source.epoch, scene_revision='scene', geometry_hash='hull',
+        config_digest='a'*64, validity_generation=1,
+        before_observed_revision=1, before_last_integrated_stamp_ns=50,
+        observed_revision=2, map_revision=2, receipt_map_revision=2,
+        last_integrated_stamp_ns=200, content_sha256=after.source.content_sha256)
+    assert ports.records[-1]['coverage']['unknown_keys'] == [7]
+
+
+@pytest.mark.parametrize('fault', ['duplicate', 'prearrival', 'wrong_receipt',
+                                   'wrong_epoch', 'wrong_config', 'rejected'])
+def test_discrete_view_refuses_stale_or_unjoined_integration(fault):
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200,
+        observed_revision=1 if fault == 'duplicate' else None)
+    receipt = integrated_receipt(after, stamp_ns=100 if fault == 'prearrival' else 200,
+        status='DUPLICATE' if fault == 'rejected' else 'INTEGRATED',
+        observed_revision=1 if fault == 'wrong_receipt' else None)
+    if fault == 'wrong_epoch':
+        receipt.identity.epoch = 2
+    if fault == 'wrong_config':
+        receipt.identity.config_digest = 'f'*64
+    ports = StrictPorts([before, after], receipt)
+    with pytest.raises(RuntimeError, match='ENTRY_SURVEY_VIEW_EVIDENCE_NOT_FRESH'):
+        run_entry_survey(ports, strict_settings(), clock=lambda: ports.now)
+    assert not any(event[0] == 'return' for event in ports.events)
+
+
+def test_legacy_v2_config_loads_without_strict_field():
+    raw = asdict(EntrySurveySettings())
+    del raw['strict_per_view_evidence']
+    raw['schema'] = 'uld_entry_survey_v2'
+    assert EntrySurveySettings.from_record(raw).strict_per_view_evidence is False
+
+
+def test_v1_cannot_enable_discrete_receipts():
+    raw = {**asdict(EntrySurveySettings()), 'strict_per_view_evidence': True}
+    with pytest.raises(ValueError, match='ENTRY_SURVEY_CONFIG_STRICT_EVIDENCE'):
+        EntrySurveySettings.from_record(raw)
+
+
+def test_discrete_view_can_bootstrap_from_building_owner_without_prior_snapshot():
+    after = snapshot((7,), revision=1, stamp_ns=200)
+    ports = StrictPorts([None, after, after], integrated_receipt(after))
+    assert run_entry_survey(ports, strict_settings(), clock=lambda: ports.now) is after
+    view = next(row for row in ports.records if row['stage'] == 'view_result')
+    assert view['integration']['before_observed_revision'] == 0
+    assert view['actual_newly_confirmed'] is None

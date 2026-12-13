@@ -8,7 +8,7 @@ import pytest
 
 from luggage_gazebo.entry_survey import EntrySurveySettings
 from luggage_gazebo.operation_entry_survey import validate_entry_survey_options, EntrySurveyPorts
-from test_entry_survey import snapshot
+from test_entry_survey import integrated_receipt, snapshot
 from test_operation_sim_driver import driver_module
 
 
@@ -53,6 +53,7 @@ def test_real_driver_entry_only_success_cannot_spawn_prepare_or_execute(tmp_path
     assert len(moves)==2 and moves[-1][1]=='pickup'
     assert all(e[2]['protect_unknown_interior'] for e in moves)
     assert 'return_pick_observe' not in events  # old path must not run too
+    assert ('record', 'entry_survey_integrated_receipt') not in events
 
 
 @pytest.mark.parametrize('failure', [None,'return','rotation','close'])
@@ -219,3 +220,134 @@ def test_guarded_entry_action_cannot_retry_the_same_target(tmp_path,monkeypatch)
         module.OperationSimDriver.observe_pose(host,'portal_observe_sim',
             initialization=EntryViewContext(1,None,frozenset()),protect_unknown_interior=True)
     assert len(goals)==1
+
+
+def test_discrete_adapter_joins_owner_receipt_after_arrival(tmp_path):
+    import time
+    from luggage_gazebo.entry_survey import EntryViewContext
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
+    reads = []
+    host.map_port.capture = lambda **kw: (reads.append(kw), after)[1]
+    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+        observed_revision=2, last_integrated_stamp_ns=200)
+    callbacks = []
+    host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    original_receipt = integrated_receipt(after)
+    callbacks[0](original_receipt)
+    newer = snapshot((7,), revision=3, stamp_ns=300)
+    host.sensor_diagnostics['map_receipt'] = integrated_receipt(newer, stamp_ns=300)
+    callbacks[0](host.sensor_diagnostics['map_receipt'])
+    context = EntryViewContext(1, before, frozenset(), selected='view0', arrival_stamp_ns=100)
+    evidence = ports.capture_integrated_view(context, time.monotonic()+1)
+    assert evidence.snapshot.source.observed_revision == 2
+    assert evidence.receipt.observation_id == 'cloud-2'
+    assert evidence.receipt is original_receipt
+    assert len(reads) == 1
+
+
+def test_strict_view_stage_passes_only_with_recorded_leased_receipt(tmp_path):
+    import time
+    from luggage_gazebo.entry_survey import EntryViewContext
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
+    receipt = integrated_receipt(after)
+    callbacks = []
+    host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
+    host.get_clock = lambda: NS(now=lambda: NS(nanoseconds=100))
+    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+        observed_revision=2, last_integrated_stamp_ns=200)
+    reads = []
+    host.map_port.capture = lambda **kw: (reads.append(kw), after)[1]
+    records = []
+    host.record = lambda name, message: records.append((name, message))
+    def observe(*args, **kwargs):
+        kwargs['initialization'].selected = 'view0'
+        callbacks[0](receipt)
+    host.observe_pose = observe
+    def stage(name, callback):
+        callback()
+        assert name == 'entry_survey_view'
+        assert records == [('entry_survey_integrated_receipt', receipt)]
+        assert len(reads) == 1
+    host.stage = stage
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    context = EntryViewContext(1, before, frozenset())
+    ports.observe(context, time.monotonic()+1)
+    evidence = ports.capture_integrated_view(context, time.monotonic()+1)
+    assert evidence.snapshot is after and evidence.receipt is receipt
+    assert len(reads) == 1
+
+
+def test_strict_view_stage_does_not_pass_without_integrated_evidence(tmp_path):
+    import time
+    from luggage_gazebo.entry_survey import EntryViewContext
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    host.create_subscription = lambda *args: None
+    host.get_clock = lambda: NS(now=lambda: NS(nanoseconds=100))
+    host.observe_pose = lambda *args, **kwargs: None
+    passed = []
+    host.stage = lambda name, callback: (callback(), passed.append(name))
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    context = EntryViewContext(1, snapshot((7,), revision=1), frozenset())
+    with pytest.raises(TimeoutError, match='ENTRY_SURVEY_DEADLINE'):
+        ports.observe(context, time.monotonic()+.02)
+    assert passed == []
+
+
+def test_discrete_adapter_never_accepts_prearrival_receipt(tmp_path):
+    import time
+    from luggage_gazebo.entry_survey import EntryViewContext
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
+    host.map_port.capture = lambda **kw: after
+    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+        observed_revision=2, last_integrated_stamp_ns=200)
+    callbacks = []
+    host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    callbacks[0](integrated_receipt(after, stamp_ns=100))
+    context = EntryViewContext(1, before, frozenset(), selected='view0', arrival_stamp_ns=100)
+    with pytest.raises(TimeoutError, match='ENTRY_SURVEY_DEADLINE'):
+        ports.capture_integrated_view(context, time.monotonic()+.02)
+
+
+def test_discrete_adapter_rechecks_one_old_lease_then_stops(tmp_path):
+    import time
+    from luggage_gazebo.entry_survey import EntryViewContext
+    _, host, _ = driver_fixture(tmp_path, known=False)
+    before = snapshot((7,), revision=1, stamp_ns=50)
+    old = replace(before, volume=replace(before.volume, origin_container=(-.1,-.1,.53)))
+    after = snapshot((7,), revision=2, stamp_ns=200)
+    after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
+    reads = []
+    def capture(**kwargs):
+        reads.append(kwargs)
+        return old
+    host.map_port.capture = capture
+    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+        observed_revision=2, last_integrated_stamp_ns=200)
+    callbacks = []
+    host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    callbacks[0](integrated_receipt(after))
+    context = EntryViewContext(1, before, frozenset(), selected='view0', arrival_stamp_ns=100)
+    with pytest.raises(RuntimeError, match='ENTRY_SURVEY_VIEW_RECEIPT_MISSING'):
+        ports.capture_integrated_view(context, time.monotonic()+1)
+    assert len(reads) == 2
