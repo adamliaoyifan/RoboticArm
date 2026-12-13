@@ -81,6 +81,25 @@ void confirmed_surface() {
   require(!isolated.grid.occupied(f.centre),"isolated endpoint incorrectly protected");
 }
 
+void contested_clearance() {
+  Fixture f(RayPolicy::ConfirmedSurface);
+  const Vec3 above{.01,.01,.85}, through{.01,.01,.2};
+  const std::vector<Vec3> contested{through,{.05,.01,.51},{-.03,.01,.51},
+                                    {.01,.05,.51},{.01,-.03,.51}};
+  f.update(above,{f.target});
+  for (int i=0; i<4; ++i) f.update(above,contested);
+  require(f.grid.occupied(f.centre),"early clearance despite surrounding current hits");
+  for (int i=4; i<28; ++i) f.update(above,contested);
+  require(!f.grid.occupied(f.centre),"persistent penetration failed to clear a contested voxel");
+
+  Fixture horizontal(RayPolicy::ConfirmedSurface);
+  const Vec3 side{-.35,.01,.51}, beyond{.35,.01,.51};
+  for (int i=0; i<8; ++i)
+    horizontal.update(above,{f.target,{.03,.01,.51},{.01,.03,.51}});
+  for (int i=0; i<9; ++i) horizontal.update(side,{beyond});
+  require(!horizontal.grid.occupied(f.centre),"confirmed patch blocked a distant pass-through");
+}
+
 void policy_boundaries() {
   Fixture f(RayPolicy::Surface);
   f.update(f.origin,{f.target});
@@ -129,6 +148,7 @@ int main() {
   uncertain_floor_and_order();
   bucket_changes();
   confirmed_surface();
+  contested_clearance();
   policy_boundaries();
   std::cout << "ray evidence checks passed\n";
 }
