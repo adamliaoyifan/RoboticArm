@@ -59,3 +59,29 @@ def test_conservative_payload_at_release_hits_neighbor(core):
         contact['collision_dimensions_wdh'] = [.44,.30,.20]
         contact['tool_from_collision_box'] = pose(-contact['box_from_tool']['translation'][0],0.,-.17)
     assert not placements(core, data, item)['placements']
+
+
+@pytest.mark.parametrize('offset,count', [(0., 2), (.01, 1)])
+def test_only_whole_cells_survive_lookahead(core, offset, count):
+    data = scene()
+    data.update(surface_pitch_m=.02, surface_origin_xy=[offset, offset])
+    data['hull']['upper'][:2] = [.4, .3]
+    data['supports'][0]['upper'][:2] = [.4, .3]
+    items = [box(str(i)) for i in range(2)]
+    rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
+    assert rows and {row['predicted_count'] for row in rows} == {count}
+    assert all(row['placement']['support_authority'] == 'fixture-floor-observation;' for row in rows)
+
+
+def test_hypothetical_keeps_collision_box_above_nominal_top(core):
+    data = scene()
+    data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.])
+    data['hull']['upper'][:2] = [.4, .3]
+    data['supports'][0]['upper'][:2] = [.4, .3]
+    items = [box(str(i)) for i in range(2)]
+    for item in items:
+        for contact in item['contacts']:
+            contact['collision_dimensions_wdh'] = [.4,.3,.22]
+            contact['tool_from_collision_box'] = pose(-contact['box_from_tool']['translation'][0],0.,-.17)
+    rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
+    assert rows and {row['predicted_count'] for row in rows} == {1}
