@@ -198,3 +198,23 @@ def test_coplanar_union_and_blocked_layer_at_release(core):
     g['blocked'] = []
     g['supports'][1]['lower'][0] += .001
     assert placements(core, g)['placements'] == []
+
+
+def test_lookahead_preserves_room_for_padded_release_between_cargo(core):
+    geometry = scene()
+    geometry['hull']['upper'] = [1., .5, .86]
+    geometry['hull_margin_m'] = .02
+    geometry['supports'][0]['upper'] = [1., .5, .53]
+    geometry['placed'] = [dict(id='fixed', lower=[0., 0., .53], upper=[.14, .5, .73])]
+    items = [box('wide', (.42, .46, .2)), box('small', (.38, .46, .2))]
+    for item in items:
+        x, y, z = item['dimensions_wdh']
+        for contact in item['contacts']:
+            contact['collision_dimensions_wdh'] = [x + .02, y + .02, z]
+            contact['tool_from_collision_box'] = pose(-contact['offset_box_m'][0], 0., -.17)
+    request = dict(operation='select', scene=geometry, boxes=items)
+    rows = core.call(request)['selections']
+    assert rows and rows[0]['predicted_count'] == 2
+    assert rows[0]['placement']['directed_yaw_deg'] % 180 == 0
+    geometry['blocked'] = [dict(lower=[.62, 0., .74], upper=[.65, .5, .78])]
+    assert core.call(request)['selections'][0]['predicted_count'] == 1
