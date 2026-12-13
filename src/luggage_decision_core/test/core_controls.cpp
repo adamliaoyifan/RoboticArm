@@ -30,6 +30,17 @@ void check_pedestal_guide() {
   outside.translation()=core::Vector3(.15,0.,.8);
   require(!guide(),"no vertical descent onto the pedestal");
 }
+void check_height_bands() {
+  core::SceneGeometry scene;
+  scene.placed.push_back({"fixed",{{0.,0.,0.},{.4,.4,.5}}});
+  scene.blocked={{{.1,.1,1.},{.2,.2,1.1}},{{.1,.1,1.25},{.2,.2,1.4}},{{1.,1.,0.},{2.,2.,2.}}};
+  core::Bounds sweep{{0.,0.,-.2},{.4,.4,0.}};
+  auto bands=core::passage_bands(scene,sweep,{0.,2.});
+  require(bands.size()==2 && std::abs(bands[0].lower-.7)<1e-12 && bands[0].upper==1. &&
+          std::abs(bands[1].lower-1.6)<1e-12 && bands[1].upper==2.,"disconnected gaps, overhang, offset");
+  scene.blocked.push_back({{0.,0.,0.},{.5,.5,2.}});
+  require(core::passage_bands(scene,sweep,{0.,2.}).empty(),"unknown blocks both gaps");
+}
 void check_side_passage() {
   const core::Pose gate=core::Pose::Identity();
   core::Contact contact;
@@ -159,6 +170,7 @@ int main() {
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();
+    check_height_bands();
     check_side_passage();
     require(core::vertical_alternatives(.30).empty(),"normal headroom keeps defaults");
     require(core::vertical_alternatives(.019).empty(),"no subfloor proposal");

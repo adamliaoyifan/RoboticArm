@@ -172,6 +172,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         GuidePosition position;
         bool overflight;
         VerticalProfile profile{.15,preferred_retreat_m,.15};
+        bool cargo=false;
       };
       std::vector<Guide> guides;
       if(geometry.release_reach) {
@@ -189,6 +190,10 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
                                 {GuidePosition::preferred,true},{GuidePosition::preferred,false},
                                 {GuidePosition::centered,true},{GuidePosition::centered,false}};
       guides.insert(guides.end(),std::begin(original),std::end(original));
+      if(!geometry.placed.empty()) {
+        for(auto kind : {GuidePosition::curve_clearance,GuidePosition::preferred,GuidePosition::centered})
+          guides.push_back({kind,true,{.15,preferred_retreat_m,.15},true});
+      }
       for(const auto& guide : guides) {
         if(!more())break;
         if(guide.overflight && !pedestal)continue;
@@ -207,7 +212,10 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           break;
         }
         if(guide.overflight) {
-          if(guide.profile.entry_m!=guide.profile.crossing_m) {
+          if(guide.cargo) {
+            if(!cargo_passage(geometry,binding.contact,*pedestal,geometry.world_from_container*opening.container_from_opening,
+                              opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
+          } else if(guide.profile.entry_m!=guide.profile.crossing_m) {
             const auto gate=geometry.world_from_container*opening.container_from_opening;
             const auto turn=lateral_turn(*pedestal,binding.contact,gate,opening.lower_uv,opening.upper_uv,
                                          targets[2].front(),targets[3].front());

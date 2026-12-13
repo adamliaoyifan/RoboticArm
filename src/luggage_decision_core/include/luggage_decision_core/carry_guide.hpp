@@ -3,6 +3,12 @@
 #include <optional>
 
 namespace luggage_decision_core {
+struct HeightBand { double lower,upper; };
+std::vector<HeightBand> passage_bands(const SceneGeometry& geometry, const Bounds& sweep,
+                                     HeightBand limits);
+bool cargo_passage(const SceneGeometry& geometry,const Contact& contact,const Bounds& pedestal,
+                   const Pose& gate,const Eigen::Vector2d& low,const Eigen::Vector2d& high,
+                   const Pose& lift,std::vector<Pose>& carry);
 struct VerticalProfile {
   double entry_m, retreat_m, crossing_m;
 };
