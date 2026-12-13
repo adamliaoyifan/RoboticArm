@@ -1,6 +1,7 @@
 #pragma once
 #include "luggage_decision_core/placement.hpp"
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 namespace luggage_decision_core {

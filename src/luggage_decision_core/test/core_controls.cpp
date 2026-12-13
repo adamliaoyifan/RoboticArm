@@ -59,6 +59,12 @@ void check_score_order() {
   auto b=a;
   b.exposed_support_proxy_m2=std::nextafter(.2856,0.);
   require(core::selection_key(a)==core::selection_key(b),"area roundoff tie");
+  auto closer=a;
+  closer.first_motion_proxy_m=1.;
+  closer.first.placement.directed_yaw_deg=180;
+  auto farther=a;
+  farther.first_motion_proxy_m=std::nextafter(1.,2.);
+  require(core::selection_key(closer)<core::selection_key(farther),"finite TCP before yaw");
   b.entrance_volume_m3=.01;
   auto c=b;
   c.peak_z_container=.02;
@@ -105,6 +111,18 @@ void check_binding_rounds() {
       require(job.predicted_volume_m3==.2 &&
               job.binding.contact.observation_id==a.contacts[i].observation_id,
               "first score and contact order");
+  auto rotated=first;
+  rotated.first.placement.container_from_box.linear()=
+      Eigen::AngleAxisd(core::pi,core::Vector3::UnitZ()).toRotationMatrix();
+  auto yaw=core::binding_rounds({}, {a,b}, {first,rotated}, []{return true;});
+  require(yaw.size()==3 && yaw.front().size()==2,"same centre distinct rotations");
+  int remaining=1;
+  const auto prefix=core::binding_rounds({}, {a,b}, selections, [&]{return remaining-- > 0;});
+  require(prefix.size()==3 && prefix.front().size()==1,"no new first steps past cutoff");
+  bool refused=false;
+  try { core::binding_rounds({}, {a}, {second}, []{return true;}); }
+  catch (const std::logic_error& e) { refused=std::string(e.what())=="SELECTED_BOX_NOT_VISIBLE"; }
+  require(refused,"invisible box must fail closed");
   require(core::binding_rounds({}, {a,b}, selections, []{return false;}).empty(),
           "expired search may not schedule a binding");
 }

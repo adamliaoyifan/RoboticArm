@@ -194,9 +194,12 @@ collision, contact tolerance and independent certification still run under
 their existing rules.
 
 D01 caches a strict lexicographic T15 score key without changing raw scores.
-Volume/entrance bins are 1e-7 m³, top area 1e-6 m², heights/distances/XY
+Volume/entrance bins are 1e-7 m³, top area 1e-6 m², heights/XY
 1e-9 m. Nearest rounding uses ties away from zero. Nonfinite or int64
-overflow scores are refused. Equal keys retain insertion order.
+overflow scores are refused. Preserve the original finite TCP distance
+as the last motion tie-break before identity. Rounding that proxy changed
+the A2 first attempt to a colliding wrist orientation. Equal keys retain
+insertion order.
 
 D02 retains the best continuation per first box at every depth. When the
 beam overflows, the worst duplicate yields its slot. Remaining sequences
