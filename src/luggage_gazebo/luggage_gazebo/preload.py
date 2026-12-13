@@ -28,9 +28,9 @@ def _numbers(values):
     return ' '.join(str(float(v)) for v in values)
 
 
-def _box(world, name, body, pose):
+def append_box(world, name, body, pose, *, static=False):
     model = ET.SubElement(world, 'model', name=name)
-    ET.SubElement(model, 'static').text = 'false'
+    ET.SubElement(model, 'static').text = 'true' if static else 'false'
     ET.SubElement(model, 'pose').text = _numbers(pose)
     link = ET.SubElement(model, 'link', name='body')
     inertial = ET.SubElement(link, 'inertial')
@@ -50,6 +50,21 @@ def _box(world, name, body, pose):
                 ET.SubElement(ode, field).text = str(body['friction'])
 
 
+def base_world(scene):
+    """Load the installed Gazebo world and its active-scene container model."""
+    translation, rpy = origin_in_world(scene)
+    share = Path(get_package_share_directory('luggage_gazebo'))
+    root = ET.parse(share / 'worlds/airport_loading.sdf').getroot()
+    world = root.find('world')
+    container = gazebo_container_model(scene)
+    model = ET.parse(share / 'models' / container / 'model.sdf').find('model')
+    if model.get('name') != container or model.findtext('static') != 'true':
+        raise ValueError('PRELOAD_CONTAINER_MISMATCH')
+    ET.SubElement(model, 'pose').text = _numbers([*translation, *rpy])
+    world.append(model)
+    return root, world
+
+
 def initial_world(data, layout, scene):
     """Return an SDF containing the container and all freely moving old boxes at tick zero."""
     hull = descriptor_from_scene_config(scene)
@@ -63,15 +78,7 @@ def initial_world(data, layout, scene):
             or not all(math.isclose(x, y, abs_tol=1e-12, rel_tol=0.)
                        for x, y in zip(expected_rotation, rotation.as_quat()))):
         raise ValueError('PRELOAD_SCENE_MISMATCH')
-    share = Path(get_package_share_directory('luggage_gazebo'))
-    root = ET.parse(share / 'worlds/airport_loading.sdf').getroot()
-    world = root.find('world')
-    container = gazebo_container_model(scene)
-    model = ET.parse(share / 'models' / container / 'model.sdf').find('model')
-    if model.get('name') != container or model.findtext('static') != 'true':
-        raise ValueError('PRELOAD_CONTAINER_MISMATCH')
-    ET.SubElement(model, 'pose').text = _numbers([*translation, *rpy])
-    world.append(model)
+    root, world = base_world(scene)
 
     bounds = []
     boxes = data['fixtures'][layout]['old_boxes']
@@ -94,7 +101,7 @@ def initial_world(data, layout, scene):
         bounds.append((center, half))
         position_world = rotation.apply(center) + translation
         angles_world = (rotation * orientation).as_euler('xyz')
-        _box(world, f'g1_fixture_{index}', body, [*position_world, *angles_world])
+        append_box(world, f'g1_fixture_{index}', body, [*position_world, *angles_world])
     return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
 

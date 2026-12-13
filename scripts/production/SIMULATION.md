@@ -1,5 +1,77 @@
 # Complete-operation simulation entry
 
+## Stack14 private preload cases
+
+`--stack14-case A|B|C|D|E|F|G` selects a private preloaded SDF before the
+observed-only V2 survey. The cases contain 0, 1, 4, 12, 12, 12, and 10 old boxes.
+Stack14 builds OCC exclusively from Mid-360 LiDAR. The runner checks the
+resolved source before launch and rejects `rgbd` or `rgbd_lidar`. Select
+`--observation-sources lidar` or use the installed LiDAR profile. RGB-D
+remains available for pickup perception. Verify that the launch reports
+`integrated_sensors=["lidar"]` and `observer_depth.adapter_started=0`,
+and that every integrated sensor receipt comes from Livox.
+
+E shifts the three columns by +8, -6, and +5 mm, respectively, at every row.
+F changes the top layer heights and shifts its boxes laterally.
+G removes only `Base_12` (top middle) and `Base_11` (top right) from D in the
+front view. It keeps `Base_06` and all other remaining boxes unchanged.
+`--stack14-dynamic` opts into freely
+moving old boxes; the static and dynamic variants use the same uniform-box
+mass, inertia, collision dimensions, and friction. Dynamic contact stability
+requires a separate live check.
+
+The normalized fixture in `config/stack14_fixture.json` pins source Git blob
+`33639451166b256158584b06990652110aa5d6d0` from
+`research/shiki/experiments/s20_online_mixed8_20261024/straight_place/stack14_layout.json`
+at revision `28843dac918c8dd3ca02a59aa520b59290947ed1`. It contains only
+preloaded box IDs, dimensions and positions. All selectors pin its SHA-256.
+Stack14 positions measure X depth inward from the active aperture plane.
+The aperture must have coplanar corners on negative X and point inward along +X.
+The runner verifies the active hull, box support and non-overlap, freezes a
+content-addressed world, and records its digest. Neither the fixture nor a
+layer or target hint is passed to the operation driver. One or two measured
+box jobs use `--box-count 1|2`; `--entry-survey-only` stops before a job.
+
+Example, using fresh paths and an installed profile/build receipt:
+
+```bash
+source scripts/setup/env.sh
+scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
+  --evidence /absolute/fresh/stack14-d --semantic-deps /absolute/frozen/semantic-deps \
+  --build-receipt /absolute/build/receipt.json --start \
+  --map-initialization observed-only --occupancy-backend observer \
+  --entry-survey-config scripts/production/config/entry_survey_v2.json \
+  --observation-sources lidar --capture-suction-inputs --capture-physics \
+  --stack14-case D --box-count 2
+```
+
+### Two-view moving LiDAR survey
+
+For an opt-in simulation run, set `runtime.operation_lidar_require_settled`
+to `false` in a copy of the full joint-operation profile. Keep
+`runtime.operation_o_sources` set to `lidar`. Freeze the profile and use it
+for both rehearsal and capture. The following command uses surface ranking with at most two views, a fresh integration after each
+arrival, and a return to the starting observation pose.
+When surface ranking finds eligible central views with downward visibility,
+a LiDAR-only follow-up ranks them by total predicted visible targets, then
+downward targets, shorter joint travel and pool order. Only integrated
+observations establish coverage.
+
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/simulation.py \
+  --evidence "$E/stack14-g-two-views" --semantic-deps "$SEM" \
+  --build-receipt "$BUILD" --profile-config "$PROFILE" --start \
+  --map-initialization observed-only --occupancy-backend observer \
+  --stack14-case G --entry-survey-only --observation-sources lidar \
+  --entry-survey-config scripts/production/config/entry_survey_two_views.json
+```
+
+Verify `operation_lidar_require_settled` resolves to false in
+`runtime/launch.json`. Check each view against the Livox receipts and
+timestamped arm TF. Use only the current post-return surface and volume
+for placement. The survey can finish with unknown cells. It grants no
+motion authority. The simulator supplies frame timestamps only.
+
 Current production builds include the bounded URDF reader described in
 `src/vendor/gz_ros2_control/PROVENANCE.md`. Typed read attempts, response timeouts
 and terminal outcomes are logged; a30s overall read deadline cannot leave
@@ -687,3 +759,21 @@ stage/pin controls reproduce the historical fifth-identity refusal and verify
 all30 identities remain on disk with the campaign configuration. Default direct
 consumers retain their historical limits; ring memory and the8MiB per-case cap
 are unchanged. The case's128GiB guard still limits total retained evidence.
+
+### Single moving LiDAR sweep trial
+
+Use the same observed-only command and LiDAR-only moving profile as the
+two-view survey above. In the profile set `runtime.operation_lidar_local_surface`
+to `true` and supply `--entry-survey-config scripts/production/config/entry_survey_single_sweep.json`.
+Keep the same frozen profile for rehearsal and capture. One observation
+target plus the required return replaces two targets plus return. Three
+aperture-relative outside proposals compete for that one target. The 15 degree
+trial angle affects ranking only. The recorded `occluded_by_map` count excludes
+predicted rays that pass through already observed occupancy. An unblocked
+prediction does not make a cell free. Only LiDAR updates the map.
+
+Read the original audit as a two-view check. Expect
+`FEWER_THAN_TWO_INDEPENDENT_GAINING_VIEWS` for a single sweep. Inspect
+the fresh arrival receipt, matched TF, integration during motion, return
+snapshot, known volume and available supports separately. A completed sweep
+confers no planning permission. The trial does not change production defaults.

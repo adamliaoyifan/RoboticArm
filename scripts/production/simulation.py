@@ -380,6 +380,10 @@ def main():
     parser.add_argument('--three-box',action='store_true',help='Three autonomous observed placements; requires --start')
     parser.add_argument('--preload-case', type=Path,
                         help='G1 C2 layout selector for observed-only V2 survey or two-box run')
+    parser.add_argument('--stack14-case', choices=tuple('ABCDEFG'),
+                        help='Private Stack14 preloaded world for observed-only V2 survey or 1-2 measured jobs')
+    parser.add_argument('--stack14-dynamic', action='store_true',
+                        help='Use dynamic Stack14 bodies with the same mass and inertia as static fixtures')
     parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'))
     parser.add_argument('--safe-skip',action='store_true',help='Shared safe removal/recovery protocol; faults retain ownership and stop.')
     parser.add_argument('--box-count',type=int,default=1,help='Autonomous cycles, 1..64; reaching the cap does not prove capacity')
@@ -429,6 +433,10 @@ def main():
     except ValueError as error:parser.error(str(error))
     if args.entry_survey_only and (not args.start or not args.entry_survey_config or args.three_box or args.box_count != 1):
         parser.error('entry-survey-only requires start and survey config, with no multi-box workload')
+    if args.stack14_dynamic and not args.stack14_case:
+        parser.error('--stack14-dynamic requires --stack14-case')
+    if args.stack14_case and args.preload_case:
+        parser.error('--stack14-case and --preload-case are exclusive')
     if args.eval_declared_size and not args.start:
         parser.error('--eval-declared-size requires --start')
     if (args.map_initialization == 'verified-empty') != bool(args.verified_empty_record):
@@ -492,6 +500,8 @@ def main():
         manifest['capture_contract'] = admission
         if admission['verdict'] != 'PASS':
             raise ValueError(admission['reasons'][0])
+        if args.stack14_case and admission['selected_sources'] != 'lidar':
+            raise ValueError('STACK14_REQUIRES_LIDAR_ONLY_OCC')
         profile_runtime = yaml.safe_load(profile.read_text()).get('runtime',{})
         composed = str(profile_runtime.get('pickup_in_process', False)).lower() == 'true'
         manifest['pickup'] = {
@@ -575,23 +585,31 @@ def main():
             write();return 2
         write()
     preload = {}
-    if args.preload_case:
-        from luggage_gazebo.preload import freeze_preload
+    if args.preload_case or args.stack14_case:
+        allowed_box_counts = (1, 2) if args.stack14_case else (2,)
         try:
             if (args.map_initialization != 'observed-only' or args.occupancy_backend != 'observer'
                     or args.eval_declared_size or args.three_box or not args.start
-                    or (not args.entry_survey_only and args.box_count != 2)
+                    or (not args.entry_survey_only and args.box_count not in allowed_box_counts)
                     or not survey_input or json.loads(survey_input.read_bytes())['schema'] != 'uld_entry_survey_v2'):
                 raise ValueError('PRELOAD_REQUIRES_OBSERVED_V2_SURVEY_OR_TWO_BOX')
-            preload = freeze_preload(args.preload_case, ROOT/'research/packing_newton/fixtures/manifest.json',
-                                     profile, folder/'preload')
+            if args.stack14_case:
+                from luggage_gazebo.stack14_preload import freeze_stack14
+                config = ROOT / 'scripts/production/config'
+                preload = freeze_stack14(config / f'stack14_{args.stack14_case.lower()}.json',
+                                          config / 'stack14_fixture.json', profile,
+                                          folder / 'preload', dynamic=args.stack14_dynamic)
+            else:
+                from luggage_gazebo.preload import freeze_preload
+                preload = freeze_preload(args.preload_case, ROOT/'research/packing_newton/fixtures/manifest.json',
+                                         profile, folder/'preload')
         except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
             manifest.update(outcome='PRELOAD_REFUSED', nodes_started=0,
                             exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
             write()
             print(manifest['exception'])
             return 2
-        manifest['preload_case'] = preload
+        manifest['stack14_case' if args.stack14_case else 'preload_case'] = preload
         write()
     view_input=None
     if args.view_poses:
