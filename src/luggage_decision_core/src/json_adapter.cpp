@@ -47,9 +47,13 @@ SceneGeometry read_geometry(const Json::Value& value) {
   if (scene.identity.empty() || value["frame"].asString()!="container_absolute")
     throw std::invalid_argument("SCENE_FRAME_OR_IDENTITY");
   scene.hull=bounds(value["hull"]);scene.world_from_container=read_pose(value["world_from_container"]);
-  scene.volume_pitch_m=number(value.get("volume_pitch_m",0.));
-  scene.volume_origin_z=number(value.get("volume_origin_z",0.));
-  if(scene.volume_pitch_m<0.) throw std::invalid_argument("NEGATIVE_VOLUME_PITCH");
+  if (value.isMember("surface_pitch_m") || value.isMember("surface_origin_xy")) {
+    scene.surface_pitch_m=number(value["surface_pitch_m"]);
+    const auto& origin=value["surface_origin_xy"];
+    if (scene.surface_pitch_m<=0. || !origin.isArray() || origin.size()!=2)
+      throw std::invalid_argument("INVALID_SURFACE_GRID");
+    scene.surface_origin_xy={number(origin[0]),number(origin[1])};
+  }
   scene.hull_margin_m=number(value.get("hull_margin_m",0.));
   scene.top_clearance_m=number(value.get("top_clearance_m",0.));
   if(scene.hull_margin_m<0. || scene.top_clearance_m<0.)throw std::invalid_argument("NEGATIVE_PLACEMENT_MARGIN");

@@ -122,6 +122,32 @@ void check_carry_opening() {
   samples[6]=0.;samples[12]=-.5;
   require(check().failure=="CARRY_OPENING_NOT_TRAVERSED","returned outside");
 }
+void check_forecast_surface() {
+  core::SceneGeometry g;
+  g.surface_pitch_m=.02;
+  g.surface_origin_xy={-.745,-.985};
+  g.supports={{{{-.745,-.985,.53},{.745,.985,.53}},.53,true,"floor"},
+              {{{-.145,-.185,1.2},{.055,.015,1.2}},1.2,true,"higher"}};
+  core::Binding b;
+  b.placement.box_id="future";
+  b.placement.envelope={{-.171,-.247,.53},{.199,.333,.78}};
+  core::forecast_placement(g,b);
+  for (int x=0;x<74;++x) for (int y=0;y<98;++y) {
+    const double u=-.745+x*.02,v=-.985+y*.02;
+    const bool covered=u>-.145-1e-10 && u<.055-1e-10 && v>-.185-1e-10 && v<.015-1e-10;
+    const bool whole=u>=-.171 && v>=-.247 && u+.02<=.199 && v+.02<=.333;
+    const bool touched=u<.199 && u+.02>-.171 && v<.333 && v+.02>-.247;
+    bool predicted=false,floor=false;
+    for (const auto& patch:g.supports) {
+      const auto& a=patch.bounds;
+      if (u+.01<a.lower.x() || u+.01>a.upper.x() || v+.01<a.lower.y() || v+.01>a.upper.y()) continue;
+      predicted|=patch.predicted && !patch.observed && patch.z_container==.78;
+      floor|=patch.observed && patch.z_container==.53;
+    }
+    require(predicted==(whole && !covered) && floor==!touched,"forecast raster mismatch");
+  }
+}
+
 void check_score_order() {
   core::Selection a;
   a.exposed_support_proxy_m2=.2856;
@@ -133,17 +159,26 @@ void check_score_order() {
   auto stack=a;
   stack.first.placement.envelope={{0.,0.,.3},{.3,.4,.5}};
   core::SceneGeometry grid;
-  grid.volume_pitch_m=.02;
+  grid.surface_pitch_m=.02;
   core::Box next;
   next.id="next";
   next.dimensions_wdh={.32,.4,.22};
   const auto usable=[&]{return core::potential_base(grid,big.first.placement,{next});};
   require(usable(),"same-grid potential support");
-  grid.volume_origin_z=.01;
-  require(!usable(),"straddled cell may block a later stack");
-  grid.volume_origin_z=0.;
+  big.first.placement.envelope.upper.z()=.31;
+  require(usable(),"exact top independent of voxel z");
   next.dimensions_wdh={.4,.5,.3};
-  require(!usable(),"equal nominal sizes lack a cell of slack");
+  require(usable(),"equal sizes on complete cells");
+  grid.surface_origin_xy.x()=.01;
+  require(!usable(),"partial columns cannot support equal widths");
+  grid.supports.push_back({{{0.,0.,0.},{1.,1.,0.}},0.,true,"floor"});
+  core::forecast_placement(grid,big.first);
+  const auto& top=grid.supports.back();
+  require(top.predicted && !top.observed && top.bounds.lower.isApprox(core::Vector3(.01,0.,.31)) &&
+          top.bounds.upper.isApprox(core::Vector3(.39,.5,.31)),"complete hypothetical cells only");
+  for (const auto& patch : grid.supports)
+    require(!patch.observed || patch.bounds.lower.x()>=.41-1e-12 || patch.bounds.lower.y()>=.5,
+            "boundary cells lose old floor");
   require(core::selection_key(stack)<core::selection_key(big,0.,true) &&
           core::selection_key(big,0.,true)<core::selection_key(a),"use upper support and preserve floor");
   big.predicted_volume_m3+=.01;
@@ -243,6 +278,7 @@ void check_binding_rounds() {
 int main() {
   try {
     check_binding_rounds();
+    check_forecast_surface();
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();

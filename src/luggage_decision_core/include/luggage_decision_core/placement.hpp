@@ -16,6 +16,8 @@ class PlacementRegions {
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
                                std::size_t contact_limit);
+Bounds complete_top_cells(const SceneGeometry& scene, const Bounds& nominal);
+void forecast_placement(SceneGeometry& scene, const Binding& binding);
 struct Selection {
   Binding first;
   double predicted_volume_m3 = 0.;

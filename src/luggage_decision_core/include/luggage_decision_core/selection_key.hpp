@@ -16,17 +16,14 @@ inline int64_t score_bin(double value, double quantum) {
   return static_cast<int64_t>(rounded);
 }
 inline bool potential_base(const SceneGeometry& geometry,const Placement& pose,const std::vector<Box>& boxes) {
-  const double pitch=geometry.volume_pitch_m;
-  if(!(pitch>0.)) return false;
-  const auto& b=pose.envelope;
-  const double level=(b.upper.z()-geometry.volume_origin_z)/pitch;
-  if(!std::isfinite(level) || std::abs(level-std::round(level))>1e-9) return false;
+  if (!(geometry.surface_pitch_m>0.)) return false;
+  const auto b=complete_top_cells(geometry,pose.envelope);
   const Vector3 size=b.upper-b.lower;
   return std::any_of(boxes.begin(),boxes.end(),[&](const Box& other) {
     const auto& d=other.dimensions_wdh;
     return other.id!=pose.box_id &&
-        ((size.x()>=d.x()+pitch && size.y()>=d.y()+pitch) ||
-         (size.x()>=d.y()+pitch && size.y()>=d.x()+pitch));
+        ((size.x()+1e-12>=d.x() && size.y()+1e-12>=d.y()) ||
+         (size.x()+1e-12>=d.y() && size.y()+1e-12>=d.x()));
   });
 }
 inline SelectionKey selection_key(const Selection& s,double floor=0.,bool base=false) {

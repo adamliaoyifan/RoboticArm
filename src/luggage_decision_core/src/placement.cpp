@@ -45,7 +45,7 @@ double support_area(const SceneGeometry& scene, const Bounds& b, std::string& au
   std::vector<Bounds> patches;
   std::set<double> xs{b.lower.x(), b.upper.x()};
   for (const auto& patch : scene.supports) {
-    if (!patch.observed || patch.authority.empty() ||
+    if (!patch.usable() || patch.authority.empty() ||
         std::abs(patch.z_container-b.lower.z()) > 1e-10) continue;
     Bounds clipped{patch.bounds.lower.cwiseMax(b.lower), patch.bounds.upper.cwiseMin(b.upper)};
     if (clipped.lower.x() >= clipped.upper.x() || clipped.lower.y() >= clipped.upper.y()) continue;
@@ -69,6 +69,70 @@ double support_area(const SceneGeometry& scene, const Bounds& b, std::string& au
   }
   return area;
 }
+
+Bounds top_cells(const SceneGeometry& scene, const Bounds& box, bool inside) {
+  Bounds area=box;
+  area.lower.z()=area.upper.z();
+  const double pitch=scene.surface_pitch_m;
+  if (pitch>0.) for (int i=0;i<2;++i) {
+    const double origin=scene.surface_origin_xy[i];
+    const double lo=box.lower[i]-origin, hi=box.upper[i]-origin;
+    area.lower[i]=origin+pitch*(inside ? std::ceil((lo-1e-10)/pitch) : std::floor((lo+1e-10)/pitch));
+    area.upper[i]=origin+pitch*(inside ? std::floor((hi+1e-10)/pitch) : std::ceil((hi-1e-10)/pitch));
+  }
+  return area;
+}
+void subtract_footprint(SupportPatch patch,const Bounds& mask,std::vector<SupportPatch>& out) {
+  auto& b=patch.bounds;
+  if ((b.upper.head<2>().array()<=mask.lower.head<2>().array()).any() ||
+      (b.lower.head<2>().array()>=mask.upper.head<2>().array()).any()) {
+    out.push_back(std::move(patch));
+    return;
+  }
+  for (int i=0;i<2;++i) {
+    if (b.lower[i]<mask.lower[i]) {
+      out.push_back(patch);
+      out.back().bounds.upper[i]=mask.lower[i];
+      b.lower[i]=mask.lower[i];
+    }
+    if (b.upper[i]>mask.upper[i]) {
+      out.push_back(patch);
+      out.back().bounds.lower[i]=mask.upper[i];
+      b.upper[i]=mask.upper[i];
+    }
+  }
+}
+}
+Bounds complete_top_cells(const SceneGeometry& scene,const Bounds& nominal) {
+  return top_cells(scene,nominal,true);
+}
+void forecast_placement(SceneGeometry& scene,const Binding& binding) {
+  const auto& p=binding.placement;
+  const auto& c=binding.contact;
+  PlacedBox retained{p.box_id,p.envelope,std::nullopt};
+  if ((c.collision_dimensions_wdh.array()>0.).all())
+    retained.collision=CollisionBox{p.container_from_box*c.box_from_tool*c.tool_from_collision_box,
+                                    c.collision_dimensions_wdh};
+  scene.placed.push_back(std::move(retained));
+  const auto shadow=top_cells(scene,p.envelope,false);
+  const auto top=complete_top_cells(scene,p.envelope);
+  std::vector<SupportPatch> next;
+  next.reserve(scene.supports.size()+4);
+  std::vector<SupportPatch> visible;
+  if ((top.upper.head<2>().array()>top.lower.head<2>().array()).all())
+    visible.push_back({top,top.upper.z(),false,"hypothetical:"+p.box_id,true});
+  for (auto& patch : scene.supports) {
+    if (patch.z_container>top.upper.z()) {
+      std::vector<SupportPatch> remaining;
+      for (auto& cell : visible) subtract_footprint(std::move(cell),patch.bounds,remaining);
+      visible=std::move(remaining);
+      next.push_back(std::move(patch));
+    } else {
+      subtract_footprint(std::move(patch),shadow,next);
+    }
+  }
+  next.insert(next.end(),visible.begin(),visible.end());
+  scene.supports=std::move(next);
 }
 bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) const {
   const auto& b=placement.envelope;
@@ -101,7 +165,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   if (scene.identity.empty() || limit == 0) throw std::invalid_argument("INVALID_SCENE_OR_CAPACITY");
   PlacementBatch result;
   std::set<double> layers;
-  for (const auto& patch : scene.supports) if (patch.observed) layers.insert(patch.z_container);
+  for (const auto& patch : scene.supports) if (patch.usable()) layers.insert(patch.z_container);
   const std::size_t region_cap=std::max<std::size_t>(1,limit/std::max<std::size_t>(1,layers.size()*4));
   // Enumerate independently by actual support height. An upper source can never hide floor candidates.
   SceneGeometry layer=scene;
@@ -113,7 +177,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
     const double top=(z+half_height)+half_height+.05;
     double support_upper_area=0.;
     for (const auto& patch : scene.supports) {
-      if (!patch.observed || patch.authority.empty() || std::abs(patch.z_container-bottom)>1e-10) continue;
+      if (!patch.usable() || patch.authority.empty() || std::abs(patch.z_container-bottom)>1e-10) continue;
       layer.supports.push_back(patch);
       const Vector3 size=patch.bounds.upper-patch.bounds.lower;
       support_upper_area+=std::max(0.,size.x())*std::max(0.,size.y());
@@ -144,7 +208,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       };
       for (const auto& old : scene.placed) add_edges(old.bounds);
       for (const auto& support : scene.supports)
-        if (support.observed && support.z_container==z) add_edges(support.bounds);
+        if (support.usable() && support.z_container==z) add_edges(support.bounds);
       if (!supported) {
         result.considered+=xs.size()*ys.size();
         result.rejected+=xs.size()*ys.size();
@@ -230,8 +294,7 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         }
         child.selection.predicted_volume_m3+=box.dimensions_wdh.prod();
         child.selection.predicted_count=child.used.size();
-        child.scene.placed.push_back({box.id,placement.envelope});
-        child.scene.supports.push_back({placement.envelope,placement.envelope.upper.z(),true,"hypothetical:"+box.id});
+        forecast_placement(child.scene,bindings.front());
         child.selection.exposed_support_proxy_m2=0.;child.selection.peak_z_container=child.scene.hull.lower.z();
         child.selection.entrance_volume_m3=0.;
         const double entrance_x=child.scene.hull.lower.x()+.25*(child.scene.hull.upper.x()-child.scene.hull.lower.x());

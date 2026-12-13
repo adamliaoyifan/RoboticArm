@@ -54,6 +54,17 @@ cells remain blocked and unknown support cells are not filled. Hull arithmetic
 uses at most 1e-12 m comparison slack, stricter than the existing hull kernel's
 1e-9 m representation tolerance. This does not alter the raw collision gate.
 
+### Lookahead geometry
+
+Only the current observation can authorize the next placement. Deeper
+branches predict nominal top heights with the surface XY origin and pitch.
+They remove the old surface on touched cells and add only complete top
+cells below no higher surface. Each prediction retains its grasp-specific
+collision box. The D08 support preference compares those complete XY
+extents to the next box footprint in both orientations. It grants no
+support based on a top landing on a voxel Z boundary. A fresh snapshot
+replaces every prediction on the next request.
+
 ## Safety and certificates
 
 Submitted scenes fail closed on stale identities, malformed ACMs, any blanket

@@ -28,6 +28,8 @@ struct SupportPatch {
   double z_container = 0.;
   bool observed = false;
   std::string authority;
+  bool predicted=false;
+  bool usable() const { return observed || predicted; }
 };
 struct CollisionBox {
   Pose pose;
@@ -70,7 +72,8 @@ struct WristReach {
 struct SceneGeometry {
   std::optional<WristReach> release_reach;
   Bounds hull;
-  double volume_pitch_m=0., volume_origin_z=0.;
+  double surface_pitch_m=0.;
+  Eigen::Vector2d surface_origin_xy=Eigen::Vector2d::Zero();
   double hull_margin_m=0., top_clearance_m=0.;
   // Convex hull halfspaces n.dot(p) <= offset, including chamfers.
   std::vector<std::pair<Vector3, double>> hull_planes;
