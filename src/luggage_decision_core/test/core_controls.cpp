@@ -1,3 +1,4 @@
+#include "luggage_decision_core/route.hpp"
 #include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/binding_rounds.hpp"
 #include "luggage_decision_core/selection_key.hpp"
@@ -30,6 +31,20 @@ void check_pedestal_guide() {
   require(!guide(),"high direct passage");
   outside.translation()=core::Vector3(.15,0.,.8);
   require(!guide(),"no vertical descent onto the pedestal");
+}
+void check_shortcut() {
+  core::MotionPath path;
+  path.complete=true;
+  for(int i=0;i<=20;++i) {
+    core::Joints q{};
+    q[0]=.01*i;
+    q[5]=6.+(i%2)*.006;
+    path.knots.push_back(q);
+  }
+  const auto shortcut=core::shorter_carry(path,[]{return true;});
+  require(shortcut && shortcut->knots.size()==2 && shortcut->knots.front()==path.knots.front() &&
+          shortcut->knots.back()==path.knots.back(),"shorten without changing raw endpoints");
+  require(!core::shorter_carry(path,[]{return false;}),"shortcut deadline");
 }
 void check_branch_graph() {
   core::Joints a{},b{},c{},d{};
@@ -219,6 +234,7 @@ int main() {
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();
+    check_shortcut();
     check_branch_graph();
     check_height_bands();
     check_side_passage();

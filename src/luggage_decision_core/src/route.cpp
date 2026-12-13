@@ -113,11 +113,11 @@ double duration_scale(const Quintic& curve,double h,std::size_t depth=0) {
   }
   return std::max(velocity/velocity_limit,std::sqrt(acceleration/acceleration_limit));
 }
-std::vector<Joints> simplify(const std::vector<Joints>& input,const std::function<bool()>& more) {
+std::vector<Joints> simplify(const std::vector<Joints>& input,const std::function<bool()>& more,
+                             double tolerance=chord_tolerance_rad) {
   if (input.empty() || input.size()>sample_cap) throw std::invalid_argument("INVALID_ROUTE_KNOT_COUNT");
   for (const auto& q : input) for (double value : q)
     if (!std::isfinite(value)) throw std::invalid_argument("NONFINITE_ROUTE_KNOT");
-  // Keep every departure exceeding one milliradian from the raw joint chord.
   // Chords are proposals, and receive the same final tilt/collision checks.
   std::vector<bool> keep(input.size(),false);keep.front()=keep.back()=true;
   std::vector<std::pair<std::size_t,std::size_t>> pending{{0,input.size()-1}};
@@ -126,7 +126,7 @@ std::vector<Joints> simplify(const std::vector<Joints>& input,const std::functio
     const auto [a,b]=pending.back();pending.pop_back();
     double length_squared=0.;
     for (std::size_t j=0;j<6;++j) length_squared+=std::pow(input[b][j]-input[a][j],2);
-    double largest=chord_tolerance_rad;std::size_t split=a;
+    double largest=tolerance;std::size_t split=a;
     for (std::size_t i=a+1;i<b;++i) {
       if (i%256==0 && more && !more()) throw std::runtime_error("ROUTE_DEADLINE");
       double projection=0.;
@@ -242,6 +242,34 @@ luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath& path,std::size
   leg.n_samples=leg.sample_times_ns.size();return leg;
 }
 
+std::optional<MotionPath> shorter_carry(const MotionPath& original,const std::function<bool()>& more) {
+  if(!original.complete || original.knots.size()<4 || !more()) return std::nullopt;
+  MotionPath candidate;
+  candidate.knots=simplify(original.knots,more,.01);
+  if(candidate.knots.size()>=original.knots.size()) return std::nullopt;
+  const auto before=time_parameterize(original,3,more);
+  const auto after=time_parameterize(candidate,3,more);
+  const auto length=[](const auto& leg) {
+    const auto& samples=leg.sample_positions_flat;
+    double total=0.;
+    for(std::size_t i=6;i<samples.size();i+=6) {
+      double squared=0.;
+      for(std::size_t j=i;j<i+6;++j) {
+        const double d=samples[j]-samples[j-6];
+        squared+=d*d;
+      }
+      total+=std::sqrt(squared);
+    }
+    return total;
+  };
+  if(after.sample_times_ns.back()>=before.sample_times_ns.back() || length(after)>=length(before))
+    return std::nullopt;
+  candidate.complete=true;
+  candidate.ik_iterations=original.ik_iterations;
+  candidate.reason="SHORTER_CARRY_REQUIRES_TIMED_VALIDATION";
+  return candidate;
+}
+
 TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2& leg,const Pose& binding,
                               const std::function<Pose(const Joints&)>& fk,
                               const std::function<bool()>& more,double limit) {
@@ -318,7 +346,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more);
     }
     result.synthesis_s[i]=DeadlineOwner::steady_seconds()-began;
-    auto validate=[&](MotionPath& proposal) {
+    auto validate=[&](MotionPath& proposal,double clearance=0.) {
       if(paired && !external && !bind_raw_endpoints(proposal,current,motion->accepted[i].back())) {
         result.reason="MOTION_RAW_ENDPOINT_MISMATCH";
         return false;
@@ -342,6 +370,8 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       if(motion && i==3) {
         result.crossing=check_opening_crossing(motion->opening,motion->contact,leg.sample_positions_flat,
             [&](const Joints& q){return scene.tool_pose(q);},more);
+        if(result.crossing->minimum_clearance_m<clearance && result.crossing->failure.empty())
+          result.crossing->failure="SHORTCUT_OPENING_MARGIN";
         if(!result.crossing->failure.empty()) {
           result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
           result.reason=result.crossing->failure;result.failed_sample_index=result.crossing->failed_sample;
@@ -375,7 +405,25 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       result.failed_timed_leg.reset();
       request.legs.push_back(std::move(leg));return true;
     };
-    bool valid=path.complete && validate(path);
+    bool valid=false;
+    if(i==3 && paired && !external && path.complete &&
+       bind_raw_endpoints(path,current,motion->accepted[i].back())) {
+      const double shortcut_start=DeadlineOwner::steady_seconds();
+      std::optional<MotionPath> shorter;
+      try {
+        shorter=shorter_carry(path,more);
+      } catch(const std::runtime_error&) {
+        shorter.reset();
+      } catch(const std::invalid_argument&) {
+        shorter.reset();
+      }
+      result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-shortcut_start;
+      if(shorter && more() && validate(*shorter,.05)) {
+        path=std::move(*shorter);
+        valid=true;
+      }
+    }
+    if(!valid) valid=path.complete && validate(path);
     if(!valid && paired && !external && i==3 && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
       auto alternative=branch_fallback(scene,current,targets[i],motion->accepted[i],binding,more);

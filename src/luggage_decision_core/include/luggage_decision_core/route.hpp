@@ -21,6 +21,7 @@ struct RouteDraft {
 // knots and <=10 ms samples describe the same curve; only final validation grants authority.
 luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath&, std::size_t leg_index,
                                              const std::function<bool()>& more={});
+std::optional<MotionPath> shorter_carry(const MotionPath&,const std::function<bool()>& more);
 TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2&, const Pose& box_from_tool,
                               const std::function<Pose(const Joints&)>& fk,
                               const std::function<bool()>& more,
