@@ -12,6 +12,19 @@ struct RankedBinding {
 };
 using BindingRound = std::vector<RankedBinding>;
 
+inline bool identical_motion(const Box& a,const Binding& x,const Box& b,const Binding& y) {
+  const auto& u=x.contact;
+  const auto& v=y.contact;
+  return a.id!=b.id && !a.pickup_object_id.empty() && a.pickup_object_id==b.pickup_object_id &&
+         x.placement.box_id==a.id && y.placement.box_id==b.id &&
+         a.dimensions_wdh==b.dimensions_wdh && a.world_from_pick_box.matrix()==b.world_from_pick_box.matrix() &&
+         x.placement.container_from_box.matrix()==y.placement.container_from_box.matrix() &&
+         x.world_from_pick_tool.matrix()==y.world_from_pick_tool.matrix() &&
+         x.world_from_release_tool.matrix()==y.world_from_release_tool.matrix() &&
+         u.box_from_tool.matrix()==v.box_from_tool.matrix() && u.offset_box_m==v.offset_box_m &&
+         u.contact_point_tool_m==v.contact_point_tool_m && u.collision_dimensions_wdh==v.collision_dimensions_wdh &&
+         u.tool_from_collision_box.matrix()==v.tool_from_collision_box.matrix();
+}
 inline std::vector<BindingRound> binding_rounds(
     const SceneGeometry& geometry, const std::vector<Box>& boxes,
     const std::vector<Selection>& selections, const std::function<bool()>& more) {

@@ -165,6 +165,31 @@ void check_binding_rounds() {
       require(job.predicted_volume_m3==.2 &&
               job.binding.contact.observation_id==a.contacts[i].observation_id,
               "first score and contact order");
+  auto x=rounds.front().front().binding;
+  auto y=rounds.front()[1].binding;
+  const auto equal=[&]{return core::identical_motion(a,x,b,y);};
+  require(!equal(),"implicit distinct payload identities");
+  a.pickup_object_id=b.pickup_object_id="pickup_box";
+  require(equal(),"identical physical query");
+  y.contact.observation_id="other-authorized-contact";
+  require(equal(),"identity does not change geometry");
+  y.contact.offset_box_m.x()=1e-12;
+  require(!equal(),"grip offset changed");
+  y.contact=x.contact;
+  y.contact.tool_from_collision_box.translation().z()=1e-12;
+  require(!equal(),"attachment changed");
+  y.contact=x.contact;
+  y.contact.collision_dimensions_wdh.x()+=1e-12;
+  require(!equal(),"envelope changed");
+  y.contact=x.contact;
+  y.world_from_release_tool.translation().x()+=1e-12;
+  require(!equal(),"release changed");
+  y.world_from_release_tool=x.world_from_release_tool;
+  b.world_from_pick_box.translation().x()+=1e-12;
+  require(!equal(),"pick changed");
+  b.world_from_pick_box=a.world_from_pick_box;
+  b.pickup_object_id="other";
+  require(!equal(),"collision object changed");
   auto rotated=first;
   rotated.first.placement.container_from_box.linear()=
       Eigen::AngleAxisd(core::pi,core::Vector3::UnitZ()).toRotationMatrix();

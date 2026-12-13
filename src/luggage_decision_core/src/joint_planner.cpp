@@ -151,6 +151,15 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       if (!more()) break;
       const auto& box=boxes[job.box_index];
       const auto& binding=job.binding;
+      if(!motion.external) {
+        const auto prior=std::find_if(round.data(),&job,[&](const RankedBinding& other) {
+          return identical_motion(boxes[other.box_index],other.binding,box,binding);
+        });
+        if(prior!=&job) {
+          result.grouped_bindings.emplace_back(boxes[prior->box_index].id,box.id);
+          continue;
+        }
+      }
       auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
       const auto strict_align=owners[0]->alignment_phase(

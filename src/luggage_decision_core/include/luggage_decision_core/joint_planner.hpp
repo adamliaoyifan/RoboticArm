@@ -37,6 +37,7 @@ struct JointDraft {
   double synthesis_s=0., sample_validation_s=0.;
   double online_check_s=0.;
   std::vector<JointAttempt> attempts;
+  std::vector<std::pair<std::string,std::string>> grouped_bindings;
   bool complete=false;
   std::string reason;
 };

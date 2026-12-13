@@ -164,6 +164,13 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         row["valid"]=crossing.failure.empty();row["failure"]=crossing.failure;
       }
       result["complete"]=decision.complete;result["reason"]=decision.reason;result["attempts"]=Json::arrayValue;
+      result["grouped_bindings"]=Json::arrayValue;
+      for(const auto& pair:decision.grouped_bindings) {
+        Json::Value entry;
+        entry["representative"]=pair.first;
+        entry["equivalent"]=pair.second;
+        result["grouped_bindings"].append(entry);
+      }
       result["ik_prescreen_s"]=decision.ik_prescreen_s;
       result["synthesis_s"]=decision.synthesis_s;result["sample_validation_s"]=decision.sample_validation_s;
       result["timing"]["ik_prescreen_s"]=decision.ik_prescreen_s;
