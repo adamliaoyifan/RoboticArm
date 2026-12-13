@@ -56,7 +56,7 @@ def test_measured_wall_changes_ranking_but_does_not_fill_unknown(monkeypatch):
     monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: ([p], {}))
     def tcp(hint, path):
         matrix = np.eye(4)
-        matrix[:3, 3] = [2. if hint[0] == 1. else 9., .5, .5]
+        matrix[:3, 3] = [-5. + 7.*hint[0], .5, .5]
         return matrix
     for wall, expected in [(0, 'left'), (2, 'right')]:
         volume = NS(states=bytes([0, wall, 0, 0, 0]), dimensions_xyz=(5, 1, 1),
@@ -92,3 +92,78 @@ def test_local_surface_option_bound_to_frozen_owner(tmp_path):
         cfg = ObserverConfiguration.load(owner.geometry_file, owner.observer_config_file)
         digests.append(cfg.config_digest)
     assert digests[0] != digests[1]
+
+
+def path_choice(monkeypatch, *, wall=False, hide_transit=False, grazing=0.,
+                collision=False, missing_hint=False):
+    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_description import scene_tf_config_utils as scene_tf
+
+    monkeypatch.setattr(scene_tf, 'load_scene_tf_config', lambda _: {})
+    monkeypatch.setattr(scene_tf, 'world_transform', lambda *_: ([3., 0., 0.], [0., 0., 0.]))
+    keys = np.array([[3, y, 0] for y in range(4)])
+    states = np.zeros((1, 4, 5), dtype=np.uint8)
+    if wall:
+        states[:, :, 1] = 2
+    volume = NS(states=states.tobytes(), dimensions_xyz=(5, 4, 1), resolution_m=1.,
+                origin_container=(0., 0., 0.), active=(True,)*20)
+
+    def visibility(q, *, include_robot_occlusion=True):
+        if 1.2 < q[0] < 1.8:
+            return np.array([True, True, True, not (hide_transit and include_robot_occlusion)])
+        if q[0] > 1.8:
+            return np.array([True, False, False, False])
+        return np.array([True, True, True, False])
+
+    def tcp(q, _):
+        matrix = np.eye(4)
+        matrix[:3, 3] = [2., .5, .5 if wall or 1.2 < q[0] < 1.8 else 5.]
+        return matrix
+
+    inputs = NS(keys=keys, targets=keys + [3.5, .5, .5],
+                sensor_paths={'lidar': ()}, axes=np.eye(3), corners=np.zeros((4, 3)),
+                visibility=visibility, record={},
+                scene_box_collision=lambda q: 'fixture' if collision and q[0] == 2. else None)
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'sweep_proposals', lambda *args: [('short', 1.), ('long', 2.)])
+    monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: (None if missing_hint and p == 2. else [p], {}))
+    context = EntryViewContext(1, NS(volume=volume), frozenset(), min_grazing_deg=grazing,
+                              lidar_sweep_views=((.25, 0., .3), (.25, .1, .3)))
+    records = []
+    result = selector.select_entry_intent(
+        launch={'observer_inputs': {'integrated_sensors': ['lidar']},
+                'resolved': {'scene_tf_config': 'scene'}},
+        context=context, scene=None, model=NS(robot=NS(tcp=tcp)), intrinsics=None,
+        joint_names=['j'], measured=NS(name=['j'], position=[0.]), baseline=None,
+        deadline=1., clock=lambda: 0., record=records.append)
+    assert volume.states == states.tobytes()
+    assert all(r['prediction_only'] for r in records)
+    return result[-1]
+
+
+def test_sweep_selects_path_gain_even_when_endpoint_bound_is_lower(monkeypatch):
+    detail = path_choice(monkeypatch)
+    assert detail['selected'] == 'long'
+    assert detail['best_predicted_gain'] == 4
+
+
+def test_path_union_counts_each_unknown_once(monkeypatch):
+    detail = path_choice(monkeypatch)
+    rows = {row['name']: row for row in detail['candidates']}
+    assert rows['short']['predicted_gain_upper_bound'] == 3
+    assert rows['long']['predicted_gain'] == 4
+    assert rows['long']['endpoint_predicted_gain'] == 1
+    assert rows['long']['path_only_predicted_gain'] == 3
+
+
+def test_measured_wall_blocks_transit_gain_without_changing_unknown(monkeypatch):
+    detail = path_choice(monkeypatch, wall=True)
+    assert detail['selected'] == 'short'
+    assert detail['best_predicted_gain'] == 0
+    assert all(row['predicted_gain'] == 0 for row in detail['candidates'])
+
+
+@pytest.mark.parametrize('options', [dict(hide_transit=True), dict(grazing=15.),
+                                    dict(collision=True), dict(missing_hint=True)])
+def test_path_gain_respects_visibility_grazing_and_endpoint_admission(monkeypatch, options):
+    assert path_choice(monkeypatch, **options)['selected'] == 'short'
