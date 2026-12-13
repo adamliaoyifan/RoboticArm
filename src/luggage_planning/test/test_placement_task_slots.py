@@ -42,10 +42,20 @@ def test_automatic_membership_matches_request_budget_and_retains_interior(tmp_pa
         vertical_margin=0.,slot_limit=256)
     request=SimpleNamespace(placement_task_mode='',slots=[],candidate_limit=8,
         detection=SimpleNamespace(width=.2,depth=.14,height=.12))
-    selected=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
-    assert len(selected)==8
+    pool=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
+    # The preferred slots precede the remaining proposals for later batches.
+    assert len(pool) > request.candidate_limit
+    selected=pool[:request.candidate_limit]
+    assert len({p.slot_id for p in selected}) == 8
     xy=[p.container_from_box.translation[:2] for p in selected]
     assert min(math.hypot(*p) for p in xy)<.04
     assert max(math.hypot(*p) for p in xy)>.2
+
+    # With four slots, the four headings use the whole preference budget.
+    request.candidate_limit=4
+    smaller=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
+    assert {p.slot_id for p in smaller} == {p.slot_id for p in pool}
+    assert smaller[:4] == selected[:4]
+    assert smaller[:8] != selected
     assert all(admit_placement_targets(captured.surface,(.2,.14,.12),
-        tuple(p.container_from_box for p in selected),volume=captured.volume))
+        tuple(p.container_from_box for p in pool),volume=captured.volume))

@@ -3,11 +3,14 @@ from luggage_msgs.srv import SelectPlacePathV2, PreparePlacementPriorV2
 from luggage_msgs.msg import PlacementPriorChoiceV2
 from luggage_planning.place.place_service import pose_message
 from luggage_planning.placement_prior.adoption import order_select_candidates
-from test_placement_prior_requests import slot_record
+from test_placement_prior_requests import placement_source, slot_record
 
 
 def inputs():
     request=SelectPlacePathV2.Request();request.geometry_hash='hull';request.map_revision=3
+    request.surface.identity.scene_revision='cal'
+    request.surface.geometry_hash=request.geometry_hash
+    request.surface.map_revision=request.map_revision
     request.box_wdh=[.4,.3,.2];request.grasp=pose_message(dict(slot_record(),reference='suction_contact_frame',orientation_semantics='box'))
     request.slots=[pose_message(dict(slot_record(),position=[float(i),2.,.5])) for i in range(3)]
     request.slot_scores=[3.,2.,1.];request.start_joints=[1.,2.,3.,4.,5.,6.]
@@ -42,7 +45,6 @@ def test_changed_attachment_or_snapshot_falls_back_without_dropping_candidates()
 
 def test_real_typed_adapter_uses_bound_prior_and_calls_full_selector_once():
     from luggage_planning.deploy.typed_driver_adapter import TypedDriverAdapter
-    from test_placement_prior_requests import slot_record
     request,prior=inputs()
     adapter=object.__new__(TypedDriverAdapter)
     adapter._select=object();calls=[]
@@ -54,14 +56,17 @@ def test_real_typed_adapter_uses_bound_prior_and_calls_full_selector_once():
     # Mutating the caller's hint after binding must not change the adopted hint.
     prior.choices.clear()
     grasp=dict(slot_record(),reference='suction_contact_frame',orientation_semantics='box')
+    map_source=placement_source(request.surface)
     response=adapter.select_place_path(request_id='prior',box_wdh=request.box_wdh,
         slots=request.slots,slot_scores=request.slot_scores,surface_message=request.surface,
         inner_size=[3.,3.,3.],geometry_hash=request.geometry_hash,map_revision=request.map_revision,
         start_tcp=dict(slot_record(),frame_id='world',reference='suction_contact_frame',orientation_semantics='tool_quaternion'),
         start_joints=[1.,2.,3.,4.,5.,6.],grasp=grasp,
         container_transform=('container_link','world',[0.,0.,0.],[0.,0.,0.,1.]),
-        box_id='box',generation=2)
+        box_id='box',generation=2,map_source=map_source)
     assert len(calls)==1
+    assert calls[0].map_source.bound
+    assert calls[0].map_source.content_sha256==map_source.content_sha256
     assert calls[0].slots[0]==request.slots[2]
     assert list(calls[0].start_joints)==[1.,2.,3.,4.,5.,6.]
     assert calls[0].generation==2

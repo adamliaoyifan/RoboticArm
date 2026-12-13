@@ -1,24 +1,18 @@
 """Captured attachment and planning context must agree before ROS dispatch."""
-from copy import deepcopy
 from types import SimpleNamespace
 import pytest
-from luggage_msgs.srv import VacuumCommandV2, SelectPlacePathV2
+from luggage_msgs.srv import VacuumCommandV2
 from luggage_planning.attachment.attachment_frame_adapters import handle_vacuum_command_v2
 from luggage_planning.deploy.hardware_place_planning import plan_attached_box
 from luggage_planning.deploy.hardware_place_replay import replay_place
-from luggage_planning.deploy.typed_driver_adapter import TypedDriverAdapter
-from test_hardware_place_planning import inputs
+from test_hardware_place_planning import bound_adapter, inputs
 from test_attachment_revision_propagation import _request, _tool, LIVE
 
 
 def capture():
     attachment,kwargs=inputs()
     calls=[]
-    adapter=object.__new__(TypedDriverAdapter)
-    adapter.compute_placement=lambda **values: SimpleNamespace(
-        success=True,candidates=[deepcopy(kwargs['selected_choice'].slot)])
-    adapter._select=object()
-    adapter._call=lambda client,request,timeout: calls.append(deepcopy(request))
+    adapter=bound_adapter(kwargs['surface'],kwargs['selected_choice'].slot,calls)
     plan_attached_box(adapter,attachment,**kwargs)
     response=handle_vacuum_command_v2(_request(LIVE),VacuumCommandV2.Response(),
         scene_revision=LIVE,generation=2,
@@ -30,14 +24,10 @@ def capture():
 def test_replay_uses_actual_attachment_and_preserves_bound_target():
     request,response,prior=capture()
     calls=[]
-    adapter=object.__new__(TypedDriverAdapter);adapter._select=object()
-    adapter.compute_placement=lambda **values: SimpleNamespace(
-        success=True,candidates=[deepcopy(prior.choices[0].slot)])
-    adapter._call=lambda client,req,timeout:(calls.append(deepcopy(req)) or
-        SelectPlacePathV2.Response(success=True))
+    adapter=bound_adapter(request.surface,prior.choices[0].slot,calls)
     result=replay_place(adapter,request,response,attachment_request=_request(LIVE),scene_revision=LIVE,
                         prior=prior,choice_index=0)
-    assert result.success
+    assert result.success and len(calls)==1
     assert calls[0]==request
 
 
