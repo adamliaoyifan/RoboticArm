@@ -113,9 +113,9 @@ class TestSceneTfConfigUtils(unittest.TestCase):
 
   def test_container_in_base_link_regression(self):
     xyz, rpy = container_in_base_link(self.example_scene)
-    self.assertAlmostEqual(xyz[0], 0.0, places=4)
-    self.assertAlmostEqual(xyz[1], -1.059, places=4)  # update cell
-    self.assertAlmostEqual(xyz[2], -0.86, places=6)
+    self.assertAlmostEqual(xyz[0], 0.044, places=4)
+    self.assertAlmostEqual(xyz[1], -1.659, places=4)
+    self.assertAlmostEqual(xyz[2], -0.859, places=6)
     self.assertAlmostEqual(rpy[0], 0.0, places=6)
     self.assertAlmostEqual(rpy[1], 0.0, places=6)
     self.assertAlmostEqual(rpy[2], -1.5708, places=4)
@@ -151,9 +151,9 @@ class TestSceneTfConfigUtils(unittest.TestCase):
 
   def test_container_opening_target_point_uses_scene_tf(self):
     xyz = container_opening_target_point(self.example_scene)
-    self.assertAlmostEqual(xyz[0], -0.27, places=4)
-    self.assertAlmostEqual(xyz[1], -0.314, places=4)  # update cell
-    self.assertAlmostEqual(xyz[2], 0.44, places=4)
+    self.assertAlmostEqual(xyz[0], -0.226, places=4)
+    self.assertAlmostEqual(xyz[1], -0.914, places=4)  # update cell
+    self.assertAlmostEqual(xyz[2], 0.441, places=4)
 
   def test_opening_axes_are_orthonormal(self):
     normal, lateral, vertical = container_opening_axes_in_base_link(self.example_scene)
@@ -204,6 +204,14 @@ class TestSceneTfConfigUtils(unittest.TestCase):
     )
     self.assertEqual(len(offsets), 3)
     self.assertLess(offsets[0], offsets[-1])
+
+  def test_deploy_update_world_origin_is_below_robot_base(self):
+    base, _ = urdf_world_base_pose(self.example_scene)
+    self.assertEqual(list(base), [0.0, 0.0, 0.86])
+    container, _ = origin_in_world(self.example_scene)
+    pickup, _ = pickup_source_in_world(self.example_scene)
+    self.assertEqual(list(container), [-1.659, -0.044, 0.001])
+    self.assertEqual(list(pickup), [1.0, 0.0, 0.86])
 
   def test_urdf_world_base_pose_matches_planning_base(self):
     urdf_xyz, urdf_rpy = urdf_world_base_pose(self.example_scene)
