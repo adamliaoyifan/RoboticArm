@@ -95,7 +95,7 @@ def geometry_dto(fixture):
     result=dict(identity=fixture['snapshot'].source.content_sha256,frame='container_absolute',
         world_from_container=pose(transform),hull=dict(lower=[-hull.half_x,-hull.half_y,hull.floor_z],
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
-        surface_pitch_m=r,surface_origin_xy=list(origin),
+        opening_center_z=float(aperture.origin[2]),surface_pitch_m=r,surface_origin_xy=list(origin),
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
     if placed:
         result['cargo_scene_sha256']=sha256(fixture['raw_scene'])

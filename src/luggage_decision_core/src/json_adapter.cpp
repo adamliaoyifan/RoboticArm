@@ -47,6 +47,7 @@ SceneGeometry read_geometry(const Json::Value& value) {
   if (scene.identity.empty() || value["frame"].asString()!="container_absolute")
     throw std::invalid_argument("SCENE_FRAME_OR_IDENTITY");
   scene.hull=bounds(value["hull"]);scene.world_from_container=read_pose(value["world_from_container"]);
+  if (value.isMember("opening_center_z")) scene.opening_center_z=number(value["opening_center_z"]);
   if (value.isMember("surface_pitch_m") || value.isMember("surface_origin_xy")) {
     scene.surface_pitch_m=number(value["surface_pitch_m"]);
     const auto& origin=value["surface_origin_xy"];

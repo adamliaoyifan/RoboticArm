@@ -311,8 +311,10 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
           if(!covered)child.selection.exposed_support_proxy_m2+=(bounds.upper.x()-bounds.lower.x())*(bounds.upper.y()-bounds.lower.y());
         }
         const auto& first=child.selection.first.placement;
+        const bool raised_entrance=boxes.size()>1 && scene.opening_center_z &&
+            first.envelope.lower.x()<entrance_x && first.envelope.upper.z()>*scene.opening_center_z;
         child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
-                                potential_base(scene,first,boxes));
+                                potential_base(scene,first,boxes),raised_entrance);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);

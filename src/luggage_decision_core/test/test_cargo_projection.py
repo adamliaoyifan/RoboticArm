@@ -114,4 +114,8 @@ def test_equal_volume_does_not_reward_stacking_across_opening_center(core, cente
     rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
     assert rows[0]['predicted_count'] == 2
     assert rows[0]['placement']['lower'][2] == pytest.approx(expected)
-    assert {row['placement']['lower'][2] for row in rows} == {.53, 1.10}
+    admitted = placements(core, data, items[0])['placements']
+    assert {p['lower'][2] for p in admitted} == {.53, 1.10}
+    data['supports'] = data['supports'][:1]
+    high = core.call(dict(operation='select', scene=data, boxes=items))['selections']
+    assert high and high[0]['placement']['lower'][2] == pytest.approx(1.10)

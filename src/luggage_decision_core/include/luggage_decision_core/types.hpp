@@ -72,6 +72,7 @@ struct WristReach {
 struct SceneGeometry {
   std::optional<WristReach> release_reach;
   Bounds hull;
+  std::optional<double> opening_center_z;
   double surface_pitch_m=0.;
   Eigen::Vector2d surface_origin_xy=Eigen::Vector2d::Zero();
   double hull_margin_m=0., top_clearance_m=0.;
