@@ -113,6 +113,14 @@ void check_score_order() {
   auto b=a;
   b.exposed_support_proxy_m2=std::nextafter(.2856,0.);
   require(core::selection_key(a)==core::selection_key(b),"area roundoff tie");
+  auto big=a;
+  big.first.placement.envelope.upper=core::Vector3(.4,.5,.3);
+  auto stack=a;
+  stack.first.placement.envelope={{0.,0.,.3},{.3,.4,.5}};
+  require(core::selection_key(stack)<core::selection_key(big) &&
+          core::selection_key(big)<core::selection_key(a),"use upper support and preserve floor");
+  big.predicted_volume_m3+=.01;
+  require(core::selection_key(big)<core::selection_key(stack),"forecast volume stays primary");
   auto closer=a;
   closer.first_motion_proxy_m=1.;
   closer.first.placement.directed_yaw_deg=180;

@@ -7,6 +7,8 @@
   "contacts_per_box": 32,
   "selection_order": [
     "predicted_fitted_volume_m3_desc",
+    "multi_box_first_uses_observed_upper_support_desc",
+    "first_box_volume_m3_desc",
     "fully_exposed_top_support_area_proxy_m2_desc",
     "peak_z_container_asc",
     "entrance_quarter_volume_m3_asc",
