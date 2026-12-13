@@ -150,3 +150,20 @@ def test_d01_equal_top_area_defers_to_entrance_occupancy(core, dimensions):
     assert [s['placement']['directed_yaw_deg'] for s in rows] == [90, 270, 0, 180]
     assert all(s['predicted_volume_m3'] == pytest.approx(math.prod(dimensions)) for s in rows)
     assert core.call(request)['selections'] == rows
+
+
+def buffered_boxes():
+    return [box(str(i), dimensions) for i, dimensions in enumerate([
+        (.45, .73, .30), (.42, .68, .27), (.40, .63, .25),
+        (.45, .73, .30), (.37, .58, .24)])]
+
+
+def test_d02_each_depth_preserves_first_box_representatives(core):
+    items = buffered_boxes()
+    for order in [items, list(reversed(items))]:
+        rows = core.call(dict(operation='select', scene=five_box_scene(), boxes=order))['selections']
+        assert len(rows) == 8
+        assert all(r['predicted_count'] == 3 for r in rows)
+        assert {r['placement']['box_id'] for r in rows} == {item['id'] for item in items}
+        assert [round(r['predicted_volume_m3'], 7) for r in rows] == sorted(
+            (round(r['predicted_volume_m3'], 7) for r in rows), reverse=True)

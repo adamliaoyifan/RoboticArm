@@ -189,7 +189,20 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);
-        if (next.size()>config.beam_width) next.resize(config.beam_width);
+        if (next.size()>config.beam_width) {
+          auto drop=next.end()-1;
+          for (auto it=next.end();it!=next.begin();) {
+            --it;
+            const auto& id=it->selection.first.placement.box_id;
+            if (std::any_of(next.begin(),it,[&](const State& prior) {
+                  return prior.selection.first.placement.box_id==id;
+                })) {
+              drop=it;
+              break;
+            }
+          }
+          next.erase(drop);
+        }
       }
     }
     if (next.empty()) break;
