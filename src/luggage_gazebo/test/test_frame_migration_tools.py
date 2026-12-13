@@ -698,17 +698,23 @@ class DumpWiringTools(unittest.TestCase):
 
     def test_gt_envelope_write_read_and_marker(self):
         from luggage_description.runtime_identity import scene_revision_from_path
+        from luggage_description.scene_tf_config_utils import (
+            _compose, container_in_base_link, container_inner_floor_z,
+            xyz_base_link_to_world)
         from luggage_gazebo.place_gt_dump import (
             write_gt_dump, read_gt_dump)
         from luggage_gazebo.frame_dump import world_marker_payload
         revision = scene_revision_from_path(self.scene_path)
+        size = [0.55, 0.40, 0.26]
+        center_container = [0.1, -0.2, container_inner_floor_z(self.cfg) + size[2] / 2]
+        center_base, rpy_base = _compose(
+            *container_in_base_link(self.cfg), center_container, [0.0, 0.0, 0.2])
+        box = dict(scene_revision=revision, request_id="gt-1",
+                   box_center_base=center_base, box_size_wdh=size,
+                   box_yaw_base=rpy_base[2], resolution=0.1)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "gt_place_dump_v2.json"
-            dump = write_gt_dump(
-                str(path), self.cfg, scene_revision=revision,
-                request_id="gt-1", box_center_base=[0.1, -0.2, 0.66],
-                box_size_wdh=[0.55, 0.40, 0.26], box_yaw_base=0.2,
-                resolution=0.1)
+            dump = write_gt_dump(str(path), self.cfg, **box)
             self.assertEqual(dump["record_kind"], "gt_reference")
             self.assertEqual(dump["pose_profile"], "slot")
             again = read_gt_dump(
@@ -721,13 +727,13 @@ class DumpWiringTools(unittest.TestCase):
                 map_revision=dump["map_revision"])
             self.assertEqual(marker["record_kind"], "gt_reference")
             self.assertEqual(marker["frame_id"], "world")
-            # Never overwrites: a second envelope at the same path refuses.
+            for actual, expected in zip(again["pose"]["position"], center_container):
+                self.assertAlmostEqual(actual, expected)
+            center_world = xyz_base_link_to_world(self.cfg, center_base)
+            for actual, expected in zip(marker["position"], center_world):
+                self.assertAlmostEqual(actual, expected)
             with self.assertRaises(FileExistsError):
-                write_gt_dump(
-                    str(path), self.cfg, scene_revision=revision,
-                    request_id="gt-1", box_center_base=[0.1, -0.2, 0.66],
-                    box_size_wdh=[0.55, 0.40, 0.26], box_yaw_base=0.2,
-                    resolution=0.1)
+                write_gt_dump(str(path), self.cfg, **box)
 
     def test_gt_reader_rejects_measured_records(self):
         from luggage_gazebo.frame_dump import write_dump
