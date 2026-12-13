@@ -1,5 +1,6 @@
 #include "luggage_decision_core/joint_planner.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
+#include "luggage_decision_core/binding_rounds.hpp"
 #include <algorithm>
 
 namespace luggage_decision_core {
@@ -135,21 +136,17 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
   JointDraft result;
   const auto pedestal=base.pedestal_bounds_world();
   const auto selections=select_lookahead(geometry,boxes,SearchConfig{},more);
-  std::vector<std::pair<std::string,Pose>> tried;
-  for(const auto& selection : selections) {
-    const auto& placement=selection.first.placement;
-    bool duplicate=false;
-    for(const auto& old : tried) if(old.first==placement.box_id && old.second.matrix()==placement.container_from_box.matrix()) duplicate=true;
-    if(duplicate)continue;
-    tried.emplace_back(placement.box_id,placement.container_from_box);
-    const auto found=std::find_if(boxes.begin(),boxes.end(),[&](const Box& box){return box.id==placement.box_id;});
-    if(found==boxes.end())throw std::logic_error("SELECTED_BOX_NOT_VISIBLE");
-    for(const auto& binding : bind_grasps(geometry,*found,placement,32)) {
-      if(!more())break;
-      auto phases=build_phase_scenes(base,*found,binding,geometry.world_from_container);
+  const auto rounds=binding_rounds(geometry,boxes,selections,more);
+  for (const auto& round : rounds) {
+    if (!more()) break;
+    for (const auto& job : round) {
+      if (!more()) break;
+      const auto& box=boxes[job.box_index];
+      const auto& binding=job.binding;
+      auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
       const auto strict_align=owners[0]->alignment_phase(
-          found->pickup_object_id.empty() ? found->id : found->pickup_object_id);
+          box.pickup_object_id.empty() ? box.id : box.pickup_object_id);
       const auto& alignment_scene=*strict_align;
       auto capture_replay_scenes=[&](RouteDraft& route) {
         route.request.request_id=id;route.request.scene_revision=base.identity();
@@ -230,7 +227,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
         result.attempts.push_back(std::move(attempt));
         if(route.complete) {
           result.route=std::move(route);result.selected=binding;
-          result.predicted_volume_m3=selection.predicted_volume_m3;result.complete=true;
+          result.predicted_volume_m3=job.predicted_volume_m3;result.complete=true;
           result.reason="DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE";return result;
         }
         if(replay_first_attempt_only) {

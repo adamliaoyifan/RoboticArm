@@ -206,3 +206,10 @@ D03 uses spare slots first for the other horizontal orientation of a
 first box, then for another exact first pose, then for continuations.
 The two directions of a footprint remain distinct poses. Coverage affects
 retention only. The final order still uses the D01 score.
+
+D04 visits different first steps in score order once per contact round.
+A first step is a box ID and its exact directed placement. A round tries
+one binding for each remaining first step, with the existing guides and
+fallbacks for that binding. Only a complete draft can reach the native
+validator. A timeout or a failed binding says nothing about untried ones.
+The first certified result carries no claim of global optimality.

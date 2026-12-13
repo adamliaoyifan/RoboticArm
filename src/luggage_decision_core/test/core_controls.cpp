@@ -1,3 +1,4 @@
+#include "luggage_decision_core/binding_rounds.hpp"
 #include "luggage_decision_core/selection_key.hpp"
 #include <limits>
 #include "luggage_decision_core/motion_port.hpp"
@@ -71,8 +72,45 @@ void check_score_order() {
     throw std::runtime_error("bad score admitted");
   }
 }
+void check_binding_rounds() {
+  core::Box a;
+  a.id="a";a.dimensions_wdh={.4,.5,.3};
+  for (const auto* label : {"center","left","right"}) {
+    core::Contact contact;
+    contact.observation_id=label;
+    contact.offset_box_m={0.,0.,.15};
+    contact.box_from_tool.translation()=contact.offset_box_m;
+    a.contacts.push_back(contact);
+  }
+  auto b=a;
+  b.id="b";b.contacts.resize(1);
+  core::Selection first;
+  first.first.placement.box_id=a.id;
+  first.predicted_volume_m3=.2;
+  auto duplicate=first;
+  duplicate.predicted_volume_m3=.1;
+  auto second=first;
+  second.first.placement.box_id=b.id;
+  auto third=first;
+  third.first.placement.container_from_box.translation().x()=.01;
+  const std::vector<core::Selection> selections{first,duplicate,second,third};
+  const auto rounds=core::binding_rounds({}, {b,a}, selections, []{return true;});
+  require(rounds.size()==3 && rounds[0].size()==3 && rounds[1].size()==2 &&
+          rounds[2].size()==2,"one binding per unique first step per round");
+  require(rounds[0][0].box_index==1 && rounds[0][1].box_index==0 &&
+          rounds[0][2].binding.placement.container_from_box.translation().x()==.01,
+          "rank and placement order");
+  for (std::size_t i=0;i<rounds.size();++i)
+    for (const auto& job : rounds[i])
+      require(job.predicted_volume_m3==.2 &&
+              job.binding.contact.observation_id==a.contacts[i].observation_id,
+              "first score and contact order");
+  require(core::binding_rounds({}, {a,b}, selections, []{return false;}).empty(),
+          "expired search may not schedule a binding");
+}
 int main() {
   try {
+    check_binding_rounds();
     check_score_order();
     check_pedestal_guide();
     check_carry_opening();
