@@ -140,6 +140,9 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       auto route=core::deserialize_route(raw);
       result["certificate"]=write_certificate(certification->certify(route,deadline,request["capture_folder"].asString(),scene->model_sha()));
     } else if (operation=="decide" || operation=="replay_first_attempt") {
+      if (request["geometry"].isMember("cargo_scene_sha256") &&
+          request["geometry"]["cargo_scene_sha256"]!=request["scene_sha256"])
+        throw std::invalid_argument("CARGO_SCENE_IDENTITY_MISMATCH");
       const auto geometry=core::read_geometry(request["geometry"]);
       std::vector<core::Box> boxes;for(const auto& box : request["boxes"])boxes.push_back(core::read_box(box));
       core::Opening opening;opening.container_from_opening=core::read_pose(request["opening"]["container_from_opening"]);
@@ -241,6 +244,9 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         result["last_route_diagnostics"].append(row);
       }
     } else if (operation=="joint_bindings") {
+      if (request["geometry"].isMember("cargo_scene_sha256") &&
+          request["geometry"]["cargo_scene_sha256"]!=request["scene_sha256"])
+        throw std::invalid_argument("CARGO_SCENE_IDENTITY_MISMATCH");
       const auto geometry=core::read_geometry(request["geometry"]);
       const auto box=core::read_box(request["box"]);
       std::vector<core::Joints> seeds;for(const auto& q : request["seeds"]) seeds.push_back(core::read_joints(q));

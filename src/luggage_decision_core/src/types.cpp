@@ -15,6 +15,24 @@ bool Bounds::overlaps(const Bounds& b) const {
   return (lower.array() < b.upper.array()).all() &&
          (upper.array() > b.lower.array()).all();
 }
+bool CollisionBox::overlaps(const Bounds& query) const {
+  if (!oriented_bounds(pose,dimensions).overlaps(query)) return false;
+  const Vector3 delta=(query.lower+query.upper)/2.-pose.translation();
+  const Vector3 half=(query.upper-query.lower)/2.;
+  const auto axes=pose.linear();
+  auto separated=[&](const Vector3& axis) {
+    const double norm=axis.norm();
+    if (norm<1e-12) return false;
+    const double reach=axis.cwiseAbs().dot(half)+(axes.transpose()*axis).cwiseAbs().dot(dimensions)/2.;
+    return std::abs(axis.dot(delta))>=reach-1e-12*norm;
+  };
+  for (int i=0;i<3;++i) {
+    if (separated(Vector3::Unit(i)) || separated(axes.col(i))) return false;
+    for (int j=0;j<3;++j)
+      if (separated(Vector3::Unit(i).cross(axes.col(j)))) return false;
+  }
+  return true;
+}
 void require_pose(const Pose& pose) {
   if (!pose.matrix().allFinite() ||
       !(pose.linear().transpose()*pose.linear()).isApprox(Eigen::Matrix3d::Identity(), 1e-10) ||

@@ -46,3 +46,16 @@ def test_incomplete_registered_record_is_not_a_legacy_box(core, key):
     data = raised_scene()
     del data['placed'][0]['collision'][key]
     assert placements(core, data)['status']=='INPUT_INVALID'
+
+
+def test_conservative_payload_at_release_hits_neighbor(core):
+    data = raised_scene()
+    data['placed'].append(dict(id='neighbor', lower=[.81,.3,.53], upper=[1.,.6,1.2],
+                               collision=dict(pose=pose(.91,.45,.865), dimensions=[.2,.3,.67],
+                                              version=1,digest='a'*64)))
+    item = box()
+    assert placements(core, data, item)['placements']
+    for contact in item['contacts']:
+        contact['collision_dimensions_wdh'] = [.44,.30,.20]
+        contact['tool_from_collision_box'] = pose(-contact['box_from_tool']['translation'][0],0.,-.17)
+    assert not placements(core, data, item)['placements']

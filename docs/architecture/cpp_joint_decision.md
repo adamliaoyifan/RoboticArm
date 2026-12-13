@@ -36,7 +36,13 @@ synthetic cumulative fixtures never publish observations or cargo commits.
 | `SceneOwner`, `MotionAdapter` | world | FK and Jacobian errors share the world frame; raw joint winding is retained |
 | Offline input adapter | declared frozen source | 2.01 m archive ceiling; no substitution of the current 2.117 m deployment roof |
 
-The nominal settled box determines support and overlap. The frozen 50 mm
+The nominal settled footprint determines support. The adapter checks the
+surface and volume identity, then binds each versioned retained box to the
+original MoveIt scene. Only source 5 voxels explained by those boxes leave
+the raster blocker list. The same input carries their exact oriented collision
+boxes. Settling and release check these independently of sensor obstacles,
+inactive cells and unknown space. Carry guides use enclosing bounds. The
+native scene and the captured CDR stay unchanged. The frozen 50 mm
 release gap and already-owned conservative envelope determine release hull and
 volume checks. Nominal settled volume is checked too. The adapter retains the
 pinned hull margin (one observed raster cell by default) and 30 mm top clearance.

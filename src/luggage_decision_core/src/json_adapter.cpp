@@ -60,7 +60,18 @@ SceneGeometry read_geometry(const Json::Value& value) {
   for (const auto& placed : value["placed"]) {
     const auto id=placed["id"].asString();
     if (id.empty() || !ids.insert(id).second) throw std::invalid_argument("DUPLICATE_PLACED_BOX");
-    scene.placed.push_back({id,bounds(placed)});
+    PlacedBox item{id,bounds(placed),std::nullopt};
+    if (placed.isMember("collision") || value.isMember("cargo_scene_sha256")) {
+      const auto& record=placed["collision"];
+      const auto digest=record["digest"].asString();
+      if (!record["version"].isUInt64() || !record["version"].asUInt64() ||
+          digest.size()!=64 || digest.find_first_not_of("0123456789abcdef")!=std::string::npos)
+        throw std::invalid_argument("INVALID_CARGO_VERSION");
+      item.collision=CollisionBox{read_pose(record["pose"]),read_vector3(record["dimensions"])};
+      if ((item.collision->dimensions.array()<=0.).any())
+        throw std::invalid_argument("INVALID_CARGO_DIMENSIONS");
+    }
+    scene.placed.push_back(std::move(item));
   }
   for (const auto& blocked : value["blocked"]) scene.blocked.push_back(bounds(blocked));
   return scene;

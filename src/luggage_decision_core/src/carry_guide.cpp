@@ -13,7 +13,8 @@ std::vector<HeightBand> passage_bands(const SceneGeometry& geometry, const Bound
     const double a=other.lower.z()-sweep.upper.z(), b=other.upper.z()-sweep.lower.z();
     if (a<limits.upper && b>limits.lower) blocked.push_back({a,b});
   };
-  for(const auto& item:geometry.placed) visit(item.bounds);
+  for(const auto& item:geometry.placed)
+    visit(item.collision ? oriented_bounds(item.collision->pose,item.collision->dimensions) : item.bounds);
   for(const auto& item:geometry.blocked) visit(item);
   std::sort(blocked.begin(),blocked.end(),[](HeightBand a, HeightBand b){return a.lower<b.lower;});
   std::vector<HeightBand> free;

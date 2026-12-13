@@ -33,13 +33,21 @@ def rectangles(values):
 def geometry_dto(fixture):
     from luggage_description.scene_tf_config_utils import load_scene_tf_config,world_transform
     from luggage_description.container_geometry import descriptor_from_scene_config,require_horizontal_rotation
-    from luggage_description.payload_geometry.phase_geometry import PlacedGeometry
+    from luggage_packing.cargo_constraints import CargoConstraints
+    from luggage_mapping.snapshot import require_surface_volume_binding
+    from luggage_packing.placement_volume_query import evidence_from_volume
+    from luggage_planning.placement_prior.cargo_scene import compose_cargo
+    from moveit_msgs.msg import PlanningScene
+    from rclpy.serialization import deserialize_message
     from luggage_planning.placement_prior.contracts import Transform
     from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
     config=load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config'])
     xyz,rpy=world_transform(config,'container_link');require_horizontal_rotation(rpy)
     transform=np.eye(4);transform[:3,:3]=Rotation.from_euler('xyz',rpy).as_matrix();transform[:3,3]=xyz
     hull=descriptor_from_scene_config(config);volume=fixture['snapshot'].volume
+    require_surface_volume_binding(fixture['snapshot'].surface,volume)
+    if volume.source!=fixture['snapshot'].source:
+        raise ValueError('CARGO_SNAPSHOT_SOURCE_MISMATCH')
     surface=fixture['snapshot'].surface.record();r=float(surface['resolution_m']);origin=surface['origin_xy_container']
     values=[]
     for heights,states,confidence in zip(surface['surface_z_container'],surface['state'],surface['confidence']):
@@ -51,7 +59,13 @@ def geometry_dto(fixture):
     # Unknown/inactive cells inside the declared hull remain blockers. Run-length
     # encoding is exact and is not a geometric inference or a prior-free claim.
     nx,ny,nz=volume.dimensions_xyz;vr=volume.resolution_m;vo=np.asarray(volume.origin_container)
-    states=np.frombuffer(volume.states,dtype=np.uint8).reshape(nz,ny,nx)
+    cargo=CargoConstraints(volume.cargo_geometry_json)
+    scene=deserialize_message(fixture['raw_scene'],PlanningScene)
+    ids=[obj.id for obj in scene.world.collision_objects]
+    if len(set(ids))!=len(ids):
+        raise ValueError('DUPLICATE_WORLD_OBJECT_ID')
+    compose_cargo(scene,volume,Transform(tuple(xyz),tuple(Rotation.from_matrix(transform[:3,:3]).as_quat())))
+    states=cargo.sensor_states(evidence_from_volume(volume)).reshape(nz,ny,nx)
     active=np.asarray(volume.active,dtype=bool).reshape(nz,ny,nx)
     blocked=[]
     for iz in range(nz):
@@ -60,13 +74,15 @@ def geometry_dto(fixture):
             low=vo+np.array([x0,y0,iz])*vr;high=vo+np.array([x1,y1,iz+1])*vr
             blocked.append(dict(lower=low.tolist(),upper=high.tolist()))
     placed=[]
-    for raw in volume.cargo_geometry_json:
-        item=PlacedGeometry.from_record(__import__('json').loads(raw))
-        # Cargo records here have already been transformed to container by the fixture owner.
-        if item.frame_id!='container_link':raise ValueError('PLACED_CARGO_FRAME_MISMATCH')
+    for item in cargo.records:
+        position,orientation=item.collision_pose
+        collision=dict(pose=dict(translation=position,quaternion_xyzw=orientation),
+                       dimensions=item.geometry.collision_dimensions_wdh,
+                       version=item.geometry.version,digest=item.geometry.digest())
         centre,quat=item.nominal_translation,item.nominal_quaternion_xyzw
         half=np.abs(Rotation.from_quat(quat).as_matrix())@np.asarray(item.geometry.nominal_dimensions_wdh)/2.
-        placed.append(dict(id=item.geometry.object_id,lower=(np.asarray(centre)-half).tolist(),upper=(np.asarray(centre)+half).tolist()))
+        placed.append(dict(id=item.geometry.object_id,collision=collision,
+                           lower=(np.asarray(centre)-half).tolist(),upper=(np.asarray(centre)+half).tolist()))
     planes=[]
     if hull.chamfer is not None:
         c=hull.chamfer
@@ -81,6 +97,8 @@ def geometry_dto(fixture):
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
         volume_pitch_m=float(vr),volume_origin_z=float(vo[2]),
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
+    if placed:
+        result['cargo_scene_sha256']=sha256(fixture['raw_scene'])
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
 

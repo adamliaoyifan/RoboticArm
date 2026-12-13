@@ -29,9 +29,18 @@ struct SupportPatch {
   bool observed = false;
   std::string authority;
 };
+struct CollisionBox {
+  Pose pose;
+  Vector3 dimensions;
+  bool overlaps(const Bounds& query) const;
+};
 struct PlacedBox {
   std::string id;
   Bounds bounds;
+  std::optional<CollisionBox> collision;
+  bool overlaps(const Bounds& query) const {
+    return collision ? collision->overlaps(query) : bounds.overlaps(query);
+  }
 };
 struct Contact {
   Vector3 offset_box_m = Vector3::Zero();

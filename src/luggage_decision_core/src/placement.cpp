@@ -83,10 +83,11 @@ bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) c
     if (plane.first.dot(center)+plane.first.cwiseAbs().dot(half) >
         plane.second-scene.hull_margin_m*plane.first.norm()+1e-12) return false;
   }
-  for (const auto& old : scene.placed) if (old.bounds.overlaps(b)) return false;
   // Frozen admission checks nominal settling AND the conservative release
   // envelope. Unknown volume in the bottom 50 mm must not disappear at lift.
   Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
+  for (const auto& old : scene.placed)
+    if (old.overlaps(b) || old.overlaps(release)) return false;
   for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
   placement.support_authority.clear();
   const double footprint=(b.upper.x()-b.lower.x())*(b.upper.y()-b.lower.y());
@@ -192,6 +193,7 @@ std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
         if(plane.first.dot((envelope.lower+envelope.upper)/2.)+
            plane.first.cwiseAbs().dot((envelope.upper-envelope.lower)/2.)>plane.second)blocked=true;
       for(const auto& obstacle : scene.blocked)if(obstacle.overlaps(envelope))blocked=true;
+      for(const auto& old : scene.placed)if(old.overlaps(envelope))blocked=true;
       if(blocked)continue;
     }
     result.push_back({placement,contact,box.world_from_pick_box*contact.box_from_tool,
