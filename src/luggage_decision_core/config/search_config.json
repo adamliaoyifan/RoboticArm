@@ -7,7 +7,7 @@
   "contacts_per_box": 32,
   "selection_order": [
     "predicted_fitted_volume_m3_desc",
-    "multi_box_first_raises_entrance_quarter_above_opening_center_asc",
+    "first_raises_entrance_quarter_above_opening_center_asc",
     "multi_box_first_uses_observed_upper_support_desc",
     "whole_surface_cells_potential_support_first_volume_m3_desc",
     "fully_exposed_top_support_area_proxy_m2_desc",

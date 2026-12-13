@@ -249,7 +249,7 @@ height. The sum of patch areas is an upper bound on supported area, even
 with overlap. Exact union and both settled and release collision checks
 still decide admission. Grasp-specific envelopes use the full obstacle set.
 
-For multiple visible boxes with the same predicted loaded volume, the
+For equal predicted loaded volumes, even with one visible box, the
 selector first prefers a placement that leaves the upper half of the
 entrance clear. It compares the top in the entrance quarter to the measured
 opening centre. A higher stack remains admissible and can still win on
