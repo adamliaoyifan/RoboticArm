@@ -12,8 +12,8 @@ from .native_runtime import process_snapshot
 
 class CoreClient:
     def __init__(self, prefix, folder, *, urdf=None, srdf=None, startup_timeout_s=20., curobo=None,
-                 snapshot_process=process_snapshot):
-        self.snapshot_process = snapshot_process
+                 snapshot_process=None):
+        self._snapshot_process = snapshot_process
         self.prefix, self.folder = Path(prefix), Path(folder)
         self.urdf, self.srdf = urdf, srdf
         self.process = None
@@ -21,6 +21,10 @@ class CoreClient:
         self.motion = self.motion_binding = self.motion_binding_sha256 = None
         self.startup_timeout_s = startup_timeout_s
         self.end_boundary_unavailable_reason = ''
+
+    def snapshot_process(self, pid):
+        capture = process_snapshot if self._snapshot_process is None else self._snapshot_process
+        return capture(pid)
 
     def __enter__(self):
         self.folder.mkdir(parents=True, exist_ok=False)
