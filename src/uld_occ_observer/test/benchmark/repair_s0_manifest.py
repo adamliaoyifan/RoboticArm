@@ -12,8 +12,7 @@ from pathlib import Path
 import o6_matrix
 import repair_s0_contract as contract
 
-DEFAULT_FIXTURES = Path(
-    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures")
+DEFAULT_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 TARGET_RESOLUTIONS = (0.02, 0.05)
 O5_BOXES = (0, 20)
 O5_CLOUDS = (30000, 100000)
@@ -65,8 +64,8 @@ def load_scenes(fixtures):
         raise ValueError("fixture generator is not o6-load-v1")
     scenes = []
     for scene in document["scenes"]:
-        geometry = Path(scene["geometry_file"])
-        config = Path(scene["config_file"])
+        geometry = fixtures / scene["geometry_file"]
+        config = fixtures / scene["config_file"]
         geometry_sha = _sha256(geometry)
         config_sha = _sha256(config)
         if geometry_sha != scene["geometry_sha256"] or config_sha != scene["config_sha256"]:
