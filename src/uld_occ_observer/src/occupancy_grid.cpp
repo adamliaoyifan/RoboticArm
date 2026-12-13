@@ -191,6 +191,7 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
                                 OccupancyScanOptions options, OccupancyDiagnostic& diagnostic) {
   scan.complete_ = false;
   clear_scan(scan);
+  scan.local_surface_ = options.local_surface;
   if (!std::isfinite(options.free_ray_pullback_m) || options.free_ray_pullback_m < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
   if (options.structure_terminal && options.structure_terminal->size() != endpoints_uld.size())
@@ -273,7 +274,22 @@ void OccupancyGrid::collectDiscretized(OccupancyScan& scan, const Vec3& origin_u
   }
 }
 
-void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit,
+// A horizontal patch must span both axes in this scan. Ignore isolated hits and vertical edges.
+static bool observedPatch(const octomap::KeySet& hits, const octomap::OcTreeKey& key) {
+  unsigned sides = 0;
+  int count = 0;
+  for (int x = -2; x <= 2; ++x) {
+    for (int y = -2; y <= 2; ++y) {
+      const octomap::OcTreeKey neighbor(key[0] + x, key[1] + y, key[2]);
+      if (!hits.count(neighbor)) continue;
+      sides |= (x < 0 ? 1 : x > 0 ? 2 : 0) | (y < 0 ? 4 : y > 0 ? 8 : 0);
+      if (++count >= 4 && sides == 15) return true;
+    }
+  }
+  return false;
+}
+
+void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const OccupancyScan& scan,
                              std::vector<OccupancyMutation>& mutations) {
   const auto* before = tree_->search(key);
   const bool existed = before != nullptr;
@@ -287,6 +303,10 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit,
   octomap::OcTreeNode value;
   value.setLogOdds(old_log_odds);
   if (hit) tree_->integrateHit(&value);
+  else if (scan.local_surface_ && old_occupied && observedPatch(scan.occupied_cells, key))
+    // Finite evidence even inside a patch. An isolated through ray keeps full weight.
+    value.setLogOdds(std::max(tree_->getClampingThresMinLog(),
+                              old_log_odds + tree_->getProbMissLog() / 8.0f));
   else tree_->integrateMiss(&value);
   const float new_log_odds = value.getLogOdds();
   const bool classified = model_.hysteresis_enabled() && old_occupied
@@ -308,8 +328,8 @@ std::vector<OccupancyMutation> OccupancyGrid::apply(const OccupancyScan& scan,
   std::vector<OccupancyMutation> mutations;
   {
     auto write_span = diagnostic.apply_span(ApplyPhase::WriteLoop);
-    for (const auto& key : scan.free_cells) applyKey(key, false, mutations);
-    for (const auto& key : scan.occupied_cells) applyKey(key, true, mutations);
+    for (const auto& key : scan.free_cells) applyKey(key, false, scan, mutations);
+    for (const auto& key : scan.occupied_cells) applyKey(key, true, scan, mutations);
   }
   // Lazy leaf writes leave ancestors stale. Complete maintenance before Store
   // can update blocks, publish an identity, take a snapshot or checkpoint.

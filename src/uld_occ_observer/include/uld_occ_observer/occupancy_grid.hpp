@@ -32,6 +32,7 @@ struct OccupancyScanOptions {
   bool discretize_endpoints = false;
   const std::vector<std::uint8_t>* structure_terminal = nullptr;
   double free_ray_pullback_m = 0.0;
+  bool local_surface = false;
 };
 
 struct OccupancyScan {
@@ -44,6 +45,7 @@ struct OccupancyScan {
  private:
   friend class OccupancyGrid;
   bool complete_{false};
+  bool local_surface_ = false;
 };
 
 struct OccupancyMutation {
@@ -95,7 +97,7 @@ class OccupancyGrid {
   Visit visitCell(CellIndex index, const UldDomain& domain);
   void configure();
   // Copies the old state before any write: a search may return a coarse leaf.
-  void applyKey(const octomap::OcTreeKey& key, bool hit,
+  void applyKey(const octomap::OcTreeKey& key, bool hit, const OccupancyScan& scan,
                 std::vector<OccupancyMutation>& mutations);
   void castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic, const UldDomain& domain,
                    const octomap::point3d& origin, octomap::KeyRay& ray, const Vec3& endpoint_uld,

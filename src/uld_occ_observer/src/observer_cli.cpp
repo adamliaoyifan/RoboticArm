@@ -28,7 +28,8 @@ int main(int argc, char** argv) {
     const auto config = load_configuration(options.at("--geometry"), options.at("--config"));
     ObservationStore store(config.geometry,config.resolution,config.depth,config.clock_domain,config.digest,
                            config.discretize_endpoints, config.structure, config.free_ray_pullback_m,
-                           0.0, config.model);
+                           config.lidar_free_ray_pullback_m.value_or(0.0), config.model, std::nullopt,
+                           config.lidar_local_surface);
     SnapshotRepository repository(store);
     const auto commands = YAML::LoadFile(options.at("--commands"));
     if (!commands.IsSequence()) throw Error("INVALID_COMMAND_SEQUENCE");

@@ -34,7 +34,8 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
     bool discretize_endpoints, StructuralOccupancy structure,
     double free_ray_pullback_m, double lidar_free_ray_pullback_m,
-    OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m)
+    OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m,
+    bool lidar_local_surface)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
@@ -42,6 +43,7 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
       free_ray_pullback_m_(free_ray_pullback_m),
       lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
       cargo_support_z_max_m_(cargo_support_z_max_m),
+      lidar_local_surface_(lidar_local_surface),
       grid_(resolution, 64U * 1024U * 1024U, model) {
   if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
       !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
@@ -175,7 +177,8 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
     grid_.collect(scan, frame.origin, frame.points, *domain_,
                   OccupancyScanOptions{discretize_endpoints_,
                                        structure_terminal.empty() ? nullptr : &structure_terminal,
-                                       pullback_m},
+                                       pullback_m,
+                                       observation.lidar_xyz && lidar_local_surface_},
                   diagnostic);
     receipt.free_keys = scan.free_cells.size();
     receipt.hit_keys = scan.occupied_cells.size();

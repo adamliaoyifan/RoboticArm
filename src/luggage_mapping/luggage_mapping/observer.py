@@ -52,7 +52,13 @@ class ObserverConfiguration:
                    'discretize_endpoints', 'structure_file', 'structure_sha256',
                    'scene_revision', 'calibration_sha256', 'verification_history_file',
                    'cargo_support_z_max_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
-                   'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m'}
+                   'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m',
+                   'lidar_free_ray_pullback_m', 'lidar_local_surface'}
+        if type(config.get('lidar_local_surface', False)) is not bool:
+            raise ValueError('INVALID_LIDAR_LOCAL_SURFACE')
+        margin = config.get('lidar_free_ray_pullback_m', 0.)
+        if type(margin) not in (float, int) or not math.isfinite(margin) or margin < 0:
+            raise ValueError('INVALID_FREE_RAY_PULLBACK')
         resolution = float(config['resolution_m'])
         if (set(config)-allowed or config['clock_domain'] != 'ros'
                 or not math.isfinite(resolution) or resolution <= 0):

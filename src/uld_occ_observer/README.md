@@ -403,6 +403,25 @@ Queue admission uses startup-only `ingress_queue_capacity` and
 `worker_queue_capacity` parameters (default 2, valid range 1..64). Full queues
 refuse new work with `QUEUE_FULL`; they never evict admitted observations.
 
+## LiDAR grazing anti-clearing margin
+
+A shallow beam can cross several surface voxels just before its hit.
+The optional `lidar_free_ray_pullback_m` key shortens the free portion
+of a LiDAR ray while preserving the hit. It grants no support or free
+space. The largest of the global, LiDAR file and LiDAR ROS margins applies
+to LiDAR. Depth uses only the global `free_ray_pullback_m`.
+An omitted key and the default ROS parameter both contribute zero.
+The file bytes bind the map identity. Any positive ROS override also
+contributes to the policy digest, even when the file margin is larger.
+Use the file key for reproducible profile, CLI and Newton replays.
+
+A removed obstacle can clear when subsequent rays extend sufficiently
+far beyond it. A nearby background may leave too little clear-ray length.
+The synthetic `observer_static_top_hold_checks` cover terminal bands,
+through-rays, static retention, unknown cells, corridor clearing and depth.
+Keep the option off by default pending historical corridor and removal
+verification. See `docs/status/OCC_HYSTERESIS_OFFLINE_EVAL_20261211.md`.
+
 ## Optional occupancy hysteresis
 
 `occupancy_free_threshold` is a probability, default `0.5`, equal to
@@ -434,3 +453,13 @@ The default remains disabled pending the complete offline adoption gate. See
 `docs/status/OCC_HYSTERESIS_OFFLINE_EVAL_20261211.md` for fixed-input frame replay,
 real-bag metrics, clearing checks and the explicit adoption decision. No online
 fresh-snapshot certification is replaced by this classifier.
+
+### Local LiDAR surface evidence
+
+The optional file key `lidar_local_surface` defaults to false. In a LiDAR-only
+observer simulation set `runtime.operation_lidar_local_surface: true` to include
+it in the frozen map configuration. A previously occupied voxel gets one eighth
+of the usual miss log odds if four or more distinct same-scan hits within two
+cells on its Z layer span both sides of both axes. Without those hits normal
+clearing resumes immediately. This never adds a hit or qualifies support.
+The factor is experimental. It delays clearing around a persistent small hole.

@@ -157,7 +157,12 @@ def operation_composition(config, robot_xml, semantic_xml):
     scene = config['scene_tf_config']
     source = load_scene_tf_config(scene)
     translation, rpy = world_transform(source, 'container_link')
+    local_surface = str(config.get('operation_lidar_local_surface', 'false')).lower()
+    if local_surface not in ('true', 'false') or (
+            local_surface == 'true' and (backend != 'observer' or sources != 'lidar')):
+        raise ValueError('LOCAL_SURFACE_REQUIRES_LIDAR_OBSERVER')
     owner = owner_configuration(backend=backend, scene=scene,
+        lidar_local_surface=local_surface == 'true',
         resolution_override=config['cargo_map_resolution_m'],
         observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
         artifact_root=folder/'map_owner')
