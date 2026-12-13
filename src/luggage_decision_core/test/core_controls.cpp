@@ -160,6 +160,12 @@ int main() {
     check_pedestal_guide();
     check_carry_opening();
     check_side_passage();
+    require(core::vertical_alternatives(.30).empty(),"normal headroom keeps defaults");
+    require(core::vertical_alternatives(.019).empty(),"no subfloor proposal");
+    const auto tight=core::vertical_alternatives(.036);
+    require(tight.size()==6 && tight[0].entry_m==.035 && tight[2].retreat_m==.02 &&
+            tight[3].entry_m==.02 && tight[3].retreat_m==.035 &&
+            tight.back().entry_m==.02 && tight.back().retreat_m==.02,"independent terminal heights");
     core::Joints zero{};
     for (double degrees : {9.9,10.,10.1}) {
       auto fk=[=](const core::Joints&) {

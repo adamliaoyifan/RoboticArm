@@ -29,7 +29,7 @@ std::optional<Pose> empty_exit_guide(const SceneOwner& scene,const Pose& world_o
 
 enum class GuidePosition { curve_clearance, inset, preferred, centered };
 std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,const Binding& binding,
-                                            const Opening& opening,GuidePosition position) {
+                                            const Opening& opening,GuidePosition position,VerticalProfile profile) {
   std::array<std::vector<Pose>,6> targets;
   const auto& pick=binding.world_from_pick_tool;
   Pose approach=pick;approach.translation()-=.25*pick.linear().col(2);
@@ -37,8 +37,8 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   Pose release=binding.world_from_release_tool;
   const Vector3 up=geometry.world_from_container.linear().col(2);
   release.translation()+=.05*up;
-  Pose entry=release;entry.translation()+=.15*up;
-  Pose retreat=release;retreat.translation()+=preferred_retreat_m*up;
+  Pose entry=release;entry.translation()+=profile.entry_m*up;
+  Pose retreat=release;retreat.translation()+=profile.retreat_m*up;
   targets[0]={approach};targets[1]={pick};targets[2]={lift};targets[4]={release};targets[5]={retreat};
   const Pose world_opening=geometry.world_from_container*opening.container_from_opening;
   const Eigen::Matrix3d opening_from_tool=world_opening.linear().transpose()*entry.linear();
@@ -62,6 +62,11 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
     if(shifted==uv)return std::nullopt;
     uv=shifted;
   }
+  if (profile.crossing_m!=profile.entry_m) {
+    const Vector3 gate=world_opening.inverse()*(release.translation()+profile.crossing_m*up);
+    if(gate.z()<low.y() || gate.z()>high.y()) return std::nullopt;
+    uv.y()=gate.z();
+  }
   const double outside=-std::max(0.,maximum.x())-.02;
   const double inside=-std::min(0.,minimum.x())+.02;
   for(double n : {outside,0.,inside}) {
@@ -83,9 +88,11 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
     for(auto& target : targets[leg]) {
       bool accepted=false;
       const Pose preferred=target;
-      for(std::size_t fallback=0;fallback<(leg==5?2U:1U) && more();++fallback) {
+      const bool shorter=leg==5 &&
+          (preferred.translation()-targets[4].back().translation()).dot(up)>minimum_retreat_m+1e-9;
+      for(std::size_t fallback=0;fallback<(shorter?2U:1U) && more();++fallback) {
         target=preferred;
-        if(fallback)target.translation()-=(preferred_retreat_m-minimum_retreat_m)*up;
+        if(fallback)target.translation()=targets[4].back().translation()+minimum_retreat_m*up;
         EndpointProbe probe;probe.endpoint=names[leg];probe.target=target;probe.seed=previous;
         if(leg==3 && overflight && &target==&targets[leg].front())
           probe.endpoint="pedestal_overflight";
@@ -161,17 +168,33 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;
         return seconds;
       };
-      struct Guide {GuidePosition position; bool overflight;};
-      constexpr Guide guides[]={{GuidePosition::curve_clearance,true},{GuidePosition::curve_clearance,false},
+      struct Guide {
+        GuidePosition position;
+        bool overflight;
+        VerticalProfile profile{.15,preferred_retreat_m,.15};
+      };
+      std::vector<Guide> guides;
+      if(geometry.release_reach) {
+        const auto wrist=binding.world_from_release_tool*geometry.release_reach->wrist_in_tool;
+        const double free=geometry.hull.upper.z()-geometry.top_clearance_m-
+            (geometry.world_from_container.inverse()*wrist).z()-.05;
+        const auto alternatives=vertical_alternatives(free);
+        for(auto it=alternatives.rbegin();it!=alternatives.rend();++it)
+          guides.push_back({GuidePosition::preferred,true,*it});
+        for(const auto& profile : alternatives)
+          guides.push_back({GuidePosition::preferred,false,profile});
+      }
+      const Guide original[]={{GuidePosition::curve_clearance,true},{GuidePosition::curve_clearance,false},
                                 {GuidePosition::inset,true},{GuidePosition::inset,false},
                                 {GuidePosition::preferred,true},{GuidePosition::preferred,false},
                                 {GuidePosition::centered,true},{GuidePosition::centered,false}};
+      guides.insert(guides.end(),std::begin(original),std::end(original));
       for(const auto& guide : guides) {
         if(!more())break;
         if(guide.overflight && !pedestal)continue;
         std::array<std::vector<Pose>,6> targets;
         try {
-          auto proposed=guide_targets(geometry,binding,opening,guide.position);
+          auto proposed=guide_targets(geometry,binding,opening,guide.position,guide.profile);
           if(!proposed)continue;
           targets=std::move(*proposed);
         }
@@ -184,12 +207,20 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           break;
         }
         if(guide.overflight) {
-          const auto via=pedestal_overflight(*pedestal,binding.contact,targets[2].front(),targets[3].front());
-          if (via) {
-            targets[3].insert(targets[3].begin(),*via);
-          } else if (!try_side_passage(*pedestal,binding.contact,
-                      geometry.world_from_container*opening.container_from_opening,
-                      opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
+          if(guide.profile.entry_m!=guide.profile.crossing_m) {
+            const auto gate=geometry.world_from_container*opening.container_from_opening;
+            const auto turn=lateral_turn(*pedestal,binding.contact,gate,opening.lower_uv,opening.upper_uv,
+                                         targets[2].front(),targets[3].front());
+            if(!turn) continue;
+            targets[3].insert(targets[3].begin(),*turn);
+          } else {
+            const auto via=pedestal_overflight(*pedestal,binding.contact,targets[2].front(),targets[3].front());
+            if (via) {
+              targets[3].insert(targets[3].begin(),*via);
+            } else if (!try_side_passage(*pedestal,binding.contact,
+                        geometry.world_from_container*opening.container_from_opening,
+                        opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
+          }
         }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
         const double prescreen_start=DeadlineOwner::steady_seconds();

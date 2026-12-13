@@ -3,10 +3,17 @@
 #include <optional>
 
 namespace luggage_decision_core {
+struct VerticalProfile {
+  double entry_m, retreat_m, crossing_m;
+};
+std::vector<VerticalProfile> vertical_alternatives(double headroom_m);
 // World poses. This optional waypoint changes search order only. All motion
 // still needs IK, timed collision checks, tilt proof and native certification.
 std::optional<Pose> pedestal_overflight(const Bounds& pedestal_world, const Contact& contact,
                                         const Pose& lift, const Pose& outside);
+std::optional<Pose> lateral_turn(const Bounds& pedestal, const Contact& contact, const Pose& gate,
+                                 const Eigen::Vector2d& low, const Eigen::Vector2d& high,
+                                 const Pose& lift, Pose turn);
 bool try_side_passage(const Bounds& pedestal, const Contact& contact, const Pose& world_from_opening,
                       const Eigen::Vector2d& low, const Eigen::Vector2d& high,
                       const Pose& lift, std::vector<Pose>& carry);

@@ -267,7 +267,7 @@ bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha
   luggage_planning::requireToolArmSelfCollisionChecked(*candidate);
   auto placed=std::make_shared<PlacedBoxPoses>();
   for (const auto& object : message.world.collision_objects)
-    if (object.id.rfind("joint-operation-placed:",0)==0 && single_world_box(object) &&
+    if (single_world_box(object) &&
         object.pose==geometry_msgs::msg::Pose{})
       placed->emplace(object.id,object.primitive_poses.front());
   // Commit only after complete validation. A rejected replacement cannot corrupt the owner.
