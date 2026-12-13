@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(uld_occ_observer VERSION 0.1.0 LANGUAGES C CXX)
+# The ray-loop disassembly and bounded snapshot reads exercise optimized code.
+# Keep explicit build types and multi-config generators under caller control.
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Observer build type" FORCE)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Both headers and libraries must come from this exact ROS prefix.
