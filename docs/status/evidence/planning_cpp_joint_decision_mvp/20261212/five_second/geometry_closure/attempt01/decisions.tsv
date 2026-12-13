@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2026-12-13T23:02:36+08:00	PR01	bind real cargo before dropping its model raster	zero proposals on exact contact	repro01,repro02,audit02,PR01build02	168 admissible bindings
+2026-12-13T23:07:51+08:00	PR02	whole surface cells for predicted supports	fractional cells and padded tops caused false lookahead	PR02-red.log,PR02build02	41 passed
+2026-12-13T23:09:21+08:00	PR03	quantize proxy and rank tied wrist relative to container	A2 difference 2.22e-16 m	headings.log,PR03-red.log,PR03build01	47 passed
+2026-12-14T00:05:35+08:00	PR04	prefer lower entrance stack on predicted volume ties even with one item	B04 and B10 regression	integrated01,integrated02,why01.log,why02.log,last-red.log,integrated03	A9 B10, combined BLOCKED
+2026-12-14T00:05:35+08:00	PR04	keep occupied grid in release test	A10 one full support witness overlaps active source 1	last_blockers01.json,last_admission01.json,clearance03.log	24 of 24 rejected at witness
+2026-12-14T00:05:35+08:00	PR05	keep P0-A, shadow core and perception separable	pre-merge check only	split/build01,split/check01,verification.json	11 built, 7 CTest and 170 pytest passed

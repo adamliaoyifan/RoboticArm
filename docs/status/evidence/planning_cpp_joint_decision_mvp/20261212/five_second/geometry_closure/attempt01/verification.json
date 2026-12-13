@@ -1,0 +1,201 @@
+{
+  "refs": {
+    "master": "d762121a8b20a5c5d948431dc9036a9e85a881cf",
+    "perception": "14d54d15ecde300a6adc4e9da2b8901b748cf0cf",
+    "p0a": "5346893c63e83100b547abc0e49d065ef3c4893a",
+    "core": "9ba092c5dcdac0b5aee7d4ce220ebc4e9edfc241",
+    "integration": "585a61e955c3cbe0204b1f60bbb0ae7b8c01b6ac",
+    "parent": "5ebceac2b10c66a828a523298fb8a29342e7fedd",
+    "tested": "d409f733022961ca16cd600a549e4b1addccf49a",
+    "reviewed_docs": "04c551d5d052bad430b875e63158b7431091432a"
+  },
+  "gate": "BLOCKED",
+  "reason": "A step10 no certified placement in the current layout",
+  "scope": "offline traditional pre-merge",
+  "preferred": "36/38 certified requests <=5s",
+  "baseline": {
+    "A": {
+      "placed": 8,
+      "volume_m3": 0.400670897
+    },
+    "B": {
+      "placed": 9,
+      "volume_m3": 0.7374239999999999
+    }
+  },
+  "summary": {
+    "S3": {
+      "issued": 3,
+      "passed": 3,
+      "preferred": 3,
+      "min_s": 1.967134433798492,
+      "median_s": 2.011609877459705,
+      "max_s": 2.196804456412792,
+      "max_tilt_deg": 9.885684131173107,
+      "min_m": 0.04496146034801509,
+      "samples": 21600,
+      "max_spacing_ns": 9999855.0,
+      "max_closure_s": 0.0
+    },
+    "D14": {
+      "issued": 14,
+      "passed": 14,
+      "preferred": 14,
+      "min_s": 1.8649733886122704,
+      "median_s": 1.998513429891318,
+      "max_s": 2.2647578604519367,
+      "max_tilt_deg": 9.990881689257433,
+      "min_m": 0.04496148221605437,
+      "samples": 97394,
+      "max_spacing_ns": 9999979.0,
+      "max_closure_s": 0.0
+    },
+    "G404": {
+      "issued": 2,
+      "passed": 2,
+      "preferred": 0,
+      "min_s": 8.286062303930521,
+      "median_s": 8.743871385697275,
+      "max_s": 9.20168046746403,
+      "max_tilt_deg": 9.300054852626525,
+      "min_m": 0.04496148019586979,
+      "samples": 10927,
+      "max_spacing_ns": 9999628.0,
+      "max_closure_s": 0.0
+    },
+    "A": {
+      "issued": 10,
+      "passed": 9,
+      "preferred": 9,
+      "min_s": 1.7035325122997165,
+      "median_s": 2.440158374607563,
+      "max_s": 2.821295026689768,
+      "max_tilt_deg": 9.990900527988629,
+      "min_m": 0.0025442303419319703,
+      "samples": 80510,
+      "max_spacing_ns": 9999993.0,
+      "max_closure_s": 0.0,
+      "volume_m3": 0.4620425269999999,
+      "remaining": [
+        "synthetic-box-06"
+      ],
+      "nominal_range_s": [
+        53.448213424,
+        154.258838998
+      ],
+      "nominal_median_s": 73.398740108
+    },
+    "B": {
+      "issued": 10,
+      "passed": 10,
+      "preferred": 10,
+      "min_s": 1.8332971576601267,
+      "median_s": 2.4277432849630713,
+      "max_s": 4.020616617053747,
+      "max_tilt_deg": 9.982819623101637,
+      "min_m": 0.012152570036210309,
+      "samples": 80261,
+      "max_spacing_ns": 9999788.0,
+      "max_closure_s": 0.0,
+      "volume_m3": 0.7889280000000001,
+      "remaining": [],
+      "nominal_range_s": [
+        60.41456601,
+        99.995873934
+      ],
+      "nominal_median_s": 74.81579797399999
+    }
+  },
+  "safety": {
+    "six_leg_passed": 38,
+    "preferred_5s": 36,
+    "samples": 290692,
+    "signed_minimum_m": 0.0025442303419319703,
+    "min_online_m": 0.002000565681997896,
+    "max_interval_ns": 9999993.0,
+    "max_tilt_deg": 9.990900527988629,
+    "max_elapsed_s": 9.20168046746403,
+    "max_peak_reserved_bytes": 120000000,
+    "derivatives_abs_upper_rad": [
+      0.2999998326693103,
+      0.4999999964663873,
+      19.559909909893808
+    ],
+    "offline_s_range": [
+      10.708330363035202,
+      40.75881607737392
+    ]
+  },
+  "retained_exact": 19,
+  "matched_python_admissions": {
+    "A": 72,
+    "B": 96
+  },
+  "forecast": {
+    "transitions": 18,
+    "cells": 133650,
+    "mismatch": 0,
+    "max_matrix_or_size_entry_error": 6.6613381477509e-16,
+    "binding": "selected"
+  },
+  "independent_last_witness": {
+    "contacts_per_direction": 12,
+    "directed_yaw_deg": [
+      90,
+      270
+    ],
+    "support_ratio": 1.0,
+    "rejected": 24,
+    "reason": "release_envelope_volume_occupied",
+    "blocker_count": 28
+  },
+  "installed": {
+    "ctest": 3,
+    "pytest": 258,
+    "library": "23026897d77b4b176ee4a587720451435e39cfa3503d22fb00c7c9ad258474a7",
+    "native_pin": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484"
+  },
+  "split": {
+    "p0a_files": 25,
+    "core_files": 100,
+    "integration_delta": 125,
+    "pytest_safety": 128,
+    "pytest_geometry": 42,
+    "ctest_planning": 4,
+    "ctest_core": 3,
+    "packages_built": 11,
+    "source_match": true,
+    "replays_on_integration": "not_evaluated",
+    "production_merge": false
+  },
+  "isolation": {
+    "install": {
+      "parent": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_p0a_self_collision_repair/20261211/gen2/closure_freeze_install_only.json",
+      "sha256": "904497cd2b03c1607a763ebabd00244009897ae411d9c85fbf99aece0d09f061",
+      "prefix": "/tmp/elfin-planning-demand-v2/install-p0a-closed",
+      "entries": 4993,
+      "changed": [],
+      "mtime_only": [],
+      "extra": [
+        "uld_occ_observer/lib/uld_occ_observer/__pycache__/occ_surface_bridge.cpython-310.pyc"
+      ]
+    },
+    "traditional_trace_count": 17,
+    "no_forbidden_maps_in_logged_processes": true,
+    "residual_executables": [],
+    "teardown_for_replays": {
+      "-15": 59,
+      "0": 21
+    }
+  },
+  "details": [
+    "review01/verification.json",
+    "quality.json",
+    "forecast01/transitions.tsv",
+    "integrated03/audit01/verified.json",
+    "integrated03/terminal_clearance.json",
+    "last_blockers01.json",
+    "last_admission01.json",
+    "split/check01/status"
+  ]
+}
