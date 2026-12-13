@@ -147,7 +147,7 @@ def five_box_scene():
 def test_d01_equal_top_area_defers_to_entrance_occupancy(core, dimensions):
     request = dict(operation='select', scene=five_box_scene(), boxes=[box(dimensions=dimensions)])
     rows = core.call(request)['selections']
-    assert [s['placement']['directed_yaw_deg'] for s in rows] == [90, 270, 0, 180]
+    assert [s['placement']['directed_yaw_deg'] for s in rows] == [90, 270, 180, 0]
     assert all(s['predicted_volume_m3'] == pytest.approx(math.prod(dimensions)) for s in rows)
     assert core.call(request)['selections'] == rows
 

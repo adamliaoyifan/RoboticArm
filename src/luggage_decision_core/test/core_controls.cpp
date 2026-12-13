@@ -188,7 +188,11 @@ void check_score_order() {
   closer.first.placement.directed_yaw_deg=180;
   auto farther=a;
   farther.first_motion_proxy_m=std::nextafter(1.,2.);
-  require(core::selection_key(closer)<core::selection_key(farther),"finite TCP before yaw");
+  require(core::selection_key(farther)<core::selection_key(closer),"ignore one ULP before yaw");
+  closer.first.placement.container_from_box.linear()=Eigen::AngleAxisd(core::pi,core::Vector3::UnitZ()).toRotationMatrix();
+  require(core::selection_key(closer)<core::selection_key(farther),"outward tool before yaw");
+  closer.first_motion_proxy_m+=.001;
+  require(core::selection_key(farther)<core::selection_key(closer),"real TCP difference before heading");
   b.entrance_volume_m3=.01;
   auto c=b;
   c.peak_z_container=.02;
