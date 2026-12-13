@@ -132,8 +132,20 @@ void check_score_order() {
   big.first.placement.envelope.upper=core::Vector3(.4,.5,.3);
   auto stack=a;
   stack.first.placement.envelope={{0.,0.,.3},{.3,.4,.5}};
-  require(core::selection_key(stack)<core::selection_key(big) &&
-          core::selection_key(big)<core::selection_key(a),"use upper support and preserve floor");
+  core::SceneGeometry grid;
+  grid.volume_pitch_m=.02;
+  core::Box next;
+  next.id="next";
+  next.dimensions_wdh={.32,.4,.22};
+  const auto usable=[&]{return core::potential_base(grid,big.first.placement,{next});};
+  require(usable(),"same-grid potential support");
+  grid.volume_origin_z=.01;
+  require(!usable(),"straddled cell may block a later stack");
+  grid.volume_origin_z=0.;
+  next.dimensions_wdh={.4,.5,.3};
+  require(!usable(),"equal nominal sizes lack a cell of slack");
+  require(core::selection_key(stack)<core::selection_key(big,0.,true) &&
+          core::selection_key(big,0.,true)<core::selection_key(a),"use upper support and preserve floor");
   big.predicted_volume_m3+=.01;
   require(core::selection_key(big)<core::selection_key(stack),"forecast volume stays primary");
   auto closer=a;

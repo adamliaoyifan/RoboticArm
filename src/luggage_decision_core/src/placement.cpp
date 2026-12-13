@@ -245,7 +245,9 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
                other.bounds.lower.y()<bounds.upper.y() && other.bounds.upper.y()>bounds.lower.y())covered=true;
           if(!covered)child.selection.exposed_support_proxy_m2+=(bounds.upper.x()-bounds.lower.x())*(bounds.upper.y()-bounds.lower.y());
         }
-        child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z());
+        const auto& first=child.selection.first.placement;
+        child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
+                                potential_base(scene,first,boxes));
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);

@@ -79,6 +79,7 @@ def geometry_dto(fixture):
     result=dict(identity=fixture['snapshot'].source.content_sha256,frame='container_absolute',
         world_from_container=pose(transform),hull=dict(lower=[-hull.half_x,-hull.half_y,hull.floor_z],
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
+        volume_pitch_m=float(vr),volume_origin_z=float(vo[2]),
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
