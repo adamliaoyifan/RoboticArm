@@ -294,3 +294,12 @@ and measured seed. Candidate `predicted_gain` counts the union;
 counts keys visible only in transit. `occluded_by_map` still describes the
 endpoint. All counts are predictions over the bounded UNKNOWN sample.
 Only new sensor integrations can change the map or establish coverage.
+
+### Snapshot loss during a strict entry view
+
+If a surface or volume page returns `INVALID_OR_EXPIRED_HANDLE`, discard the
+entire read. A strict view can spend its remaining second read on a new lease
+within the original view deadline. The adapter checks the epoch again and
+requires the new snapshot's own post-arrival receipt. It never reissues motion.
+Identity, validity and transport errors still abort. A second lost handle
+also aborts. The observer's five-second lease is unchanged.

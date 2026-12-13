@@ -343,3 +343,20 @@ def test_planning_lifecycle_metadata_only_with_strict_freshness(tmp_path, fault)
     assert port.planning_current(original, deadline=123.) is (fault is None)
     assert len(requests) == 1 and not requests[0].allow_stale
     assert released == ['metadata']
+
+
+def test_expired_page_exposes_handle_loss_without_partial_volume():
+    from luggage_mapping.observer import ObservationPageHandleLost
+    port, identity, requests = make_port((120, 100, 20))
+    transport = port.call
+
+    def expired_second_page(*args):
+        page = transport(*args)
+        if len(requests) == 2:
+            page.status = 'INVALID_OR_EXPIRED_HANDLE'
+        return page
+
+    port.call = expired_second_page
+    with pytest.raises(ObservationPageHandleLost):
+        port.read_region('lease', identity, 2, CellRegion((10, 5, 3), (110, 95, 13)), deadline=123.)
+    assert len(requests) == 2
