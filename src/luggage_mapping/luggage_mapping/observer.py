@@ -53,9 +53,17 @@ class ObserverConfiguration:
                    'scene_revision', 'calibration_sha256', 'verification_history_file',
                    'cargo_support_z_max_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
                    'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m',
-                   'lidar_free_ray_pullback_m', 'lidar_local_surface'}
+                   'lidar_free_ray_pullback_m', 'lidar_local_surface', 'lidar_ray_policy'}
         if type(config.get('lidar_local_surface', False)) is not bool:
             raise ValueError('INVALID_LIDAR_LOCAL_SURFACE')
+        policy = config.get('lidar_ray_policy', 'recorded')
+        if policy not in ('recorded', 'bounded_surface'):
+            raise ValueError('INVALID_LIDAR_RAY_POLICY')
+        if policy == 'bounded_surface':
+            if config.get('lidar_local_surface', False):
+                raise ValueError('CONFLICTING_LIDAR_SURFACE_POLICIES')
+            if config.get('discretize_endpoints', False):
+                raise ValueError('RAY_POLICY_REQUIRES_MEASURED_ENDPOINTS')
         margin = config.get('lidar_free_ray_pullback_m', 0.)
         if type(margin) not in (float, int) or not math.isfinite(margin) or margin < 0:
             raise ValueError('INVALID_FREE_RAY_PULLBACK')

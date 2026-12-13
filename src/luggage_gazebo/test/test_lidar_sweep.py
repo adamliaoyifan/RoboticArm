@@ -223,3 +223,26 @@ def test_high_lateral_view_reaches_shadow_only_when_admitted(monkeypatch, collis
         deadline=1., clock=lambda: 0., record=lambda _: None)
     assert detail['best_predicted_gain'] == (1 if collision else 2)
     assert detail['selected'] == ('lidar_sweep_1' if collision else 'lidar_sweep_2')
+
+
+def test_bounded_surface_requires_compatible_frozen_owner(tmp_path):
+    from pathlib import Path
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_mapping.configuration import owner_configuration
+    from luggage_mapping.observer import ObserverConfiguration
+    import yaml
+
+    scene = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
+    base = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
+    def owner(**kwargs):
+        return owner_configuration(backend='observer', scene=str(scene), observer_config=base,
+                                   artifact_root=tmp_path, resolution_override='0.02', **kwargs)
+    def digest(files):
+        return ObserverConfiguration.load(files.geometry_file, files.observer_config_file).config_digest
+    bounded = owner(lidar_ray_policy='bounded_surface')
+    assert digest(bounded) != digest(owner())
+    assert yaml.safe_load(Path(bounded.observer_config_file).read_bytes())['lidar_ray_policy'] == 'bounded_surface'
+    with pytest.raises(ValueError, match='CONFLICTING_LIDAR_SURFACE_POLICIES'):
+        owner(lidar_ray_policy='bounded_surface', lidar_local_surface=True)
+    with pytest.raises(ValueError, match='INVALID_LIDAR_RAY_POLICY'):
+        owner(lidar_ray_policy='unregistered')

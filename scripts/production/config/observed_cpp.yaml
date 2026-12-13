@@ -5,7 +5,8 @@ runtime:
   server_render_engine: ogre
   operation_o_sources: lidar
   operation_lidar_require_settled: false
-  operation_lidar_local_surface: true
+  operation_lidar_local_surface: false
+  operation_lidar_ray_policy: bounded_surface
   operation_payload_mask_padding_m: '0.040'
   use_rviz: false
   use_moveit: true

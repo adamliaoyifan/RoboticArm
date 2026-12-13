@@ -163,8 +163,14 @@ def operation_composition(config, robot_xml, semantic_xml):
     if local_surface not in ('true', 'false') or (
             local_surface == 'true' and (backend != 'observer' or sources != 'lidar')):
         raise ValueError('LOCAL_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    ray_policy = config.get('operation_lidar_ray_policy', 'recorded')
+    if ray_policy not in ('recorded', 'bounded_surface'):
+        raise ValueError('INVALID_LIDAR_RAY_POLICY')
+    if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
+        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
     owner = owner_configuration(backend=backend, scene=scene,
         lidar_local_surface=local_surface == 'true',
+        lidar_ray_policy=None if ray_policy == 'recorded' else ray_policy,
         resolution_override=config['cargo_map_resolution_m'],
         observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
         artifact_root=folder/'map_owner')

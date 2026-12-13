@@ -31,10 +31,13 @@ def _write_immutable(path, content):
 
 
 def owner_configuration(*, backend, scene, resolution_override='',
-                        observer_config='', artifact_root=None, lidar_local_surface=False):
+                        observer_config='', artifact_root=None, lidar_local_surface=False,
+                        lidar_ray_policy=None):
     if backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     resolution = resolve_resolution(resolution_override)
+    if lidar_ray_policy is not None and backend != 'observer':
+        raise ValueError('RAY_POLICY_REQUIRES_OBSERVER')
     if backend == 'grid_g':
         return MapOwnerConfiguration(backend, resolution)
     descriptor = descriptor_from_scene_config(load_scene_tf_config(scene)).descriptor()
@@ -45,6 +48,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
     configuration['resolution_m'] = resolution
     if lidar_local_surface:
         configuration['lidar_local_surface'] = True
+    if lidar_ray_policy is not None:
+        configuration['lidar_ray_policy'] = lidar_ray_policy
     encoded = yaml.safe_dump(configuration, sort_keys=True).encode()
     identity = hashlib.sha256(geometry+b'\n'+encoded).hexdigest()
     root = (Path(artifact_root) if artifact_root is not None else
