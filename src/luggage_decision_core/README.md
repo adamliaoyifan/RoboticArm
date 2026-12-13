@@ -226,3 +226,12 @@ horizontal support levels spaced 100 mm apart. Each level uses 21 depth and
 31 lateral samples. CSV counts give the number of contacts inside a necessary
 J1 to J6 distance bound at release. Support, scene collisions and IK still
 need separate checks. No grid is read by the planner.
+
+When the native model is loaded, the binder checks the wrist at the 50 mm
+release gap before applying the contact and placement limits. For a serial
+revolute chain with parallel axes 2, 3 and 4, the J1 to J5 vector has a fixed
+component along that common axis in the J1 frame. The perpendicular component
+is at most the sum of the four projected lengths. Add the last link length
+and the position and rotation error accepted by endpoint IK. Other chains
+and geometry-only requests leave this filter disabled. A pass only admits
+the binding to search. It grants no collision or execution permission.

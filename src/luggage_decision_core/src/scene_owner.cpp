@@ -3,6 +3,7 @@
 #include <luggage_planning/collision_policy.hpp>
 #include <rclcpp/serialization.hpp>
 #include <urdf_parser/urdf_parser.h>
+#include <moveit/robot_model/revolute_joint_model.h>
 #include <srdfdom/model.h>
 #include <cstring>
 #include <limits>
@@ -402,6 +403,41 @@ bool SceneOwner::in_bounds(const Joints& q) const {
     if (!std::isfinite(q[i]) || q[i]<lower_bounds_[i] || q[i]>upper_bounds_[i]) return false;
   return true;
 }
+std::optional<WristReach> SceneOwner::wrist_reach() const {
+  using Joint = moveit::core::JointModel;
+  const auto& joints=group_->getActiveJointModels();
+  if (joints.size()!=6) return std::nullopt;
+  moveit::core::RobotState state(model_);
+  state.setToDefaultValues();
+  state.update();
+  const auto* link=tool_;
+  std::array<Vector3,6> centers,axes;
+  std::size_t remaining=joints.size();
+  while (link) {
+    const auto* joint=link->getParentJointModel();
+    if (!joint) break;
+    if (joint->getType()!=Joint::FIXED) {
+      if (!remaining || joint!=joints[remaining-1] || joint->getType()!=Joint::REVOLUTE)
+        return std::nullopt;
+      const Pose& pose=state.getGlobalLinkTransform(link);
+      centers[--remaining]=pose.translation();
+      axes[remaining]=pose.linear()*static_cast<const moveit::core::RevoluteJointModel*>(joint)->getAxis();
+    }
+    link=link->getParentLinkModel();
+  }
+  if (remaining || axes[1].cross(axes[2]).norm()>1e-12 ||
+      axes[1].cross(axes[3]).norm()>1e-12) return std::nullopt;
+
+  const Vector3 axis=axes[1].normalized();
+  double radial=0.;
+  for (std::size_t i=0;i<4;++i) radial+=axis.cross(centers[i+1]-centers[i]).norm();
+  const double axial=axis.dot(centers[4]-centers[0]);
+  const Vector3 wrist=state.getGlobalLinkTransform(tool_).inverse()*centers[5];
+  const double tolerance=1e-5+1e-4*wrist.norm()+1e-8;
+  const double radius=std::hypot(radial,axial)+(centers[5]-centers[4]).norm()+tolerance;
+  return WristReach{centers[0],wrist,radius};
+}
+
 Pose SceneOwner::tool_pose(const Joints& q) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
   if (!in_bounds(q)) throw std::invalid_argument("RAW_JOINT_BOUNDS");

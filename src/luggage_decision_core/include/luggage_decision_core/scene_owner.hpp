@@ -64,6 +64,7 @@ class SceneOwner {
                const std::string& model_sha, const std::string& observation_identity);
   // Bounded queries prove a distance lower bound; they do not report a global minimum.
   StateCheck check(const Joints&, double margin_m = .002, bool exact_distance = true) const;
+  std::optional<WristReach> wrist_reach() const;
   Pose tool_pose(const Joints&) const;
   Eigen::MatrixXd jacobian(const Joints&) const;
   bool in_bounds(const Joints&) const;

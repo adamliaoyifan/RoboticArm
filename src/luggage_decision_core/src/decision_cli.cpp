@@ -86,7 +86,8 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
     }
     result["permission"]="PROPOSAL_ONLY_REQUIRES_OBSERVED_QUALITY";
   } else if (operation=="placements" || operation=="select") {
-    const auto geometry=core::read_geometry(request["scene"]);
+    auto geometry=core::read_geometry(request["scene"]);
+    if (scene) geometry.release_reach=scene->wrist_reach();
     if (operation=="placements") {
       const auto box=core::read_box(request["box"]);
       const auto batch=core::PlacementRegions().generate(geometry,box,64,more);

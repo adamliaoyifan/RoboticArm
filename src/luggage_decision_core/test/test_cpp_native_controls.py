@@ -163,3 +163,29 @@ def test_m9_bounded_signed_distance_matches_exact_safety_predicate(native):
         else:assert not bounded['valid'] and bounded['tool_arm_raw_minimum_m']<0.
         rows.append(dict(name=name,exact=exact,bounded=bounded))
     (folder/'bounded_signed_distance.json').write_text(json.dumps(rows,indent=2))
+
+
+def test_release_distance_checks_each_grip_and_preserves_heading(native):
+    core, _, _ = native
+    world = dict(translation=[-.441 - 1.659, .6, .001], quaternion_xyzw=[0., 0., 1., 0.])
+    patch = dict(lower=[-.125, -.125, .53], upper=[.375, .125, .53],
+                 observed=True, authority='test', z_container=.53)
+    geometry = dict(identity='distance-case', frame='container_absolute', world_from_container=world,
+                    hull=dict(lower=patch['lower'], upper=[.375, .125, 2.01]),
+                    supports=[patch], placed=[], blocked=[], hull_planes=[])
+    contacts = [dict(offset_box_m=[u, 0., .125], observation_id=str(u),
+                     box_from_tool=dict(translation=[u, 0., .125], quaternion_xyzw=[1., 0., 0., 0.]))
+                for u in (0., -.125, .125)]
+    item = dict(id='test', dimensions_wdh=[.5, .25, .25],
+                world_from_pick_box=world, contacts=contacts)
+
+    def placements():
+        rows = core.call(dict(operation='placements', scene=geometry, box=item))['placements']
+        return {row['directed_yaw_deg']: [b['pick_contact_offset_box_m'][0] for b in row['bindings']]
+                for row in rows}
+
+    assert placements() == {0: [-.125], 180: [.125]}
+    world['translation'][0] -= .4
+    assert placements() == {}
+    world['translation'][0] += 1.
+    assert placements() == {0: [0., -.125, .125], 180: [0., -.125, .125]}

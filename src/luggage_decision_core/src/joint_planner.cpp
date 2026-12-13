@@ -126,7 +126,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
   return true;
 }
 }
-JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std::vector<Box>& boxes,
+JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
                   bool replay_first_attempt_only,const MotionSelection& motion) {
   require_pose(opening.container_from_opening);
@@ -135,6 +135,7 @@ JointDraft decide(const SceneOwner& base,const SceneGeometry& geometry,const std
   auto more=[&]{return deadline.search_allowed();};
   JointDraft result;
   const auto pedestal=base.pedestal_bounds_world();
+  geometry.release_reach=base.wrist_reach();
   const auto selections=select_lookahead(geometry,boxes,SearchConfig{},more);
   const auto rounds=binding_rounds(geometry,boxes,selections,more);
   for (const auto& round : rounds) {

@@ -157,8 +157,11 @@ std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
   std::vector<Binding> result;
   for (const auto& contact : box.contacts) {
     if (result.size() == limit) break;
+    Pose release=placement.container_from_box;
+    release.translation().z()+=.05;
+    if (scene.release_reach &&
+        !scene.release_reach->permits(scene.world_from_container*release*contact.box_from_tool)) continue;
     if((contact.collision_dimensions_wdh.array()>0.).all()) {
-      Pose release=placement.container_from_box;release.translation().z()+=.05;
       const auto envelope=oriented_bounds(release*contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
       if(!scene.hull.contains(envelope))continue;
       bool blocked=false;

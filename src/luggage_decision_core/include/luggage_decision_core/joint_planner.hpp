@@ -40,7 +40,7 @@ struct JointDraft {
   bool complete=false;
   std::string reason;
 };
-JointDraft decide(const SceneOwner&,const SceneGeometry&,const std::vector<Box>&,
+JointDraft decide(const SceneOwner&,SceneGeometry,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
                   bool replay_first_attempt_only,const MotionSelection& motion);
 }  // namespace luggage_decision_core

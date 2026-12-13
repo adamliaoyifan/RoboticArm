@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -48,7 +49,17 @@ struct Box {
   Pose world_from_pick_box = Pose::Identity();
   std::vector<Contact> contacts;
 };
+struct WristReach {
+  Vector3 shoulder_world;
+  Vector3 wrist_in_tool;
+  double radius_m;
+
+  bool permits(const Pose& world_from_tool) const {
+    return (world_from_tool*wrist_in_tool-shoulder_world).norm() <= radius_m;
+  }
+};
 struct SceneGeometry {
+  std::optional<WristReach> release_reach;
   Bounds hull;
   double hull_margin_m=0., top_clearance_m=0.;
   // Convex hull halfspaces n.dot(p) <= offset, including chamfers.
